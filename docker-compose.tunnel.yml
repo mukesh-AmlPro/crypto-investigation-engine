@@ -1,0 +1,15 @@
+# Free public HTTPS URL via a Cloudflare Quick Tunnel (random *.trycloudflare.com,
+# changes when the tunnel restarts, no uptime guarantee). No account or domain needed.
+#   docker compose -f docker-compose.yml -f docker-compose.tunnel.yml up -d --build
+services:
+  amlpro:
+    environment:
+      # Only cloudflared can reach the app (port is bound to 127.0.0.1), so trust its
+      # X-Forwarded-For header for real client IPs in login throttling and audit logs.
+      FORWARDED_ALLOW_IPS: "*"
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate --url http://amlpro:8000
+    restart: unless-stopped
+    depends_on:
+      - amlpro

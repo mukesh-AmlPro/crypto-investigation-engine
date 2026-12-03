@@ -1,31 +1,30 @@
-# AMLPro with a ClamAV daemon for evidence scanning.
-# Put secrets (AMLPRO_ENCRYPTION_KEY, AMLPRO_AUDIT_SIGNING_KEY, bootstrap admin…) in amlpro.env.
+# AMLPro base stack. Easiest start: `python start_amlpro.py` (see docs/FREE_HOSTING.md).
+# Secrets live in amlpro.env (generate with `python start_amlpro.py` or `python -m app.setup_env`).
+#
+#   docker compose --profile scan up -d --build    # with the ClamAV virus scanner (needs ~2 GB RAM)
+#   docker compose up -d --build                   # without scanner (set AMLPRO_EVIDENCE_SCANNER=none)
 services:
   amlpro:
     build: .
     restart: unless-stopped
     ports:
-      - "127.0.0.1:8000:8000"   # put a TLS reverse proxy in front
+      - "127.0.0.1:8000:8000"   # only reachable from this machine; publish via tunnel or TLS proxy
     env_file: amlpro.env
     environment:
       ENVIRONMENT: production
-      AMLPRO_EVIDENCE_SCANNER: clamd
-      AMLPRO_CLAMD_HOST: clamav
-      AMLPRO_CLAMD_PORT: "3310"
       AMLPRO_AUDIT_CHECKPOINT_DIR: /var/lib/amlpro-checkpoints
     volumes:
       - amlpro-data:/var/lib/amlpro
       - amlpro-checkpoints:/var/lib/amlpro-checkpoints
-    depends_on:
-      - clamav
 
   clamav:
     image: clamav/clamav:stable
+    profiles: ["scan"]
     restart: unless-stopped
     volumes:
       - clamav-db:/var/lib/clamav
 
 volumes:
   amlpro-data:
-  amlpro-checkpoints:   # replace with WORM/append-only storage in production
+  amlpro-checkpoints:   # replace with WORM/append-only storage for high-assurance deployments
   clamav-db:
