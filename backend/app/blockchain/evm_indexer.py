@@ -235,8 +235,8 @@ class EVMIndexStore:
                     input_data=excluded.input_data""",
                     (
                         network_id, tx["tx_hash"].lower(), number, tx["transaction_index"],
-                        tx.get("from_address", "").lower() or None,
-                        tx.get("to_address", "").lower() or None,
+                        tx.get("from_address").lower() if isinstance(tx.get("from_address"), str) else None,
+                        tx.get("to_address").lower() if isinstance(tx.get("to_address"), str) else None,
                         tx["raw_value_wei"], tx.get("nonce"), tx.get("gas_limit"),
                         tx.get("gas_price_wei"), tx.get("input_data"),
                     ),
@@ -380,7 +380,8 @@ class EVMIndexStore:
             "start_block": state["start_block"] if state else None,
             "last_indexed_block": (
                 state["last_indexed_block"]
-                if state and state["last_indexed_block"] >= state["start_block"]
+                if state and state["start_block"] is not None
+                and state["last_indexed_block"] >= state["start_block"]
                 else None
             ),
             "last_stored_block": row["last_block"],
@@ -536,6 +537,8 @@ class EVMIndexer:
             persisted_start = checkpoint_status["start_block"]
             if persisted_start is None and start_block is None:
                 raise ValueError("start_block is required before the first index batch")
+            if persisted_start is not None and start_block is not None and start_block != persisted_start:
+                raise ValueError("start_block must match the persisted initial index height")
             next_block = persisted_start if persisted_start is not None else start_block
         else:
             next_block = checkpoint + 1
@@ -555,7 +558,11 @@ class EVMIndexer:
         to_block = min(next_block + batch_size - 1, safe_tip)
         result = await self.index_range(next_block, to_block)
         result["safe_tip"] = safe_tip
-        result["next_block"] = result["status"]["last_indexed_block"] + 1
+        checkpoint_after = result["status"]["last_indexed_block"]
+        result["next_block"] = (
+            checkpoint_after + 1 if checkpoint_after is not None
+            else result["status"]["start_block"]
+        )
         return result
 
     async def index_range(self, from_block: int, to_block: int) -> dict:
