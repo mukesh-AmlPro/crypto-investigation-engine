@@ -22,6 +22,16 @@ class TransactionOutput(BaseModel):
     script_type: Optional[str] = None
 
 
+class TokenTransfer(BaseModel):
+    contract_address: str
+    from_address: Optional[str] = None
+    to_address: Optional[str] = None
+    raw_amount: str
+    decimals: Optional[int] = Field(default=None, ge=0, le=36)
+    amount: Optional[Decimal] = None
+    symbol: Optional[str] = None
+
+
 class TransactionDetails(BaseModel):
     network: str
     tx_hash: str
@@ -36,6 +46,8 @@ class TransactionDetails(BaseModel):
     weight: Optional[int] = None
     inputs: list[TransactionInput] = Field(default_factory=list)
     outputs: list[TransactionOutput] = Field(default_factory=list)
+    token_transfers: list[TokenTransfer] = Field(default_factory=list)
+    token_transfers_truncated: bool = False
 
 
 class WalletBalance(BaseModel):
