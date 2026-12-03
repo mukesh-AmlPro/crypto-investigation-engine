@@ -408,3 +408,8 @@ See [EVM network setup and API limits](docs/AUTO_NETWORK_DETECTION.md). Configur
 The backend now includes an optional SQLite-backed TRON block index for direct TRX transfers and standard TRC-20 `Transfer` event logs. It supports bounded block-range indexing, confirmation-aware incremental batches, resumable contiguous checkpoints, block-hash/parent-link reorganisation rollback, and paginated local wallet activity queries.
 
 See [TRON API and indexer documentation](docs/TRON_API.md) for endpoints, provider requirements, storage configuration, coverage limits and deployment notes. The index is opt-in and is not a background service; it must be triggered through the API. Use durable mounted storage for `TRON_INDEX_DB_PATH`.
+
+
+### Indexed TRON token fund-flow tracing
+
+The investigation API can now build a bounded forward/backward TRC-20 address graph directly from the persistent local TRON index. Use `POST /api/v1/investigations/tron/indexed-fund-flow` with a seed wallet and one token contract. The response reports local dataset coverage and truncation; raw token amounts remain un-enriched until token metadata is added. See [Token Flow API](docs/TOKEN_FLOW.md).

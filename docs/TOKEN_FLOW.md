@@ -29,3 +29,27 @@ The response contains address nodes with hop distances and transfer edges with t
 - The graph follows explicit token transfer endpoints only. It does not infer common ownership, beneficial ownership, or real-world identity.
 - It does not fetch wallet history or provide a complete chain index. Trace completeness depends on the supplied dataset.
 - Results are investigative leads, not proof of wrongdoing.
+
+
+## Trace directly from the persistent TRON index
+
+`POST /api/v1/investigations/tron/indexed-fund-flow` runs the same address-graph tracing logic against locally indexed TRC-20 transfer events. Unlike the supplied-dataset endpoint above, the caller does not need to upload transaction records.
+
+Example request:
+
+```json
+{
+  "seed_address": "T...",
+  "contract_address": "T...",
+  "direction": "forward",
+  "max_hops": 3,
+  "max_nodes": 100,
+  "max_transactions": 5000
+}
+```
+
+The endpoint validates both Base58Check addresses, loads only transfer events for the exact requested token contract, groups them by transaction, and runs forward or backward tracing. The response includes a `trace` object and `dataset` metadata identifying the local index source, scanned transaction count and whether the selected dataset was truncated.
+
+The index can contain multiple token contracts; every trace query is constrained to one exact contract address. Raw token integer amounts are preserved. Since the indexer does not yet enrich receipt logs with token decimals or symbols, human-readable `amount` and `symbol` values remain null. Do not infer token quantity from raw units.
+
+The trace covers only indexed standard TRC-20 `Transfer` event logs. Missing blocks, receipt-budget limits, index start height, reorgs, and the 5,000-transaction request cap can limit coverage. Check `GET /api/v1/tron/index/status` and the response's `dataset.truncated` flag before interpreting graph completeness. It does not include native TRX transfers or internal traces in this token-only graph.

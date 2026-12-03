@@ -98,6 +98,16 @@ async def test_indexer_persists_native_and_trc20_wallet_activity(tmp_path):
     assert token_activity["activities"][0]["amount"] is None
     assert token_activity["activities"][0]["contract_address"] == contract
 
+    dataset = store.token_flow_dataset(contract, limit=10)
+    assert dataset["total_transactions"] == 1
+    assert dataset["scanned_transactions"] == 1
+    assert dataset["truncated"] is False
+    transfer = dataset["transactions"][0]["token_transfers"][0]
+    assert transfer["raw_amount"] == "1234567"
+    assert transfer["decimals"] is None
+    assert transfer["from_address"] == sender
+    assert transfer["to_address"] == recipient
+
 
 def test_store_retries_are_idempotent_and_reorg_removes_orphaned_rows(tmp_path):
     store = TronIndexStore(str(tmp_path / "reorg.sqlite3"))

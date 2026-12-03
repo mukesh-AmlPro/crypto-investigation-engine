@@ -278,6 +278,62 @@ class TronIndexStore:
                 "limit": limit, "offset": offset, "activities": items}
 
 
+    def token_flow_dataset(self, contract_address: str, limit: int = 5000) -> dict:
+        """Return a bounded, transaction-grouped TRC-20 transfer dataset."""
+        if limit < 1 or limit > 5000:
+            raise ValueError("Token flow dataset limit must be between 1 and 5000")
+        with self._connection() as db:
+            total = db.execute(
+                """SELECT COUNT(DISTINCT tx_hash) FROM tron_wallet_activities
+                WHERE activity_type='trc20' AND contract_address=?""",
+                (contract_address,),
+            ).fetchone()[0]
+            rows = db.execute(
+                """WITH selected AS (
+                    SELECT tx_hash, MIN(block_number) AS first_block,
+                           MIN(transaction_index) AS first_tx_index
+                    FROM tron_wallet_activities
+                    WHERE activity_type='trc20' AND contract_address=?
+                    GROUP BY tx_hash
+                    ORDER BY first_block, first_tx_index, tx_hash
+                    LIMIT ?
+                )
+                SELECT a.* FROM tron_wallet_activities a
+                JOIN selected s ON s.tx_hash=a.tx_hash
+                WHERE a.activity_type='trc20' AND a.contract_address=?
+                ORDER BY a.block_number, a.transaction_index, a.event_index""",
+                (contract_address, limit, contract_address),
+            ).fetchall()
+        grouped = {}
+        for row in rows:
+            tx_hash = row["tx_hash"]
+            item = grouped.setdefault(tx_hash, {
+                "network": "tron",
+                "tx_hash": tx_hash,
+                "block_height": row["block_number"],
+                "block_hash": row["block_hash"],
+                "timestamp": row["timestamp"],
+                "status": "confirmed",
+                "token_transfers": [],
+            })
+            item["token_transfers"].append({
+                "contract_address": row["contract_address"],
+                "from_address": row["from_address"],
+                "to_address": row["to_address"],
+                "raw_amount": row["raw_amount"],
+                "event_index": row["event_index"],
+                "decimals": row["decimals"],
+                "amount": None,
+                "symbol": row["asset"],
+            })
+        return {
+            "transactions": list(grouped.values()),
+            "total_transactions": total,
+            "scanned_transactions": len(grouped),
+            "truncated": total > limit,
+        }
+
+
 class TronIndexer:
     def __init__(self, adapter: TronAdapter, store: TronIndexStore):
         self.adapter = adapter

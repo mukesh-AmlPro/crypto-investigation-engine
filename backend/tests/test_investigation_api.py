@@ -1,7 +1,9 @@
+import hashlib
 from fastapi.testclient import TestClient
 
 from app.main import app
 from app.blockchain.models import TransactionDetails, TransactionInput, TransactionOutput
+from app.blockchain.adapters.tron import _base58_encode
 
 
 client = TestClient(app)
@@ -348,3 +350,83 @@ def test_evm_index_next_endpoint_passes_resumable_batch_options(monkeypatch):
         "batch_size": 10,
         "confirmations": 6,
     }
+
+
+def _tron_test_address(byte):
+    payload = bytes.fromhex("41" + byte * 20)
+    checksum = hashlib.sha256(hashlib.sha256(payload).digest()).digest()[:4]
+    return _base58_encode(payload + checksum)
+
+
+def test_indexed_tron_token_fund_flow_uses_local_index(monkeypatch):
+    sender, middle, recipient, contract = [
+        _tron_test_address(value) for value in ("11", "22", "33", "44")
+    ]
+
+    class FakeStore:
+        def token_flow_dataset(self, contract_address, limit):
+            assert contract_address == contract
+            assert limit == 5000
+            return {
+                "total_transactions": 2,
+                "scanned_transactions": 2,
+                "truncated": False,
+                "transactions": [
+                    {
+                        "network": "tron", "tx_hash": "a" * 64,
+                        "block_height": 100, "block_hash": "block100",
+                        "timestamp": 1760000000000, "status": "confirmed",
+                        "token_transfers": [{
+                            "contract_address": contract, "from_address": sender,
+                            "to_address": middle, "raw_amount": "1000000",
+                            "event_index": 0, "decimals": None,
+                            "amount": None, "symbol": None,
+                        }],
+                    },
+                    {
+                        "network": "tron", "tx_hash": "b" * 64,
+                        "block_height": 101, "block_hash": "block101",
+                        "timestamp": 1760000001000, "status": "confirmed",
+                        "token_transfers": [{
+                            "contract_address": contract, "from_address": middle,
+                            "to_address": recipient, "raw_amount": "500000",
+                            "event_index": 1, "decimals": None,
+                            "amount": None, "symbol": None,
+                        }],
+                    },
+                ],
+            }
+
+    monkeypatch.setattr(
+        "app.blockchain.investigation_routes.TronIndexStore", FakeStore
+    )
+    response = client.post(
+        "/api/v1/investigations/tron/indexed-fund-flow",
+        json={
+            "seed_address": sender,
+            "contract_address": contract,
+            "direction": "forward",
+            "max_hops": 2,
+        },
+    )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert len(payload["trace"]["nodes"]) == 3
+    assert len(payload["trace"]["edges"]) == 2
+    assert payload["trace"]["edges"][0]["raw_amount"] == "1000000"
+    assert payload["trace"]["edges"][0]["amount"] is None
+    assert payload["dataset"]["source"] == "local_tron_index"
+    assert payload["dataset"]["scanned_transactions"] == 2
+    assert payload["dataset"]["truncated"] is False
+
+
+def test_indexed_tron_token_fund_flow_rejects_invalid_address():
+    response = client.post(
+        "/api/v1/investigations/tron/indexed-fund-flow",
+        json={
+            "seed_address": "not-a-tron-address",
+            "contract_address": "not-a-contract",
+        },
+    )
+    assert response.status_code == 400
