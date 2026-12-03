@@ -422,3 +422,7 @@ The first-party AMLPro Trace dashboard is served by the FastAPI backend at `/das
 ## Case Management
 
 AMLPro Trace includes a SQLite-backed investigation case workflow for case records, status/priority, analyst notes, evidence references and case event history. See [Case Management API and security](docs/CASE_MANAGEMENT.md). Configure persistent storage and production API access controls before exposing case data.
+
+## Authentication and RBAC
+
+The analyst workspace supports secure session login and admin-managed roles. Configure the first administrator and persistent database using [Authentication and RBAC setup](docs/AUTHENTICATION_RBAC.md) and `backend/.env.example`. Case-management APIs require an authenticated session. Existing blockchain API routes are not all covered by this RBAC milestone; review the security scope before public deployment.
