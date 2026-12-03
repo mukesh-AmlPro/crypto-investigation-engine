@@ -1,0 +1,225 @@
+"""Common adapter framework for every supported blockchain.
+
+Adapters return *normalised* records so that wallet intelligence, tracing,
+risk and reporting work the same way on every chain. Every record carries
+its source and retrieval time (provenance). Adapters never fabricate data:
+when a source cannot answer, they raise a typed error.
+"""
+import asyncio
+import os
+import time
+from datetime import datetime, timezone
+from decimal import Decimal, InvalidOperation
+from typing import Any
+
+import httpx
+
+from app.chains.validation import validate
+
+USER_AGENT = "AMLPro-Crypto-Investigator/0.9 (read-only investigation)"
+
+
+class ChainError(Exception):
+    status_code = 502
+    code = "source_error"
+
+
+class SourceUnavailable(ChainError):
+    status_code = 502
+    code = "source_unavailable"
+
+
+class RateLimited(ChainError):
+    status_code = 429
+    code = "rate_limited"
+
+
+class NotFound(ChainError):
+    status_code = 404
+    code = "not_found"
+
+
+class NotSupported(ChainError):
+    status_code = 501
+    code = "not_supported"
+
+
+class NotConfigured(ChainError):
+    status_code = 503
+    code = "not_configured"
+
+
+def now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def ts_iso(value: Any) -> str | None:
+    """Convert unix seconds/milliseconds or ISO strings to ISO-8601 UTC."""
+    if value in (None, "", 0):
+        return None
+    if isinstance(value, (int, float)) or (isinstance(value, str) and value.isdigit()):
+        number = float(value)
+        if number > 1e12:
+            number /= 1000
+        return datetime.fromtimestamp(number, timezone.utc).isoformat()
+    text = str(value).replace("Z", "+00:00")
+    try:
+        parsed = datetime.fromisoformat(text)
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=timezone.utc)
+        return parsed.astimezone(timezone.utc).isoformat()
+    except ValueError:
+        return None
+
+
+def scaled(raw: Any, decimals: int) -> str | None:
+    if raw is None or raw == "":
+        return None
+    try:
+        value = Decimal(str(raw)) / (Decimal(10) ** decimals)
+    except InvalidOperation:
+        return None
+    return format(value.normalize(), "f") if value else "0"
+
+
+def transfer(network: str, tx_hash: str, *, from_address: str | None, to_address: str | None,
+             amount: str | None, asset: str, timestamp: str | None = None, block: Any = None,
+             contract: str | None = None, fee: str | None = None, status: str | None = None,
+             kind: str = "native", source: str = "", address: str | None = None) -> dict:
+    """One normalised value movement. ``direction`` is relative to ``address``."""
+    direction = None
+    if address:
+        a = address.lower()
+        f = (from_address or "").lower()
+        t = (to_address or "").lower()
+        direction = "self" if f == a and t == a else "out" if f == a else "in" if t == a else "related"
+    return {
+        "network": network, "tx_hash": tx_hash, "timestamp": timestamp, "block": block,
+        "from_address": from_address, "to_address": to_address, "amount": amount,
+        "asset": asset, "contract": contract, "kind": kind, "fee": fee, "status": status,
+        "direction": direction, "source": source,
+    }
+
+
+class _TTLCache:
+    def __init__(self, ttl: float = 60.0, max_items: int = 2000):
+        self.ttl, self.max_items, self.items = ttl, max_items, {}
+
+    def get(self, key):
+        hit = self.items.get(key)
+        if hit and time.monotonic() - hit[0] < self.ttl:
+            return hit[1]
+        self.items.pop(key, None)
+        return None
+
+    def put(self, key, value):
+        if len(self.items) >= self.max_items:
+            self.items.clear()
+        self.items[key] = (time.monotonic(), value)
+
+
+CACHE = _TTLCache(float(os.getenv("AMLPRO_CHAIN_CACHE_SECONDS", "60")))
+TRANSPORT: httpx.AsyncBaseTransport | None = None  # tests inject a MockTransport
+
+
+class ChainAdapter:
+    id = ""
+    name = ""
+    symbol = ""
+    decimals = 0
+    family = ""
+    capabilities: tuple = ("validate", "balance", "history", "transaction")
+    history_note = ""
+    sources: list[dict] = []
+    env_url = ""
+    default_url = ""
+    api_key_env = ""
+
+    def __init__(self):
+        self.base_url = (os.getenv(self.env_url, "") if self.env_url else "").strip().rstrip("/") or self.default_url
+        self.api_key = os.getenv(self.api_key_env, "").strip() if self.api_key_env else ""
+        self.timeout = float(os.getenv("AMLPRO_CHAIN_TIMEOUT_SECONDS", "20"))
+
+    # ------------------------------------------------------------ helpers
+    def validate(self, address: str) -> str:
+        return validate(self.id, address)
+
+    def source_name(self) -> str:
+        return self.sources[0]["name"] if self.sources else self.base_url
+
+    def headers(self) -> dict:
+        return {"User-Agent": USER_AGENT, "Accept": "application/json"}
+
+    async def request(self, method: str, url: str, *, params: dict | None = None,
+                      json: Any = None, headers: dict | None = None, cache: bool = True,
+                      not_found_ok: bool = False) -> Any:
+        key = (method, url, repr(sorted((params or {}).items())), repr(json))
+        if cache and (hit := CACHE.get(key)) is not None:
+            return hit
+        merged = {**self.headers(), **(headers or {})}
+        last_error = None
+        for attempt in range(2):
+            try:
+                async with httpx.AsyncClient(timeout=self.timeout, transport=TRANSPORT,
+                                             follow_redirects=True) as client:
+                    response = await client.request(method, url, params=params, json=json, headers=merged)
+            except httpx.HTTPError as exc:
+                last_error = exc
+                await asyncio.sleep(0.5 * (attempt + 1))
+                continue
+            if response.status_code == 429:
+                raise RateLimited(f"{self.name} source rate limit reached; retry later")
+            if response.status_code == 404:
+                if not_found_ok:
+                    return None
+                raise NotFound(f"Not found on {self.source_name()}")
+            if response.status_code in (401, 403):
+                raise NotConfigured(f"{self.source_name()} rejected the request (API key missing or invalid)")
+            if response.status_code >= 500:
+                last_error = SourceUnavailable(f"{self.source_name()} returned HTTP {response.status_code}")
+                await asyncio.sleep(0.5 * (attempt + 1))
+                continue
+            if response.status_code >= 400:
+                raise SourceUnavailable(f"{self.source_name()} returned HTTP {response.status_code}")
+            try:
+                data = response.json()
+            except ValueError as exc:
+                raise SourceUnavailable(f"{self.source_name()} returned invalid JSON") from exc
+            if cache:
+                CACHE.put(key, data)
+            return data
+        raise SourceUnavailable(f"{self.source_name()} is unreachable ({type(last_error).__name__})")
+
+    def provenance(self, url: str | None = None) -> dict:
+        return {"source": self.source_name(), "source_url": url or self.base_url, "retrieved_at": now_iso()}
+
+    # ------------------------------------------------------------ interface
+    async def status(self) -> dict:
+        raise NotSupported("Status check not implemented")
+
+    async def balance(self, address: str) -> dict:
+        raise NotSupported(f"Balance lookup is not available for {self.name}")
+
+    async def history(self, address: str, limit: int = 50, cursor: str | None = None) -> dict:
+        raise NotSupported(f"Address history is not available for {self.name}")
+
+    async def transaction(self, tx_hash: str) -> dict:
+        raise NotSupported(f"Transaction lookup is not available for {self.name}")
+
+    # ------------------------------------------------------------ result builders
+    def balance_result(self, address: str, amount: str | None, *, tokens: list | None = None,
+                       url: str | None = None, extra: dict | None = None) -> dict:
+        return {"network": self.id, "address": address, "asset": self.symbol, "balance": amount,
+                "tokens": tokens or [], **(extra or {}), **self.provenance(url)}
+
+    def history_result(self, address: str, items: list, *, next_cursor: str | None = None,
+                       complete: bool | None = None, url: str | None = None, note: str = "") -> dict:
+        return {"network": self.id, "address": address, "items": items, "count": len(items),
+                "next_cursor": next_cursor, "complete_history": complete,
+                "coverage_note": note or self.history_note, **self.provenance(url)}
+
+    def tx_result(self, tx_hash: str, *, timestamp=None, block=None, status=None, fee=None,
+                  transfers: list | None = None, url: str | None = None, extra: dict | None = None) -> dict:
+        return {"network": self.id, "tx_hash": tx_hash, "timestamp": timestamp, "block": block,
+                "status": status, "fee": fee, "fee_asset": self.symbol, "transfers": transfers or [],
+                **(extra or {}), **self.provenance(url)}

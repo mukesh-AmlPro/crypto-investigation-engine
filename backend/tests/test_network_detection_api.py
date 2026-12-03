@@ -10,8 +10,8 @@ def test_network_catalog_endpoint_exposes_evm_adapters():
     assert response.status_code == 200
     payload = response.json()
     assert payload["count"] == 23
-    assert payload["implemented_count"] == 11
-    assert payload["planned_count"] == 12
+    assert payload["implemented_count"] == 23
+    assert payload["planned_count"] == 0
     implemented = {item["id"] for item in payload["networks"] if item["adapter_implemented"]}
     assert {"bitcoin", "ethereum", "tron", "bnb-smart-chain", "polygon", "base"} <= implemented
 

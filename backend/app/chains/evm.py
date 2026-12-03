@@ -1,0 +1,229 @@
+"""EVM chains: balances and transaction detail from JSON-RPC (independent,
+any provider), address history from Blockscout (open source explorer) or an
+Etherscan-compatible API."""
+import base64
+import json
+import os
+
+from app.chains.base import ChainAdapter, NotConfigured, NotFound, SourceUnavailable, scaled, transfer, ts_iso
+
+TRANSFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
+
+EVM_CONFIG = {
+    # id: (name, symbol, chain_id, legacy env prefix, default RPC, history kind, history URL)
+    "ethereum": ("Ethereum", "ETH", 1, "ETHEREUM", "https://ethereum-rpc.publicnode.com", "blockscout", "https://eth.blockscout.com"),
+    "bnb-smart-chain": ("BNB Smart Chain", "BNB", 56, "BNB_SMART_CHAIN", "https://bsc-rpc.publicnode.com", "etherscan", "https://api.etherscan.io/v2/api"),
+    "polygon": ("Polygon", "POL", 137, "POLYGON", "https://polygon-bor-rpc.publicnode.com", "blockscout", "https://polygon.blockscout.com"),
+    "arbitrum-one": ("Arbitrum One", "ETH", 42161, "ARBITRUM_ONE", "https://arbitrum-one-rpc.publicnode.com", "blockscout", "https://arbitrum.blockscout.com"),
+    "optimism": ("Optimism", "ETH", 10, "OPTIMISM", "https://optimism-rpc.publicnode.com", "blockscout", "https://optimism.blockscout.com"),
+    "avalanche-c": ("Avalanche C-Chain", "AVAX", 43114, "AVALANCHE_C", "https://avalanche-c-chain-rpc.publicnode.com", "etherscan", "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api"),
+    "base": ("Base", "ETH", 8453, "BASE", "https://base-rpc.publicnode.com", "blockscout", "https://base.blockscout.com"),
+    "sonic": ("Sonic", "S", 146, "SONIC", "https://sonic-rpc.publicnode.com", "etherscan", "https://api.etherscan.io/v2/api"),
+}
+
+
+def _cursor_encode(params: dict | None) -> str | None:
+    return base64.urlsafe_b64encode(json.dumps(params).encode()).decode() if params else None
+
+
+def _cursor_decode(cursor: str | None) -> dict:
+    if not cursor:
+        return {}
+    try:
+        return json.loads(base64.urlsafe_b64decode(cursor.encode()))
+    except Exception:
+        return {}
+
+
+def _abi_string(hex_data: str) -> str | None:
+    data = bytes.fromhex(hex_data[2:]) if hex_data and hex_data.startswith("0x") else b""
+    if len(data) == 32:
+        return data.rstrip(b"\x00").decode(errors="replace") or None
+    if len(data) >= 64:
+        length = int.from_bytes(data[32:64], "big")
+        return data[64:64 + length].decode(errors="replace") or None
+    return None
+
+
+class EVMChain(ChainAdapter):
+    family = "EVM"
+    decimals = 18
+
+    def __init__(self, network_id: str):
+        name, symbol, chain_id, prefix, rpc, kind, hist = EVM_CONFIG[network_id]
+        self.id, self.name, self.symbol, self.chain_id = network_id, name, symbol, chain_id
+        super().__init__()
+        self.rpc_url = (os.getenv(f"{prefix}_RPC_URL") or os.getenv(f"AMLPRO_SOURCE_{prefix}_RPC_URL") or rpc).strip()
+        self.history_kind = os.getenv(f"AMLPRO_SOURCE_{prefix}_HISTORY_KIND", kind)
+        self.history_url = os.getenv(f"AMLPRO_SOURCE_{prefix}_HISTORY_URL", hist).rstrip("/")
+        self.etherscan_key = os.getenv("AMLPRO_ETHERSCAN_API_KEY", "").strip()
+        self.base_url = self.rpc_url
+        self.history_note = (f"History from {'Blockscout' if self.history_kind == 'blockscout' else 'an Etherscan-compatible API'}: "
+                             "native transfers and ERC-20 token transfers, newest first. Internal (contract-initiated) "
+                             "native transfers are not included.")
+        self.sources = [
+            {"name": f"{name} JSON-RPC", "url": self.rpc_url, "type": "public RPC node",
+             "terms": "https://publicnode.com" if "publicnode" in self.rpc_url else "", "notes": f"Balances, blocks, receipts. Override with {prefix}_RPC_URL."},
+            {"name": "Blockscout" if self.history_kind == "blockscout" else ("Routescan" if "routescan" in self.history_url else "Etherscan API V2"),
+             "url": self.history_url, "type": "open-source explorer API" if self.history_kind == "blockscout" else "explorer API",
+             "terms": "https://www.blockscout.com" if self.history_kind == "blockscout" else "https://etherscan.io/terms",
+             "notes": "Address history." + ("" if self.history_kind == "blockscout" or "routescan" in self.history_url
+                                            else " Requires free AMLPRO_ETHERSCAN_API_KEY.")},
+        ]
+
+    # ----------------------------------------------------------- RPC
+    async def rpc(self, method: str, params: list, cache: bool = True):
+        data = await self.request("POST", self.rpc_url, json={"jsonrpc": "2.0", "id": 1, "method": method, "params": params}, cache=cache)
+        if data.get("error"):
+            raise SourceUnavailable(f"{self.name} RPC error: {data['error'].get('message', 'unknown')}")
+        return data.get("result")
+
+    async def status(self):
+        block = await self.rpc("eth_blockNumber", [], cache=False)
+        chain = await self.rpc("eth_chainId", [], cache=False)
+        if int(chain, 16) != self.chain_id:
+            raise SourceUnavailable(f"RPC chain id {int(chain, 16)} does not match {self.name} ({self.chain_id})")
+        return {"latest_block": int(block, 16), "chain_id": self.chain_id}
+
+    async def balance(self, address):
+        a = self.validate(address)
+        wei = await self.rpc("eth_getBalance", [a, "latest"])
+        tokens = []
+        if self.history_kind == "blockscout":
+            try:
+                rows = await self.request("GET", f"{self.history_url}/api/v2/addresses/{a}/token-balances", not_found_ok=True) or []
+                for row in rows:
+                    tok = row.get("token") or {}
+                    if tok.get("type") == "ERC-20" and row.get("value") not in (None, "0"):
+                        tokens.append({"asset": tok.get("symbol") or "?", "contract": (tok.get("address") or tok.get("address_hash") or "").lower(),
+                                       "balance": scaled(row.get("value"), int(tok.get("decimals") or 0))})
+            except Exception:
+                tokens = []
+        return self.balance_result(a, scaled(int(wei, 16), 18), tokens=tokens, url=self.rpc_url,
+                                   extra={"token_balances_source": "Blockscout" if tokens else None})
+
+    async def _token_meta(self, contract: str) -> tuple[str | None, int | None]:
+        try:
+            dec = await self.rpc("eth_call", [{"to": contract, "data": "0x313ce567"}, "latest"])
+            sym = await self.rpc("eth_call", [{"to": contract, "data": "0x95d89b41"}, "latest"])
+            return _abi_string(sym), int(dec, 16) if dec and dec != "0x" else None
+        except Exception:
+            return None, None
+
+    async def transaction(self, tx_hash):
+        h = tx_hash.strip().lower()
+        tx = await self.rpc("eth_getTransactionByHash", [h])
+        if not tx:
+            raise NotFound("Transaction not found")
+        receipt = await self.rpc("eth_getTransactionReceipt", [h]) or {}
+        block_no = int(tx["blockNumber"], 16) if tx.get("blockNumber") else None
+        timestamp = None
+        if block_no is not None:
+            block = await self.rpc("eth_getBlockByNumber", [tx["blockNumber"], False])
+            timestamp = ts_iso(int(block["timestamp"], 16)) if block else None
+        status = None if not receipt else ("success" if receipt.get("status") == "0x1" else "failed")
+        fee = None
+        if receipt.get("gasUsed") and (receipt.get("effectiveGasPrice") or tx.get("gasPrice")):
+            fee = scaled(int(receipt["gasUsed"], 16) * int(receipt.get("effectiveGasPrice") or tx["gasPrice"], 16), 18)
+        common = dict(timestamp=timestamp, block=block_no, status=status, source=self.sources[0]["name"])
+        transfers = []
+        if int(tx.get("value", "0x0"), 16):
+            transfers.append(transfer(self.id, h, from_address=tx.get("from"), to_address=tx.get("to"),
+                                      amount=scaled(int(tx["value"], 16), 18), asset=self.symbol, fee=fee, **common))
+        for log in receipt.get("logs", []) or []:
+            topics = log.get("topics") or []
+            if len(topics) == 3 and topics[0].lower() == TRANSFER_TOPIC:
+                symbol, decimals = await self._token_meta(log["address"])
+                raw = int(log.get("data") or "0x0", 16)
+                transfers.append(transfer(self.id, h, from_address="0x" + topics[1][-40:], to_address="0x" + topics[2][-40:],
+                                          amount=scaled(raw, decimals) if decimals is not None else str(raw),
+                                          asset=symbol or "TOKEN", contract=log["address"].lower(), kind="token", **common))
+        return self.tx_result(h, timestamp=timestamp, block=block_no, status=status, fee=fee, transfers=transfers,
+                              url=self.rpc_url, extra={"from": tx.get("from"), "to": tx.get("to"),
+                                                       "contract_interaction": bool(tx.get("input") and tx["input"] != "0x"),
+                                                       "method_id": tx["input"][:10] if tx.get("input") and tx["input"] != "0x" else None,
+                                                       "contract_created": receipt.get("contractAddress")})
+
+    # ----------------------------------------------------------- history
+    async def history(self, address, limit=50, cursor=None):
+        a = self.validate(address)
+        if self.history_kind == "blockscout":
+            return await self._blockscout_history(a, limit, cursor)
+        return await self._etherscan_history(a, limit, cursor)
+
+    async def _blockscout_history(self, a, limit, cursor):
+        state = _cursor_decode(cursor)
+        url_tx = f"{self.history_url}/api/v2/addresses/{a}/transactions"
+        url_tok = f"{self.history_url}/api/v2/addresses/{a}/token-transfers"
+        items, nxt = [], {}
+        src = self.sources[1]["name"]
+        if state.get("tx") is not False:
+            d = await self.request("GET", url_tx, params=state.get("tx") or None, not_found_ok=True) or {}
+            for t in d.get("items", []):
+                if int(t.get("value") or 0) == 0:
+                    continue
+                items.append(transfer(self.id, t["hash"], from_address=(t.get("from") or {}).get("hash"),
+                                      to_address=(t.get("to") or {}).get("hash"), amount=scaled(t.get("value"), 18),
+                                      asset=self.symbol, timestamp=ts_iso(t.get("timestamp")),
+                                      block=t.get("block_number", t.get("block")), fee=scaled((t.get("fee") or {}).get("value"), 18),
+                                      status="success" if t.get("status") == "ok" else (t.get("status") or None),
+                                      source=src, address=a))
+            nxt["tx"] = d.get("next_page_params") or False
+        if state.get("tok") is not False:
+            d = await self.request("GET", url_tok, params={**(state.get("tok") or {}), "type": "ERC-20"}, not_found_ok=True) or {}
+            for t in d.get("items", []):
+                tok, total = t.get("token") or {}, t.get("total") or {}
+                items.append(transfer(self.id, t.get("transaction_hash") or t.get("tx_hash"),
+                                      from_address=(t.get("from") or {}).get("hash"), to_address=(t.get("to") or {}).get("hash"),
+                                      amount=scaled(total.get("value"), int(total.get("decimals") or tok.get("decimals") or 0)),
+                                      asset=tok.get("symbol") or "TOKEN",
+                                      contract=(tok.get("address") or tok.get("address_hash") or "").lower() or None,
+                                      kind="token", timestamp=ts_iso(t.get("timestamp")),
+                                      block=t.get("block_number"), source=src, address=a))
+            nxt["tok"] = d.get("next_page_params") or False
+        items.sort(key=lambda x: x["timestamp"] or "", reverse=True)
+        more = any(v for v in nxt.values())
+        return self.history_result(a, items, next_cursor=_cursor_encode(nxt) if more else None,
+                                   complete=not more, url=url_tx)
+
+    async def _etherscan_history(self, a, limit, cursor):
+        needs_key = "etherscan.io" in self.history_url
+        if needs_key and not self.etherscan_key:
+            raise NotConfigured(f"{self.name} address history needs a free Etherscan API key "
+                                "(set AMLPRO_ETHERSCAN_API_KEY). Balance and transaction lookup still work.")
+        page = int(cursor or 1)
+        offset = min(max(limit, 1), 100)
+        base = {"chainid": self.chain_id, "apikey": self.etherscan_key or "placeholder", "address": a,
+                "page": page, "offset": offset, "sort": "desc", "module": "account"}
+        src = self.sources[1]["name"]
+        items, full_pages = [], False
+        for action in ("txlist", "tokentx"):
+            d = await self.request("GET", self.history_url, params={**base, "action": action})
+            result = d.get("result")
+            if d.get("status") == "0" and isinstance(result, str):
+                if "no transactions" in (d.get("message", "") + result).lower():
+                    continue
+                if "key" in result.lower():
+                    raise NotConfigured(f"Explorer API rejected the key: {result}")
+                raise SourceUnavailable(f"Explorer API error: {result}")
+            rows = result or []
+            full_pages = full_pages or len(rows) >= offset
+            for t in rows:
+                if action == "txlist":
+                    if int(t.get("value") or 0) == 0:
+                        continue
+                    fee = scaled(int(t.get("gasUsed") or 0) * int(t.get("gasPrice") or 0), 18)
+                    items.append(transfer(self.id, t["hash"], from_address=t.get("from"), to_address=t.get("to"),
+                                          amount=scaled(t.get("value"), 18), asset=self.symbol,
+                                          timestamp=ts_iso(t.get("timeStamp")), block=int(t.get("blockNumber") or 0),
+                                          fee=fee, status="failed" if t.get("isError") == "1" else "success",
+                                          source=src, address=a))
+                else:
+                    items.append(transfer(self.id, t["hash"], from_address=t.get("from"), to_address=t.get("to"),
+                                          amount=scaled(t.get("value"), int(t.get("tokenDecimal") or 0)),
+                                          asset=t.get("tokenSymbol") or "TOKEN", contract=(t.get("contractAddress") or "").lower(),
+                                          kind="token", timestamp=ts_iso(t.get("timeStamp")),
+                                          block=int(t.get("blockNumber") or 0), source=src, address=a))
+        items.sort(key=lambda x: x["timestamp"] or "", reverse=True)
+        return self.history_result(a, items, next_cursor=str(page + 1) if full_pages else None,
+                                   complete=not full_pages, url=self.history_url)

@@ -1,0 +1,431 @@
+"""Adapter tests with recorded-format fixtures (TEST DATA, not real investigation results).
+
+Each fixture mirrors the documented response shape of the public source. Live
+behaviour is verified separately with `python -m app.chains.health`.
+"""
+import asyncio
+import json
+
+import httpx
+import pytest
+
+from app.chains import base
+from app.chains.account import decode_account_info, polkadot_storage_key
+from app.chains.registry import ORDER, get_adapter
+from app.chains.vectors import VALID
+
+ETH = "0xd8da6bf26964af9d7eed9e03e53415d37aa96045"
+CP = "0x00000000000000000000000000000000000000aa"
+
+
+class Status:
+    def __init__(self, code):
+        self.code = code
+
+
+class Router:
+    def __init__(self, routes):
+        self.routes = routes  # list of (method, substring, body_match or None, payload or callable)
+        self.calls = []
+
+    def __call__(self, request: httpx.Request):
+        url = str(request.url)
+        body = request.content.decode() if request.content else ""
+        self.calls.append((request.method, url, body))
+        for method, part, needle, payload in self.routes:
+            if request.method == method and part in url and (needle is None or needle in body):
+                if isinstance(payload, Status):
+                    return httpx.Response(payload.code, json={})
+                return httpx.Response(200, json=payload(request) if callable(payload) else payload)
+        return httpx.Response(404, json={"error": "no fixture", "url": url})
+
+
+@pytest.fixture()
+def mock(monkeypatch):
+    def install(routes):
+        router = Router(routes)
+        monkeypatch.setattr(base, "TRANSPORT", httpx.MockTransport(router))
+        base.CACHE.items.clear()
+        return router
+    yield install
+    base.CACHE.items.clear()
+
+
+def run(coro):
+    return asyncio.run(coro)
+
+
+# ------------------------------------------------------------------ Bitcoin / Litecoin (Esplora)
+BTC_ADDR = "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa"
+ESPLORA_TX = {"txid": "aa" * 32, "fee": 1000, "status": {"confirmed": True, "block_height": 800000, "block_time": 1700000000},
+              "vin": [{"is_coinbase": False, "prevout": {"scriptpubkey_address": "1SenderXX", "value": 300000}}],
+              "vout": [{"scriptpubkey_address": BTC_ADDR, "value": 250000}, {"scriptpubkey_address": "1SenderXX", "value": 49000}]}
+
+
+def test_esplora_balance_history_and_tx(mock):
+    mock([("GET", "/address/" + BTC_ADDR + "/txs", None, [ESPLORA_TX]),
+          ("GET", "/address/" + BTC_ADDR, None, {"chain_stats": {"funded_txo_sum": 500000, "spent_txo_sum": 100000, "tx_count": 3},
+                                                  "mempool_stats": {"funded_txo_sum": 0, "spent_txo_sum": 0, "tx_count": 0}}),
+          ("GET", "/tx/" + "aa" * 32, None, ESPLORA_TX),
+          ("GET", "/blocks/tip/height", None, 870000)])
+    btc = get_adapter("bitcoin")
+    bal = run(btc.balance(BTC_ADDR))
+    assert bal["balance"] == "0.004" and bal["transaction_count"] == 3 and bal["source"] == "Blockstream Esplora"
+    hist = run(btc.history(BTC_ADDR))
+    item = hist["items"][0]
+    assert item["direction"] == "in" and item["amount"] == "0.0025" and item["from_address"] == "1SenderXX"
+    assert item["timestamp"].startswith("2023-11-14") and hist["complete_history"] is True
+    tx = run(btc.transaction("aa" * 32))
+    assert tx["fee"] == "0.00001" and len(tx["outputs"]) == 2
+    assert run(btc.status())["latest_block"] == 870000
+
+
+def test_utxo_outgoing_excludes_change(mock):
+    tx = {**ESPLORA_TX, "vin": [{"prevout": {"scriptpubkey_address": BTC_ADDR, "value": 300000}}],
+          "vout": [{"scriptpubkey_address": "1Payee", "value": 200000}, {"scriptpubkey_address": BTC_ADDR, "value": 99000}]}
+    mock([("GET", "/txs", None, [tx])])
+    items = run(get_adapter("bitcoin").history(BTC_ADDR))["items"]
+    assert len(items) == 1 and items[0]["direction"] == "out" and items[0]["to_address"] == "1Payee" and items[0]["amount"] == "0.002"
+
+
+# ------------------------------------------------------------------ Dogecoin (BlockCypher)
+def test_dogecoin(mock):
+    addr = VALID["dogecoin"][0]
+    tx = {"hash": "bb" * 32, "block_height": 5000000, "confirmed": "2024-01-01T00:00:00Z", "fees": 100000000, "confirmations": 5,
+          "inputs": [{"prev_hash": "cc" * 32, "addresses": ["DSender"], "output_value": 1000000000}],
+          "outputs": [{"addresses": [addr], "value": 900000000}]}
+    mock([("GET", f"/addrs/{addr}/balance", None, {"final_balance": 900000000, "final_n_tx": 1, "total_received": 900000000, "total_sent": 0}),
+          ("GET", f"/addrs/{addr}/full", None, {"txs": [tx], "hasMore": False}),
+          ("GET", "/txs/" + "bb" * 32, None, tx)])
+    doge = get_adapter("dogecoin")
+    assert run(doge.balance(addr))["balance"] == "9"
+    item = run(doge.history(addr))["items"][0]
+    assert item["direction"] == "in" and item["amount"] == "9" and item["from_address"] == "DSender"
+    assert run(doge.transaction("bb" * 32))["fee"] == "1"
+
+
+# ------------------------------------------------------------------ Bitcoin Cash (Blockchair)
+def test_bitcoin_cash(mock):
+    addr = "bitcoincash:qpm2qsznhks23z7629mms6s4cwef74vcwvy22gdx6a"
+    h = "dd" * 32
+    mock([("GET", "/dashboards/address/", None, {"data": {addr: {"address": {"balance": 150000000, "transaction_count": 1,
+                                                                             "received": 150000000, "spent": 0},
+                                                                 "transactions": [h]}}}),
+          ("GET", f"/dashboards/transaction/{h}", None, {"data": {h: {
+              "transaction": {"hash": h, "block_id": 850000, "time": "2024-05-01 10:00:00", "fee": 500},
+              "inputs": [{"recipient": "qsender000", "value": 150000500}],
+              "outputs": [{"recipient": "qpm2qsznhks23z7629mms6s4cwef74vcwvy22gdx6a", "value": 150000000}]}}})])
+    bch = get_adapter("bitcoin-cash")
+    assert run(bch.balance(addr))["balance"] == "1.5"
+    item = run(bch.history(addr))["items"][0]
+    assert item["direction"] == "in" and item["from_address"] == "bitcoincash:qsender000" and item["timestamp"].startswith("2024-05-01T10:00")
+
+
+# ------------------------------------------------------------------ Cardano (Koios)
+def test_cardano(mock):
+    addr = VALID["cardano"][0]
+    tx = {"tx_hash": "ee" * 32, "block_height": 10000000, "tx_timestamp": 1710000000, "fee": "170000",
+          "inputs": [{"payment_addr": {"bech32": "addr1sender"}, "value": "10000000"}],
+          "outputs": [{"payment_addr": {"bech32": addr}, "value": "9830000"}]}
+    mock([("POST", "/address_info", None, [{"balance": "9830000", "stake_address": "stake1x",
+                                            "utxo_set": [{"asset_list": [{"policy_id": "ab" * 28, "asset_name": "4d494e", "quantity": "5", "decimals": 0}]}]}]),
+          ("POST", "/address_txs", None, [{"tx_hash": "ee" * 32, "block_height": 10000000}]),
+          ("POST", "/tx_info", None, [tx])])
+    ada = get_adapter("cardano")
+    bal = run(ada.balance(addr))
+    assert bal["balance"] == "9.83" and bal["tokens"][0]["asset"] == "MIN"
+    item = run(ada.history(addr))["items"][0]
+    assert item["direction"] == "in" and item["amount"] == "9.83"
+
+
+# ------------------------------------------------------------------ EVM (RPC + Blockscout / Etherscan)
+def _rpc(request):
+    body = json.loads(request.content)
+    m = body["method"]
+    results = {
+        "eth_getBalance": hex(2 * 10 ** 18), "eth_blockNumber": hex(21000000), "eth_chainId": "0x1",
+        "eth_getTransactionByHash": {"hash": "0x" + "11" * 32, "from": ETH, "to": "0x" + "cc" * 20, "value": hex(10 ** 17),
+                                     "blockNumber": hex(21000000), "gasPrice": hex(10 ** 9), "input": "0xa9059cbb"},
+        "eth_getTransactionReceipt": {"status": "0x1", "gasUsed": hex(21000), "effectiveGasPrice": hex(10 ** 9),
+                                      "logs": [{"address": "0x" + "cc" * 20, "data": hex(2500000),
+                                                "topics": ["0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+                                                           "0x" + "0" * 24 + ETH[2:], "0x" + "0" * 24 + CP[2:]]}]},
+        "eth_getBlockByNumber": {"timestamp": hex(1730000000)},
+    }
+    if m == "eth_call":
+        data = body["params"][0]["data"]
+        if data == "0x313ce567":
+            return {"jsonrpc": "2.0", "id": 1, "result": hex(6)}
+        sym = b"USDT".ljust(32, b"\0")
+        return {"jsonrpc": "2.0", "id": 1, "result": "0x" + (32).to_bytes(32, "big").hex() + (4).to_bytes(32, "big").hex() + sym.hex()}
+    return {"jsonrpc": "2.0", "id": 1, "result": results[m]}
+
+
+def test_evm_rpc_balance_tx_and_blockscout_history(mock):
+    mock([("POST", "publicnode", None, _rpc),
+          ("GET", "/token-balances", None, [{"token": {"type": "ERC-20", "symbol": "USDC", "decimals": "6", "address": "0xUSDC"}, "value": "1500000"}]),
+          ("GET", "/transactions", None, {"items": [{"hash": "0x" + "22" * 32, "block_number": 1, "timestamp": "2024-01-02T00:00:00Z",
+                                                      "from": {"hash": CP}, "to": {"hash": ETH}, "value": str(3 * 10 ** 18),
+                                                      "fee": {"value": "21000"}, "status": "ok"}], "next_page_params": None}),
+          ("GET", "/token-transfers", None, {"items": [{"transaction_hash": "0x" + "33" * 32, "timestamp": "2024-01-03T00:00:00Z",
+                                                         "from": {"hash": ETH}, "to": {"hash": CP},
+                                                         "token": {"symbol": "USDT", "decimals": "6", "address": "0xdAC1"},
+                                                         "total": {"value": "1000000", "decimals": "6"}, "block_number": 2}],
+                                              "next_page_params": {"block_number": 1, "index": 0}})])
+    eth = get_adapter("ethereum")
+    bal = run(eth.balance(ETH))
+    assert bal["balance"] == "2" and bal["tokens"][0] == {"asset": "USDC", "contract": "0xusdc", "balance": "1.5"}
+    hist = run(eth.history(ETH))
+    assert [i["direction"] for i in hist["items"]] == ["out", "in"] and hist["items"][0]["asset"] == "USDT"
+    assert hist["next_cursor"] and hist["complete_history"] is False
+    tx = run(eth.transaction("0x" + "11" * 32))
+    assert tx["status"] == "success" and tx["fee"] == "0.000021" and tx["contract_interaction"] is True
+    token = [t for t in tx["transfers"] if t["kind"] == "token"][0]
+    assert token["asset"] == "USDT" and token["amount"] == "2.5" and token["to_address"] == CP
+    assert run(eth.status())["chain_id"] == 1
+
+
+def test_evm_chain_id_mismatch_is_reported(mock):
+    mock([("POST", "bsc-rpc", None, lambda r: {"jsonrpc": "2.0", "id": 1, "result": "0x1"})])
+    with pytest.raises(base.SourceUnavailable, match="chain id"):
+        run(get_adapter("bnb-smart-chain").status())
+
+
+def test_etherscan_history_requires_key(mock, monkeypatch):
+    monkeypatch.delenv("AMLPRO_ETHERSCAN_API_KEY", raising=False)
+    with pytest.raises(base.NotConfigured):
+        run(get_adapter("bnb-smart-chain").history(ETH))
+    monkeypatch.setenv("AMLPRO_ETHERSCAN_API_KEY", "k")
+    mock([("GET", "action=txlist", None, {"status": "1", "result": [{"hash": "0xabc", "from": CP, "to": ETH, "value": str(10 ** 18),
+                                                                     "timeStamp": "1700000000", "blockNumber": "5", "gasUsed": "21000",
+                                                                     "gasPrice": "1000000000", "isError": "0"}]}),
+          ("GET", "action=tokentx", None, {"status": "0", "message": "No transactions found", "result": []})])
+    hist = run(get_adapter("bnb-smart-chain").history(ETH))
+    assert hist["items"][0]["asset"] == "BNB" and hist["items"][0]["direction"] == "in"
+
+
+# ------------------------------------------------------------------ TRON
+def test_tron(mock):
+    addr = "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"
+    hexaddr = "41a614f803b6fd780986a42c78ec9c7f77e6ded13c"
+    mock([("GET", f"/v1/accounts/{addr}/transactions/trc20", None, {"data": [{"transaction_id": "t1", "from": addr, "to": "TXYZ",
+                                                                              "value": "5000000", "block_timestamp": 1700000001000,
+                                                                              "token_info": {"symbol": "USDT", "decimals": 6, "address": addr}}], "meta": {}}),
+          ("GET", f"/v1/accounts/{addr}/transactions", None, {"data": [{"txID": "t0", "block_timestamp": 1700000000000, "blockNumber": 9,
+                                                                         "ret": [{"contractRet": "SUCCESS", "fee": 0}],
+                                                                         "raw_data": {"contract": [{"type": "TransferContract", "parameter": {"value": {
+                                                                             "owner_address": "410000000000000000000000000000000000000001",
+                                                                             "to_address": hexaddr, "amount": 1500000}}}]}}], "meta": {}}),
+          ("GET", f"/v1/accounts/{addr}", None, {"data": [{"balance": 2500000, "trc20": [{addr: "7000000"}]}]})])
+    trx = get_adapter("tron")
+    bal = run(trx.balance(addr))
+    assert bal["balance"] == "2.5" and bal["tokens"][0]["asset"] == "USDT" and bal["tokens"][0]["balance"] == "7"
+    items = run(trx.history(addr))["items"]
+    assert {i["asset"] for i in items} == {"USDT", "TRX"}
+    trx_in = [i for i in items if i["asset"] == "TRX"][0]
+    assert trx_in["direction"] == "in" and trx_in["amount"] == "1.5" and trx_in["to_address"] == addr
+
+
+# ------------------------------------------------------------------ Solana
+def test_solana(mock):
+    addr = "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB"
+    tx = {"slot": 300, "blockTime": 1700000000, "meta": {"err": None, "fee": 5000,
+                                                         "preTokenBalances": [{"mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", "owner": "Sender1", "uiTokenAmount": {"uiAmountString": "10", "decimals": 6}},
+                                                                              {"mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", "owner": addr, "uiTokenAmount": {"uiAmountString": "0", "decimals": 6}}],
+                                                         "postTokenBalances": [{"mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", "owner": "Sender1", "uiTokenAmount": {"uiAmountString": "4", "decimals": 6}},
+                                                                               {"mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", "owner": addr, "uiTokenAmount": {"uiAmountString": "6", "decimals": 6}}]},
+          "transaction": {"message": {"accountKeys": [{"pubkey": "Sender1"}, {"pubkey": addr}],
+                                      "instructions": [{"program": "system", "parsed": {"type": "transfer", "info": {"source": "Sender1", "destination": addr, "lamports": 2000000000}}}]}}}
+
+    def rpc(request):
+        m = json.loads(request.content)["method"]
+        result = {"getBalance": {"value": 3000000000}, "getTokenAccountsByOwner": {"value": []},
+                  "getSignaturesForAddress": [{"signature": "sig1"}], "getTransaction": tx, "getSlot": 300}[m]
+        return {"jsonrpc": "2.0", "id": 1, "result": result}
+    mock([("POST", "solana", None, rpc)])
+    sol = get_adapter("solana")
+    assert run(sol.balance(addr))["balance"] == "3"
+    items = run(sol.history(addr))["items"]
+    assert {(i["asset"], i["amount"], i["direction"]) for i in items} == {("SOL", "2", "in"), ("USDC", "6", "in")}
+
+
+# ------------------------------------------------------------------ XRP Ledger
+def test_xrp(mock):
+    addr = "rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh"
+
+    def rpc(request):
+        m = json.loads(request.content)["method"]
+        if m == "account_info":
+            return {"result": {"status": "success", "account_data": {"Balance": "25000000"}}}
+        if m == "account_lines":
+            return {"result": {"status": "success", "lines": [{"account": "rIssuer", "currency": "USD", "balance": "12.5"}]}}
+        if m == "account_tx":
+            return {"result": {"status": "success", "transactions": [
+                {"tx": {"TransactionType": "Payment", "Account": "rSender", "Destination": addr, "Amount": "1000000", "Fee": "12",
+                        "hash": "ABC", "date": 750000000, "ledger_index": 90000000}, "meta": {"TransactionResult": "tesSUCCESS", "delivered_amount": "1000000"}},
+                {"tx": {"TransactionType": "OfferCreate", "Account": addr, "hash": "DEF"}, "meta": {}}]}}
+        return {"result": {"status": "error", "error": "txnNotFound"}}
+    mock([("POST", "xrplcluster", None, rpc)])
+    xrp = get_adapter("xrp-ledger")
+    bal = run(xrp.balance(addr))
+    assert bal["balance"] == "25" and bal["tokens"][0]["asset"] == "USD"
+    items = run(xrp.history(addr))["items"]
+    assert len(items) == 1 and items[0]["amount"] == "1" and items[0]["direction"] == "in" and items[0]["timestamp"].startswith("2023-10-07")
+    with pytest.raises(base.NotFound):
+        run(xrp.transaction("FFFF0000"))
+
+
+# ------------------------------------------------------------------ TON
+def test_ton(mock):
+    addr = "0:" + bytes(range(32)).hex()
+    mock([("GET", "/account", None, {"balance": "2500000000", "status": "active"}),
+          ("GET", "/jetton/wallets", None, {"jetton_wallets": [{"jetton": "0:B113A994B5024A16719F69139328EB759596C38A25F59028B146FECDC3621DFE", "balance": "3000000"}]}),
+          ("GET", "/transactions", None, {"transactions": [{"hash": "h1", "now": 1700000000, "account": addr, "total_fees": "1000",
+                                                              "in_msg": {"source": "0:SENDER", "destination": addr, "value": "1000000000"}, "out_msgs": []}],
+                                          "address_book": {"0:SENDER": {"user_friendly": "EQSender"}}})])
+    ton = get_adapter("ton")
+    bal = run(ton.balance(addr))
+    assert bal["balance"] == "2.5" and bal["tokens"][0]["asset"] == "USDT" and bal["tokens"][0]["balance"] == "3"
+    item = run(ton.history(addr))["items"][0]
+    assert item["from_address"] == "EQSender" and item["amount"] == "1" and item["direction"] == "in"
+
+
+# ------------------------------------------------------------------ Stellar
+def test_stellar(mock):
+    addr = VALID["stellar"][0]
+    mock([("GET", f"/accounts/{addr}/payments", None, {"_embedded": {"records": [
+              {"type": "payment", "transaction_hash": "th", "created_at": "2024-02-01T00:00:00Z", "from": "GSENDER", "to": addr,
+               "amount": "100.0000000", "asset_type": "native", "transaction_successful": True, "paging_token": "1"},
+              {"type": "create_account", "transaction_hash": "th0", "created_at": "2024-01-01T00:00:00Z", "funder": "GFUNDER",
+               "account": addr, "starting_balance": "5.0000000", "paging_token": "0"}]}}),
+          ("GET", f"/accounts/{addr}", None, {"balances": [{"asset_type": "native", "balance": "105.0000000"},
+                                                          {"asset_type": "credit_alphanum4", "asset_code": "USDC", "asset_issuer": "GISSUER", "balance": "7.5"}]})])
+    xlm = get_adapter("stellar")
+    bal = run(xlm.balance(addr))
+    assert bal["balance"] == "105.0000000" and bal["tokens"][0]["asset"] == "USDC"
+    items = run(xlm.history(addr))["items"]
+    assert [i["from_address"] for i in items] == ["GSENDER", "GFUNDER"] and all(i["direction"] == "in" for i in items)
+
+
+def test_stellar_unfunded_account(mock):
+    mock([])
+    assert run(get_adapter("stellar").balance(VALID["stellar"][0]))["balance"] == "0"
+
+
+# ------------------------------------------------------------------ Algorand
+def test_algorand(mock):
+    addr = VALID["algorand"][0]
+    mock([("GET", f"/v2/accounts/{addr}/transactions", None, {"transactions": [
+              {"id": "TX1", "tx-type": "pay", "sender": "SENDER", "fee": 1000, "round-time": 1700000000, "confirmed-round": 1,
+               "payment-transaction": {"receiver": addr, "amount": 5000000}},
+              {"id": "TX2", "tx-type": "axfer", "sender": addr, "fee": 1000, "round-time": 1700000100, "confirmed-round": 2,
+               "asset-transfer-transaction": {"receiver": "BOB", "amount": 2500000, "asset-id": 31566704}}]}),
+          ("GET", f"/v2/accounts/{addr}", None, {"amount": 7000000, "assets": [{"asset-id": 31566704, "amount": 1000000}]}),
+          ("GET", "/v2/assets/31566704", None, {"asset": {"params": {"unit-name": "USDC", "decimals": 6}}})])
+    algo = get_adapter("algorand")
+    bal = run(algo.balance(addr))
+    assert bal["balance"] == "7" and bal["tokens"][0] == {"asset": "USDC", "contract": "31566704", "balance": "1"}
+    items = run(algo.history(addr))["items"]
+    assert [(i["asset"], i["amount"], i["direction"]) for i in items] == [("ALGO", "5", "in"), ("USDC", "2.5", "out")]
+
+
+# ------------------------------------------------------------------ Cosmos
+def test_cosmos(mock):
+    addr = VALID["cosmos"][0]
+    resp = {"txhash": "CT1", "height": "100", "timestamp": "2024-03-01T00:00:00Z", "code": 0,
+            "tx": {"body": {"messages": [{"@type": "/cosmos.bank.v1beta1.MsgSend", "from_address": "cosmos1sender", "to_address": addr,
+                                          "amount": [{"denom": "uatom", "amount": "2500000"}]}]}}}
+    mock([("GET", "/balances/", None, {"balances": [{"denom": "uatom", "amount": "1000000"}, {"denom": "ibc/ABC", "amount": "5"}]}),
+          ("GET", "/cosmos/tx/v1beta1/txs", None, {"tx_responses": [resp]})])
+    atom = get_adapter("cosmos")
+    bal = run(atom.balance(addr))
+    assert bal["balance"] == "1" and bal["tokens"][0]["contract"] == "ibc/ABC"
+    items = run(atom.history(addr))["items"]
+    assert len(items) == 1 and items[0]["amount"] == "2.5" and items[0]["direction"] == "in"
+
+
+# ------------------------------------------------------------------ NEAR
+def test_near(mock):
+    def rpc(request):
+        return {"jsonrpc": "2.0", "id": "amlpro", "result": {"amount": str(5 * 10 ** 24), "locked": "0", "storage_usage": 100}}
+    mock([("POST", "fastnear", None, rpc),
+          ("GET", "/v1/account/wrap.near/txns", None, {"txns": [{"transaction_hash": "N1", "block_timestamp": "1700000000000000000",
+                                                                   "predecessor_account_id": "alice.near", "receiver_account_id": "wrap.near",
+                                                                   "actions": [{"action": "TRANSFER", "deposit": 1.5e24}],
+                                                                   "outcomes": {"status": True}, "block": {"block_height": 1}}]})])
+    near = get_adapter("near")
+    assert run(near.balance("wrap.near"))["balance"] == "5"
+    item = run(near.history("wrap.near"))["items"][0]
+    assert item["amount"] == "1.5" and item["direction"] == "in" and item["timestamp"].startswith("2023-11-14")
+
+
+# ------------------------------------------------------------------ Polkadot
+def test_polkadot_storage_key_and_decoding(mock, monkeypatch):
+    addr = VALID["polkadot"][0]
+    key = polkadot_storage_key(addr)
+    assert key.startswith("0x26aa394eea5630e07c48ae0c9558cef7b99d880ec681799c0cf30e8886371da9") and key.endswith(bytes(range(32)).hex())
+    info = (7).to_bytes(4, "little") + b"\0" * 12 + (25 * 10 ** 10).to_bytes(16, "little") + (5 * 10 ** 10).to_bytes(16, "little") + b"\0" * 32
+    assert decode_account_info(info.hex())["free"] == 25 * 10 ** 10
+    mock([("POST", "rpc.polkadot.io", None, {"jsonrpc": "2.0", "id": 1, "result": "0x" + info.hex()})])
+    bal = run(get_adapter("polkadot").balance(addr))
+    assert bal["balance"] == "30" and bal["free"] == "25" and bal["nonce"] == 7
+    monkeypatch.delenv("AMLPRO_SUBSCAN_API_KEY", raising=False)
+    with pytest.raises(base.NotConfigured):
+        run(get_adapter("polkadot").history(addr))
+
+
+# ------------------------------------------------------------------ Monero
+def test_monero_is_honest_about_privacy(mock):
+    xmr = get_adapter("monero")
+    with pytest.raises(base.NotSupported, match="hides senders"):
+        run(xmr.balance("4" + "A" * 94))
+    mock([("GET", "/transaction/", None, {"status": "success", "data": {"tx_hash": "x" * 64, "block_height": 3000000,
+                                                                        "timestamp": 1700000000, "tx_fee": 30000000, "confirmations": 10}})])
+    tx = run(xmr.transaction("x" * 64))
+    assert tx["fee"] == "0.00003" and tx["transfers"] == [] and "privacy_note" in tx
+
+
+# ------------------------------------------------------------------ failure handling
+def test_rate_limit_and_outage_are_reported_not_invented(mock):
+    mock([("GET", "/address/", None, Status(429))])
+    with pytest.raises(base.RateLimited):
+        run(get_adapter("bitcoin").balance(BTC_ADDR))
+    mock([("GET", "/address/", None, Status(503))])
+    with pytest.raises(base.SourceUnavailable):
+        run(get_adapter("bitcoin").balance(BTC_ADDR))
+
+
+def test_every_network_has_adapter_sources_and_valid_sample():
+    from app.chains.health import _sample
+    from app.chains.validation import validate
+    assert len(ORDER) == 23
+    for network in ORDER:
+        adapter = get_adapter(network)
+        assert adapter.sources and adapter.history_note
+        sample = _sample(network)
+        if sample:
+            validate(network, sample)
+
+
+def test_health_check_marks_statuses(mock):
+    from app.chains import health
+    mock([("GET", "/blocks/tip/height", None, 870000), ("GET", "/address/", None, lambda r: [] if r.url.path.endswith("/txs") else
+                                                         {"chain_stats": {}, "mempool_stats": {}})])
+    results = run(health.check_all(["bitcoin", "litecoin"]))
+    by = {r["network"]: r for r in results}
+    assert by["bitcoin"]["status"] == "LIVE" and by["bitcoin"]["latest_block"] == 870000
+    assert health.load()["bitcoin"]["status"] == "LIVE"
+
+
+def test_chains_api(mock):
+    from fastapi.testclient import TestClient
+    from app.main import app
+    client = TestClient(app)
+    listing = client.get("/api/v1/chains").json()
+    assert listing["count"] == 23 and listing["networks"][0]["runtime_status"] in ("UNVERIFIED", "LIVE")
+    assert client.get("/api/v1/chains/detect/rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh").json()["candidates"][0]["id"] == "xrp-ledger"
+    assert client.get("/api/v1/chains/unknown-net").status_code == 404
+    assert client.get("/api/v1/chains/bitcoin/address/notvalid/balance").status_code == 422
+    mock([("GET", "/address/", None, Status(429))])
+    r = client.get(f"/api/v1/chains/bitcoin/address/{BTC_ADDR}/balance")
+    assert r.status_code == 429 and r.json()["detail"]["code"] == "rate_limited"

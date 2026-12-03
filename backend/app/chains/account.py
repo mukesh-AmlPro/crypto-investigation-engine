@@ -1,0 +1,835 @@
+"""Account-model adapters: TRON, Solana, XRP Ledger, TON, Stellar, Algorand,
+Cosmos Hub, NEAR, Polkadot and Monero."""
+import base64
+import hashlib
+import json
+import os
+from collections import defaultdict
+from decimal import Decimal
+
+from app.chains.base import (ChainAdapter, NotConfigured, NotFound, NotSupported, SourceUnavailable,
+                             scaled, transfer, ts_iso)
+from app.chains.validation import InvalidAddress, ss58_decode, v_tron
+
+
+def _enc(obj) -> str | None:
+    return base64.urlsafe_b64encode(json.dumps(obj).encode()).decode() if obj else None
+
+
+def _dec(cursor):
+    if not cursor:
+        return {}
+    try:
+        return json.loads(base64.urlsafe_b64decode(cursor.encode()))
+    except Exception:
+        return {}
+
+
+# ======================================================================= TRON
+TRON_TOKENS = {
+    "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t": ("USDT", 6),
+    "TEkxiTehnzSmSe2XqrBj4w32RUN966rdz8": ("USDC", 6),
+}
+
+
+def tron_b58(hex_addr: str | None) -> str | None:
+    if not hex_addr:
+        return None
+    h = hex_addr.lower().removeprefix("0x")
+    if len(h) == 40:
+        h = "41" + h
+    try:
+        return v_tron(h)
+    except InvalidAddress:
+        return None
+
+
+class Tron(ChainAdapter):
+    id, name, symbol, decimals, family = "tron", "TRON", "TRX", 6, "Account"
+    env_url, default_url = "TRON_API_BASE_URL", "https://api.trongrid.io"
+    api_key_env = "TRON_API_KEY"
+    history_note = "TronGrid: native TRX and TRC-20 transfers, newest first (confirmed only)."
+    sources = [{"name": "TronGrid", "url": "https://api.trongrid.io", "type": "public node API (TRON Foundation)",
+                "terms": "https://www.trongrid.io", "notes": "Free; an API key (TRON_API_KEY) raises rate limits."}]
+
+    def headers(self):
+        h = super().headers()
+        if self.api_key:
+            h["TRON-PRO-API-KEY"] = self.api_key
+        return h
+
+    async def status(self):
+        d = await self.request("POST", f"{self.base_url}/wallet/getnowblock", json={}, cache=False)
+        return {"latest_block": d.get("block_header", {}).get("raw_data", {}).get("number")}
+
+    async def balance(self, address):
+        a = self.validate(address)
+        url = f"{self.base_url}/v1/accounts/{a}"
+        d = await self.request("GET", url)
+        rows = d.get("data") or []
+        if not rows:
+            return self.balance_result(a, "0", url=url, extra={"note": "Account not activated on-chain"})
+        acct = rows[0]
+        tokens = []
+        for entry in acct.get("trc20", []) or []:
+            for contract, value in entry.items():
+                sym, dec = TRON_TOKENS.get(contract, (None, None))
+                tokens.append({"asset": sym or "TRC20", "contract": contract,
+                               "balance": scaled(value, dec) if dec is not None else str(value),
+                               "decimals_known": dec is not None})
+        return self.balance_result(a, scaled(acct.get("balance", 0), 6), tokens=tokens, url=url,
+                                   extra={"created": ts_iso(acct.get("create_time"))})
+
+    async def history(self, address, limit=50, cursor=None):
+        a = self.validate(address)
+        state = _dec(cursor)
+        lim = min(max(limit, 1), 200)
+        items, nxt = [], {}
+        src = self.source_name()
+        url = f"{self.base_url}/v1/accounts/{a}/transactions"
+        if state.get("n") is not False:
+            params = {"limit": lim, "only_confirmed": "true"}
+            if state.get("n"):
+                params["fingerprint"] = state["n"]
+            d = await self.request("GET", url, params=params)
+            for tx in d.get("data", []):
+                for c in tx.get("raw_data", {}).get("contract", []):
+                    if c.get("type") != "TransferContract":
+                        continue
+                    v = c.get("parameter", {}).get("value", {})
+                    ret = (tx.get("ret") or [{}])[0]
+                    items.append(transfer(self.id, tx["txID"], from_address=tron_b58(v.get("owner_address")),
+                                          to_address=tron_b58(v.get("to_address")), amount=scaled(v.get("amount"), 6),
+                                          asset="TRX", timestamp=ts_iso(tx.get("block_timestamp")),
+                                          block=tx.get("blockNumber"), fee=scaled(ret.get("fee"), 6),
+                                          status="success" if ret.get("contractRet") in (None, "SUCCESS") else "failed",
+                                          source=src, address=a))
+            nxt["n"] = (d.get("meta") or {}).get("fingerprint") or False
+        if state.get("t") is not False:
+            params = {"limit": lim, "only_confirmed": "true"}
+            if state.get("t"):
+                params["fingerprint"] = state["t"]
+            d = await self.request("GET", f"{url}/trc20", params=params)
+            for t in d.get("data", []):
+                info = t.get("token_info") or {}
+                items.append(transfer(self.id, t["transaction_id"], from_address=t.get("from"), to_address=t.get("to"),
+                                      amount=scaled(t.get("value"), int(info.get("decimals") or 0)),
+                                      asset=info.get("symbol") or "TRC20", contract=info.get("address"), kind="token",
+                                      timestamp=ts_iso(t.get("block_timestamp")), source=src, address=a))
+            nxt["t"] = (d.get("meta") or {}).get("fingerprint") or False
+        items.sort(key=lambda x: x["timestamp"] or "", reverse=True)
+        more = any(nxt.values())
+        return self.history_result(a, items, next_cursor=_enc(nxt) if more else None, complete=not more, url=url)
+
+    async def transaction(self, tx_hash):
+        h = tx_hash.strip().lower().removeprefix("0x")
+        tx = await self.request("POST", f"{self.base_url}/wallet/gettransactionbyid", json={"value": h})
+        if not tx or not tx.get("txID"):
+            raise NotFound("Transaction not found on TRON")
+        info = await self.request("POST", f"{self.base_url}/wallet/gettransactioninfobyid", json={"value": h}) or {}
+        ts, block = ts_iso(info.get("blockTimeStamp")), info.get("blockNumber")
+        ok = ((tx.get("ret") or [{}])[0].get("contractRet") in (None, "SUCCESS")) and info.get("receipt", {}).get("result") in (None, "SUCCESS")
+        common = dict(timestamp=ts, block=block, status="success" if ok else "failed", source=self.source_name())
+        transfers = []
+        for c in tx.get("raw_data", {}).get("contract", []):
+            v = c.get("parameter", {}).get("value", {})
+            if c.get("type") == "TransferContract":
+                transfers.append(transfer(self.id, h, from_address=tron_b58(v.get("owner_address")),
+                                          to_address=tron_b58(v.get("to_address")), amount=scaled(v.get("amount"), 6),
+                                          asset="TRX", **common))
+        for log in info.get("log", []) or []:
+            topics = log.get("topics") or []
+            if len(topics) == 3 and topics[0].lower().endswith("ddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"):
+                contract = tron_b58(log.get("address"))
+                sym, dec = TRON_TOKENS.get(contract, (None, None))
+                raw = int(log.get("data") or "0", 16)
+                transfers.append(transfer(self.id, h, from_address=tron_b58(topics[1][-40:]), to_address=tron_b58(topics[2][-40:]),
+                                          amount=scaled(raw, dec) if dec is not None else str(raw), asset=sym or "TRC20",
+                                          contract=contract, kind="token", **common))
+        return self.tx_result(h, timestamp=ts, block=block, status=common["status"], fee=scaled(info.get("fee"), 6),
+                              transfers=transfers, url=f"{self.base_url}/wallet/gettransactionbyid",
+                              extra={"contract_types": [c.get("type") for c in tx.get("raw_data", {}).get("contract", [])]})
+
+
+# ===================================================================== SOLANA
+SOL_TOKENS = {"EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v": "USDC", "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB": "USDT"}
+
+
+class Solana(ChainAdapter):
+    id, name, symbol, decimals, family = "solana", "Solana", "SOL", 9, "Account"
+    env_url, default_url = "SOLANA_RPC_URL", "https://api.mainnet-beta.solana.com"
+    history_note = ("Solana JSON-RPC: recent signatures (20 per page) with SOL and SPL token movements derived from "
+                    "balance changes. Public RPC history depth depends on the node.")
+    sources = [{"name": "Solana public RPC", "url": "https://api.mainnet-beta.solana.com", "type": "public RPC node",
+                "terms": "https://solana.com/rpc", "notes": "Heavily rate limited; set SOLANA_RPC_URL to a dedicated endpoint for volume."}]
+
+    async def rpc(self, method, params, cache=True):
+        d = await self.request("POST", self.base_url, json={"jsonrpc": "2.0", "id": 1, "method": method, "params": params}, cache=cache)
+        if d.get("error"):
+            raise SourceUnavailable(f"Solana RPC error: {d['error'].get('message')}")
+        return d.get("result")
+
+    async def status(self):
+        return {"latest_block": await self.rpc("getSlot", [], cache=False)}
+
+    async def balance(self, address):
+        a = self.validate(address)
+        lamports = (await self.rpc("getBalance", [a]) or {}).get("value", 0)
+        tokens = []
+        try:
+            res = await self.rpc("getTokenAccountsByOwner", [a, {"programId": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"}, {"encoding": "jsonParsed"}])
+            for acc in (res or {}).get("value", []):
+                info = acc["account"]["data"]["parsed"]["info"]
+                amt = info.get("tokenAmount", {})
+                if amt.get("amount") not in (None, "0"):
+                    tokens.append({"asset": SOL_TOKENS.get(info["mint"], "SPL"), "contract": info["mint"],
+                                   "balance": amt.get("uiAmountString")})
+        except Exception:
+            pass
+        return self.balance_result(a, scaled(lamports, 9), tokens=tokens, url=self.base_url)
+
+    def _movements(self, sig, tx, address):
+        if not tx:
+            return []
+        meta, msg = tx.get("meta") or {}, tx["transaction"]["message"]
+        keys = [k["pubkey"] if isinstance(k, dict) else k for k in msg.get("accountKeys", [])]
+        ts, block = ts_iso(tx.get("blockTime")), tx.get("slot")
+        status = "success" if meta.get("err") is None else "failed"
+        fee = scaled(meta.get("fee"), 9)
+        common = dict(timestamp=ts, block=block, status=status, source=self.source_name())
+        out = []
+        # SOL: parsed system transfers (outer + inner instructions)
+        instrs = list(msg.get("instructions", []))
+        for inner in meta.get("innerInstructions", []) or []:
+            instrs.extend(inner.get("instructions", []))
+        for ins in instrs:
+            p = ins.get("parsed") if isinstance(ins.get("parsed"), dict) else None
+            if ins.get("program") == "system" and p and p.get("type") in ("transfer", "transferWithSeed"):
+                info = p.get("info", {})
+                item = transfer(self.id, sig, from_address=info.get("source"), to_address=info.get("destination"),
+                                amount=scaled(info.get("lamports"), 9), asset="SOL", fee=fee, address=address, **common)
+                if address is None or item["direction"] != "related":
+                    out.append(item)
+        # SPL tokens: owner-level balance deltas per mint
+        deltas = defaultdict(lambda: defaultdict(Decimal))
+        decimals = {}
+        for sign, rows in ((-1, meta.get("preTokenBalances") or []), (1, meta.get("postTokenBalances") or [])):
+            for r in rows:
+                ui = r.get("uiTokenAmount", {})
+                deltas[r["mint"]][r.get("owner")] += sign * Decimal(ui.get("uiAmountString") or "0")
+                decimals[r["mint"]] = ui.get("decimals")
+        for mint, owners in deltas.items():
+            senders = sorted([(o, v) for o, v in owners.items() if v < 0], key=lambda x: x[1])
+            receivers = sorted([(o, v) for o, v in owners.items() if v > 0], key=lambda x: -x[1])
+            for recv, amount in receivers:
+                sender = senders[0][0] if senders else None
+                if address and address not in (recv, sender):
+                    continue
+                out.append(transfer(self.id, sig, from_address=sender, to_address=recv, amount=format(amount.normalize(), "f"),
+                                    asset=SOL_TOKENS.get(mint, "SPL"), contract=mint, kind="token", address=address, **common))
+        return out
+
+    async def _tx(self, sig):
+        return await self.rpc("getTransaction", [sig, {"encoding": "jsonParsed", "maxSupportedTransactionVersion": 0}])
+
+    async def history(self, address, limit=20, cursor=None):
+        a = self.validate(address)
+        opts = {"limit": min(max(limit, 1), 25)}
+        if cursor:
+            opts["before"] = cursor
+        sigs = await self.rpc("getSignaturesForAddress", [a, opts]) or []
+        items = []
+        for s in sigs:
+            items.extend(self._movements(s["signature"], await self._tx(s["signature"]), a))
+        nxt = sigs[-1]["signature"] if len(sigs) >= opts["limit"] else None
+        return self.history_result(a, items, next_cursor=nxt, complete=nxt is None, url=self.base_url)
+
+    async def transaction(self, tx_hash):
+        sig = tx_hash.strip()
+        tx = await self._tx(sig)
+        if not tx:
+            raise NotFound("Transaction not found (or outside this RPC node's history)")
+        meta = tx.get("meta") or {}
+        return self.tx_result(sig, timestamp=ts_iso(tx.get("blockTime")), block=tx.get("slot"),
+                              status="success" if meta.get("err") is None else "failed", fee=scaled(meta.get("fee"), 9),
+                              transfers=self._movements(sig, tx, None), url=self.base_url)
+
+
+# ===================================================================== XRP
+RIPPLE_EPOCH = 946684800
+
+
+class XRPLedger(ChainAdapter):
+    id, name, symbol, decimals, family = "xrp-ledger", "XRP Ledger", "XRP", 6, "Ledger"
+    env_url, default_url = "AMLPRO_SOURCE_XRP_URL", "https://xrplcluster.com"
+    history_note = "XRPL account_tx: Payment transactions (XRP and issued tokens), newest first; delivered_amount is used."
+    sources = [{"name": "XRPL Cluster public servers", "url": "https://xrplcluster.com", "type": "public rippled cluster",
+                "terms": "https://xrplcluster.com", "notes": "Free community full-history servers; alternative https://s1.ripple.com:51234."}]
+
+    async def rpc(self, method, params, cache=True):
+        d = await self.request("POST", self.base_url, json={"method": method, "params": [params]}, cache=cache)
+        r = d.get("result") or {}
+        if r.get("status") == "error":
+            if r.get("error") in ("actNotFound", "txnNotFound"):
+                raise NotFound(r.get("error_message") or r["error"])
+            raise SourceUnavailable(f"XRPL error: {r.get('error')}")
+        return r
+
+    async def status(self):
+        r = await self.rpc("server_info", {}, cache=False)
+        return {"latest_block": (r.get("info", {}).get("validated_ledger") or {}).get("seq")}
+
+    async def balance(self, address):
+        a = self.validate(address)
+        try:
+            r = await self.rpc("account_info", {"account": a, "ledger_index": "validated"})
+        except NotFound:
+            return self.balance_result(a, "0", url=self.base_url, extra={"note": "Account not activated (no reserve funded)"})
+        tokens = []
+        try:
+            lines = await self.rpc("account_lines", {"account": a, "ledger_index": "validated"})
+            tokens = [{"asset": l.get("currency"), "contract": l.get("account"), "balance": l.get("balance")}
+                      for l in lines.get("lines", []) if l.get("balance") not in ("0", None)]
+        except Exception:
+            pass
+        return self.balance_result(a, scaled(r["account_data"]["Balance"], 6), tokens=tokens, url=self.base_url)
+
+    def _payment(self, tx, meta, address):
+        if tx.get("TransactionType") != "Payment":
+            return []
+        delivered = (meta or {}).get("delivered_amount", tx.get("DeliverMax", tx.get("Amount")))
+        if isinstance(delivered, dict):
+            amount, asset, contract, kind = delivered.get("value"), delivered.get("currency"), delivered.get("issuer"), "token"
+        else:
+            amount, asset, contract, kind = scaled(delivered, 6), "XRP", None, "native"
+        ok = (meta or {}).get("TransactionResult", "tesSUCCESS") == "tesSUCCESS"
+        return [transfer(self.id, tx.get("hash"), from_address=tx.get("Account"), to_address=tx.get("Destination"),
+                         amount=amount, asset=asset, contract=contract, kind=kind,
+                         timestamp=ts_iso(tx["date"] + RIPPLE_EPOCH) if tx.get("date") else None,
+                         block=tx.get("ledger_index"), fee=scaled(tx.get("Fee"), 6), status="success" if ok else "failed",
+                         source=self.source_name(), address=address)]
+
+    async def history(self, address, limit=50, cursor=None):
+        a = self.validate(address)
+        params = {"account": a, "limit": min(max(limit, 1), 200), "ledger_index_min": -1, "ledger_index_max": -1, "forward": False}
+        if cursor:
+            params["marker"] = _dec(cursor)
+        r = await self.rpc("account_tx", params)
+        items = []
+        for entry in r.get("transactions", []):
+            tx = entry.get("tx") or entry.get("tx_json") or {}
+            if "hash" not in tx and entry.get("hash"):
+                tx = {**tx, "hash": entry["hash"]}
+            if "date" not in tx and entry.get("close_time_iso"):
+                pass
+            if "ledger_index" not in tx:
+                tx["ledger_index"] = entry.get("ledger_index")
+            items.extend(self._payment(tx, entry.get("meta"), a))
+        return self.history_result(a, items, next_cursor=_enc(r.get("marker")), complete=not r.get("marker"), url=self.base_url)
+
+    async def transaction(self, tx_hash):
+        r = await self.rpc("tx", {"transaction": tx_hash.strip().upper()})
+        tx = r.get("tx_json") or r
+        tx = {**tx, "hash": r.get("hash", tx.get("hash")), "ledger_index": r.get("ledger_index", tx.get("ledger_index"))}
+        meta = r.get("meta") or {}
+        ts = ts_iso(tx["date"] + RIPPLE_EPOCH) if tx.get("date") else None
+        return self.tx_result(tx["hash"], timestamp=ts, block=tx.get("ledger_index"),
+                              status="success" if meta.get("TransactionResult") == "tesSUCCESS" else meta.get("TransactionResult"),
+                              fee=scaled(tx.get("Fee"), 6), transfers=self._payment(tx, meta, None), url=self.base_url,
+                              extra={"transaction_type": tx.get("TransactionType")})
+
+
+# ===================================================================== TON
+TON_JETTONS = {"0:b113a994b5024a16719f69139328eb759596c38a25f59028b146fecdc3621dfe": ("USDT", 6)}
+
+
+class Ton(ChainAdapter):
+    id, name, symbol, decimals, family = "ton", "TON", "TON", 9, "Account"
+    env_url, default_url = "AMLPRO_SOURCE_TON_URL", "https://toncenter.com/api/v3"
+    api_key_env = "AMLPRO_TONCENTER_API_KEY"
+    history_note = "toncenter v3: internal message value transfers (TON), newest first. Jetton transfers appear as jetton balances."
+    sources = [{"name": "TON Center API v3", "url": "https://toncenter.com/api/v3", "type": "public indexer API",
+                "terms": "https://toncenter.com", "notes": "Free: 1 request/second without key; optional AMLPRO_TONCENTER_API_KEY."}]
+
+    def headers(self):
+        h = super().headers()
+        if self.api_key:
+            h["X-API-Key"] = self.api_key
+        return h
+
+    async def status(self):
+        d = await self.request("GET", f"{self.base_url}/masterchainInfo", cache=False)
+        return {"latest_block": (d.get("last") or {}).get("seqno")}
+
+    async def balance(self, address):
+        a = self.validate(address)
+        url = f"{self.base_url}/account"
+        d = await self.request("GET", url, params={"address": a}, not_found_ok=True) or {}
+        tokens = []
+        try:
+            j = await self.request("GET", f"{self.base_url}/jetton/wallets", params={"owner_address": a, "limit": 50})
+            for w in j.get("jetton_wallets", []):
+                sym, dec = TON_JETTONS.get((w.get("jetton") or "").lower(), (None, None))
+                if w.get("balance") not in (None, "0"):
+                    tokens.append({"asset": sym or "JETTON", "contract": w.get("jetton"),
+                                   "balance": scaled(w["balance"], dec) if dec is not None else w["balance"],
+                                   "decimals_known": dec is not None})
+        except Exception:
+            pass
+        return self.balance_result(a, scaled(d.get("balance", 0), 9), tokens=tokens, url=url,
+                                   extra={"account_status": d.get("status", "uninit")})
+
+    def _normalise(self, tx, book, address):
+        name = lambda raw: (book.get(raw) or {}).get("user_friendly", raw) if raw else None
+        common = dict(timestamp=ts_iso(tx.get("now")), block=tx.get("mc_block_seqno"),
+                      status="failed" if (tx.get("description") or {}).get("aborted") else "success", source=self.source_name())
+        out = []
+        msgs = ([tx["in_msg"]] if tx.get("in_msg") else []) + list(tx.get("out_msgs") or [])
+        for m in msgs:
+            if not m or not m.get("source") or not m.get("value") or m.get("value") == "0":
+                continue
+            item = transfer(self.id, tx["hash"], from_address=name(m.get("source")), to_address=name(m.get("destination")),
+                            amount=scaled(m.get("value"), 9), asset="TON", fee=scaled(tx.get("total_fees"), 9), **common)
+            if address:
+                own = {address, tx.get("account"), name(tx.get("account"))}
+                item["direction"] = "in" if item["to_address"] in own or m.get("destination") in own else "out"
+            out.append(item)
+        return out
+
+    async def history(self, address, limit=50, cursor=None):
+        a = self.validate(address)
+        offset = int(cursor or 0)
+        lim = min(max(limit, 1), 100)
+        url = f"{self.base_url}/transactions"
+        d = await self.request("GET", url, params={"account": a, "limit": lim, "offset": offset, "sort": "desc"})
+        txs = d.get("transactions", [])
+        items = [i for tx in txs for i in self._normalise(tx, d.get("address_book") or {}, a)]
+        nxt = str(offset + lim) if len(txs) >= lim else None
+        return self.history_result(a, items, next_cursor=nxt, complete=nxt is None, url=url)
+
+    async def transaction(self, tx_hash):
+        url = f"{self.base_url}/transactions"
+        d = await self.request("GET", url, params={"hash": tx_hash.strip()})
+        txs = d.get("transactions", [])
+        if not txs:
+            raise NotFound("Transaction not found on TON")
+        tx = txs[0]
+        return self.tx_result(tx["hash"], timestamp=ts_iso(tx.get("now")), block=tx.get("mc_block_seqno"),
+                              status="failed" if (tx.get("description") or {}).get("aborted") else "success",
+                              fee=scaled(tx.get("total_fees"), 9), transfers=self._normalise(tx, d.get("address_book") or {}, None), url=url)
+
+
+# ===================================================================== STELLAR
+class Stellar(ChainAdapter):
+    id, name, symbol, decimals, family = "stellar", "Stellar", "XLM", 7, "Ledger"
+    env_url, default_url = "AMLPRO_SOURCE_STELLAR_URL", "https://horizon.stellar.org"
+    history_note = "Horizon payments endpoint: payments, path payments and account creations, newest first."
+    sources = [{"name": "Stellar Horizon (SDF)", "url": "https://horizon.stellar.org", "type": "public network API",
+                "terms": "https://stellar.org/terms-of-service", "notes": "Free public Horizon run by the Stellar Development Foundation."}]
+
+    async def status(self):
+        d = await self.request("GET", self.base_url + "/", cache=False)
+        return {"latest_block": d.get("history_latest_ledger") or d.get("core_latest_ledger")}
+
+    async def balance(self, address):
+        a = self.validate(address)
+        url = f"{self.base_url}/accounts/{a}"
+        d = await self.request("GET", url, not_found_ok=True)
+        if d is None:
+            return self.balance_result(a, "0", url=url, extra={"note": "Account not funded on the ledger"})
+        native = next((b["balance"] for b in d.get("balances", []) if b.get("asset_type") == "native"), "0")
+        tokens = [{"asset": b.get("asset_code"), "contract": b.get("asset_issuer"), "balance": b.get("balance")}
+                  for b in d.get("balances", []) if b.get("asset_type") != "native"]
+        return self.balance_result(a, native, tokens=tokens, url=url)
+
+    def _payment(self, p, address):
+        if p.get("type") == "create_account":
+            frm, to, amount, asset, issuer = p.get("funder"), p.get("account"), p.get("starting_balance"), "XLM", None
+        elif p.get("type", "").startswith(("payment", "path_payment")):
+            frm, to, amount = p.get("from"), p.get("to"), p.get("amount")
+            asset = "XLM" if p.get("asset_type") == "native" else p.get("asset_code")
+            issuer = None if p.get("asset_type") == "native" else p.get("asset_issuer")
+        else:
+            return None
+        return transfer(self.id, p.get("transaction_hash"), from_address=frm, to_address=to, amount=amount, asset=asset,
+                        contract=issuer, kind="native" if asset == "XLM" else "token", timestamp=ts_iso(p.get("created_at")),
+                        status="success" if p.get("transaction_successful", True) else "failed",
+                        source=self.source_name(), address=address)
+
+    async def history(self, address, limit=50, cursor=None):
+        a = self.validate(address)
+        url = f"{self.base_url}/accounts/{a}/payments"
+        params = {"order": "desc", "limit": min(max(limit, 1), 200)}
+        if cursor:
+            params["cursor"] = cursor
+        d = await self.request("GET", url, params=params, not_found_ok=True) or {}
+        records = (d.get("_embedded") or {}).get("records", [])
+        items = [i for i in (self._payment(p, a) for p in records) if i]
+        nxt = records[-1].get("paging_token") if len(records) >= params["limit"] else None
+        return self.history_result(a, items, next_cursor=nxt, complete=nxt is None, url=url)
+
+    async def transaction(self, tx_hash):
+        url = f"{self.base_url}/transactions/{tx_hash.strip()}"
+        tx = await self.request("GET", url)
+        pays = await self.request("GET", f"{url}/payments", params={"limit": 200})
+        transfers = [i for i in (self._payment(p, None) for p in (pays.get("_embedded") or {}).get("records", [])) if i]
+        for t in transfers:
+            t["block"] = tx.get("ledger")
+        return self.tx_result(tx.get("hash"), timestamp=ts_iso(tx.get("created_at")), block=tx.get("ledger"),
+                              status="success" if tx.get("successful") else "failed", fee=scaled(tx.get("fee_charged"), 7),
+                              transfers=transfers, url=url, extra={"memo": tx.get("memo"), "source_account": tx.get("source_account")})
+
+
+# ===================================================================== ALGORAND
+class Algorand(ChainAdapter):
+    id, name, symbol, decimals, family = "algorand", "Algorand", "ALGO", 6, "Account"
+    env_url, default_url = "AMLPRO_SOURCE_ALGORAND_INDEXER_URL", "https://mainnet-idx.algonode.cloud"
+    history_note = "Algorand indexer: payments and asset (ASA) transfers, newest first."
+    sources = [{"name": "Nodely (AlgoNode) free API", "url": "https://mainnet-idx.algonode.cloud", "type": "public indexer + algod",
+                "terms": "https://nodely.io/terms", "notes": "Free tier without key; algod at https://mainnet-api.algonode.cloud."}]
+
+    def __init__(self):
+        super().__init__()
+        self.algod = os.getenv("AMLPRO_SOURCE_ALGORAND_ALGOD_URL", "https://mainnet-api.algonode.cloud").rstrip("/")
+
+    async def status(self):
+        d = await self.request("GET", f"{self.algod}/v2/status", cache=False)
+        return {"latest_block": d.get("last-round")}
+
+    async def _asset(self, asset_id):
+        try:
+            d = await self.request("GET", f"{self.base_url}/v2/assets/{asset_id}")
+            p = (d.get("asset") or {}).get("params", {})
+            return p.get("unit-name") or p.get("name") or str(asset_id), int(p.get("decimals") or 0)
+        except Exception:
+            return str(asset_id), None
+
+    async def balance(self, address):
+        a = self.validate(address)
+        url = f"{self.algod}/v2/accounts/{a}"
+        d = await self.request("GET", url)
+        tokens = []
+        for asset in (d.get("assets") or [])[:15]:
+            if asset.get("amount"):
+                sym, dec = await self._asset(asset["asset-id"])
+                tokens.append({"asset": sym, "contract": str(asset["asset-id"]),
+                               "balance": scaled(asset["amount"], dec) if dec is not None else str(asset["amount"])})
+        return self.balance_result(a, scaled(d.get("amount", 0), 6), tokens=tokens, url=url)
+
+    async def _normalise(self, tx, address):
+        common = dict(timestamp=ts_iso(tx.get("round-time")), block=tx.get("confirmed-round"),
+                      fee=scaled(tx.get("fee"), 6), status="success", source=self.source_name(), address=address)
+        if tx.get("tx-type") == "pay":
+            p = tx.get("payment-transaction", {})
+            return [transfer(self.id, tx["id"], from_address=tx.get("sender"), to_address=p.get("receiver"),
+                             amount=scaled(p.get("amount"), 6), asset="ALGO", **common)]
+        if tx.get("tx-type") == "axfer":
+            p = tx.get("asset-transfer-transaction", {})
+            if not p.get("amount"):
+                return []
+            sym, dec = await self._asset(p.get("asset-id"))
+            return [transfer(self.id, tx["id"], from_address=tx.get("sender"), to_address=p.get("receiver"),
+                             amount=scaled(p.get("amount"), dec) if dec is not None else str(p.get("amount")),
+                             asset=sym, contract=str(p.get("asset-id")), kind="token", **common)]
+        return []
+
+    async def history(self, address, limit=50, cursor=None):
+        a = self.validate(address)
+        url = f"{self.base_url}/v2/accounts/{a}/transactions"
+        params = {"limit": min(max(limit, 1), 100)}
+        if cursor:
+            params["next"] = cursor
+        d = await self.request("GET", url, params=params)
+        items = []
+        for tx in d.get("transactions", []):
+            items.extend(await self._normalise(tx, a))
+        nxt = d.get("next-token") if len(d.get("transactions", [])) >= params["limit"] else None
+        return self.history_result(a, items, next_cursor=nxt, complete=nxt is None, url=url)
+
+    async def transaction(self, tx_hash):
+        url = f"{self.base_url}/v2/transactions/{tx_hash.strip()}"
+        tx = (await self.request("GET", url)).get("transaction") or {}
+        if not tx:
+            raise NotFound("Transaction not found on Algorand")
+        return self.tx_result(tx["id"], timestamp=ts_iso(tx.get("round-time")), block=tx.get("confirmed-round"),
+                              status="success", fee=scaled(tx.get("fee"), 6), transfers=await self._normalise(tx, None),
+                              url=url, extra={"tx_type": tx.get("tx-type")})
+
+
+# ===================================================================== COSMOS
+class Cosmos(ChainAdapter):
+    id, name, symbol, decimals, family = "cosmos", "Cosmos Hub", "ATOM", 6, "Cosmos"
+    env_url, default_url = "AMLPRO_SOURCE_COSMOS_URL", "https://cosmos-rest.publicnode.com"
+    history_note = "Cosmos SDK REST: bank MsgSend transfers sent and received (public nodes may prune old blocks)."
+    sources = [{"name": "PublicNode Cosmos Hub REST", "url": "https://cosmos-rest.publicnode.com", "type": "public node API (LCD)",
+                "terms": "https://publicnode.com", "notes": "Free; history depth limited by node pruning."}]
+
+    async def status(self):
+        d = await self.request("GET", f"{self.base_url}/cosmos/base/tendermint/v1beta1/blocks/latest", cache=False)
+        return {"latest_block": int(((d.get("block") or {}).get("header") or {}).get("height") or 0)}
+
+    async def balance(self, address):
+        a = self.validate(address)
+        url = f"{self.base_url}/cosmos/bank/v1beta1/balances/{a}"
+        d = await self.request("GET", url)
+        native, tokens = "0", []
+        for b in d.get("balances", []):
+            if b.get("denom") == "uatom":
+                native = scaled(b.get("amount"), 6)
+            else:
+                tokens.append({"asset": b.get("denom", "")[:20], "contract": b.get("denom"), "balance": b.get("amount"),
+                               "decimals_known": False})
+        return self.balance_result(a, native, tokens=tokens, url=url)
+
+    def _normalise(self, r, address):
+        out = []
+        ok = r.get("code", 0) == 0
+        for msg in ((r.get("tx") or {}).get("body") or {}).get("messages", []):
+            if msg.get("@type") != "/cosmos.bank.v1beta1.MsgSend":
+                continue
+            for coin in msg.get("amount", []):
+                atom = coin.get("denom") == "uatom"
+                out.append(transfer(self.id, r.get("txhash"), from_address=msg.get("from_address"), to_address=msg.get("to_address"),
+                                    amount=scaled(coin.get("amount"), 6) if atom else coin.get("amount"),
+                                    asset="ATOM" if atom else coin.get("denom", "")[:20], contract=None if atom else coin.get("denom"),
+                                    kind="native" if atom else "token", timestamp=ts_iso(r.get("timestamp")),
+                                    block=int(r.get("height") or 0), status="success" if ok else "failed",
+                                    source=self.source_name(), address=address))
+        return out
+
+    async def _search(self, query, page, limit):
+        url = f"{self.base_url}/cosmos/tx/v1beta1/txs"
+        params = {"query": query, "pagination.limit": limit, "page": page, "limit": limit, "order_by": "ORDER_BY_DESC"}
+        try:
+            return await self.request("GET", url, params=params)
+        except SourceUnavailable:
+            legacy = {"events": query, "pagination.limit": limit, "pagination.offset": (page - 1) * limit, "order_by": "ORDER_BY_DESC"}
+            return await self.request("GET", url, params=legacy)
+
+    async def history(self, address, limit=25, cursor=None):
+        a = self.validate(address)
+        page = int(cursor or 1)
+        lim = min(max(limit, 1), 50)
+        seen, items, more = set(), [], False
+        for q in (f"message.sender='{a}'", f"transfer.recipient='{a}'"):
+            d = await self._search(q, page, lim)
+            rows = d.get("tx_responses", []) or []
+            more = more or len(rows) >= lim
+            for r in rows:
+                if r.get("txhash") in seen:
+                    continue
+                seen.add(r.get("txhash"))
+                items.extend(self._normalise(r, a))
+        items.sort(key=lambda x: x["timestamp"] or "", reverse=True)
+        return self.history_result(a, items, next_cursor=str(page + 1) if more else None, complete=not more,
+                                   url=f"{self.base_url}/cosmos/tx/v1beta1/txs")
+
+    async def transaction(self, tx_hash):
+        url = f"{self.base_url}/cosmos/tx/v1beta1/txs/{tx_hash.strip().upper()}"
+        d = await self.request("GET", url)
+        r = d.get("tx_response") or {}
+        fee = ((((r.get("tx") or {}).get("auth_info") or {}).get("fee") or {}).get("amount") or [{}])[0]
+        return self.tx_result(r.get("txhash"), timestamp=ts_iso(r.get("timestamp")), block=int(r.get("height") or 0),
+                              status="success" if r.get("code", 0) == 0 else "failed",
+                              fee=scaled(fee.get("amount"), 6) if fee.get("denom") == "uatom" else None,
+                              transfers=self._normalise(r, None), url=url, extra={"memo": ((r.get("tx") or {}).get("body") or {}).get("memo")})
+
+
+# ===================================================================== NEAR
+class Near(ChainAdapter):
+    id, name, symbol, decimals, family = "near", "NEAR Protocol", "NEAR", 24, "Account"
+    env_url, default_url = "AMLPRO_SOURCE_NEAR_RPC_URL", "https://free.rpc.fastnear.com"
+    api_key_env = "AMLPRO_NEARBLOCKS_API_KEY"
+    history_note = "NearBlocks API: transactions with NEAR transfers (TRANSFER action deposits), newest first."
+    sources = [{"name": "FastNEAR free RPC", "url": "https://free.rpc.fastnear.com", "type": "public RPC node",
+                "terms": "https://fastnear.com", "notes": "Balances and status."},
+               {"name": "NearBlocks API", "url": "https://api.nearblocks.io", "type": "explorer API",
+                "terms": "https://nearblocks.io/terms", "notes": "History; free tier rate limited, optional AMLPRO_NEARBLOCKS_API_KEY."}]
+
+    def __init__(self):
+        super().__init__()
+        self.explorer = os.getenv("AMLPRO_SOURCE_NEARBLOCKS_URL", "https://api.nearblocks.io").rstrip("/")
+
+    async def rpc(self, method, params, cache=True):
+        d = await self.request("POST", self.base_url, json={"jsonrpc": "2.0", "id": "amlpro", "method": method, "params": params}, cache=cache)
+        if d.get("error"):
+            cause = (d["error"].get("cause") or {}).get("name", "")
+            if cause == "UNKNOWN_ACCOUNT":
+                raise NotFound("NEAR account does not exist")
+            raise SourceUnavailable(f"NEAR RPC error: {d['error'].get('message', cause)}")
+        return d.get("result")
+
+    def headers(self):
+        h = super().headers()
+        if self.api_key:
+            h["Authorization"] = f"Bearer {self.api_key}"
+        return h
+
+    async def status(self):
+        r = await self.rpc("status", [], cache=False)
+        return {"latest_block": (r.get("sync_info") or {}).get("latest_block_height")}
+
+    async def balance(self, address):
+        a = self.validate(address)
+        r = await self.rpc("query", {"request_type": "view_account", "finality": "final", "account_id": a})
+        return self.balance_result(a, scaled(r.get("amount"), 24), url=self.base_url,
+                                   extra={"locked": scaled(r.get("locked"), 24), "storage_usage": r.get("storage_usage")})
+
+    def _normalise(self, t, address):
+        out = []
+        ts = ts_iso(int(t["block_timestamp"]) // 1_000_000_000) if t.get("block_timestamp") else None
+        ok = (t.get("outcomes") or {}).get("status", True) is not False
+        for act in t.get("actions") or []:
+            deposit = act.get("deposit")
+            if act.get("action") == "TRANSFER" and deposit:
+                out.append(transfer(self.id, t.get("transaction_hash"), from_address=t.get("predecessor_account_id") or t.get("signer_account_id"),
+                                    to_address=t.get("receiver_account_id"), amount=scaled(int(Decimal(str(deposit))), 24), asset="NEAR",
+                                    timestamp=ts, block=(t.get("block") or {}).get("block_height"),
+                                    status="success" if ok else "failed", source="NearBlocks API", address=address))
+        return out
+
+    async def history(self, address, limit=25, cursor=None):
+        a = self.validate(address)
+        page = int(cursor or 1)
+        lim = min(max(limit, 1), 25)
+        url = f"{self.explorer}/v1/account/{a}/txns"
+        d = await self.request("GET", url, params={"page": page, "per_page": lim, "order": "desc"})
+        rows = d.get("txns", [])
+        items = [i for t in rows for i in self._normalise(t, a)]
+        nxt = str(page + 1) if len(rows) >= lim else None
+        return self.history_result(a, items, next_cursor=nxt, complete=nxt is None, url=url)
+
+    async def transaction(self, tx_hash):
+        url = f"{self.explorer}/v1/txns/{tx_hash.strip()}"
+        d = await self.request("GET", url)
+        rows = d.get("txns") or []
+        if not rows:
+            raise NotFound("Transaction not found on NearBlocks")
+        t = rows[0]
+        return self.tx_result(t.get("transaction_hash"), timestamp=ts_iso(int(t["block_timestamp"]) // 1_000_000_000) if t.get("block_timestamp") else None,
+                              block=(t.get("block") or {}).get("block_height"),
+                              status="success" if (t.get("outcomes") or {}).get("status", True) is not False else "failed",
+                              fee=scaled((t.get("outcomes_agg") or {}).get("transaction_fee"), 24), transfers=self._normalise(t, None), url=url)
+
+
+# ===================================================================== POLKADOT
+SYSTEM_ACCOUNT_PREFIX = "26aa394eea5630e07c48ae0c9558cef7b99d880ec681799c0cf30e8886371da9"
+
+
+def polkadot_storage_key(address: str) -> str:
+    _, pub = ss58_decode(address)
+    return "0x" + SYSTEM_ACCOUNT_PREFIX + hashlib.blake2b(pub, digest_size=16).hexdigest() + pub.hex()
+
+
+def decode_account_info(hex_value: str) -> dict:
+    raw = bytes.fromhex(hex_value.removeprefix("0x"))
+    free = int.from_bytes(raw[16:32], "little")
+    reserved = int.from_bytes(raw[32:48], "little")
+    frozen = int.from_bytes(raw[48:64], "little")
+    return {"nonce": int.from_bytes(raw[0:4], "little"), "free": free, "reserved": reserved, "frozen": frozen}
+
+
+class Polkadot(ChainAdapter):
+    id, name, symbol, decimals, family = "polkadot", "Polkadot", "DOT", 10, "Substrate"
+    env_url, default_url = "AMLPRO_SOURCE_POLKADOT_RPC_URL", "https://rpc.polkadot.io"
+    api_key_env = "AMLPRO_SUBSCAN_API_KEY"
+    history_note = "Subscan transfers API (requires a free Subscan API key). Balance is read directly from chain storage."
+    sources = [{"name": "Polkadot public RPC (Parity)", "url": "https://rpc.polkadot.io", "type": "public RPC node",
+                "terms": "https://polkadot.network", "notes": "Balance via System.Account storage; no key needed."},
+               {"name": "Subscan API", "url": "https://polkadot.api.subscan.io", "type": "explorer API",
+                "terms": "https://www.subscan.io/terms", "notes": "History and extrinsics; free key AMLPRO_SUBSCAN_API_KEY."}]
+
+    def __init__(self):
+        super().__init__()
+        self.explorer = os.getenv("AMLPRO_SOURCE_SUBSCAN_URL", "https://polkadot.api.subscan.io").rstrip("/")
+
+    async def rpc(self, method, params, cache=True):
+        d = await self.request("POST", self.base_url, json={"jsonrpc": "2.0", "id": 1, "method": method, "params": params}, cache=cache)
+        if d.get("error"):
+            raise SourceUnavailable(f"Polkadot RPC error: {d['error'].get('message')}")
+        return d.get("result")
+
+    async def status(self):
+        header = await self.rpc("chain_getHeader", [], cache=False)
+        return {"latest_block": int(header["number"], 16)}
+
+    async def balance(self, address):
+        a = self.validate(address)
+        value = await self.rpc("state_getStorage", [polkadot_storage_key(a)])
+        if not value:
+            return self.balance_result(a, "0", url=self.base_url, extra={"note": "Account does not exist (no existential deposit)"})
+        info = decode_account_info(value)
+        return self.balance_result(a, scaled(info["free"] + info["reserved"], 10), url=self.base_url,
+                                   extra={"free": scaled(info["free"], 10), "reserved": scaled(info["reserved"], 10),
+                                          "frozen": scaled(info["frozen"], 10), "nonce": info["nonce"]})
+
+    async def _subscan(self, path, body):
+        if not self.api_key:
+            raise NotConfigured("Polkadot history needs a free Subscan API key (AMLPRO_SUBSCAN_API_KEY). Balance still works.")
+        d = await self.request("POST", f"{self.explorer}{path}", json=body, headers={"X-API-Key": self.api_key})
+        if d.get("code") not in (0, None):
+            raise SourceUnavailable(f"Subscan error: {d.get('message')}")
+        return d.get("data") or {}
+
+    def _row(self, t, address):
+        return transfer(self.id, t.get("hash") or t.get("extrinsic_hash"), from_address=t.get("from"), to_address=t.get("to"),
+                        amount=t.get("amount"), asset="DOT", timestamp=ts_iso(t.get("block_timestamp")),
+                        block=t.get("block_num"), fee=scaled(t.get("fee"), 10),
+                        status="success" if t.get("success", True) else "failed", source="Subscan API", address=address)
+
+    async def history(self, address, limit=25, cursor=None):
+        a = self.validate(address)
+        page = int(cursor or 0)
+        lim = min(max(limit, 1), 100)
+        data = await self._subscan("/api/v2/scan/transfers", {"address": a, "row": lim, "page": page})
+        rows = data.get("transfers") or []
+        items = [self._row(t, a) for t in rows if (t.get("asset_symbol") in (None, "DOT"))]
+        nxt = str(page + 1) if (page + 1) * lim < (data.get("count") or 0) else None
+        return self.history_result(a, items, next_cursor=nxt, complete=nxt is None, url=f"{self.explorer}/api/v2/scan/transfers")
+
+    async def transaction(self, tx_hash):
+        data = await self._subscan("/api/scan/extrinsic", {"hash": tx_hash.strip()})
+        if not data:
+            raise NotFound("Extrinsic not found on Subscan")
+        transfers = [self._row({**data["transfer"], "block_timestamp": data.get("block_timestamp"),
+                                "block_num": data.get("block_num"), "hash": data.get("extrinsic_hash")}, None)] if data.get("transfer") else []
+        return self.tx_result(data.get("extrinsic_hash"), timestamp=ts_iso(data.get("block_timestamp")), block=data.get("block_num"),
+                              status="success" if data.get("success") else "failed", fee=scaled(data.get("fee"), 10),
+                              transfers=transfers, url=f"{self.explorer}/api/scan/extrinsic",
+                              extra={"call": f"{data.get('call_module')}.{data.get('call_module_function')}"})
+
+
+# ===================================================================== MONERO
+class Monero(ChainAdapter):
+    id, name, symbol, decimals, family = "monero", "Monero", "XMR", 12, "Privacy"
+    env_url, default_url = "AMLPRO_SOURCE_MONERO_URL", "https://xmrchain.net/api"
+    capabilities = ("validate", "transaction")
+    history_note = ("Monero hides senders, receivers and amounts by design (ring signatures, stealth addresses, RingCT). "
+                    "Address balances and histories cannot be read from the public blockchain.")
+    sources = [{"name": "xmrchain.net (Onion Monero Blockchain Explorer)", "url": "https://xmrchain.net/api",
+                "type": "public explorer API", "terms": "https://xmrchain.net",
+                "notes": "Transaction existence, block, time and fee only. Point AMLPRO_SOURCE_MONERO_URL at a self-hosted explorer for independence."}]
+
+    async def status(self):
+        d = await self.request("GET", f"{self.base_url}/networkinfo", cache=False)
+        return {"latest_block": (d.get("data") or {}).get("height")}
+
+    async def balance(self, address):
+        self.validate(address)
+        raise NotSupported(self.history_note)
+
+    async def history(self, address, limit=50, cursor=None):
+        self.validate(address)
+        raise NotSupported(self.history_note)
+
+    async def transaction(self, tx_hash):
+        url = f"{self.base_url}/transaction/{tx_hash.strip()}"
+        d = await self.request("GET", url)
+        data = d.get("data") or {}
+        if d.get("status") != "success" or not data:
+            raise NotFound("Transaction not found on Monero explorer")
+        return self.tx_result(data.get("tx_hash"), timestamp=ts_iso(data.get("timestamp")), block=data.get("block_height"),
+                              status="confirmed" if (data.get("confirmations") or 0) > 0 else "pending",
+                              fee=scaled(data.get("tx_fee"), 12), transfers=[], url=url,
+                              extra={"confirmations": data.get("confirmations"), "privacy_note": self.history_note,
+                                     "inputs": len(data.get("inputs") or []), "outputs": len(data.get("outputs") or [])})

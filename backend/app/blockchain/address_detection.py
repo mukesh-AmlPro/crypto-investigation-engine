@@ -87,13 +87,13 @@ def detect_address_networks(address: str) -> dict:
             candidates = [{"id": "bitcoin", "name": "Bitcoin", "implementation_status": "implemented", "implemented": True}]
         elif _valid_base58check(value, {0x30, 0x32, 0x05}):
             match_type, confidence = "litecoin_base58check", "checksum_validated"
-            candidates = [{"id": "litecoin", "name": "Litecoin", "implementation_status": "planned", "implemented": False}]
+            candidates = [{"id": "litecoin", "name": "Litecoin", "implementation_status": "implemented", "implemented": True}]
         elif value.lower().startswith("ltc1") and re.fullmatch(r"(?i)ltc1[ac-hj-np-z02-9]{11,87}", value):
             match_type, confidence = "litecoin_bech32_format", "format_only"
-            candidates = [{"id": "litecoin", "name": "Litecoin", "implementation_status": "planned", "implemented": False}]
+            candidates = [{"id": "litecoin", "name": "Litecoin", "implementation_status": "implemented", "implemented": True}]
         elif value.lower().startswith("bitcoincash:") or re.fullmatch(r"(?i)(q|p)[a-z0-9]{41,}:?", value):
             match_type, confidence = "bitcoin_cash_address_format", "format_only"
-            candidates = [{"id": "bitcoin-cash", "name": "Bitcoin Cash", "implementation_status": "planned", "implemented": False}]
+            candidates = [{"id": "bitcoin-cash", "name": "Bitcoin Cash", "implementation_status": "implemented", "implemented": True}]
         elif _solana_public_key(value):
             match_type, confidence = "solana_base58_public_key", "format_only"
             candidates = [{"id": "solana", "name": "Solana", "implementation_status": "implemented", "implemented": True}]

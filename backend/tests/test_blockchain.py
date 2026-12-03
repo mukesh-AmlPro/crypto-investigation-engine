@@ -40,7 +40,7 @@ def test_planned_networks_are_separate_from_implemented_evm_adapters():
     planned = get_planned_networks()
     assert "Solana" not in planned
     assert "Polygon" not in planned
-    assert len(planned) == 12
+    assert planned == []  # all catalog networks now have adapters (app.chains)
 
 
 def test_initial_networks_mark_all_three_phase_one_networks_available():

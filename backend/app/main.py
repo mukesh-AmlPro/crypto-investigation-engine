@@ -15,6 +15,7 @@ from app.blockchain.ethereum_routes import router as ethereum_router
 from app.blockchain.evm_routes import router as evm_router
 from app.blockchain.tron_routes import router as tron_router
 from app.blockchain.solana_routes import router as solana_router
+from app.chains.routes import router as chains_router
 from app.case_management import router as case_router, initialize_case_store
 from app.auth import router as auth_router, initialize_auth_store
 from app.audit import initialize_audit_store
@@ -71,6 +72,7 @@ app.include_router(evm_router, prefix=settings.API_PREFIX, dependencies=investig
 app.include_router(tron_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(solana_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(investigation_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
+app.include_router(chains_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(evidence_router)
 app.include_router(case_router)
 app.include_router(auth_router)

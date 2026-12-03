@@ -9,10 +9,8 @@ IMPLEMENTED_EVM_NETWORKS = {
     "optimism", "avalanche-c", "base", "sonic",
 }
 
-PLANNED_NETWORKS = [
-    "Litecoin", "Bitcoin Cash", "XRP Ledger", "Cardano", "TON",
-    "Dogecoin", "Polkadot", "Cosmos", "NEAR", "Stellar", "Algorand", "Monero",
-]
+# All catalog networks now have adapters in app.chains (Monero is limited by design).
+PLANNED_NETWORKS: list[str] = []
 
 NETWORK_CATALOG = [
     {"id": "bitcoin", "name": "Bitcoin", "symbol": "BTC", "family": "UTXO"},
@@ -53,12 +51,11 @@ def get_planned_networks() -> list[str]:
 
 def get_network_catalog() -> list[dict]:
     """Return catalog with adapter implementation status, independent of RPC config."""
-    implemented = set(INITIAL_NETWORKS) | IMPLEMENTED_EVM_NETWORKS | {"solana"}
     return [
         {
             **network,
-            "implementation_status": "implemented" if network["id"] in implemented else "planned",
-            "adapter_implemented": network["id"] in implemented,
+            "implementation_status": "partial" if network["id"] == "monero" else "implemented",
+            "adapter_implemented": True,
         }
         for network in NETWORK_CATALOG
     ]
