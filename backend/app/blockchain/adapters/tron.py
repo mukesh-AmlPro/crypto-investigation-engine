@@ -73,6 +73,7 @@ class TronAdapter(BlockchainAdapter):
         "wallet/gettransactioninfobyid",
         "wallet/getaccount",
         "wallet/getnowblock",
+        "wallet/getblockbynum",
     })
 
     def __init__(self):
