@@ -26,6 +26,8 @@ def _adapter(network_id: str) -> EVMNetworkAdapter:
 def _handle_provider_error(exc: Exception):
     if isinstance(exc, ValueError) and "chain mismatch" in str(exc):
         raise HTTPException(status_code=409, detail=str(exc))
+    if isinstance(exc, sqlite3.Error):
+        raise HTTPException(status_code=503, detail="EVM index storage is unavailable")
     if isinstance(exc, (EthereumRPCError, httpx.HTTPError, ValueError)):
         raise HTTPException(status_code=502, detail="EVM RPC request failed or returned invalid data")
     raise HTTPException(status_code=502, detail="Unexpected EVM provider error")
