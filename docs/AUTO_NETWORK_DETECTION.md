@@ -34,12 +34,12 @@ Never commit provider credentials or API keys. Prefer dedicated read-only keys a
 - GET /api/v1/evm/{network_id}/verify verifies the provider chain ID.
 - GET /api/v1/evm/{network_id}/transaction/{tx_hash} returns normalized transaction and receipt details, including ERC-20 transfers in that receipt.
 - GET /api/v1/evm/{network_id}/balance/{address} returns native-asset balance at a pinned block.
-- GET /api/v1/evm/{network_id}/address/{address}/token-transfers?from_block=...&to_block=... retrieves ERC-20 Transfer logs involving the address in a bounded range.
+- GET /api/v1/evm/{network_id}/address/{address}/token-transfers?from_block=...&to_block=... retrieves ERC-20 Transfer logs involving the address in a bounded range.\n- GET /api/v1/evm/{network_id}/address/{address}/native-transfers?from_block=...&to_block=... scans full block transaction objects for direct native-coin transfers where the address is sender or recipient.
 
-Token transfer history is capped at 1,000 returned logs and the query range at 10,001 blocks. Metadata may be unavailable for non-standard tokens. Provider-specific log-range limits may be stricter.
+Token transfer history is capped at 1,000 returned logs and the query range at 10,001 blocks. Metadata may be unavailable for non-standard tokens. Provider-specific log-range limits may be stricter.\n\nNative transfer scanning is capped at 100 blocks and 5,000 examined transactions per request. It requires the RPC provider to return full transaction objects for each block. Results include only direct native transfers in block transaction lists; internal contract traces, contract creations, token transfers, and activity outside the requested range are excluded. A truncated response must not be treated as complete history.
 
 ## Important limits
 
-Standard EVM JSON-RPC does not provide complete native-coin wallet history by address. This adapter does not claim full native ETH/BNB/POL/AVAX wallet history. The token history endpoint covers ERC-20 Transfer events only, not internal traces, NFT events, bridges, or all token standards. Full wallet history requires a separately operated indexer or lawful indexed data provider.
+Standard EVM JSON-RPC does not provide complete native-coin wallet history by address. The new bounded scanner helps investigate a specified block window but is not a full historical indexer. Complete wallet history still requires a separately operated indexer or lawful indexed data provider. The token history endpoint covers ERC-20 Transfer events only, not internal traces, NFT events, bridges, or all token standards.
 
 The /networks/available endpoint indicates provider configuration, not live reachability. Use /evm/{network_id}/verify to perform a chain-ID connectivity check.
