@@ -18,7 +18,7 @@ def test_health_endpoint():
 def test_system_status_endpoint():
     response = client.get("/api/v1/status")
     assert response.status_code == 200
-    assert response.json()["project"] == "AMLPro Trace"
+    assert response.json()["project"] == "AMLPro Crypto Investigator"
 
 
 def test_initial_networks_endpoint():
