@@ -269,3 +269,53 @@ def test_network_readiness_rejects_invalid_provider_configuration(monkeypatch):
     monkeypatch.setenv("ETHEREUM_RPC_URL", "http://public-rpc.example")
     response = client.get("/api/v1/networks/available")
     assert response.status_code == 503
+
+
+
+def test_evm_indexed_wallet_activity_endpoint_uses_combined_index(monkeypatch):
+    class FakeStore:
+        def wallet_activity(self, network, address, limit, offset):
+            return {
+                "network": network,
+                "address": address,
+                "total": 1,
+                "limit": limit,
+                "offset": offset,
+                "activities": [{"activity_type": "erc20", "tx_hash": "0x" + "1" * 64}],
+            }
+
+    monkeypatch.setattr("app.blockchain.evm_routes._index_store", FakeStore)
+    response = client.get(
+        "/api/v1/evm/ethereum/address/0x" + "a" * 40 + "/indexed-activity?limit=25"
+    )
+    assert response.status_code == 200
+    assert response.json()["activities"][0]["activity_type"] == "erc20"
+    assert response.json()["limit"] == 25
+
+
+def test_evm_indexed_transaction_endpoint_returns_stored_receipt(monkeypatch):
+    class FakeStore:
+        def transaction_details(self, network, tx_hash):
+            return {
+                "network_id": network,
+                "tx_hash": tx_hash,
+                "receipt_status": 1,
+                "gas_used": "0x5208",
+            }
+
+    monkeypatch.setattr("app.blockchain.evm_routes._index_store", FakeStore)
+    tx_hash = "0x" + "2" * 64
+    response = client.get(f"/api/v1/evm/ethereum/index/transaction/{tx_hash}")
+    assert response.status_code == 200
+    assert response.json()["receipt_status"] == 1
+
+
+def test_evm_indexed_transaction_endpoint_returns_404_when_not_indexed(monkeypatch):
+    class FakeStore:
+        def transaction_details(self, network, tx_hash):
+            return None
+
+    monkeypatch.setattr("app.blockchain.evm_routes._index_store", FakeStore)
+    tx_hash = "0x" + "3" * 64
+    response = client.get(f"/api/v1/evm/ethereum/index/transaction/{tx_hash}")
+    assert response.status_code == 404
