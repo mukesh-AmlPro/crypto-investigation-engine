@@ -27,6 +27,7 @@ class TokenTransfer(BaseModel):
     from_address: Optional[str] = None
     to_address: Optional[str] = None
     raw_amount: str
+    event_index: Optional[int] = None
     decimals: Optional[int] = Field(default=None, ge=0, le=36)
     amount: Optional[Decimal] = None
     symbol: Optional[str] = None
