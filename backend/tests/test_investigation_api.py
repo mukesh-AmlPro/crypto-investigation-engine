@@ -289,7 +289,7 @@ def test_evm_indexed_wallet_activity_endpoint_uses_combined_index(monkeypatch):
 
     monkeypatch.setattr("app.blockchain.evm_routes._index_store", FakeStore)
     response = client.get(
-        "/api/v1/evm/ethereum/address/0x" + "a" * 40 + "/indexed-activity?limit=25"
+        "/api/v1/evm/bnb-smart-chain/address/0x" + "a" * 40 + "/indexed-activity?limit=25"
     )
     assert response.status_code == 200
     assert response.json()["activities"][0]["activity_type"] == "erc20"
