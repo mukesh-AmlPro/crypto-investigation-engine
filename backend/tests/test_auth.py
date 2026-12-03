@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 from app.auth import hash_password, initialize_auth_store
 from app.case_management import initialize_case_store
 from app.main import app
+import app.auth as auth_module
 
 
 @pytest.fixture()
@@ -69,3 +70,64 @@ def test_bootstrap_admin_requires_strong_password(tmp_path, monkeypatch):
     monkeypatch.setenv("AMLPRO_BOOTSTRAP_ADMIN_PASSWORD", "short")
     with pytest.raises(RuntimeError, match="at least 12 characters"):
         initialize_auth_store()
+
+
+
+def test_password_change_revokes_existing_sessions(setup_auth):
+    client = TestClient(app)
+    assert client.post("/api/v1/auth/login", json={
+        "email": "admin@example.test", "password": "Admin-Password-2026!"
+    }).status_code == 200
+    changed = client.post("/api/v1/auth/password/change", json={
+        "current_password": "Admin-Password-2026!",
+        "new_password": "New-Strong-Password-2027!",
+    })
+    assert changed.status_code == 200
+    assert changed.json()["sessions_revoked"] == "all"
+    assert client.get("/api/v1/auth/me").status_code == 401
+    assert client.post("/api/v1/auth/login", json={
+        "email": "admin@example.test", "password": "New-Strong-Password-2027!"
+    }).status_code == 200
+
+
+def test_password_recovery_is_generic_single_use_and_revokes_sessions(setup_auth, monkeypatch):
+    sent = {}
+    monkeypatch.setattr(auth_module, "send_password_reset_email",
+                        lambda email, token: sent.update(email=email, token=token))
+    client = TestClient(app)
+    client.post("/api/v1/auth/login", json={
+        "email": "admin@example.test", "password": "Admin-Password-2026!"
+    })
+    known = client.post("/api/v1/auth/password/recovery/request",
+                        json={"email": "admin@example.test"})
+    unknown = client.post("/api/v1/auth/password/recovery/request",
+                          json={"email": "missing@example.test"})
+    assert known.status_code == unknown.status_code == 200
+    assert known.json() == unknown.json()
+    assert sent["email"] == "admin@example.test"
+    completed = client.post("/api/v1/auth/password/recovery/complete", json={
+        "token": sent["token"], "new_password": "Recovered-Password-2028!"
+    })
+    assert completed.status_code == 200
+    assert client.get("/api/v1/auth/me").status_code == 401
+    reused = client.post("/api/v1/auth/password/recovery/complete", json={
+        "token": sent["token"], "new_password": "Another-Password-2029!"
+    })
+    assert reused.status_code == 400
+    assert client.post("/api/v1/auth/login", json={
+        "email": "admin@example.test", "password": "Recovered-Password-2028!"
+    }).status_code == 200
+
+
+def test_login_attempts_are_throttled_persistently(setup_auth):
+    client = TestClient(app)
+    for _ in range(5):
+        response = client.post("/api/v1/auth/login", json={
+            "email": "admin@example.test", "password": "incorrect-password"
+        })
+        assert response.status_code == 401
+    locked = client.post("/api/v1/auth/login", json={
+        "email": "admin@example.test", "password": "Admin-Password-2026!"
+    })
+    assert locked.status_code == 429
+    assert locked.json()["detail"] == "Too many login attempts. Try again later."
