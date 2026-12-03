@@ -4,6 +4,7 @@ import os
 from app.blockchain.base import BlockchainAdapter
 from app.blockchain.adapters.bitcoin import BitcoinAdapter
 from app.blockchain.adapters.ethereum import EthereumAdapter
+from app.blockchain.adapters.tron import TronAdapter
 
 
 class AdapterRegistry:
@@ -49,5 +50,8 @@ def create_default_registry() -> AdapterRegistry:
 
     if os.getenv("ETHEREUM_RPC_URL"):
         registry.register(EthereumAdapter())
+
+    if os.getenv("TRON_API_BASE_URL"):
+        registry.register(TronAdapter())
 
     return registry
