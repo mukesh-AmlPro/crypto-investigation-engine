@@ -8,7 +8,7 @@ def test_catalog_has_23_networks_and_eleven_implemented_adapters():
     catalog = get_network_catalog()
     assert len(catalog) == 23
     assert {item["id"] for item in catalog if item["adapter_implemented"]} == {
-        "solana",
+        "solana", "xrp-ledger",
         "bitcoin", "ethereum", "tron", "bnb-smart-chain", "polygon",
         "arbitrum-one", "optimism", "avalanche-c", "base", "sonic",
     }
@@ -46,3 +46,10 @@ def test_solana_address_is_detected_as_implemented():
     assert result["match_type"] == "solana_base58_public_key"
     assert result["investigation_ready"] is True
     assert result["candidates"][0]["implementation_status"] == "implemented"
+
+
+def test_xrp_classic_address_is_checksum_validated_and_implemented():
+    result = detect_address_networks("rG1QQv2nh2gr7RCZ1P8YYcBUKCCN633jCn")
+    assert result["match_type"] == "xrp_classic_base58check"
+    assert result["investigation_ready"] is True
+    assert result["candidates"][0]["id"] == "xrp-ledger"
