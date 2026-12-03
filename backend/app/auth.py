@@ -68,6 +68,9 @@ def initialize_auth_store():
         );
         CREATE INDEX IF NOT EXISTS idx_sessions_user ON auth_sessions(user_id, expires_at);
         """)
+        user_columns = {row["name"] for row in db.execute("PRAGMA table_info(users)")}
+        if "tenant_id" not in user_columns:
+            db.execute("ALTER TABLE users ADD COLUMN tenant_id TEXT NOT NULL DEFAULT 'default'")
         admin_email = os.getenv("AMLPRO_BOOTSTRAP_ADMIN_EMAIL", "").strip().lower()
         admin_password = os.getenv("AMLPRO_BOOTSTRAP_ADMIN_PASSWORD", "")
         admin_name = os.getenv("AMLPRO_BOOTSTRAP_ADMIN_NAME", "AMLPro Administrator").strip()
@@ -104,7 +107,7 @@ class UserUpdate(BaseModel):
 
 def public_user(row):
     return {"id": row["id"], "email": row["email"], "display_name": row["display_name"],
-            "role": row["role"], "is_active": bool(row["is_active"]), "created_at": row["created_at"]}
+            "role": row["role"], "is_active": bool(row["is_active"]), "tenant_id": row["tenant_id"] if "tenant_id" in row.keys() else "default", "created_at": row["created_at"]}
 
 
 def get_current_user(request: Request, authorization: str | None = Header(default=None)):
@@ -178,15 +181,15 @@ def list_users():
 
 
 @router.post("/users", status_code=201, dependencies=[Depends(require_roles("admin"))])
-def create_user(payload: UserCreate):
+def create_user(payload: UserCreate, current=Depends(get_current_user)):
     salt, digest = hash_password(payload.password)
     timestamp = now().isoformat()
     user_id = str(uuid.uuid4())
     try:
         with db_connect() as db:
             db.execute(
-                "INSERT INTO users (id,email,display_name,password_salt,password_hash,role,is_active,created_at,updated_at) VALUES (?,?,?,?,?,?,1,?,?)",
-                (user_id, payload.email.lower(), payload.display_name, salt, digest, payload.role, timestamp, timestamp),
+                "INSERT INTO users (id,email,display_name,password_salt,password_hash,role,is_active,created_at,updated_at,tenant_id) VALUES (?,?,?,?,?,?,1,?,?,?)",
+                (user_id, payload.email.lower(), payload.display_name, salt, digest, payload.role, timestamp, timestamp, current.get("tenant_id", "default")),
             )
             row = db.execute("SELECT * FROM users WHERE id=?", (user_id,)).fetchone()
     except sqlite3.IntegrityError:
