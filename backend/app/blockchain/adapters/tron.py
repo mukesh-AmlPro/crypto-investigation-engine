@@ -4,7 +4,7 @@ import os
 import re
 from datetime import datetime, timezone
 from decimal import Decimal
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, quote
 from typing import Any
 
 import httpx
@@ -81,6 +81,9 @@ class TronAdapter(BlockchainAdapter):
             raise ValueError("TRON_API_BASE_URL is not configured")
         self._validate_base_url(self.base_url)
         self.api_key = os.getenv("TRON_API_KEY")
+        self.history_base_url = (os.getenv("TRON_HISTORY_API_BASE_URL") or "").strip().rstrip("/")
+        if self.history_base_url:
+            self._validate_base_url(self.history_base_url)
         try:
             self.timeout_seconds = float(os.getenv("TRON_API_TIMEOUT_SECONDS", "30"))
         except ValueError as exc:
