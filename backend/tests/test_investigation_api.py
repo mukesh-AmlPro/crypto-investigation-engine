@@ -229,3 +229,41 @@ def test_token_fund_flow_api_rejects_unknown_seed():
         },
     )
     assert response.status_code == 400
+
+
+def test_network_readiness_reports_only_configured_adapters(monkeypatch):
+    for key in [
+        "BITCOIN_RPC_URL",
+        "BITCOIN_RPC_USER",
+        "BITCOIN_RPC_PASSWORD",
+        "ETHEREUM_RPC_URL",
+        "TRON_API_BASE_URL",
+    ]:
+        monkeypatch.delenv(key, raising=False)
+
+    response = client.get("/api/v1/networks/available")
+    assert response.status_code == 200
+    assert response.json() == {
+        "count": 0,
+        "networks": [],
+        "status": "no_providers_configured",
+    }
+
+
+def test_network_readiness_reports_configured_adapters(monkeypatch):
+    monkeypatch.setenv("BITCOIN_RPC_URL", "http://127.0.0.1:8332")
+    monkeypatch.setenv("BITCOIN_RPC_USER", "test-user")
+    monkeypatch.setenv("BITCOIN_RPC_PASSWORD", "test-password")
+    monkeypatch.setenv("ETHEREUM_RPC_URL", "http://127.0.0.1:8545")
+    monkeypatch.setenv("TRON_API_BASE_URL", "http://127.0.0.1:8090")
+
+    response = client.get("/api/v1/networks/available")
+    assert response.status_code == 200
+    assert response.json()["networks"] == ["bitcoin", "ethereum", "tron"]
+    assert response.json()["status"] == "ready"
+
+
+def test_network_readiness_rejects_invalid_provider_configuration(monkeypatch):
+    monkeypatch.setenv("ETHEREUM_RPC_URL", "http://public-rpc.example")
+    response = client.get("/api/v1/networks/available")
+    assert response.status_code == 503
