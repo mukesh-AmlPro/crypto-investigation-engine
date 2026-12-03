@@ -87,7 +87,7 @@ class EVMIndexStore:
             raise ValueError("Block hash is missing")
         parent_hash = block.get("parentHash")
         timestamp = _quantity(block.get("timestamp", "0x0"), "block.timestamp")
-        with self._connect() as db:
+        with self._connection() as db:
             previous = db.execute(
                 "SELECT block_hash FROM evm_blocks WHERE network_id=? AND block_number=?",
                 (network_id, number - 1),
@@ -143,7 +143,7 @@ class EVMIndexStore:
         return {"block_number": number, "block_hash": block_hash, "reorg_detected": reorg}
 
     def status(self, network_id: str) -> dict:
-        with self._connect() as db:
+        with self._connection() as db:
             row = db.execute(
                 "SELECT MIN(block_number) AS first_block, MAX(block_number) AS last_block, COUNT(*) AS indexed_blocks "
                 "FROM evm_blocks WHERE network_id=?",
@@ -164,7 +164,7 @@ class EVMIndexStore:
 
     def address_activity(self, network_id: str, address: str, limit: int, offset: int) -> dict:
         normalized = address.lower()
-        with self._connect() as db:
+        with self._connection() as db:
             rows = db.execute(
                 """SELECT * FROM evm_native_transfers
                 WHERE network_id=? AND (from_address=? OR to_address=?)
