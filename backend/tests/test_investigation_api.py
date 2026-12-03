@@ -1,6 +1,7 @@
 from fastapi.testclient import TestClient
 
 from app.main import app
+from app.blockchain.models import TransactionDetails, TransactionInput, TransactionOutput
 
 
 client = TestClient(app)
@@ -138,26 +139,26 @@ def test_bitcoin_address_profile_returns_observed_flow(monkeypatch):
     class FakeHistoryClient:
         async def get_address_transactions(self, address, *, limit):
             return [
-                {
-                    "network": "bitcoin",
-                    "tx_hash": "a" * 64,
-                    "status": "confirmed",
-                    "inputs": [
-                        {
-                            "address": "bc1qsender",
-                            "amount": "1.2",
-                            "asset": "BTC",
-                        }
+                TransactionDetails(
+                    network="bitcoin",
+                    tx_hash="a" * 64,
+                    status="confirmed",
+                    inputs=[
+                        TransactionInput(
+                            address="bc1qsender",
+                            amount="1.2",
+                            asset="BTC",
+                        )
                     ],
-                    "outputs": [
-                        {
-                            "address": address,
-                            "amount": "1.0",
-                            "asset": "BTC",
-                            "output_index": 0,
-                        }
+                    outputs=[
+                        TransactionOutput(
+                            address=address,
+                            amount="1.0",
+                            asset="BTC",
+                            output_index=0,
+                        )
                     ],
-                }
+                )
             ]
 
     monkeypatch.setattr(
