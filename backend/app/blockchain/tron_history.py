@@ -69,6 +69,7 @@ class TronHistoryClient:
         ret = item.get("ret") or []
         result = ret[0].get("contractRet") if ret and isinstance(ret[0], dict) else None
         timestamp_ms = item.get("block_timestamp")
+        block_number = item.get("block_number", item.get("block"))
         timestamp = (
             datetime.fromtimestamp(int(timestamp_ms) / 1000, tz=timezone.utc).isoformat()
             if timestamp_ms is not None else None
@@ -92,7 +93,7 @@ class TronHistoryClient:
                 "network": "tron",
                 "tx_hash": tx_hash.lower(),
                 "event_index": index,
-                "block_number": item.get("block_number"),
+                "block_number": block_number,
                 "timestamp": timestamp,
                 "from_address": sender,
                 "to_address": recipient,
@@ -101,7 +102,7 @@ class TronHistoryClient:
                 "raw_amount": str(raw_integer),
                 "amount": Decimal(raw_integer) / SUN_PER_TRX,
                 "status": result or "UNKNOWN",
-                "confirmed": item.get("block_number") is not None,
+                "confirmed": block_number is not None,
             })
         return activities
 
@@ -135,6 +136,7 @@ class TronHistoryClient:
         raw_integer = int(raw_value)
         amount = Decimal(raw_integer) / (Decimal(10) ** decimals) if decimals is not None else None
         timestamp_ms = item.get("block_timestamp")
+        block_number = item.get("block_number", item.get("block"))
         timestamp = (
             datetime.fromtimestamp(int(timestamp_ms) / 1000, tz=timezone.utc).isoformat()
             if timestamp_ms is not None else None
@@ -144,7 +146,7 @@ class TronHistoryClient:
             "network": "tron",
             "tx_hash": tx_hash.lower(),
             "event_index": item.get("event_index"),
-            "block_number": item.get("block_number"),
+            "block_number": block_number,
             "timestamp": timestamp,
             "from_address": sender,
             "to_address": recipient,
@@ -155,7 +157,7 @@ class TronHistoryClient:
             "decimals": decimals,
             "raw_amount": str(raw_integer),
             "amount": amount,
-            "confirmed": item.get("block_number") is not None,
+            "confirmed": block_number is not None,
         }
 
     async def get_address_history(
