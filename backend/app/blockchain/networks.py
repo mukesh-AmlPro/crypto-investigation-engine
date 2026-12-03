@@ -4,11 +4,14 @@ INITIAL_NETWORKS = {
     "tron": {"name": "TRON", "symbol": "TRX", "network_type": "Account-based", "status": "adapter_available"},
 }
 
+IMPLEMENTED_EVM_NETWORKS = {
+    "ethereum", "bnb-smart-chain", "polygon", "arbitrum-one",
+    "optimism", "avalanche-c", "base", "sonic",
+}
+
 PLANNED_NETWORKS = [
-    "BNB Smart Chain", "Polygon", "Arbitrum", "Optimism", "Avalanche",
     "Solana", "Litecoin", "Bitcoin Cash", "XRP Ledger", "Cardano", "TON",
-    "Dogecoin", "Base", "Sonic", "Polkadot", "Cosmos", "NEAR", "Stellar",
-    "Algorand", "Monero",
+    "Dogecoin", "Polkadot", "Cosmos", "NEAR", "Stellar", "Algorand", "Monero",
 ]
 
 NETWORK_CATALOG = [
@@ -39,18 +42,18 @@ NETWORK_CATALOG = [
 
 
 def get_initial_networks() -> dict:
-    """Return networks with adapters implemented in this repository."""
+    """Return the original phase-one networks."""
     return {key: value.copy() for key, value in INITIAL_NETWORKS.items()}
 
 
 def get_planned_networks() -> list[str]:
-    """Return networks on the expansion roadmap; not yet implemented."""
+    """Return networks that do not yet have an implemented adapter."""
     return PLANNED_NETWORKS.copy()
 
 
 def get_network_catalog() -> list[dict]:
-    """Return roadmap catalog with truthful implementation status."""
-    implemented = set(INITIAL_NETWORKS)
+    """Return catalog with adapter implementation status, independent of RPC config."""
+    implemented = set(INITIAL_NETWORKS) | IMPLEMENTED_EVM_NETWORKS
     return [
         {
             **network,

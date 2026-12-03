@@ -1,20 +1,45 @@
-# Automatic Network Detection
+# Automatic Network Detection and EVM Support
 
-## Endpoints
+## Network coverage
 
-- `GET /api/v1/networks/catalog`: returns the 23-network roadmap catalog and distinguishes implemented adapters from planned networks.
-- `GET /api/v1/networks/available`: returns adapters whose provider configuration is present. This is a configuration check, not a live connectivity probe.
-- `POST /api/v1/networks/detect`: accepts JSON `{"address":"..."}` and returns possible networks based on address syntax.
+The catalog contains 23 target networks. Ten currently have adapter code: Bitcoin, Ethereum, TRON, BNB Smart Chain, Polygon, Arbitrum One, Optimism, Avalanche C-Chain, Base and Sonic. The remaining 13 are roadmap-only. An implemented adapter still requires a configured provider.
 
-## Detection behaviour
+## Automatic address detection
 
-- EVM-style `0x` addresses return all eight EVM candidates (Ethereum, BNB Smart Chain, Polygon, Arbitrum, Optimism, Avalanche C-Chain, Base and Sonic). The address alone cannot identify which EVM chain was used.
-- TRON Base58Check addresses are checksum-validated and return TRON.
-- Bitcoin legacy Base58Check addresses are checksum-validated; Bitcoin Bech32 addresses are format-matched and still require provider-side validation.
-- Litecoin and Bitcoin Cash formats are identified as roadmap candidates only.
-- Solana Base58 public-key shape is identified as a roadmap candidate only.
-- Unknown strings return no candidates; the detector does not guess.
+- POST /api/v1/networks/detect accepts JSON with an address field.
+- An EVM 0x address matches eight possible EVM chains. It is not possible to infer which EVM chain was used from the address alone.
+- The analyst selects the chain; AMLPro checks the provider eth_chainId against the expected chain ID before querying it.
+- TRON Base58Check and Bitcoin address formats are handled separately.
+- Detection is format recognition, not proof that an address has activity or belongs to a person.
 
-## Important scope boundary
+## EVM provider configuration
 
-Detection is not the same as transaction investigation. Only Bitcoin, Ethereum and TRON adapters are implemented in this repository today. A provider must also be configured for provider-backed requests. The current Ethereum and TRON endpoints provide transaction lookup and balance, not full wallet transaction-history indexing. The detector therefore does not claim that a wallet's full history or a complete fund-flow graph is available merely because its address format was recognized.
+Set the matching environment variable to a read-only JSON-RPC endpoint. Remote endpoints must use HTTPS.
+
+| Network | Environment variable | Chain ID | Native asset |
+|---|---|---:|---|
+| Ethereum | ETHEREUM_RPC_URL | 1 | ETH |
+| BNB Smart Chain | BNB_SMART_CHAIN_RPC_URL | 56 | BNB |
+| Polygon | POLYGON_RPC_URL | 137 | POL |
+| Arbitrum One | ARBITRUM_ONE_RPC_URL | 42161 | ETH |
+| Optimism | OPTIMISM_RPC_URL | 10 | ETH |
+| Avalanche C-Chain | AVALANCHE_C_RPC_URL | 43114 | AVAX |
+| Base | BASE_RPC_URL | 8453 | ETH |
+| Sonic | SONIC_RPC_URL | 146 | S |
+
+Never commit provider credentials or API keys. Prefer dedicated read-only keys and self-hosted nodes for confidential investigations.
+
+## EVM endpoints
+
+- GET /api/v1/evm/{network_id}/verify verifies the provider chain ID.
+- GET /api/v1/evm/{network_id}/transaction/{tx_hash} returns normalized transaction and receipt details, including ERC-20 transfers in that receipt.
+- GET /api/v1/evm/{network_id}/balance/{address} returns native-asset balance at a pinned block.
+- GET /api/v1/evm/{network_id}/address/{address}/token-transfers?from_block=...&to_block=... retrieves ERC-20 Transfer logs involving the address in a bounded range.
+
+Token transfer history is capped at 1,000 returned logs and the query range at 10,001 blocks. Metadata may be unavailable for non-standard tokens. Provider-specific log-range limits may be stricter.
+
+## Important limits
+
+Standard EVM JSON-RPC does not provide complete native-coin wallet history by address. This adapter does not claim full native ETH/BNB/POL/AVAX wallet history. The token history endpoint covers ERC-20 Transfer events only, not internal traces, NFT events, bridges, or all token standards. Full wallet history requires a separately operated indexer or lawful indexed data provider.
+
+The /networks/available endpoint indicates provider configuration, not live reachability. Use /evm/{network_id}/verify to perform a chain-ID connectivity check.
