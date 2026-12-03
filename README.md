@@ -344,12 +344,14 @@ Run tests:
 python -m pytest tests/ -v
 ```
 
-### Implemented Bitcoin API Routes
+### Implemented Investigation API Routes
 
 | Method | Endpoint | Purpose |
 |---|---|---|
 | GET | `/health` | Service health |
 | GET | `/api/v1/status` | API status |
+| GET | `/api/v1/networks/initial` | Initial network priorities |
+| GET | `/api/v1/networks/available` | Configured blockchain adapters |
 | GET | `/api/v1/bitcoin/transaction/{tx_hash}` | Transaction details |
 | GET | `/api/v1/bitcoin/balance/{address}` | Current UTXO balance |
 | GET | `/api/v1/bitcoin/validate/{address}` | Bitcoin address validation |
