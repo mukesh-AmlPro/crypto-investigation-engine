@@ -360,28 +360,52 @@ class EVMIndexStore:
                 counts[table] = db.execute(
                     f"SELECT COUNT(*) FROM {table} WHERE network_id=?", (network_id,)
                 ).fetchone()[0]
-            blocks = db.execute(
-                "SELECT block_number, block_hash, parent_hash FROM evm_blocks "
-                "WHERE network_id=? ORDER BY block_number",
+            diagnostics = db.execute(
+                """WITH ordered AS (
+                    SELECT block_number, block_hash, parent_hash,
+                           LAG(block_number) OVER (ORDER BY block_number) AS previous_number,
+                           LAG(block_hash) OVER (ORDER BY block_number) AS previous_hash
+                    FROM evm_blocks WHERE network_id=?
+                )
+                SELECT block_number, previous_number, previous_hash, parent_hash
+                FROM ordered
+                WHERE (previous_number IS NOT NULL AND block_number != previous_number + 1)
+                   OR (parent_hash IS NOT NULL AND previous_hash IS NOT NULL
+                       AND LOWER(parent_hash) != LOWER(previous_hash))
+                ORDER BY block_number LIMIT 100""",
                 (network_id,),
             ).fetchall()
+            issue_count = db.execute(
+                """WITH ordered AS (
+                    SELECT block_number, block_hash, parent_hash,
+                           LAG(block_number) OVER (ORDER BY block_number) AS previous_number,
+                           LAG(block_hash) OVER (ORDER BY block_number) AS previous_hash
+                    FROM evm_blocks WHERE network_id=?
+                )
+                SELECT COUNT(*) FROM ordered
+                WHERE (previous_number IS NOT NULL AND block_number != previous_number + 1)
+                   OR (parent_hash IS NOT NULL AND previous_hash IS NOT NULL
+                       AND LOWER(parent_hash) != LOWER(previous_hash))""",
+                (network_id,),
+            ).fetchone()[0]
             state = db.execute(
                 "SELECT last_indexed_block, start_block, updated_at FROM evm_index_state WHERE network_id=?",
                 (network_id,),
             ).fetchone()
-        gaps = []
-        broken_links = []
+        gaps = [
+            [item["previous_number"] + 1, item["block_number"] - 1]
+            for item in diagnostics
+            if item["block_number"] != item["previous_number"] + 1
+        ]
+        broken_links = [
+            item["block_number"] for item in diagnostics
+            if item["parent_hash"] and item["previous_hash"]
+            and item["parent_hash"].lower() != item["previous_hash"].lower()
+        ]
         start_missing = bool(
             state and state["start_block"] is not None
-            and (not blocks or blocks[0]["block_number"] != state["start_block"])
+            and row["first_block"] != state["start_block"]
         )
-        for index, item in enumerate(blocks):
-            if index:
-                prior = blocks[index - 1]
-                if item["block_number"] != prior["block_number"] + 1:
-                    gaps.append([prior["block_number"] + 1, item["block_number"] - 1])
-                if item["parent_hash"] and item["parent_hash"].lower() != prior["block_hash"].lower():
-                    broken_links.append(item["block_number"])
         return {
             "network": network_id,
             "first_indexed_block": row["first_block"],
@@ -400,7 +424,8 @@ class EVMIndexStore:
             "token_transfer_count": counts["evm_token_transfers"],
             "block_gaps": gaps,
             "broken_parent_links": broken_links,
-            "chain_contiguous": not start_missing and not gaps and not broken_links,
+            "chain_contiguous": not start_missing and issue_count == 0,
+            "diagnostics_truncated": issue_count > len(diagnostics),
             "updated_at": state["updated_at"] if state else None,
             "storage": "sqlite",
         }
