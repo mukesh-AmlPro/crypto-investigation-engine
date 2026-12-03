@@ -1,5 +1,6 @@
 
 import os
+import re
 from decimal import Decimal
 from typing import Any
 
@@ -34,6 +35,20 @@ class BitcoinAdapter(BlockchainAdapter):
         ]):
             raise ValueError("Bitcoin RPC configuration is missing")
 
+    @staticmethod
+    def _validate_tx_hash(tx_hash: str) -> str:
+        if not isinstance(tx_hash, str) or not tx_hash.strip():
+            raise ValueError("Transaction hash is required")
+
+        tx_hash = tx_hash.strip()
+
+        if not re.fullmatch(r"[0-9a-fA-F]{64}", tx_hash):
+            raise ValueError(
+                "Transaction hash must be 64 hexadecimal characters"
+            )
+
+        return tx_hash.lower()
+
     async def _rpc(
         self,
         method: str,
@@ -60,6 +75,9 @@ class BitcoinAdapter(BlockchainAdapter):
             response.raise_for_status()
             data = response.json()
 
+        if not isinstance(data, dict):
+            raise ValueError("Invalid Bitcoin RPC response")
+
         if data.get("error"):
             error = data["error"]
 
@@ -75,8 +93,7 @@ class BitcoinAdapter(BlockchainAdapter):
         tx_hash: str,
     ) -> dict[str, Any]:
 
-        if not tx_hash.strip():
-            raise ValueError("Transaction hash is required")
+        tx_hash = self._validate_tx_hash(tx_hash)
 
         result = await self._rpc(
             "getrawtransaction",
@@ -95,8 +112,10 @@ class BitcoinAdapter(BlockchainAdapter):
         address: str,
     ) -> dict[str, Any]:
 
-        if not address.strip():
+        if not isinstance(address, str) or not address.strip():
             raise ValueError("Bitcoin address is required")
+
+        address = address.strip()
 
         descriptor_info = await self._rpc(
             "getdescriptorinfo",
@@ -120,7 +139,7 @@ class BitcoinAdapter(BlockchainAdapter):
             ["start", [descriptor]],
         )
 
-        if not result or not result.get("success"):
+        if not isinstance(result, dict) or not result.get("success"):
             raise RuntimeError(
                 "Bitcoin UTXO scan was unsuccessful"
             )
@@ -129,9 +148,7 @@ class BitcoinAdapter(BlockchainAdapter):
             "network": self.network_name,
             "address": address,
             "asset": "BTC",
-            "balance": Decimal(
-                str(result["total_amount"])
-            ),
+            "balance": Decimal(str(result["total_amount"])),
             "scan_height": result.get("height"),
             "balance_type": "current_utxo_balance",
         }
@@ -141,12 +158,12 @@ class BitcoinAdapter(BlockchainAdapter):
         address: str,
     ) -> bool:
 
-        if not address.strip():
+        if not isinstance(address, str) or not address.strip():
             return False
 
         result = await self._rpc(
             "validateaddress",
-            [address],
+            [address.strip()],
         )
 
         if not isinstance(result, dict):
