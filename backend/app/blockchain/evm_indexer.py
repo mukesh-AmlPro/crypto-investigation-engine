@@ -329,7 +329,7 @@ class EVMIndexStore:
             "storage": "sqlite",
         }
 
-    def address_activity(self, network_id: str, address: str, limit: int, offset: int) -> dict:
+    def wallet_activity(self, network_id: str, address: str, limit: int, offset: int) -> dict:
         normalized = address.lower()
         with self._connection() as db:
             rows = db.execute(
@@ -389,6 +389,41 @@ class EVMIndexStore:
             })
         return {"network": network_id, "address": address, "total": total,
                 "limit": limit, "offset": offset, "activities": items}
+
+    def address_activity(self, network_id: str, address: str, limit: int, offset: int) -> dict:
+        normalized = address.lower()
+        with self._connection() as db:
+            rows = db.execute(
+                """SELECT * FROM evm_native_transfers
+                WHERE network_id=? AND (from_address=? OR to_address=?)
+                ORDER BY block_number DESC, transaction_index DESC
+                LIMIT ? OFFSET ?""",
+                (network_id, normalized, normalized, limit, offset),
+            ).fetchall()
+            total = db.execute(
+                """SELECT COUNT(*) FROM evm_native_transfers
+                WHERE network_id=? AND (from_address=? OR to_address=?)""",
+                (network_id, normalized, normalized),
+            ).fetchone()[0]
+        items = []
+        for row in rows:
+            amount = Decimal(row["raw_amount_wei"]) / WEI_PER_NATIVE
+            items.append({
+                "network": network_id,
+                "tx_hash": row["tx_hash"],
+                "block_number": row["block_number"],
+                "block_hash": row["block_hash"],
+                "transaction_index": row["transaction_index"],
+                "timestamp": row["timestamp"],
+                "from_address": row["from_address"],
+                "to_address": row["to_address"],
+                "raw_amount_wei": row["raw_amount_wei"],
+                "amount": amount,
+                "asset": None,
+                "direction": "outgoing" if row["from_address"] == normalized else "incoming",
+            })
+        return {"network": network_id, "address": address, "total": total,
+                "limit": limit, "offset": offset, "transfers": items}
 
     def transaction_details(self, network_id: str, tx_hash: str) -> dict | None:
         with self._connection() as db:
