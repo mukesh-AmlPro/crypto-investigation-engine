@@ -4,7 +4,7 @@ import os
 import re
 from datetime import datetime, timezone
 from decimal import Decimal
-from urllib.parse import urlsplit, quote
+from urllib.parse import urlsplit
 from typing import Any
 
 import httpx
