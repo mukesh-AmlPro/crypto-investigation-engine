@@ -285,7 +285,7 @@ AMLPro Trace is not affiliated with or endorsed by any government authority, law
 
 ## Current Implementation Status
 
-The following is implemented in the current development branch. It is not a claim that all roadmap capabilities are production-ready.
+The following is implemented in the current main branch. It is not a claim that all roadmap capabilities are production-ready.
 
 | Capability | Current status |
 |---|---|
