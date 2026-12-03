@@ -53,7 +53,7 @@ def verify_password(password: str, salt_hex: str, digest_hex: str) -> bool:
 
 def validate_new_password(password: str):
     if len(password) < 12 or len(password) > 256:
-        raise HTTPException(status_code=422, detail="Password must contain between 12 and 256 characters")
+        raise HTTPException(status_code=422, detail="Password must contain at least 12 characters and no more than 256")
     if not any(c.islower() for c in password) or not any(c.isupper() for c in password) or not any(c.isdigit() for c in password):
         raise HTTPException(status_code=422, detail="Password must include uppercase, lowercase and numeric characters")
 
@@ -259,6 +259,7 @@ def login(payload: LoginRequest, request: Request, response: Response):
         valid = row is not None and verify_password(payload.password, row["password_salt"], row["password_hash"])
         if not valid:
             _record_failed_login(db, keys)
+            db.commit()
             raise HTTPException(status_code=401, detail="Invalid email or password")
         _clear_login_failures(db, keys)
         token = secrets.token_urlsafe(48)
