@@ -10,7 +10,7 @@ INITIAL_NETWORKS = {
         "name": "Ethereum",
         "symbol": "ETH",
         "network_type": "Account-based",
-        "status": "planned",
+        "status": "adapter_available",
     },
     "tron": {
         "name": "TRON",
