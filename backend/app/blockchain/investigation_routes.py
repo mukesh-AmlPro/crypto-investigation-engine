@@ -9,8 +9,6 @@ from app.blockchain.token_flow import TokenFlowTraceRequest, trace_token_fund_fl
 from app.blockchain.adapters.tron import TronAdapter
 from app.blockchain.models import TokenTransfer, TransactionDetails
 from app.blockchain.tron_indexer import TronIndexStore
-from app.blockchain.token_flow import TokenFlowTraceRequest
-
 from app.blockchain.fund_flow import (
     FundFlowTraceRequest,
     trace_utxo_fund_flow,
