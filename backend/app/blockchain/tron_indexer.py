@@ -329,7 +329,7 @@ class TronIndexer:
             raise ValueError("Invalid TRON block range")
         if to_block - from_block + 1 > MAX_TRON_INDEX_BLOCK_RANGE:
             raise ValueError(f"TRON indexing range cannot exceed {MAX_TRON_INDEX_BLOCK_RANGE} blocks")
-        indexed = examined = receipt_requests = native_count = token_count = 0
+        indexed = examined = receipt_requests = native_count = token_count = stored_transactions = 0
         reorgs = []
         for number in range(from_block, to_block + 1):
             block = await self.adapter._api("wallet/getblockbynum", {"num": number})
@@ -342,6 +342,7 @@ class TronIndexer:
             if examined + len(txs) > MAX_TRON_INDEX_TRANSACTIONS:
                 raise ValueError(f"TRON batch exceeds {MAX_TRON_INDEX_TRANSACTIONS} transactions")
             normalized, activities = self._normalize_block(block)
+            stored_transactions += len(normalized)
             examined += len(txs)
             for tx in normalized:
                 if receipt_requests >= MAX_TRON_INDEX_RECEIPTS:
@@ -386,7 +387,7 @@ class TronIndexer:
             "network": "tron", "requested_from_block": from_block,
             "requested_to_block": to_block, "indexed_blocks": indexed,
             "examined_transactions": examined, "receipt_requests": receipt_requests,
-            "stored_transactions": sum(1 for _ in [] ) + examined,
+            "stored_transactions": stored_transactions,
             "stored_native_transfers": native_count, "stored_trc20_transfers": token_count,
             "reorg_blocks_replaced": reorgs, "truncated": False,
             "status": self.store.status(),
