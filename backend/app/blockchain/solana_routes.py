@@ -66,6 +66,9 @@ async def get_solana_address_transactions(
     before: str | None = Query(None, min_length=80, max_length=90),
 ):
     try:
+        SolanaAdapter.validate_solana_address(address)
+        if before is not None:
+            SolanaAdapter._validate_signature(before)
         return await _adapter().get_transaction_signatures(address, limit, before)
     except Exception as exc:
         _handle_error(exc)
