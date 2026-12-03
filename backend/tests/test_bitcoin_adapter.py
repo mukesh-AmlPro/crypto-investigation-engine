@@ -107,6 +107,7 @@ async def test_get_balance(adapter):
 
     adapter._rpc = AsyncMock(
         side_effect=[
+            {"isvalid": True},
             {"descriptor": "addr(test_descriptor)"},
             expected,
         ]
