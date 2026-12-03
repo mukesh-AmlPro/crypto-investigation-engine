@@ -191,6 +191,16 @@ class EVMIndexStore:
                 )
                 db.execute("DELETE FROM evm_index_state WHERE network_id=?", (network_id,))
 
+            # Rebuild this block's child rows atomically on every pass. This makes
+            # retries idempotent and removes stale partial rows from interrupted runs.
+            db.execute(
+                "DELETE FROM evm_native_transfers WHERE network_id=? AND block_number=?",
+                (network_id, number),
+            )
+            db.execute(
+                "DELETE FROM evm_transactions WHERE network_id=? AND block_number=?",
+                (network_id, number),
+            )
             db.execute(
                 "INSERT INTO evm_blocks "
                 "(network_id, block_number, block_hash, parent_hash, timestamp) VALUES (?, ?, ?, ?, ?) "
