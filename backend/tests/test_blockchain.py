@@ -38,9 +38,9 @@ def test_initial_network_configuration():
 
 def test_planned_networks_are_separate_from_implemented_evm_adapters():
     planned = get_planned_networks()
-    assert "Solana" in planned
+    assert "Solana" not in planned
     assert "Polygon" not in planned
-    assert len(planned) == 13
+    assert len(planned) == 12
 
 
 def test_initial_networks_mark_all_three_phase_one_networks_available():
@@ -56,10 +56,11 @@ def test_default_registry_registers_only_configured_adapters():
         "BITCOIN_RPC_PASSWORD": "test-password",
         "ETHEREUM_RPC_URL": "http://127.0.0.1:8545",
         "TRON_API_BASE_URL": "http://127.0.0.1:8090",
+        "SOLANA_RPC_URL": "http://127.0.0.1:8899",
     }
     with patch.dict("os.environ", env, clear=True):
         registry = create_default_registry()
-    assert registry.list_networks() == ["bitcoin", "ethereum", "tron"]
+    assert registry.list_networks() == ["bitcoin", "ethereum", "solana", "tron"]
 
 
 def test_default_registry_is_empty_without_provider_configuration():
