@@ -1,5 +1,5 @@
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 
 from app.blockchain.registry import create_default_registry
 from app.blockchain.networks import (
@@ -33,11 +33,10 @@ def list_configured_network_adapters():
     try:
         registry = create_default_registry()
     except ValueError:
-        return {
-            "count": 0,
-            "networks": [],
-            "status": "configuration_error",
-        }
+        raise HTTPException(
+            status_code=503,
+            detail="One or more configured blockchain providers are invalid",
+        )
 
     networks = registry.list_networks()
     return {
