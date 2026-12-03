@@ -110,3 +110,19 @@ The response contains:
 Bounds are enforced: at most 5,000 input transactions, 10 hops, and 500 graph nodes per request. Duplicate transaction IDs and missing seed transactions are rejected.
 
 This is a graph-analysis primitive, not a blockchain history provider. It does not query Bitcoin Core for wallet history, infer common ownership, cluster addresses, or claim that funds are attributable to a person. Results are only as complete as the transaction dataset supplied by the caller.
+
+## Address transaction history
+
+`GET /api/v1/bitcoin/address/{address}/transactions?limit=50`
+
+This endpoint retrieves address transaction history from a separately configured Esplora-compatible provider and normalizes satoshi values to BTC using `Decimal`.
+
+Configuration:
+- `BITCOIN_ESPLORA_BASE_URL` (required to enable this endpoint)
+- `BITCOIN_ESPLORA_TIMEOUT_SECONDS` (default 30; maximum 120)
+
+The limit must be between 1 and 500. The client follows Esplora's 25-transaction pagination cursor and returns at most the requested number of transactions.
+
+**Privacy:** The queried address is sent to the configured Esplora provider. Use a self-hosted provider for confidential investigations. No public provider is selected automatically.
+
+**Coverage:** The returned history is limited to the provider's indexed address history and the requested result limit. It is not a complete wallet ownership analysis, does not identify the controller of an address, and does not infer address clusters. A provider's confirmation status and block metadata are reported as supplied; confirmation counts are not fabricated.
