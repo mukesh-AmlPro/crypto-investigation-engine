@@ -1,158 +1,144 @@
-
 # AMLPro Trace — Bitcoin API Documentation
 
-## 1. Overview
+## Overview
 
-AMLPro Trace is an independent, read-only blockchain investigation platform.
+The Bitcoin integration is a read-only Bitcoin Core RPC adapter. It returns normalized transaction data for investigation and current UTXO balance information. It does not establish wallet ownership or criminal activity.
 
-The Bitcoin integration uses Bitcoin Core RPC to retrieve publicly available blockchain information.
-
-The API supports:
-
-- Bitcoin transaction lookup
-- Bitcoin address balance lookup
-- Bitcoin address validation
-
-Current status: Source code created. Live RPC integration and testing are pending.
-
-## 2. Base API URL
+## Base path
 
 `/api/v1/bitcoin`
 
-## 3. Transaction Lookup
-
-**Endpoint:**
+## Transaction lookup
 
 `GET /api/v1/bitcoin/transaction/{tx_hash}`
 
-**Purpose:**
+The transaction hash must contain exactly 64 hexadecimal characters.
 
-Retrieve Bitcoin transaction details using Bitcoin Core RPC.
+The response includes:
+- `network`, `tx_hash`, `status`, and `confirmations`
+- `block_hash`, `block_height`, and UTC `timestamp` when confirmed block metadata is available
+- normalized `inputs` and `outputs`
+- `fee` only when Bitcoin Core supplies enough previous-output data to calculate it reliably
+- transaction `size`, `virtual_size`, and `weight` when available
 
-**Input:**
+Input addresses and values can be unavailable for older transactions or when the node does not return previous-output details. The adapter does not guess missing values.
 
-- tx_hash: Bitcoin transaction ID.
+Bitcoin Core may require transaction indexing or a block hash to retrieve older transactions. A missing previous-output value means the fee is omitted, not estimated.
 
-**Expected information may include:**
-
-- Transaction ID
-- Block information
-- Confirmations
-- Transaction inputs
-- Transaction outputs
-- Fee information, where available
-
-**Limitation:**
-
-Older transactions may require Bitcoin Core transaction indexing or an appropriate block hash.
-
-## 4. Wallet Balance Lookup
-
-**Endpoint:**
+## Current UTXO balance
 
 `GET /api/v1/bitcoin/balance/{address}`
 
-**Purpose:**
+The adapter first validates the address, obtains a descriptor, and scans the current UTXO set.
 
-Retrieve the current unspent transaction output (UTXO) balance associated with a Bitcoin address.
+Response fields:
+- `network`, `address`, `asset`
+- `balance` in BTC
+- `scan_height`
+- `balance_type: current_utxo_balance`
 
-**Response fields:**
+This is a current UTXO balance, not historical balance or total lifetime transaction volume. UTXO scanning can be resource-intensive and uses a separate configurable timeout.
 
-- Network
-- Address
-- Asset
-- Balance
-- Scan height
-- Balance type
-
-**Limitations:**
-
-- Uses Bitcoin Core `scantxoutset` RPC.
-- Reports current UTXO balance, not historical wallet balance.
-- UTXO scanning may require significant node resources.
-- Does not independently establish wallet ownership.
-
-## 5. Address Validation
-
-**Endpoint:**
+## Address validation
 
 `GET /api/v1/bitcoin/validate/{address}`
 
-**Purpose:**
+Returns the network, submitted address, and Bitcoin Core's `isvalid` result. Validation does not prove control or ownership of the address.
 
-Validate a Bitcoin address using Bitcoin Core `validateaddress` RPC.
+## RPC configuration and security
 
-**Example response:**
+Configure:
+- `BITCOIN_RPC_URL`
+- `BITCOIN_RPC_USER`
+- `BITCOIN_RPC_PASSWORD`
+- `BITCOIN_RPC_TIMEOUT_SECONDS` (default 30; maximum 120)
+- `BITCOIN_SCAN_TIMEOUT_SECONDS` (default 300; maximum 600)
+
+Plain HTTP is accepted only for loopback endpoints such as `127.0.0.1` or `localhost`. Remote RPC endpoints must use HTTPS. Do not place credentials in the URL or commit real secrets. The adapter uses an explicit read-only RPC method allowlist and does not follow redirects.
+
+## Error responses
+
+| HTTP status | Meaning |
+|---|---|
+| 400 | Invalid transaction hash, address, or request |
+| 502 | RPC, node, or response failure |
+| 503 | Missing or invalid RPC configuration |
+
+## Operational limitations
+
+- Live integration requires a reachable Bitcoin Core node and valid RPC credentials.
+- Historical transaction retrieval depends on node indexing and available previous-output data.
+- Current UTXO scans may be expensive.
+- Address validation does not establish ownership.
+- Blockchain indicators are investigative leads, not proof of criminal conduct.
+
+## Offline UTXO fund-flow trace
+
+`POST /api/v1/investigations/bitcoin/fund-flow`
+
+This endpoint traces forward spending relationships or backward funding paths across a supplied set of normalized transactions. Set `direction` to `forward` (default) or `backward`. It follows exact Bitcoin outpoints: an input's `prev_tx_hash` and `output_index` must match an output in another supplied transaction.
+
+Example request:
 
 ```json
 {
-  "network": "bitcoin",
-  "address": "example_address",
-  "valid": true
+  "seed_tx_hash": "<64-character-transaction-id>",
+  "direction": "forward",
+  "output_index": 0,
+  "max_hops": 3,
+  "max_nodes": 100,
+  "transactions": [
+    {
+      "network": "bitcoin",
+      "tx_hash": "<64-character-transaction-id>",
+      "status": "confirmed",
+      "outputs": [
+        {"output_index": 0, "amount": "1.0", "asset": "BTC"}
+      ]
+    }
+  ]
 }
 ```
 
-This is an illustrative example, not a live RPC result.
+The example is a schema illustration; real tracing requires the seed and relevant spending transactions with their input outpoint references.
 
-## 6. Technical Dependencies
+The response contains:
+- `nodes`: unique transactions and hop distance from the seed
+- `edges`: exact outpoint spend links and the known BTC amount
+- `truncated`: whether the node cap prevented additional transactions from being included
+- `unresolved_spends`: inputs whose referenced previous output is absent from the supplied dataset or whose outpoint reference is incomplete
 
-- Python
-- FastAPI
-- HTTPX
-- Bitcoin Core RPC
-- Pydantic
+Backward tracing starts at the seed transaction and follows its input outpoints to earlier transactions. The seed `output_index` filter is only valid for forward tracing. Bounds are enforced: at most 5,000 input transactions, 10 hops, and 500 graph nodes per request. Duplicate transaction IDs and missing seed transactions are rejected.
 
-## 7. Security Principles
+This is a graph-analysis primitive, not a blockchain history provider. It does not query Bitcoin Core for wallet history, infer common ownership, cluster addresses, or claim that funds are attributable to a person. Results are only as complete as the transaction dataset supplied by the caller.
 
-AMLPro Trace follows a read-only investigation model.
+## Address transaction history
 
-The Bitcoin integration does not:
+`GET /api/v1/bitcoin/address/{address}/transactions?limit=50`
 
-- Collect wallet private keys.
-- Sign blockchain transactions.
-- Transfer cryptocurrency.
-- Control user wallets.
-- Bypass authentication or access restrictions.
+This endpoint retrieves address transaction history from a separately configured Esplora-compatible provider and normalizes satoshi values to BTC using `Decimal`.
 
-RPC credentials must remain private and must never be committed to the repository.
+Configuration:
+- `BITCOIN_ESPLORA_BASE_URL` (required to enable this endpoint)
+- `BITCOIN_ESPLORA_TIMEOUT_SECONDS` (default 30; maximum 120)
 
-## 8. Error Handling
+The limit must be between 1 and 500. The client follows Esplora's 25-transaction pagination cursor and returns at most the requested number of transactions.
 
-| HTTP Status | Meaning |
-|---|---|
-| 400 | Invalid or missing input |
-| 502 | Bitcoin RPC or retrieval error |
-| 503 | Bitcoin RPC configuration unavailable |
+**Privacy:** The queried address is sent to the configured Esplora provider. Use a self-hosted provider for confidential investigations. No public provider is selected automatically.
 
-## 9. Current Development Status
+**Coverage:** The returned history is limited to the provider's indexed address history and the requested result limit. It is not a complete wallet ownership analysis, does not identify the controller of an address, and does not infer address clusters. A provider's confirmation status and block metadata are reported as supplied; confirmation counts are not fabricated.
 
-| Component | Status |
-|---|---|
-| Bitcoin adapter | Source created |
-| Adapter registry | Source updated |
-| Transaction endpoint | Source created |
-| Balance endpoint | Source created |
-| Address validation | Source updated |
-| Unit tests | Source created |
-| Live Bitcoin RPC | Pending |
-| Automated test execution | Pending |
+## Bitcoin address profile
 
-## 10. Future Development
+`GET /api/v1/bitcoin/address/{address}/profile?limit=100`
 
-Planned improvements:
+Builds a descriptive profile from the configured Esplora address-history result. The response includes:
+- Incoming and outgoing transaction counts
+- Gross observed incoming and outgoing BTC amounts
+- Net observed flow (incoming minus outgoing)
+- Unique counterparties when address data is present
+- Count of relevant transactions without counterparty address data
+- First and last observed timestamps
+- A flag indicating the returned history may have reached the requested limit
 
-- Standardized transaction data models
-- Transaction input/output normalization
-- Historical transaction analysis
-- Address activity analysis
-- Transaction flow tracing
-- Investigation case management
-- Evidence and audit reporting
-
-## 11. Legal and Usage Disclaimer
-
-AMLPro Trace is intended for lawful blockchain research, compliance analysis and financial crime investigations.
-
-Blockchain risk indicators and transaction patterns are analytical signals, not proof of criminal activity.
-
-Address attribution must be supported by reliable evidence and independent verification.
+The profile does not calculate historical wallet balance, attribute transaction fees to an address, infer common ownership, or identify a real-world controller. Incoming and outgoing totals are gross observed transaction input/output amounts from the provider's returned dataset.

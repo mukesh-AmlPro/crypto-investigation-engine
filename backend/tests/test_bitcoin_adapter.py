@@ -67,14 +67,22 @@ async def test_get_transaction(adapter):
     expected = {
         "txid": VALID_TX_HASH,
         "confirmations": 10,
+        "vin": [],
+        "vout": [],
     }
 
     adapter._rpc = AsyncMock(return_value=expected)
 
     result = await adapter.get_transaction(VALID_TX_HASH)
 
-    assert result["txid"] == VALID_TX_HASH
-    adapter._rpc.assert_awaited_once()
+    assert result["tx_hash"] == VALID_TX_HASH
+    assert result["status"] == "confirmed"
+    assert result["confirmations"] == 10
+    assert result["inputs"] == []
+    assert result["outputs"] == []
+    adapter._rpc.assert_awaited_once_with(
+        "getrawtransaction", [VALID_TX_HASH, 2]
+    )
 
 
 @pytest.mark.asyncio
@@ -107,6 +115,7 @@ async def test_get_balance(adapter):
 
     adapter._rpc = AsyncMock(
         side_effect=[
+            {"isvalid": True},
             {"descriptor": "addr(test_descriptor)"},
             expected,
         ]
