@@ -1,4 +1,5 @@
 import pytest
+from decimal import Decimal
 
 from app.blockchain.models import TokenTransfer, TransactionDetails
 from app.blockchain.token_flow import TokenFlowTraceRequest, trace_token_fund_flow
@@ -20,7 +21,7 @@ def transfer(sender, recipient, amount, contract="0x" + "d" * 40, index=0):
         to_address=recipient,
         raw_amount=str(amount),
         decimals=6,
-        amount=str(amount / 10**6),
+        amount=Decimal(str(amount)) / Decimal("1000000"),
         symbol="USDC",
         event_index=index,
     )
@@ -107,3 +108,29 @@ def test_token_flow_filters_by_contract_and_bounds_nodes():
     assert len(result.nodes) == 2
     assert len(result.edges) == 1
     assert result.truncated is False
+
+
+
+def test_token_flow_reports_truncation_when_node_cap_is_reached():
+    a, b, c, d = [
+        "0x" + char * 40 for char in ("a", "b", "c", "e")
+    ]
+    contract = "0x" + "d" * 40
+    transactions = [
+        tx("0x" + "1" * 64, "ethereum", [transfer(a, b, 1_000_000, contract)]),
+        tx("0x" + "2" * 64, "ethereum", [transfer(b, c, 500_000, contract)]),
+        tx("0x" + "3" * 64, "ethereum", [transfer(c, d, 250_000, contract)]),
+    ]
+
+    result = trace_token_fund_flow(TokenFlowTraceRequest(
+        network="ethereum",
+        seed_address=a,
+        contract_address=contract,
+        transactions=transactions,
+        max_hops=5,
+        max_nodes=2,
+    ))
+
+    assert len(result.nodes) == 2
+    assert len(result.edges) == 1
+    assert result.truncated is True
