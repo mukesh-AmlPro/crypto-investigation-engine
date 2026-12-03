@@ -306,7 +306,7 @@ The following is implemented in the current main branch. It is not a claim that 
 | Complete EVM native wallet history and internal traces | Not implemented; requires continuous indexing and trace-capable infrastructure |
 | Full Solana wallet/token-account history and all program decoding | Not implemented; current adapter uses provider signature history and parsed transfer instructions |
 | TRON native TRX adapter | Implemented; requires configured TRON API endpoint |
-| TRC-20 transfer/transferFrom decoding | Implemented from transaction calldata; raw units only |
+| TRC-20 transfer/transferFrom decoding | Implemented from transaction calldata; raw units only |\n| TRON native TRX and TRC-20 wallet history | Implemented as bounded provider-backed pagination with independent native/token cursors; not a persistent full-chain index |
 | TRON full token history and token metadata | Not implemented |
 | Automated risk scoring and attribution | Not implemented |
 | Case management, analyst accounts and frontend | Not implemented |
@@ -332,7 +332,7 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-Copy `.env.example` to `.env` and configure Bitcoin Core RPC credentials for node-backed endpoints. Configure `BITCOIN_ESPLORA_BASE_URL` separately to enable address history. Do not commit real credentials.
+Copy `.env.example` to `.env` and configure Bitcoin Core RPC credentials for node-backed endpoints. Configure `BITCOIN_ESPLORA_BASE_URL` separately to enable address history. Configure `TRON_HISTORY_API_BASE_URL` separately for TRON wallet history. Do not commit real credentials.
 
 Start the API:
 
@@ -364,7 +364,7 @@ python -m pytest tests/ -v
 | GET | `/api/v1/ethereum/validate/{address}` | Basic Ethereum address syntax validation |
 | GET | `/api/v1/tron/transaction/{tx_hash}` | Native TRX transaction lookup |
 | GET | `/api/v1/tron/balance/{address}` | TRX account balance |
-| GET | `/api/v1/tron/validate/{address}` | TRON Base58Check validation |
+| GET | `/api/v1/tron/validate/{address}` | TRON Base58Check validation |\n| GET | `/api/v1/tron/address/{address}/history` | Paginated native TRX and TRC-20 wallet activity |
 | GET | `/api/v1/bitcoin/address/{address}/transactions` | Provider-backed address history |
 | GET | `/api/v1/bitcoin/address/{address}/profile` | Observed wallet activity summary |
 | POST | `/api/v1/evm/{network_id}/index/native-transfers` | Backfill a bounded EVM native-transfer block range into SQLite |
