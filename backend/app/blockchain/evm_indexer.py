@@ -22,6 +22,7 @@ from app.blockchain.adapters.ethereum import TRANSFER_EVENT_TOPIC
 
 
 MAX_RECEIPTS_PER_INDEX_REQUEST = 1000
+MAX_TOKEN_EVENTS_PER_INDEX_REQUEST = 5000
 TX_HASH_RE = re.compile(r"^0x[0-9a-fA-F]{64}$")
 WORD_RE = re.compile(r"^0x[0-9a-fA-F]{64}$")
 
@@ -471,6 +472,7 @@ class EVMIndexer:
         receipt_count = 0
         native_count = 0
         token_count = 0
+        token_events_truncated = False
         unavailable_receipts = 0
         receipt_requests = 0
         reorgs = []
@@ -563,6 +565,9 @@ class EVMIndexer:
                     "logs_count": len(logs),
                 })
                 for log in logs:
+                    if token_count + len(token_transfers) >= MAX_TOKEN_EVENTS_PER_INDEX_REQUEST:
+                        token_events_truncated = True
+                        break
                     if not isinstance(log, dict):
                         continue
                     topics = log.get("topics")
@@ -628,6 +633,7 @@ class EVMIndexer:
             "receipts_truncated": receipts_truncated,
             "stored_native_transfers": native_count,
             "stored_erc20_transfers": token_count,
+            "token_events_truncated": token_events_truncated,
             "truncated": truncated,
             "reorg_blocks_replaced": reorgs,
             "status": self.store.status(self.adapter.network_name),
