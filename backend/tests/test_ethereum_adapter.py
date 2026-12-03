@@ -3,7 +3,11 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from app.blockchain.adapters.ethereum import EthereumAdapter, EthereumRPCError
+from app.blockchain.adapters.ethereum import (
+    EthereumAdapter,
+    EthereumRPCError,
+    EthereumTransactionNotFound,
+)
 
 
 TX_HASH = "0x" + "a" * 64
@@ -108,19 +112,20 @@ async def test_pending_transaction_has_no_confirmations_or_fee(adapter):
 
 @pytest.mark.asyncio
 async def test_native_balance_is_converted_from_wei(adapter):
-    adapter._rpc = AsyncMock(side_effect=[hex(3 * 10**18), hex(123)])
+    adapter._rpc = AsyncMock(side_effect=[hex(123), hex(3 * 10**18)])
 
     result = await adapter.get_balance(ADDRESS)
 
     assert result["balance"] == Decimal("3")
     assert result["asset"] == "ETH"
     assert result["block_height"] == 123
+    adapter._rpc.assert_any_await("eth_getBalance", [ADDRESS, hex(123)])
 
 
 @pytest.mark.asyncio
 async def test_missing_transaction_is_rejected(adapter):
     adapter._rpc = AsyncMock(return_value=None)
-    with pytest.raises(ValueError, match="not found"):
+    with pytest.raises(EthereumTransactionNotFound, match="not found"):
         await adapter.get_transaction(TX_HASH)
 
 
