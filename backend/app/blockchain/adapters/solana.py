@@ -74,7 +74,7 @@ class SolanaAdapter(BlockchainAdapter):
                 raise ValueError("Invalid Solana Base58 address")
             number = number * 58 + BASE58_ALPHABET.index(char)
         body = number.to_bytes((number.bit_length() + 7) // 8, "big") if number else b""
-        return (b"\\x00" * (len(value) - len(value.lstrip("1")))) + body
+        return (b"\x00" * (len(value) - len(value.lstrip("1")))) + body
 
     @classmethod
     def validate_solana_address(cls, address: str) -> bool:
