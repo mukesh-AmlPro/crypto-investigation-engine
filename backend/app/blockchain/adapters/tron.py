@@ -204,9 +204,9 @@ class TronAdapter(BlockchainAdapter):
             to_address = None
             amount_word = None
             if selector == "a9059cbb" and len(data) >= 8 + 128:
-                to_word = data[8 + 64:8 + 128]
+                to_word = data[8:8 + 64]
                 to_address = _tron_address_from_hex("41" + to_word[-40:])
-                amount_word = data[8 + 128 - 64:8 + 128]
+                amount_word = data[8 + 64:8 + 128]
             elif selector == "23b872dd" and len(data) >= 8 + 192:
                 from_word = data[8:8 + 64]
                 to_word = data[8 + 64:8 + 128]
