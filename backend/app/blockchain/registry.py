@@ -1,10 +1,13 @@
 
+import os
+
 from app.blockchain.base import BlockchainAdapter
+from app.blockchain.adapters.bitcoin import BitcoinAdapter
 
 
 class AdapterRegistry:
     """
-    Registry for managing blockchain adapters.
+    Central registry for managing blockchain adapters.
     """
 
     def __init__(self):
@@ -31,3 +34,16 @@ class AdapterRegistry:
 
     def list_networks(self) -> list[str]:
         return sorted(self._adapters.keys())
+
+
+def create_default_registry() -> AdapterRegistry:
+    registry = AdapterRegistry()
+
+    if all([
+        os.getenv("BITCOIN_RPC_URL"),
+        os.getenv("BITCOIN_RPC_USER"),
+        os.getenv("BITCOIN_RPC_PASSWORD"),
+    ]):
+        registry.register(BitcoinAdapter())
+
+    return registry
