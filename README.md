@@ -413,3 +413,8 @@ See [TRON API and indexer documentation](docs/TRON_API.md) for endpoints, provid
 ### Indexed TRON token fund-flow tracing
 
 The investigation API can now build a bounded forward/backward TRC-20 address graph directly from the persistent local TRON index. Use `POST /api/v1/investigations/tron/indexed-fund-flow` with a seed wallet and one token contract. The response reports local dataset coverage and truncation; raw token amounts remain un-enriched until token metadata is added. See [Token Flow API](docs/TOKEN_FLOW.md).
+
+
+## Investigation Dashboard
+
+The first-party AMLPro Trace dashboard is served by the FastAPI backend at `/dashboard/` when the backend is running. See [Dashboard setup and scope](docs/DASHBOARD.md) for startup instructions, supported workflows, exports and important coverage limitations.
