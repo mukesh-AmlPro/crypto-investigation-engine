@@ -17,7 +17,7 @@ Establish a defensible security boundary for AMLPro's read-only blockchain inves
 - Case event rows are application-level append-only through current routes; the SQLite database itself is not tamper-evident.
 - Evidence records currently store references and metadata, not immutable binary evidence objects with verified integrity.
 
-## Implemented in this milestone
+## Implemented controls
 
 ### API perimeter
 
@@ -33,52 +33,52 @@ All blockchain routers mounted under the configured API prefix are registered wi
 
 The authentication endpoints remain independently available for login/session lifecycle. This is an API-level enforcement point, so direct HTTP calls cannot bypass a hidden frontend control.
 
-### Required verification
+### API and case authorization verification
 
-- Unauthenticated calls to representative blockchain endpoints must return HTTP 401.
-- Authenticated calls must pass the perimeter and then receive the endpoint's normal validation/provider response.
-- Case endpoints retain their existing authentication and role checks.
-- CI must run the complete backend test suite before merge.
+- Unauthenticated calls to representative blockchain endpoints return HTTP 401.
+- Case authorization is tenant-scoped; analysts can see only cases they own or are assigned.
+- Case detail, notes, evidence and events authorize the parent case before access.
+- Admins and senior analysts can manage cases within their own tenant. Analysts cannot reassign or close cases.
 
-## Enterprise security architecture — remaining work
+### Tenant and case-level authorization
 
-### 1. Case-level authorization and analyst ownership
+- User and case rows have tenant identifiers; case rows record owner and resolved assignee user IDs.
+- New cases default to the authenticated creator as owner.
+- Assignment requires an active same-tenant user; unresolved legacy free-text assignments do not grant access.
+- Analyst access is limited to owned or assigned cases; admin/senior access is tenant-wide.
+- Analyst updates are limited to description/status and analysts cannot close cases.
+- Existing rows migrate additively with the legacy tenant value `default`. Back up the SQLite database before deployment and verify migrated ownership/assignment records before granting analyst access.
 
-Introduce explicit immutable organization/tenant IDs and user IDs on cases. Replace free-text `assigned_to` as the authorization source with a foreign-key user assignment. Add creator/owner fields and a centralized policy function.
+### Password lifecycle and recovery
 
-Minimum policy:
-- Admin: manage users and all cases within their tenant.
-- Senior analyst: view/manage tenant cases and assign cases according to policy.
-- Analyst: view and update only assigned cases; creation assigns the creator by default.
-- Cross-tenant reads and writes: always deny.
-- Notes, evidence, graph snapshots and reports inherit the parent case's access policy.
-- Object IDs are never treated as authorization. Every nested resource lookup must first authorize its parent case.
+- Authenticated password change requires the current password, enforces a 12-character minimum plus uppercase/lowercase/numeric characters, rejects reuse of the current password and revokes all active sessions.
+- Recovery uses random single-use tokens stored only as SHA-256 hashes, expires after a configurable 20 minutes by default, and revokes all sessions after successful reset.
+- Recovery request responses are generic for existing and non-existing accounts.
+- Email delivery requires configured SMTP and an HTTPS reset-page URL. If SMTP is not configured or delivery fails, the API deliberately does not disclose account existence; operators must configure and monitor email delivery before enabling recovery in production.
+- Reset tokens are never returned in API responses.
 
-Ship schema migrations with a documented rollback/backup procedure. Add tests for owner, unassigned analyst, senior analyst, admin and cross-tenant access.
+### Login attempt protection
 
-### 2. Password lifecycle and recovery
+- Failed logins are counted persistently using hashes of the normalized account identifier and source IP.
+- Default policy: five failures within a 15-minute window trigger a temporary 15-minute lock; values are configurable.
+- Successful login clears the corresponding counters.
+- The service uses the direct ASGI client address and does not trust arbitrary forwarded headers. Deploy behind a correctly configured trusted proxy if source-IP attribution is required.
 
-Add authenticated password change requiring the current password, strong new-password validation, password reuse controls, session revocation after credential change, and security notifications. Build recovery using short-lived, single-use, hashed reset tokens delivered through a configured email provider. Do not expose whether an email exists. Never log passwords or reset tokens.
-
-### 3. Login attempt protection
-
-Add persistent rate limiting by normalized account identifier and source address, progressive delay/temporary lockout, generic failure responses and security events. Avoid permanent lockouts that enable denial-of-service. Add configurable thresholds and trusted reverse-proxy handling; do not blindly trust spoofable forwarding headers.
-
-### 4. MFA
+### Remaining MFA
 
 Add TOTP enrollment with a one-time recovery-code set. Store TOTP secrets encrypted at rest using a deployment-managed key; store recovery-code hashes only. Require MFA for administrators and support policy-based enforcement for other roles. Require step-up authentication for sensitive actions. Never claim MFA is enabled until enrollment and verification are enforced at login.
 
-### 5. Audit trail
+### 2. Audit trail
 
 Create a centralized audit event service for authentication, authorization denials, user lifecycle, case lifecycle, investigation queries, exports, evidence operations and security settings. Include actor ID, tenant ID, event type, timestamp, request/correlation ID, target object, outcome and carefully allow-listed metadata. Exclude credentials, session tokens, secrets and unnecessary personal data.
 
 For tamper evidence, use canonical event serialization and a per-tenant hash chain (sequence, previous hash, event hash), with periodic signed checkpoints exported to independently controlled append-only/WORM storage. A hash chain in the same writable SQLite database alone is not a tamper-proof vault. Define retention, clock synchronization, backup, verification and incident procedures.
 
-### 6. Evidence integrity and storage
+### 3. Evidence integrity and storage
 
 Separate evidence blobs from application metadata. Store blobs in private object storage with encryption at rest, strict tenant/case authorization, versioning and retention controls. On ingest, compute SHA-256, record byte length, media type, uploader, timestamp and source metadata; verify the digest on retrieval/export. Preserve original bytes; derived previews/redactions must be separate linked artifacts. Use short-lived signed download URLs only after authorization. Scan uploads, restrict file types/size, and prevent path traversal and public bucket access.
 
-### 7. Operational controls
+### 4. Operational controls
 
 - HTTPS only in production; secure cookie and explicit trusted-host/CORS policy.
 - CSRF protection for cookie-authenticated state-changing requests.
@@ -95,7 +95,7 @@ Separate evidence blobs from application metadata. Store blobs in private object
 |---|---|---|
 | S1 | Blockchain API perimeter | All blockchain routers protected; unauthenticated integration tests pass |
 | S2 | Tenant and case ownership | Cross-tenant and unassigned-case tests deny access; nested resources inherit policy |
-| S3 | Password lifecycle and login protection | Change/reset/revocation and rate-limit tests pass |
+| S3 | Password lifecycle and login protection | Implemented on feature branch; CI validation and merge pending |
 | S4 | MFA | Admin MFA enforced; recovery and step-up flows tested |
 | S5 | Audit integrity | Events cover critical actions; chain verification and signed checkpoint tests pass |
 | S6 | Evidence vault | Private blob storage, digest verification, access and retention tests pass |
