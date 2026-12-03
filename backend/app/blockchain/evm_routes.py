@@ -149,7 +149,11 @@ async def get_indexed_evm_wallet_activity(
         raise HTTPException(status_code=404, detail="Unsupported EVM network")
     try:
         normalized = EVMNetworkAdapter._validate_address(address)
-        return _index_store().wallet_activity(network_id, normalized, limit, offset)
+        result = _index_store().wallet_activity(network_id, normalized, limit, offset)
+        for activity in result["activities"]:
+            if activity["activity_type"] == "native":
+                activity["asset"] = EVM_NETWORK_CONFIGS[network_id].native_symbol
+        return result
     except Exception as exc:
         _handle_provider_error(exc)
 
