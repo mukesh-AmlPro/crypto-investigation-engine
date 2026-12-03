@@ -1,4 +1,3 @@
-
 from fastapi import FastAPI
 
 from app.routes import router
@@ -6,11 +5,13 @@ from app.config import settings
 from app.blockchain.routes import router as blockchain_router
 from app.blockchain.adapters.bitcoin_routes import router as bitcoin_router
 
+
 app = FastAPI(
     title=settings.PROJECT_NAME,
     version=settings.VERSION,
     description="Independent Blockchain Investigation Platform"
 )
+
 
 # General system API
 app.include_router(router)
