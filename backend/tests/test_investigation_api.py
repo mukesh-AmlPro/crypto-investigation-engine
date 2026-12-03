@@ -1,0 +1,87 @@
+from fastapi.testclient import TestClient
+
+from app.main import app
+
+
+client = TestClient(app)
+
+
+def test_health_endpoint():
+    response = client.get("/health")
+    assert response.status_code == 200
+    assert response.json()["status"] == "healthy"
+
+
+def test_system_status_endpoint():
+    response = client.get("/api/v1/status")
+    assert response.status_code == 200
+    assert response.json()["project"] == "AMLPro Trace"
+
+
+def test_initial_networks_endpoint():
+    response = client.get("/api/v1/networks/initial")
+    assert response.status_code == 200
+    assert {"bitcoin", "ethereum", "tron"} <= set(response.json()["networks"])
+
+
+def test_invalid_bitcoin_transaction_hash_is_rejected_without_rpc():
+    response = client.get("/api/v1/bitcoin/transaction/not-a-valid-txid")
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Invalid Bitcoin transaction hash"
+
+
+def test_bitcoin_fund_flow_api_traces_exact_outpoint():
+    seed = "a" * 64
+    child = "b" * 64
+    response = client.post(
+        "/api/v1/investigations/bitcoin/fund-flow",
+        json={
+            "seed_tx_hash": seed,
+            "max_hops": 2,
+            "transactions": [
+                {
+                    "network": "bitcoin",
+                    "tx_hash": seed,
+                    "status": "confirmed",
+                    "outputs": [
+                        {"output_index": 0, "amount": "1.0", "asset": "BTC"}
+                    ],
+                },
+                {
+                    "network": "bitcoin",
+                    "tx_hash": child,
+                    "status": "confirmed",
+                    "inputs": [
+                        {
+                            "prev_tx_hash": seed,
+                            "output_index": 0,
+                            "amount": "1.0",
+                            "asset": "BTC",
+                        }
+                    ],
+                    "outputs": [
+                        {"output_index": 0, "amount": "0.9", "asset": "BTC"}
+                    ],
+                },
+            ],
+        },
+    )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert {node["tx_hash"] for node in payload["nodes"]} == {seed, child}
+    assert payload["edges"][0]["amount"] == "1.0"
+    assert payload["truncated"] is False
+
+
+def test_bitcoin_fund_flow_api_rejects_missing_seed():
+    response = client.post(
+        "/api/v1/investigations/bitcoin/fund-flow",
+        json={
+            "seed_tx_hash": "f" * 64,
+            "transactions": [
+                {"network": "bitcoin", "tx_hash": "a" * 64}
+            ],
+        },
+    )
+    assert response.status_code == 400
