@@ -144,13 +144,13 @@ class EthereumAdapter(BlockchainAdapter):
         except (ValueError, UnicodeDecodeError):
             return None
 
-    async def _token_metadata(self, contract: str) -> tuple[int | None, str | None]:
+    async def _token_metadata(self, contract: str, block_tag: str = "latest") -> tuple[int | None, str | None]:
         decimals = None
         symbol = None
         try:
             result = await self._rpc(
                 "eth_call",
-                [{"to": contract, "data": "0x313ce567"}, "latest"],
+                [{"to": contract, "data": "0x313ce567"}, block_tag],
             )
             if isinstance(result, str) and result.startswith("0x"):
                 parsed = int(result, 16)
@@ -161,7 +161,7 @@ class EthereumAdapter(BlockchainAdapter):
         try:
             result = await self._rpc(
                 "eth_call",
-                [{"to": contract, "data": "0x95d89b41"}, "latest"],
+                [{"to": contract, "data": "0x95d89b41"}, block_tag],
             )
             symbol = self._decode_token_symbol(result)
         except (EthereumRPCError, httpx.HTTPError, ValueError):
@@ -240,9 +240,14 @@ class EthereumAdapter(BlockchainAdapter):
                     from_address = "0x" + topics[1][-40:]
                     to_address = "0x" + topics[2][-40:]
                     raw_amount = str(int(data, 16))
+                    try:
+                        contract = self._validate_address(contract)
+                    except ValueError:
+                        continue
                     contract_key = contract.lower()
+                    block_tag = receipt.get("blockNumber") or "latest"
                     if contract_key not in metadata_cache and len(metadata_cache) < MAX_TOKEN_CONTRACTS:
-                        metadata_cache[contract_key] = await self._token_metadata(contract)
+                        metadata_cache[contract_key] = await self._token_metadata(contract, block_tag)
                     decimals, symbol = metadata_cache.get(contract_key, (None, None))
                     amount = (
                         Decimal(raw_amount) / (Decimal(10) ** decimals)
