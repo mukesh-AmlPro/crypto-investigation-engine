@@ -85,3 +85,16 @@ def test_bitcoin_fund_flow_api_rejects_missing_seed():
         },
     )
     assert response.status_code == 400
+
+
+def test_bitcoin_address_history_requires_explicit_provider_configuration(monkeypatch):
+    monkeypatch.delenv("BITCOIN_ESPLORA_BASE_URL", raising=False)
+    response = client.get("/api/v1/bitcoin/address/bc1qexample/transactions")
+    assert response.status_code == 503
+
+
+def test_bitcoin_address_history_limit_is_bounded():
+    response = client.get(
+        "/api/v1/bitcoin/address/bc1qexample/transactions?limit=501"
+    )
+    assert response.status_code == 422
