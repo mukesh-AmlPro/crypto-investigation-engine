@@ -1,0 +1,513 @@
+// AMLPro Crypto Investigator: investigation pages (wallet, transaction, graph,
+// cross-chain, workspace, labels, network centre, sanctions, data transparency).
+'use strict';
+const esc = s => escapeHtml(s);
+let NETS = [], NET_BY = {}, CLASSIFICATIONS = [], CATEGORIES = [];
+let W = {profile: null, rows: [], page: 0, cursor: null};
+const PAGE_SIZE = 25;
+const PAGE_TITLES = {overview: 'Crypto Investigator', wallet: 'Wallet intelligence', transaction: 'Transaction investigation',
+  graph: 'Fund flow & graph', crosschain: 'Cross-chain correlation', watchlist: 'Watchlist', investigations: 'Saved investigations',
+  cases: 'Cases', labels: 'Address labels', networks: 'Network centre', sanctions: 'Sanctions data', data: 'Data transparency',
+  accountSecurity: 'Account security', auditAdmin: 'Audit trail', userAdmin: 'Users'};
+
+function notify(text, type = '') {
+  const t = $('toast'); t.textContent = text; t.className = 'toast message' + (type ? ' ' + type : '');
+  clearTimeout(notify.timer); notify.timer = setTimeout(() => t.classList.add('hidden'), 6000);
+}
+function badgeClass(band) { return 'badge b-' + String(band || 'Insufficient').split(' ')[0]; }
+function sancClass(c) { return 'badge ' + (/Confirmed|Potential/.test(c || '') ? 'b-bad' : /Historical|Insufficient/.test(c || '') ? 'b-warn' : 'b-ok'); }
+function fmtTime(v) { if (!v) return '—'; try { return new Date(v).toLocaleString(); } catch { return v; } }
+function netName(id) { return (NET_BY[id] || {}).name || id; }
+function addrLink(net, a, label) { return a ? `<span class="link mono" data-investigate="${esc(a)}" data-net="${esc(net)}" title="${esc(a)}">${esc(label || short(a))}</span>` : '—'; }
+function txLink(net, h) { return h ? `<span class="link mono" data-tx="${esc(h)}" data-net="${esc(net)}" title="${esc(h)}">${esc(short(h))}</span>` : '—'; }
+function table(headers, rows) {
+  if (!rows.length) return '<div class="empty">No records</div>';
+  return '<table><thead><tr>' + headers.map(h => `<th>${esc(h)}</th>`).join('') + '</tr></thead><tbody>' +
+    rows.map(r => '<tr>' + r.map(c => `<td>${c}</td>`).join('') + '</tr>').join('') + '</tbody></table>';
+}
+function fillNetworkSelect(id, includeDetect) {
+  const el = $(id); if (!el) return;
+  el.innerHTML = (includeDetect ? '<option value="">Detect network…</option>' : '') +
+    NETS.map(n => `<option value="${esc(n.id)}">${esc(n.name)}${n.implementation_status === 'PARTIAL' ? ' (limited)' : ''}</option>`).join('');
+}
+async function downloadPost(path, body, fallbackName) {
+  const r = await apiRaw(path, {method: 'POST', body: JSON.stringify(body)});
+  if (!r.ok) { let d = {}; try { d = await r.json(); } catch {} throw new Error(errorText(d, r.status)); }
+  const name = (r.headers.get('Content-Disposition') || '').match(/filename="([^"]+)"/)?.[1] || fallbackName;
+  const blob = await r.blob(); const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = name; a.click(); URL.revokeObjectURL(url);
+  return r.headers;
+}
+async function downloadGet(path, fallbackName) {
+  const r = await apiRaw(path);
+  if (!r.ok) { let d = {}; try { d = await r.json(); } catch {} throw new Error(errorText(d, r.status)); }
+  const blob = await r.blob(); const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = fallbackName; a.click(); URL.revokeObjectURL(url);
+}
+
+// ------------------------------------------------------------------ routing
+function showPage() {
+  let name = (location.hash || '#overview').slice(1);
+  if (!document.querySelector(`.page[data-page="${name}"]`)) name = 'overview';
+  document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.dataset.page === name));
+  document.querySelectorAll('.nav a').forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + name));
+  $('pageTitle').textContent = PAGE_TITLES[name] || 'Crypto Investigator';
+  const loaders = {networks: loadNetworks, data: loadDataSources, sanctions: loadSanctions, watchlist: loadWatchlist,
+                   investigations: loadInvestigations, labels: loadLabels, overview: loadOverview};
+  if (loaders[name]) loaders[name]().catch(e => notify(e.message, 'error'));
+  window.scrollTo(0, 0);
+}
+window.addEventListener('hashchange', showPage);
+document.addEventListener('click', e => {
+  const inv = e.target.closest('[data-investigate]');
+  if (inv) { e.preventDefault(); investigateWallet(inv.dataset.net, inv.dataset.investigate); return; }
+  const tx = e.target.closest('[data-tx]');
+  if (tx) { e.preventDefault(); investigateTx(tx.dataset.net, tx.dataset.tx); }
+});
+
+async function initIntel() {
+  try {
+    const d = await api('/api/v1/chains');
+    NETS = d.networks; NET_BY = Object.fromEntries(NETS.map(n => [n.id, n]));
+    $('apiState').textContent = 'API connected';
+    ['txNetwork', 'trNetwork', 'ccSrcNet', 'ccDstNet', 'wlNetwork', 'lbNetwork', 'snNetwork'].forEach(id => fillNetworkSelect(id, false));
+    fillNetworkSelect('walletNetwork', true);
+  } catch (e) { $('apiState').textContent = 'API unavailable'; notify(e.message, 'error'); }
+  try { const l = await api('/api/v1/labels?limit=1'); CLASSIFICATIONS = l.classifications; CATEGORIES = l.categories;
+    $('lbClass').innerHTML = CLASSIFICATIONS.map(c => `<option>${esc(c)}</option>`).join('');
+    $('lbCategory').innerHTML = CATEGORIES.map(c => `<option>${esc(c)}</option>`).join(''); } catch {}
+  const admin = signedInUser && signedInUser.role === 'admin';
+  document.querySelectorAll('.admin-only').forEach(el => el.classList.toggle('hidden', !admin));
+  showPage();
+}
+
+// ------------------------------------------------------------------ overview + quick search
+async function loadOverview() {
+  const [chains, sanc, wl, inv] = await Promise.all([api('/api/v1/chains'), api('/api/v1/intel/sanctions/status'),
+    api('/api/v1/workspace/watchlist'), api('/api/v1/workspace/investigations')]);
+  const live = chains.networks.filter(n => n.runtime_status === 'LIVE').length;
+  $('statNetworks').textContent = chains.count;
+  $('statLive').textContent = live ? `${live} verified LIVE` : 'Not yet verified against live sources';
+  $('statSanctions').textContent = sanc.last_successful_update ? sanc.active_addresses : 'Not loaded';
+  $('statSanctionsNote').textContent = sanc.last_successful_update ? `OFAC published ${sanc.last_successful_update.publish_date || '?'}${sanc.stale ? ' · STALE' : ''}` : 'Admin: Sanctions data → Update';
+  $('statAlerts').textContent = wl.items.filter(i => i.alert).length;
+  $('statWatch').textContent = `${wl.items.length} watched addresses`;
+  $('statInv').textContent = inv.items.length;
+}
+$('quickForm').addEventListener('submit', async e => {
+  e.preventDefault(); const q = $('quickInput').value.trim(); $('quickChoices').innerHTML = '';
+  try {
+    const d = await api('/api/v1/chains/detect/' + encodeURIComponent(q));
+    if (d.candidates.length === 1) return investigateWallet(d.candidates[0].id, q);
+    if (d.candidates.length) {
+      msg($('quickMessage'), 'This address format matches several networks. Choose one:', '');
+      $('quickChoices').innerHTML = d.candidates.map(c => `<button class="btn secondary" type="button" data-investigate="${esc(q)}" data-net="${esc(c.id)}">${esc(c.name)}</button>`).join('');
+      return;
+    }
+    const evmTx = /^0x[0-9a-fA-F]{64}$/.test(q), hex64 = /^[0-9a-fA-F]{64}$/.test(q);
+    const nets = evmTx ? NETS.filter(n => n.family === 'EVM') : hex64 ? NETS.filter(n => ['bitcoin', 'litecoin', 'dogecoin', 'bitcoin-cash', 'tron', 'cardano', 'xrp-ledger', 'stellar', 'cosmos', 'monero'].includes(n.id)) : NETS;
+    msg($('quickMessage'), 'Not a recognised wallet address. If this is a transaction hash, choose its network:', '');
+    $('quickChoices').innerHTML = nets.map(n => `<button class="btn secondary" type="button" data-tx="${esc(q)}" data-net="${esc(n.id)}">${esc(n.name)}</button>`).join('');
+  } catch (err) { msg($('quickMessage'), err.message, 'error'); }
+});
+
+// ------------------------------------------------------------------ wallet intelligence
+$('walletForm').addEventListener('submit', e => { e.preventDefault(); investigateWallet($('walletNetwork').value, $('walletAddress').value.trim()); });
+async function investigateWallet(network, address) {
+  location.hash = '#wallet'; $('walletAddress').value = address;
+  if (!network) {
+    const d = await api('/api/v1/chains/detect/' + encodeURIComponent(address)).catch(e => ({candidates: [], error: e.message}));
+    if (d.candidates.length !== 1) {
+      msg($('walletMessage'), d.candidates.length ? 'Several networks match this format. Choose the network in the list, then Investigate.' : 'Address format not recognised for any supported network.', d.candidates.length ? '' : 'error');
+      if (d.candidates.length) $('walletNetwork').value = d.candidates[0].id;
+      return;
+    }
+    network = d.candidates[0].id;
+  }
+  $('walletNetwork').value = network; currentNetwork = network;
+  $('walletGo').disabled = true; $('walletGo').textContent = 'Investigating…';
+  msg($('walletMessage'), `Retrieving ${netName(network)} data, screening and analysing…`, '');
+  try {
+    const p = await api(`/api/v1/intel/wallet/${encodeURIComponent(network)}/${encodeURIComponent(address)}?pages=${$('walletPages').value}`);
+    W = {profile: p, rows: p.transfers || [], page: 0, cursor: p.coverage.next_cursor};
+    renderWallet(p); $('walletMessage').classList.add('hidden');
+  } catch (err) { msg($('walletMessage'), err.message, 'error'); $('walletResult').classList.add('hidden'); }
+  finally { $('walletGo').disabled = false; $('walletGo').textContent = 'Investigate wallet'; }
+}
+function renderWallet(p) {
+  $('walletResult').classList.remove('hidden');
+  $('wTitle').textContent = `${p.network_name} wallet`; $('wAddress').textContent = p.address;
+  const bal = p.balance || {}; const cov = p.coverage || {};
+  const kv = [['Network', p.network_name], ['Balance', bal.error ? 'Unavailable' : `${bal.balance ?? '—'} ${bal.asset || ''}`],
+    ['Tokens held', bal.tokens ? bal.tokens.length : '—'], ['Transactions (sample)', p.transaction_count_in_sample],
+    ['First seen (sample)', fmtTime(p.first_seen_in_sample)], ['Last seen (sample)', fmtTime(p.last_seen_in_sample)],
+    ['Counterparties', p.counterparties.length], ['History', cov.complete_history ? 'Complete' : cov.history_error ? 'Unavailable' : 'Partial sample']];
+  $('wKv').innerHTML = kv.map(([k, v]) => `<div><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join('');
+  // Risk
+  const r = p.risk; $('wRiskBadge').className = badgeClass(r.band);
+  $('wRiskBadge').textContent = r.band + (r.score != null ? ` · ${r.score}` : '');
+  $('wRisk').innerHTML = table(['Factor', 'Weight', 'Score', 'Explanation'], r.factors.map(f =>
+    [esc(f.factor), f.weight + '%', f.available ? esc(f.score) : 'n/a', esc(f.explanation)])) +
+    r.overrides.map(o => `<div class="notice">${esc(o)}</div>`).join('') + `<p class="hint">${esc(r.disclaimer)} Methodology ${esc(r.methodology_version)}.</p>`;
+  // Sanctions & exposure
+  const s = p.sanctions; $('wSancBadge').className = sancClass(s.classification); $('wSancBadge').textContent = s.classification;
+  const matches = (s.confirmed || []).concat(s.potential || []).map(m => `<div class="ind on"><b>${esc(m.entity_name)}</b> · ${esc(m.source)} · ${esc((m.programs || []).join(', '))}<br><span class="hint">Listed as ${esc(m.currency_code)} address on ${esc((m.listed_networks || []).join(', '))}. ${esc(m.reason || '')}</span> <a class="link" href="${esc(m.source_url)}" target="_blank" rel="noopener">source</a></div>`).join('');
+  const ex = p.exposure;
+  $('wSanctions').innerHTML = matches + (s.note ? `<p class="hint">${esc(s.note)}</p>` : '') +
+    `<p><b>Exposure:</b> <span class="${sancClass(ex.classification)}">${esc(ex.classification)}</span></p>` +
+    (ex.direct_sanctioned.length ? table(['Counterparty', 'Result', 'Entity'], ex.direct_sanctioned.map(d => [addrLink(p.network, d.address), esc(d.classification), esc(d.entities.join(', '))])) : '') +
+    (ex.direct_high_risk.length ? '<p class="hint">High-risk labelled counterparties:</p>' + table(['Counterparty', 'Labels'], ex.direct_high_risk.map(d => [addrLink(p.network, d.address), esc(d.labels.join(', '))])) : '') +
+    `<p class="hint">${esc(ex.indirect)}</p>`;
+  // Balances & volumes
+  $('wBalSource').textContent = bal.source ? `${bal.source} · ${fmtTime(bal.retrieved_at)}` : '';
+  $('wBalances').innerHTML = bal.error ? `<div class="message error">${esc(bal.error)}</div>` :
+    table(['Asset', 'Contract / issuer', 'Balance'], [[`<b>${esc(bal.asset)}</b>`, 'native', esc(bal.balance)]].concat((bal.tokens || []).map(t => [esc(t.asset), `<span class="mono">${esc(short(t.contract))}</span>`, esc(t.balance) + (t.decimals_known === false ? ' <span class="hint">(raw units)</span>' : '')])));
+  $('wVolumes').innerHTML = table(['Asset', 'Incoming', 'Outgoing', 'In #', 'Out #'], p.volumes.map(v => [esc(v.asset), esc(v.incoming), esc(v.outgoing), v.in_count, v.out_count]));
+  // Counterparties
+  $('wCounterparties').innerHTML = table(['Counterparty', 'Interactions', 'In / Out', 'Assets', 'Sanctions', 'Labels', 'First / last'],
+    p.counterparties.slice(0, 60).map(c => [addrLink(p.network, c.address), c.interactions, `${c.in_count} / ${c.out_count}`,
+      esc(Object.entries(c.assets).map(([a, v]) => `${a}: +${v.in} / -${v.out}`).join('; ')),
+      `<span class="${sancClass(c.sanctions)}">${esc(c.sanctions || '—')}</span>`, esc((c.labels || []).map(l => l.label).join(', ') || '—'),
+      esc(fmtTime(c.first_seen)) + '<br>' + esc(fmtTime(c.last_seen))]));
+  // Behaviour
+  const b = p.behaviour; $('wBehBadge').textContent = `${b.triggered_count} triggered`; $('wBehBadge').className = 'badge ' + (b.triggered_count ? 'b-warn' : 'b-ok');
+  $('wBehaviour').innerHTML = `<p class="hint">Sample: ${b.sample_transfers} dated transfers · ${esc(b.period)} · ${esc(b.methodology_version)}</p>` +
+    b.indicators.map(i => `<details class="ind ${i.triggered ? 'on' : ''}" ${i.triggered ? 'open' : ''}><summary>${i.triggered ? '⚠ ' : '✓ '}${esc(i.title)} — ${esc(i.calculation)}</summary><p><b>Rule:</b> ${esc(i.rule)}</p><p><b>Period:</b> ${esc(i.time_period)}</p>${i.evidence.length ? '<p><b>Evidence:</b> ' + i.evidence.slice(0, 8).map(ev => Object.entries(ev).map(([k, v]) => /tx/.test(k) ? `${esc(k)} ${txLink(p.network, v)}` : `${esc(k)} ${esc(short(v))}`).join(', ')).join(' | ') + '</p>' : ''}<p class="hint">${esc(i.limitations)}</p></details>`).join('');
+  // Labels & coverage
+  $('wLabels').innerHTML = p.labels.length ? table(['Label', 'Classification', 'Source', 'Confidence'], p.labels.map(l => [esc(l.label), esc(l.classification), l.source_url ? `<a class="link" href="${esc(l.source_url)}" target="_blank" rel="noopener">${esc(l.source)}</a>` : esc(l.source), esc(l.confidence)])) : '<p class="hint">No labels. Absence of a label is not evidence of low risk.</p>';
+  $('wCoverage').innerHTML = `<p><b>History:</b> ${cov.complete_history ? 'complete' : 'partial'} · ${cov.pages_fetched} page(s) · ${cov.transfers} transfers${cov.more_available ? ' · more available' : ''}</p>` +
+    (cov.history_error ? `<div class="message error">${esc(cov.history_error)}</div>` : '') + `<p class="hint">${esc(cov.coverage_note)}</p>` +
+    `<p><b>Retrieved:</b> ${esc(fmtTime(p.generated_at))}</p>` + table(['Source', 'Type', 'Notes'], p.sources.map(x => [x.url ? `<a class="link" href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.name)}</a>` : esc(x.name), esc(x.type), esc(x.notes)])) +
+    p.limitations.map(l => `<p class="hint">• ${esc(l)}</p>`).join('');
+  const assets = [...new Set(W.rows.map(t => t.asset))];
+  $('fAsset').innerHTML = '<option value="">All assets</option>' + assets.map(a => `<option>${esc(a)}</option>`).join('');
+  $('wMore').disabled = !W.cursor; renderTxRows();
+}
+function filteredRows() {
+  const d = $('fDir').value, a = $('fAsset').value, f = $('fFrom').value, to = $('fTo').value, min = parseFloat($('fMin').value), q = $('fText').value.trim().toLowerCase();
+  return W.rows.filter(t => (!d || t.direction === d) && (!a || t.asset === a) && (!f || (t.timestamp || '') >= f) && (!to || (t.timestamp || '').slice(0, 10) <= to) &&
+    (isNaN(min) || parseFloat(t.amount) >= min) && (!q || [t.tx_hash, t.from_address, t.to_address].some(x => String(x || '').toLowerCase().includes(q))));
+}
+function renderTxRows() {
+  const rows = filteredRows(), pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  W.page = Math.min(W.page, pages - 1); const net = W.profile.network;
+  const slice = rows.slice(W.page * PAGE_SIZE, (W.page + 1) * PAGE_SIZE);
+  $('wTxRows').innerHTML = slice.length ? slice.map((t, i) => {
+    const cp = t.direction === 'out' ? t.to_address : t.from_address;
+    return `<tr><td>${esc(fmtTime(t.timestamp))}</td><td>${esc(t.direction || '—')}</td><td>${addrLink(net, cp)}</td><td>${esc(t.asset)}</td><td>${esc(t.amount)}</td><td>${esc(t.status || '—')}</td><td>${txLink(net, t.tx_hash)}</td><td><button class="btn secondary" type="button" data-addtx="${esc(t.tx_hash)}">+ Case</button></td></tr>`;
+  }).join('') : '<tr><td colspan="8" class="empty">No transfers match the filters.</td></tr>';
+  $('wPageInfo').textContent = `${rows.length} of ${W.rows.length} transfers · page ${W.page + 1}/${pages}`;
+  $('wTxCaption').textContent = W.cursor ? 'More history is available from the source' : 'All retrieved history shown';
+}
+['fDir', 'fAsset', 'fFrom', 'fTo', 'fMin', 'fText'].forEach(id => $(id).addEventListener('input', () => { W.page = 0; renderTxRows(); }));
+$('wPrev').addEventListener('click', () => { W.page = Math.max(0, W.page - 1); renderTxRows(); });
+$('wNext').addEventListener('click', () => { W.page += 1; renderTxRows(); });
+$('wTxRows').addEventListener('click', e => { const b = e.target.closest('[data-addtx]'); if (b) addReferenceToCase('transaction_hash', W.profile.network + ' transaction', b.dataset.addtx, 'From wallet investigation of ' + W.profile.address); });
+$('wMore').addEventListener('click', async () => {
+  if (!W.cursor) return; $('wMore').disabled = true;
+  try {
+    const d = await api(`/api/v1/chains/${W.profile.network}/address/${encodeURIComponent(W.profile.address)}/history?limit=50&cursor=${encodeURIComponent(W.cursor)}`);
+    W.rows = W.rows.concat(d.items); W.cursor = d.next_cursor; renderTxRows(); notify(`Loaded ${d.items.length} more transfers`, 'success');
+  } catch (e) { notify(e.message, 'error'); } finally { $('wMore').disabled = !W.cursor; }
+});
+$('wWatch').addEventListener('click', () => addToWatch(W.profile.network, W.profile.address, 'watch'));
+$('wBookmark').addEventListener('click', () => addToWatch(W.profile.network, W.profile.address, 'bookmark'));
+$('wCase').addEventListener('click', () => addReferenceToCase('wallet_address', W.profile.network + ' wallet', W.profile.address,
+  `Risk ${W.profile.risk.band}; sanctions ${W.profile.sanctions.classification}; retrieved ${W.profile.generated_at}`));
+$('wNewCase').addEventListener('click', () => { $('caseAddress').value = W.profile.address; $('caseNetwork').value = W.profile.network;
+  $('caseTitle').value = 'Wallet investigation ' + short(W.profile.address); location.hash = '#cases'; setTimeout(() => $('caseTitle').focus(), 50); });
+$('wTrace').addEventListener('click', () => { $('trNetwork').value = W.profile.network; $('trSeed').value = W.profile.address; location.hash = '#graph'; });
+$('wSave').addEventListener('click', async () => {
+  const title = prompt('Investigation title', `${W.profile.network_name} ${short(W.profile.address)}`); if (!title) return;
+  try { const r = await api('/api/v1/workspace/investigations', {method: 'POST', body: JSON.stringify({title, network: W.profile.network, address: W.profile.address, snapshot: W.profile})});
+    notify('Saved as ' + r.id, 'success'); } catch (e) { notify(e.message, 'error'); }
+});
+$('wPdf').addEventListener('click', async () => {
+  $('wPdf').disabled = true; $('wPdf').textContent = 'Building…';
+  try { const h = await downloadPost('/api/v1/intel/reports/wallet', {network: W.profile.network, address: W.profile.address, pages: Number($('walletPages').value), include_trace: confirm('Include a 2-hop fund-flow trace in the report?')}, 'amlpro-report.pdf');
+    notify('Report ' + h.get('X-Report-Reference') + ' · evidence SHA-256 ' + h.get('X-Evidence-SHA256'), 'success'); }
+  catch (e) { notify(e.message, 'error'); } finally { $('wPdf').disabled = false; $('wPdf').textContent = 'PDF report'; }
+});
+$('wCsv').addEventListener('click', () => downloadGet(`/api/v1/intel/wallet/${W.profile.network}/${encodeURIComponent(W.profile.address)}/transfers.csv?pages=${$('walletPages').value}`, 'amlpro-transfers.csv').catch(e => notify(e.message, 'error')));
+$('wJson').addEventListener('click', () => download(`amlpro-${W.profile.network}-${short(W.profile.address)}.json`, JSON.stringify(W.profile, null, 2), 'application/json'));
+$('wLabelForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  try { await api('/api/v1/labels', {method: 'POST', body: JSON.stringify({network: W.profile.network, address: W.profile.address, label: $('wLabelText').value})});
+    $('wLabelText').value = ''; const l = await api(`/api/v1/labels/${W.profile.network}/${encodeURIComponent(W.profile.address)}`); W.profile.labels = l.labels; renderWallet(W.profile); notify('Note added', 'success'); }
+  catch (err) { notify(err.message, 'error'); }
+});
+async function addToWatch(network, address, kind) {
+  try { const r = await api('/api/v1/workspace/watchlist', {method: 'POST', body: JSON.stringify({network, address, kind})});
+    notify(`${kind === 'watch' ? 'Watching' : 'Bookmarked'} · screening: ${r.last_result}`, r.alert ? 'error' : 'success'); }
+  catch (e) { notify(e.message, 'error'); }
+}
+
+// ------------------------------------------------------------------ transaction investigation
+let TX = null;
+$('txForm').addEventListener('submit', e => { e.preventDefault(); investigateTx($('txNetwork').value, $('txHash').value.trim()); });
+async function investigateTx(network, hash) {
+  location.hash = '#transaction'; $('txNetwork').value = network; $('txHash').value = hash;
+  $('txLookup').disabled = true; msg($('txMessage'), `Retrieving transaction from ${netName(network)}…`, '');
+  try {
+    const t = await api(`/api/v1/intel/tx/${encodeURIComponent(network)}/${encodeURIComponent(hash)}`); TX = t;
+    $('txResult').classList.remove('hidden'); $('txMessage').classList.add('hidden'); $('txId').textContent = t.tx_hash;
+    $('txRiskBadge').className = badgeClass(t.risk.band); $('txRiskBadge').textContent = 'Risk: ' + t.risk.band;
+    const kv = [['Network', netName(network)], ['Status', t.status || '—'], ['Block / ledger', t.block ?? '—'], ['Time', fmtTime(t.timestamp)],
+      ['Fee', t.fee ? `${t.fee} ${t.fee_asset}` : '—'], ['Transfers', t.transfers.length], ['Contract interaction', t.contract_interaction ? 'Yes' + (t.method_id ? ` (${t.method_id})` : '') : (t.contract_types || []).join(', ') || 'No'],
+      ['Source', t.source]];
+    $('txKv').innerHTML = kv.map(([k, v]) => `<div><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join('') +
+      (t.privacy_note ? `<div style="grid-column:1/-1"><small>Privacy</small><b>${esc(t.privacy_note)}</b></div>` : '');
+    $('txTransfers').innerHTML = table(['From', 'To', 'Asset', 'Amount', 'Type'], t.transfers.map(x => [addrLink(network, x.from_address), addrLink(network, x.to_address), esc(x.asset), esc(x.amount), esc(x.kind)])) +
+      (t.inputs ? '<p class="hint">UTXO inputs: ' + t.inputs.map(i => esc(short(i.address)) + ' ' + esc(i.amount)).join(', ') + '</p>' : '');
+    $('txParties').innerHTML = table(['Address', 'Sanctions', 'Labels'], t.parties.map(p => [addrLink(network, p.address, p.address), `<span class="${sancClass(p.sanctions)}">${esc(p.sanctions)}</span>`, esc(p.labels.map(l => l.label).join(', ') || '—')]));
+    $('txRiskText').textContent = (t.risk.explanation || '') + ' ' + (t.risk.disclaimer || '');
+    $('txRaw').textContent = JSON.stringify(t, null, 2); $('txRaw').classList.add('hidden');
+  } catch (err) { msg($('txMessage'), err.message, 'error'); $('txResult').classList.add('hidden'); }
+  finally { $('txLookup').disabled = false; }
+}
+$('txRawBtn').addEventListener('click', () => $('txRaw').classList.toggle('hidden'));
+$('txToCase').addEventListener('click', () => TX && addReferenceToCase('transaction_hash', TX.network + ' transaction', TX.tx_hash, `Status ${TX.status}; ${TX.transfers.length} transfers; risk ${TX.risk.band}`));
+
+// ------------------------------------------------------------------ graph
+const G = {network: null, seed: null, nodes: new Map(), edges: [], view: {x: 0, y: 0, k: 1}, selected: null, highlight: new Set(), direction: 'forward', trace: null};
+function mergeTrace(t, parentAddr) {
+  G.network = t.network; G.trace = t;
+  t.nodes.forEach(n => { const ex = G.nodes.get(n.address);
+    if (!ex) G.nodes.set(n.address, {...n, parent: n.address === t.seed ? (parentAddr ?? null) : (parentAddr || t.seed), hop: parentAddr ? (G.nodes.get(parentAddr)?.hop || 0) + n.hop : n.hop});
+    else Object.assign(ex, {labels: n.labels, sanctions: n.sanctions, flagged: n.flagged}); });
+  const keys = new Set(G.edges.map(e => e.tx_hash + e.from + e.to + e.asset));
+  t.edges.forEach(e => { if (!keys.has(e.tx_hash + e.from + e.to + e.asset)) G.edges.push(e); });
+}
+$('traceForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const body = {network: $('trNetwork').value, seed: $('trSeed').value.trim(), direction: $('trDir').value, max_hops: Number($('trHops').value),
+    max_addresses: Number($('trMax').value), asset: $('trAsset').value.trim() || null, min_amount: $('trMin').value.trim() || null,
+    date_from: $('trFrom').value || null, date_to: $('trTo').value ? $('trTo').value + 'T23:59:59' : null, target: $('trTarget').value.trim() || null};
+  $('trGo').disabled = true; msg($('traceMessage'), 'Tracing… each hop queries the source, this can take up to a minute.', '');
+  try {
+    const t = await api('/api/v1/intel/trace', {method: 'POST', body: JSON.stringify(body)});
+    G.nodes = new Map(); G.edges = []; G.seed = t.seed; G.direction = t.direction; G.highlight = new Set(); mergeTrace(t, null);
+    $('traceMessage').classList.add('hidden'); renderGraph(true); renderTraceTables(t);
+    if (t.target) notify(t.target_found ? 'Path to target found and highlighted' : 'No path to the target within the traced hops', t.target_found ? 'success' : 'error');
+    if (t.path_to_target) highlightPath(t.path_to_target);
+  } catch (err) { msg($('traceMessage'), err.message, 'error'); } finally { $('trGo').disabled = false; }
+});
+function renderTraceTables(t) {
+  $('gExposure').innerHTML = t.exposures.length ? table(['Address', 'Exposure', 'Hop', 'Reason', 'Path'], t.exposures.map(x => [addrLink(G.network, x.address), `<span class="badge b-bad">${esc(x.exposure)}</span>`, x.hop, esc(x.sanctions + (x.labels.length ? ' · ' + x.labels.join(', ') : '')), esc((x.path || []).map(short).join(' → '))]))
+    : `<p class="hint">No sanctioned or high-risk-labelled address reached${t.summary.sanctions_dataset ? '' : ' (no sanctions dataset loaded — screening incomplete)'}. No match does not mean safe.</p>`;
+  const s = t.summary;
+  $('gSummary').innerHTML = `<div class="kv" style="grid-template-columns:repeat(2,1fr)"><div><small>Addresses</small><b>${s.addresses}</b></div><div><small>Transfers</small><b>${s.transfers}</b></div><div><small>Expanded</small><b>${s.expanded}</b></div><div><small>Truncated</small><b>${s.truncated ? 'Yes' : 'No'}</b></div></div>` +
+    (t.errors.length ? `<div class="message error">${t.errors.length} address(es) could not be queried: ${esc(t.errors[0].error)}</div>` : '') + t.limitations.map(l => `<p class="hint">• ${esc(l)}</p>`).join('');
+  $('gEdges').innerHTML = table(['Hop', 'From', 'To', 'Asset', 'Amount', 'Time', 'Transaction'], G.edges.map(e => [e.hop, addrLink(G.network, e.from), addrLink(G.network, e.to), esc(e.asset), esc(e.amount), esc(fmtTime(e.timestamp)), txLink(G.network, e.tx_hash)]));
+  const assets = [...new Set(G.edges.map(e => e.asset))];
+  $('gAsset').innerHTML = '<option value="">All assets</option>' + assets.map(a => `<option>${esc(a)}</option>`).join('');
+  $('gCaption').textContent = `${netName(G.network)} · seed ${short(G.seed)} · ${G.direction} · from retrieved records (${fmtTime(t.generated_at)})`;
+}
+function layout() {
+  const side = new Map([[G.seed, 0]]), adj = new Map();
+  G.edges.forEach(e => { (adj.get(e.from) || adj.set(e.from, []).get(e.from)).push([e.to, 1]); (adj.get(e.to) || adj.set(e.to, []).get(e.to)).push([e.from, -1]); });
+  const q = [G.seed];
+  while (q.length) { const a = q.shift(); for (const [b, dir] of adj.get(a) || []) if (!side.has(b)) { side.set(b, side.get(a) + dir); q.push(b); } }
+  const cols = new Map();
+  G.nodes.forEach((n, a) => { const c = side.has(a) ? side.get(a) : n.hop; n.col = c; (cols.get(c) || cols.set(c, []).get(c)).push(n); });
+  cols.forEach((list, c) => list.forEach((n, i) => { n.x = c * 220; n.y = (i - (list.length - 1) / 2) * 70; }));
+}
+function visible(e) {
+  const a = $('gAsset').value, m = parseFloat($('gMin').value), h = Number($('gHop').value);
+  return (!a || e.asset === a) && (isNaN(m) || parseFloat(e.amount) >= m) && e.hop <= h;
+}
+function renderGraph(fit) {
+  layout(); const vp = $('gViewport');
+  const edges = G.edges.filter(visible), shown = new Set([G.seed]); edges.forEach(e => { shown.add(e.from); shown.add(e.to); });
+  const q = $('gSearch').value.trim().toLowerCase();
+  let out = '<defs><marker id="arrow" viewBox="0 0 10 10" refX="22" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#5d7ea3"/></marker></defs>';
+  edges.forEach((e, i) => { const a = G.nodes.get(e.from), b = G.nodes.get(e.to); if (!a || !b) return;
+    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 - 18;
+    const hl = G.highlight.has(e.from) && G.highlight.has(e.to);
+    out += `<path class="gedge ${hl ? 'hl' : ''} ${G.highlight.size && !hl ? 'dim' : ''}" d="M${a.x},${a.y} Q${mx},${my} ${b.x},${b.y}" marker-end="url(#arrow)"><title>${esc(e.amount + ' ' + e.asset + ' · ' + (e.timestamp || '') + ' · ' + e.tx_hash)}</title></path>`; });
+  G.nodes.forEach((n, a) => { if (!shown.has(a)) return;
+    const fill = a === G.seed ? '#153e43' : n.flagged ? '#5a1f2c' : (n.labels || []).length ? '#44361e' : '#172f49';
+    const stroke = a === G.seed ? '#4fe0b3' : n.flagged ? '#ff8fa3' : (n.labels || []).length ? '#f5c66d' : '#46c6d6';
+    const match = q && a.toLowerCase().includes(q);
+    const cls = `gnode ${G.highlight.has(a) || match ? 'hl' : ''} ${(G.highlight.size && !G.highlight.has(a)) || (q && !match) ? 'dim' : ''}`;
+    out += `<g class="${cls}" data-node="${esc(a)}" transform="translate(${n.x},${n.y})"><circle r="${a === G.seed ? 18 : 13}" fill="${fill}" stroke="${stroke}"></circle><text y="30" text-anchor="middle">${esc(short(a))}</text>${n.flagged ? '<text y="4" text-anchor="middle" style="font-weight:800">!</text>' : ''}</g>`; });
+  vp.innerHTML = out; applyView(fit);
+}
+function applyView(fit) {
+  if (fit) { const xs = [...G.nodes.values()].map(n => n.x), ys = [...G.nodes.values()].map(n => n.y); const w = $('graphWrap').clientWidth, h = $('graphWrap').clientHeight;
+    const minx = Math.min(...xs) - 60, maxx = Math.max(...xs) + 60, miny = Math.min(...ys) - 60, maxy = Math.max(...ys) + 60;
+    const k = Math.min(1.6, w / (maxx - minx || 1), h / (maxy - miny || 1)); G.view = {k, x: w / 2 - k * (minx + maxx) / 2, y: h / 2 - k * (miny + maxy) / 2}; }
+  $('gViewport').setAttribute('transform', `translate(${G.view.x},${G.view.y}) scale(${G.view.k})`);
+}
+(function graphInteractions() {
+  const svg = $('graphSvg'); let drag = null;
+  svg.addEventListener('wheel', e => { e.preventDefault(); const f = e.deltaY < 0 ? 1.15 : 1 / 1.15; const r = svg.getBoundingClientRect(); const mx = e.clientX - r.left, my = e.clientY - r.top;
+    G.view.x = mx - f * (mx - G.view.x); G.view.y = my - f * (my - G.view.y); G.view.k *= f; applyView(false); }, {passive: false});
+  svg.addEventListener('mousedown', e => { if (!e.target.closest('[data-node]')) drag = {x: e.clientX - G.view.x, y: e.clientY - G.view.y}; });
+  window.addEventListener('mousemove', e => { if (drag) { G.view.x = e.clientX - drag.x; G.view.y = e.clientY - drag.y; applyView(false); } });
+  window.addEventListener('mouseup', () => drag = null);
+  svg.addEventListener('click', e => { const g = e.target.closest('[data-node]'); if (g) selectNode(g.dataset.node); });
+})();
+function selectNode(a) {
+  const n = G.nodes.get(a); G.selected = a; const p = $('nodePanel'); p.classList.remove('hidden');
+  const inE = G.edges.filter(e => e.to === a).length, outE = G.edges.filter(e => e.from === a).length;
+  p.innerHTML = `<b class="mono">${esc(a)}</b><p>Hop ${n.hop} · in ${inE} / out ${outE}${n.history_complete === false ? ' · partial history' : ''}</p>
+    <p><span class="${sancClass(n.sanctions)}">${esc(n.sanctions || '—')}</span></p>${(n.labels || []).map(l => `<div class="ind">${esc(l.label)}<br><span class="hint">${esc(l.classification)} · ${esc(l.source)}</span></div>`).join('')}
+    ${n.error ? `<div class="message error">${esc(n.error)}</div>` : ''}
+    <div class="formrow mt"><button class="btn secondary" data-gact="expand">Expand</button><button class="btn secondary" data-gact="collapse">Collapse</button><button class="btn secondary" data-gact="path">Path from seed</button><button class="btn secondary" data-gact="clear">Clear highlight</button><button class="btn secondary" data-investigate="${esc(a)}" data-net="${esc(G.network)}">Investigate wallet</button><button class="btn secondary" data-gact="watch">Watch</button><button class="btn secondary" data-gact="close">Close</button></div>`;
+}
+$('nodePanel').addEventListener('click', async e => {
+  const act = e.target.closest('[data-gact]')?.dataset.gact; if (!act) return; const a = G.selected;
+  if (act === 'close') return $('nodePanel').classList.add('hidden');
+  if (act === 'clear') { G.highlight = new Set(); return renderGraph(false); }
+  if (act === 'watch') return addToWatch(G.network, a, 'watch');
+  if (act === 'path') return highlightPath(shortestPath(G.seed, a));
+  if (act === 'collapse') { const remove = new Set(); let changed = true;
+    while (changed) { changed = false; G.nodes.forEach((n, k) => { if (k !== a && k !== G.seed && !remove.has(k) && (n.parent === a || remove.has(n.parent))) { remove.add(k); changed = true; } }); }
+    remove.forEach(k => G.nodes.delete(k)); G.edges = G.edges.filter(e => !remove.has(e.from) && !remove.has(e.to)); renderGraph(false); return notify(`Collapsed ${remove.size} node(s)`); }
+  if (act === 'expand') {
+    notify('Expanding one hop from ' + short(a) + '…');
+    try { const t = await api('/api/v1/intel/trace', {method: 'POST', body: JSON.stringify({network: G.network, seed: a, direction: G.direction, max_hops: 1, max_addresses: 1})});
+      mergeTrace(t, a); renderGraph(false); renderTraceTables({...G.trace, edges: G.edges}); notify(`Added ${t.nodes.length - 1} counterparties`, 'success'); }
+    catch (err) { notify(err.message, 'error'); }
+  }
+});
+function shortestPath(from, to) {
+  const adj = new Map(); G.edges.forEach(e => { (adj.get(e.from) || adj.set(e.from, []).get(e.from)).push(e.to); (adj.get(e.to) || adj.set(e.to, []).get(e.to)).push(e.from); });
+  const prev = new Map([[from, null]]), q = [from];
+  while (q.length) { const a = q.shift(); if (a === to) break; for (const b of adj.get(a) || []) if (!prev.has(b)) { prev.set(b, a); q.push(b); } }
+  if (!prev.has(to)) return null; const path = []; for (let x = to; x != null; x = prev.get(x)) path.unshift(x); return path;
+}
+function highlightPath(path) { G.highlight = new Set(path || []); renderGraph(false); if (!path) notify('No path between these nodes in the current graph', 'error'); }
+['gAsset', 'gMin', 'gHop', 'gSearch'].forEach(id => $(id).addEventListener('input', () => G.seed && renderGraph(false)));
+$('gFit').addEventListener('click', () => G.seed && renderGraph(true));
+$('gJson').addEventListener('click', () => G.seed && download('amlpro-graph.json', JSON.stringify({network: G.network, seed: G.seed, nodes: [...G.nodes.values()], edges: G.edges, exported_at: new Date().toISOString()}, null, 2), 'application/json'));
+$('gPng').addEventListener('click', () => {
+  if (!G.seed) return; const svg = $('graphSvg').cloneNode(true); const w = $('graphWrap').clientWidth, h = $('graphWrap').clientHeight;
+  svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); svg.setAttribute('width', w); svg.setAttribute('height', h);
+  const style = document.createElementNS('http://www.w3.org/2000/svg', 'style');
+  style.textContent = '.gedge{stroke:#5d7ea3;stroke-width:1.4;fill:none}.gnode text{fill:#dcecff;font:10px sans-serif}.gnode circle{stroke-width:2}.hl circle,.gedge.hl{stroke:#ffd166}.dim{opacity:.18}';
+  svg.insertBefore(style, svg.firstChild);
+  const img = new Image(); img.onload = () => { const c = document.createElement('canvas'); c.width = w; c.height = h; const ctx = c.getContext('2d'); ctx.fillStyle = '#0b1728'; ctx.fillRect(0, 0, w, h); ctx.drawImage(img, 0, 0);
+    c.toBlob(b => { const u = URL.createObjectURL(b); const a = document.createElement('a'); a.href = u; a.download = 'amlpro-graph.png'; a.click(); URL.revokeObjectURL(u); }); };
+  img.src = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(new XMLSerializer().serializeToString(svg))));
+});
+$('gSave').addEventListener('click', async () => {
+  if (!G.seed) return; const title = prompt('Save graph as investigation', `Fund flow ${netName(G.network)} ${short(G.seed)}`); if (!title) return;
+  try { const r = await api('/api/v1/workspace/investigations', {method: 'POST', body: JSON.stringify({title, network: G.network, address: G.seed,
+    graph: {nodes: [...G.nodes.values()], edges: G.edges, direction: G.direction}, snapshot: {trace_summary: G.trace?.summary, exposures: G.trace?.exposures}})});
+    notify('Saved as ' + r.id, 'success'); } catch (e) { notify(e.message, 'error'); }
+});
+function loadGraph(network, graph) {
+  G.network = network; G.nodes = new Map(graph.nodes.map(n => [n.address, n])); G.edges = graph.edges; G.direction = graph.direction || 'forward';
+  G.seed = (graph.nodes.find(n => n.role === 'seed') || graph.nodes[0]).address; G.highlight = new Set();
+  location.hash = '#graph'; setTimeout(() => { renderGraph(true); renderTraceTables({network, seed: G.seed, direction: G.direction, exposures: [], summary: {addresses: G.nodes.size, transfers: G.edges.length, expanded: '-', truncated: '-', sanctions_dataset: true}, errors: [], limitations: ['Loaded from a saved investigation snapshot.'], generated_at: null}); }, 50);
+}
+
+// ------------------------------------------------------------------ cross-chain
+$('ccForm').addEventListener('submit', async e => {
+  e.preventDefault(); msg($('ccMessage'), 'Retrieving both transactions…', ''); $('ccResult').innerHTML = '';
+  try { const r = await api('/api/v1/intel/crosschain', {method: 'POST', body: JSON.stringify({source_network: $('ccSrcNet').value, source_tx: $('ccSrcTx').value.trim(), dest_network: $('ccDstNet').value, dest_tx: $('ccDstTx').value.trim()})});
+    $('ccMessage').classList.add('hidden');
+    $('ccResult').innerHTML = `<p><b>Correlation confidence:</b> <span class="badge ${r.correlation_confidence === 'High' ? 'b-ok' : r.correlation_confidence === 'Insufficient evidence' ? 'b-Insufficient' : 'b-warn'}">${esc(r.correlation_confidence)}</span></p>` +
+      table(['Check', 'Result', 'Detail'], r.checks.map(c => [esc(c.check), esc(c.result), esc(typeof c.detail === 'string' ? c.detail : JSON.stringify(c.detail))])) +
+      `<p class="hint">${esc(r.rule)} ${esc(r.limitations)}</p>`; }
+  catch (err) { msg($('ccMessage'), err.message, 'error'); }
+});
+
+// ------------------------------------------------------------------ watchlist
+async function loadWatchlist() {
+  const d = await api('/api/v1/workspace/watchlist');
+  $('wlTable').innerHTML = table(['Network', 'Address', 'Type', 'Note', 'Last screening', 'Screened at', ''], d.items.map(i => [esc(netName(i.network)), addrLink(i.network, i.address, i.address),
+    esc(i.kind), esc(i.note), `<span class="${sancClass(i.last_result)}">${i.alert ? '⚠ ' : ''}${esc(i.last_result || '—')}</span>`, esc(fmtTime(i.last_screened_at)), `<button class="btn secondary" type="button" data-wlremove="${esc(i.id)}">Remove</button>`]));
+}
+$('wlTable').addEventListener('click', async e => { const b = e.target.closest('[data-wlremove]'); if (!b) return; await api('/api/v1/workspace/watchlist/' + b.dataset.wlremove, {method: 'DELETE'}).catch(err => notify(err.message, 'error')); loadWatchlist(); });
+$('wlForm').addEventListener('submit', async e => { e.preventDefault();
+  try { await api('/api/v1/workspace/watchlist', {method: 'POST', body: JSON.stringify({network: $('wlNetwork').value, address: $('wlAddress').value.trim(), note: $('wlNote').value, kind: $('wlKind').value})});
+    $('wlForm').reset(); fillNetworkSelect('wlNetwork'); loadWatchlist(); } catch (err) { msg($('wlMessage'), err.message, 'error'); } });
+$('wlRescreen').addEventListener('click', async () => { const r = await api('/api/v1/workspace/watchlist/rescreen', {method: 'POST'}).catch(e => notify(e.message, 'error')); if (r) { notify(`${r.screened} screened · ${r.alerts} alerts · ${r.changed.length} changed`, r.alerts ? 'error' : 'success'); loadWatchlist(); } });
+
+// ------------------------------------------------------------------ saved investigations
+async function loadInvestigations() {
+  const q = $('invSearch').value.trim(); const d = await api('/api/v1/workspace/investigations' + (q ? '?q=' + encodeURIComponent(q) : ''));
+  $('invTable').innerHTML = table(['Reference', 'Title', 'Network', 'Address', 'Updated', ''], d.items.map(i => [`<span class="mono">${esc(i.id)}</span>`, esc(i.title), esc(netName(i.network)), i.address ? addrLink(i.network, i.address) : '—', esc(fmtTime(i.updated_at)), `<button class="btn secondary" type="button" data-invopen="${esc(i.id)}">Open</button>`]));
+}
+$('invSearch').addEventListener('input', () => loadInvestigations().catch(() => {}));
+$('invTable').addEventListener('click', async e => {
+  const b = e.target.closest('[data-invopen]'); if (!b) return;
+  const i = await api('/api/v1/workspace/investigations/' + b.dataset.invopen); const snap = i.snapshot || {};
+  $('invDetail').classList.remove('hidden');
+  $('invDetail').innerHTML = `<h3>${esc(i.title)} <span class="badge ${i.snapshot_integrity === 'intact' ? 'b-ok' : 'b-bad'}">snapshot ${esc(i.snapshot_integrity)}</span></h3><p class="hint mono">SHA-256 ${esc(i.snapshot_sha256)}</p>` +
+    (snap.risk ? `<p>Risk at save: <span class="${badgeClass(snap.risk.band)}">${esc(snap.risk.band)}</span> · Sanctions: ${esc(snap.sanctions?.classification)} · Retrieved ${esc(fmtTime(snap.generated_at))}</p>` : '') +
+    `<textarea class="field" id="invNotes" rows="5" style="width:100%">${esc(i.notes)}</textarea><div class="formrow mt"><button class="btn" type="button" data-invact="save" data-id="${esc(i.id)}">Save notes</button>` +
+    (i.address ? `<button class="btn secondary" type="button" data-investigate="${esc(i.address)}" data-net="${esc(i.network)}">Re-run investigation</button>` : '') +
+    ((i.graph || {}).nodes?.length ? `<button class="btn secondary" type="button" data-invact="graph" data-id="${esc(i.id)}">Open graph</button>` : '') +
+    `<button class="btn secondary" type="button" data-invact="json" data-id="${esc(i.id)}">Download JSON</button><button class="btn secondary" type="button" data-invact="delete" data-id="${esc(i.id)}">Delete</button></div>`;
+  $('invDetail').dataset.current = JSON.stringify({id: i.id, network: i.network, graph: i.graph});
+  $('invDetail').invData = i;
+});
+$('invDetail').addEventListener('click', async e => {
+  const b = e.target.closest('[data-invact]'); if (!b) return; const i = $('invDetail').invData;
+  try {
+    if (b.dataset.invact === 'save') { await api('/api/v1/workspace/investigations/' + i.id, {method: 'PATCH', body: JSON.stringify({notes: $('invNotes').value})}); notify('Notes saved', 'success'); }
+    if (b.dataset.invact === 'graph') loadGraph(i.network, i.graph);
+    if (b.dataset.invact === 'json') download(i.id + '.json', JSON.stringify(i, null, 2), 'application/json');
+    if (b.dataset.invact === 'delete' && confirm('Delete this saved investigation?')) { await api('/api/v1/workspace/investigations/' + i.id, {method: 'DELETE'}); $('invDetail').classList.add('hidden'); loadInvestigations(); }
+  } catch (err) { notify(err.message, 'error'); }
+});
+
+// ------------------------------------------------------------------ labels
+async function loadLabels() {
+  const q = $('lbQuery').value.trim(); const d = await api('/api/v1/labels?limit=200' + (q ? '&q=' + encodeURIComponent(q) : ''));
+  $('lbTable').innerHTML = table(['Network', 'Address', 'Label', 'Category', 'Classification', 'Source', 'Confidence', 'Retrieved'], d.items.map(l => [esc(netName(l.network)), addrLink(l.network, l.address), esc(l.label), esc(l.category), esc(l.classification),
+    l.source_url ? `<a class="link" href="${esc(l.source_url)}" target="_blank" rel="noopener">${esc(l.source)}</a>` : esc(l.source), esc(l.confidence), esc(fmtTime(l.retrieved_at))]));
+}
+$('lbSearchForm').addEventListener('submit', e => { e.preventDefault(); loadLabels().catch(err => notify(err.message, 'error')); });
+$('lbForm').addEventListener('submit', async e => { e.preventDefault();
+  try { await api('/api/v1/labels', {method: 'POST', body: JSON.stringify({network: $('lbNetwork').value, address: $('lbAddress').value.trim(), label: $('lbLabel').value, category: $('lbCategory').value,
+      classification: $('lbClass').value, source: $('lbSource').value, source_url: $('lbUrl').value, evidence_reference: $('lbEvidence').value, confidence: $('lbConf').value})});
+    msg($('lbMessage'), 'Label added', 'success'); loadLabels(); } catch (err) { msg($('lbMessage'), err.message, 'error'); } });
+$('lbImport').addEventListener('click', async () => { const f = $('lbFile').files[0]; if (!f) return; const fd = new FormData(); fd.append('file', f);
+  try { const r = await api('/api/v1/labels/import', {method: 'POST', body: fd}); msg($('lbImportMsg'), `Imported ${r.imported} labels; ${r.errors.length} rows rejected` + (r.errors.length ? ': ' + r.errors.slice(0, 5).map(x => `row ${x.row}: ${x.error}`).join('; ') : ''), r.errors.length ? 'error' : 'success'); loadLabels(); }
+  catch (err) { msg($('lbImportMsg'), err.message, 'error'); } });
+
+// ------------------------------------------------------------------ network centre
+async function loadNetworks() {
+  const d = await api('/api/v1/chains'); const live = d.networks.filter(n => n.runtime_status === 'LIVE').length;
+  $('ncCaption').textContent = `${d.count} networks · ${live} LIVE · status from real source checks only`;
+  const sb = s => `<span class="badge ${s === 'LIVE' ? 'b-ok' : s === 'UNAVAILABLE' || s === 'DEGRADED' ? 'b-bad' : 'b-warn'}">${esc(s)}</span>`;
+  $('ncTable').innerHTML = table(['Network', 'Family', 'Implementation', 'Live status', 'Latest block', 'Last check', 'Latency', 'Capabilities', 'Sources', 'Notes'], d.networks.map(n => {
+    const h = n.health || {}; return [`<b>${esc(n.name)}</b><br><span class="hint">${esc(n.symbol)}</span>`, esc(n.family), esc(n.implementation_status), sb(n.runtime_status), esc(h.latest_block || '—'), esc(fmtTime(h.checked_at)),
+      h.latency_ms ? h.latency_ms + ' ms' : '—', esc(n.capabilities.join(', ')), n.sources.map(s => `<a class="link" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a>`).join('<br>'),
+      esc([n.requires_key ? `${n.requires_key.capability} needs ${n.requires_key.env}` : '', n.limitations || '', h.checks ? Object.entries(h.checks).filter(([, v]) => v !== 'ok').map(([k, v]) => k + ': ' + v).join('; ') : ''].filter(Boolean).join(' · ') || '—')]; }));
+}
+$('ncCheck').addEventListener('click', async () => { $('ncCheck').disabled = true; msg($('ncMessage'), 'Checking all 23 networks against their real sources (about a minute)…', '');
+  try { const r = await api('/api/v1/chains/health/check', {method: 'POST'}); msg($('ncMessage'), `${r.items.filter(i => i.status === 'LIVE').length} of ${r.items.length} networks LIVE`, 'success'); loadNetworks(); }
+  catch (err) { msg($('ncMessage'), err.message, 'error'); } finally { $('ncCheck').disabled = false; } });
+
+// ------------------------------------------------------------------ sanctions
+async function loadSanctions() {
+  const [s, ch] = await Promise.all([api('/api/v1/intel/sanctions/status'), api('/api/v1/intel/sanctions/changes?limit=100')]); const l = s.last_successful_update;
+  $('snKv').innerHTML = [['Source', s.source], ['Active addresses', s.active_addresses], ['OFAC publish date', l?.publish_date || '—'], ['Last update', l ? fmtTime(l.retrieved_at) : 'Never'], ['Status', l ? (s.stale ? 'STALE (>7 days)' : 'Current') : 'Not loaded'], ['File SHA-256', l ? short(l.sha256) : '—']]
+    .map(([k, v]) => `<div><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join('') + `<div style="grid-column:1/-1"><small>Other lists</small><b style="font-weight:400">${esc(s.other_lists)}</b></div>`;
+  $('snVersions').innerHTML = table(['Retrieved', 'Status', 'Published', 'Addresses', 'Added', 'Removed', 'Amended', 'Error'], s.versions.map(v => [esc(fmtTime(v.retrieved_at)), `<span class="badge ${v.status === 'success' ? 'b-ok' : 'b-bad'}">${esc(v.status)}</span>`, esc(v.publish_date || '—'), esc(v.address_count ?? '—'), v.added, v.removed, v.amended, esc(v.error || '')]));
+  $('snChanges').innerHTML = table(['Change', 'Address', 'Code', 'Entity'], ch.items.map(c => [esc(c.change), `<span class="mono">${esc(short(c.address))}</span>`, esc(c.currency_code), esc(c.entity_name)]));
+}
+$('snUpdate').addEventListener('click', async () => { $('snUpdate').disabled = true; msg($('snMessage'), 'Downloading the OFAC SDN list…', '');
+  try { const r = await api('/api/v1/intel/sanctions/update', {method: 'POST'}); msg($('snMessage'), `Updated: ${r.addresses} addresses (+${r.added} / -${r.removed} / ~${r.amended}). Watchlist re-screened.`, 'success'); loadSanctions(); }
+  catch (err) { msg($('snMessage'), err.message, 'error'); } finally { $('snUpdate').disabled = false; } });
+$('snUpload').addEventListener('click', async () => { const f = $('snFile').files[0]; if (!f) return notify('Choose the SDN.XML file first', 'error'); const fd = new FormData(); fd.append('file', f);
+  try { const r = await api('/api/v1/intel/sanctions/update', {method: 'POST', body: fd}); msg($('snMessage'), `Imported ${r.addresses} addresses from file (+${r.added} / -${r.removed} / ~${r.amended})`, 'success'); loadSanctions(); }
+  catch (err) { msg($('snMessage'), err.message, 'error'); } });
+$('snScreenForm').addEventListener('submit', async e => { e.preventDefault();
+  try { const r = await api(`/api/v1/intel/sanctions/screen/${$('snNetwork').value}/${encodeURIComponent($('snAddress').value.trim())}`);
+    msg($('snResult'), `${r.classification}${r.dataset_available ? '' : ' — WARNING: no sanctions dataset loaded'}` + (r.confirmed.concat(r.potential).map(m => `\n${m.entity_name} (${m.programs.join(', ')})`).join('')) + (r.note ? '\n' + r.note : ''), /Confirmed|Potential/.test(r.classification) ? 'error' : 'success'); }
+  catch (err) { msg($('snResult'), err.message, 'error'); } });
+
+// ------------------------------------------------------------------ data transparency
+async function loadDataSources() {
+  const d = await api('/api/v1/intel/data-sources');
+  $('dsTable').innerHTML = table(['Source', 'Category', 'Network', 'Type', 'Terms / licence', 'Coverage', 'Update frequency', 'Last update', 'Status'], d.items.map(s => [s.url ? `<a class="link" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a>` : esc(s.name), esc(s.category), esc(s.network), esc(s.type),
+    s.terms && /^https?:/.test(s.terms) ? `<a class="link" href="${esc(s.terms)}" target="_blank" rel="noopener">terms</a>` : esc(s.terms || '—'), esc(s.coverage || s.notes || '—'), esc(s.update_frequency), esc(fmtTime(s.last_update)), esc(s.status)]));
+  $('dsMethod').textContent = `${d.statement} Methodology: risk ${d.methodology.risk}, behaviour ${d.methodology.behaviour}. Documents: ${d.methodology.documents.join(', ')}.`;
+}

@@ -1,6 +1,6 @@
 const API_BASE = (window.AMLPRO_API_BASE || '').replace(/\/$/,'');
 const $ = id => document.getElementById(id);
-let catalog = [], detected = null, currentNetwork = null, activityData = [], lastTrace = null;
+let currentNetwork = null;
 function csrfToken(){const m=document.cookie.match(/(?:^|;\s*)amlpro_csrf=([^;]+)/);return m?decodeURIComponent(m[1]):'';}
 async function apiRaw(path, options={}) {
   const method=(options.method||'GET').toUpperCase();
@@ -40,124 +40,14 @@ document.addEventListener('DOMContentLoaded',()=>{
 function msg(el,text,type=''){el.textContent=text;el.className='message'+(type?' '+type:'');el.classList.remove('hidden');}
 function short(v){return v ? String(v).length>20 ? String(v).slice(0,10)+'…'+String(v).slice(-7) : String(v) : '—';}
 function csvEscape(v){return '"'+String(v??'').replace(/"/g,'""')+'"';}
-async function init(){
- try{
-  const [health,cat,available] = await Promise.all([api('/health'),api('/api/v1/networks/catalog'),api('/api/v1/networks/available').catch(e=>({count:0,networks:[],status:'unavailable',note:e.message}))]);
-  $('apiState').textContent='API connected'; $('apiState').previousElementSibling?.classList.add('dot');
-  catalog=cat.networks||[]; $('networkCount').textContent=cat.count??catalog.length; $('implementedCount').textContent=cat.implemented_count??'—'; $('configuredCount').textContent=available.count??0; $('configuredNote').textContent=available.note||available.status||'Configuration status';
-  $('networkSummary').textContent=(cat.implemented_count||0)+' implemented · '+(cat.planned_count||0)+' planned';
-  $('txNetwork').innerHTML=catalog.filter(n=>n.adapter_implemented).map(n=>'<option value="'+escapeHtml(n.id)+'">'+escapeHtml(n.name||n.id)+'</option>').join('');
-  $('networkList').innerHTML=catalog.map(n=>'<div class="network"><strong>'+escapeHtml(n.name||n.id)+'</strong><span class="tag '+(n.adapter_implemented?'live':'plan')+'">'+(n.adapter_implemented?'Implemented':'Roadmap')+'</span></div>').join('');
- }catch(e){$('apiState').textContent='API unavailable';$('networkCount').textContent='—';$('implementedCount').textContent='—';$('configuredCount').textContent='—';$('networkList').innerHTML='<div class="empty">Could not load network catalog: '+escapeHtml(e.message)+'</div>';}
-}
 function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-$('detectForm').addEventListener('submit',async e=>{
- e.preventDefault(); const address=$('address').value.trim(); if(!address)return;
- $('detectBtn').disabled=true; $('detectBtn').textContent='Detecting…'; $('candidateArea').classList.add('hidden');
- try{
-  detected=await api('/api/v1/networks/detect',{method:'POST',body:JSON.stringify({address})});
-  const candidates=detected.candidates||detected.networks||detected.matches||[];
-  const list=candidates.map(x=>typeof x==='string'?{network_id:x,name:x}:x);
-  if(!list.length){msg($('detectMessage'),'No network candidates returned. Verify the address format or select a supported chain manually.','error');return;}
-  $('networkSelect').innerHTML=list.map(x=>{const id=x.network_id||x.id||x.network||x.name;return '<option value="'+escapeHtml(id)+'">'+escapeHtml(x.name||id)+'</option>';}).join('');
-  currentNetwork=list[0].network_id||list[0].id||list[0].network||list[0].name;
-  $('candidateArea').classList.remove('hidden'); $('networkHelp').textContent=detected.notice||'Address format detection is not proof that a provider is configured or reachable.';
-  msg($('detectMessage'),(list.length>1?'Multiple possible networks found. Choose the correct chain.':'Network candidate found. Confirm the network before querying.')+' '+list.map(x=>x.name||x.network_id||x.id).join(', '),'success');
- }catch(err){msg($('detectMessage'),err.message,'error');}
- finally{$('detectBtn').disabled=false;$('detectBtn').textContent='Detect network';}
-});
-$('networkSelect').addEventListener('change',e=>currentNetwork=e.target.value);
-const EVM_IDS=['ethereum','bnb-smart-chain','polygon','arbitrum-one','optimism','avalanche-c','base','sonic'];
-const NATIVE={bitcoin:'BTC',tron:'TRX',solana:'SOL',ethereum:'ETH','bnb-smart-chain':'BNB',polygon:'POL','arbitrum-one':'ETH',optimism:'ETH','avalanche-c':'AVAX',base:'ETH',sonic:'S'};
-function walletEndpoints(id,address){
- const a=encodeURIComponent(address);
- if(id==='tron')return{activity:'/api/v1/tron/address/'+a+'/history?limit=100&only_confirmed=true',balance:'/api/v1/tron/balance/'+a,source:'TronGrid-compatible provider'};
- if(id==='bitcoin')return{activity:'/api/v1/bitcoin/address/'+a+'/transactions?limit=100',balance:'/api/v1/bitcoin/balance/'+a,source:'Esplora provider'};
- if(id==='solana')return{activity:'/api/v1/solana/address/'+a+'/transactions?limit=100',balance:'/api/v1/solana/balance/'+a,source:'Solana JSON-RPC'};
- if(EVM_IDS.includes(id))return{activity:'/api/v1/evm/'+id+'/address/'+a+'/indexed-activity?limit=200',balance:'/api/v1/evm/'+id+'/balance/'+a,source:'local AMLPro index + RPC balance',indexed:true};
- return null;
-}
-function txEndpoint(id,hash){const h=encodeURIComponent(hash);
- if(['bitcoin','tron','solana'].includes(id))return '/api/v1/'+id+'/transaction/'+h;
- if(EVM_IDS.includes(id))return '/api/v1/evm/'+id+'/transaction/'+h;return null;}
-function pickList(result){if(Array.isArray(result))return result;return result.transactions||result.activities||result.signatures||result.history||result.activity||result.items||result.transfers||[];}
-function balanceText(b){if(!b)return'';const v=b.balance??b.balance_decimal??b.amount??b.balance_btc??b.balance_trx??b.balance_sol??b.balance_eth??b.native_balance;const sym=b.asset||b.symbol||b.native_symbol||NATIVE[currentNetwork]||'';return v!==undefined&&v!==null?String(v)+' '+sym:'';}
-$('loadActivity').addEventListener('click',async()=>{
- const address=$('address').value.trim(), n=$('networkSelect').value; currentNetwork=n;
- const id=String(n).toLowerCase(), ep=walletEndpoints(id,address);
- $('loadActivity').disabled=true; $('loadActivity').textContent='Loading…'; $('activityRows').innerHTML='<tr><td colspan="6" class="empty">Querying configured provider…</td></tr>';
- $('walletSummary').classList.add('hidden');
- try{
-  if(!ep)throw new Error('Wallet investigation is not implemented for '+n+' yet. No unsupported history is fabricated.');
-  const [result,bal]=await Promise.all([api(ep.activity),api(ep.balance).catch(e=>({error:e.message}))]);
-  activityData=pickList(result);
-  renderActivity(activityData,address); $('investigationState').textContent='Loaded'; $('activityCaption').textContent=n+' · '+address;
-  const bt=bal.error?'Balance unavailable: '+bal.error:balanceText(bal);
-  $('walletSummary').innerHTML='<strong>'+escapeHtml(n)+'</strong> · <span title="'+escapeHtml(address)+'">'+escapeHtml(short(address))+'</span><br>Balance: '+escapeHtml(bt||'—')+'<br>Activity records loaded: '+activityData.length+' · Source: '+escapeHtml(result.source||ep.source);
-  $('walletSummary').classList.remove('hidden');
-  let note=(result.complete_history===false?'Provider history may be incomplete. ':'')+(result.note||result.coverage_note||'Results reflect the configured provider and endpoint coverage.');
-  if(ep.indexed&&!activityData.length)note='No activity for this address in the local '+n+' index. EVM history comes from AMLPro\'s own index: an administrator must index the relevant block range first (POST /api/v1/evm/'+id+'/index/next). Balance is read live from RPC.';
-  $('activityMessage').textContent=note;
-  $('exportActivity').disabled=!activityData.length; $('exportReport').disabled=!activityData.length;
- }catch(err){activityData=[];$('exportActivity').disabled=true;$('exportReport').disabled=true;$('activityRows').innerHTML='<tr><td colspan="6" class="empty">'+escapeHtml(err.message)+'</td></tr>';$('activityMessage').textContent='';}
- finally{$('loadActivity').disabled=false;$('loadActivity').textContent='Investigate wallet';}
-});
-function txOf(x){return x.tx_hash||x.txid||x.transaction_hash||x.hash||x.signature||'';}
-function directionOf(x,address){
- if(x.direction)return x.direction;if(x.incoming)return'Incoming';if(x.outgoing)return'Outgoing';
- const me=String(address||'').toLowerCase(),from=String(x.from_address||x.from||'').toLowerCase(),to=String(x.to_address||x.to||'').toLowerCase();
- if(me&&from===me&&to===me)return'Self';if(me&&from===me)return'Outgoing';if(me&&to===me)return'Incoming';return'—';}
-function renderActivity(rows,address){
- if(!rows.length){$('activityRows').innerHTML='<tr><td colspan="6" class="empty">No transactions returned for the requested address.</td></tr>';return;}
- $('activityRows').innerHTML=rows.map((x,i)=>{const tx=txOf(x)||'—';const dir=directionOf(x,address);const counter=dir==='Outgoing'?(x.to_address||x.to):dir==='Incoming'?(x.from_address||x.from):'';const asset=x.asset||x.token_symbol||x.symbol||x.token_name||NATIVE[currentNetwork]||'—';const value=x.amount??x.value??x.amount_decimal??x.amount_raw??x.raw_amount??'—';const block=x.block_height??x.block_number??x.block??x.slot??'—';let time=x.timestamp||x.block_timestamp||x.block_time||x.confirmed_at||'—';if(typeof time==='number')time=new Date(time*(time<1e12?1000:1)).toISOString();const status=x.status||x.confirmation_status||(x.confirmed===true?'confirmed':x.confirmed===false?'unconfirmed':'provider data');
-  return '<tr><td title="'+escapeHtml(tx)+'">'+escapeHtml(short(tx))+'</td><td>'+escapeHtml(dir)+(counter?'<br><span class="muted" title="'+escapeHtml(counter)+'">'+escapeHtml(short(counter))+'</span>':'')+'</td><td>'+escapeHtml(asset+' / '+value)+'</td><td>'+escapeHtml(String(block)+' / '+String(time))+'</td><td>'+escapeHtml(String(status))+'</td><td>'+(tx!=='—'?'<button class="btn secondary" type="button" data-row="'+i+'" title="Add this transaction to the open case as evidence">+ Case</button>':'')+'</td></tr>';}).join('');
- $('activityRows').querySelectorAll('[data-row]').forEach(b=>b.addEventListener('click',()=>{const x=rows[Number(b.dataset.row)];addReferenceToCase('transaction_hash',(currentNetwork||'')+' transaction',txOf(x),'Added from wallet investigation of '+($('address').value.trim())+' · '+JSON.stringify(x).slice(0,1500));}));
-}
 async function addReferenceToCase(type,label,reference,description){
- if(!selectedCaseId){msg($('investigateMessage'),'Open a case first (Investigation case management → Open), then add evidence to it.','error');return;}
+ if(!selectedCaseId){notify('Open a case first (Investigation case management → Open), then add evidence to it.','error');return;}
  try{await api('/api/v1/cases/'+encodeURIComponent(selectedCaseId)+'/evidence',{method:'POST',body:JSON.stringify({evidence_type:type,label:label.slice(0,180),reference:String(reference).slice(0,2000),description:(description||'').slice(0,5000)})});
-  msg($('investigateMessage'),'Added to case '+selectedCaseId+': '+short(reference),'success');await openCase(selectedCaseId);}
- catch(e){msg($('investigateMessage'),e.message,'error');}
-}
-$('walletToCase').addEventListener('click',()=>{const a=$('address').value.trim();if(!a||!currentNetwork){msg($('investigateMessage'),'Investigate a wallet first.','error');return;}addReferenceToCase('wallet_address',currentNetwork+' wallet',a,$('walletSummary').textContent);});
-$('newCaseFromWallet').addEventListener('click',()=>{const a=$('address').value.trim();if(!a){msg($('investigateMessage'),'Enter a wallet address first.','error');return;}
- $('caseAddress').value=a;$('caseNetwork').value=currentNetwork||$('networkSelect').value||'';if(!$('caseTitle').value)$('caseTitle').value='Wallet investigation '+short(a);document.getElementById('cases').scrollIntoView({behavior:'smooth'});$('caseTitle').focus();});
-let lastTx=null;
-$('txForm').addEventListener('submit',async e=>{e.preventDefault();
- const id=$('txNetwork').value,hash=$('txHash').value.trim(),path=txEndpoint(id,hash);
- if(!path){msg($('txMessage'),'Transaction lookup is not implemented for '+id+'.','error');return;}
- $('txLookup').disabled=true;
- try{lastTx=await api(path);$('txResult').textContent=JSON.stringify(lastTx,null,2);$('txResult').classList.remove('hidden');$('txToCase').disabled=false;msg($('txMessage'),'Transaction loaded from the configured '+id+' provider.','success');}
- catch(err){lastTx=null;$('txResult').classList.add('hidden');$('txToCase').disabled=true;msg($('txMessage'),err.message,'error');}
- finally{$('txLookup').disabled=false;}
-});
-$('txToCase').addEventListener('click',()=>{if(!lastTx)return;const id=$('txNetwork').value;currentNetwork=currentNetwork||id;
- if(!selectedCaseId){msg($('txMessage'),'Open a case first, then add the transaction.','error');return;}
- addReferenceToCase('transaction_hash',id+' transaction',$('txHash').value.trim(),JSON.stringify(lastTx).slice(0,4800)).then(()=>msg($('txMessage'),'Added to case '+selectedCaseId,'success'));});
-function renderTraceGraph(trace){
- const nodes=trace?.trace?.nodes||[], edges=trace?.trace?.edges||[];
- const svg=document.querySelector('#fundflow svg'); if(!svg)return;
- if(!nodes.length){svg.innerHTML='<text x="260" y="120" text-anchor="middle" class="nodeText">No trace nodes returned</text>';return;}
- const maxHop=Math.max(1,...nodes.map(n=>Number(n.hop)||0)), grouped={};
- nodes.forEach(n=>(grouped[n.hop]??=[]).push(n));
- const positions={}; Object.entries(grouped).forEach(([hop,items])=>items.forEach((n,i)=>{
-   const x=55+(Number(hop)/maxHop)*410, y=120+(i-(items.length-1)/2)*Math.min(68,150/Math.max(1,items.length));
-   positions[n.address]={x,y,node:n};
- }));
- let out='';
- edges.forEach(e=>{const a=positions[e.from_address],b=positions[e.to_address];if(a&&b)out+='<line class="edge" x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'"/>';});
- Object.values(positions).forEach(p=>{const seed=p.node.hop===0;out+='<circle class="node '+(seed?'seed':'')+'" cx="'+p.x+'" cy="'+p.y+'" r="'+(seed?22:17)+'"/><text class="nodeText" x="'+p.x+'" y="'+(p.y+36)+'" text-anchor="middle">'+escapeHtml(short(p.node.address))+'</text>';});
- svg.innerHTML=out; svg.setAttribute('aria-label',nodes.length+' traced wallet nodes and '+edges.length+' transfer edges');
+  notify('Added to case '+selectedCaseId+': '+short(reference),'success');await openCase(selectedCaseId);}
+ catch(e){notify(e.message,'error');}
 }
 function download(name,content,type){const blob=new Blob([content],{type});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);}
-$('exportActivity').addEventListener('click',()=>{if(!activityData.length)return;const keys=[...new Set(activityData.flatMap(x=>Object.keys(x)))];const rows=[keys.map(csvEscape).join(','),...activityData.map(x=>keys.map(k=>csvEscape(typeof x[k]==='object'?JSON.stringify(x[k]):x[k])).join(','))];download('amlpro-wallet-activity.csv',rows.join('\n'),'text/csv');});
-$('exportReport').addEventListener('click',()=>{if(!activityData.length)return;download('amlpro-investigation.json',JSON.stringify({product:'AMLPro Crypto Investigator',exported_at:new Date().toISOString(),network:currentNetwork,address:$('address').value.trim(),activity:activityData,coverage_note:$('activityMessage').textContent},null,2),'application/json');});
-$('traceBtn').addEventListener('click',async()=>{
- const seed=$('address').value.trim(),contract=$('tokenContract').value.trim();if(!seed||!contract){msg($('traceMessage'),'Enter a seed wallet address above and a TRC-20 contract address.','error');return;}
- $('traceBtn').disabled=true;$('traceBtn').textContent='Tracing…';
- try{lastTrace=await api('/api/v1/investigations/tron/indexed-fund-flow',{method:'POST',body:JSON.stringify({seed_address:seed,contract_address:contract,direction:$('traceDirection').value,max_hops:Number($('traceHops').value),max_nodes:100,max_transactions:5000})});const d=lastTrace.dataset||{};msg($('traceMessage'),'Trace completed. '+(d.scanned_transactions??0)+' indexed transactions scanned; '+(d.total_transactions??0)+' total in dataset. Source: '+(d.source||'local index')+'. '+(d.truncated?'Dataset was truncated.':'Dataset was not truncated.'),'success');renderTraceGraph(lastTrace);download('amlpro-tron-fund-flow.json',JSON.stringify(lastTrace,null,2),'application/json');}catch(err){msg($('traceMessage'),err.message,'error');}
- finally{$('traceBtn').disabled=false;$('traceBtn').textContent='Trace indexed fund flow';}
-});
 // Authentication bootstraps the workspace after a valid session is confirmed.
 let selectedCaseId=null;
 function caseDate(v){try{return new Date(v).toLocaleString();}catch{return v||'—';}}
@@ -235,7 +125,7 @@ async function bootAuthenticatedWorkspace(){
   $('userAdmin').style.display=isAdmin?'block':'none';$('auditAdmin').style.display=isAdmin?'block':'none';
   $('saveCaseStatus').style.display=['admin','senior_analyst'].includes(signedInUser.role)?'inline-block':'none';
   $('caseStatus').disabled=!['admin','senior_analyst'].includes(signedInUser.role);
-  await Promise.all([init(),refreshCases(),refreshMfaStatus(),refreshSessions(),checkDocs()]);if(isAdmin){await refreshUsers();await refreshAudit();}
+  await Promise.all([initIntel(),refreshCases(),refreshMfaStatus(),refreshSessions(),checkDocs()]);if(isAdmin){await refreshUsers();await refreshAudit();}
  }catch(e){showAuth('login');}
 }
 $('loginForm').addEventListener('submit',async e=>{

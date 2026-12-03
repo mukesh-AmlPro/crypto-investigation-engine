@@ -12,7 +12,7 @@ def test_dashboard_is_served_from_api_origin():
     response = client.get("/dashboard/")
     assert response.status_code == 200
     assert "AMLPro Crypto Investigator" in response.text
-    assert "Wallet investigation" in response.text
+    assert "Wallet investigation" in response.text and 'data-page="graph"' in response.text
 
 
 def test_root_advertises_dashboard_and_api_docs():
@@ -30,8 +30,7 @@ def test_health_remains_available():
 
 
 def test_dashboard_script_supports_all_implemented_wallet_networks():
-    script = client.get("/dashboard/app.js")
-    assert script.status_code == 200
-    for marker in ("/api/v1/solana/address/", "/indexed-activity", "/api/v1/bitcoin/address/",
-                   "/api/v1/tron/address/", "password/recovery/complete", "X-CSRF-Token"):
-        assert marker in script.text
+    script = client.get("/dashboard/app.js").text + client.get("/dashboard/intel.js").text
+    for marker in ("/api/v1/intel/wallet/", "/api/v1/intel/trace", "/api/v1/chains/detect/", "/api/v1/workspace/watchlist",
+                   "/api/v1/intel/reports/wallet", "password/recovery/complete", "X-CSRF-Token"):
+        assert marker in script

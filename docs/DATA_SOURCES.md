@@ -1,0 +1,53 @@
+# Data Sources
+
+AMLPro uses only publicly accessible sources, never PublicAML or commercial AML label databases. All sources are replaceable by self-hosted equivalents through environment variables (see `backend/.env.example`). Every record AMLPro returns carries `source`, `source_url` and `retrieved_at`.
+
+## Blockchain data
+
+| Source | Type | URL | Terms | Notes |
+|---|---|---|---|---|
+| Blockstream Esplora | public explorer API | https://blockstream.info/api | https://blockstream.info/terms | Free, rate limited. Can be pointed at a self-hosted Esplora/mempool instance. |
+| Ethereum JSON-RPC | public RPC node | https://ethereum-rpc.publicnode.com | https://publicnode.com | Balances, blocks, receipts. Override with ETHEREUM_RPC_URL. |
+| Blockscout | open-source explorer API | https://eth.blockscout.com | https://www.blockscout.com | Address history. |
+| TronGrid | public node API (TRON Foundation) | https://api.trongrid.io | https://www.trongrid.io | Free; an API key (TRON_API_KEY) raises rate limits. |
+| BNB Smart Chain JSON-RPC | public RPC node | https://bsc-rpc.publicnode.com | https://publicnode.com | Balances, blocks, receipts. Override with BNB_SMART_CHAIN_RPC_URL. |
+| Etherscan API V2 | explorer API | https://api.etherscan.io/v2/api | https://etherscan.io/terms | Address history. Requires free AMLPRO_ETHERSCAN_API_KEY. |
+| Polygon JSON-RPC | public RPC node | https://polygon-bor-rpc.publicnode.com | https://publicnode.com | Balances, blocks, receipts. Override with POLYGON_RPC_URL. |
+| Arbitrum One JSON-RPC | public RPC node | https://arbitrum-one-rpc.publicnode.com | https://publicnode.com | Balances, blocks, receipts. Override with ARBITRUM_ONE_RPC_URL. |
+| Optimism JSON-RPC | public RPC node | https://optimism-rpc.publicnode.com | https://publicnode.com | Balances, blocks, receipts. Override with OPTIMISM_RPC_URL. |
+| Avalanche C-Chain JSON-RPC | public RPC node | https://avalanche-c-chain-rpc.publicnode.com | https://publicnode.com | Balances, blocks, receipts. Override with AVALANCHE_C_RPC_URL. |
+| Routescan | explorer API | https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api | https://etherscan.io/terms | Address history. |
+| Base JSON-RPC | public RPC node | https://base-rpc.publicnode.com | https://publicnode.com | Balances, blocks, receipts. Override with BASE_RPC_URL. |
+| Sonic JSON-RPC | public RPC node | https://sonic-rpc.publicnode.com | https://publicnode.com | Balances, blocks, receipts. Override with SONIC_RPC_URL. |
+| Solana public RPC | public RPC node | https://api.mainnet-beta.solana.com | https://solana.com/rpc | Heavily rate limited; set SOLANA_RPC_URL to a dedicated endpoint for volume. |
+| litecoinspace.org (mempool/Esplora API) | public explorer API | https://litecoinspace.org/api | https://litecoinspace.org | Free, rate limited. |
+| Blockchair | public explorer API | https://api.blockchair.com/bitcoin-cash | https://blockchair.com/terms | Free without key for light personal use (daily request limit). Optional AMLPRO_BLOCKCHAIR_KEY. |
+| BlockCypher | public explorer API | https://api.blockcypher.com/v1/doge/main | https://www.blockcypher.com/terms.html | Free tier: ~3 requests/second, 100/hour without token. Optional AMLPRO_BLOCKCYPHER_TOKEN. |
+| XRPL Cluster public servers | public rippled cluster | https://xrplcluster.com | https://xrplcluster.com | Free community full-history servers; alternative https://s1.ripple.com:51234. |
+| Koios | community-run open API | https://api.koios.rest/api/v1 | https://koios.rest | Free public tier (rate limited); optional bearer token AMLPRO_KOIOS_TOKEN. |
+| TON Center API v3 | public indexer API | https://toncenter.com/api/v3 | https://toncenter.com | Free: 1 request/second without key; optional AMLPRO_TONCENTER_API_KEY. |
+| Polkadot public RPC (Parity) | public RPC node | https://rpc.polkadot.io | https://polkadot.network | Balance via System.Account storage; no key needed. |
+| Subscan API | explorer API | https://polkadot.api.subscan.io | https://www.subscan.io/terms | History and extrinsics; free key AMLPRO_SUBSCAN_API_KEY. |
+| PublicNode Cosmos Hub REST | public node API (LCD) | https://cosmos-rest.publicnode.com | https://publicnode.com | Free; history depth limited by node pruning. |
+| FastNEAR free RPC | public RPC node | https://free.rpc.fastnear.com | https://fastnear.com | Balances and status. |
+| NearBlocks API | explorer API | https://api.nearblocks.io | https://nearblocks.io/terms | History; free tier rate limited, optional AMLPRO_NEARBLOCKS_API_KEY. |
+| Stellar Horizon (SDF) | public network API | https://horizon.stellar.org | https://stellar.org/terms-of-service | Free public Horizon run by the Stellar Development Foundation. |
+| Nodely (AlgoNode) free API | public indexer + algod | https://mainnet-idx.algonode.cloud | https://nodely.io/terms | Free tier without key; algod at https://mainnet-api.algonode.cloud. |
+| xmrchain.net (Onion Monero Blockchain Explorer) | public explorer API | https://xmrchain.net/api | https://xmrchain.net | Transaction existence, block, time and fee only. Point AMLPRO_SOURCE_MONERO_URL at a self-hosted explorer for independence. |
+
+Rate limits: free public tiers are rate limited; AMLPro caches identical requests for 60 s (`AMLPRO_CHAIN_CACHE_SECONDS`), retries once on 5xx/timeouts and reports `429 rate_limited` honestly instead of returning partial data as complete.
+
+## Sanctions
+| Source | URL | Licence | Coverage |
+|---|---|---|---|
+| OFAC SDN List (U.S. Treasury) | https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/SDN.XML | U.S. Government work | Only `Digital Currency Address - <CODE>` identifiers explicitly published by OFAC |
+
+UN, EU and UK consolidated lists do not publish blockchain addresses as structured identifiers and are not ingested. Names are never converted into addresses.
+
+## Address labels
+Analyst notes (USER-ADDED NOTE) and sourced labels added or imported by senior analysts/admins, each with source URL or evidence reference, classification, confidence, publication and retrieval dates. AMLPro ships no pre-filled label database.
+
+## Known limitations
+- Public explorers can be incomplete, delayed or rate limited; use the coverage indicators.
+- Balances are current values, never historical balances.
+- Explorer-derived counterparties for UTXO chains are input addresses; co-spending is not proof of common ownership.
