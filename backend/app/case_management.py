@@ -79,15 +79,17 @@ def initialize_case_store() -> None:
         db.execute("CREATE INDEX IF NOT EXISTS idx_events_case ON case_events(case_id, created_at)")
         # Backfill legacy assignments only when they resolve unambiguously to a
         # user in the same tenant. Unresolved text never grants access.
-        db.execute("""
-            UPDATE cases SET assigned_user_id = (
-                SELECT u.id FROM users u
-                WHERE lower(u.email) = lower(cases.assigned_to)
-                  AND u.tenant_id = cases.tenant_id
-                LIMIT 1
-            )
-            WHERE assigned_user_id IS NULL AND assigned_to <> ''
-        """)
+        tables = {row["name"] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        if "users" in tables:
+            db.execute("""
+                UPDATE cases SET assigned_user_id = (
+                    SELECT u.id FROM users u
+                    WHERE lower(u.email) = lower(cases.assigned_to)
+                      AND u.tenant_id = cases.tenant_id
+                    LIMIT 1
+                )
+                WHERE assigned_user_id IS NULL AND assigned_to <> ''
+            """)
 
 
 class CaseCreate(BaseModel):
