@@ -185,7 +185,7 @@ class TronAdapter(BlockchainAdapter):
                     output_index=len(outputs),
                 ))
 
-        for contract in contracts[:MAX_TOKEN_CONTRACTS_PER_TX]:
+        for contract_index, contract in enumerate(contracts[:MAX_TOKEN_CONTRACTS_PER_TX]):
             if not isinstance(contract, dict) or contract.get("type") != "TriggerSmartContract":
                 continue
             parameter = contract.get("parameter") or {}
@@ -220,6 +220,7 @@ class TronAdapter(BlockchainAdapter):
                 from_address=from_address,
                 to_address=to_address,
                 raw_amount=str(int(amount_word, 16)),
+                event_index=contract_index,
             ))
 
         block_number = info.get("blockNumber")
