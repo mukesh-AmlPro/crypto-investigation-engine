@@ -1,120 +1,53 @@
-
 # AMLPro Trace — Bitcoin Investigation Architecture
 
-## 1. Architecture Overview
-
-AMLPro Trace uses a modular, read-only architecture for Bitcoin blockchain investigation.
-
-The application communicates with a Bitcoin Core node through its JSON-RPC interface.
-
-## 2. Architecture Flow
+## Request flow
 
 ```text
-Investigation Dashboard
-         |
-         v
-    FastAPI Backend
-         |
-         v
-    Bitcoin API Routes
-         |
-         v
-    Bitcoin Adapter
-         |
-         v
-    Bitcoin RPC Client
-         |
-         v
-    Bitcoin Core Node
-         |
-         v
-    Public Blockchain Data
+Analyst request
+    |
+    v
+FastAPI Bitcoin route
+    |
+    +--> input validation and safe HTTP error mapping
+    |
+    v
+BitcoinAdapter
+    |
+    +--> read-only RPC method allowlist
+    +--> endpoint and timeout validation
+    +--> Bitcoin Core JSON-RPC
+    |
+    +--> transaction normalizer
+    |       +--> input references and available prevout values
+    |       +--> output addresses and BTC values
+    |       +--> fee only when inputs are fully known
+    |       +--> block metadata and confirmations
+    |
+    +--> current UTXO balance scan
+            +--> validateaddress
+            +--> getdescriptorinfo
+            +--> scantxoutset
 ```
 
-## 3. Core Components
+## Normalization rules
 
-### API Layer
+- Bitcoin Core values are converted through `Decimal`, never binary floating-point arithmetic.
+- Input and output values remain denominated in BTC.
+- Coinbase inputs and inputs without previous-output metadata are retained with unknown address/value fields.
+- Fee is calculated only when every input value is available; otherwise it is null.
+- Block height and timestamp are populated from the block header when the transaction has a block hash.
+- Unconfirmed transactions are represented explicitly.
+- Missing data is not inferred.
 
-File:
-`backend/app/blockchain/adapters/bitcoin_routes.py`
+## Security controls
 
-Responsibilities:
-- Accept investigation requests.
-- Validate basic request inputs.
-- Return API responses.
-- Handle service errors.
+- Only explicitly listed read-only RPC methods are callable.
+- HTTP is restricted to loopback; remote RPC endpoints require HTTPS.
+- RPC URL credentials, query strings, and fragments are rejected.
+- Redirects are disabled.
+- Normal RPC and UTXO scan timeouts are independently configurable.
+- Credentials must be supplied through environment variables or a secret manager.
 
-### Adapter Layer
+## Operational prerequisites
 
-File:
-`backend/app/blockchain/adapters/bitcoin.py`
-
-Responsibilities:
-- Communicate with Bitcoin Core RPC.
-- Retrieve transaction information.
-- Retrieve current address UTXO balance.
-- Validate Bitcoin addresses.
-
-### Registry Layer
-
-File:
-`backend/app/blockchain/registry.py`
-
-Responsibilities:
-- Register blockchain adapters.
-- Retrieve adapters by network.
-- Manage supported adapter instances.
-
-### Base Interface
-
-File:
-`backend/app/blockchain/base.py`
-
-Responsibilities:
-- Define common blockchain adapter methods.
-- Provide a consistent interface for future networks.
-
-## 4. Bitcoin Core RPC Methods
-
-| RPC Method | Purpose |
-|---|---|
-| getrawtransaction | Retrieve transaction details |
-| getdescriptorinfo | Generate descriptor information |
-| scantxoutset | Scan current UTXO set |
-| validateaddress | Validate Bitcoin address |
-
-## 5. Security Architecture
-
-The Bitcoin integration follows read-only principles.
-
-- No private key access.
-- No transaction signing.
-- No fund transfers.
-- No wallet control.
-- RPC credentials stored outside source code.
-- API errors should not expose internal credentials.
-
-## 6. Data Limitations
-
-- Current UTXO balance is not historical balance.
-- Transaction retrieval may require transaction indexing.
-- Address validation does not prove ownership.
-- Blockchain analysis alone cannot establish criminal intent.
-- Attribution requires independent evidence.
-
-## 7. Future Architecture Enhancements
-
-- Transaction normalization layer.
-- Address activity analysis.
-- Multi-hop fund-flow tracing.
-- Transaction graph visualization.
-- Investigation case management.
-- Risk indicator engine.
-- Evidence and audit trail.
-- Additional blockchain adapters.
-
-## 8. Development Status
-
-Bitcoin adapter and API source code have been created.
-
-Live node integration, runtime verification and automated test execution remain pending.
+A live Bitcoin Core node and RPC credentials are required. Historical transaction lookup may require transaction indexing. Current UTXO scans can be resource-intensive. Automated tests use mocked RPC responses and do not prove live node connectivity.
