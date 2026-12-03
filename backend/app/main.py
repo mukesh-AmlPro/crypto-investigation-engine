@@ -9,6 +9,7 @@ from app.blockchain.ethereum_routes import router as ethereum_router
 from app.blockchain.evm_routes import router as evm_router
 from app.blockchain.tron_routes import router as tron_router
 from app.blockchain.solana_routes import router as solana_router
+from app.blockchain.xrpl_routes import router as xrpl_router
 
 app = FastAPI(title=settings.PROJECT_NAME, version=settings.VERSION, description="Independent Blockchain Investigation Platform")
 app.include_router(router)
@@ -18,6 +19,7 @@ app.include_router(ethereum_router, prefix=settings.API_PREFIX)
 app.include_router(evm_router, prefix=settings.API_PREFIX)
 app.include_router(tron_router, prefix=settings.API_PREFIX)
 app.include_router(solana_router, prefix=settings.API_PREFIX)
+app.include_router(xrpl_router, prefix=settings.API_PREFIX)
 app.include_router(investigation_router, prefix=settings.API_PREFIX)
 
 

@@ -10,8 +10,8 @@ def test_network_catalog_endpoint_exposes_evm_adapters():
     assert response.status_code == 200
     payload = response.json()
     assert payload["count"] == 23
-    assert payload["implemented_count"] == 11
-    assert payload["planned_count"] == 12
+    assert payload["implemented_count"] == 12
+    assert payload["planned_count"] == 11
     implemented = {item["id"] for item in payload["networks"] if item["adapter_implemented"]}
     assert {"bitcoin", "ethereum", "tron", "bnb-smart-chain", "polygon", "base"} <= implemented
 
@@ -51,3 +51,14 @@ def test_solana_address_detection_marks_adapter_ready():
     payload = response.json()
     assert payload["investigation_ready"] is True
     assert payload["candidates"][0]["id"] == "solana"
+
+
+def test_xrp_address_detection_marks_adapter_ready():
+    response = client.post(
+        "/api/v1/networks/detect",
+        json={"address": "rG1QQv2nh2gr7RCZ1P8YYcBUKCCN633jCn"},
+    )
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["investigation_ready"] is True
+    assert payload["candidates"][0]["id"] == "xrp-ledger"

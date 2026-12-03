@@ -2,14 +2,14 @@
 
 ## Network coverage
 
-The catalog contains 23 target networks. Eleven currently have adapter code: Bitcoin, Ethereum, TRON, Solana, BNB Smart Chain, Polygon, Arbitrum One, Optimism, Avalanche C-Chain, Base and Sonic. The remaining 12 are roadmap-only. An implemented adapter still requires a configured provider.
+The catalog contains 23 target networks. Twelve currently have adapter code: Bitcoin, Ethereum, TRON, Solana, XRP Ledger, BNB Smart Chain, Polygon, Arbitrum One, Optimism, Avalanche C-Chain, Base and Sonic. The remaining 11 are roadmap-only. An implemented adapter still requires a configured provider.
 
 ## Automatic address detection
 
 - POST /api/v1/networks/detect accepts JSON with an address field.
 - An EVM 0x address matches eight possible EVM chains. It is not possible to infer which EVM chain was used from the address alone.
 - The analyst selects the chain; AMLPro checks the provider eth_chainId against the expected chain ID before querying it.
-- TRON Base58Check, Solana 32-byte Base58 public keys and Bitcoin address formats are handled separately.
+- TRON Base58Check, Solana 32-byte Base58 public keys, XRP Ledger classic-address Base58Check and Bitcoin address formats are handled separately.
 - Detection is format recognition, not proof that an address has activity or belongs to a person.
 
 ## EVM provider configuration
@@ -64,3 +64,16 @@ Configure `SOLANA_RPC_URL` with a read-only HTTPS JSON-RPC endpoint. AMLPro veri
 - GET /api/v1/solana/validate/{address} checks Base58 public-key decoding to 32 bytes only.
 
 Solana history pagination depends on the configured provider's retention and rate limits. The transaction parser includes parsed System Program transfers and parsed SPL Token / Token-2022 transfer instructions, including inner instructions when returned. It does not claim to decode every program-specific instruction, infer missing token mint/decimals, or provide a complete token-account history.
+
+
+## XRP Ledger mainnet adapter
+
+Configure `XRPL_RPC_URL` with a read-only HTTPS JSON-RPC endpoint. AMLPro checks `server_info.info.network_id` equals `0` and requires a validated ledger before querying mainnet account data.
+
+- GET /api/v1/xrp-ledger/verify verifies the mainnet network ID and reports validated ledger/server state.
+- GET /api/v1/xrp-ledger/balance/{address} returns the validated XRP balance in XRP and raw drops.
+- GET /api/v1/xrp-ledger/address/{address}/transactions?limit=100&marker=... returns up to 200 account transactions per page and an opaque pagination marker.
+- GET /api/v1/xrp-ledger/transaction/{tx_hash} returns normalized transaction/payment amount, fee, ledger and validation status.
+- GET /api/v1/xrp-ledger/validate/{address} checks classic-address Base58Check syntax offline.
+
+The current adapter supports classic XRP Ledger addresses only, not X-addresses. Account history is limited to the configured provider's retained ledgers. Native XRP payment amounts and issued-currency payment amounts are represented separately; this is not a full trust-line/token balance inventory or NFT/DEX analytics service.
