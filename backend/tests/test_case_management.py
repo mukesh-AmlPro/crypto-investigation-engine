@@ -1,3 +1,4 @@
+from tests.conftest import login_with_csrf
 import sqlite3
 import pytest
 from fastapi.testclient import TestClient
@@ -26,7 +27,7 @@ def client(tmp_path, monkeypatch):
             (analyst_salt, analyst_digest),
         )
     test_client = TestClient(app)
-    login = test_client.post("/api/v1/auth/login", json={
+    login = login_with_csrf(test_client, json={
         "email": "admin@example.test", "password": "Admin-Test-Password-2026!"
     })
     assert login.status_code == 200

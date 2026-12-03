@@ -1,7 +1,8 @@
-
 fastapi
 uvicorn[standard]
 pydantic
 pytest
 pytest-asyncio
 httpx
+cryptography>=43
+python-multipart>=0.0.18

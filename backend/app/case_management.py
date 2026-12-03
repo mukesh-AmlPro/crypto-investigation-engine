@@ -12,7 +12,9 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from app import audit
 from app.auth import get_current_user, require_roles
+from app.db import connect as _shared_connect
 from pydantic import BaseModel, Field
 
 router = APIRouter(prefix="/api/v1/cases", tags=["Case Management"])
@@ -28,12 +30,7 @@ def db_path() -> Path:
 
 
 def connect() -> sqlite3.Connection:
-    path = db_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    connection = sqlite3.connect(str(path), timeout=15)
-    connection.row_factory = sqlite3.Row
-    connection.execute("PRAGMA foreign_keys = ON")
-    return connection
+    return _shared_connect()
 
 
 def initialize_case_store() -> None:
@@ -125,12 +122,14 @@ class EvidenceCreate(BaseModel):
 
 
 def record_event(db: sqlite3.Connection, case_id: str, event_type: str,
-                 actor: str, details: dict[str, Any]) -> None:
+                 actor: str, details: dict[str, Any], user: dict | None = None) -> None:
     db.execute(
         "INSERT INTO case_events VALUES (?, ?, ?, ?, ?, ?)",
         (str(uuid.uuid4()), case_id, event_type, actor,
          json.dumps(details, sort_keys=True), utc_now()),
     )
+    audit.record(db, "case." + event_type, actor=user or {"email": actor},
+                 target_type="case", target_id=case_id, details=details)
 
 
 def ensure_case(db: sqlite3.Connection, case_id: str,
@@ -140,11 +139,18 @@ def ensure_case(db: sqlite3.Connection, case_id: str,
         raise HTTPException(status_code=404, detail="Investigation case not found")
     if user is not None:
         tenant_id = user.get("tenant_id", "default")
-        if row["tenant_id"] != tenant_id:
-            raise HTTPException(status_code=404, detail="Investigation case not found")
-        if user["role"] == "analyst" and user["id"] not in (
-            row["owner_user_id"], row["assigned_user_id"]
-        ):
+        denied = row["tenant_id"] != tenant_id or (
+            user["role"] == "analyst" and user["id"] not in (row["owner_user_id"], row["assigned_user_id"])
+        )
+        if denied:
+            # Record the denial durably, then answer exactly like a missing case
+            # so case identifiers cannot be enumerated across permission boundaries.
+            if db.in_transaction:
+                db.rollback()
+            audit.record(db, "case.access_denied", actor=user, outcome="denied",
+                         target_type="case", target_id=case_id,
+                         details={"reason": "tenant_boundary" if row["tenant_id"] != tenant_id else "not_owner_or_assignee"})
+            db.commit()
             raise HTTPException(status_code=404, detail="Investigation case not found")
     return row
 
@@ -186,7 +192,7 @@ def create_case(payload: CaseCreate, user=Depends(get_current_user)):
               now, now, tenant_id, user["id"], assignee["id"] if assignee else None))
         record_event(db, case_id, "case_created", user["email"],
                      {"title": payload.title, "priority": payload.priority,
-                      "assigned_user_id": assignee["id"] if assignee else None})
+                      "assigned_user_id": assignee["id"] if assignee else None}, user=user)
         row = ensure_case(db, case_id, user)
     return case_payload(row)
 
@@ -224,8 +230,10 @@ def get_case(case_id: str, user=Depends(get_current_user)):
         notes = db.execute("SELECT * FROM case_notes WHERE case_id=? ORDER BY created_at", (case_id,)).fetchall()
         evidence = db.execute("SELECT * FROM case_evidence WHERE case_id=? ORDER BY created_at", (case_id,)).fetchall()
         events = db.execute("SELECT * FROM case_events WHERE case_id=? ORDER BY created_at", (case_id,)).fetchall()
+        from app.evidence_vault import list_case_files
+        files = list_case_files(db, case_id)
     result = case_payload(row)
-    result.update({"notes": [dict(x) for x in notes],
+    result.update({"notes": [dict(x) for x in notes], "evidence_files": files,
                    "evidence": [dict(x) for x in evidence],
                    "events": [{**dict(x), "details": json.loads(x["details_json"])} for x in events]})
     return result
@@ -258,7 +266,7 @@ def update_case(case_id: str, payload: CaseUpdate, user=Depends(get_current_user
         assignments = ", ".join(f"{key} = ?" for key in changes)
         db.execute(f"UPDATE cases SET {assignments} WHERE id = ?", (*changes.values(), case_id))
         record_event(db, case_id, "case_updated", user["email"],
-                     {"changed_fields": sorted(changes.keys())})
+                     {"changed_fields": sorted(changes.keys())}, user=user)
         row = ensure_case(db, case_id, user)
     return case_payload(row)
 
@@ -271,7 +279,7 @@ def add_note(case_id: str, payload: NoteCreate, user=Depends(get_current_user)):
         db.execute("INSERT INTO case_notes VALUES (?,?,?,?,?)",
                    (note_id, case_id, user["email"], payload.body, now))
         db.execute("UPDATE cases SET updated_at=? WHERE id=?", (now, case_id))
-        record_event(db, case_id, "note_added", user["email"], {"note_id": note_id})
+        record_event(db, case_id, "note_added", user["email"], {"note_id": note_id}, user=user)
         return dict(db.execute("SELECT * FROM case_notes WHERE id=?", (note_id,)).fetchone())
 
 
@@ -285,7 +293,7 @@ def add_evidence(case_id: str, payload: EvidenceCreate, user=Depends(get_current
                     payload.reference, payload.description, user["email"], now))
         db.execute("UPDATE cases SET updated_at=? WHERE id=?", (now, case_id))
         record_event(db, case_id, "evidence_added", user["email"],
-                     {"evidence_id": evidence_id, "evidence_type": payload.evidence_type})
+                     {"evidence_id": evidence_id, "evidence_type": payload.evidence_type}, user=user)
         return dict(db.execute("SELECT * FROM case_evidence WHERE id=?", (evidence_id,)).fetchone())
 
 

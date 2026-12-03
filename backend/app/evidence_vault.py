@@ -1,0 +1,300 @@
+"""Encrypted evidence vault with SHA-256 integrity verification.
+
+* Files are encrypted at rest (Fernet: AES-128-CBC + HMAC-SHA256) with the
+  platform data key and stored outside any web-served directory.
+* The SHA-256 of the original bytes is recorded at intake; every download and
+  verification recomputes it, so silent corruption or substitution is detected.
+* Access follows the same case-level policy as the case itself (tenant boundary,
+  analyst ownership/assignment).
+* Files are retained until ``retention_until``; legal hold blocks deletion.
+  Deletion removes the ciphertext but keeps the metadata and hash for the record.
+"""
+import hashlib
+import os
+import re
+import sqlite3
+import uuid
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any
+
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi.responses import Response
+from pydantic import BaseModel
+
+from app import audit
+from app.auth import get_current_user, require_roles
+from app.case_management import connect, ensure_case, record_event, utc_now
+from app.crypto_utils import data_dir, decrypt_bytes, encrypt_bytes
+
+router = APIRouter(prefix="/api/v1/cases", tags=["Evidence Vault"])
+CHUNK = 1024 * 1024
+
+
+def max_upload_bytes() -> int:
+    return int(os.getenv("AMLPRO_EVIDENCE_MAX_BYTES", str(25 * 1024 * 1024)))
+
+
+def retention_days() -> int:
+    return int(os.getenv("AMLPRO_EVIDENCE_RETENTION_DAYS", "2555"))  # ~7 years
+
+
+def vault_root() -> Path:
+    configured = os.getenv("AMLPRO_EVIDENCE_DIR", "").strip()
+    return Path(configured) if configured else data_dir() / "evidence_vault"
+
+
+def ensure_vault_schema(db: sqlite3.Connection) -> None:
+    db.execute("""CREATE TABLE IF NOT EXISTS evidence_files (
+        id TEXT PRIMARY KEY,
+        case_id TEXT NOT NULL REFERENCES cases(id),
+        evidence_id TEXT NOT NULL REFERENCES case_evidence(id),
+        tenant_id TEXT NOT NULL,
+        original_filename TEXT NOT NULL,
+        declared_content_type TEXT NOT NULL DEFAULT 'application/octet-stream',
+        size_bytes INTEGER NOT NULL,
+        sha256 TEXT NOT NULL,
+        storage_key TEXT NOT NULL UNIQUE,
+        encryption TEXT NOT NULL DEFAULT 'fernet-aes128cbc-hmacsha256',
+        uploaded_by TEXT NOT NULL,
+        uploaded_by_user_id TEXT NOT NULL,
+        uploaded_at TEXT NOT NULL,
+        retention_until TEXT NOT NULL,
+        legal_hold INTEGER NOT NULL DEFAULT 0,
+        last_verified_at TEXT,
+        last_verification_result TEXT,
+        deleted_at TEXT,
+        deleted_by TEXT
+    )""")
+    db.execute("CREATE INDEX IF NOT EXISTS idx_evidence_files_case ON evidence_files(case_id, uploaded_at)")
+
+
+def initialize_vault_store() -> None:
+    with connect() as db:
+        ensure_vault_schema(db)
+    root = vault_root()
+    root.mkdir(parents=True, exist_ok=True)
+    try:
+        os.chmod(root, 0o700)
+    except OSError:
+        pass
+
+
+def safe_filename(name: str | None) -> str:
+    base = os.path.basename((name or "evidence.bin").replace("\\", "/"))
+    base = re.sub(r"[^A-Za-z0-9._ -]", "_", base).strip(" .") or "evidence.bin"
+    return base[:180]
+
+
+def _storage_path(storage_key: str) -> Path:
+    if not re.fullmatch(r"[A-Za-z0-9_-]+/[0-9a-f]{2}/[0-9a-f]{32}\.enc", storage_key):
+        raise HTTPException(status_code=500, detail="Evidence storage key is invalid")
+    root = vault_root().resolve()
+    path = (root / storage_key).resolve()
+    if root not in path.parents:
+        raise HTTPException(status_code=500, detail="Evidence storage path is invalid")
+    return path
+
+
+def _write_atomic(path: Path, data: bytes) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp-" + uuid.uuid4().hex)
+    fd = os.open(str(tmp), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, "wb") as handle:
+        handle.write(data)
+        handle.flush()
+        os.fsync(handle.fileno())
+    os.replace(tmp, path)
+
+
+def public_file(row: sqlite3.Row) -> dict[str, Any]:
+    item = {k: row[k] for k in row.keys() if k != "storage_key"}
+    item["legal_hold"] = bool(row["legal_hold"])
+    item["available"] = row["deleted_at"] is None
+    return item
+
+
+def list_case_files(db: sqlite3.Connection, case_id: str) -> list[dict[str, Any]]:
+    ensure_vault_schema(db)
+    rows = db.execute("SELECT * FROM evidence_files WHERE case_id=? ORDER BY uploaded_at", (case_id,)).fetchall()
+    return [public_file(r) for r in rows]
+
+
+def _file_row(db: sqlite3.Connection, case_id: str, file_id: str) -> sqlite3.Row:
+    ensure_vault_schema(db)
+    row = db.execute("SELECT * FROM evidence_files WHERE id=? AND case_id=?", (file_id, case_id)).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail="Evidence file not found")
+    return row
+
+
+def _read_and_verify(row: sqlite3.Row) -> tuple[bytes | None, dict[str, Any]]:
+    result: dict[str, Any] = {"file_id": row["id"], "sha256_recorded": row["sha256"], "size_recorded": row["size_bytes"]}
+    if row["deleted_at"]:
+        result.update(intact=None, status="deleted", sha256_computed=None)
+        return None, result
+    path = _storage_path(row["storage_key"])
+    if not path.exists():
+        result.update(intact=False, status="missing", sha256_computed=None)
+        return None, result
+    try:
+        plaintext = decrypt_bytes(path.read_bytes())
+    except ValueError:
+        result.update(intact=False, status="ciphertext_authentication_failed", sha256_computed=None)
+        return None, result
+    computed = hashlib.sha256(plaintext).hexdigest()
+    intact = computed == row["sha256"] and len(plaintext) == row["size_bytes"]
+    result.update(intact=intact, status="intact" if intact else "hash_mismatch", sha256_computed=computed)
+    return (plaintext if intact else None), result
+
+
+def _record_verification(db: sqlite3.Connection, row: sqlite3.Row, result: dict[str, Any], user: dict, action: str):
+    db.execute("UPDATE evidence_files SET last_verified_at=?, last_verification_result=? WHERE id=?",
+               (utc_now(), result["status"], row["id"]))
+    audit.record(db, action, actor=user, outcome="success" if result["intact"] in (True, None) else "failure",
+                 target_type="evidence_file", target_id=row["id"],
+                 details={"case_id": row["case_id"], "status": result["status"], "sha256": row["sha256"]})
+
+
+@router.post("/{case_id}/evidence/files", status_code=201)
+async def upload_evidence_file(case_id: str, file: UploadFile = File(...),
+                               label: str = Form(default="", max_length=180),
+                               description: str = Form(default="", max_length=5000),
+                               user=Depends(get_current_user)):
+    with connect() as db:
+        case = ensure_case(db, case_id, user)
+        if case["status"] == "closed":
+            raise HTTPException(status_code=409, detail="Closed cases must be reopened before adding evidence")
+    limit = max_upload_bytes()
+    hasher, chunks, size = hashlib.sha256(), [], 0
+    while True:
+        chunk = await file.read(CHUNK)
+        if not chunk:
+            break
+        size += len(chunk)
+        if size > limit:
+            raise HTTPException(status_code=413, detail=f"Evidence file exceeds the {limit} byte limit")
+        hasher.update(chunk)
+        chunks.append(chunk)
+    if size == 0:
+        raise HTTPException(status_code=400, detail="Evidence file is empty")
+    data = b"".join(chunks)
+    digest = hasher.hexdigest()
+    filename = safe_filename(file.filename)
+    file_id, evidence_id = str(uuid.uuid4()), str(uuid.uuid4())
+    tenant = re.sub(r"[^A-Za-z0-9_-]", "_", case["tenant_id"]) or "default"
+    storage_key = f"{tenant}/{uuid.uuid4().hex[:2]}/{uuid.uuid4().hex}.enc"
+    path = _storage_path(storage_key)
+    _write_atomic(path, encrypt_bytes(data))
+    now = utc_now()
+    retention_until = (datetime.now(timezone.utc) + timedelta(days=retention_days())).isoformat()
+    try:
+        with connect() as db:
+            ensure_vault_schema(db)
+            ensure_case(db, case_id, user)
+            db.execute("INSERT INTO case_evidence VALUES (?,?,?,?,?,?,?,?)",
+                       (evidence_id, case_id, "file", label or filename, f"sha256:{digest}",
+                        description, user["email"], now))
+            db.execute("""INSERT INTO evidence_files (id,case_id,evidence_id,tenant_id,original_filename,
+                          declared_content_type,size_bytes,sha256,storage_key,uploaded_by,uploaded_by_user_id,
+                          uploaded_at,retention_until,legal_hold,last_verified_at,last_verification_result)
+                          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,0,?,'intact')""",
+                       (file_id, case_id, evidence_id, case["tenant_id"], filename,
+                        (file.content_type or "application/octet-stream")[:120], size, digest, storage_key,
+                        user["email"], user["id"], now, retention_until, now))
+            db.execute("UPDATE cases SET updated_at=? WHERE id=?", (now, case_id))
+            record_event(db, case_id, "evidence_file_uploaded", user["email"],
+                         {"file_id": file_id, "evidence_id": evidence_id, "sha256": digest,
+                          "size_bytes": size, "filename": filename}, user=user)
+            row = db.execute("SELECT * FROM evidence_files WHERE id=?", (file_id,)).fetchone()
+    except Exception:
+        path.unlink(missing_ok=True)
+        raise
+    return public_file(row)
+
+
+@router.get("/{case_id}/evidence/files")
+def list_evidence_files(case_id: str, user=Depends(get_current_user)):
+    with connect() as db:
+        ensure_case(db, case_id, user)
+        return {"items": list_case_files(db, case_id)}
+
+
+@router.get("/{case_id}/evidence/files/{file_id}/download")
+def download_evidence_file(case_id: str, file_id: str, user=Depends(get_current_user)):
+    with connect() as db:
+        ensure_case(db, case_id, user)
+        row = _file_row(db, case_id, file_id)
+        if row["deleted_at"]:
+            raise HTTPException(status_code=410, detail="Evidence file was deleted after its retention period")
+        plaintext, result = _read_and_verify(row)
+        _record_verification(db, row, result, user, "evidence.downloaded" if result["intact"] else "evidence.integrity_failure")
+        db.commit()
+        if not result["intact"]:
+            raise HTTPException(status_code=409, detail={"message": "Evidence integrity check failed. The file was not released.", **result})
+    return Response(content=plaintext, media_type="application/octet-stream", headers={
+        "Content-Disposition": f'attachment; filename="{row["original_filename"]}"',
+        "X-Evidence-SHA256": row["sha256"],
+        "X-Content-Type-Options": "nosniff",
+        "Cache-Control": "no-store",
+    })
+
+
+@router.get("/{case_id}/evidence/files/{file_id}/verify")
+def verify_evidence_file(case_id: str, file_id: str, user=Depends(get_current_user)):
+    with connect() as db:
+        ensure_case(db, case_id, user)
+        row = _file_row(db, case_id, file_id)
+        _, result = _read_and_verify(row)
+        _record_verification(db, row, result, user, "evidence.verified")
+    return {**result, "verified_at": utc_now()}
+
+
+@router.post("/{case_id}/evidence/verify")
+def verify_case_evidence(case_id: str, user=Depends(get_current_user)):
+    with connect() as db:
+        ensure_case(db, case_id, user)
+        ensure_vault_schema(db)
+        rows = db.execute("SELECT * FROM evidence_files WHERE case_id=? ORDER BY uploaded_at", (case_id,)).fetchall()
+        results = []
+        for row in rows:
+            _, result = _read_and_verify(row)
+            _record_verification(db, row, result, user, "evidence.verified")
+            results.append(result)
+    failures = [r for r in results if r["intact"] is False]
+    return {"case_id": case_id, "files_checked": len(results), "failures": len(failures),
+            "all_intact": not failures, "results": results, "verified_at": utc_now()}
+
+
+class LegalHold(BaseModel):
+    legal_hold: bool
+
+
+@router.patch("/{case_id}/evidence/files/{file_id}/legal-hold")
+def set_legal_hold(case_id: str, file_id: str, payload: LegalHold,
+                   user=Depends(require_roles("admin", "senior_analyst"))):
+    with connect() as db:
+        ensure_case(db, case_id, user)
+        row = _file_row(db, case_id, file_id)
+        db.execute("UPDATE evidence_files SET legal_hold=? WHERE id=?", (int(payload.legal_hold), file_id))
+        record_event(db, case_id, "evidence_legal_hold_changed", user["email"],
+                     {"file_id": file_id, "legal_hold": payload.legal_hold}, user=user)
+        return public_file(db.execute("SELECT * FROM evidence_files WHERE id=?", (row["id"],)).fetchone())
+
+
+@router.delete("/{case_id}/evidence/files/{file_id}")
+def delete_evidence_file(case_id: str, file_id: str, user=Depends(require_roles("admin"))):
+    with connect() as db:
+        ensure_case(db, case_id, user)
+        row = _file_row(db, case_id, file_id)
+        if row["deleted_at"]:
+            raise HTTPException(status_code=410, detail="Evidence file already deleted")
+        if row["legal_hold"]:
+            raise HTTPException(status_code=409, detail="Evidence file is under legal hold")
+        if row["retention_until"] > utc_now():
+            raise HTTPException(status_code=409, detail=f"Evidence is retained until {row['retention_until']}")
+        _storage_path(row["storage_key"]).unlink(missing_ok=True)
+        db.execute("UPDATE evidence_files SET deleted_at=?, deleted_by=? WHERE id=?", (utc_now(), user["email"], file_id))
+        record_event(db, case_id, "evidence_file_deleted", user["email"],
+                     {"file_id": file_id, "sha256": row["sha256"]}, user=user)
+    return {"status": "deleted", "file_id": file_id, "metadata_retained": True}

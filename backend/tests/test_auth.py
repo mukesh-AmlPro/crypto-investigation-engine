@@ -1,3 +1,4 @@
+from tests.conftest import login_with_csrf
 import sqlite3
 import pytest
 from fastapi.testclient import TestClient
@@ -27,9 +28,9 @@ def setup_auth(tmp_path, monkeypatch):
 
 def test_login_me_and_logout(setup_auth):
     client = TestClient(app)
-    bad = client.post("/api/v1/auth/login", json={"email":"admin@example.test","password":"wrong"})
+    bad = login_with_csrf(client, json={"email":"admin@example.test","password":"wrong"})
     assert bad.status_code == 401
-    login = client.post("/api/v1/auth/login", json={"email":"admin@example.test","password":"Admin-Password-2026!"})
+    login = login_with_csrf(client, json={"email":"admin@example.test","password":"Admin-Password-2026!"})
     assert login.status_code == 200
     assert login.json()["user"]["role"] == "admin"
     assert "amlpro_session" in client.cookies
@@ -40,7 +41,7 @@ def test_login_me_and_logout(setup_auth):
 
 def test_admin_can_create_users_but_analyst_cannot(setup_auth):
     admin = TestClient(app)
-    assert admin.post("/api/v1/auth/login", json={"email":"admin@example.test","password":"Admin-Password-2026!"}).status_code == 200
+    assert login_with_csrf(admin, json={"email":"admin@example.test","password":"Admin-Password-2026!"}).status_code == 200
     created = admin.post("/api/v1/auth/users", json={
         "email":"analyst@example.test","display_name":"Case Analyst",
         "password":"Analyst-Password-2026!","role":"analyst"
@@ -49,7 +50,7 @@ def test_admin_can_create_users_but_analyst_cannot(setup_auth):
     assert created.json()["role"] == "analyst"
 
     analyst = TestClient(app)
-    assert analyst.post("/api/v1/auth/login", json={"email":"analyst@example.test","password":"Analyst-Password-2026!"}).status_code == 200
+    assert login_with_csrf(analyst, json={"email":"analyst@example.test","password":"Analyst-Password-2026!"}).status_code == 200
     assert analyst.get("/api/v1/auth/users").status_code == 403
     case = analyst.post("/api/v1/cases", json={"title":"Analyst opened case"})
     assert case.status_code == 201
@@ -59,7 +60,7 @@ def test_admin_can_create_users_but_analyst_cannot(setup_auth):
 
 def test_admin_cannot_disable_last_admin(setup_auth):
     client = TestClient(app)
-    client.post("/api/v1/auth/login", json={"email":"admin@example.test","password":"Admin-Password-2026!"})
+    login_with_csrf(client, json={"email":"admin@example.test","password":"Admin-Password-2026!"})
     result = client.patch("/api/v1/auth/users/admin-1", json={"is_active":False})
     assert result.status_code == 409
 
@@ -75,7 +76,7 @@ def test_bootstrap_admin_requires_strong_password(tmp_path, monkeypatch):
 
 def test_password_change_revokes_existing_sessions(setup_auth):
     client = TestClient(app)
-    assert client.post("/api/v1/auth/login", json={
+    assert login_with_csrf(client, json={
         "email": "admin@example.test", "password": "Admin-Password-2026!"
     }).status_code == 200
     changed = client.post("/api/v1/auth/password/change", json={
@@ -85,7 +86,7 @@ def test_password_change_revokes_existing_sessions(setup_auth):
     assert changed.status_code == 200
     assert changed.json()["sessions_revoked"] == "all"
     assert client.get("/api/v1/auth/me").status_code == 401
-    assert client.post("/api/v1/auth/login", json={
+    assert login_with_csrf(client, json={
         "email": "admin@example.test", "password": "New-Strong-Password-2027!"
     }).status_code == 200
 
@@ -95,7 +96,7 @@ def test_password_recovery_is_generic_single_use_and_revokes_sessions(setup_auth
     monkeypatch.setattr(auth_module, "send_password_reset_email",
                         lambda email, token: sent.update(email=email, token=token))
     client = TestClient(app)
-    client.post("/api/v1/auth/login", json={
+    login_with_csrf(client, json={
         "email": "admin@example.test", "password": "Admin-Password-2026!"
     })
     known = client.post("/api/v1/auth/password/recovery/request",
@@ -114,7 +115,7 @@ def test_password_recovery_is_generic_single_use_and_revokes_sessions(setup_auth
         "token": sent["token"], "new_password": "Another-Password-2029!"
     })
     assert reused.status_code == 400
-    assert client.post("/api/v1/auth/login", json={
+    assert login_with_csrf(client, json={
         "email": "admin@example.test", "password": "Recovered-Password-2028!"
     }).status_code == 200
 
@@ -122,11 +123,11 @@ def test_password_recovery_is_generic_single_use_and_revokes_sessions(setup_auth
 def test_login_attempts_are_throttled_persistently(setup_auth):
     client = TestClient(app)
     for _ in range(5):
-        response = client.post("/api/v1/auth/login", json={
+        response = login_with_csrf(client, json={
             "email": "admin@example.test", "password": "incorrect-password"
         })
         assert response.status_code == 401
-    locked = client.post("/api/v1/auth/login", json={
+    locked = login_with_csrf(client, json={
         "email": "admin@example.test", "password": "Admin-Password-2026!"
     })
     assert locked.status_code == 429
