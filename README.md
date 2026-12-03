@@ -296,7 +296,8 @@ The following is implemented in the current main branch. It is not a claim that 
 | Bitcoin address validation | Implemented through Bitcoin Core |
 | Bitcoin address transaction history | Implemented through an explicitly configured Esplora-compatible provider |
 | Bitcoin wallet activity profile | Implemented for observed gross flows and counterparties in supplied provider history |
-| Bounded forward and backward UTXO fund-flow tracing | Implemented for supplied transaction datasets |
+| Bounded forward and backward Bitcoin UTXO fund-flow tracing | Implemented for supplied transaction datasets |
+| Bounded forward and backward ERC-20/TRC-20 token flow tracing | Implemented for supplied token transfer datasets |
 | Ethereum native ETH adapter | Implemented; requires configured JSON-RPC endpoint |
 | Ethereum ERC-20 Transfer event decoding | Implemented from fetched transaction receipts; token metadata may be incomplete |
 | Ethereum full wallet/token history indexing | Not implemented |
@@ -361,6 +362,7 @@ python -m pytest tests/ -v
 | GET | `/api/v1/bitcoin/address/{address}/transactions` | Provider-backed address history |
 | GET | `/api/v1/bitcoin/address/{address}/profile` | Observed wallet activity summary |
 | POST | `/api/v1/investigations/bitcoin/fund-flow` | Trace supplied transaction outpoints (forward/backward) |
+| POST | `/api/v1/investigations/token/fund-flow` | Trace one ERC-20/TRC-20 token contract (forward/backward) |
 
 ### Important Data and Privacy Limitations
 

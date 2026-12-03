@@ -253,8 +253,17 @@ class EthereumAdapter(BlockchainAdapter):
                         Decimal(raw_amount) / (Decimal(10) ** decimals)
                         if decimals is not None else None
                     )
+                    log_index = log.get("logIndex")
+                    try:
+                        event_index = (
+                            int(log_index, 16) if isinstance(log_index, str) and log_index.startswith("0x")
+                            else int(log_index) if log_index is not None else None
+                        )
+                    except (TypeError, ValueError):
+                        event_index = None
                     token_transfers.append(TokenTransfer(
                         contract_address=contract,
+                        event_index=event_index,
                         from_address=from_address,
                         to_address=to_address,
                         raw_amount=raw_amount,
