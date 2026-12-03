@@ -3,6 +3,7 @@ import os
 
 from app.blockchain.base import BlockchainAdapter
 from app.blockchain.adapters.bitcoin import BitcoinAdapter
+from app.blockchain.adapters.ethereum import EthereumAdapter
 
 
 class AdapterRegistry:
@@ -45,5 +46,8 @@ def create_default_registry() -> AdapterRegistry:
         os.getenv("BITCOIN_RPC_PASSWORD"),
     ]):
         registry.register(BitcoinAdapter())
+
+    if os.getenv("ETHEREUM_RPC_URL"):
+        registry.register(EthereumAdapter())
 
     return registry
