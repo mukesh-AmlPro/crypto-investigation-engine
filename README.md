@@ -299,7 +299,8 @@ The following is implemented in the current development branch. It is not a clai
 | Bounded forward and backward UTXO fund-flow tracing | Implemented for supplied transaction datasets |
 | Ethereum native ETH adapter | Implemented; requires configured JSON-RPC endpoint |
 | Ethereum ERC-20 history and token metadata | Not implemented |
-| TRON adapter and history | Not implemented |
+| TRON native TRX adapter | Implemented; requires configured TRON API endpoint |
+| TRC-20 history and token metadata | Not implemented |
 | Automated risk scoring and attribution | Not implemented |
 | Case management, analyst accounts and frontend | Not implemented |
 
@@ -352,6 +353,9 @@ python -m pytest tests/ -v
 | GET | `/api/v1/ethereum/transaction/{tx_hash}` | Native ETH transaction lookup |
 | GET | `/api/v1/ethereum/balance/{address}` | ETH balance at a pinned block |
 | GET | `/api/v1/ethereum/validate/{address}` | Basic Ethereum address syntax validation |
+| GET | `/api/v1/tron/transaction/{tx_hash}` | Native TRX transaction lookup |
+| GET | `/api/v1/tron/balance/{address}` | TRX account balance |
+| GET | `/api/v1/tron/validate/{address}` | TRON Base58Check validation |
 | GET | `/api/v1/bitcoin/address/{address}/transactions` | Provider-backed address history |
 | GET | `/api/v1/bitcoin/address/{address}/profile` | Observed wallet activity summary |
 | POST | `/api/v1/investigations/bitcoin/fund-flow` | Trace supplied transaction outpoints (forward/backward) |
