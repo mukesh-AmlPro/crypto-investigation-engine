@@ -5,6 +5,7 @@ for a single backend instance; use a server database before horizontal scaling.
 """
 import os
 import sqlite3
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 from decimal import Decimal
@@ -28,14 +29,18 @@ class EVMIndexStore:
             Path(self.db_path).expanduser().parent.mkdir(parents=True, exist_ok=True)
         self._initialize()
 
-    def _connect(self):
+    @contextmanager
+    def _connection(self):
         connection = sqlite3.connect(self.db_path, timeout=15)
         connection.row_factory = sqlite3.Row
         connection.execute("PRAGMA foreign_keys = ON")
-        return connection
+        try:
+            yield connection
+        finally:
+            connection.close()
 
     def _initialize(self):
-        with self._connect() as db:
+        with self._connection() as db:
             db.execute("PRAGMA journal_mode = WAL")
             db.executescript("""
                 CREATE TABLE IF NOT EXISTS evm_blocks (
@@ -127,7 +132,7 @@ class EVMIndexStore:
             db.execute(
                 """INSERT INTO evm_index_state(network_id, last_indexed_block)
                 VALUES (?, ?) ON CONFLICT(network_id) DO UPDATE SET
-                last_indexed_block=excluded.last_indexed_block,
+                last_indexed_block=MAX(evm_index_state.last_indexed_block, excluded.last_indexed_block),
                 updated_at=CURRENT_TIMESTAMP""",
                 (network_id, number),
             )
