@@ -15,6 +15,8 @@ def _adapter() -> SolanaAdapter:
 
 
 def _handle_error(exc: Exception):
+    if isinstance(exc, HTTPException):
+        raise exc
     if isinstance(exc, SolanaRPCError):
         raise HTTPException(status_code=502, detail="Solana RPC returned an error")
     if isinstance(exc, httpx.HTTPError):
