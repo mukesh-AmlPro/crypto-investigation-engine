@@ -1,4 +1,7 @@
+from pathlib import Path
+
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
 
 from app.routes import router
 from app.config import settings
@@ -10,7 +13,11 @@ from app.blockchain.evm_routes import router as evm_router
 from app.blockchain.tron_routes import router as tron_router
 from app.blockchain.solana_routes import router as solana_router
 
-app = FastAPI(title=settings.PROJECT_NAME, version=settings.VERSION, description="Independent Blockchain Investigation Platform")
+app = FastAPI(
+    title=settings.PROJECT_NAME,
+    version=settings.VERSION,
+    description="Independent Blockchain Investigation Platform",
+)
 app.include_router(router)
 app.include_router(blockchain_router, prefix=settings.API_PREFIX)
 app.include_router(bitcoin_router, prefix=settings.API_PREFIX)
@@ -20,10 +27,21 @@ app.include_router(tron_router, prefix=settings.API_PREFIX)
 app.include_router(solana_router, prefix=settings.API_PREFIX)
 app.include_router(investigation_router, prefix=settings.API_PREFIX)
 
+# Serve the first-party dashboard from the same origin as the API.
+FRONTEND_DIR = Path(__file__).resolve().parents[2] / "frontend"
+if FRONTEND_DIR.is_dir():
+    app.mount("/dashboard", StaticFiles(directory=str(FRONTEND_DIR), html=True), name="dashboard")
+
 
 @app.get("/")
 def root():
-    return {"project": settings.PROJECT_NAME, "status": "Backend source initialized", "version": settings.VERSION}
+    return {
+        "project": settings.PROJECT_NAME,
+        "status": "Backend source initialized",
+        "version": settings.VERSION,
+        "dashboard": "/dashboard/",
+        "api_docs": "/docs",
+    }
 
 
 @app.get("/health")
