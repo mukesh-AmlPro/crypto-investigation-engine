@@ -4,6 +4,7 @@ from app.routes import router
 from app.config import settings
 from app.blockchain.routes import router as blockchain_router
 from app.blockchain.bitcoin_routes import router as bitcoin_router
+from app.blockchain.investigation_routes import router as investigation_router
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
@@ -24,6 +25,12 @@ app.include_router(
 # Bitcoin investigation API
 app.include_router(
     bitcoin_router,
+    prefix=settings.API_PREFIX
+)
+
+# Transaction graph and fund-flow investigations
+app.include_router(
+    investigation_router,
     prefix=settings.API_PREFIX
 )
 
