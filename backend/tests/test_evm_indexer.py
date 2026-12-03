@@ -3,6 +3,7 @@ from unittest.mock import AsyncMock
 
 from app.blockchain.adapters.evm import EVMNetworkAdapter
 from app.blockchain.evm_indexer import EVMIndexStore, EVMIndexer
+from app.blockchain.adapters.ethereum import TRANSFER_EVENT_TOPIC
 
 
 def adapter(monkeypatch):
@@ -37,7 +38,22 @@ async def test_indexer_persists_and_queries_wallet_native_activity(monkeypatch, 
             "value": "0x1bc16d674ec80000", "transactionIndex": "0x0",
         }]),
     ]
-    item._rpc = AsyncMock(side_effect=blocks)
+    async def fake_rpc(method, params=None):
+        if method == "eth_getBlockByNumber":
+            return blocks.pop(0)
+        if method == "eth_getTransactionReceipt":
+            return {
+                "transactionHash": params[0],
+                "status": "0x1",
+                "gasUsed": "0x5208",
+                "effectiveGasPrice": "0x3b9aca00",
+                "cumulativeGasUsed": "0x5208",
+                "contractAddress": None,
+                "logs": [],
+            }
+        raise AssertionError(f"Unexpected RPC method: {method}")
+
+    item._rpc = AsyncMock(side_effect=fake_rpc)
     store = EVMIndexStore(str(tmp_path / "index.sqlite3"))
 
     result = await EVMIndexer(item, store).index_range(100, 101)
@@ -74,3 +90,95 @@ async def test_indexer_rejects_ranges_over_limit(monkeypatch, tmp_path):
     store = EVMIndexStore(str(tmp_path / "index.sqlite3"))
     with pytest.raises(ValueError, match="cannot exceed"):
         await EVMIndexer(item, store).index_range(0, 100)
+
+@pytest.mark.asyncio
+async def test_indexer_persists_receipts_and_erc20_wallet_activity(monkeypatch, tmp_path):
+    item = adapter(monkeypatch)
+    sender = "0x" + "a" * 40
+    receiver = "0x" + "b" * 40
+    contract = "0x" + "c" * 40
+    tx_hash = "0x" + "4" * 64
+    topic_from = "0x" + ("0" * 24) + sender[2:]
+    topic_to = "0x" + ("0" * 24) + receiver[2:]
+    block = make_block(200, "0xblock200", "0xblock199", [{
+        "hash": tx_hash, "from": sender, "to": receiver,
+        "value": "0x0", "transactionIndex": "0x0",
+        "nonce": "0x1", "gas": "0x5208", "gasPrice": "0x3b9aca00",
+        "input": "0x",
+    }])
+
+    async def fake_rpc(method, params=None):
+        if method == "eth_getBlockByNumber":
+            return block
+        if method == "eth_getTransactionReceipt":
+            return {
+                "transactionHash": tx_hash,
+                "status": "0x1",
+                "gasUsed": "0x5208",
+                "effectiveGasPrice": "0x3b9aca00",
+                "cumulativeGasUsed": "0x5208",
+                "contractAddress": None,
+                "logs": [{
+                    "address": contract,
+                    "topics": [TRANSFER_EVENT_TOPIC, topic_from, topic_to],
+                    "data": "0x" + format(2500000, "064x"),
+                    "logIndex": "0x2",
+                    "blockNumber": "0xc8",
+                }],
+            }
+        raise AssertionError(f"Unexpected RPC method: {method}")
+
+    item._rpc = AsyncMock(side_effect=fake_rpc)
+    store = EVMIndexStore(str(tmp_path / "receipts.sqlite3"))
+    indexer = EVMIndexer(item, store)
+
+    result = await indexer.index_range(200, 200)
+    repeated = await indexer.index_range(200, 200)
+    details = store.transaction_details("bnb-smart-chain", tx_hash)
+    activity = store.wallet_activity("bnb-smart-chain", sender, 20, 0)
+
+    assert result["stored_transactions"] == 1
+    assert result["stored_receipts"] == 1
+    assert result["stored_erc20_transfers"] == 1
+    assert repeated["status"]["transaction_count"] == 1
+    assert repeated["status"]["receipt_count"] == 1
+    assert repeated["status"]["token_transfer_count"] == 1
+    assert details["receipt_status"] == 1
+    assert details["gas_used"] == "0x5208"
+    assert activity["total"] == 1
+    assert activity["activities"][0]["activity_type"] == "erc20"
+    assert activity["activities"][0]["contract_address"] == contract
+    assert activity["activities"][0]["direction"] == "outgoing"
+
+
+def test_reorg_rolls_back_transactions_receipts_and_token_events(tmp_path):
+    store = EVMIndexStore(str(tmp_path / "reorg.sqlite3"))
+    address = "0x" + "a" * 40
+    other = "0x" + "b" * 40
+    contract = "0x" + "c" * 40
+    tx_hash = "0x" + "5" * 64
+    block = make_block(30, "0xold30", "0xparent", [])
+    store.apply_block("ethereum", block, [{
+        "tx_hash": tx_hash, "transaction_index": 0,
+        "from_address": address, "to_address": other,
+        "raw_value_wei": "1",
+    }], [{
+        "tx_hash": tx_hash, "status": 1, "gas_used": "0x1",
+        "effective_gas_price_wei": "0x1", "logs_count": 1,
+    }], [{
+        "tx_hash": tx_hash, "transaction_index": 0,
+        "from_address": address, "to_address": other, "raw_amount_wei": "1",
+    }], [{
+        "tx_hash": tx_hash, "event_index": 0, "transaction_index": 0,
+        "contract_address": contract, "from_address": address,
+        "to_address": other, "raw_amount": "10",
+    }])
+
+    replacement = make_block(30, "0xnew30", "0xparent", [])
+    store.apply_block("ethereum", replacement, [], [], [], [])
+
+    status = store.status("ethereum")
+    assert status["transaction_count"] == 0
+    assert status["receipt_count"] == 0
+    assert status["native_transfer_count"] == 0
+    assert status["token_transfer_count"] == 0
