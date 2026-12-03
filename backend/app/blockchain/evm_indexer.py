@@ -472,6 +472,7 @@ class EVMIndexer:
         native_count = 0
         token_count = 0
         unavailable_receipts = 0
+        receipt_requests = 0
         reorgs = []
         truncated = False
         receipts_truncated = False
@@ -534,9 +535,10 @@ class EVMIndexer:
                         "raw_amount_wei": str(raw_value),
                     })
 
-                if receipt_count + len(receipts) >= MAX_RECEIPTS_PER_INDEX_REQUEST:
+                if receipt_requests >= MAX_RECEIPTS_PER_INDEX_REQUEST:
                     receipts_truncated = True
                     continue
+                receipt_requests += 1
                 receipt = await self.adapter._rpc("eth_getTransactionReceipt", [tx_hash])
                 if receipt is None:
                     unavailable_receipts += 1
@@ -621,6 +623,7 @@ class EVMIndexer:
             "examined_transactions": examined,
             "stored_transactions": stored_transactions,
             "stored_receipts": receipt_count,
+            "receipt_requests": receipt_requests,
             "receipts_unavailable": unavailable_receipts,
             "receipts_truncated": receipts_truncated,
             "stored_native_transfers": native_count,
