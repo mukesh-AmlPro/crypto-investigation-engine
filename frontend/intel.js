@@ -6,7 +6,7 @@ let NETS = [], NET_BY = {}, CLASSIFICATIONS = [], CATEGORIES = [];
 let W = {profile: null, rows: [], page: 0, cursor: null};
 const PAGE_SIZE = 25;
 const PAGE_TITLES = {overview: 'Crypto Investigator', wallet: 'Wallet intelligence', transaction: 'Transaction investigation',
-  graph: 'Fund flow & graph', crosschain: 'Cross-chain correlation', watchlist: 'Watchlist', investigations: 'Saved investigations',
+  graph: 'Auto trace', flow: 'Fund flow canvas', crosschain: 'Cross-chain correlation', watchlist: 'Watchlist', investigations: 'Saved investigations',
   cases: 'Cases', labels: 'Address labels', networks: 'Network centre', sanctions: 'Sanctions data', data: 'Data transparency',
   accountSecurity: 'Account security', auditAdmin: 'Audit trail', userAdmin: 'Users'};
 
@@ -72,6 +72,7 @@ async function initIntel() {
     $('apiState').textContent = 'API connected';
     ['txNetwork', 'trNetwork', 'ccSrcNet', 'ccDstNet', 'wlNetwork', 'lbNetwork', 'snNetwork'].forEach(id => fillNetworkSelect(id, false));
     fillNetworkSelect('walletNetwork', true);
+    if (typeof initFlowCanvas === 'function') initFlowCanvas();
   } catch (e) { $('apiState').textContent = 'API unavailable'; notify(e.message, 'error'); }
   try { const l = await api('/api/v1/labels?limit=1'); CLASSIFICATIONS = l.classifications; CATEGORIES = l.categories;
     $('lbClass').innerHTML = CLASSIFICATIONS.map(c => `<option>${esc(c)}</option>`).join('');
@@ -216,6 +217,8 @@ $('wCase').addEventListener('click', () => addReferenceToCase('wallet_address', 
   `Risk ${W.profile.risk.band}; sanctions ${W.profile.sanctions.classification}; retrieved ${W.profile.generated_at}`));
 $('wNewCase').addEventListener('click', () => { $('caseAddress').value = W.profile.address; $('caseNetwork').value = W.profile.network;
   $('caseTitle').value = 'Wallet investigation ' + short(W.profile.address); location.hash = '#cases'; setTimeout(() => $('caseTitle').focus(), 50); });
+$('wCanvas').addEventListener('click', () => W.profile && openCanvas(W.profile.network, W.profile.address));
+$('gCanvas').addEventListener('click', () => G.seed && openCanvasFromTrace(G.network, G.seed, G.edges));
 $('wTrace').addEventListener('click', () => { $('trNetwork').value = W.profile.network; $('trSeed').value = W.profile.address; location.hash = '#graph'; });
 $('wSave').addEventListener('click', async () => {
   const title = prompt('Investigation title', `${W.profile.network_name} ${short(W.profile.address)}`); if (!title) return;
@@ -450,7 +453,7 @@ $('invDetail').addEventListener('click', async e => {
   const b = e.target.closest('[data-invact]'); if (!b) return; const i = $('invDetail').invData;
   try {
     if (b.dataset.invact === 'save') { await api('/api/v1/workspace/investigations/' + i.id, {method: 'PATCH', body: JSON.stringify({notes: $('invNotes').value})}); notify('Notes saved', 'success'); }
-    if (b.dataset.invact === 'graph') loadGraph(i.network, i.graph);
+    if (b.dataset.invact === 'graph') { if (i.graph.kind === 'canvas') openCanvasFromInvestigation(i); else loadGraph(i.network, i.graph); }
     if (b.dataset.invact === 'json') download(i.id + '.json', JSON.stringify(i, null, 2), 'application/json');
     if (b.dataset.invact === 'delete' && confirm('Delete this saved investigation?')) { await api('/api/v1/workspace/investigations/' + i.id, {method: 'DELETE'}); $('invDetail').classList.add('hidden'); loadInvestigations(); }
   } catch (err) { notify(err.message, 'error'); }

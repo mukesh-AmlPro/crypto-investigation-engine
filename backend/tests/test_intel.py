@@ -247,3 +247,17 @@ def test_wallet_intelligence_api_and_data_sources(fake_chain):
 def test_behaviour_handles_empty_sample():
     r = behaviour.analyse([], "x")
     assert r["sample_transfers"] == 0 and r["triggered"] == []
+
+
+def test_flow_node_api_screens_counterparties(fake_chain, monkeypatch):
+    from app.intel import routes as intel_routes
+    monkeypatch.setattr(intel_routes, "get_adapter", lambda n: FakeBTC())
+    client = TestClient(app)
+    empty = client.get(f"/api/v1/intel/flow/bitcoin/{HOP1}").json()
+    assert empty["sanctions"] == "Insufficient data" and empty["sanctions_dataset"] is False
+    sanctions.ingest(sdn_xml(V1))
+    d = client.get(f"/api/v1/intel/flow/bitcoin/{HOP1}").json()
+    assert d["address"] == HOP1 and d["transfers"] and d["sanctions_dataset"] is True
+    bad = next(c for c in d["counterparties"] if c["address"] == BAD)
+    assert bad["sanctions"] == "Confirmed sanctions address match"
+    assert d["node_info"][BAD]["sanctions"] == "Confirmed sanctions address match"

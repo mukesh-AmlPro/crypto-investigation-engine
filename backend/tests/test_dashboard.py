@@ -34,3 +34,11 @@ def test_dashboard_script_supports_all_implemented_wallet_networks():
     for marker in ("/api/v1/intel/wallet/", "/api/v1/intel/trace", "/api/v1/chains/detect/", "/api/v1/workspace/watchlist",
                    "/api/v1/intel/reports/wallet", "password/recovery/complete", "X-CSRF-Token"):
         assert marker in script
+
+
+def test_dashboard_serves_fund_flow_canvas():
+    html = client.get("/dashboard/").text
+    assert 'data-page="flow"' in html and 'src="flow.js"' in html and "onclick" not in html
+    script = client.get("/dashboard/flow.js").text
+    for marker in ("/api/v1/intel/flow/", "fcExpand", "fcUndo", "kind: 'canvas'", "/api/v1/workspace/investigations"):
+        assert marker in script

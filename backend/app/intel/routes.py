@@ -6,13 +6,13 @@ from pydantic import BaseModel, Field
 
 from app import audit
 from app.auth import get_current_user, require_roles
-from app.chains.base import ChainError
+from app.chains.base import ChainError, now_iso
 from app.chains.registry import ORDER, UnknownNetwork, all_networks, get_adapter
 from app.chains.validation import InvalidAddress
 from app.db import connect
 from app.intel import crosschain, reports, risk, sanctions
 from app.intel.labels import labels_for
-from app.intel.profile import build_profile
+from app.intel.profile import build_profile, summarise
 from app.intel.trace import trace as run_trace
 
 router = APIRouter(prefix="/intel", tags=["Investigation intelligence"])
@@ -60,6 +60,38 @@ async def transaction_investigation(network: str = NET, tx_hash: str = Path(...,
     tx["risk"] = risk.transaction_risk(tx["transfers"], screens) if dataset else {
         "band": "Insufficient data", "explanation": "No sanctions dataset ingested yet.", "disclaimer": risk.DISCLAIMER}
     return tx
+
+
+@router.get("/flow/{network}/{address}")
+async def flow_node(network: str = NET, address: str = Path(..., min_length=2, max_length=130),
+                    cursor: str | None = Query(default=None, max_length=2000), user=Depends(get_current_user)):
+    """One page of an address's transfers plus labels and sanctions screening for every
+    counterparty: the building block of the interactive fund-flow canvas."""
+    return await _guard(_flow_node(network, address, cursor, user.get("tenant_id", "default")))
+
+
+async def _flow_node(network: str, address: str, cursor: str | None, tenant_id: str) -> dict:
+    adapter = get_adapter(network)
+    a = adapter.validate(address)
+    page = await adapter.history(a, 50, cursor)
+    items = page["items"]
+    summary = summarise(items, a)
+    cps = summary["counterparties"]
+    addrs = [a] + [c["address"] for c in cps]
+    with connect() as db:
+        labels = labels_for(db, network, addrs, tenant_id)
+        dataset = sanctions.dataset_available(db)
+        screens = {x: sanctions.screen_address(db, network, x)["classification"] for x in addrs}
+    if not dataset:
+        screens = {x: "Insufficient data" for x in addrs}
+    for c in cps:
+        c["labels"] = labels.get(c["address"], [])
+        c["sanctions"] = screens.get(c["address"])
+    return {"network": network, "address": a, "generated_at": now_iso(), "labels": labels.get(a, []),
+            "sanctions": screens[a], "sanctions_dataset": dataset, "transfers": items, "counterparties": cps,
+            "node_info": {x: {"labels": labels.get(x, []), "sanctions": screens.get(x)} for x in addrs},
+            "next_cursor": page.get("next_cursor"), "complete_history": page.get("complete_history"),
+            "coverage_note": page.get("coverage_note") or adapter.history_note, "source": page.get("source")}
 
 
 class TraceIn(BaseModel):
