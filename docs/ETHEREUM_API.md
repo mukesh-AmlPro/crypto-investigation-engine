@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-The initial Ethereum adapter supports read-only native ETH transaction lookup, native account balance, and basic address syntax validation. It does not yet provide ERC-20 transfer history, token metadata, wallet history, address clustering, or attribution.
+The initial Ethereum adapter supports read-only native ETH transaction lookup, native account balance, and basic address syntax validation. It now decodes standard ERC-20 Transfer events from transaction receipts and attempts to read token decimals and symbol. It does not yet provide full wallet history indexing, address clustering, or attribution.
 
 ## Configuration
 
@@ -58,5 +58,5 @@ Validation checks the `0x` prefix and 20-byte hexadecimal shape. It does not per
 - RPC timeout is bounded.
 - Native ETH values and gas fees are converted from wei using Decimal.
 - Results depend on the configured node's availability, synchronization, and indexing.
-- Token transfers, ERC-20 metadata, historical wallet activity, and multi-hop account-based tracing are not implemented by this initial adapter.
+- Full historical wallet activity indexing and multi-hop account-based tracing are not implemented. ERC-20 receipt log decoding is supported, but token history beyond fetched receipts is not.
 - Public addresses do not automatically identify real-world owners.
