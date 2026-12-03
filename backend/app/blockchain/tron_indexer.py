@@ -32,7 +32,7 @@ def _int(value: Any, field: str) -> int:
     if isinstance(value, bool):
         raise ValueError(f"Invalid {field}")
     try:
-        result = int(value)
+        result = int(value, 16) if isinstance(value, str) and value.lower().startswith('0x') else int(value)
     except (TypeError, ValueError) as exc:
         raise ValueError(f"Invalid {field}") from exc
     if result < 0:
@@ -330,6 +330,7 @@ class TronIndexer:
         if to_block - from_block + 1 > MAX_TRON_INDEX_BLOCK_RANGE:
             raise ValueError(f"TRON indexing range cannot exceed {MAX_TRON_INDEX_BLOCK_RANGE} blocks")
         indexed = examined = receipt_requests = native_count = token_count = stored_transactions = 0
+        receipts_truncated = False
         reorgs = []
         for number in range(from_block, to_block + 1):
             block = await self.adapter._api("wallet/getblockbynum", {"num": number})
@@ -346,6 +347,7 @@ class TronIndexer:
             examined += len(txs)
             for tx in normalized:
                 if receipt_requests >= MAX_TRON_INDEX_RECEIPTS:
+                    receipts_truncated = True
                     break
                 receipt_requests += 1
                 info = await self._transaction_info(tx["tx_hash"])
@@ -389,6 +391,7 @@ class TronIndexer:
             "examined_transactions": examined, "receipt_requests": receipt_requests,
             "stored_transactions": stored_transactions,
             "stored_native_transfers": native_count, "stored_trc20_transfers": token_count,
+            "receipt_requests_truncated": receipts_truncated,
             "reorg_blocks_replaced": reorgs, "truncated": False,
             "status": self.store.status(),
             "scope": "direct TRX TransferContract movements and TRC-20 Transfer event logs; no internal contract traces",
