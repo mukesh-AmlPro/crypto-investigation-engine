@@ -8,7 +8,7 @@
     python start_amlpro.py backup   # create a verified backup in ./backups
     python start_amlpro.py stop     # stop AMLPro (data is kept)
 
-Needs only Python 3.9+ and Docker Desktop (or Docker Engine) running. No other
+Needs only Python 3.10+ and Docker Desktop (or Docker Engine) running. No other
 packages. Your data stays in Docker volumes on this computer.
 """
 from __future__ import annotations
@@ -35,7 +35,8 @@ def say(message: str = "") -> None:
 def read_env(path: Path = ENV_FILE) -> dict:
     values = {}
     if path.exists():
-        for line in path.read_text(encoding="utf-8").splitlines():
+        # Tolerate files written by older versions in the Windows ANSI code page.
+        for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
             line = line.strip()
             if line and not line.startswith("#") and "=" in line:
                 key, value = line.split("=", 1)
@@ -177,10 +178,10 @@ def start() -> int:
 
 
 def finish_setup() -> int:
-    text = ENV_FILE.read_text(encoding="utf-8")
+    text = ENV_FILE.read_text(encoding="utf-8", errors="replace")
     cleaned = "\n".join(line for line in text.splitlines()
                         if not line.startswith("AMLPRO_BOOTSTRAP_ADMIN_PASSWORD=")) + "\n"
-    ENV_FILE.write_text(cleaned, encoding="utf-8")
+    ENV_FILE.write_text(cleaned, encoding="utf-8", newline="\n")
     env = read_env()
     compose(["up", "-d"], env)
     say("Bootstrap password removed and AMLPro restarted.")

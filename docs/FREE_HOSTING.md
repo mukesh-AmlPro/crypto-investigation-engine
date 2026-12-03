@@ -4,7 +4,7 @@
 
 ## What you need
 - Docker Desktop installed and running (Windows, macOS or Linux)
-- Python 3.9 or newer
+- Python 3.10 or newer (on Windows run it as `py start_amlpro.py`)
 - About 3 GB of free RAM (1 GB if you skip the virus scanner)
 
 ## Start (one command)

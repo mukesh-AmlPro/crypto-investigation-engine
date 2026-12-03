@@ -37,3 +37,17 @@ def test_generated_env_values_are_compose_safe():
         if line and not line.startswith("#") and "=" in line:
             value = line.split("=", 1)[1]
             assert "$" not in value and " #" not in value and '"' not in value
+
+
+def test_env_file_is_ascii_and_readable_even_from_legacy_ansi_files(tmp_path, monkeypatch):
+    from app.setup_env import write_env
+    import locale
+    monkeypatch.setattr(locale, "getpreferredencoding", lambda *a, **k: "cp1252")
+    out = tmp_path / "amlpro.env"
+    write_env(out, build_env("a@example.com", "A", "Password-12345"))
+    raw = out.read_bytes()
+    raw.decode("ascii")  # pure ASCII, safe for Docker Compose on every OS
+    assert b"\r\n" not in raw
+    legacy = tmp_path / "legacy.env"
+    legacy.write_bytes("# old — comment\nAMLPRO_X=1\n".encode("cp1252"))
+    assert launcher.read_env(legacy)["AMLPRO_X"] == "1"
