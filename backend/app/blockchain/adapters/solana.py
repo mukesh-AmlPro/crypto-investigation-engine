@@ -84,10 +84,16 @@ class SolanaAdapter(BlockchainAdapter):
             raise ValueError("Solana address must decode to 32 bytes")
         return True
 
-    @staticmethod
-    def _validate_signature(signature: str) -> str:
+    @classmethod
+    def _validate_signature(cls, signature: str) -> str:
         if not isinstance(signature, str) or not re.fullmatch(r"[1-9A-HJ-NP-Za-km-z]{80,90}", signature):
             raise ValueError("Invalid Solana transaction signature")
+        try:
+            decoded = cls._decode_base58(signature)
+        except ValueError as exc:
+            raise ValueError("Invalid Solana transaction signature") from exc
+        if len(decoded) != 64:
+            raise ValueError("Solana transaction signature must decode to 64 bytes")
         return signature
 
     async def _rpc(self, method: str, params: list[Any] | None = None) -> Any:
