@@ -295,7 +295,7 @@ The following is implemented in the current development branch. It is not a clai
 | Current Bitcoin UTXO balance scan | Implemented; can be resource-intensive |
 | Bitcoin address validation | Implemented through Bitcoin Core |
 | Bitcoin address transaction history | Implemented through an explicitly configured Esplora-compatible provider |
-| Bounded forward UTXO fund-flow tracing | Implemented for supplied transaction datasets |
+| Bounded forward and backward UTXO fund-flow tracing | Implemented for supplied transaction datasets |
 | Ethereum adapter and history | Not implemented |
 | TRON adapter and history | Not implemented |
 | Automated risk scoring and attribution | Not implemented |
@@ -348,7 +348,7 @@ python -m pytest tests/ -v
 | GET | `/api/v1/bitcoin/balance/{address}` | Current UTXO balance |
 | GET | `/api/v1/bitcoin/validate/{address}` | Bitcoin address validation |
 | GET | `/api/v1/bitcoin/address/{address}/transactions` | Provider-backed address history |
-| POST | `/api/v1/investigations/bitcoin/fund-flow` | Trace supplied transaction outpoints |
+| POST | `/api/v1/investigations/bitcoin/fund-flow` | Trace supplied transaction outpoints (forward/backward) |
 
 ### Important Data and Privacy Limitations
 
