@@ -15,6 +15,8 @@ def _adapter() -> XRPLAdapter:
 
 
 def _handle_error(exc: Exception):
+    if isinstance(exc, HTTPException):
+        raise exc
     if isinstance(exc, XRPLRPCError):
         if exc.error in {"actNotFound", "txnNotFound"}:
             raise HTTPException(status_code=404, detail="XRP Ledger account or transaction was not found")
