@@ -33,8 +33,8 @@ app.include_router(auth_router)
 
 @app.on_event("startup")
 def startup_case_store():
-    initialize_case_store()
     initialize_auth_store()
+    initialize_case_store()
 
 # Serve the first-party dashboard from the same origin as the API.
 FRONTEND_DIR = Path(__file__).resolve().parents[2] / "frontend"
