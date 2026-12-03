@@ -1,18 +1,22 @@
 from fastapi import FastAPI
+from app.routes import router
+from app.config import settings
 
 app = FastAPI(
-    title="AMLPro Trace API",
-    description="Independent Blockchain Investigation Platform",
-    version="0.1.0"
+    title=settings.PROJECT_NAME,
+    version=settings.VERSION,
+    description="Independent Blockchain Investigation Platform"
 )
+
+app.include_router(router)
 
 
 @app.get("/")
 def root():
     return {
-        "project": "AMLPro Trace",
+        "project": settings.PROJECT_NAME,
         "status": "Backend source initialized",
-        "version": "0.1.0"
+        "version": settings.VERSION
     }
 
 
@@ -20,5 +24,5 @@ def root():
 def health_check():
     return {
         "status": "healthy",
-        "service": "AMLPro Trace API"
+        "service": settings.PROJECT_NAME
     }
