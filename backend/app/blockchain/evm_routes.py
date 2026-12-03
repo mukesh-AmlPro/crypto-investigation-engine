@@ -24,8 +24,12 @@ def _adapter(network_id: str) -> EVMNetworkAdapter:
 
 
 def _handle_provider_error(exc: Exception):
+    if isinstance(exc, HTTPException):
+        raise exc
     if isinstance(exc, ValueError) and "chain mismatch" in str(exc):
         raise HTTPException(status_code=409, detail=str(exc))
+    if isinstance(exc, sqlite3.Error):
+        raise HTTPException(status_code=503, detail="EVM index storage is unavailable")
     if isinstance(exc, (EthereumRPCError, httpx.HTTPError, ValueError)):
         raise HTTPException(status_code=502, detail="EVM RPC request failed or returned invalid data")
     raise HTTPException(status_code=502, detail="Unexpected EVM provider error")
@@ -93,6 +97,7 @@ async def get_evm_address_native_transfers(
         _handle_provider_error(exc)
 
 
+@router.post("/{network_id}/index/blocks")
 @router.post("/{network_id}/index/native-transfers")
 async def index_evm_native_transfers(
     network_id: str,
@@ -130,5 +135,60 @@ async def get_indexed_evm_native_transfers(
         for transfer in result["transfers"]:
             transfer["asset"] = EVM_NETWORK_CONFIGS[network_id].native_symbol
         return result
+    except Exception as exc:
+        _handle_provider_error(exc)
+
+
+@router.get("/{network_id}/address/{address}/indexed-activity")
+async def get_indexed_evm_wallet_activity(
+    network_id: str,
+    address: str,
+    limit: int = Query(100, ge=1, le=500),
+    offset: int = Query(0, ge=0),
+):
+    if network_id not in EVM_NETWORK_CONFIGS:
+        raise HTTPException(status_code=404, detail="Unsupported EVM network")
+    try:
+        normalized = EVMNetworkAdapter._validate_address(address)
+        result = _index_store().wallet_activity(network_id, normalized, limit, offset)
+        for activity in result["activities"]:
+            if activity["activity_type"] == "native":
+                activity["asset"] = EVM_NETWORK_CONFIGS[network_id].native_symbol
+        return result
+    except Exception as exc:
+        _handle_provider_error(exc)
+
+
+@router.get("/{network_id}/index/transaction/{tx_hash}")
+async def get_indexed_evm_transaction(network_id: str, tx_hash: str):
+    if network_id not in EVM_NETWORK_CONFIGS:
+        raise HTTPException(status_code=404, detail="Unsupported EVM network")
+    try:
+        normalized_hash = EVMNetworkAdapter._validate_tx_hash(tx_hash)
+        result = _index_store().transaction_details(network_id, normalized_hash)
+        if result is None:
+            raise HTTPException(status_code=404, detail="Transaction is not present in the local index")
+        return result
+    except HTTPException:
+        raise
+    except Exception as exc:
+        _handle_provider_error(exc)
+
+
+@router.post("/{network_id}/index/next")
+async def index_next_evm_activity(
+    network_id: str,
+    start_block: int | None = Query(None, ge=0),
+    batch_size: int = Query(25, ge=1, le=100),
+    confirmations: int = Query(12, ge=0, le=10000),
+):
+    adapter = _adapter(network_id)
+    store = _index_store()
+    try:
+        return await EVMIndexer(adapter, store).index_next(
+            start_block=start_block,
+            batch_size=batch_size,
+            confirmations=confirmations,
+        )
     except Exception as exc:
         _handle_provider_error(exc)

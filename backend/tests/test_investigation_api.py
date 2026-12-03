@@ -269,3 +269,82 @@ def test_network_readiness_rejects_invalid_provider_configuration(monkeypatch):
     monkeypatch.setenv("ETHEREUM_RPC_URL", "http://public-rpc.example")
     response = client.get("/api/v1/networks/available")
     assert response.status_code == 503
+
+
+
+def test_evm_indexed_wallet_activity_endpoint_uses_combined_index(monkeypatch):
+    class FakeStore:
+        def wallet_activity(self, network, address, limit, offset):
+            return {
+                "network": network,
+                "address": address,
+                "total": 1,
+                "limit": limit,
+                "offset": offset,
+                "activities": [
+                    {"activity_type": "erc20", "tx_hash": "0x" + "1" * 64, "asset": "USDC"},
+                    {"activity_type": "native", "tx_hash": "0x" + "2" * 64, "asset": "native"},
+                ],
+            }
+
+    monkeypatch.setattr("app.blockchain.evm_routes._index_store", FakeStore)
+    response = client.get(
+        "/api/v1/evm/bnb-smart-chain/address/0x" + "a" * 40 + "/indexed-activity?limit=25"
+    )
+    assert response.status_code == 200
+    assert response.json()["activities"][0]["activity_type"] == "erc20"
+    assert response.json()["activities"][1]["asset"] == "BNB"
+    assert response.json()["limit"] == 25
+
+
+def test_evm_indexed_transaction_endpoint_returns_stored_receipt(monkeypatch):
+    class FakeStore:
+        def transaction_details(self, network, tx_hash):
+            return {
+                "network_id": network,
+                "tx_hash": tx_hash,
+                "receipt_status": 1,
+                "gas_used": "0x5208",
+            }
+
+    monkeypatch.setattr("app.blockchain.evm_routes._index_store", FakeStore)
+    tx_hash = "0x" + "2" * 64
+    response = client.get(f"/api/v1/evm/ethereum/index/transaction/{tx_hash}")
+    assert response.status_code == 200
+    assert response.json()["receipt_status"] == 1
+
+
+def test_evm_indexed_transaction_endpoint_returns_404_when_not_indexed(monkeypatch):
+    class FakeStore:
+        def transaction_details(self, network, tx_hash):
+            return None
+
+    monkeypatch.setattr("app.blockchain.evm_routes._index_store", FakeStore)
+    tx_hash = "0x" + "3" * 64
+    response = client.get(f"/api/v1/evm/ethereum/index/transaction/{tx_hash}")
+    assert response.status_code == 404
+
+
+
+def test_evm_index_next_endpoint_passes_resumable_batch_options(monkeypatch):
+    class FakeIndexer:
+        async def index_next(self, start_block=None, batch_size=25, confirmations=12):
+            return {
+                "start_block": start_block,
+                "batch_size": batch_size,
+                "confirmations": confirmations,
+            }
+
+    monkeypatch.setattr("app.blockchain.evm_routes._adapter", lambda network_id: object())
+    monkeypatch.setattr("app.blockchain.evm_routes._index_store", lambda: object())
+    monkeypatch.setattr("app.blockchain.evm_routes.EVMIndexer", lambda adapter, store: FakeIndexer())
+
+    response = client.post(
+        "/api/v1/evm/ethereum/index/next?start_block=100&batch_size=10&confirmations=6"
+    )
+    assert response.status_code == 200
+    assert response.json() == {
+        "start_block": 100,
+        "batch_size": 10,
+        "confirmations": 6,
+    }
