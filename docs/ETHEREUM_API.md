@@ -1,0 +1,62 @@
+# AMLPro Trace — Ethereum API
+
+## Status and scope
+
+The initial Ethereum adapter supports read-only native ETH transaction lookup, native account balance, and basic address syntax validation. It does not yet provide ERC-20 transfer history, token metadata, wallet history, address clustering, or attribution.
+
+## Configuration
+
+Set `ETHEREUM_RPC_URL` to a trusted Ethereum JSON-RPC endpoint. Remote endpoints must use HTTPS. Plain HTTP is allowed only for loopback development endpoints.
+
+Optional:
+- `ETHEREUM_RPC_TIMEOUT_SECONDS` (default 30; maximum 120)
+
+Do not commit provider credentials or API keys. If your RPC provider requires a key in the URL path, treat the URL as a secret and keep it in the deployment secret manager.
+
+## Endpoints
+
+Base path: `/api/v1/ethereum`
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/transaction/{tx_hash}` | Native ETH transaction lookup |
+| GET | `/balance/{address}` | Latest account balance at a pinned block |
+| GET | `/validate/{address}` | Basic 20-byte hex address syntax validation |
+
+### Transaction lookup
+
+`GET /api/v1/ethereum/transaction/{tx_hash}`
+
+Requires a 32-byte transaction hash prefixed by `0x`.
+
+The normalized response includes:
+- sender and recipient (when present)
+- native ETH value
+- block number and hash when mined
+- timestamp when the block is available
+- confirmation count from the queried node's latest block
+- transaction status (pending, confirmed, or failed)
+- actual transaction fee calculated as receipt gas used multiplied by effective gas price
+
+A contract call with zero native value is represented as a zero-value native transaction. ERC-20 logs are not decoded in this initial adapter.
+
+### Balance
+
+`GET /api/v1/ethereum/balance/{address}`
+
+The adapter reads the latest block number first and queries `eth_getBalance` at that exact block tag, providing a consistent block-height reference for the returned ETH balance.
+
+### Address validation
+
+Validation checks the `0x` prefix and 20-byte hexadecimal shape. It does not perform ENS resolution, prove account control, or attribute the address to a person.
+
+## Security and limitations
+
+- The adapter has an explicit read-only JSON-RPC method allowlist.
+- HTTP redirects are disabled.
+- Non-loopback RPC endpoints require HTTPS.
+- RPC timeout is bounded.
+- Native ETH values and gas fees are converted from wei using Decimal.
+- Results depend on the configured node's availability, synchronization, and indexing.
+- Token transfers, ERC-20 metadata, historical wallet activity, and multi-hop account-based tracing are not implemented by this initial adapter.
+- Public addresses do not automatically identify real-world owners.

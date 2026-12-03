@@ -297,7 +297,8 @@ The following is implemented in the current development branch. It is not a clai
 | Bitcoin address transaction history | Implemented through an explicitly configured Esplora-compatible provider |
 | Bitcoin wallet activity profile | Implemented for observed gross flows and counterparties in supplied provider history |
 | Bounded forward and backward UTXO fund-flow tracing | Implemented for supplied transaction datasets |
-| Ethereum adapter and history | Not implemented |
+| Ethereum native ETH adapter | Implemented; requires configured JSON-RPC endpoint |
+| Ethereum ERC-20 history and token metadata | Not implemented |
 | TRON adapter and history | Not implemented |
 | Automated risk scoring and attribution | Not implemented |
 | Case management, analyst accounts and frontend | Not implemented |
@@ -348,6 +349,9 @@ python -m pytest tests/ -v
 | GET | `/api/v1/bitcoin/transaction/{tx_hash}` | Transaction details |
 | GET | `/api/v1/bitcoin/balance/{address}` | Current UTXO balance |
 | GET | `/api/v1/bitcoin/validate/{address}` | Bitcoin address validation |
+| GET | `/api/v1/ethereum/transaction/{tx_hash}` | Native ETH transaction lookup |
+| GET | `/api/v1/ethereum/balance/{address}` | ETH balance at a pinned block |
+| GET | `/api/v1/ethereum/validate/{address}` | Basic Ethereum address syntax validation |
 | GET | `/api/v1/bitcoin/address/{address}/transactions` | Provider-backed address history |
 | GET | `/api/v1/bitcoin/address/{address}/profile` | Observed wallet activity summary |
 | POST | `/api/v1/investigations/bitcoin/fund-flow` | Trace supplied transaction outpoints (forward/backward) |
