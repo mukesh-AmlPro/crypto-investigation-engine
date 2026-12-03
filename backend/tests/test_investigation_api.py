@@ -247,6 +247,7 @@ def test_network_readiness_reports_only_configured_adapters(monkeypatch):
         "count": 0,
         "networks": [],
         "status": "no_providers_configured",
+        "note": "Provider configuration is checked; live RPC reachability is not probed.",
     }
 
 
@@ -260,7 +261,8 @@ def test_network_readiness_reports_configured_adapters(monkeypatch):
     response = client.get("/api/v1/networks/available")
     assert response.status_code == 200
     assert response.json()["networks"] == ["bitcoin", "ethereum", "tron"]
-    assert response.json()["status"] == "ready"
+    assert response.json()["status"] == "configured"
+    assert "live RPC reachability is not probed" in response.json()["note"]
 
 
 def test_network_readiness_rejects_invalid_provider_configuration(monkeypatch):
