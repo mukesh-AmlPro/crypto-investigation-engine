@@ -225,7 +225,11 @@ def main(argv: list) -> int:
         allowed = {"AMLPRO_BLOCKSCOUT_API_KEY", "AMLPRO_ETHERSCAN_API_KEY", "AMLPRO_SUBSCAN_API_KEY", "AMLPRO_BLOCKCHAIR_KEY",
                    "AMLPRO_SOURCE_BITCOIN_CASH_BLOCKBOOK_URL", "TRON_API_KEY", "SOLANA_RPC_URL", "AMLPRO_TONCENTER_API_KEY",
                    "AMLPRO_NEARBLOCKS_API_KEY", "AMLPRO_KOIOS_TOKEN", "AMLPRO_BLOCKCYPHER_TOKEN", "CLOUDFLARE_TUNNEL_TOKEN"}
-        if len(argv) != 4 or argv[2] not in allowed or not re.fullmatch(r"[A-Za-z0-9_\-.:/=+]{4,300}", argv[3]):
+        if len(argv) == 3 and argv[2] in allowed:
+            # Ask for the value so it can be pasted without shell quoting problems.
+            argv = argv + [input(f"Paste the value for {argv[2]} and press Enter: ").strip().strip("<>\"'")]
+        if len(argv) != 4 or argv[2] not in allowed or not re.fullmatch(r"[A-Za-z0-9_\-.:/=+]{4,300}", argv[3]) \
+                or argv[3].lower().startswith(("abc123", "paste", "yahan", "your")):
             say("Usage: py start_amlpro.py set-key NAME VALUE\nNAME is one of: " + ", ".join(sorted(allowed)))
             return 1
         name, value = argv[2], argv[3]
