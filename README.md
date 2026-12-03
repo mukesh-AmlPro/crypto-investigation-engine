@@ -300,7 +300,7 @@ The following is implemented in the current main branch. It is not a claim that 
 | Bounded forward and backward ERC-20/TRC-20 token flow tracing | Implemented for supplied token transfer datasets |
 | Ethereum and shared EVM adapters (Ethereum, BNB Chain, Polygon, Arbitrum, Optimism, Avalanche C-Chain, Base, Sonic) | Implemented; each network requires its own RPC endpoint and chain-ID verification |
 | EVM ERC-20 Transfer decoding | Implemented from transaction receipts and bounded address-log queries; token metadata may be incomplete |
-| Full native-coin wallet-history indexing across EVM networks | Not implemented; standard JSON-RPC does not provide address-indexed native history |
+| Bounded EVM native-coin block scanning | Implemented; explicit ranges up to 100 blocks and 5,000 transactions per request |\n| Persistent EVM native-transfer index | Implemented with SQLite, paginated wallet activity, block-hash/parent-hash reorganisation replacement; requires durable single-instance storage |\n| Complete EVM native wallet history and internal traces | Not implemented; requires continuous indexing and trace-capable infrastructure |
 | TRON native TRX adapter | Implemented; requires configured TRON API endpoint |
 | TRC-20 transfer/transferFrom decoding | Implemented from transaction calldata; raw units only |
 | TRON full token history and token metadata | Not implemented |
@@ -362,7 +362,7 @@ python -m pytest tests/ -v
 | GET | `/api/v1/tron/balance/{address}` | TRX account balance |
 | GET | `/api/v1/tron/validate/{address}` | TRON Base58Check validation |
 | GET | `/api/v1/bitcoin/address/{address}/transactions` | Provider-backed address history |
-| GET | `/api/v1/bitcoin/address/{address}/profile` | Observed wallet activity summary |
+| GET | `/api/v1/bitcoin/address/{address}/profile` | Observed wallet activity summary |\n| POST | `/api/v1/evm/{network_id}/index/native-transfers` | Backfill a bounded EVM native-transfer block range into SQLite |\n| GET | `/api/v1/evm/{network_id}/index/status` | Indexed EVM block coverage |\n| GET | `/api/v1/evm/{network_id}/address/{address}/indexed-native-transfers` | Paginated indexed native-coin activity |
 | POST | `/api/v1/investigations/bitcoin/fund-flow` | Trace supplied transaction outpoints (forward/backward) |
 | POST | `/api/v1/investigations/token/fund-flow` | Trace one ERC-20/TRC-20 token contract (forward/backward) |
 
@@ -387,6 +387,6 @@ Provider readiness is configuration-only; use the `/networks/available` response
 
 ## Multi-chain EVM adapter status
 
-The shared read-only EVM adapter now covers Ethereum, BNB Smart Chain, Polygon, Arbitrum One, Optimism, Avalanche C-Chain, Base and Sonic. Each chain requires its own RPC environment variable and the API verifies the provider's chain ID before using it. Supported operations are transaction/receipt lookup, native-asset balance and bounded ERC-20 Transfer-log history for an address. The standard JSON-RPC interface does not provide complete native-coin wallet history by address, so this is not yet a complete wallet-history/indexing service.
+The shared read-only EVM adapter covers Ethereum, BNB Smart Chain, Polygon, Arbitrum One, Optimism, Avalanche C-Chain, Base and Sonic. It supports transaction/receipt lookup, native-asset balance, bounded ERC-20 Transfer-log history and bounded native transaction scanning. A SQLite index stores direct native transfers for explicitly backfilled block ranges, with paginated wallet activity and block-reorganisation replacement. This is not a continuously running full-chain indexer and does not include internal traces. See the EVM setup documentation for limits and durable storage requirements.
 
 See [EVM network setup and API limits](docs/AUTO_NETWORK_DETECTION.md). Configure the relevant variables from `backend/.env.example` in your deployment secrets; never commit live provider credentials.
