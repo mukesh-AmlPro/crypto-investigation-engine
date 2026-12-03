@@ -87,7 +87,7 @@ def detect_address_networks(address: str) -> dict:
             candidates = [{"id": "bitcoin", "name": "Bitcoin", "implementation_status": "implemented", "implemented": True}]
         elif _valid_base58check(value, {0x30, 0x32, 0x05}):
             match_type, confidence = "litecoin_base58check", "checksum_validated"
-            candidates = [{"id": "litecoin", "name": "Litecoin", "implementation_status": "planned", "implemented": False}]
+            candidates = [{"id": "litecoin", "name": "Litecoin", "implementation_status": "implemented", "implemented": True}]
         elif value.lower().startswith("ltc1") and re.fullmatch(r"(?i)ltc1[ac-hj-np-z02-9]{11,87}", value):
             match_type, confidence = "litecoin_bech32_format", "format_only"
             candidates = [{"id": "litecoin", "name": "Litecoin", "implementation_status": "planned", "implemented": False}]
