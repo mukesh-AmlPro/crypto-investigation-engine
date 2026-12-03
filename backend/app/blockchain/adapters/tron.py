@@ -10,10 +10,11 @@ from typing import Any
 import httpx
 
 from app.blockchain.base import BlockchainAdapter
-from app.blockchain.models import TransactionDetails, TransactionInput, TransactionOutput
+from app.blockchain.models import TransactionDetails, TransactionInput, TransactionOutput, TokenTransfer
 
 
 SUN_PER_TRX = Decimal("1000000")
+MAX_TOKEN_CONTRACTS_PER_TX = 1000
 BASE58_ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
 
 
@@ -158,8 +159,10 @@ class TronAdapter(BlockchainAdapter):
         contracts = raw_data.get("contract") or []
         inputs = []
         outputs = []
+        token_transfers: list[TokenTransfer] = []
+        token_transfers_truncated = len(contracts) > MAX_TOKEN_CONTRACTS_PER_TX
 
-        for contract in contracts:
+        for contract in contracts[:MAX_TOKEN_CONTRACTS_PER_TX]:
             if not isinstance(contract, dict) or contract.get("type") != "TransferContract":
                 continue
             parameter = contract.get("parameter") or {}
@@ -181,6 +184,43 @@ class TronAdapter(BlockchainAdapter):
                     asset="TRX",
                     output_index=len(outputs),
                 ))
+
+        for contract in contracts[:MAX_TOKEN_CONTRACTS_PER_TX]:
+            if not isinstance(contract, dict) or contract.get("type") != "TriggerSmartContract":
+                continue
+            parameter = contract.get("parameter") or {}
+            value = parameter.get("value") or {}
+            contract_address = _tron_address_from_hex(value.get("contract_address"))
+            owner_address = _tron_address_from_hex(value.get("owner_address"))
+            data = value.get("data")
+            if not contract_address or not isinstance(data, str):
+                continue
+            data = data.removeprefix("0x").lower()
+            if not re.fullmatch(r"[0-9a-f]+", data):
+                continue
+
+            selector = data[:8]
+            from_address = owner_address
+            to_address = None
+            amount_word = None
+            if selector == "a9059cbb" and len(data) >= 8 + 128:
+                to_word = data[8 + 64:8 + 128]
+                to_address = _tron_address_from_hex("41" + to_word[-40:])
+                amount_word = data[8 + 128 - 64:8 + 128]
+            elif selector == "23b872dd" and len(data) >= 8 + 192:
+                from_word = data[8:8 + 64]
+                to_word = data[8 + 64:8 + 128]
+                amount_word = data[8 + 128:8 + 192]
+                from_address = _tron_address_from_hex("41" + from_word[-40:])
+                to_address = _tron_address_from_hex("41" + to_word[-40:])
+            if not from_address or not to_address or amount_word is None:
+                continue
+            token_transfers.append(TokenTransfer(
+                contract_address=contract_address,
+                from_address=from_address,
+                to_address=to_address,
+                raw_amount=str(int(amount_word, 16)),
+            ))
 
         block_number = info.get("blockNumber")
         block_hash = info.get("blockID")
@@ -224,6 +264,8 @@ class TronAdapter(BlockchainAdapter):
             fee=fee,
             inputs=inputs,
             outputs=outputs,
+            token_transfers=token_transfers,
+            token_transfers_truncated=token_transfers_truncated,
         ).model_dump()
 
     async def get_balance(self, address: str) -> dict[str, Any]:
