@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-The initial TRON adapter supports read-only native TRX transfer lookup, native TRX account balance, and local Base58Check address validation. It does not yet decode TRC-20 transfers, token metadata, historical address activity, or multi-hop TRON fund flows.
+The TRON adapter supports read-only native TRX transfer lookup, native TRX account balance, local Base58Check address validation, and decoding standard TRC-20 transfer/transferFrom contract calls. It does not yet provide token decimals/symbol metadata, historical address activity, or multi-hop TRON fund flows.
 
 ## Configuration
 
@@ -29,7 +29,7 @@ The transaction ID must contain exactly 64 hexadecimal characters.
 
 The adapter reads transaction data and transaction info from the configured node/provider. Native `TransferContract` entries are normalized into TRX inputs and outputs. Amounts and fees are converted from SUN to TRX using Decimal. Block height, block ID, timestamp, receipt status and confirmations are included when available.
 
-Other contract types, including `TriggerSmartContract` TRC-20 transfer calls, are not decoded in this initial version.
+Standard `TriggerSmartContract` calls using the `transfer(address,uint256)` and `transferFrom(address,address,uint256)` selectors are decoded into token transfer records. The response preserves the token contract address and raw integer amount. Because token decimals and symbols are not queried in this version, the normalized display amount remains null; the raw amount must not be interpreted as TRX or a human-readable token quantity.
 
 ### Balance
 
@@ -46,5 +46,5 @@ Address validation verifies Base58Check encoding, the TRON network prefix (0x41)
 - Non-loopback endpoints require HTTPS.
 - API timeout is bounded.
 - Provider responses and chain synchronization determine data completeness.
-- TRC-20 transfers, token metadata, address history indexing, and graph tracing are not implemented by this adapter.
+- TRC-20 transfer calldata decoding is supported, but token metadata, address history indexing, and TRON graph tracing are not implemented.
 - Public blockchain data does not automatically identify real-world owners.
