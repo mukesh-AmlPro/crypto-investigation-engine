@@ -418,3 +418,7 @@ The investigation API can now build a bounded forward/backward TRC-20 address gr
 ## Investigation Dashboard
 
 The first-party AMLPro Trace dashboard is served by the FastAPI backend at `/dashboard/` when the backend is running. See [Dashboard setup and scope](docs/DASHBOARD.md) for startup instructions, supported workflows, exports and important coverage limitations.
+
+## Case Management
+
+AMLPro Trace includes a SQLite-backed investigation case workflow for case records, status/priority, analyst notes, evidence references and case event history. See [Case Management API and security](docs/CASE_MANAGEMENT.md). Configure persistent storage and production API access controls before exposing case data.
