@@ -1,0 +1,47 @@
+# Network Coverage
+
+Status vocabulary (master plan): PLANNED, IN DEVELOPMENT, PARTIAL, TESTED, LIVE, DEGRADED, UNAVAILABLE. In this codebase:
+
+- **Implementation** = adapter code exists and passes fixture tests (documented response formats).
+- **Runtime status** = result of a real check against the source on *your* installation (`py start_amlpro.py verify-networks`, or Network centre → Run live check). Shown in the dashboard. Until that runs every network is **UNVERIFIED**.
+
+A network is never described as LIVE because an adapter exists.
+
+| Network | Family | Native asset | Implementation | Capabilities | Default sources | Key required | Runtime |
+|---|---|---|---|---|---|---|---|
+| Bitcoin | UTXO | BTC | IMPLEMENTED | validate, balance, history, transaction | [Blockstream Esplora](https://blockstream.info/api) | none | UNVERIFIED until `verify-networks` runs |
+| Ethereum | EVM | ETH | IMPLEMENTED | validate, balance, history, transaction | [Ethereum JSON-RPC](https://ethereum-rpc.publicnode.com); [Blockscout](https://eth.blockscout.com) | none | UNVERIFIED until `verify-networks` runs |
+| TRON | Account | TRX | IMPLEMENTED | validate, balance, history, transaction | [TronGrid](https://api.trongrid.io) | none | UNVERIFIED until `verify-networks` runs |
+| BNB Smart Chain | EVM | BNB | IMPLEMENTED | validate, balance, history, transaction | [BNB Smart Chain JSON-RPC](https://bsc-rpc.publicnode.com); [Etherscan API V2](https://api.etherscan.io/v2/api) | history needs `AMLPRO_ETHERSCAN_API_KEY` | UNVERIFIED until `verify-networks` runs |
+| Polygon | EVM | POL | IMPLEMENTED | validate, balance, history, transaction | [Polygon JSON-RPC](https://polygon-bor-rpc.publicnode.com); [Blockscout](https://polygon.blockscout.com) | none | UNVERIFIED until `verify-networks` runs |
+| Arbitrum One | EVM | ETH | IMPLEMENTED | validate, balance, history, transaction | [Arbitrum One JSON-RPC](https://arbitrum-one-rpc.publicnode.com); [Blockscout](https://arbitrum.blockscout.com) | none | UNVERIFIED until `verify-networks` runs |
+| Optimism | EVM | ETH | IMPLEMENTED | validate, balance, history, transaction | [Optimism JSON-RPC](https://optimism-rpc.publicnode.com); [Blockscout](https://optimism.blockscout.com) | none | UNVERIFIED until `verify-networks` runs |
+| Avalanche C-Chain | EVM | AVAX | IMPLEMENTED | validate, balance, history, transaction | [Avalanche C-Chain JSON-RPC](https://avalanche-c-chain-rpc.publicnode.com); [Routescan](https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api) | none | UNVERIFIED until `verify-networks` runs |
+| Base | EVM | ETH | IMPLEMENTED | validate, balance, history, transaction | [Base JSON-RPC](https://base-rpc.publicnode.com); [Blockscout](https://base.blockscout.com) | none | UNVERIFIED until `verify-networks` runs |
+| Sonic | EVM | S | IMPLEMENTED | validate, balance, history, transaction | [Sonic JSON-RPC](https://sonic-rpc.publicnode.com); [Etherscan API V2](https://api.etherscan.io/v2/api) | history needs `AMLPRO_ETHERSCAN_API_KEY` | UNVERIFIED until `verify-networks` runs |
+| Solana | Account | SOL | IMPLEMENTED | validate, balance, history, transaction | [Solana public RPC](https://api.mainnet-beta.solana.com) | none | UNVERIFIED until `verify-networks` runs |
+| Litecoin | UTXO | LTC | IMPLEMENTED | validate, balance, history, transaction | [litecoinspace.org (mempool/Esplora API)](https://litecoinspace.org/api) | none | UNVERIFIED until `verify-networks` runs |
+| Bitcoin Cash | UTXO | BCH | IMPLEMENTED | validate, balance, history, transaction | [Blockchair](https://api.blockchair.com/bitcoin-cash) | none | UNVERIFIED until `verify-networks` runs |
+| Dogecoin | UTXO | DOGE | IMPLEMENTED | validate, balance, history, transaction | [BlockCypher](https://api.blockcypher.com/v1/doge/main) | none | UNVERIFIED until `verify-networks` runs |
+| XRP Ledger | Ledger | XRP | IMPLEMENTED | validate, balance, history, transaction | [XRPL Cluster public servers](https://xrplcluster.com) | none | UNVERIFIED until `verify-networks` runs |
+| Cardano | UTXO | ADA | IMPLEMENTED | validate, balance, history, transaction | [Koios](https://api.koios.rest/api/v1) | none | UNVERIFIED until `verify-networks` runs |
+| TON | Account | TON | IMPLEMENTED | validate, balance, history, transaction | [TON Center API v3](https://toncenter.com/api/v3) | none | UNVERIFIED until `verify-networks` runs |
+| Polkadot | Substrate | DOT | IMPLEMENTED | validate, balance, history, transaction | [Polkadot public RPC (Parity)](https://rpc.polkadot.io); [Subscan API](https://polkadot.api.subscan.io) | history+transaction needs `AMLPRO_SUBSCAN_API_KEY` | UNVERIFIED until `verify-networks` runs |
+| Cosmos Hub | Cosmos | ATOM | IMPLEMENTED | validate, balance, history, transaction | [PublicNode Cosmos Hub REST](https://cosmos-rest.publicnode.com) | none | UNVERIFIED until `verify-networks` runs |
+| NEAR Protocol | Account | NEAR | IMPLEMENTED | validate, balance, history, transaction | [FastNEAR free RPC](https://free.rpc.fastnear.com); [NearBlocks API](https://api.nearblocks.io) | none | UNVERIFIED until `verify-networks` runs |
+| Stellar | Ledger | XLM | IMPLEMENTED | validate, balance, history, transaction | [Stellar Horizon (SDF)](https://horizon.stellar.org) | none | UNVERIFIED until `verify-networks` runs |
+| Algorand | Account | ALGO | IMPLEMENTED | validate, balance, history, transaction | [Nodely (AlgoNode) free API](https://mainnet-idx.algonode.cloud) | none | UNVERIFIED until `verify-networks` runs |
+| Monero | Privacy | XMR | PARTIAL | validate, transaction | [xmrchain.net (Onion Monero Blockchain Explorer)](https://xmrchain.net/api) | none | UNVERIFIED until `verify-networks` runs |
+
+## Token standards
+- EVM chains: native coin + ERC-20 transfers (history) and ERC-20 balances (Blockscout chains). Internal (contract-initiated) native transfers are not included.
+- TRON: TRX + TRC-20 (USDT/USDC decimals known; other TRC-20 shown in raw units).
+- Solana: SOL + SPL tokens (owner-level balance changes).
+- XRP Ledger / Stellar: native + issued assets. Algorand: ALGO + ASAs. Cardano: ADA + native assets in balances. TON: TON + jetton balances. Cosmos: ATOM + other denoms (raw units).
+- Monero: privacy by design — address balances/histories are cryptographically hidden; only address validation and transaction existence/fee/time.
+
+## Historical coverage
+Public sources return recent history pages (25–200 records per page, cursor pagination). The wallet page shows whether history is complete or a partial sample and lets you load more pages. Cosmos public nodes prune old blocks; Solana public RPC history depth varies. No adapter claims complete historical tracing unless the source reports no further pages.
+
+## Per-network record (fill from the live check)
+For each network the live check stores latest block, check time, latency and per-capability results (status/balance/history) in `network_health` and shows them in the Network centre.

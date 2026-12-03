@@ -1,0 +1,207 @@
+# API Documentation
+
+Base path: `/api/v1`. All investigation endpoints require an authenticated session (cookie + `X-CSRF-Token` for state changes, or `Authorization: Bearer`). Interactive docs at `/docs` outside production. Generated from the OpenAPI schema.
+
+
+## Address intelligence
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/api/v1/labels` | Search Labels |
+| POST | `/api/v1/labels` | Create Label |
+| POST | `/api/v1/labels/import` | Import Labels |
+| DELETE | `/api/v1/labels/{label_id}` | Delete Label |
+| GET | `/api/v1/labels/{network}/{address}` | Get Labels |
+
+## Audit Trail
+
+| Method | Path | Summary |
+|---|---|---|
+| POST | `/api/v1/audit/checkpoints` | Create Audit Checkpoint |
+| GET | `/api/v1/audit/checkpoints` | List Audit Checkpoints |
+| GET | `/api/v1/audit/events` | List Audit Events |
+| GET | `/api/v1/audit/verify` | Verify Audit Chain |
+
+## Authentication
+
+| Method | Path | Summary |
+|---|---|---|
+| POST | `/api/v1/auth/login` | Login |
+| POST | `/api/v1/auth/logout` | Logout |
+| GET | `/api/v1/auth/me` | Me |
+| POST | `/api/v1/auth/mfa/disable` | Disable Mfa |
+| POST | `/api/v1/auth/mfa/enroll/confirm` | Confirm Mfa Enrollment |
+| POST | `/api/v1/auth/mfa/enroll/start` | Start Mfa Enrollment |
+| POST | `/api/v1/auth/mfa/recovery-codes` | Regenerate Recovery Codes |
+| GET | `/api/v1/auth/mfa/status` | Mfa Status |
+| POST | `/api/v1/auth/mfa/verify` | Verify Mfa |
+| POST | `/api/v1/auth/password/change` | Change Password |
+| POST | `/api/v1/auth/password/recovery/complete` | Complete Password Recovery |
+| POST | `/api/v1/auth/password/recovery/request` | Request Password Recovery |
+| GET | `/api/v1/auth/sessions` | List My Sessions |
+| POST | `/api/v1/auth/sessions/revoke-others` | Revoke Other Sessions |
+| DELETE | `/api/v1/auth/sessions/{session_id}` | Revoke My Session |
+| POST | `/api/v1/auth/step-up` | Step Up |
+| GET | `/api/v1/auth/users` | List Users |
+| POST | `/api/v1/auth/users` | Create User |
+| PATCH | `/api/v1/auth/users/{user_id}` | Update User |
+| POST | `/api/v1/auth/users/{user_id}/mfa/reset` | Admin Reset Mfa |
+| POST | `/api/v1/auth/users/{user_id}/sessions/revoke` | Admin Revoke User Sessions |
+
+## Bitcoin Investigation
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/api/v1/bitcoin/address/{address}/profile` | Get Bitcoin Address Profile |
+| GET | `/api/v1/bitcoin/address/{address}/transactions` | Get Bitcoin Address Transactions |
+| GET | `/api/v1/bitcoin/balance/{address}` | Get Bitcoin Balance |
+| GET | `/api/v1/bitcoin/transaction/{tx_hash}` | Get Bitcoin Transaction |
+| GET | `/api/v1/bitcoin/validate/{address}` | Validate Bitcoin Address |
+
+## Blockchain Networks
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/api/v1/networks/available` | List Configured Network Adapters |
+| GET | `/api/v1/networks/catalog` | List Network Catalog |
+| POST | `/api/v1/networks/detect` | Detect Network |
+| GET | `/api/v1/networks/initial` | List Initial Networks |
+| GET | `/api/v1/networks/planned` | List Planned Networks |
+
+## Case Management
+
+| Method | Path | Summary |
+|---|---|---|
+| POST | `/api/v1/cases` | Create Case |
+| GET | `/api/v1/cases` | List Cases |
+| GET | `/api/v1/cases/{case_id}` | Get Case |
+| PATCH | `/api/v1/cases/{case_id}` | Update Case |
+| GET | `/api/v1/cases/{case_id}/events` | Get Case Events |
+| POST | `/api/v1/cases/{case_id}/evidence` | Add Evidence |
+| POST | `/api/v1/cases/{case_id}/notes` | Add Note |
+
+## EVM Network Investigation
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/api/v1/evm/{network_id}/address/{address}/indexed-activity` | Get Indexed Evm Wallet Activity |
+| GET | `/api/v1/evm/{network_id}/address/{address}/indexed-native-transfers` | Get Indexed Evm Native Transfers |
+| GET | `/api/v1/evm/{network_id}/address/{address}/native-transfers` | Get Evm Address Native Transfers |
+| GET | `/api/v1/evm/{network_id}/address/{address}/token-transfers` | Get Evm Address Token Transfers |
+| GET | `/api/v1/evm/{network_id}/balance/{address}` | Get Evm Balance |
+| POST | `/api/v1/evm/{network_id}/index/blocks` | Index Evm Native Transfers |
+| POST | `/api/v1/evm/{network_id}/index/native-transfers` | Index Evm Native Transfers |
+| POST | `/api/v1/evm/{network_id}/index/next` | Index Next Evm Activity |
+| GET | `/api/v1/evm/{network_id}/index/status` | Get Evm Index Status |
+| GET | `/api/v1/evm/{network_id}/index/transaction/{tx_hash}` | Get Indexed Evm Transaction |
+| GET | `/api/v1/evm/{network_id}/transaction/{tx_hash}` | Get Evm Transaction |
+| GET | `/api/v1/evm/{network_id}/verify` | Verify Evm Network |
+
+## Ethereum Investigation
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/api/v1/ethereum/balance/{address}` | Get Ethereum Balance |
+| GET | `/api/v1/ethereum/transaction/{tx_hash}` | Get Ethereum Transaction |
+| GET | `/api/v1/ethereum/validate/{address}` | Validate Ethereum Address |
+
+## Evidence Vault
+
+| Method | Path | Summary |
+|---|---|---|
+| POST | `/api/v1/cases/{case_id}/evidence/files` | Upload Evidence File |
+| GET | `/api/v1/cases/{case_id}/evidence/files` | List Evidence Files |
+| DELETE | `/api/v1/cases/{case_id}/evidence/files/{file_id}` | Delete Evidence File |
+| GET | `/api/v1/cases/{case_id}/evidence/files/{file_id}/download` | Download Evidence File |
+| PATCH | `/api/v1/cases/{case_id}/evidence/files/{file_id}/legal-hold` | Set Legal Hold |
+| GET | `/api/v1/cases/{case_id}/evidence/files/{file_id}/verify` | Verify Evidence File |
+| POST | `/api/v1/cases/{case_id}/evidence/verify` | Verify Case Evidence |
+
+## Investigation intelligence
+
+| Method | Path | Summary |
+|---|---|---|
+| POST | `/api/v1/intel/crosschain` | Cross Chain |
+| GET | `/api/v1/intel/data-sources` | Data Sources |
+| POST | `/api/v1/intel/reports/wallet` | Wallet Report |
+| GET | `/api/v1/intel/sanctions/changes` | Sanctions Changes |
+| GET | `/api/v1/intel/sanctions/screen/{network}/{address}` | Sanctions Screen |
+| GET | `/api/v1/intel/sanctions/status` | Sanctions Status |
+| POST | `/api/v1/intel/sanctions/update` | Sanctions Update |
+| POST | `/api/v1/intel/trace` | Trace Funds |
+| GET | `/api/v1/intel/tx/{network}/{tx_hash}` | Transaction Investigation |
+| GET | `/api/v1/intel/wallet/{network}/{address}` | Wallet Intelligence |
+| GET | `/api/v1/intel/wallet/{network}/{address}/transfers.csv` | Wallet Csv |
+
+## Investigations
+
+| Method | Path | Summary |
+|---|---|---|
+| POST | `/api/v1/investigations/bitcoin/fund-flow` | Trace Bitcoin Fund Flow |
+| POST | `/api/v1/investigations/token/fund-flow` | Trace Account Based Token Flow |
+| POST | `/api/v1/investigations/tron/indexed-fund-flow` | Trace Indexed Tron Fund Flow |
+
+## Multi-chain investigation
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/api/v1/chains` | List Networks |
+| GET | `/api/v1/chains/detect/{address}` | Detect Networks |
+| GET | `/api/v1/chains/health` | Network Health |
+| POST | `/api/v1/chains/health/check` | Run Health Check |
+| GET | `/api/v1/chains/{network}` | Network Info |
+| GET | `/api/v1/chains/{network}/address/{address}/balance` | Address Balance |
+| GET | `/api/v1/chains/{network}/address/{address}/history` | Address History |
+| GET | `/api/v1/chains/{network}/tx/{tx_hash}` | Transaction |
+| GET | `/api/v1/chains/{network}/validate/{address}` | Validate Address |
+
+## Other
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/` | Root |
+| GET | `/health` | Health Check |
+| GET | `/ready` | Readiness Check |
+
+## Personal workspace
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/api/v1/workspace/investigations` | List Investigations |
+| POST | `/api/v1/workspace/investigations` | Save Investigation |
+| GET | `/api/v1/workspace/investigations/{iid}` | Get Investigation |
+| PATCH | `/api/v1/workspace/investigations/{iid}` | Update Investigation |
+| DELETE | `/api/v1/workspace/investigations/{iid}` | Delete Investigation |
+| GET | `/api/v1/workspace/watchlist` | List Watchlist |
+| POST | `/api/v1/workspace/watchlist` | Add Watch |
+| POST | `/api/v1/workspace/watchlist/rescreen` | Rescreen Mine |
+| DELETE | `/api/v1/workspace/watchlist/{item_id}` | Remove Watch |
+
+## Solana Investigation
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/api/v1/solana/address/{address}/transactions` | Get Solana Address Transactions |
+| GET | `/api/v1/solana/balance/{address}` | Get Solana Balance |
+| GET | `/api/v1/solana/transaction/{signature}` | Get Solana Transaction |
+| GET | `/api/v1/solana/validate/{address}` | Validate Solana Address |
+| GET | `/api/v1/solana/verify` | Verify Solana Network |
+
+## System
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/api/v1/status` | Get Status |
+
+## TRON Investigation
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/api/v1/tron/address/{address}/history` | Get Tron Address History |
+| GET | `/api/v1/tron/address/{address}/indexed-activity` | Get Indexed Tron Wallet Activity |
+| GET | `/api/v1/tron/balance/{address}` | Get Tron Balance |
+| POST | `/api/v1/tron/index/blocks` | Index Tron Blocks |
+| POST | `/api/v1/tron/index/next` | Index Next Tron Blocks |
+| GET | `/api/v1/tron/index/status` | Get Tron Index Status |
+| GET | `/api/v1/tron/transaction/{tx_hash}` | Get Tron Transaction |
+| GET | `/api/v1/tron/validate/{address}` | Validate Tron Address |

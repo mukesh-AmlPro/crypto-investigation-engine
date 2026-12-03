@@ -4,6 +4,8 @@
 
 AMLPro Crypto Investigator is an independent blockchain investigation platform for wallet analysis, transaction tracing, fund-flow investigation and evidence-backed investigation cases. See [Product scope](docs/PRODUCT_SCOPE.md).
 
+**Status:** [PROJECT_STATUS.md](PROJECT_STATUS.md) · [NEXT_ACTION.md](NEXT_ACTION.md) · [Network coverage](docs/NETWORK_COVERAGE.md) · [Data sources](docs/DATA_SOURCES.md) · [Risk methodology](docs/RISK_METHODOLOGY.md) · [API](docs/API_DOCUMENTATION.md)
+
 **Run it free on your computer:** `python start_amlpro.py` — see [Free hosting](docs/FREE_HOSTING.md). **Own server:** [5-step deployment quickstart](docs/DEPLOY_QUICKSTART.md).
 
 The long-term vision is to build a multi-chain investigation engine capable of analysing publicly accessible blockchain data across 20+ blockchain networks through independently developed data integrations and analytical components.
