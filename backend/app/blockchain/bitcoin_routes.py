@@ -1,3 +1,6 @@
+
+import httpx
+
 from fastapi import APIRouter, HTTPException
 
 from app.blockchain.adapters.bitcoin import (
@@ -26,10 +29,13 @@ def get_bitcoin_adapter() -> BitcoinAdapter:
 @router.get("/transaction/{tx_hash}")
 async def get_bitcoin_transaction(tx_hash: str):
 
-    if not tx_hash.strip():
+    try:
+        tx_hash = BitcoinAdapter._validate_tx_hash(tx_hash)
+
+    except ValueError:
         raise HTTPException(
             status_code=400,
-            detail="Transaction hash is required",
+            detail="Invalid Bitcoin transaction hash",
         )
 
     adapter = get_bitcoin_adapter()
@@ -43,17 +49,25 @@ async def get_bitcoin_transaction(tx_hash: str):
             detail="Bitcoin transaction retrieval failed",
         )
 
+    except httpx.HTTPError:
+        raise HTTPException(
+            status_code=502,
+            detail="Bitcoin RPC connection failed",
+        )
+
     except Exception:
         raise HTTPException(
             status_code=502,
-            detail="Bitcoin RPC service error",
+            detail="Unexpected Bitcoin RPC service error",
         )
 
 
 @router.get("/balance/{address}")
 async def get_bitcoin_balance(address: str):
 
-    if not address.strip():
+    address = address.strip()
+
+    if not address:
         raise HTTPException(
             status_code=400,
             detail="Bitcoin address is required",
@@ -64,23 +78,37 @@ async def get_bitcoin_balance(address: str):
     try:
         return await adapter.get_balance(address)
 
+    except ValueError:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid Bitcoin balance request",
+        )
+
     except BitcoinRPCError:
         raise HTTPException(
             status_code=502,
             detail="Bitcoin balance retrieval failed",
         )
 
+    except httpx.HTTPError:
+        raise HTTPException(
+            status_code=502,
+            detail="Bitcoin RPC connection failed",
+        )
+
     except Exception:
         raise HTTPException(
             status_code=502,
-            detail="Bitcoin RPC service error",
+            detail="Unexpected Bitcoin RPC service error",
         )
 
 
 @router.get("/validate/{address}")
 async def validate_bitcoin_address(address: str):
 
-    if not address.strip():
+    address = address.strip()
+
+    if not address:
         raise HTTPException(
             status_code=400,
             detail="Bitcoin address is required",
@@ -103,8 +131,14 @@ async def validate_bitcoin_address(address: str):
             detail="Bitcoin address validation failed",
         )
 
+    except httpx.HTTPError:
+        raise HTTPException(
+            status_code=502,
+            detail="Bitcoin RPC connection failed",
+        )
+
     except Exception:
         raise HTTPException(
             status_code=502,
-            detail="Bitcoin RPC service error",
+            detail="Unexpected Bitcoin RPC service error",
         )
