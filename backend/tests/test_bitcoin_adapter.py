@@ -9,6 +9,9 @@ from app.blockchain.adapters.bitcoin import (
 )
 
 
+VALID_TX_HASH = "a" * 64
+
+
 @pytest.fixture
 def adapter():
     with patch.dict(
@@ -62,17 +65,36 @@ async def test_validate_empty_address(adapter):
 @pytest.mark.asyncio
 async def test_get_transaction(adapter):
     expected = {
-        "txid": "test_transaction_hash",
+        "txid": VALID_TX_HASH,
         "confirmations": 10,
     }
 
     adapter._rpc = AsyncMock(return_value=expected)
 
-    result = await adapter.get_transaction(
-        "test_transaction_hash"
-    )
+    result = await adapter.get_transaction(VALID_TX_HASH)
 
-    assert result["txid"] == "test_transaction_hash"
+    assert result["txid"] == VALID_TX_HASH
+    adapter._rpc.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_get_transaction_invalid_hash(adapter):
+    adapter._rpc = AsyncMock()
+
+    with pytest.raises(ValueError):
+        await adapter.get_transaction("invalid_hash")
+
+    adapter._rpc.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_get_transaction_empty_hash(adapter):
+    adapter._rpc = AsyncMock()
+
+    with pytest.raises(ValueError):
+        await adapter.get_transaction("")
+
+    adapter._rpc.assert_not_awaited()
 
 
 @pytest.mark.asyncio
