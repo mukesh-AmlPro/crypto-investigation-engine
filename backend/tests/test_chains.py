@@ -477,3 +477,33 @@ def test_solana_requests_support_transaction_v1(mock):
     run(get_adapter("solana").history("Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB"))
     tx_call = next(c for c in calls if c["method"] == "getTransaction")
     assert tx_call["params"][1]["maxSupportedTransactionVersion"] == 1
+
+
+def test_429_is_retried_before_reporting(mock):
+    state = {"n": 0}
+
+    def flaky(request):
+        state["n"] += 1
+        return {"chain_stats": {"funded_txo_sum": 100000000, "spent_txo_sum": 0, "tx_count": 1}, "mempool_stats": {}}
+    calls = {"n": 0}
+
+    def handler(request):
+        calls["n"] += 1
+        if calls["n"] < 3:
+            return httpx.Response(429, headers={"retry-after": "1"}, json={})
+        return httpx.Response(200, json=flaky(request))
+    import app.chains.base as b
+    b.TRANSPORT = httpx.MockTransport(handler)
+    b.CACHE.items.clear()
+    try:
+        assert run(get_adapter("bitcoin").balance(BTC_ADDR))["balance"] == "1"
+        assert calls["n"] == 3
+    finally:
+        b.TRANSPORT = None
+
+
+def test_health_reports_rate_limited_separately(mock):
+    from app.chains import health
+    mock([("GET", "/blocks/tip/height", None, 1), ("GET", "/address/", None, Status(429))])
+    r = run(health.check("bitcoin"))
+    assert r["status"] == "RATE_LIMITED"

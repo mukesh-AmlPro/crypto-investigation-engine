@@ -119,6 +119,24 @@ class _TTLCache:
 
 
 CACHE = _TTLCache(float(os.getenv("AMLPRO_CHAIN_CACHE_SECONDS", "60")))
+PACING = True        # tests switch pacing and retry sleeps off
+RETRY_DELAY_SCALE = 1.0
+_HOST_STATE: dict[str, list] = {}  # host -> [asyncio.Lock, last_request_monotonic]
+
+
+async def _pace(host: str, min_interval: float) -> None:
+    """Space requests to one host so free public tiers are not exceeded."""
+    if min_interval <= 0 or not PACING:
+        return
+    state = _HOST_STATE.setdefault(host, [asyncio.Lock(), 0.0])
+    try:
+        async with state[0]:
+            wait = state[1] + min_interval - time.monotonic()
+            if wait > 0:
+                await asyncio.sleep(wait)
+            state[1] = time.monotonic()
+    except RuntimeError:  # lock bound to another event loop (tests / CLI re-runs)
+        _HOST_STATE[host] = [asyncio.Lock(), time.monotonic()]
 TRANSPORT: httpx.AsyncBaseTransport | None = None  # tests inject a MockTransport
 
 
@@ -134,6 +152,8 @@ class ChainAdapter:
     env_url = ""
     default_url = ""
     api_key_env = ""
+    min_interval = 0.0          # seconds between requests to this adapter's hosts (free tiers)
+    min_interval_with_key = 0.0
 
     def __init__(self):
         self.base_url = (os.getenv(self.env_url, "") if self.env_url else "").strip().rstrip("/") or self.default_url
@@ -159,14 +179,22 @@ class ChainAdapter:
             return hit
         merged = {**self.headers(), **(headers or {})}
         last_error = None
-        for attempt in range(2):
+        host = httpx.URL(url).host
+        interval = self.min_interval_with_key if self.api_key else self.min_interval
+        for attempt in range(3):
+            await _pace(host, interval)
             try:
                 async with httpx.AsyncClient(timeout=self.timeout, transport=TRANSPORT,
                                              follow_redirects=True) as client:
                     response = await client.request(method, url, params=params, json=json, headers=merged)
             except httpx.HTTPError as exc:
                 last_error = exc
-                await asyncio.sleep(0.5 * (attempt + 1))
+                await asyncio.sleep(0.5 * (attempt + 1) * RETRY_DELAY_SCALE)
+                continue
+            if response.status_code == 429 and attempt < 2:
+                retry_after = response.headers.get("retry-after", "")
+                delay = float(retry_after) if retry_after.replace(".", "", 1).isdigit() else 1.5 * (attempt + 1)
+                await asyncio.sleep(min(delay, 8) * RETRY_DELAY_SCALE)
                 continue
             if response.status_code in (429, 430):
                 raise RateLimited(f"{name}: rate limit reached or IP temporarily blocked (HTTP {response.status_code}); retry later or add an API key")
@@ -178,7 +206,7 @@ class ChainAdapter:
                 raise NotConfigured(f"{name} rejected the request (HTTP {response.status_code}: API key missing/invalid or bot protection)")
             if response.status_code >= 500:
                 last_error = SourceUnavailable(f"{name} returned HTTP {response.status_code}")
-                await asyncio.sleep(0.5 * (attempt + 1))
+                await asyncio.sleep(0.5 * (attempt + 1) * RETRY_DELAY_SCALE)
                 continue
             if response.status_code >= 400:
                 raise SourceUnavailable(f"{name} returned HTTP {response.status_code}")
