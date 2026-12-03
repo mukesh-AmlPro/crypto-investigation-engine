@@ -44,9 +44,10 @@ def test_remote_http_endpoint_is_rejected():
             TronAdapter()
 
 
-def test_base58check_address_validation(adapter):
+@pytest.mark.asyncio
+async def test_base58check_address_validation(adapter):
     assert adapter.validate_tron_address(ADDRESS) is True
-    assert adapter.validate_address("invalid") is False
+    assert await adapter.validate_address("invalid") is False
 
 
 def test_hex_address_is_converted_to_base58():
