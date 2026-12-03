@@ -58,3 +58,68 @@ async def test_token_transfer_history_rejects_unbounded_block_range(monkeypatch)
     item = make_adapter(monkeypatch)
     with pytest.raises(ValueError, match="cannot exceed"):
         await item.get_token_transfers("0x" + "a" * 40, 0, 10001)
+
+
+@pytest.mark.asyncio
+async def test_native_history_returns_incoming_and_outgoing_transfers(monkeypatch):
+    item = make_adapter(monkeypatch)
+    address = "0x" + "a" * 40
+    other = "0x" + "b" * 40
+    block = {
+        "hash": "0x" + "e" * 64,
+        "timestamp": "0x6553f100",
+        "transactions": [
+            {
+                "hash": "0x" + "1" * 64,
+                "from": other,
+                "to": address,
+                "value": "0xde0b6b3a7640000",
+                "blockNumber": "0x64",
+                "transactionIndex": "0x0",
+            },
+            {
+                "hash": "0x" + "2" * 64,
+                "from": address,
+                "to": other,
+                "value": "0x1bc16d674ec80000",
+                "blockNumber": "0x64",
+                "transactionIndex": "0x1",
+            },
+            {
+                "hash": "0x" + "3" * 64,
+                "from": other,
+                "to": "0x" + "c" * 40,
+                "value": "0x1",
+                "blockNumber": "0x64",
+                "transactionIndex": "0x2",
+            },
+        ],
+    }
+    item.verify_chain = AsyncMock(return_value={"verified": True})
+    item._rpc = AsyncMock(return_value=block)
+
+    result = await item.get_native_transfers(address, 100, 100)
+
+    assert result["count"] == 2
+    assert result["transfers"][0]["direction"] == "incoming"
+    assert str(result["transfers"][0]["amount"]) == "1"
+    assert result["transfers"][1]["direction"] == "outgoing"
+    assert str(result["transfers"][1]["amount"]) == "2"
+    assert result["scanned_blocks"] == 1
+    item.verify_chain.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_native_history_rejects_ranges_over_limit(monkeypatch):
+    item = make_adapter(monkeypatch)
+    with pytest.raises(ValueError, match="cannot exceed"):
+        await item.get_native_transfers("0x" + "a" * 40, 0, 100)
+
+
+@pytest.mark.asyncio
+async def test_native_history_rejects_block_without_full_transactions(monkeypatch):
+    item = make_adapter(monkeypatch)
+    item.verify_chain = AsyncMock(return_value={"verified": True})
+    item._rpc = AsyncMock(return_value={"transactions": "hashes"})
+    with pytest.raises(ValueError, match="full block transactions"):
+        await item.get_native_transfers("0x" + "a" * 40, 1, 1)
