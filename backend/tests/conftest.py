@@ -13,14 +13,14 @@ from app.main import app
 @pytest.fixture(autouse=True)
 def authenticated_api_test_context(request):
     filename = str(request.node.fspath)
-    if filename.endswith(("test_auth.py", "test_security_perimeter.py")):
+    if filename.endswith(("test_auth.py", "test_security_perimeter.py")) or request.node.name == "test_case_endpoints_require_authenticated_session":
         yield
         return
 
     app.dependency_overrides[get_current_user] = lambda: {
-        "id": "test-analyst",
-        "email": "analyst@example.test",
-        "display_name": "Test Analyst",
+        "id": "admin-1",
+        "email": "admin@example.test",
+        "display_name": "Test Admin",
         "role": "admin",
         "is_active": True,
         "created_at": "2026-01-01T00:00:00+00:00",
