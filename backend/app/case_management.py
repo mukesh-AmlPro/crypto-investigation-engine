@@ -238,6 +238,8 @@ def update_case(case_id: str, payload: CaseUpdate, user=Depends(get_current_user
         raise HTTPException(status_code=400, detail="No case fields supplied for update")
     if user["role"] == "analyst" and set(changes) - {"description", "status"}:
         raise HTTPException(status_code=403, detail="Analysts may update only case description and status")
+    if user["role"] == "analyst" and changes.get("status") == "closed":
+        raise HTTPException(status_code=403, detail="Only senior analysts or administrators may close cases")
     with connect() as db:
         old = ensure_case(db, case_id, user)
         if old["status"] == "closed" and changes.get("status") != "open":
