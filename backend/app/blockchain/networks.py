@@ -16,7 +16,7 @@ INITIAL_NETWORKS = {
         "name": "TRON",
         "symbol": "TRX",
         "network_type": "Account-based",
-        "status": "planned",
+        "status": "adapter_available",
     },
 }
 
