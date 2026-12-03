@@ -1,4 +1,5 @@
 import httpx
+import sqlite3
 from fastapi import APIRouter, HTTPException, Query
 
 from app.blockchain.adapters.evm import EVMNetworkAdapter, MAX_NATIVE_HISTORY_BLOCK_RANGE
@@ -33,7 +34,7 @@ def _handle_provider_error(exc: Exception):
 def _index_store() -> EVMIndexStore:
     try:
         return EVMIndexStore()
-    except (OSError, RuntimeError):
+    except (OSError, RuntimeError, sqlite3.Error):
         raise HTTPException(status_code=503, detail="EVM index storage is unavailable")
 
 
@@ -120,13 +121,14 @@ async def get_indexed_evm_native_transfers(
     limit: int = Query(100, ge=1, le=500),
     offset: int = Query(0, ge=0),
 ):
-    adapter = _adapter(network_id)
+    if network_id not in EVM_NETWORK_CONFIGS:
+        raise HTTPException(status_code=404, detail="Unsupported EVM network")
     try:
-        normalized = adapter._validate_address(address)
+        normalized = EVMNetworkAdapter._validate_address(address)
         result = _index_store().address_activity(network_id, normalized, limit, offset)
-        result["asset"] = adapter.native_symbol
+        result["asset"] = EVM_NETWORK_CONFIGS[network_id].native_symbol
         for transfer in result["transfers"]:
-            transfer["asset"] = adapter.native_symbol
+            transfer["asset"] = EVM_NETWORK_CONFIGS[network_id].native_symbol
         return result
     except Exception as exc:
         _handle_provider_error(exc)
