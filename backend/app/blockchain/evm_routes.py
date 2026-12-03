@@ -97,6 +97,7 @@ async def get_evm_address_native_transfers(
         _handle_provider_error(exc)
 
 
+@router.post("/{network_id}/index/blocks")
 @router.post("/{network_id}/index/native-transfers")
 async def index_evm_native_transfers(
     network_id: str,
