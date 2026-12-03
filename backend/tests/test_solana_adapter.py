@@ -15,7 +15,7 @@ def b58encode(data: bytes) -> str:
     while number:
         number, remainder = divmod(number, 58)
         encoded = alphabet[remainder] + encoded
-    zeros = len(data) - len(data.lstrip(b"\\x00"))
+    zeros = len(data) - len(data.lstrip(b"\x00"))
     return "1" * zeros + (encoded or ("" if zeros else "1"))
 
 
@@ -31,7 +31,7 @@ def test_solana_address_validation_checks_decoded_length():
 
 
 def test_solana_signature_validation_requires_64_decoded_bytes():
-    signature = b58encode(b"\\x01" * 64)
+    signature = b58encode(b"\x01" * 64)
     assert SolanaAdapter._validate_signature(signature) == signature
     with pytest.raises(ValueError):
         SolanaAdapter._validate_signature("1" * 87)
@@ -66,7 +66,7 @@ async def test_solana_rejects_wrong_cluster(monkeypatch):
 @pytest.mark.asyncio
 async def test_solana_address_history_returns_pagination_cursor(monkeypatch):
     item = make_adapter(monkeypatch)
-    signature = b58encode(b"\\x02" * 64)
+    signature = b58encode(b"\x02" * 64)
     item.verify_network = AsyncMock(return_value={"verified": True})
     item._rpc = AsyncMock(return_value=[{
         "signature": signature,
@@ -126,7 +126,7 @@ def test_solana_instruction_decoder_extracts_native_and_spl_transfers():
 @pytest.mark.asyncio
 async def test_solana_transaction_normalizes_parsed_transfers_and_fee(monkeypatch):
     item = make_adapter(monkeypatch)
-    signature = b58encode(b"\\x03" * 64)
+    signature = b58encode(b"\x03" * 64)
     item.verify_network = AsyncMock(return_value={"verified": True})
     item._rpc = AsyncMock(return_value={
         "slot": 123,
