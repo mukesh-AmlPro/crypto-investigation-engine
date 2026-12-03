@@ -61,9 +61,14 @@ async def get_ethereum_balance(address: str):
 
 @router.get("/validate/{address}")
 async def validate_ethereum_address(address: str):
-    adapter = get_ethereum_adapter()
+    try:
+        EthereumAdapter._validate_address(address)
+        valid = True
+    except ValueError:
+        valid = False
     return {
         "network": "ethereum",
         "address": address,
-        "valid": await adapter.validate_address(address),
+        "valid": valid,
+        "validation_type": "address_syntax_only",
     }
