@@ -163,7 +163,7 @@ async def test_erc20_transfer_log_is_decoded_with_token_decimals(adapter):
                 topic_from,
                 topic_to,
             ],
-            "data": hex(1_234_500),
+            "data": "0x" + format(1_234_500, "064x"),
         }],
     }
     adapter._rpc = AsyncMock(side_effect=[
@@ -201,7 +201,7 @@ async def test_erc20_transfer_is_preserved_when_token_metadata_is_unavailable(ad
                 "0x" + "0" * 24 + "b" * 40,
                 "0x" + "0" * 24 + "c" * 40,
             ],
-            "data": hex(999),
+            "data": "0x" + format(999, "064x"),
         }],
     }
     adapter._rpc = AsyncMock(side_effect=[
