@@ -8,7 +8,8 @@ The TRON adapter supports read-only native TRX transaction lookup, native TRX ac
 
 Set:
 - `TRON_API_BASE_URL` — trusted TRON FullNode or TronGrid-compatible API base URL
-- `TRON_API_KEY` — optional provider API key sent as `TRON-PRO-API-KEY`\n- `TRON_HISTORY_API_BASE_URL` — separate HTTPS TronGrid-compatible v1 history API base URL (for example, the provider API origin); required for wallet history
+- `TRON_API_KEY` — optional provider API key sent as `TRON-PRO-API-KEY`
+- `TRON_HISTORY_API_BASE_URL` — separate HTTPS TronGrid-compatible v1 history API base URL (for example, the provider API origin); required for wallet history
 - `TRON_API_TIMEOUT_SECONDS` — default 30; maximum 120
 
 Remote endpoints must use HTTPS. Plain HTTP is allowed only for loopback development endpoints. Do not commit API keys.
@@ -21,7 +22,8 @@ Base path: `/api/v1/tron`
 |---|---|---|
 | GET | `/transaction/{tx_hash}` | Native TRX transaction lookup |
 | GET | `/balance/{address}` | TRX account balance |
-| GET | `/validate/{address}` | Local Base58Check validation |\n| GET | `/address/{address}/history` | One bounded page of native TRX and TRC-20 wallet activity |
+| GET | `/validate/{address}` | Local Base58Check validation |
+| GET | `/address/{address}/history` | One bounded page of native TRX and TRC-20 wallet activity |
 
 ### Transaction lookup
 
@@ -57,5 +59,6 @@ Address validation verifies Base58Check encoding, the TRON network prefix (0x41)
 - Non-loopback endpoints require HTTPS.
 - API timeout is bounded.
 - Provider responses and chain synchronization determine data completeness.
-- TRC-20 calldata decoding preserves raw units. Provider-backed TRC-20 history may include token symbol/name/decimals when the provider supplies them.\n- Wallet history is paginated and provider-dependent; it is not a complete independently indexed history or a multi-hop graph trace.
+- TRC-20 calldata decoding preserves raw units. Provider-backed TRC-20 history may include token symbol/name/decimals when the provider supplies them.
+- Wallet history is paginated and provider-dependent; it is not a complete independently indexed history or a multi-hop graph trace.
 - Public blockchain data does not automatically identify real-world owners.
