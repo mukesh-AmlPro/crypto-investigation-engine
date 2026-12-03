@@ -298,7 +298,8 @@ The following is implemented in the current main branch. It is not a claim that 
 | Bitcoin wallet activity profile | Implemented for observed gross flows and counterparties in supplied provider history |
 | Bounded forward and backward UTXO fund-flow tracing | Implemented for supplied transaction datasets |
 | Ethereum native ETH adapter | Implemented; requires configured JSON-RPC endpoint |
-| Ethereum ERC-20 history and token metadata | Not implemented |
+| Ethereum ERC-20 Transfer event decoding | Implemented from fetched transaction receipts; token metadata may be incomplete |
+| Ethereum full wallet/token history indexing | Not implemented |
 | TRON native TRX adapter | Implemented; requires configured TRON API endpoint |
 | TRC-20 history and token metadata | Not implemented |
 | Automated risk scoring and attribution | Not implemented |
