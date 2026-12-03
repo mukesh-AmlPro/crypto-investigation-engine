@@ -2,6 +2,7 @@ import hashlib
 import re
 
 from app.blockchain.adapters.tron import TronAdapter
+from app.blockchain.adapters.xrpl import XRPLAdapter
 
 
 EVM_NETWORKS = [
@@ -38,6 +39,13 @@ def _valid_base58check(value: str, versions: set[int]) -> bool:
     payload, checksum = decoded[:-4], decoded[-4:]
     expected = hashlib.sha256(hashlib.sha256(payload).digest()).digest()[:4]
     return payload[0] in versions and checksum == expected
+
+
+def _valid_xrpl_address(value: str) -> bool:
+    try:
+        return XRPLAdapter.validate_xrp_address(value)
+    except ValueError:
+        return False
 
 
 def _solana_public_key(value: str) -> bool:
@@ -94,6 +102,9 @@ def detect_address_networks(address: str) -> dict:
         elif value.lower().startswith("bitcoincash:") or re.fullmatch(r"(?i)(q|p)[a-z0-9]{41,}:?", value):
             match_type, confidence = "bitcoin_cash_address_format", "format_only"
             candidates = [{"id": "bitcoin-cash", "name": "Bitcoin Cash", "implementation_status": "planned", "implemented": False}]
+        elif _valid_xrpl_address(value):
+            match_type, confidence = "xrp_classic_base58check", "checksum_validated"
+            candidates = [{"id": "xrp-ledger", "name": "XRP Ledger", "implementation_status": "implemented", "implemented": True}]
         elif _solana_public_key(value):
             match_type, confidence = "solana_base58_public_key", "format_only"
             candidates = [{"id": "solana", "name": "Solana", "implementation_status": "implemented", "implemented": True}]
