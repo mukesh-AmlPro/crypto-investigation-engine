@@ -1,7 +1,8 @@
 import httpx
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Query
 
 from app.blockchain.adapters.bitcoin import BitcoinAdapter, BitcoinRPCError
+from app.blockchain.esplora_history import EsploraHistoryClient
 
 
 router = APIRouter(
@@ -79,3 +80,44 @@ async def validate_bitcoin_address(address: str):
         raise HTTPException(status_code=502, detail="Bitcoin RPC connection failed")
     except Exception:
         raise HTTPException(status_code=502, detail="Unexpected Bitcoin RPC service error")
+
+
+
+@router.get("/address/{address}/transactions")
+async def get_bitcoin_address_transactions(
+    address: str,
+    limit: int = Query(default=50, ge=1, le=500),
+):
+    if not address or not address.strip():
+        raise HTTPException(status_code=400, detail="Bitcoin address is required")
+
+    try:
+        history_client = EsploraHistoryClient()
+    except ValueError:
+        raise HTTPException(
+            status_code=503,
+            detail="Bitcoin address-history provider is not configured correctly",
+        )
+
+    try:
+        transactions = await history_client.get_address_transactions(
+            address.strip(),
+            limit=limit,
+        )
+        return {
+            "network": "bitcoin",
+            "address": address.strip(),
+            "count": len(transactions),
+            "transactions": transactions,
+            "source": "configured_esplora_provider",
+        }
+    except httpx.HTTPError:
+        raise HTTPException(
+            status_code=502,
+            detail="Bitcoin address-history provider request failed",
+        )
+    except Exception:
+        raise HTTPException(
+            status_code=502,
+            detail="Bitcoin address-history provider returned invalid data",
+        )
