@@ -15,10 +15,15 @@ def client(tmp_path, monkeypatch):
     initialize_case_store()
     initialize_auth_store()
     salt, digest = hash_password("Admin-Test-Password-2026!")
+    analyst_salt, analyst_digest = hash_password("Analyst-Test-Password-2026!")
     with sqlite3.connect(tmp_path / "cases.sqlite3") as db:
         db.execute(
             "INSERT INTO users (id,email,display_name,password_salt,password_hash,role,is_active,created_at,updated_at) VALUES ('admin-1','admin@example.test','Admin',?,?, 'admin',1,'2026-01-01','2026-01-01')",
             (salt, digest),
+        )
+        db.execute(
+            "INSERT INTO users (id,email,display_name,password_salt,password_hash,role,is_active,created_at,updated_at) VALUES ('analyst-1','analyst@example.test','Analyst',?,?, 'analyst',1,'2026-01-01','2026-01-01')",
+            (analyst_salt, analyst_digest),
         )
     test_client = TestClient(app)
     login = test_client.post("/api/v1/auth/login", json={
