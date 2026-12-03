@@ -49,6 +49,7 @@ class Tron(ChainAdapter):
     env_url, default_url = "TRON_API_BASE_URL", "https://api.trongrid.io"
     api_key_env = "TRON_API_KEY"
     history_note = "TronGrid: native TRX and TRC-20 transfers, newest first (confirmed only)."
+    min_interval, min_interval_with_key = 1.0, 0.1
     sources = [{"name": "TronGrid", "url": "https://api.trongrid.io", "type": "public node API (TRON Foundation)",
                 "terms": "https://www.trongrid.io", "notes": "Free; an API key (TRON_API_KEY) raises rate limits."}]
 
@@ -160,6 +161,7 @@ class Solana(ChainAdapter):
     env_url, default_url = "SOLANA_RPC_URL", "https://api.mainnet-beta.solana.com"
     history_note = ("Solana JSON-RPC: recent signatures (20 per page) with SOL and SPL token movements derived from "
                     "balance changes. Public RPC history depth depends on the node.")
+    min_interval, min_interval_with_key = 0.35, 0.0
     sources = [{"name": "Solana public RPC", "url": "https://api.mainnet-beta.solana.com", "type": "public RPC node",
                 "terms": "https://solana.com/rpc", "notes": "Heavily rate limited; set SOLANA_RPC_URL to a dedicated endpoint for volume."}]
 
@@ -348,6 +350,7 @@ class Ton(ChainAdapter):
     env_url, default_url = "AMLPRO_SOURCE_TON_URL", "https://toncenter.com/api/v3"
     api_key_env = "AMLPRO_TONCENTER_API_KEY"
     history_note = "toncenter v3: internal message value transfers (TON), newest first. Jetton transfers appear as jetton balances."
+    min_interval, min_interval_with_key = 1.1, 0.1
     sources = [{"name": "TON Center API v3", "url": "https://toncenter.com/api/v3", "type": "public indexer API",
                 "terms": "https://toncenter.com", "notes": "Free: 1 request/second without key; optional AMLPRO_TONCENTER_API_KEY."}]
 
@@ -641,6 +644,7 @@ class Near(ChainAdapter):
     env_url, default_url = "AMLPRO_SOURCE_NEAR_RPC_URL", "https://free.rpc.fastnear.com"
     api_key_env = "AMLPRO_NEARBLOCKS_API_KEY"
     history_note = "NearBlocks API: transactions with NEAR transfers (TRANSFER action deposits), newest first."
+    min_interval = 0.5
     sources = [{"name": "FastNEAR free RPC", "url": "https://free.rpc.fastnear.com", "type": "public RPC node",
                 "terms": "https://fastnear.com", "notes": "Balances and status."},
                {"name": "NearBlocks API", "url": "https://api.nearblocks.io", "type": "explorer API",

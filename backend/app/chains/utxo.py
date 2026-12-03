@@ -119,6 +119,7 @@ class Dogecoin(ChainAdapter):
     env_url, default_url = "AMLPRO_SOURCE_DOGECOIN_URL", "https://api.blockcypher.com/v1/doge/main"
     api_key_env = "AMLPRO_BLOCKCYPHER_TOKEN"
     history_note = "BlockCypher returns up to 50 transactions per page. " + UTXO_NOTE
+    min_interval, min_interval_with_key = 0.4, 0.1
     sources = [{"name": "BlockCypher", "url": "https://api.blockcypher.com/v1/doge/main", "type": "public explorer API",
                 "terms": "https://www.blockcypher.com/terms.html",
                 "notes": "Free tier: ~3 requests/second, 100/hour without token. Optional AMLPRO_BLOCKCYPHER_TOKEN."}]
@@ -179,6 +180,7 @@ class BitcoinCash(ChainAdapter):
     env_url, default_url = "AMLPRO_SOURCE_BITCOIN_CASH_URL", "https://api.blockchair.com/bitcoin-cash"
     api_key_env = "AMLPRO_BLOCKCHAIR_KEY"
     history_note = "Blockchair or Blockbook: recent transactions (newest first), details fetched in batches of 10. " + UTXO_NOTE
+    min_interval, min_interval_with_key = 2.0, 0.2
     sources = [{"name": "Blockchair", "url": "https://api.blockchair.com/bitcoin-cash", "type": "public explorer API",
                 "terms": "https://blockchair.com/terms",
                 "notes": "Free without key for light use; heavy use returns HTTP 430. Optional AMLPRO_BLOCKCHAIR_KEY."},

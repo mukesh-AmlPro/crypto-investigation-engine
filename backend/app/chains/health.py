@@ -68,7 +68,10 @@ async def check(network: str, deep: bool = True) -> dict:
     if deep and checks["status"] == "ok" and sample:
         for capability in ("balance", "history"):
             try:
-                await getattr(adapter, capability)(sample)
+                if capability == "history":
+                    await adapter.history(sample, 5)  # small page: verification, not bulk download
+                else:
+                    await adapter.balance(sample)
                 checks[capability] = "ok"
             except NotConfigured as exc:
                 checks[capability] = f"needs key: {exc}"
@@ -82,8 +85,10 @@ async def check(network: str, deep: bool = True) -> dict:
         status = "UNAVAILABLE"
     elif network == "monero":
         status = "PARTIAL"
-    elif any(str(v).startswith("failed") for v in checks.values()):
+    elif any(str(v).startswith("failed") and "rate limit" not in str(v) for v in checks.values()):
         status = "DEGRADED"
+    elif any("rate limit" in str(v) for v in checks.values()):
+        status = "RATE_LIMITED"
     elif any(str(v).startswith("needs key") for v in checks.values()):
         status = "PARTIAL"
     else:
@@ -132,7 +137,10 @@ def main(argv: list[str]) -> int:
         details = ", ".join(f"{k}={v}" for k, v in r["checks"].items())
         print(f"{r['network'].ljust(width)}  {r['status'].ljust(11)}  {str(r['latest_block'] or '-').ljust(13)}  {details[:160]}")
     live = sum(r["status"] == "LIVE" for r in results)
+    limited = [r["network"] for r in results if r["status"] == "RATE_LIMITED"]
     print(f"\n{live}/{len(results)} networks LIVE (verified against real sources at {results[0]['checked_at']}).")
+    if limited:
+        print(f"RATE_LIMITED (temporary, free-tier limit hit; wait ~10 minutes and re-run): {', '.join(limited)}")
     return 0
 
 
