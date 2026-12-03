@@ -10,12 +10,33 @@ async function apiRaw(path, options={}) {
   return fetch(API_BASE + path, {credentials:'same-origin', ...options, method, headers});
 }
 function errorText(data,status){const d=data&&data.detail;if(typeof d==='string')return d;if(d&&d.message)return d.message+(d.status?' ('+d.status+')':'');if(Array.isArray(d))return d.map(x=>x.msg||JSON.stringify(x)).join('; ');return (data&&data.message)||('HTTP '+status);}
-async function api(path, options={}) {
+async function api(path, options={}, retried=false) {
   const response = await apiRaw(path, options);
   const text = await response.text(); let data; try { data = text ? JSON.parse(text) : {}; } catch { data = {detail:text}; }
+  if (response.status===403 && data.detail && data.detail.code==='step_up_required' && !retried) {
+    if (await requestStepUp()) return api(path, options, true);
+  }
+  if (response.status===401 && signedInUser && !path.startsWith('/api/v1/auth/')) { signedInUser=null; msg($('loginMessage'),errorText(data,401)+'. Please sign in again.','error'); showAuth('login'); }
   if (!response.ok) { const err=new Error(errorText(data,response.status)); err.status=response.status; throw err; }
   return data;
 }
+let stepUpResolver=null;
+function requestStepUp(){
+ const usesMfa=!!(signedInUser&&signedInUser.mfa_enabled);
+ $('stepUpPrompt').textContent=usesMfa?'Enter the 6-digit code from your authenticator app (or a recovery code) to continue.':'Re-enter your password to continue.';
+ $('stepUpInput').type=usesMfa?'text':'password';$('stepUpInput').inputMode=usesMfa?'numeric':'text';$('stepUpInput').value='';
+ $('stepUpMessage').classList.add('hidden');$('stepUpModal').classList.remove('hidden');$('stepUpInput').focus();
+ return new Promise(resolve=>{stepUpResolver=resolve;});
+}
+function closeStepUp(result){$('stepUpModal').classList.add('hidden');$('stepUpInput').value='';if(stepUpResolver){stepUpResolver(result);stepUpResolver=null;}}
+document.addEventListener('DOMContentLoaded',()=>{
+ $('stepUpForm').addEventListener('submit',async e=>{e.preventDefault();
+  const value=$('stepUpInput').value.trim(),usesMfa=!!(signedInUser&&signedInUser.mfa_enabled);
+  try{await api('/api/v1/auth/step-up',{method:'POST',body:JSON.stringify(usesMfa?{code:value}:{password:value})},true);closeStepUp(true);}
+  catch(err){msg($('stepUpMessage'),err.message,'error');$('stepUpInput').value='';}
+ });
+ $('stepUpCancel').addEventListener('click',()=>closeStepUp(false));
+});
 function msg(el,text,type=''){el.textContent=text;el.className='message'+(type?' '+type:'');el.classList.remove('hidden');}
 function short(v){return v ? String(v).length>20 ? String(v).slice(0,10)+'…'+String(v).slice(-7) : String(v) : '—';}
 function csvEscape(v){return '"'+String(v??'').replace(/"/g,'""')+'"';}
@@ -109,7 +130,7 @@ async function openCase(id){
 function fmtBytes(n){return n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(1)+' MB';}
 function renderEvidenceFiles(files){
  if(!files.length){$('evidenceFiles').textContent='No evidence files yet';return;}
- $('evidenceFiles').innerHTML=files.map(f=>'<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #203149"><div><strong>'+escapeHtml(f.original_filename)+'</strong> · '+fmtBytes(f.size_bytes)+(f.legal_hold?' · <span class="tag plan">LEGAL HOLD</span>':'')+'<br><span class="muted" style="font-size:11px">SHA-256 '+escapeHtml(f.sha256)+'<br>'+escapeHtml(f.uploaded_by)+' · '+escapeHtml(caseDate(f.uploaded_at))+' · last check: '+escapeHtml(f.last_verification_result||'—')+'</span></div><div class="formrow">'+(f.available?'<button class="btn secondary" type="button" data-dl="'+escapeHtml(f.id)+'" data-name="'+escapeHtml(f.original_filename)+'">Download</button><button class="btn secondary" type="button" data-verify="'+escapeHtml(f.id)+'">Verify</button>':'<span class="tag">Deleted</span>')+'</div></div>').join('');
+ $('evidenceFiles').innerHTML=files.map(f=>'<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #203149"><div><strong>'+escapeHtml(f.original_filename)+'</strong> · '+fmtBytes(f.size_bytes)+' · <span class="tag '+(f.scan_status==='clean'?'live':'plan')+'">'+escapeHtml((f.scan_status||'not_scanned').replace('_',' '))+'</span>'+(f.legal_hold?' · <span class="tag plan">LEGAL HOLD</span>':'')+'<br><span class="muted" style="font-size:11px">SHA-256 '+escapeHtml(f.sha256)+'<br>'+escapeHtml(f.uploaded_by)+' · '+escapeHtml(caseDate(f.uploaded_at))+' · last check: '+escapeHtml(f.last_verification_result||'—')+'</span></div><div class="formrow">'+(f.available?'<button class="btn secondary" type="button" data-dl="'+escapeHtml(f.id)+'" data-name="'+escapeHtml(f.original_filename)+'">Download</button><button class="btn secondary" type="button" data-verify="'+escapeHtml(f.id)+'">Verify</button>':'<span class="tag">Deleted</span>')+'</div></div>').join('');
  $('evidenceFiles').querySelectorAll('[data-dl]').forEach(b=>b.addEventListener('click',()=>downloadEvidence(b.dataset.dl,b.dataset.name)));
  $('evidenceFiles').querySelectorAll('[data-verify]').forEach(b=>b.addEventListener('click',()=>verifyEvidence(b.dataset.verify)));
 }
@@ -166,7 +187,7 @@ async function bootAuthenticatedWorkspace(){
   $('userAdmin').style.display=isAdmin?'block':'none';$('auditAdmin').style.display=isAdmin?'block':'none';
   $('saveCaseStatus').style.display=['admin','senior_analyst'].includes(signedInUser.role)?'inline-block':'none';
   $('caseStatus').disabled=!['admin','senior_analyst'].includes(signedInUser.role);
-  await Promise.all([init(),refreshCases(),refreshMfaStatus()]);if(isAdmin){await refreshUsers();await refreshAudit();}
+  await Promise.all([init(),refreshCases(),refreshMfaStatus(),refreshSessions(),checkDocs()]);if(isAdmin){await refreshUsers();await refreshAudit();}
  }catch(e){showAuth('login');}
 }
 $('loginForm').addEventListener('submit',async e=>{
@@ -217,6 +238,15 @@ $('passwordForm').addEventListener('submit',async e=>{
   $('passwordForm').reset();signedInUser=null;msg($('loginMessage'),'Password changed. All sessions were signed out — sign in with your new password.','success');showAuth('login');}
  catch(err){msg($('securityMessage'),err.message,'error');}
 });
+async function checkDocs(){try{const r=await fetch(API_BASE+'/',{credentials:'same-origin'});const d=await r.json();if(d.api_docs==='disabled')$('apiDocsLink').classList.add('hidden');}catch{}}
+async function refreshSessions(){
+ try{const d=await api('/api/v1/auth/sessions');const items=d.items||[];
+  $('sessionPolicy').textContent=d.idle_timeout_minutes>0?'Sessions end after '+d.idle_timeout_minutes+' minutes of inactivity':'Idle timeout disabled';
+  $('sessionList').innerHTML=items.map(x=>'<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid #203149"><span>'+(x.current?'<span class="tag live">This device</span> ':'')+escapeHtml(x.ip||'unknown IP')+' · '+escapeHtml(short(x.user_agent)||'unknown client')+'<br><span class="muted" style="font-size:11px">Signed in '+escapeHtml(caseDate(x.created_at))+' · last active '+escapeHtml(caseDate(x.last_seen_at||x.created_at))+(x.mfa_method?' · '+escapeHtml(x.mfa_method):'')+'</span></span>'+(x.current?'':'<button class="btn secondary" type="button" data-session="'+escapeHtml(x.id)+'">Revoke</button>')+'</div>').join('')||'No active sessions';
+  $('sessionList').querySelectorAll('[data-session]').forEach(b=>b.addEventListener('click',async()=>{try{await api('/api/v1/auth/sessions/'+encodeURIComponent(b.dataset.session),{method:'DELETE'});await refreshSessions();}catch(e){msg($('securityMessage'),e.message,'error');}}));
+ }catch(e){$('sessionList').textContent=e.message;}
+}
+$('revokeOtherSessions').addEventListener('click',async()=>{try{await api('/api/v1/auth/sessions/revoke-others',{method:'POST'});msg($('securityMessage'),'All other sessions were signed out.','success');await refreshSessions();}catch(e){msg($('securityMessage'),e.message,'error');}});
 async function refreshAudit(){
  try{const d=await api('/api/v1/audit/events?limit=100');const rows=d.items||[];
   $('auditRows').innerHTML=rows.length?rows.map(x=>'<tr><td>'+escapeHtml(caseDate(x.created_at))+'</td><td>'+escapeHtml(x.actor_email||'—')+'<br><span class="muted">'+escapeHtml(x.actor_role||'')+'</span></td><td>'+escapeHtml(x.action)+'</td><td><span class="tag '+(x.outcome==='success'?'live':'plan')+'">'+escapeHtml(x.outcome)+'</span></td><td>'+escapeHtml(x.target_type?x.target_type+': '+short(x.target_id):'—')+'</td><td>'+escapeHtml(x.ip||'—')+'<br><span class="muted">'+escapeHtml(short(x.request_id))+'</span></td></tr>').join(''):'<tr><td colspan="6" class="empty">No audit events yet</td></tr>';
@@ -233,7 +263,11 @@ $('checkpointAudit').addEventListener('click',async()=>{
 });
 async function refreshUsers(){
  try{const d=await api('/api/v1/auth/users');const items=d.items||[];
-  $('userList').innerHTML=items.length?items.map(u=>'<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid #203149"><span>'+escapeHtml(u.display_name)+' · '+escapeHtml(u.email)+' · '+escapeHtml(u.role.replaceAll('_',' '))+' · '+(u.is_active?'Active':'Disabled')+' · <span class="tag '+(u.mfa_enabled?'live':'plan')+'">MFA '+(u.mfa_enabled?'ON':'OFF')+'</span></span>'+(u.mfa_enabled&&u.id!==signedInUser.id?'<button class="btn secondary" type="button" data-mfa-reset="'+escapeHtml(u.id)+'" data-email="'+escapeHtml(u.email)+'">Reset MFA</button>':'')+'</div>').join(''):'No users yet';
+  $('userList').innerHTML=items.length?items.map(u=>'<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid #203149"><span>'+escapeHtml(u.display_name)+' · '+escapeHtml(u.email)+' · '+escapeHtml(u.role.replaceAll('_',' '))+' · '+(u.is_active?'Active':'Disabled')+' · <span class="tag '+(u.mfa_enabled?'live':'plan')+'">MFA '+(u.mfa_enabled?'ON':'OFF')+'</span></span>'+'<span class="formrow">'+(u.id!==signedInUser.id?'<button class="btn secondary" type="button" data-revoke-user="'+escapeHtml(u.id)+'" data-email="'+escapeHtml(u.email)+'">Revoke sessions</button>':'')+(u.mfa_enabled&&u.id!==signedInUser.id?'<button class="btn secondary" type="button" data-mfa-reset="'+escapeHtml(u.id)+'" data-email="'+escapeHtml(u.email)+'">Reset MFA</button>':'')+'</span></div>').join(''):'No users yet';
+  $('userList').querySelectorAll('[data-revoke-user]').forEach(b=>b.addEventListener('click',async()=>{
+   if(!confirm('Sign '+b.dataset.email+' out of every device?'))return;
+   try{await api('/api/v1/auth/users/'+encodeURIComponent(b.dataset.revokeUser)+'/sessions/revoke',{method:'POST'});msg($('userMessage'),'Sessions revoked for '+b.dataset.email,'success');}catch(e){msg($('userMessage'),e.message,'error');}
+  }));
   $('userList').querySelectorAll('[data-mfa-reset]').forEach(b=>b.addEventListener('click',async()=>{
    if(!confirm('Reset MFA for '+b.dataset.email+'? Their sessions will be revoked and they must enroll again.'))return;
    try{await api('/api/v1/auth/users/'+encodeURIComponent(b.dataset.mfaReset)+'/mfa/reset',{method:'POST'});msg($('userMessage'),'MFA reset for '+b.dataset.email,'success');await refreshUsers();}catch(e){msg($('userMessage'),e.message,'error');}

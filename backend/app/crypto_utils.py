@@ -84,6 +84,10 @@ def get_cipher() -> MultiFernet:
     return MultiFernet(keys)
 
 
+def primary_cipher() -> Fernet:
+    return Fernet(_primary_encryption_key().encode())
+
+
 def encrypt_bytes(data: bytes) -> bytes:
     return get_cipher().encrypt(data)
 

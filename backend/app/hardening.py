@@ -203,6 +203,8 @@ def validate_runtime_config() -> dict[str, list[str]]:
             warnings.append("AMLPRO_ALLOWED_HOSTS is not set; Host header validation is disabled")
         if os.getenv("AMLPRO_BOOTSTRAP_ADMIN_PASSWORD"):
             warnings.append("AMLPRO_BOOTSTRAP_ADMIN_PASSWORD is still set; remove it after the first administrator exists")
+        if os.getenv("AMLPRO_EVIDENCE_SCANNER", "none").strip().lower() in ("", "none"):
+            warnings.append("AMLPRO_EVIDENCE_SCANNER is not configured; evidence uploads are not malware-scanned")
         if not os.getenv("AMLPRO_SMTP_HOST") or not os.getenv("AMLPRO_PASSWORD_RESET_URL"):
             warnings.append("SMTP/password reset URL not configured; password recovery emails will not be delivered")
         evidence_dir = os.getenv("AMLPRO_EVIDENCE_DIR", "").strip()

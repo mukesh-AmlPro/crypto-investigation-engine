@@ -17,8 +17,8 @@ COPY frontend frontend
 
 # Run as an unprivileged user; data lives on a mounted persistent volume.
 RUN useradd --system --uid 10001 --home /var/lib/amlpro amlpro \
-    && mkdir -p /var/lib/amlpro \
-    && chown -R amlpro:amlpro /var/lib/amlpro
+    && mkdir -p /var/lib/amlpro /var/lib/amlpro-checkpoints \
+    && chown -R amlpro:amlpro /var/lib/amlpro /var/lib/amlpro-checkpoints
 USER amlpro
 VOLUME ["/var/lib/amlpro"]
 WORKDIR /app/backend

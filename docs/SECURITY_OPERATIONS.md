@@ -22,6 +22,11 @@ The service **refuses to start** in production (`ENVIRONMENT=production`) if a r
 | `AMLPRO_EVIDENCE_RETENTION_DAYS` | optional | Default 2555 (~7 years) |
 | `AMLPRO_AUDIT_CHECKPOINT_INTERVAL` | optional | Automatic checkpoint every N audit entries, default 100 |
 | `AMLPRO_ENABLE_API_DOCS` | optional | `true` to expose `/docs` in production (not recommended publicly) |
+| `AMLPRO_SESSION_IDLE_MINUTES` | optional | Revoke sessions idle this long, default 30 (`0` disables) |
+| `AMLPRO_STEP_UP_MINUTES` | optional | Re-verification window for sensitive actions, default 10 |
+| `AMLPRO_EVIDENCE_SCANNER` | strongly recommended | `clamd` to scan evidence with ClamAV (default `none`) |
+| `AMLPRO_CLAMD_HOST` / `AMLPRO_CLAMD_PORT` | with clamd | ClamAV daemon address, default `127.0.0.1:3310` |
+| `AMLPRO_EVIDENCE_SCAN_REQUIRED` | optional | Default `true` when a scanner is set: block uploads if the scanner is down |
 | `AMLPRO_ENCRYPTION_KEYS_PREVIOUS` | rotation only | Comma-separated old Fernet keys still allowed to decrypt |
 | `FORWARDED_ALLOW_IPS` | behind a proxy | IP(s) of your load balancer so client IPs in throttling/audit are real |
 | SMTP: `AMLPRO_SMTP_HOST`, `AMLPRO_SMTP_PORT`, `AMLPRO_SMTP_FROM`, `AMLPRO_SMTP_USERNAME`, `AMLPRO_SMTP_PASSWORD`, `AMLPRO_PASSWORD_RESET_URL` | for password recovery | Recovery emails are not delivered without them |
@@ -57,6 +62,8 @@ docker run -d --name amlpro -p 8000:8000 \
   --env-file /secure/amlpro.env amlpro
 ```
 
+`docker-compose.yml` runs AMLPro together with a ClamAV daemon (`docker compose up -d`; put secrets in `amlpro.env`). ClamAV needs several minutes and ~1.5 GB RAM to load signatures on first start; uploads return 503 until it is ready.
+
 Run exactly **one** instance (SQLite and the rate limiter are process-local). Terminate TLS at a reverse proxy and set `FORWARDED_ALLOW_IPS` to that proxy's address.
 
 Health endpoints: `/health` (process alive), `/ready` (database, evidence storage and configuration OK; 503 otherwise).
@@ -65,7 +72,8 @@ Health endpoints: `/health` (process alive), `/ready` (database, evidence storag
 
 1. Generate a new Fernet key.
 2. Set `AMLPRO_ENCRYPTION_KEY=<new>` and `AMLPRO_ENCRYPTION_KEYS_PREVIOUS=<old>`; restart. New data uses the new key; existing data still decrypts.
-3. Keep the old key in `…_PREVIOUS` until all evidence has been re-encrypted (a re-encryption job is a planned follow-up) — do not remove it before then.
+3. Re-encrypt existing data: `python -m app.rekey --dry-run`, then `python -m app.rekey`. Each evidence file is decrypted, its SHA-256 checked, re-encrypted, verified again and atomically replaced; MFA secrets are rotated in the database.
+4. When the report shows `"failed": 0`, take a backup, remove the old key from `AMLPRO_ENCRYPTION_KEYS_PREVIOUS` and restart. Keep an offline escrow copy of the old key until the next verified backup cycle.
 
 Rotating `AMLPRO_AUDIT_SIGNING_KEY`: create a checkpoint with the old key, switch keys, create a new checkpoint. Checkpoints signed with an unknown key are reported as unverifiable rather than valid; retain the old key offline for historical verification.
 
@@ -92,6 +100,10 @@ python -m app.backup restore /backups/amlpro-backup-… --force   # service stop
 
 **Suspected account compromise** — Deactivate the user (`PATCH /api/v1/auth/users/{id}` `{"is_active": false}`), which revokes sessions. If the second factor may be compromised, reset MFA (`POST /api/v1/auth/users/{id}/mfa/reset`). Review the user's actions with `GET /api/v1/audit/events?actor_user_id=…`.
 
+**Lost or stolen device** — The user (or an administrator) revokes the device's session from *Account security → Active sessions* or `POST /api/v1/auth/users/{id}/sessions/revoke`.
+
+**Malware detected at intake** — The upload is rejected and nothing is stored. Review `evidence.malware_rejected` audit events, inform the uploader and obtain the material through a safe channel if it is still needed as evidence (e.g. an isolated forensic workstation).
+
 **Lost authenticator** — The user signs in with a recovery code, then generates new codes. If no codes remain, another administrator resets their MFA after out-of-band identity verification.
 
 **Evidence integrity failure** — The file is automatically withheld. Preserve the vault directory as-is, restore the file from the most recent verified backup into a staging environment, compare hashes, and record findings in the case notes. Investigate host access logs.
@@ -106,5 +118,6 @@ python -m app.backup restore /backups/amlpro-backup-… --force   # service stop
 - [ ] Checkpoint directory on separate append-only storage; daily checkpoint + verification scheduled
 - [ ] Backups scheduled and one restore drill completed
 - [ ] Log shipping and the alerts in §4 configured
+- [ ] ClamAV running and `AMLPRO_EVIDENCE_SCANNER=clamd`; test upload of the EICAR test file is rejected
 - [ ] SMTP configured and a password-recovery email tested
 - [ ] Independent penetration test performed and findings remediated

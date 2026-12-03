@@ -59,6 +59,13 @@ Case access is tenant-scoped; analysts can access only cases they own or are ass
 | POST | `/api/v1/auth/mfa/recovery-codes` | Regenerate recovery codes (requires a current TOTP code) |
 | POST | `/api/v1/auth/mfa/disable` | Password + code; not allowed for roles where MFA is mandatory |
 | POST | `/api/v1/auth/users/{id}/mfa/reset` | Admin: reset another user's MFA and revoke their sessions |
+| POST | `/api/v1/auth/step-up` | Re-verify identity (`code`, or `password` without MFA) for sensitive actions |
+| GET | `/api/v1/auth/sessions` | List your active sessions |
+| DELETE | `/api/v1/auth/sessions/{id}` | Revoke one of your sessions |
+| POST | `/api/v1/auth/sessions/revoke-others` | Sign out every other session |
+| POST | `/api/v1/auth/users/{id}/sessions/revoke` | Admin: sign a user out everywhere |
+
+Sessions are revoked after `AMLPRO_SESSION_IDLE_MINUTES` (default 30) of inactivity. Sensitive actions return 403 `step_up_required` unless identity was verified within `AMLPRO_STEP_UP_MINUTES` (default 10).
 
 When a user has MFA, `POST /api/v1/auth/login` returns `{"mfa_required": true, "mfa_token": …}` and no session cookie. When the user's role requires MFA but it is not enrolled, login returns `mfa_enrollment_required: true` with a restricted session that can only complete enrollment.
 
@@ -73,7 +80,7 @@ Browser sessions receive an `amlpro_csrf` cookie. Every cookie-authenticated `PO
 - Keep bootstrap credentials and database files out of source control; remove the bootstrap password after first admin creation.
 - Deactivation, role changes, password change/reset and MFA changes revoke sessions.
 - Authentication, authorization denials and all case/evidence/investigation actions are written to the hash-chained audit trail (`/api/v1/audit/*`).
-- Not included: SSO/SAML/OIDC, WebAuthn/passkeys, session idle timeout.
+- Not included: SSO/SAML/OIDC, WebAuthn/passkeys.
 
 ## Local development
 
