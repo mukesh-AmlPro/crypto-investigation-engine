@@ -6,6 +6,7 @@
     python start_amlpro.py status   # container status and health
     python start_amlpro.py logs     # recent application logs
     python start_amlpro.py backup   # create a verified backup in ./backups
+    python start_amlpro.py verify-networks   # test all 23 blockchains against their real sources
     python start_amlpro.py stop     # stop AMLPro (data is kept)
 
 Needs only Python 3.10+ and Docker Desktop (or Docker Engine) running. No other
@@ -216,6 +217,9 @@ def main(argv: list) -> int:
             compose(["cp", "amlpro:/var/lib/amlpro/backups", str(ROOT / "backups")], env)
             say("Backup copied to ./backups (encryption keys are NOT included; keep them separately).")
         return result.returncode
+    if command == "verify-networks":
+        say("Checking every network against its real public data source (takes about a minute)...")
+        return compose(["exec", "-T", "amlpro", "python", "-m", "app.chains.health"], env).returncode
     if command == "finish-setup":
         return finish_setup()
     say(__doc__)
