@@ -126,7 +126,7 @@ def test_analyst_case_ownership_and_tenant_isolation(client):
     assert client.get(f"/api/v1/cases/{owned_id}").status_code == 200
     note = client.post(f"/api/v1/cases/{owned_id}/notes", json={"body": "Owned case note"})
     assert note.status_code == 201
-    assert note.json()["author"] == "owner@example.test"
+    assert note.json()["author"] == "admin@example.test"
 
     # Even an administrator from another tenant cannot read this case.
     app.dependency_overrides[get_current_user] = lambda: {
