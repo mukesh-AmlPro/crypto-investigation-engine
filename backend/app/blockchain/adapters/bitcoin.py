@@ -156,7 +156,7 @@ class BitcoinAdapter(BlockchainAdapter):
 
     async def get_transaction(self, tx_hash: str) -> dict[str, Any]:
         tx_hash = self._validate_tx_hash(tx_hash)
-        raw = await self._rpc("getrawtransaction", [tx_hash, True])
+        raw = await self._rpc("getrawtransaction", [tx_hash, 2])
         if not isinstance(raw, dict):
             raise ValueError("Unexpected Bitcoin transaction response")
 
