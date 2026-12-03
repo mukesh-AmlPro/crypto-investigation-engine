@@ -1,158 +1,73 @@
-
 # AMLPro Trace — Bitcoin API Documentation
 
-## 1. Overview
+## Overview
 
-AMLPro Trace is an independent, read-only blockchain investigation platform.
+The Bitcoin integration is a read-only Bitcoin Core RPC adapter. It returns normalized transaction data for investigation and current UTXO balance information. It does not establish wallet ownership or criminal activity.
 
-The Bitcoin integration uses Bitcoin Core RPC to retrieve publicly available blockchain information.
-
-The API supports:
-
-- Bitcoin transaction lookup
-- Bitcoin address balance lookup
-- Bitcoin address validation
-
-Current status: Source code created. Live RPC integration and testing are pending.
-
-## 2. Base API URL
+## Base path
 
 `/api/v1/bitcoin`
 
-## 3. Transaction Lookup
-
-**Endpoint:**
+## Transaction lookup
 
 `GET /api/v1/bitcoin/transaction/{tx_hash}`
 
-**Purpose:**
+The transaction hash must contain exactly 64 hexadecimal characters.
 
-Retrieve Bitcoin transaction details using Bitcoin Core RPC.
+The response includes:
+- `network`, `tx_hash`, `status`, and `confirmations`
+- `block_hash`, `block_height`, and UTC `timestamp` when confirmed block metadata is available
+- normalized `inputs` and `outputs`
+- `fee` only when Bitcoin Core supplies enough previous-output data to calculate it reliably
+- transaction `size`, `virtual_size`, and `weight` when available
 
-**Input:**
+Input addresses and values can be unavailable for older transactions or when the node does not return previous-output details. The adapter does not guess missing values.
 
-- tx_hash: Bitcoin transaction ID.
+Bitcoin Core may require transaction indexing or a block hash to retrieve older transactions. A missing previous-output value means the fee is omitted, not estimated.
 
-**Expected information may include:**
-
-- Transaction ID
-- Block information
-- Confirmations
-- Transaction inputs
-- Transaction outputs
-- Fee information, where available
-
-**Limitation:**
-
-Older transactions may require Bitcoin Core transaction indexing or an appropriate block hash.
-
-## 4. Wallet Balance Lookup
-
-**Endpoint:**
+## Current UTXO balance
 
 `GET /api/v1/bitcoin/balance/{address}`
 
-**Purpose:**
+The adapter first validates the address, obtains a descriptor, and scans the current UTXO set.
 
-Retrieve the current unspent transaction output (UTXO) balance associated with a Bitcoin address.
+Response fields:
+- `network`, `address`, `asset`
+- `balance` in BTC
+- `scan_height`
+- `balance_type: current_utxo_balance`
 
-**Response fields:**
+This is a current UTXO balance, not historical balance or total lifetime transaction volume. UTXO scanning can be resource-intensive and uses a separate configurable timeout.
 
-- Network
-- Address
-- Asset
-- Balance
-- Scan height
-- Balance type
-
-**Limitations:**
-
-- Uses Bitcoin Core `scantxoutset` RPC.
-- Reports current UTXO balance, not historical wallet balance.
-- UTXO scanning may require significant node resources.
-- Does not independently establish wallet ownership.
-
-## 5. Address Validation
-
-**Endpoint:**
+## Address validation
 
 `GET /api/v1/bitcoin/validate/{address}`
 
-**Purpose:**
+Returns the network, submitted address, and Bitcoin Core's `isvalid` result. Validation does not prove control or ownership of the address.
 
-Validate a Bitcoin address using Bitcoin Core `validateaddress` RPC.
+## RPC configuration and security
 
-**Example response:**
+Configure:
+- `BITCOIN_RPC_URL`
+- `BITCOIN_RPC_USER`
+- `BITCOIN_RPC_PASSWORD`
+- `BITCOIN_RPC_TIMEOUT_SECONDS` (default 30; maximum 120)
+- `BITCOIN_SCAN_TIMEOUT_SECONDS` (default 300; maximum 600)
 
-```json
-{
-  "network": "bitcoin",
-  "address": "example_address",
-  "valid": true
-}
-```
+Plain HTTP is accepted only for loopback endpoints such as `127.0.0.1` or `localhost`. Remote RPC endpoints must use HTTPS. Do not place credentials in the URL or commit real secrets. The adapter uses an explicit read-only RPC method allowlist and does not follow redirects.
 
-This is an illustrative example, not a live RPC result.
+## Error responses
 
-## 6. Technical Dependencies
-
-- Python
-- FastAPI
-- HTTPX
-- Bitcoin Core RPC
-- Pydantic
-
-## 7. Security Principles
-
-AMLPro Trace follows a read-only investigation model.
-
-The Bitcoin integration does not:
-
-- Collect wallet private keys.
-- Sign blockchain transactions.
-- Transfer cryptocurrency.
-- Control user wallets.
-- Bypass authentication or access restrictions.
-
-RPC credentials must remain private and must never be committed to the repository.
-
-## 8. Error Handling
-
-| HTTP Status | Meaning |
+| HTTP status | Meaning |
 |---|---|
-| 400 | Invalid or missing input |
-| 502 | Bitcoin RPC or retrieval error |
-| 503 | Bitcoin RPC configuration unavailable |
+| 400 | Invalid transaction hash, address, or request |
+| 502 | RPC, node, or response failure |
+| 503 | Missing or invalid RPC configuration |
 
-## 9. Current Development Status
+## Operational limitations
 
-| Component | Status |
-|---|---|
-| Bitcoin adapter | Source created |
-| Adapter registry | Source updated |
-| Transaction endpoint | Source created |
-| Balance endpoint | Source created |
-| Address validation | Source updated |
-| Unit tests | Source created |
-| Live Bitcoin RPC | Pending |
-| Automated test execution | Pending |
-
-## 10. Future Development
-
-Planned improvements:
-
-- Standardized transaction data models
-- Transaction input/output normalization
-- Historical transaction analysis
-- Address activity analysis
-- Transaction flow tracing
-- Investigation case management
-- Evidence and audit reporting
-
-## 11. Legal and Usage Disclaimer
-
-AMLPro Trace is intended for lawful blockchain research, compliance analysis and financial crime investigations.
-
-Blockchain risk indicators and transaction patterns are analytical signals, not proof of criminal activity.
-
-Address attribution must be supported by reliable evidence and independent verification.
+- Live integration requires a reachable Bitcoin Core node and valid RPC credentials.
+- Historical transaction retrieval depends on node indexing and available previous-output data.
+- Current UTXO scans may be expensive.
+- Address validation does not establish ownership.
+- Blockchain indicators are investigative leads, not proof of criminal conduct.
