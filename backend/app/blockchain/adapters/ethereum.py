@@ -15,6 +15,10 @@ from app.blockchain.models import TransactionDetails, TransactionInput, Transact
 WEI_PER_ETH = Decimal("1000000000000000000")
 
 
+class EthereumTransactionNotFound(Exception):
+    """Raised when the requested transaction hash is not present on the node."""
+
+
 class EthereumRPCError(Exception):
     def __init__(self, code: int, message: str):
         self.code = code
@@ -119,7 +123,7 @@ class EthereumAdapter(BlockchainAdapter):
         tx_hash = self._validate_tx_hash(tx_hash)
         raw = await self._rpc("eth_getTransactionByHash", [tx_hash])
         if raw is None:
-            raise ValueError("Ethereum transaction was not found")
+            raise EthereumTransactionNotFound("Ethereum transaction was not found")
         if not isinstance(raw, dict):
             raise ValueError("Malformed Ethereum transaction response")
 
