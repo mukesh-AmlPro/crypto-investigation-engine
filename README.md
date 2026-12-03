@@ -298,9 +298,13 @@ The following is implemented in the current main branch. It is not a claim that 
 | Bitcoin wallet activity profile | Implemented for observed gross flows and counterparties in supplied provider history |
 | Bounded forward and backward Bitcoin UTXO fund-flow tracing | Implemented for supplied transaction datasets |
 | Bounded forward and backward ERC-20/TRC-20 token flow tracing | Implemented for supplied token transfer datasets |
-| Ethereum and shared EVM adapters (Ethereum, BNB Chain, Polygon, Arbitrum, Optimism, Avalanche C-Chain, Base, Sonic) | Implemented; each network requires its own RPC endpoint and chain-ID verification |\n| Solana mainnet-beta adapter | Implemented; genesis-hash verification, SOL balance, paginated signature history and parsed native/SPL transfer instructions |
+| Ethereum and shared EVM adapters (Ethereum, BNB Chain, Polygon, Arbitrum, Optimism, Avalanche C-Chain, Base, Sonic) | Implemented; each network requires its own RPC endpoint and chain-ID verification |
+| Solana mainnet-beta adapter | Implemented; genesis-hash verification, SOL balance, paginated signature history and parsed native/SPL transfer instructions |
 | EVM ERC-20 Transfer decoding | Implemented from transaction receipts and bounded address-log queries; token metadata may be incomplete |
-| Bounded EVM native-coin block scanning | Implemented; explicit ranges up to 100 blocks and 5,000 transactions per request |\n| Persistent EVM native-transfer index | Implemented with SQLite, paginated wallet activity, block-hash/parent-hash reorganisation replacement; requires durable single-instance storage |\n| Complete EVM native wallet history and internal traces | Not implemented; requires continuous indexing and trace-capable infrastructure |\n| Full Solana wallet/token-account history and all program decoding | Not implemented; current adapter uses provider signature history and parsed transfer instructions |
+| Bounded EVM native-coin block scanning | Implemented; explicit ranges up to 100 blocks and 5,000 transactions per request |
+| Persistent EVM native-transfer index | Implemented with SQLite, paginated wallet activity, block-hash/parent-hash reorganisation replacement; requires durable single-instance storage |
+| Complete EVM native wallet history and internal traces | Not implemented; requires continuous indexing and trace-capable infrastructure |
+| Full Solana wallet/token-account history and all program decoding | Not implemented; current adapter uses provider signature history and parsed transfer instructions |
 | TRON native TRX adapter | Implemented; requires configured TRON API endpoint |
 | TRC-20 transfer/transferFrom decoding | Implemented from transaction calldata; raw units only |
 | TRON full token history and token metadata | Not implemented |
@@ -362,7 +366,10 @@ python -m pytest tests/ -v
 | GET | `/api/v1/tron/balance/{address}` | TRX account balance |
 | GET | `/api/v1/tron/validate/{address}` | TRON Base58Check validation |
 | GET | `/api/v1/bitcoin/address/{address}/transactions` | Provider-backed address history |
-| GET | `/api/v1/bitcoin/address/{address}/profile` | Observed wallet activity summary |\n| POST | `/api/v1/evm/{network_id}/index/native-transfers` | Backfill a bounded EVM native-transfer block range into SQLite |\n| GET | `/api/v1/evm/{network_id}/index/status` | Indexed EVM block coverage |\n| GET | `/api/v1/evm/{network_id}/address/{address}/indexed-native-transfers` | Paginated indexed native-coin activity |
+| GET | `/api/v1/bitcoin/address/{address}/profile` | Observed wallet activity summary |
+| POST | `/api/v1/evm/{network_id}/index/native-transfers` | Backfill a bounded EVM native-transfer block range into SQLite |
+| GET | `/api/v1/evm/{network_id}/index/status` | Indexed EVM block coverage |
+| GET | `/api/v1/evm/{network_id}/address/{address}/indexed-native-transfers` | Paginated indexed native-coin activity |
 | POST | `/api/v1/investigations/bitcoin/fund-flow` | Trace supplied transaction outpoints (forward/backward) |
 | POST | `/api/v1/investigations/token/fund-flow` | Trace one ERC-20/TRC-20 token contract (forward/backward) |
 
@@ -387,6 +394,8 @@ Provider readiness is configuration-only; use the `/networks/available` response
 
 ## Multi-chain EVM adapter status
 
-The Solana adapter covers mainnet-beta using genesis-hash verification, finalized SOL balances, paginated address signatures, and parsed native/SPL transfer instructions. Configure SOLANA_RPC_URL with a read-only provider. Solana program-specific parsing and provider history limits remain.\n\nThe shared read-only EVM adapter covers Ethereum, BNB Smart Chain, Polygon, Arbitrum One, Optimism, Avalanche C-Chain, Base and Sonic. It supports transaction/receipt lookup, native-asset balance, bounded ERC-20 Transfer-log history and bounded native transaction scanning. A SQLite index stores direct native transfers for explicitly backfilled block ranges, with paginated wallet activity and block-reorganisation replacement. This is not a continuously running full-chain indexer and does not include internal traces. See the [network detection and adapter documentation](docs/AUTO_NETWORK_DETECTION.md) for Solana and EVM setup, limits and durable storage requirements.
+The Solana adapter covers mainnet-beta using genesis-hash verification, finalized SOL balances, paginated address signatures, and parsed native/SPL transfer instructions. Configure SOLANA_RPC_URL with a read-only provider. Solana program-specific parsing and provider history limits remain.
+
+The shared read-only EVM adapter covers Ethereum, BNB Smart Chain, Polygon, Arbitrum One, Optimism, Avalanche C-Chain, Base and Sonic. It supports transaction/receipt lookup, native-asset balance, bounded ERC-20 Transfer-log history and bounded native transaction scanning. A SQLite index stores direct native transfers for explicitly backfilled block ranges, with paginated wallet activity and block-reorganisation replacement. This is not a continuously running full-chain indexer and does not include internal traces. See the [network detection and adapter documentation](docs/AUTO_NETWORK_DETECTION.md) for Solana and EVM setup, limits and durable storage requirements.
 
 See [EVM network setup and API limits](docs/AUTO_NETWORK_DETECTION.md). Configure the relevant variables from `backend/.env.example` in your deployment secrets; never commit live provider credentials.
