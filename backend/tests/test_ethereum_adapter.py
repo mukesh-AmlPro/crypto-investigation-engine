@@ -46,9 +46,10 @@ def test_transaction_hash_validation(adapter):
     assert adapter._validate_tx_hash(TX_HASH) == TX_HASH
 
 
-def test_address_validation(adapter):
-    assert adapter.validate_address(ADDRESS) is True
-    assert adapter.validate_address("not-an-address") is False
+@pytest.mark.asyncio
+async def test_address_validation(adapter):
+    assert await adapter.validate_address(ADDRESS) is True
+    assert await adapter.validate_address("not-an-address") is False
 
 
 @pytest.mark.asyncio
