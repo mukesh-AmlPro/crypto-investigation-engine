@@ -1,5 +1,6 @@
 
 from decimal import Decimal
+from unittest.mock import patch
 
 import pytest
 
@@ -82,3 +83,36 @@ def test_planned_networks_are_separate():
 
     assert "Solana" in planned
     assert "Polygon" in planned
+
+
+
+def test_initial_networks_mark_all_three_adapters_available():
+    networks = get_initial_networks()
+    assert networks["bitcoin"]["status"] == "adapter_available"
+    assert networks["ethereum"]["status"] == "adapter_available"
+    assert networks["tron"]["status"] == "adapter_available"
+
+
+def test_default_registry_registers_only_configured_adapters():
+    from app.blockchain.registry import create_default_registry
+
+    env = {
+        "BITCOIN_RPC_URL": "http://127.0.0.1:8332",
+        "BITCOIN_RPC_USER": "test-user",
+        "BITCOIN_RPC_PASSWORD": "test-password",
+        "ETHEREUM_RPC_URL": "http://127.0.0.1:8545",
+        "TRON_API_BASE_URL": "http://127.0.0.1:8090",
+    }
+    with patch.dict("os.environ", env, clear=True):
+        registry = create_default_registry()
+
+    assert registry.list_networks() == ["bitcoin", "ethereum", "tron"]
+
+
+def test_default_registry_is_empty_without_provider_configuration():
+    from app.blockchain.registry import create_default_registry
+
+    with patch.dict("os.environ", {}, clear=True):
+        registry = create_default_registry()
+
+    assert registry.list_networks() == []
