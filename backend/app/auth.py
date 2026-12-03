@@ -23,7 +23,7 @@ def now():
 
 
 def database_path():
-    return Path(os.getenv("AMLPRO_CASES_DB_PATH", str(Path(__file__).resolve().parents[1] / "data" / "amlpro_cases.sqlite3")))
+    return Path(os.getenv("AMLPRO_CASES_DB_PATH", str(Path(__file__).resolve().parents[2] / "data" / "amlpro_cases.sqlite3")))
 
 
 def db_connect():
