@@ -4,7 +4,7 @@ INITIAL_NETWORKS = {
         "name": "Bitcoin",
         "symbol": "BTC",
         "network_type": "UTXO",
-        "status": "planned",
+        "status": "adapter_available",
     },
     "ethereum": {
         "name": "Ethereum",
