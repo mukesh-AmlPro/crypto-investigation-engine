@@ -171,3 +171,61 @@ def test_bitcoin_address_profile_returns_observed_flow(monkeypatch):
     assert payload["incoming_total"] == "1.0"
     assert payload["outgoing_total"] == "0"
     assert payload["counterparties"] == ["bc1qsender"]
+
+
+def test_token_fund_flow_api_traces_erc20_transfer():
+    sender = "0x" + "a" * 40
+    receiver = "0x" + "b" * 40
+    contract = "0x" + "d" * 40
+    response = client.post(
+        "/api/v1/investigations/token/fund-flow",
+        json={
+            "network": "ethereum",
+            "seed_address": sender,
+            "contract_address": contract,
+            "transactions": [
+                {
+                    "network": "ethereum",
+                    "tx_hash": "0x" + "1" * 64,
+                    "token_transfers": [{
+                        "contract_address": contract,
+                        "from_address": sender,
+                        "to_address": receiver,
+                        "raw_amount": "1000000",
+                        "decimals": 6,
+                        "amount": "1.0",
+                        "symbol": "USDC",
+                        "event_index": 0,
+                    }],
+                }
+            ],
+        },
+    )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert len(payload["nodes"]) == 2
+    assert payload["edges"][0]["amount"] == "1.0"
+    assert payload["edges"][0]["symbol"] == "USDC"
+
+
+def test_token_fund_flow_api_rejects_unknown_seed():
+    response = client.post(
+        "/api/v1/investigations/token/fund-flow",
+        json={
+            "network": "tron",
+            "seed_address": "TUnknown",
+            "contract_address": "TToken",
+            "transactions": [{
+                "network": "tron",
+                "tx_hash": "a" * 64,
+                "token_transfers": [{
+                    "contract_address": "TToken",
+                    "from_address": "TFrom",
+                    "to_address": "TTo",
+                    "raw_amount": "100",
+                }],
+            }],
+        },
+    )
+    assert response.status_code == 400
