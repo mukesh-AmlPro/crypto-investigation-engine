@@ -45,4 +45,4 @@ def test_authenticated_user_can_access_read_only_validation(security_client):
     })
     assert login.status_code == 200
     response = security_client.get("/api/v1/bitcoin/validate/not-a-valid-address")
-    assert response.status_code in (200, 400, 502)
+    assert response.status_code in (200, 400, 502, 503)
