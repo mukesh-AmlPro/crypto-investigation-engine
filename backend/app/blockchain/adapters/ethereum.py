@@ -203,11 +203,11 @@ class EthereumAdapter(BlockchainAdapter):
 
     async def get_balance(self, address: str) -> dict[str, Any]:
         address = self._validate_address(address)
+        block_number = self._quantity(await self._rpc("eth_blockNumber"), "blockNumber")
         balance_wei = self._quantity(
-            await self._rpc("eth_getBalance", [address, "latest"]),
+            await self._rpc("eth_getBalance", [address, hex(block_number)]),
             "balance",
         )
-        block_number = self._quantity(await self._rpc("eth_blockNumber"), "blockNumber")
         return {
             "network": self.network_name,
             "address": address,
