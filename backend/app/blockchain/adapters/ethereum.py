@@ -130,7 +130,7 @@ class EthereumAdapter(BlockchainAdapter):
         try:
             payload = bytes.fromhex(result[2:])
             if len(payload) == 32:
-                decoded = payload.rstrip(b"\\x00").decode("utf-8")
+                decoded = payload.rstrip(b"\x00").decode("utf-8")
             elif len(payload) >= 64:
                 offset = int.from_bytes(payload[:32], "big")
                 if offset + 32 > len(payload):
