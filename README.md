@@ -1,2 +1,282 @@
-# crypto-investigation-engine
-AMLPro Trace – An independent, read-only blockchain investigation and intelligence platform for wallet analysis, transaction tracing, fund-flow visualization and crypto risk assessment.
+
+# AMLPro Trace
+### Independent Multi-Chain Blockchain Investigation & Intelligence Platform
+
+AMLPro Trace is an independent blockchain investigation and intelligence platform under development, designed to support wallet analysis, transaction tracing, fund-flow investigation, blockchain intelligence and crypto risk assessment.
+
+The long-term vision is to build a multi-chain investigation engine capable of analysing publicly accessible blockchain data across 20+ blockchain networks through independently developed data integrations and analytical components.
+
+---
+
+## Project Vision
+
+To develop an independent, scalable and evidence-oriented blockchain investigation platform that helps compliance professionals, financial crime investigators, researchers and analysts examine blockchain activity.
+
+AMLPro Trace aims to bring multiple investigation capabilities into one structured environment:
+
+- Blockchain and wallet intelligence
+- Transaction analysis and tracing
+- Multi-wallet relationship analysis
+- Fund-flow visualisation
+- Risk indicators and exposure assessment
+- Investigation case management
+- Evidence-oriented reporting
+
+---
+
+## Blockchain Network Coverage
+
+AMLPro Trace is designed around a modular multi-chain architecture with a long-term target of supporting 20+ blockchain networks.
+
+### Initial Development Priorities
+
+The initial development phase will focus on:
+
+1. Bitcoin
+2. Ethereum
+3. TRON
+
+Initial token investigation scope:
+- Ethereum ERC-20 tokens
+- TRON TRC-20 tokens
+
+### Planned Network Expansion
+
+The following networks are part of the intended expansion roadmap:
+
+| No. | Blockchain Network |
+|---:|---|
+| 1 | Bitcoin |
+| 2 | Ethereum |
+| 3 | TRON |
+| 4 | BNB Smart Chain |
+| 5 | Polygon |
+| 6 | Arbitrum |
+| 7 | Optimism |
+| 8 | Avalanche |
+| 9 | Solana |
+| 10 | Litecoin |
+| 11 | Bitcoin Cash |
+| 12 | XRP Ledger |
+| 13 | Cardano |
+| 14 | TON |
+| 15 | Dogecoin |
+| 16 | Base |
+| 17 | Sonic |
+| 18 | Polkadot |
+| 19 | Cosmos |
+| 20 | NEAR Protocol |
+| 21 | Stellar |
+| 22 | Algorand |
+| 23 | Monero |
+
+Network support will be introduced progressively, depending on technical feasibility, publicly accessible data, available infrastructure and validation.
+
+Privacy-focused networks may have significant visibility limitations. Their inclusion in the roadmap does not imply that transaction identities or private transaction details can be recovered.
+
+---
+
+## Core Investigation Capabilities
+
+### 1. Wallet Intelligence
+- Wallet address examination
+- Wallet activity overview
+- Transaction history analysis
+- Incoming and outgoing transaction analysis
+- Token holdings and transfer examination where supported
+- Wallet relationship identification
+
+### 2. Transaction Intelligence
+- Transaction hash investigation
+- Transaction details and status
+- Sender and recipient examination
+- Value and timestamp analysis
+- Token transfer examination
+- Transaction history reconstruction
+
+### 3. Fund-Flow Investigation
+- Forward transaction tracing
+- Backward transaction tracing
+- Multi-hop fund-flow analysis
+- Connected wallet identification
+- Transaction path visualisation
+- Fund movement summaries
+
+### 4. Blockchain Risk Intelligence
+- Suspicious transaction indicators
+- Exposure analysis
+- High-risk interaction indicators
+- Wallet behaviour patterns
+- Risk scoring framework
+- Explainable risk flags
+
+Risk indicators will be based on documented analytical rules and available data. They will not automatically establish criminal activity.
+
+### 5. Investigation Visualisation
+- Wallet relationship graphs
+- Transaction flow diagrams
+- Multi-hop tracing visualisation
+- Address connection mapping
+- Investigation timelines
+
+### 6. Investigation & Case Management
+- Investigation workspace
+- Case documentation
+- Analyst notes
+- Transaction references
+- Evidence records
+- Investigation summaries
+- Exportable reports
+
+These capabilities will be implemented progressively.
+
+---
+
+## Independent Technology Architecture
+
+AMLPro Trace is intended to be developed as an independent blockchain investigation engine.
+
+Its architecture will aim to include:
+
+- Blockchain-specific data adapters
+- Independent transaction parsers
+- Normalised blockchain data models
+- Wallet and transaction analysis engine
+- Fund-flow tracing engine
+- Risk indicator framework
+- Graph-based investigation visualisation
+- Structured reporting components
+
+### Data Sources
+
+The platform will prioritise:
+
+- Public blockchain data
+- Publicly accessible blockchain nodes and interfaces
+- Self-hosted or independently operated infrastructure
+- Open-source blockchain data tools and libraries
+- Publicly available datasets where legally permitted
+
+Commercial blockchain intelligence platforms will not be required as the core intelligence engine.
+
+Data availability, completeness, indexing limitations and infrastructure requirements will vary by network.
+
+---
+
+## Development Principles
+
+AMLPro Trace will follow these principles:
+
+- Independent development
+- Read-only blockchain investigation
+- Multi-chain modular architecture
+- Evidence-oriented analytical workflows
+- Transparent risk indicators
+- Reproducible investigation outputs
+- Data-source transparency
+- Privacy-conscious design
+- Secure handling of investigation records
+
+The platform is not designed to access private wallets, bypass authentication, sign transactions or move digital assets.
+
+---
+
+## Intended Users
+
+The platform is being designed with potential use cases for:
+
+- AML and financial crime compliance professionals
+- VASP compliance teams
+- Blockchain investigators
+- Financial crime researchers
+- Digital asset risk analysts
+- Cybercrime investigation researchers
+- Blockchain technology developers
+
+It is an independent analytical technology project and does not represent an official government or law enforcement system.
+
+---
+
+## Development Roadmap
+
+### Phase 1 — Foundation
+- Project architecture
+- Blockchain data integration design
+- Initial Bitcoin, Ethereum and TRON support
+- Wallet and transaction data models
+
+### Phase 2 — Investigation Engine
+- Wallet analysis
+- Transaction examination
+- Forward and backward tracing
+- Multi-hop fund-flow analysis
+
+### Phase 3 — Intelligence Layer
+- Wallet relationship analysis
+- Risk indicators
+- Exposure analysis
+- Investigation visualisation
+
+### Phase 4 — Multi-Chain Expansion
+- Additional blockchain adapters
+- Token and asset coverage
+- Expanded network support
+- Cross-chain investigation research
+
+### Phase 5 — Investigation Workspace
+- Case management
+- Investigation notes
+- Evidence documentation
+- Structured reports
+- Export capabilities
+
+### Phase 6 — Validation & Enhancement
+- Data accuracy testing
+- Transaction tracing validation
+- Performance improvements
+- Security testing
+- Investigation workflow refinement
+
+---
+
+## Project Status
+
+**Status:** Under Active Development
+
+AMLPro Trace is currently in its initial development stage.
+
+The architecture, investigation capabilities and multi-chain coverage will be introduced progressively.
+
+The planned roadmap should not be interpreted as confirmation that all listed networks or features are currently operational.
+
+---
+
+## Legal & Responsible Use
+
+AMLPro Trace is intended for lawful blockchain research, financial crime prevention, compliance analysis and investigative purposes.
+
+The platform will analyse publicly accessible blockchain information and data obtained through lawful sources.
+
+Important limitations:
+
+- Public blockchain addresses do not automatically identify their real-world owners.
+- Risk indicators are analytical signals, not proof of criminal conduct.
+- Blockchain attribution requires reliable supporting evidence.
+- Network coverage and data completeness may vary.
+- Users remain responsible for lawful and appropriate use of investigation outputs.
+
+AMLPro Trace is not affiliated with or endorsed by any government authority, law enforcement agency, Financial Intelligence Unit or commercial blockchain analytics provider.
+
+---
+
+## Project Information
+
+**Project:** AMLPro Trace  
+**Repository:** crypto-investigation-engine  
+**GitHub:** [mukesh-AmlPro](https://github.com/mukesh-AmlPro)  
+**Development:** Independent project  
+**Repository Visibility:** Private
+
+---
+
+*Building independent blockchain intelligence for transparent, evidence-oriented investigations.*
