@@ -281,7 +281,10 @@ def test_evm_indexed_wallet_activity_endpoint_uses_combined_index(monkeypatch):
                 "total": 1,
                 "limit": limit,
                 "offset": offset,
-                "activities": [{"activity_type": "erc20", "tx_hash": "0x" + "1" * 64}],
+                "activities": [
+                    {"activity_type": "erc20", "tx_hash": "0x" + "1" * 64, "asset": "USDC"},
+                    {"activity_type": "native", "tx_hash": "0x" + "2" * 64, "asset": "native"},
+                ],
             }
 
     monkeypatch.setattr("app.blockchain.evm_routes._index_store", FakeStore)
@@ -290,6 +293,7 @@ def test_evm_indexed_wallet_activity_endpoint_uses_combined_index(monkeypatch):
     )
     assert response.status_code == 200
     assert response.json()["activities"][0]["activity_type"] == "erc20"
+    assert response.json()["activities"][1]["asset"] == "BNB"
     assert response.json()["limit"] == 25
 
 
