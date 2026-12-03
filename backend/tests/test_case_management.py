@@ -1,6 +1,8 @@
+import sqlite3
 import pytest
 from fastapi.testclient import TestClient
 
+from app.auth import hash_password, initialize_auth_store
 from app.case_management import initialize_case_store
 from app.main import app
 
@@ -11,7 +13,19 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setenv("ENVIRONMENT", "development")
     monkeypatch.delenv("AMLPRO_CASES_API_KEY", raising=False)
     initialize_case_store()
-    return TestClient(app)
+    initialize_auth_store()
+    salt, digest = hash_password("Admin-Test-Password-2026!")
+    with sqlite3.connect(tmp_path / "cases.sqlite3") as db:
+        db.execute(
+            "INSERT INTO users (id,email,display_name,password_salt,password_hash,role,is_active,created_at,updated_at) VALUES ('admin-1','admin@example.test','Admin',?,?, 'admin',1,'2026-01-01','2026-01-01')",
+            (salt, digest),
+        )
+    test_client = TestClient(app)
+    login = test_client.post("/api/v1/auth/login", json={
+        "email": "admin@example.test", "password": "Admin-Test-Password-2026!"
+    })
+    assert login.status_code == 200
+    return test_client
 
 
 def test_create_list_and_get_case(client):
@@ -36,6 +50,7 @@ def test_create_list_and_get_case(client):
     assert detail.status_code == 200
     assert detail.json()["title"] == "TRON wallet review"
     assert len(detail.json()["events"]) == 1
+    assert detail.json()["events"][0]["actor"] == "admin@example.test"
 
 
 def test_case_notes_evidence_and_status_audit(client):
@@ -43,17 +58,19 @@ def test_case_notes_evidence_and_status_audit(client):
     case_id = case["id"]
 
     note = client.post(f"/api/v1/cases/{case_id}/notes", json={
-        "author": "Analyst One", "body": "Observed transfers require review."
+        "author": "Forged Author", "body": "Observed transfers require review."
     })
     assert note.status_code == 201
+    assert note.json()["author"] == "admin@example.test"
 
     evidence = client.post(f"/api/v1/cases/{case_id}/evidence", json={
         "evidence_type": "transaction_hash",
         "label": "Relevant transaction",
         "reference": "0xabc123",
-        "created_by": "Analyst One",
+        "created_by": "Forged Author",
     })
     assert evidence.status_code == 201
+    assert evidence.json()["created_by"] == "admin@example.test"
 
     updated = client.patch(f"/api/v1/cases/{case_id}", json={"status": "in_progress"})
     assert updated.status_code == 200
@@ -72,15 +89,7 @@ def test_case_validation_and_missing_case(client):
     assert missing.status_code == 404
 
 
-def test_case_api_requires_key_when_configured(client, monkeypatch):
-    monkeypatch.setenv("AMLPRO_CASES_API_KEY", "test-secret")
-    denied = client.get("/api/v1/cases")
-    assert denied.status_code == 401
-    allowed = client.get("/api/v1/cases", headers={"X-AMLPro-API-Key": "test-secret"})
-    assert allowed.status_code == 200
-
-
-def test_case_api_fails_closed_in_production_without_key(client, monkeypatch):
-    monkeypatch.setenv("ENVIRONMENT", "production")
-    denied = client.get("/api/v1/cases")
-    assert denied.status_code == 503
+def test_case_endpoints_require_authenticated_session():
+    client = TestClient(app)
+    assert client.get("/api/v1/cases").status_code == 401
+    assert client.post("/api/v1/cases", json={"title": "Unauthenticated"}).status_code == 401
