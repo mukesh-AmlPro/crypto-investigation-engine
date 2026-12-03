@@ -9,10 +9,13 @@ from typing import Any
 import httpx
 
 from app.blockchain.base import BlockchainAdapter
-from app.blockchain.models import TransactionDetails, TransactionInput, TransactionOutput
+from app.blockchain.models import TransactionDetails, TransactionInput, TransactionOutput, TokenTransfer
 
 
 WEI_PER_ETH = Decimal("1000000000000000000")
+TRANSFER_EVENT_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
+MAX_TOKEN_LOGS = 1000
+MAX_TOKEN_CONTRACTS = 20
 
 
 class EthereumTransactionNotFound(Exception):
@@ -37,6 +40,7 @@ class EthereumAdapter(BlockchainAdapter):
         "eth_getBlockByNumber",
         "eth_getBalance",
         "eth_getCode",
+        "eth_call",
     })
 
     def __init__(self):
@@ -119,6 +123,51 @@ class EthereumAdapter(BlockchainAdapter):
             raise ValueError("Ethereum RPC response is missing result")
         return data["result"]
 
+    @staticmethod
+    def _decode_token_symbol(result: Any) -> str | None:
+        if not isinstance(result, str) or not result.startswith("0x"):
+            return None
+        try:
+            payload = bytes.fromhex(result[2:])
+            if len(payload) == 32:
+                decoded = payload.rstrip(b"\\x00").decode("utf-8")
+            elif len(payload) >= 64:
+                offset = int.from_bytes(payload[:32], "big")
+                if offset + 32 > len(payload):
+                    return None
+                length = int.from_bytes(payload[offset:offset + 32], "big")
+                decoded = payload[offset + 32:offset + 32 + length].decode("utf-8")
+            else:
+                return None
+            decoded = decoded.strip()
+            return decoded[:32] if decoded else None
+        except (ValueError, UnicodeDecodeError):
+            return None
+
+    async def _token_metadata(self, contract: str) -> tuple[int | None, str | None]:
+        decimals = None
+        symbol = None
+        try:
+            result = await self._rpc(
+                "eth_call",
+                [{"to": contract, "data": "0x313ce567"}, "latest"],
+            )
+            if isinstance(result, str) and result.startswith("0x"):
+                parsed = int(result, 16)
+                if 0 <= parsed <= 36:
+                    decimals = parsed
+        except (EthereumRPCError, httpx.HTTPError, ValueError):
+            pass
+        try:
+            result = await self._rpc(
+                "eth_call",
+                [{"to": contract, "data": "0x95d89b41"}, "latest"],
+            )
+            symbol = self._decode_token_symbol(result)
+        except (EthereumRPCError, httpx.HTTPError, ValueError):
+            pass
+        return decimals, symbol
+
     async def get_transaction(self, tx_hash: str) -> dict[str, Any]:
         tx_hash = self._validate_tx_hash(tx_hash)
         raw = await self._rpc("eth_getTransactionByHash", [tx_hash])
@@ -159,7 +208,56 @@ class EthereumAdapter(BlockchainAdapter):
         fee = None
         status = "pending"
 
+        token_transfers: list[TokenTransfer] = []
+        token_transfers_truncated = False
         if isinstance(receipt, dict):
+            logs = receipt.get("logs") or []
+            if isinstance(logs, list):
+                token_transfers_truncated = len(logs) > MAX_TOKEN_LOGS
+                metadata_cache: dict[str, tuple[int | None, str | None]] = {}
+                for log in logs[:MAX_TOKEN_LOGS]:
+                    if not isinstance(log, dict):
+                        continue
+                    topics = log.get("topics") or []
+                    if (
+                        len(topics) < 3
+                        or not isinstance(topics[0], str)
+                        or topics[0].lower() != TRANSFER_EVENT_TOPIC
+                    ):
+                        continue
+                    contract = log.get("address")
+                    data = log.get("data")
+                    if not isinstance(contract, str) or not isinstance(data, str) or not data.startswith("0x"):
+                        continue
+                    if not re.fullmatch(r"0x[0-9a-fA-F]{64}", data):
+                        continue
+                    if not all(
+                        isinstance(topic, str)
+                        and re.fullmatch(r"0x[0-9a-fA-F]{64}", topic)
+                        for topic in topics[1:3]
+                    ):
+                        continue
+                    from_address = "0x" + topics[1][-40:]
+                    to_address = "0x" + topics[2][-40:]
+                    raw_amount = str(int(data, 16))
+                    contract_key = contract.lower()
+                    if contract_key not in metadata_cache and len(metadata_cache) < MAX_TOKEN_CONTRACTS:
+                        metadata_cache[contract_key] = await self._token_metadata(contract)
+                    decimals, symbol = metadata_cache.get(contract_key, (None, None))
+                    amount = (
+                        Decimal(raw_amount) / (Decimal(10) ** decimals)
+                        if decimals is not None else None
+                    )
+                    token_transfers.append(TokenTransfer(
+                        contract_address=contract,
+                        from_address=from_address,
+                        to_address=to_address,
+                        raw_amount=raw_amount,
+                        decimals=decimals,
+                        amount=amount,
+                        symbol=symbol,
+                    ))
+
             block_number_raw = receipt.get("blockNumber")
             if block_number_raw is not None:
                 block_number = self._quantity(block_number_raw, "receipt.blockNumber")
@@ -199,6 +297,8 @@ class EthereumAdapter(BlockchainAdapter):
             fee=fee,
             inputs=inputs,
             outputs=outputs,
+            token_transfers=token_transfers,
+            token_transfers_truncated=token_transfers_truncated,
         ).model_dump()
 
     async def get_balance(self, address: str) -> dict[str, Any]:
