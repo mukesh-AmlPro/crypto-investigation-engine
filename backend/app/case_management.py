@@ -1,11 +1,10 @@
-"""SQLite-backed AMLPro investigation case management API.
+"""Tenant-aware AMLPro investigation case management API.
 
-Audit events are append-only through this API, but this is not a tamper-proof
-or cryptographically signed evidence store.
+Case access is enforced server-side. Analysts can access only cases they own
+or are assigned. Senior analysts and admins can access cases in their tenant.
 """
 import json
 import os
-import secrets
 import sqlite3
 import uuid
 from datetime import datetime, timezone
@@ -17,7 +16,6 @@ from app.auth import get_current_user, require_roles
 from pydantic import BaseModel, Field
 
 router = APIRouter(prefix="/api/v1/cases", tags=["Case Management"])
-
 DEFAULT_DB = Path(__file__).resolve().parents[2] / "data" / "amlpro_cases.sqlite3"
 
 
@@ -42,48 +40,56 @@ def initialize_case_store() -> None:
     with connect() as db:
         db.executescript("""
         CREATE TABLE IF NOT EXISTS cases (
-            id TEXT PRIMARY KEY,
-            title TEXT NOT NULL,
-            description TEXT NOT NULL DEFAULT '',
-            subject_address TEXT NOT NULL DEFAULT '',
-            network TEXT NOT NULL DEFAULT '',
-            status TEXT NOT NULL DEFAULT 'open',
-            priority TEXT NOT NULL DEFAULT 'medium',
-            assigned_to TEXT NOT NULL DEFAULT '',
-            created_at TEXT NOT NULL,
-            updated_at TEXT NOT NULL,
-            closed_at TEXT
+            id TEXT PRIMARY KEY, title TEXT NOT NULL,
+            description TEXT NOT NULL DEFAULT '', subject_address TEXT NOT NULL DEFAULT '',
+            network TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'open',
+            priority TEXT NOT NULL DEFAULT 'medium', assigned_to TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL, updated_at TEXT NOT NULL, closed_at TEXT
         );
         CREATE TABLE IF NOT EXISTS case_notes (
-            id TEXT PRIMARY KEY,
-            case_id TEXT NOT NULL REFERENCES cases(id),
-            author TEXT NOT NULL,
-            body TEXT NOT NULL,
-            created_at TEXT NOT NULL
+            id TEXT PRIMARY KEY, case_id TEXT NOT NULL REFERENCES cases(id),
+            author TEXT NOT NULL, body TEXT NOT NULL, created_at TEXT NOT NULL
         );
         CREATE TABLE IF NOT EXISTS case_evidence (
-            id TEXT PRIMARY KEY,
-            case_id TEXT NOT NULL REFERENCES cases(id),
-            evidence_type TEXT NOT NULL,
-            label TEXT NOT NULL,
-            reference TEXT NOT NULL DEFAULT '',
-            description TEXT NOT NULL DEFAULT '',
-            created_by TEXT NOT NULL DEFAULT '',
-            created_at TEXT NOT NULL
+            id TEXT PRIMARY KEY, case_id TEXT NOT NULL REFERENCES cases(id),
+            evidence_type TEXT NOT NULL, label TEXT NOT NULL,
+            reference TEXT NOT NULL DEFAULT '', description TEXT NOT NULL DEFAULT '',
+            created_by TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL
         );
         CREATE TABLE IF NOT EXISTS case_events (
-            id TEXT PRIMARY KEY,
-            case_id TEXT NOT NULL REFERENCES cases(id),
-            event_type TEXT NOT NULL,
-            actor TEXT NOT NULL,
-            details_json TEXT NOT NULL,
-            created_at TEXT NOT NULL
+            id TEXT PRIMARY KEY, case_id TEXT NOT NULL REFERENCES cases(id),
+            event_type TEXT NOT NULL, actor TEXT NOT NULL,
+            details_json TEXT NOT NULL, created_at TEXT NOT NULL
         );
-        CREATE INDEX IF NOT EXISTS idx_cases_updated ON cases(updated_at DESC);
-        CREATE INDEX IF NOT EXISTS idx_notes_case ON case_notes(case_id, created_at);
-        CREATE INDEX IF NOT EXISTS idx_evidence_case ON case_evidence(case_id, created_at);
-        CREATE INDEX IF NOT EXISTS idx_events_case ON case_events(case_id, created_at);
         """)
+        columns = {row["name"] for row in db.execute("PRAGMA table_info(cases)")}
+        migrations = {
+            "tenant_id": "TEXT NOT NULL DEFAULT 'default'",
+            "owner_user_id": "TEXT NOT NULL DEFAULT ''",
+            "assigned_user_id": "TEXT",
+        }
+        for name, declaration in migrations.items():
+            if name not in columns:
+                db.execute(f"ALTER TABLE cases ADD COLUMN {name} {declaration}")
+        db.execute("CREATE INDEX IF NOT EXISTS idx_cases_tenant_updated ON cases(tenant_id, updated_at DESC)")
+        db.execute("CREATE INDEX IF NOT EXISTS idx_cases_owner ON cases(tenant_id, owner_user_id)")
+        db.execute("CREATE INDEX IF NOT EXISTS idx_cases_assignee ON cases(tenant_id, assigned_user_id)")
+        db.execute("CREATE INDEX IF NOT EXISTS idx_notes_case ON case_notes(case_id, created_at)")
+        db.execute("CREATE INDEX IF NOT EXISTS idx_evidence_case ON case_evidence(case_id, created_at)")
+        db.execute("CREATE INDEX IF NOT EXISTS idx_events_case ON case_events(case_id, created_at)")
+        # Backfill legacy assignments only when they resolve unambiguously to a
+        # user in the same tenant. Unresolved text never grants access.
+        tables = {row["name"] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        if "users" in tables:
+            db.execute("""
+                UPDATE cases SET assigned_user_id = (
+                    SELECT u.id FROM users u
+                    WHERE lower(u.email) = lower(cases.assigned_to)
+                      AND u.tenant_id = cases.tenant_id
+                    LIMIT 1
+                )
+                WHERE assigned_user_id IS NULL AND assigned_to <> ''
+            """)
 
 
 class CaseCreate(BaseModel):
@@ -92,7 +98,7 @@ class CaseCreate(BaseModel):
     subject_address: str = Field(default="", max_length=160)
     network: str = Field(default="", max_length=80)
     priority: str = Field(default="medium", pattern="^(low|medium|high|critical)$")
-    assigned_to: str = Field(default="", max_length=160)
+    assigned_to: str = Field(default="", max_length=254)
 
 
 class CaseUpdate(BaseModel):
@@ -102,11 +108,11 @@ class CaseUpdate(BaseModel):
     network: str | None = Field(default=None, max_length=80)
     status: str | None = Field(default=None, pattern="^(open|in_progress|pending_review|closed)$")
     priority: str | None = Field(default=None, pattern="^(low|medium|high|critical)$")
-    assigned_to: str | None = Field(default=None, max_length=160)
+    assigned_to: str | None = Field(default=None, max_length=254)
 
 
 class NoteCreate(BaseModel):
-    author: str = Field(min_length=1, max_length=160)
+    author: str = Field(default="", max_length=160)
     body: str = Field(min_length=1, max_length=10000)
 
 
@@ -118,17 +124,28 @@ class EvidenceCreate(BaseModel):
     created_by: str = Field(default="", max_length=160)
 
 
-def record_event(db: sqlite3.Connection, case_id: str, event_type: str, actor: str, details: dict[str, Any]) -> None:
+def record_event(db: sqlite3.Connection, case_id: str, event_type: str,
+                 actor: str, details: dict[str, Any]) -> None:
     db.execute(
         "INSERT INTO case_events VALUES (?, ?, ?, ?, ?, ?)",
-        (str(uuid.uuid4()), case_id, event_type, actor, json.dumps(details, sort_keys=True), utc_now()),
+        (str(uuid.uuid4()), case_id, event_type, actor,
+         json.dumps(details, sort_keys=True), utc_now()),
     )
 
 
-def ensure_case(db: sqlite3.Connection, case_id: str) -> sqlite3.Row:
+def ensure_case(db: sqlite3.Connection, case_id: str,
+                user: dict | None = None) -> sqlite3.Row:
     row = db.execute("SELECT * FROM cases WHERE id = ?", (case_id,)).fetchone()
     if row is None:
         raise HTTPException(status_code=404, detail="Investigation case not found")
+    if user is not None:
+        tenant_id = user.get("tenant_id", "default")
+        if row["tenant_id"] != tenant_id:
+            raise HTTPException(status_code=404, detail="Investigation case not found")
+        if user["role"] == "analyst" and user["id"] not in (
+            row["owner_user_id"], row["assigned_user_id"]
+        ):
+            raise HTTPException(status_code=404, detail="Investigation case not found")
     return row
 
 
@@ -136,25 +153,45 @@ def case_payload(row: sqlite3.Row) -> dict[str, Any]:
     return dict(row)
 
 
-@router.post("", status_code=201, dependencies=[Depends(get_current_user)])
+def resolve_assignee(db: sqlite3.Connection, email: str, tenant_id: str) -> sqlite3.Row | None:
+    if not email:
+        return None
+    user = db.execute(
+        "SELECT id,email FROM users WHERE lower(email)=lower(?) AND tenant_id=? AND is_active=1",
+        (email.strip(), tenant_id),
+    ).fetchone()
+    if user is None:
+        raise HTTPException(status_code=400, detail="Assignee must be an active user in this tenant")
+    return user
+
+
+@router.post("", status_code=201)
 def create_case(payload: CaseCreate, user=Depends(get_current_user)):
     now = utc_now()
     case_id = "AML-" + datetime.now(timezone.utc).strftime("%Y%m%d") + "-" + uuid.uuid4().hex[:8].upper()
-    values = payload.model_dump()
+    tenant_id = user.get("tenant_id", "default")
     with connect() as db:
-        db.execute(
-            """INSERT INTO cases
-            (id,title,description,subject_address,network,status,priority,assigned_to,created_at,updated_at)
-            VALUES (?,?,?,?,?,'open',?,?,?,?)""",
-            (case_id, values["title"], values["description"], values["subject_address"], values["network"],
-             values["priority"], values["assigned_to"], now, now),
-        )
-        record_event(db, case_id, "case_created", user["email"], {"title": values["title"], "priority": values["priority"]})
-        row = ensure_case(db, case_id)
+        assignee = None
+        if payload.assigned_to:
+            if user["role"] == "analyst":
+                raise HTTPException(status_code=403, detail="Analysts cannot assign cases")
+            assignee = resolve_assignee(db, payload.assigned_to, tenant_id)
+        db.execute("""
+            INSERT INTO cases
+            (id,title,description,subject_address,network,status,priority,assigned_to,
+             created_at,updated_at,tenant_id,owner_user_id,assigned_user_id)
+            VALUES (?,?,?,?,?,'open',?,?,?,?,?,?,?)
+        """, (case_id, payload.title, payload.description, payload.subject_address,
+              payload.network, payload.priority, assignee["email"] if assignee else "",
+              now, now, tenant_id, user["id"], assignee["id"] if assignee else None))
+        record_event(db, case_id, "case_created", user["email"],
+                     {"title": payload.title, "priority": payload.priority,
+                      "assigned_user_id": assignee["id"] if assignee else None})
+        row = ensure_case(db, case_id, user)
     return case_payload(row)
 
 
-@router.get("", dependencies=[Depends(get_current_user)])
+@router.get("")
 def list_cases(
     user=Depends(get_current_user),
     status: str | None = Query(default=None, pattern="^(open|in_progress|pending_review|closed)$"),
@@ -162,43 +199,57 @@ def list_cases(
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
 ):
-    clauses, params = [], []
+    clauses, params = ["tenant_id = ?"], [user.get("tenant_id", "default")]
+    if user["role"] == "analyst":
+        clauses.append("(owner_user_id = ? OR assigned_user_id = ?)")
+        params.extend([user["id"], user["id"]])
     if status:
         clauses.append("status = ?"); params.append(status)
     if priority:
         clauses.append("priority = ?"); params.append(priority)
-    where = (" WHERE " + " AND ".join(clauses)) if clauses else ""
+    where = " WHERE " + " AND ".join(clauses)
     with connect() as db:
-        rows = db.execute("SELECT * FROM cases" + where + " ORDER BY updated_at DESC LIMIT ? OFFSET ?", (*params, limit, offset)).fetchall()
+        rows = db.execute("SELECT * FROM cases" + where +
+                          " ORDER BY updated_at DESC LIMIT ? OFFSET ?",
+                          (*params, limit, offset)).fetchall()
         total = db.execute("SELECT COUNT(*) FROM cases" + where, params).fetchone()[0]
-    return {"items": [case_payload(row) for row in rows], "total": total, "limit": limit, "offset": offset}
+    return {"items": [case_payload(row) for row in rows],
+            "total": total, "limit": limit, "offset": offset}
 
 
-@router.get("/{case_id}", dependencies=[Depends(get_current_user)])
+@router.get("/{case_id}")
 def get_case(case_id: str, user=Depends(get_current_user)):
     with connect() as db:
-        row = ensure_case(db, case_id)
-        notes = db.execute("SELECT * FROM case_notes WHERE case_id = ? ORDER BY created_at", (case_id,)).fetchall()
-        evidence = db.execute("SELECT * FROM case_evidence WHERE case_id = ? ORDER BY created_at", (case_id,)).fetchall()
-        events = db.execute("SELECT * FROM case_events WHERE case_id = ? ORDER BY created_at", (case_id,)).fetchall()
+        row = ensure_case(db, case_id, user)
+        notes = db.execute("SELECT * FROM case_notes WHERE case_id=? ORDER BY created_at", (case_id,)).fetchall()
+        evidence = db.execute("SELECT * FROM case_evidence WHERE case_id=? ORDER BY created_at", (case_id,)).fetchall()
+        events = db.execute("SELECT * FROM case_events WHERE case_id=? ORDER BY created_at", (case_id,)).fetchall()
     result = case_payload(row)
-    result.update({
-        "notes": [dict(x) for x in notes],
-        "evidence": [dict(x) for x in evidence],
-        "events": [{**dict(x), "details": json.loads(x["details_json"])} for x in events],
-    })
+    result.update({"notes": [dict(x) for x in notes],
+                   "evidence": [dict(x) for x in evidence],
+                   "events": [{**dict(x), "details": json.loads(x["details_json"])} for x in events]})
     return result
 
 
-@router.patch("/{case_id}", dependencies=[Depends(get_current_user)])
-def update_case(case_id: str, payload: CaseUpdate, user=Depends(require_roles('admin', 'senior_analyst'))):
+@router.patch("/{case_id}")
+def update_case(case_id: str, payload: CaseUpdate, user=Depends(get_current_user)):
     changes = payload.model_dump(exclude_unset=True, exclude_none=True)
     if not changes:
         raise HTTPException(status_code=400, detail="No case fields supplied for update")
+    if user["role"] == "analyst" and set(changes) - {"description", "status"}:
+        raise HTTPException(status_code=403, detail="Analysts may update only case description and status")
+    if user["role"] == "analyst" and changes.get("status") == "closed":
+        raise HTTPException(status_code=403, detail="Only senior analysts or administrators may close cases")
     with connect() as db:
-        old = ensure_case(db, case_id)
+        old = ensure_case(db, case_id, user)
         if old["status"] == "closed" and changes.get("status") != "open":
             raise HTTPException(status_code=409, detail="Closed cases must be reopened before editing")
+        if "assigned_to" in changes:
+            if user["role"] == "analyst":
+                raise HTTPException(status_code=403, detail="Analysts cannot reassign cases")
+            assignee = resolve_assignee(db, changes["assigned_to"] or "", user.get("tenant_id", "default"))
+            changes["assigned_user_id"] = assignee["id"] if assignee else None
+            changes["assigned_to"] = assignee["email"] if assignee else ""
         if changes.get("status") == "closed":
             changes["closed_at"] = utc_now()
         elif changes.get("status") == "open":
@@ -206,39 +257,43 @@ def update_case(case_id: str, payload: CaseUpdate, user=Depends(require_roles('a
         changes["updated_at"] = utc_now()
         assignments = ", ".join(f"{key} = ?" for key in changes)
         db.execute(f"UPDATE cases SET {assignments} WHERE id = ?", (*changes.values(), case_id))
-        record_event(db, case_id, "case_updated", user["email"], {"changed_fields": sorted(changes.keys())})
-        row = ensure_case(db, case_id)
+        record_event(db, case_id, "case_updated", user["email"],
+                     {"changed_fields": sorted(changes.keys())})
+        row = ensure_case(db, case_id, user)
     return case_payload(row)
 
 
-@router.post("/{case_id}/notes", status_code=201, dependencies=[Depends(get_current_user)])
+@router.post("/{case_id}/notes", status_code=201)
 def add_note(case_id: str, payload: NoteCreate, user=Depends(get_current_user)):
     now, note_id = utc_now(), str(uuid.uuid4())
     with connect() as db:
-        ensure_case(db, case_id)
-        db.execute("INSERT INTO case_notes VALUES (?,?,?,?,?)", (note_id, case_id, user['email'], payload.body, now))
-        db.execute("UPDATE cases SET updated_at = ? WHERE id = ?", (now, case_id))
+        ensure_case(db, case_id, user)
+        db.execute("INSERT INTO case_notes VALUES (?,?,?,?,?)",
+                   (note_id, case_id, user["email"], payload.body, now))
+        db.execute("UPDATE cases SET updated_at=? WHERE id=?", (now, case_id))
         record_event(db, case_id, "note_added", user["email"], {"note_id": note_id})
-        return dict(db.execute("SELECT * FROM case_notes WHERE id = ?", (note_id,)).fetchone())
+        return dict(db.execute("SELECT * FROM case_notes WHERE id=?", (note_id,)).fetchone())
 
 
-@router.post("/{case_id}/evidence", status_code=201, dependencies=[Depends(get_current_user)])
+@router.post("/{case_id}/evidence", status_code=201)
 def add_evidence(case_id: str, payload: EvidenceCreate, user=Depends(get_current_user)):
     now, evidence_id = utc_now(), str(uuid.uuid4())
     with connect() as db:
-        ensure_case(db, case_id)
+        ensure_case(db, case_id, user)
         db.execute("INSERT INTO case_evidence VALUES (?,?,?,?,?,?,?,?)",
-                   (evidence_id, case_id, payload.evidence_type, payload.label, payload.reference,
-                    payload.description, user['email'], now))
-        db.execute("UPDATE cases SET updated_at = ? WHERE id = ?", (now, case_id))
-        record_event(db, case_id, "evidence_added", user["email"], {"evidence_id": evidence_id, "evidence_type": payload.evidence_type})
-        return dict(db.execute("SELECT * FROM case_evidence WHERE id = ?", (evidence_id,)).fetchone())
+                   (evidence_id, case_id, payload.evidence_type, payload.label,
+                    payload.reference, payload.description, user["email"], now))
+        db.execute("UPDATE cases SET updated_at=? WHERE id=?", (now, case_id))
+        record_event(db, case_id, "evidence_added", user["email"],
+                     {"evidence_id": evidence_id, "evidence_type": payload.evidence_type})
+        return dict(db.execute("SELECT * FROM case_evidence WHERE id=?", (evidence_id,)).fetchone())
 
 
-@router.get("/{case_id}/events", dependencies=[Depends(get_current_user)])
+@router.get("/{case_id}/events")
 def get_case_events(case_id: str, user=Depends(get_current_user)):
     with connect() as db:
-        ensure_case(db, case_id)
-        rows = db.execute("SELECT * FROM case_events WHERE case_id = ? ORDER BY created_at", (case_id,)).fetchall()
+        ensure_case(db, case_id, user)
+        rows = db.execute("SELECT * FROM case_events WHERE case_id=? ORDER BY created_at", (case_id,)).fetchall()
     return [{"id": r["id"], "case_id": r["case_id"], "event_type": r["event_type"],
-             "actor": r["actor"], "details": json.loads(r["details_json"]), "created_at": r["created_at"]} for r in rows]
+             "actor": r["actor"], "details": json.loads(r["details_json"]),
+             "created_at": r["created_at"]} for r in rows]
