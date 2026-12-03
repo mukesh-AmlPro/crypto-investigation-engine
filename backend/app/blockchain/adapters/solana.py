@@ -240,7 +240,7 @@ class SolanaAdapter(BlockchainAdapter):
         await self.verify_network()
         raw = await self._rpc("getTransaction", [
             tx_hash,
-            {"encoding": "jsonParsed", "commitment": "finalized", "maxSupportedTransactionVersion": 0},
+            {"encoding": "jsonParsed", "commitment": "finalized", "maxSupportedTransactionVersion": 1},
         ])
         if raw is None:
             raise ValueError("Solana transaction was not found or is unavailable from provider")

@@ -18,7 +18,7 @@ Last updated: 2026-12-04. Labels: [COMPLETE] tested and verified · [PARTIAL] so
 | 12 | Network centre | [COMPLETE] | 23 networks, live checks, latest block, latency, capability results |
 | 13 | Data transparency centre | [COMPLETE] | All sources, terms, coverage, update frequency, status; no fake statistics |
 | 14 | AI assistant (optional) | [NOT STARTED] | Optional; core works without paid AI |
-| — | Networks | 23 adapters [COMPLETE in code]; live status [UNVERIFIED] | 22 full + Monero limited by design; BNB/Sonic history and Polkadot history need free keys |
+| — | Networks | 14/23 LIVE on real verification (2026-12-03); Solana and Bitcoin Cash fixes pending re-check; 7 PARTIAL need free keys or are limited by design | 22 full + Monero limited by design; BNB/Sonic history and Polkadot history need free keys |
 | — | Security | [COMPLETE] | MFA, RBAC, tenant isolation, step-up, audit chain, CSRF, hardening |
 
 ## Acceptance criteria (Section 21)

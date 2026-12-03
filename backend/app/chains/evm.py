@@ -57,6 +57,7 @@ class EVMChain(ChainAdapter):
         self.history_kind = os.getenv(f"AMLPRO_SOURCE_{prefix}_HISTORY_KIND", kind)
         self.history_url = os.getenv(f"AMLPRO_SOURCE_{prefix}_HISTORY_URL", hist).rstrip("/")
         self.etherscan_key = os.getenv("AMLPRO_ETHERSCAN_API_KEY", "").strip()
+        self.blockscout_key = os.getenv("AMLPRO_BLOCKSCOUT_API_KEY", "").strip()
         self.base_url = self.rpc_url
         self.history_note = (f"History from {'Blockscout' if self.history_kind == 'blockscout' else 'an Etherscan-compatible API'}: "
                              "native transfers and ERC-20 token transfers, newest first. Internal (contract-initiated) "
@@ -64,6 +65,8 @@ class EVMChain(ChainAdapter):
         self.sources = [
             {"name": f"{name} JSON-RPC", "url": self.rpc_url, "type": "public RPC node",
              "terms": "https://publicnode.com" if "publicnode" in self.rpc_url else "", "notes": f"Balances, blocks, receipts. Override with {prefix}_RPC_URL."},
+            {"name": "Blockscout PRO API (free key)", "url": "https://api.blockscout.com", "type": "open-source explorer API",
+             "terms": "https://dev.blockscout.com", "notes": "Preferred history source when AMLPRO_BLOCKSCOUT_API_KEY is set (free: 5 req/s, 100K credits/day)."},
             {"name": "Blockscout" if self.history_kind == "blockscout" else ("Routescan" if "routescan" in self.history_url else "Etherscan API V2"),
              "url": self.history_url, "type": "open-source explorer API" if self.history_kind == "blockscout" else "explorer API",
              "terms": "https://www.blockscout.com" if self.history_kind == "blockscout" else "https://etherscan.io/terms",
@@ -89,9 +92,13 @@ class EVMChain(ChainAdapter):
         a = self.validate(address)
         wei = await self.rpc("eth_getBalance", [a, "latest"])
         tokens = []
-        if self.history_kind == "blockscout":
+        bases = [c for c in self.history_candidates() if c[0] == "blockscout"]
+        if bases:
             try:
-                rows = await self.request("GET", f"{self.history_url}/api/v2/addresses/{a}/token-balances", not_found_ok=True) or []
+                api_base = bases[0][1]
+                key = {"apikey": self.blockscout_key} if "api.blockscout.com" in api_base else None
+                rows = await self.request("GET", f"{api_base}/addresses/{a}/token-balances", params=key, not_found_ok=True,
+                                          source="Blockscout") or []
                 for row in rows:
                     tok = row.get("token") or {}
                     if tok.get("type") == "ERC-20" and row.get("value") not in (None, "0"):
@@ -145,20 +152,57 @@ class EVMChain(ChainAdapter):
                                                        "contract_created": receipt.get("contractAddress")})
 
     # ----------------------------------------------------------- history
+    def history_candidates(self) -> list[tuple[str, str]]:
+        """Ordered history sources. Public Blockscout hosts sit behind bot protection, so a
+        free Blockscout PRO key (AMLPRO_BLOCKSCOUT_API_KEY) or Etherscan key is preferred."""
+        out = []
+        if self.blockscout_key:
+            out.append(("blockscout", f"https://api.blockscout.com/{self.chain_id}/api/v2"))
+        if self.history_kind == "blockscout":
+            out.append(("blockscout", f"{self.history_url}/api/v2"))
+        if self.etherscan_key:
+            out.append(("etherscan", "https://api.etherscan.io/v2/api"))
+        if self.history_kind == "etherscan" and "routescan" in self.history_url:
+            out.append(("etherscan", self.history_url))
+        return out
+
     async def history(self, address, limit=50, cursor=None):
         a = self.validate(address)
-        if self.history_kind == "blockscout":
-            return await self._blockscout_history(a, limit, cursor)
-        return await self._etherscan_history(a, limit, cursor)
-
-    async def _blockscout_history(self, a, limit, cursor):
         state = _cursor_decode(cursor)
-        url_tx = f"{self.history_url}/api/v2/addresses/{a}/transactions"
-        url_tok = f"{self.history_url}/api/v2/addresses/{a}/token-transfers"
+        candidates = self.history_candidates()
+        if state.get("src") is not None and state["src"] < len(candidates):
+            candidates = [candidates[state["src"]]]
+            index_offset = state["src"]
+        else:
+            index_offset = 0
+        if not candidates:
+            raise NotConfigured(f"{self.name} address history needs a free API key: AMLPRO_BLOCKSCOUT_API_KEY "
+                                "(dev.blockscout.com) or AMLPRO_ETHERSCAN_API_KEY. Balance and transaction lookup still work.")
+        errors = []
+        for i, (kind, url) in enumerate(candidates):
+            try:
+                if kind == "blockscout":
+                    result = await self._blockscout_history(a, limit, state.get("c"), url)
+                else:
+                    result = await self._etherscan_history(a, limit, state.get("c"), url)
+                if result.get("next_cursor"):
+                    result["next_cursor"] = _cursor_encode({"src": i + index_offset, "c": result["next_cursor"]})
+                return result
+            except (NotConfigured, SourceUnavailable) as exc:
+                errors.append(f"{url.split('/')[2]}: {exc}")
+        raise NotConfigured(f"{self.name} address history unavailable ({'; '.join(errors)}). Add a free "
+                            "AMLPRO_BLOCKSCOUT_API_KEY (dev.blockscout.com) or AMLPRO_ETHERSCAN_API_KEY.")
+
+    async def _blockscout_history(self, a, limit, cursor, api_base):
+        state = _cursor_decode(cursor)
+        url_tx = f"{api_base}/addresses/{a}/transactions"
+        url_tok = f"{api_base}/addresses/{a}/token-transfers"
+        key = {"apikey": self.blockscout_key} if "api.blockscout.com" in api_base else {}
         items, nxt = [], {}
-        src = self.sources[1]["name"]
+        src = "Blockscout PRO API" if key else "Blockscout"
         if state.get("tx") is not False:
-            d = await self.request("GET", url_tx, params=state.get("tx") or None, not_found_ok=True) or {}
+            d = await self.request("GET", url_tx, params={**(state.get("tx") or {}), **key} or None, not_found_ok=True,
+                                   source=src) or {}
             for t in d.get("items", []):
                 if int(t.get("value") or 0) == 0:
                     continue
@@ -170,7 +214,8 @@ class EVMChain(ChainAdapter):
                                       source=src, address=a))
             nxt["tx"] = d.get("next_page_params") or False
         if state.get("tok") is not False:
-            d = await self.request("GET", url_tok, params={**(state.get("tok") or {}), "type": "ERC-20"}, not_found_ok=True) or {}
+            d = await self.request("GET", url_tok, params={**(state.get("tok") or {}), "type": "ERC-20", **key}, not_found_ok=True,
+                                   source=src) or {}
             for t in d.get("items", []):
                 tok, total = t.get("token") or {}, t.get("total") or {}
                 items.append(transfer(self.id, t.get("transaction_hash") or t.get("tx_hash"),
@@ -186,8 +231,9 @@ class EVMChain(ChainAdapter):
         return self.history_result(a, items, next_cursor=_cursor_encode(nxt) if more else None,
                                    complete=not more, url=url_tx)
 
-    async def _etherscan_history(self, a, limit, cursor):
-        needs_key = "etherscan.io" in self.history_url
+    async def _etherscan_history(self, a, limit, cursor, api_url=None):
+        api_url = api_url or self.history_url
+        needs_key = "etherscan.io" in api_url
         if needs_key and not self.etherscan_key:
             raise NotConfigured(f"{self.name} address history needs a free Etherscan API key "
                                 "(set AMLPRO_ETHERSCAN_API_KEY). Balance and transaction lookup still work.")
@@ -195,10 +241,10 @@ class EVMChain(ChainAdapter):
         offset = min(max(limit, 1), 100)
         base = {"chainid": self.chain_id, "apikey": self.etherscan_key or "placeholder", "address": a,
                 "page": page, "offset": offset, "sort": "desc", "module": "account"}
-        src = self.sources[1]["name"]
+        src = "Routescan" if "routescan" in api_url else "Etherscan API V2"
         items, full_pages = [], False
         for action in ("txlist", "tokentx"):
-            d = await self.request("GET", self.history_url, params={**base, "action": action})
+            d = await self.request("GET", api_url, params={**base, "action": action}, source=src)
             result = d.get("result")
             if d.get("status") == "0" and isinstance(result, str):
                 if "no transactions" in (d.get("message", "") + result).lower():
@@ -226,4 +272,4 @@ class EVMChain(ChainAdapter):
                                           block=int(t.get("blockNumber") or 0), source=src, address=a))
         items.sort(key=lambda x: x["timestamp"] or "", reverse=True)
         return self.history_result(a, items, next_cursor=str(page + 1) if full_pages else None,
-                                   complete=not full_pages, url=self.history_url)
+                                   complete=not full_pages, url=api_url)

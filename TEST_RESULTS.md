@@ -16,4 +16,35 @@
 | Cross-chain correlation | Automated: pass (requires bridge evidence) |
 | Sanctions match / no match / insufficient evidence / stale source | Automated: pass |
 | Report generation | Automated: pass |
-| **Real network data (BTC, ETH, TRON, tokens)** | **PENDING — run `verify-networks` and real investigations on the deployment** |
+| Real network connectivity (23 networks) | 14 LIVE on first real run; see evidence below |
+| Real wallet investigations (BTC, ETH, TRON USDT) | PENDING — owner to run and report |
+
+## Live verification evidence — 2026-12-03 19:08 UTC (owner's Windows PC, `verify-networks`, before fix PR)
+
+| Network | Result | Latest block | Notes |
+|---|---|---|---|
+| Bitcoin | LIVE | 978657 | status, balance, history ok |
+| Ethereum | LIVE | 26551611 | ok (public Blockscout host) |
+| TRON | LIVE | 88550160 | ok |
+| BNB Smart Chain | PARTIAL | 137242459 | history needs Etherscan key |
+| Polygon | PARTIAL | 98412954 | history: public Blockscout host returned 403 (bot protection) |
+| Arbitrum One | PARTIAL | 529863203 | same as Polygon |
+| Optimism | LIVE | 160363073 | ok |
+| Avalanche C-Chain | LIVE | 102115428 | ok (Routescan) |
+| Base | PARTIAL | 65672748 | same as Polygon; Blockscout lists Base API as paid |
+| Sonic | PARTIAL | 83498926 | history needs Etherscan key |
+| Solana | DEGRADED | 477082863 | history failed: transaction version 1 not requested → fixed (maxSupportedTransactionVersion 1) |
+| Litecoin | LIVE | 3223812 | ok |
+| Bitcoin Cash | DEGRADED | 980146 | Blockchair HTTP 430 (IP limit) → fixed: batched requests + optional Blockbook fallback |
+| Dogecoin | LIVE | 6483542 | ok |
+| XRP Ledger | LIVE | 108743248 | ok |
+| Cardano | LIVE | 14282014 | ok |
+| TON | LIVE | 109478536 | ok |
+| Polkadot | PARTIAL | 34150610 | history needs Subscan key |
+| Cosmos Hub | LIVE | 34161251 | ok |
+| NEAR | LIVE | 227404495 | ok |
+| Stellar | LIVE | 65807761 | ok |
+| Algorand | LIVE | 67546490 | ok |
+| Monero | PARTIAL | 3819995 | by design |
+
+**14 / 23 LIVE**, 7 PARTIAL (keys / by design), 2 DEGRADED (both fixed in code; re-verification pending).

@@ -7,6 +7,7 @@
     python start_amlpro.py logs     # recent application logs
     python start_amlpro.py backup   # create a verified backup in ./backups
     python start_amlpro.py verify-networks   # test all 23 blockchains against their real sources
+    python start_amlpro.py set-key NAME VALUE # save an optional API key (e.g. AMLPRO_BLOCKSCOUT_API_KEY) and restart
     python start_amlpro.py stop     # stop AMLPro (data is kept)
 
 Needs only Python 3.10+ and Docker Desktop (or Docker Engine) running. No other
@@ -220,6 +221,21 @@ def main(argv: list) -> int:
     if command == "verify-networks":
         say("Checking every network against its real public data source (takes about a minute)...")
         return compose(["exec", "-T", "amlpro", "python", "-m", "app.chains.health"], env).returncode
+    if command == "set-key":
+        allowed = {"AMLPRO_BLOCKSCOUT_API_KEY", "AMLPRO_ETHERSCAN_API_KEY", "AMLPRO_SUBSCAN_API_KEY", "AMLPRO_BLOCKCHAIR_KEY",
+                   "AMLPRO_SOURCE_BITCOIN_CASH_BLOCKBOOK_URL", "TRON_API_KEY", "SOLANA_RPC_URL", "AMLPRO_TONCENTER_API_KEY",
+                   "AMLPRO_NEARBLOCKS_API_KEY", "AMLPRO_KOIOS_TOKEN", "AMLPRO_BLOCKCYPHER_TOKEN", "CLOUDFLARE_TUNNEL_TOKEN"}
+        if len(argv) != 4 or argv[2] not in allowed or not re.fullmatch(r"[A-Za-z0-9_\-.:/=+]{4,300}", argv[3]):
+            say("Usage: py start_amlpro.py set-key NAME VALUE\nNAME is one of: " + ", ".join(sorted(allowed)))
+            return 1
+        name, value = argv[2], argv[3]
+        lines = ENV_FILE.read_text(encoding="utf-8", errors="replace").splitlines()
+        lines = [l for l in lines if not l.startswith(name + "=")] + [f"{name}={value}"]
+        ENV_FILE.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+        say(f"Saved {name}. Restarting AMLPro...")
+        compose(["up", "-d"], read_env())
+        say("Done. Run: py start_amlpro.py verify-networks")
+        return 0
     if command == "finish-setup":
         return finish_setup()
     say(__doc__)
