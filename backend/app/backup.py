@@ -1,0 +1,168 @@
+"""Consistent backup, verification and restore for AMLPro data.
+
+Usage (from the backend directory):
+
+    python -m app.backup create --output /backups
+    python -m app.backup verify /backups/amlpro-backup-20261203T101500Z
+    python -m app.backup restore /backups/amlpro-backup-20261203T101500Z --force
+
+What is captured: the SQLite database (online backup API, consistent while the
+service runs), the encrypted evidence vault (files stay encrypted) and the
+external audit checkpoint file if configured. A manifest records the SHA-256 of
+every file. Encryption and signing keys are deliberately NOT included: store
+them in your secrets manager. A backup is useless without the encryption key,
+and a backup that contained the key would expose all evidence.
+"""
+import argparse
+import hashlib
+import json
+import os
+import shutil
+import sqlite3
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+from app.audit import CHECKPOINT_FILE, external_checkpoint_path, verify_chain
+from app.db import database_path
+from app.evidence_vault import vault_root
+
+MANIFEST = "manifest.json"
+FORMAT_VERSION = 1
+
+
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def create_backup(output_dir: Path) -> Path:
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+    target = Path(output_dir) / f"amlpro-backup-{stamp}"
+    target.mkdir(parents=True, exist_ok=False)
+    os.chmod(target, 0o700)
+
+    source_db = database_path()
+    if not source_db.exists():
+        raise FileNotFoundError(f"Database not found: {source_db}")
+    backup_db = target / "amlpro.sqlite3"
+    with sqlite3.connect(str(source_db)) as src, sqlite3.connect(str(backup_db)) as dst:
+        src.backup(dst)
+
+    evidence_src = vault_root()
+    if evidence_src.exists():
+        shutil.copytree(evidence_src, target / "evidence", ignore=shutil.ignore_patterns(".ready-*", "*.tmp-*"))
+    checkpoint_src = external_checkpoint_path()
+    if checkpoint_src is not None and checkpoint_src.exists():
+        (target / "checkpoints").mkdir()
+        shutil.copy2(checkpoint_src, target / "checkpoints" / CHECKPOINT_FILE)
+
+    with sqlite3.connect(str(backup_db)) as db:
+        db.row_factory = sqlite3.Row
+        integrity = db.execute("PRAGMA integrity_check").fetchone()[0]
+        try:
+            chain = verify_chain(db)
+            audit_summary = {"valid": chain["valid"], "entries": chain["entries_checked"],
+                             "head_hash": chain["head_hash"], "errors": chain["errors"][:5]}
+        except Exception as exc:  # pragma: no cover - reported, not fatal
+            audit_summary = {"valid": None, "error": str(exc)}
+
+    files = {}
+    for path in sorted(p for p in target.rglob("*") if p.is_file() and p.name != MANIFEST):
+        files[str(path.relative_to(target))] = {"sha256": _sha256(path), "size": path.stat().st_size}
+    manifest = {
+        "format_version": FORMAT_VERSION,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "source_database": str(source_db),
+        "source_evidence_dir": str(evidence_src),
+        "sqlite_integrity_check": integrity,
+        "audit_chain": audit_summary,
+        "keys_included": False,
+        "files": files,
+    }
+    (target / MANIFEST).write_text(json.dumps(manifest, indent=2, sort_keys=True))
+    return target
+
+
+def verify_backup(backup_dir: Path) -> dict:
+    backup_dir = Path(backup_dir)
+    manifest = json.loads((backup_dir / MANIFEST).read_text())
+    problems = []
+    for rel, meta in manifest["files"].items():
+        path = backup_dir / rel
+        if not path.exists():
+            problems.append(f"missing: {rel}")
+        elif _sha256(path) != meta["sha256"]:
+            problems.append(f"hash mismatch: {rel}")
+    actual = {str(p.relative_to(backup_dir)) for p in backup_dir.rglob("*") if p.is_file() and p.name != MANIFEST}
+    for extra in sorted(actual - set(manifest["files"])):
+        problems.append(f"unexpected file: {extra}")
+    db_file = backup_dir / "amlpro.sqlite3"
+    if db_file.exists():
+        with sqlite3.connect(str(db_file)) as db:
+            result = db.execute("PRAGMA integrity_check").fetchone()[0]
+            if result != "ok":
+                problems.append(f"sqlite integrity_check: {result}")
+    return {"valid": not problems, "problems": problems, "files": len(manifest["files"]),
+            "created_at": manifest["created_at"], "audit_chain_at_backup": manifest.get("audit_chain")}
+
+
+def restore_backup(backup_dir: Path, force: bool = False) -> dict:
+    backup_dir = Path(backup_dir)
+    check = verify_backup(backup_dir)
+    if not check["valid"]:
+        raise RuntimeError("Backup verification failed: " + "; ".join(check["problems"][:10]))
+    target_db = database_path()
+    target_vault = vault_root()
+    if (target_db.exists() or (target_vault.exists() and any(target_vault.iterdir()))) and not force:
+        raise RuntimeError("Target data already exists. Stop the service and re-run with --force to replace it.")
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    moved = []
+    for path in (target_db, target_vault):
+        if path.exists():
+            aside = path.with_name(path.name + f".pre-restore-{stamp}")
+            path.rename(aside)
+            moved.append(str(aside))
+    target_db.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(backup_dir / "amlpro.sqlite3", target_db)
+    if (backup_dir / "evidence").exists():
+        shutil.copytree(backup_dir / "evidence", target_vault)
+    else:
+        target_vault.mkdir(parents=True, exist_ok=True)
+    checkpoint_target = external_checkpoint_path()
+    if checkpoint_target is not None and (backup_dir / "checkpoints" / CHECKPOINT_FILE).exists() \
+            and not checkpoint_target.exists():
+        checkpoint_target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(backup_dir / "checkpoints" / CHECKPOINT_FILE, checkpoint_target)
+    return {"restored_from": str(backup_dir), "database": str(target_db),
+            "evidence_dir": str(target_vault), "previous_data_moved_to": moved}
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(description="AMLPro backup and restore")
+    sub = parser.add_subparsers(dest="command", required=True)
+    create = sub.add_parser("create")
+    create.add_argument("--output", required=True)
+    verify = sub.add_parser("verify")
+    verify.add_argument("backup_dir")
+    restore = sub.add_parser("restore")
+    restore.add_argument("backup_dir")
+    restore.add_argument("--force", action="store_true")
+    args = parser.parse_args(argv)
+    if args.command == "create":
+        path = create_backup(Path(args.output))
+        print(json.dumps({"backup": str(path), **verify_backup(path)}, indent=2))
+    elif args.command == "verify":
+        result = verify_backup(Path(args.backup_dir))
+        print(json.dumps(result, indent=2))
+        return 0 if result["valid"] else 1
+    else:
+        print(json.dumps(restore_backup(Path(args.backup_dir), args.force), indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

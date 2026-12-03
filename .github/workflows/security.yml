@@ -1,0 +1,65 @@
+name: AMLPro Security Checks
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  schedule:
+    - cron: "17 3 * * 1"
+
+jobs:
+  dependency-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Audit Python dependencies for known vulnerabilities
+        working-directory: backend
+        run: |
+          python -m pip install --upgrade pip pip-audit
+          pip-audit -r requirements.txt
+
+  security-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        working-directory: backend
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run security control tests
+        working-directory: backend
+        run: |
+          python -m pytest -v tests/test_auth.py tests/test_mfa.py tests/test_audit.py \
+            tests/test_evidence_vault.py tests/test_hardening.py tests/test_backup.py \
+            tests/test_security_perimeter.py tests/test_case_management.py
+
+      - name: Verify production configuration fails closed without secrets
+        working-directory: backend
+        env:
+          ENVIRONMENT: production
+        run: |
+          python - <<'PY'
+          from app.hardening import validate_runtime_config
+          errors = validate_runtime_config()["errors"]
+          assert errors, "production configuration must fail without keys"
+          print("Fail-closed check passed:", errors)
+          PY

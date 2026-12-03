@@ -425,4 +425,13 @@ AMLPro Trace includes a SQLite-backed investigation case workflow for case recor
 
 ## Authentication and RBAC
 
-The analyst workspace supports secure session login and admin-managed roles. Configure the first administrator and persistent database using [Authentication and RBAC setup](docs/AUTHENTICATION_RBAC.md) and `backend/.env.example`. Case-management APIs require an authenticated session. Existing blockchain API routes are not all covered by this RBAC milestone; review the security scope before public deployment.
+The analyst workspace supports secure session login and admin-managed roles. Configure the first administrator and persistent database using [Authentication and RBAC setup](docs/AUTHENTICATION_RBAC.md) and `backend/.env.example`. All case-management and blockchain investigation APIs require an authenticated session, with tenant- and case-level authorization.
+
+## Enterprise Security Controls
+
+- **MFA**: TOTP with encrypted secrets, one-time recovery codes and mandatory administrator MFA (safe enrollment flow; no lock-out).
+- **Tamper-evident audit trail**: every login, denial, user/MFA change, case action, evidence operation and investigation API call is attributed to an analyst and hash-chained, with HMAC-signed checkpoints and an admin verification API.
+- **Encrypted evidence vault**: file evidence encrypted at rest, SHA-256 recorded at intake and verified on every download; legal hold and retention.
+- **Hardening**: CSRF protection, strict CSP and security headers, fail-closed production configuration, readiness checks, structured logs with request IDs, backup/restore tooling, non-root Docker image, dependency vulnerability scanning in CI.
+
+See [Enterprise security architecture](docs/ENTERPRISE_SECURITY_ARCHITECTURE.md) and the [Security operations guide](docs/SECURITY_OPERATIONS.md) for configuration, key management and runbooks. Production startup requires `AMLPRO_ENCRYPTION_KEY`, `AMLPRO_AUDIT_SIGNING_KEY`, `AMLPRO_EVIDENCE_DIR` and `AMLPRO_CASES_DB_PATH`.

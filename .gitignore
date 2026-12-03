@@ -221,3 +221,10 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# AMLPro runtime data, keys and evidence (never commit)
+data/
+backend/data/
+*.sqlite3
+*.key
+evidence_vault/
