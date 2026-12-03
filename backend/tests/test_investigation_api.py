@@ -98,3 +98,16 @@ def test_bitcoin_address_history_limit_is_bounded():
         "/api/v1/bitcoin/address/bc1qexample/transactions?limit=501"
     )
     assert response.status_code == 422
+
+
+def test_bitcoin_address_profile_requires_history_provider(monkeypatch):
+    monkeypatch.delenv("BITCOIN_ESPLORA_BASE_URL", raising=False)
+    response = client.get("/api/v1/bitcoin/address/bc1qexample/profile")
+    assert response.status_code == 503
+
+
+def test_bitcoin_address_profile_limit_is_bounded():
+    response = client.get(
+        "/api/v1/bitcoin/address/bc1qexample/profile?limit=501"
+    )
+    assert response.status_code == 422
