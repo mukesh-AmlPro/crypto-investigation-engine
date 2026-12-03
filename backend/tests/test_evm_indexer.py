@@ -182,3 +182,51 @@ def test_reorg_rolls_back_transactions_receipts_and_token_events(tmp_path):
     assert status["receipt_count"] == 0
     assert status["native_transfer_count"] == 0
     assert status["token_transfer_count"] == 0
+
+
+
+@pytest.mark.asyncio
+async def test_index_next_resumes_from_contiguous_checkpoint_and_honors_confirmations(monkeypatch, tmp_path):
+    item = adapter(monkeypatch)
+    blocks = {}
+    for number in range(300, 304):
+        parent = f"0xblock{number - 1}"
+        blocks[number] = make_block(number, f"0xblock{number}", parent, [])
+
+    async def fake_rpc(method, params=None):
+        if method == "eth_blockNumber":
+            return "0x131"  # 305; with 2 confirmations, safe tip is 303.
+        if method == "eth_getBlockByNumber":
+            return blocks[int(params[0], 16)]
+        raise AssertionError(f"Unexpected RPC method: {method}")
+
+    item._rpc = AsyncMock(side_effect=fake_rpc)
+    store = EVMIndexStore(str(tmp_path / "incremental.sqlite3"))
+    indexer = EVMIndexer(item, store)
+
+    first = await indexer.index_next(start_block=300, batch_size=2, confirmations=2)
+    second = await indexer.index_next(batch_size=2, confirmations=2)
+    third = await indexer.index_next(batch_size=2, confirmations=2)
+
+    assert first["requested_from_block"] == 300
+    assert first["requested_to_block"] == 301
+    assert second["requested_from_block"] == 302
+    assert second["requested_to_block"] == 303
+    assert third["status"] == "up_to_date"
+    assert store.status("bnb-smart-chain")["last_indexed_block"] == 303
+
+
+def test_reorg_rewinds_contiguous_checkpoint_to_first_gap(tmp_path):
+    store = EVMIndexStore(str(tmp_path / "checkpoint-reorg.sqlite3"))
+    store.apply_block("ethereum", make_block(1, "0xone", "0xzero", []), [])
+    store.apply_block("ethereum", make_block(2, "0xtwo", "0xone", []), [])
+    store.apply_block("ethereum", make_block(3, "0xthree", "0xtwo", []), [])
+
+    # The replacement block's parent differs, so the old parent block is orphaned.
+    store.apply_block("ethereum", make_block(3, "0xthree-new", "0xtwo-new", []), [])
+
+    status = store.status("ethereum")
+    assert status["last_indexed_block"] == 1
+    assert status["last_stored_block"] == 3
+    assert status["block_gaps"] == [[2, 2]]
+    assert status["chain_contiguous"] is False
