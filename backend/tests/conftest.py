@@ -6,7 +6,7 @@ and receive an explicit test-only authenticated analyst dependency override.
 """
 import pytest
 
-from app.auth import get_current_user
+from app.auth import get_current_user, require_recent_authentication
 from app.main import app
 
 
@@ -16,7 +16,9 @@ def isolated_storage(tmp_path, monkeypatch):
     monkeypatch.setenv("AMLPRO_CASES_DB_PATH", str(tmp_path / "isolated.sqlite3"))
     monkeypatch.setenv("ENVIRONMENT", "development")
     for name in ("AMLPRO_EVIDENCE_DIR", "AMLPRO_AUDIT_CHECKPOINT_DIR", "AMLPRO_ENCRYPTION_KEY",
-                 "AMLPRO_AUDIT_SIGNING_KEY", "AMLPRO_MFA_REQUIRED_ROLES", "AMLPRO_API_RATE_LIMIT_PER_MINUTE"):
+                 "AMLPRO_AUDIT_SIGNING_KEY", "AMLPRO_MFA_REQUIRED_ROLES", "AMLPRO_API_RATE_LIMIT_PER_MINUTE",
+                 "AMLPRO_EVIDENCE_SCANNER", "AMLPRO_EVIDENCE_SCAN_REQUIRED", "AMLPRO_ENCRYPTION_KEYS_PREVIOUS",
+                 "AMLPRO_SESSION_IDLE_MINUTES", "AMLPRO_STEP_UP_MINUTES"):
         monkeypatch.delenv(name, raising=False)
     yield
 
@@ -33,7 +35,7 @@ def login_with_csrf(client, json):
 @pytest.fixture(autouse=True)
 def authenticated_api_test_context(request, isolated_storage):
     filename = str(request.node.fspath)
-    if filename.endswith(("test_auth.py", "test_security_perimeter.py", "test_mfa.py", "test_hardening.py")) or request.node.name == "test_case_endpoints_require_authenticated_session":
+    if filename.endswith(("test_auth.py", "test_security_perimeter.py", "test_mfa.py", "test_hardening.py", "test_sessions_stepup.py")) or request.node.name == "test_case_endpoints_require_authenticated_session":
         yield
         return
 
@@ -46,10 +48,12 @@ def authenticated_api_test_context(request, isolated_storage):
         "is_active": True,
         "created_at": "2026-01-01T00:00:00+00:00",
     }
+    app.dependency_overrides[require_recent_authentication] = lambda: True
     try:
         yield
     finally:
         app.dependency_overrides.pop(get_current_user, None)
+        app.dependency_overrides.pop(require_recent_authentication, None)
 
 
 @pytest.fixture()

@@ -19,11 +19,12 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import Response
 from pydantic import BaseModel
 
-from app import audit
-from app.auth import get_current_user, require_roles
+from app import audit, malware
+from app.auth import get_current_user, require_recent_authentication, require_roles
 from app.case_management import connect, ensure_case, record_event, utc_now
 from app.crypto_utils import data_dir, decrypt_bytes, encrypt_bytes
 
@@ -67,6 +68,11 @@ def ensure_vault_schema(db: sqlite3.Connection) -> None:
         deleted_by TEXT
     )""")
     db.execute("CREATE INDEX IF NOT EXISTS idx_evidence_files_case ON evidence_files(case_id, uploaded_at)")
+    columns = {row["name"] for row in db.execute("PRAGMA table_info(evidence_files)")}
+    for name, declaration in {"scan_status": "TEXT NOT NULL DEFAULT 'not_scanned'",
+                              "scanner": "TEXT NOT NULL DEFAULT 'none'"}.items():
+        if name not in columns:
+            db.execute(f"ALTER TABLE evidence_files ADD COLUMN {name} {declaration}")
 
 
 def initialize_vault_store() -> None:
@@ -181,6 +187,16 @@ async def upload_evidence_file(case_id: str, file: UploadFile = File(...),
     data = b"".join(chunks)
     digest = hasher.hexdigest()
     filename = safe_filename(file.filename)
+    scan = await run_in_threadpool(malware.scan_bytes, data)
+    if scan["status"] == "infected":
+        audit.record_standalone("evidence.malware_rejected", actor=user, outcome="denied", target_type="case",
+                                target_id=case_id, details={"sha256": digest, "filename": filename,
+                                                            "signature": scan["signature"], "scanner": scan["scanner"]})
+        raise HTTPException(status_code=422, detail=f"File rejected: malware detected ({scan['signature']})")
+    if scan["status"] == "scan_error" and malware.scan_required():
+        audit.record_standalone("evidence.scan_unavailable", actor=user, outcome="failure", target_type="case",
+                                target_id=case_id, details={"sha256": digest, "error": scan.get("error")})
+        raise HTTPException(status_code=503, detail="Malware scanner unavailable; evidence upload is temporarily blocked")
     file_id, evidence_id = str(uuid.uuid4()), str(uuid.uuid4())
     tenant = re.sub(r"[^A-Za-z0-9_-]", "_", case["tenant_id"]) or "default"
     storage_key = f"{tenant}/{uuid.uuid4().hex[:2]}/{uuid.uuid4().hex}.enc"
@@ -197,15 +213,16 @@ async def upload_evidence_file(case_id: str, file: UploadFile = File(...),
                         description, user["email"], now))
             db.execute("""INSERT INTO evidence_files (id,case_id,evidence_id,tenant_id,original_filename,
                           declared_content_type,size_bytes,sha256,storage_key,uploaded_by,uploaded_by_user_id,
-                          uploaded_at,retention_until,legal_hold,last_verified_at,last_verification_result)
-                          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,0,?,'intact')""",
+                          uploaded_at,retention_until,legal_hold,last_verified_at,last_verification_result,
+                          scan_status,scanner)
+                          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,0,?,'intact',?,?)""",
                        (file_id, case_id, evidence_id, case["tenant_id"], filename,
                         (file.content_type or "application/octet-stream")[:120], size, digest, storage_key,
-                        user["email"], user["id"], now, retention_until, now))
+                        user["email"], user["id"], now, retention_until, now, scan["status"], scan["scanner"]))
             db.execute("UPDATE cases SET updated_at=? WHERE id=?", (now, case_id))
             record_event(db, case_id, "evidence_file_uploaded", user["email"],
                          {"file_id": file_id, "evidence_id": evidence_id, "sha256": digest,
-                          "size_bytes": size, "filename": filename}, user=user)
+                          "size_bytes": size, "filename": filename, "malware_scan": scan["status"]}, user=user)
             row = db.execute("SELECT * FROM evidence_files WHERE id=?", (file_id,)).fetchone()
     except Exception:
         path.unlink(missing_ok=True)
@@ -272,7 +289,8 @@ class LegalHold(BaseModel):
 
 @router.patch("/{case_id}/evidence/files/{file_id}/legal-hold")
 def set_legal_hold(case_id: str, file_id: str, payload: LegalHold,
-                   user=Depends(require_roles("admin", "senior_analyst"))):
+                   user=Depends(require_roles("admin", "senior_analyst")),
+                   _step_up=Depends(require_recent_authentication)):
     with connect() as db:
         ensure_case(db, case_id, user)
         row = _file_row(db, case_id, file_id)
@@ -283,7 +301,8 @@ def set_legal_hold(case_id: str, file_id: str, payload: LegalHold,
 
 
 @router.delete("/{case_id}/evidence/files/{file_id}")
-def delete_evidence_file(case_id: str, file_id: str, user=Depends(require_roles("admin"))):
+def delete_evidence_file(case_id: str, file_id: str, user=Depends(require_roles("admin")),
+                         _step_up=Depends(require_recent_authentication)):
     with connect() as db:
         ensure_case(db, case_id, user)
         row = _file_row(db, case_id, file_id)

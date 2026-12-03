@@ -29,6 +29,15 @@ LOGIN_FAILURE_LIMIT = int(os.getenv("AMLPRO_LOGIN_FAILURE_LIMIT", "5"))
 LOGIN_WINDOW_MINUTES = int(os.getenv("AMLPRO_LOGIN_WINDOW_MINUTES", "15"))
 LOGIN_LOCK_MINUTES = int(os.getenv("AMLPRO_LOGIN_LOCK_MINUTES", "15"))
 RESET_TOKEN_MINUTES = int(os.getenv("AMLPRO_PASSWORD_RESET_MINUTES", "20"))
+LAST_SEEN_WRITE_SECONDS = 60
+
+
+def idle_timeout_minutes() -> int:
+    return int(os.getenv("AMLPRO_SESSION_IDLE_MINUTES", "30"))
+
+
+def step_up_minutes() -> int:
+    return int(os.getenv("AMLPRO_STEP_UP_MINUTES", "10"))
 SCOPE_FULL = "full"
 SCOPE_MFA_ENROLLMENT = "mfa_enrollment"
 
@@ -109,6 +118,8 @@ def initialize_auth_store():
             "mfa_method": "TEXT",
             "ip": "TEXT NOT NULL DEFAULT ''",
             "user_agent": "TEXT NOT NULL DEFAULT ''",
+            "last_seen_at": "TEXT",
+            "stepped_up_at": "TEXT",
         }.items():
             if name not in session_columns:
                 db.execute(f"ALTER TABLE auth_sessions ADD COLUMN {name} {declaration}")
@@ -285,15 +296,28 @@ def _load_session(request: Request, authorization: str | None):
     if not token:
         raise HTTPException(status_code=401, detail="Authentication required")
     token_hash = hashlib.sha256(token.encode()).hexdigest()
+    timestamp = now()
     with db_connect() as db:
         row = db.execute(
-            """SELECT u.*, s.scope AS session_scope, s.token_hash AS session_hash
+            """SELECT u.*, s.scope AS session_scope, s.token_hash AS session_hash,
+                      s.created_at AS session_created_at, s.last_seen_at AS session_last_seen_at,
+                      s.stepped_up_at AS session_stepped_up_at
                FROM auth_sessions s JOIN users u ON u.id=s.user_id
                WHERE s.token_hash=? AND s.revoked_at IS NULL AND s.expires_at>? AND u.is_active=1""",
-            (token_hash, now().isoformat()),
+            (token_hash, timestamp.isoformat()),
         ).fetchone()
-    if row is None:
-        raise HTTPException(status_code=401, detail="Session expired or invalid")
+        if row is None:
+            raise HTTPException(status_code=401, detail="Session expired or invalid")
+        last_seen = datetime.fromisoformat(row["session_last_seen_at"] or row["session_created_at"])
+        idle = idle_timeout_minutes()
+        if idle > 0 and timestamp - last_seen > timedelta(minutes=idle):
+            db.execute("UPDATE auth_sessions SET revoked_at=? WHERE token_hash=?", (timestamp.isoformat(), token_hash))
+            audit.record(db, "auth.session_idle_timeout", actor=public_user(row), target_type="session",
+                         target_id=token_hash[:16], details={"idle_minutes": idle})
+            db.commit()
+            raise HTTPException(status_code=401, detail="Session expired due to inactivity")
+        if (timestamp - last_seen).total_seconds() >= LAST_SEEN_WRITE_SECONDS:
+            db.execute("UPDATE auth_sessions SET last_seen_at=? WHERE token_hash=?", (timestamp.isoformat(), token_hash))
     return row
 
 
@@ -303,6 +327,7 @@ def get_session_user(request: Request, authorization: str | None = Header(defaul
     user = public_user(row)
     user["session_scope"] = row["session_scope"]
     user["_session_hash"] = row["session_hash"]
+    user["_stepped_up_at"] = row["session_stepped_up_at"]
     return user
 
 
@@ -312,6 +337,23 @@ def get_current_user(request: Request, authorization: str | None = Header(defaul
     if row["session_scope"] != SCOPE_FULL:
         raise HTTPException(status_code=403, detail="MFA enrollment is required before accessing AMLPro")
     return public_user(row)
+
+
+def require_recent_authentication(request: Request, authorization: str | None = Header(default=None)):
+    """Step-up gate for sensitive actions: the session must have re-verified
+    the user's second factor (or password when MFA is not enrolled) recently."""
+    row = _load_session(request, authorization)
+    if row["session_scope"] != SCOPE_FULL:
+        raise HTTPException(status_code=403, detail="MFA enrollment is required before accessing AMLPro")
+    window = step_up_minutes()
+    stepped = row["session_stepped_up_at"]
+    if window > 0 and (not stepped or now() - datetime.fromisoformat(stepped) > timedelta(minutes=window)):
+        raise HTTPException(status_code=403, detail={
+            "code": "step_up_required",
+            "message": "Confirm your identity to continue with this sensitive action.",
+            "valid_for_minutes": window,
+        })
+    return True
 
 
 def require_roles(*roles):
@@ -330,9 +372,10 @@ def _create_session(db: sqlite3.Connection, user_row, request: Request, scope: s
     lifetime = timedelta(hours=SESSION_HOURS) if scope == SCOPE_FULL else timedelta(minutes=ENROLLMENT_SESSION_MINUTES)
     expires = timestamp + lifetime
     db.execute(
-        "INSERT INTO auth_sessions (token_hash,user_id,expires_at,created_at,revoked_at,scope,mfa_method,ip,user_agent) VALUES (?,?,?,?,NULL,?,?,?,?)",
+        "INSERT INTO auth_sessions (token_hash,user_id,expires_at,created_at,revoked_at,scope,mfa_method,ip,user_agent,last_seen_at,stepped_up_at) VALUES (?,?,?,?,NULL,?,?,?,?,?,?)",
         (hashlib.sha256(token.encode()).hexdigest(), user_row["id"], expires.isoformat(), timestamp.isoformat(),
-         scope, mfa_method, _client_ip(request), (request.headers.get("user-agent") or "")[:300]),
+         scope, mfa_method, _client_ip(request), (request.headers.get("user-agent") or "")[:300],
+         timestamp.isoformat(), timestamp.isoformat() if scope == SCOPE_FULL else None),
     )
     return token, expires
 
@@ -510,8 +553,8 @@ def confirm_mfa_enrollment(payload: MfaCode, user=Depends(get_session_user)):
                    (timestamp.isoformat(), step, user["id"]))
         codes = mfa.replace_recovery_codes(db, user["id"], timestamp.isoformat())
         # Upgrade this session; revoke every other session so pre-MFA sessions cannot linger.
-        db.execute("UPDATE auth_sessions SET scope=?, mfa_method='totp' WHERE token_hash=?",
-                   (SCOPE_FULL, user["_session_hash"]))
+        db.execute("UPDATE auth_sessions SET scope=?, mfa_method='totp', stepped_up_at=? WHERE token_hash=?",
+                   (SCOPE_FULL, timestamp.isoformat(), user["_session_hash"]))
         if user["session_scope"] != SCOPE_FULL:
             db.execute("UPDATE auth_sessions SET expires_at=? WHERE token_hash=?",
                        ((timestamp + timedelta(hours=SESSION_HOURS)).isoformat(), user["_session_hash"]))
@@ -672,7 +715,8 @@ def list_users(current=Depends(require_roles("admin"))):
 
 
 @router.post("/users", status_code=201)
-def create_user(payload: UserCreate, current=Depends(require_roles("admin"))):
+def create_user(payload: UserCreate, current=Depends(require_roles("admin")),
+                _step_up=Depends(require_recent_authentication)):
     validate_new_password(payload.password)
     salt, digest = hash_password(payload.password)
     timestamp = now().isoformat()
@@ -692,7 +736,8 @@ def create_user(payload: UserCreate, current=Depends(require_roles("admin"))):
 
 
 @router.patch("/users/{user_id}")
-def update_user(user_id: str, payload: UserUpdate, current=Depends(require_roles("admin"))):
+def update_user(user_id: str, payload: UserUpdate, current=Depends(require_roles("admin")),
+                _step_up=Depends(require_recent_authentication)):
     changes = payload.model_dump(exclude_unset=True, exclude_none=True)
     if not changes:
         raise HTTPException(status_code=400, detail="No user fields supplied")
@@ -720,7 +765,8 @@ def update_user(user_id: str, payload: UserUpdate, current=Depends(require_roles
 
 
 @router.post("/users/{user_id}/mfa/reset")
-def admin_reset_mfa(user_id: str, current=Depends(require_roles("admin"))):
+def admin_reset_mfa(user_id: str, current=Depends(require_roles("admin")),
+                    _step_up=Depends(require_recent_authentication)):
     if user_id == current["id"]:
         raise HTTPException(status_code=409, detail="Administrators cannot reset their own MFA; ask another administrator")
     with db_connect() as db:
@@ -737,3 +783,91 @@ def admin_reset_mfa(user_id: str, current=Depends(require_roles("admin"))):
                      details={"target_email": target["email"]})
     return {"status": "mfa_reset", "sessions_revoked": "all",
             "notice": "The user must enroll MFA again at next sign-in if MFA is required for their role."}
+
+
+# ---------------------------------------------------------------- step-up + session management
+
+class StepUpRequest(BaseModel):
+    code: str | None = Field(default=None, min_length=6, max_length=32)
+    password: str | None = Field(default=None, min_length=1, max_length=256)
+
+
+@router.post("/step-up")
+def step_up(payload: StepUpRequest, request: Request, user=Depends(get_session_user)):
+    if user["session_scope"] != SCOPE_FULL:
+        raise HTTPException(status_code=403, detail="MFA enrollment is required before accessing AMLPro")
+    timestamp = now()
+    keys = _rate_limit_keys(user["email"], _client_ip(request))
+    with db_connect() as db:
+        if _is_throttled(db, keys):
+            raise HTTPException(status_code=429, detail="Too many attempts. Try again later.")
+        if mfa.is_enabled(db, user["id"]):
+            method = mfa.verify_second_factor(db, user["id"], payload.code or "", timestamp.isoformat()) if payload.code else None
+        else:
+            row = db.execute("SELECT * FROM users WHERE id=?", (user["id"],)).fetchone()
+            method = "password" if payload.password and verify_password(
+                payload.password, row["password_salt"], row["password_hash"]) else None
+        if method is None:
+            _record_failed_login(db, keys)
+            audit.record(db, "auth.step_up", actor=user, outcome="failure", target_type="session",
+                         target_id=user["_session_hash"][:16])
+            db.commit()
+            raise HTTPException(status_code=401, detail="Verification failed")
+        db.execute("UPDATE auth_sessions SET stepped_up_at=? WHERE token_hash=?",
+                   (timestamp.isoformat(), user["_session_hash"]))
+        audit.record(db, "auth.step_up", actor=user, target_type="session",
+                     target_id=user["_session_hash"][:16], details={"method": method})
+    return {"status": "verified", "method": method,
+            "valid_until": (timestamp + timedelta(minutes=step_up_minutes())).isoformat()}
+
+
+def _public_session(row, current_hash: str) -> dict:
+    return {"id": row["token_hash"][:16], "created_at": row["created_at"], "expires_at": row["expires_at"],
+            "last_seen_at": row["last_seen_at"], "ip": row["ip"], "user_agent": row["user_agent"],
+            "scope": row["scope"], "mfa_method": row["mfa_method"],
+            "current": row["token_hash"] == current_hash}
+
+
+@router.get("/sessions")
+def list_my_sessions(user=Depends(get_session_user)):
+    with db_connect() as db:
+        rows = db.execute("""SELECT * FROM auth_sessions WHERE user_id=? AND revoked_at IS NULL AND expires_at>?
+                             ORDER BY created_at DESC""", (user["id"], now().isoformat())).fetchall()
+    return {"items": [_public_session(r, user["_session_hash"]) for r in rows],
+            "idle_timeout_minutes": idle_timeout_minutes()}
+
+
+@router.delete("/sessions/{session_id}")
+def revoke_my_session(session_id: str, user=Depends(get_session_user)):
+    if len(session_id) != 16:
+        raise HTTPException(status_code=404, detail="Session not found")
+    with db_connect() as db:
+        result = db.execute("""UPDATE auth_sessions SET revoked_at=? WHERE user_id=? AND substr(token_hash,1,16)=?
+                               AND revoked_at IS NULL""", (now().isoformat(), user["id"], session_id))
+        if result.rowcount == 0:
+            raise HTTPException(status_code=404, detail="Session not found")
+        audit.record(db, "auth.session_revoked", actor=user, target_type="session", target_id=session_id)
+    return {"status": "revoked", "id": session_id}
+
+
+@router.post("/sessions/revoke-others")
+def revoke_other_sessions(user=Depends(get_session_user)):
+    with db_connect() as db:
+        _revoke_sessions(db, user["id"], except_hash=user["_session_hash"])
+        audit.record(db, "auth.sessions_revoked", actor=user, target_type="user", target_id=user["id"],
+                     details={"scope": "other_sessions"})
+    return {"status": "revoked_other_sessions"}
+
+
+@router.post("/users/{user_id}/sessions/revoke")
+def admin_revoke_user_sessions(user_id: str, current=Depends(require_roles("admin")),
+                               _step_up=Depends(require_recent_authentication)):
+    with db_connect() as db:
+        target = db.execute("SELECT * FROM users WHERE id=? AND tenant_id=?",
+                            (user_id, current.get("tenant_id", "default"))).fetchone()
+        if target is None:
+            raise HTTPException(status_code=404, detail="User not found")
+        _revoke_sessions(db, user_id)
+        audit.record(db, "auth.sessions_revoked_by_admin", actor=current, target_type="user", target_id=user_id,
+                     details={"target_email": target["email"]})
+    return {"status": "sessions_revoked", "user_id": user_id}

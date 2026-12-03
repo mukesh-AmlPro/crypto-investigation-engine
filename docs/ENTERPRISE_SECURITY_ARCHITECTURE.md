@@ -15,6 +15,7 @@ Establish a defensible security boundary for AMLPro's read-only blockchain inves
 | Hash-chained audit trail + signed checkpoints (S5) | Implemented | `app/audit.py`, `app/audit_routes.py` |
 | Encrypted evidence vault + SHA-256 verification (S6) | Implemented | `app/evidence_vault.py` |
 | CSRF, security headers, config fail-closed, readiness, logging, backup/restore (S7) | Implemented | `app/hardening.py`, `app/backup.py`, `Dockerfile` |
+| Idle timeout, session management, step-up re-authentication, malware scanning, key re-encryption (S8) | Implemented | `app/auth.py`, `app/malware.py`, `app/rekey.py` |
 
 "Implemented" means server-side enforcement with negative tests in `backend/tests`. It does not mean the live deployment is configured, penetration-tested or certified. See "Known limitations" below.
 
@@ -114,11 +115,20 @@ Limitations: local-disk storage (mount durable, backed-up storage); no malware s
 
 See `docs/SECURITY_OPERATIONS.md` for deployment and runbooks.
 
+### Sessions, step-up and intake scanning (S8)
+
+- **Idle timeout**: sessions unused for `AMLPRO_SESSION_IDLE_MINUTES` (default 30) are revoked and audited (`auth.session_idle_timeout`). Activity is recorded at most once per minute per session.
+- **Session management**: users list their active sessions (IP, client, sign-in and last-activity time, MFA method), revoke a single session or all other sessions. Administrators can revoke every session of a user in their tenant.
+- **Step-up re-authentication**: sensitive actions — creating/updating users, resetting MFA, revoking another user's sessions, changing evidence legal hold and deleting evidence — require the session to have verified identity within `AMLPRO_STEP_UP_MINUTES` (default 10). A fresh sign-in counts. Otherwise the API returns 403 `{"code": "step_up_required"}` and the client calls `POST /api/v1/auth/step-up` with a TOTP/recovery code (password only for users without MFA). Failures count toward lockout; all attempts are audited. The dashboard prompts automatically and retries.
+- **Malware scanning**: evidence uploads are streamed to ClamAV (`clamd` INSTREAM) when `AMLPRO_EVIDENCE_SCANNER=clamd`. Infected files are rejected (422) before anything is written and audited as `evidence.malware_rejected`. If the scanner is unreachable, uploads are blocked (503) unless `AMLPRO_EVIDENCE_SCAN_REQUIRED=false`. The scan result is stored per file and shown in the dashboard.
+- **Key re-encryption**: `python -m app.rekey [--dry-run]` re-encrypts evidence files and MFA secrets with the primary key after rotation, verifying each file's SHA-256 before replacing it, so the previous key can be retired.
+
 ## Known limitations (do not overstate)
 
 - SQLite + in-process rate limiting require a single application instance with a persistent volume.
-- No SSO/SAML/OIDC, WebAuthn/passkeys, session idle timeout, or step-up MFA for case-level actions yet.
-- Evidence vault has no malware scanning and uses local disk rather than object storage with versioning.
+- No SSO/SAML/OIDC or WebAuthn/passkeys yet.
+- Malware scanning depends on an operator-run ClamAV daemon; signature-based scanning does not detect every threat.
+- Evidence vault uses local disk rather than object storage with versioning.
 - Audit chain is global, not per tenant; checkpoints are HMAC (symmetric), not asymmetric signatures or an external timestamping authority.
 - No independent penetration test has been performed. Do not describe AMLPro as certified, breach-proof or tamper-proof.
 
@@ -132,6 +142,7 @@ See `docs/SECURITY_OPERATIONS.md` for deployment and runbooks.
 | S4 | MFA | Done — admin MFA enforced, recovery codes, replay and brute-force tests |
 | S5 | Audit integrity | Done — modification, deletion, truncation and forged-checkpoint tests |
 | S6 | Evidence vault | Done — encryption, tamper/substitution/missing-file, access and retention tests |
+| S8 | Sessions, step-up, scanning, re-key | Done — idle timeout, session revocation, step-up, clamd scanning and rotation tests |
 | S7 | Production hardening | Done in code — CSRF, headers, fail-closed config, readiness, backup/restore tests. Live deployment configuration and an external penetration test remain operator tasks |
 
 ## Security status language

@@ -228,3 +228,4 @@ backend/data/
 *.sqlite3
 *.key
 evidence_vault/
+amlpro.env
