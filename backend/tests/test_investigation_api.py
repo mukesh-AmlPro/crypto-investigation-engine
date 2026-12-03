@@ -111,3 +111,62 @@ def test_bitcoin_address_profile_limit_is_bounded():
         "/api/v1/bitcoin/address/bc1qexample/profile?limit=501"
     )
     assert response.status_code == 422
+
+
+def test_bitcoin_address_history_returns_normalized_provider_data(monkeypatch):
+    class FakeHistoryClient:
+        async def get_address_transactions(self, address, *, limit):
+            return [{
+                "network": "bitcoin",
+                "tx_hash": "a" * 64,
+                "status": "confirmed",
+                "inputs": [],
+                "outputs": [],
+            }]
+
+    monkeypatch.setattr(
+        "app.blockchain.bitcoin_routes.EsploraHistoryClient",
+        FakeHistoryClient,
+    )
+    response = client.get("/api/v1/bitcoin/address/bc1qexample/transactions?limit=10")
+    assert response.status_code == 200
+    assert response.json()["count"] == 1
+    assert response.json()["source"] == "configured_esplora_provider"
+
+
+def test_bitcoin_address_profile_returns_observed_flow(monkeypatch):
+    class FakeHistoryClient:
+        async def get_address_transactions(self, address, *, limit):
+            return [
+                {
+                    "network": "bitcoin",
+                    "tx_hash": "a" * 64,
+                    "status": "confirmed",
+                    "inputs": [
+                        {
+                            "address": "bc1qsender",
+                            "amount": "1.2",
+                            "asset": "BTC",
+                        }
+                    ],
+                    "outputs": [
+                        {
+                            "address": address,
+                            "amount": "1.0",
+                            "asset": "BTC",
+                            "output_index": 0,
+                        }
+                    ],
+                }
+            ]
+
+    monkeypatch.setattr(
+        "app.blockchain.bitcoin_routes.EsploraHistoryClient",
+        FakeHistoryClient,
+    )
+    response = client.get("/api/v1/bitcoin/address/bc1qtarget/profile?limit=10")
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["incoming_total"] == "1.0"
+    assert payload["outgoing_total"] == "0"
+    assert payload["counterparties"] == ["bc1qsender"]
