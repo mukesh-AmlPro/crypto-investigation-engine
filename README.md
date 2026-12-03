@@ -383,3 +383,10 @@ The API now exposes `GET /api/v1/networks/catalog` for the 23-network roadmap an
 Detection does not mean the network's full investigation adapter is implemented or that a provider is reachable. See [automatic network detection documentation](docs/AUTO_NETWORK_DETECTION.md) for exact scope and limitations.
 
 Provider readiness is configuration-only; use the `/networks/available` response note to distinguish configured credentials from a live RPC connectivity check.
+
+
+## Multi-chain EVM adapter status
+
+The shared read-only EVM adapter now covers Ethereum, BNB Smart Chain, Polygon, Arbitrum One, Optimism, Avalanche C-Chain, Base and Sonic. Each chain requires its own RPC environment variable and the API verifies the provider's chain ID before using it. Supported operations are transaction/receipt lookup, native-asset balance and bounded ERC-20 Transfer-log history for an address. The standard JSON-RPC interface does not provide complete native-coin wallet history by address, so this is not yet a complete wallet-history/indexing service.
+
+See [EVM network setup and API limits](docs/AUTO_NETWORK_DETECTION.md). Configure the relevant variables from `backend/.env.example` in your deployment secrets; never commit live provider credentials.
