@@ -3,6 +3,7 @@ from fastapi import APIRouter, HTTPException, Query
 
 from app.blockchain.adapters.bitcoin import BitcoinAdapter, BitcoinRPCError
 from app.blockchain.esplora_history import EsploraHistoryClient
+from app.blockchain.wallet_profile import build_bitcoin_address_profile
 
 
 router = APIRouter(
@@ -120,4 +121,43 @@ async def get_bitcoin_address_transactions(
         raise HTTPException(
             status_code=502,
             detail="Bitcoin address-history provider returned invalid data",
+        )
+
+
+
+@router.get("/address/{address}/profile")
+async def get_bitcoin_address_profile(
+    address: str,
+    limit: int = Query(default=100, ge=1, le=500),
+):
+    if not address or not address.strip():
+        raise HTTPException(status_code=400, detail="Bitcoin address is required")
+
+    try:
+        history_client = EsploraHistoryClient()
+    except ValueError:
+        raise HTTPException(
+            status_code=503,
+            detail="Bitcoin address-history provider is not configured correctly",
+        )
+
+    try:
+        transactions = await history_client.get_address_transactions(
+            address.strip(),
+            limit=limit,
+        )
+        return build_bitcoin_address_profile(
+            address.strip(),
+            transactions,
+            requested_limit=limit,
+        )
+    except httpx.HTTPError:
+        raise HTTPException(
+            status_code=502,
+            detail="Bitcoin address-history provider request failed",
+        )
+    except Exception:
+        raise HTTPException(
+            status_code=502,
+            detail="Bitcoin address profile could not be generated from provider data",
         )
