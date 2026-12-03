@@ -7,7 +7,8 @@ from app.blockchain.networks import get_network_catalog
 def test_catalog_has_23_networks_and_eleven_implemented_adapters():
     catalog = get_network_catalog()
     assert len(catalog) == 23
-    assert {item["id"] for item in catalog if item["adapter_implemented"]} == {\n        "solana",
+    assert {item["id"] for item in catalog if item["adapter_implemented"]} == {
+        "solana",
         "bitcoin", "ethereum", "tron", "bnb-smart-chain", "polygon",
         "arbitrum-one", "optimism", "avalanche-c", "base", "sonic",
     }
