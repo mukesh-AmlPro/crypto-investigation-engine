@@ -230,7 +230,7 @@ class Solana(ChainAdapter):
         return out
 
     async def _tx(self, sig):
-        return await self.rpc("getTransaction", [sig, {"encoding": "jsonParsed", "maxSupportedTransactionVersion": 0}])
+        return await self.rpc("getTransaction", [sig, {"encoding": "jsonParsed", "maxSupportedTransactionVersion": 1}])
 
     async def history(self, address, limit=20, cursor=None):
         a = self.validate(address)

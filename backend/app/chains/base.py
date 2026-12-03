@@ -152,7 +152,8 @@ class ChainAdapter:
 
     async def request(self, method: str, url: str, *, params: dict | None = None,
                       json: Any = None, headers: dict | None = None, cache: bool = True,
-                      not_found_ok: bool = False) -> Any:
+                      not_found_ok: bool = False, source: str | None = None) -> Any:
+        name = source or self.source_name()
         key = (method, url, repr(sorted((params or {}).items())), repr(json))
         if cache and (hit := CACHE.get(key)) is not None:
             return hit
@@ -167,28 +168,28 @@ class ChainAdapter:
                 last_error = exc
                 await asyncio.sleep(0.5 * (attempt + 1))
                 continue
-            if response.status_code == 429:
-                raise RateLimited(f"{self.name} source rate limit reached; retry later")
+            if response.status_code in (429, 430):
+                raise RateLimited(f"{name}: rate limit reached or IP temporarily blocked (HTTP {response.status_code}); retry later or add an API key")
             if response.status_code == 404:
                 if not_found_ok:
                     return None
-                raise NotFound(f"Not found on {self.source_name()}")
+                raise NotFound(f"Not found on {name}")
             if response.status_code in (401, 403):
-                raise NotConfigured(f"{self.source_name()} rejected the request (API key missing or invalid)")
+                raise NotConfigured(f"{name} rejected the request (HTTP {response.status_code}: API key missing/invalid or bot protection)")
             if response.status_code >= 500:
-                last_error = SourceUnavailable(f"{self.source_name()} returned HTTP {response.status_code}")
+                last_error = SourceUnavailable(f"{name} returned HTTP {response.status_code}")
                 await asyncio.sleep(0.5 * (attempt + 1))
                 continue
             if response.status_code >= 400:
-                raise SourceUnavailable(f"{self.source_name()} returned HTTP {response.status_code}")
+                raise SourceUnavailable(f"{name} returned HTTP {response.status_code}")
             try:
                 data = response.json()
             except ValueError as exc:
-                raise SourceUnavailable(f"{self.source_name()} returned invalid JSON") from exc
+                raise SourceUnavailable(f"{name} returned invalid JSON") from exc
             if cache:
                 CACHE.put(key, data)
             return data
-        raise SourceUnavailable(f"{self.source_name()} is unreachable ({type(last_error).__name__})")
+        raise SourceUnavailable(f"{name} is unreachable ({type(last_error).__name__})")
 
     def provenance(self, url: str | None = None) -> dict:
         return {"source": self.source_name(), "source_url": url or self.base_url, "retrieved_at": now_iso()}

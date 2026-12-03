@@ -111,7 +111,7 @@ def test_bitcoin_cash(mock):
     mock([("GET", "/dashboards/address/", None, {"data": {addr: {"address": {"balance": 150000000, "transaction_count": 1,
                                                                              "received": 150000000, "spent": 0},
                                                                  "transactions": [h]}}}),
-          ("GET", f"/dashboards/transaction/{h}", None, {"data": {h: {
+          ("GET", f"/dashboards/transactions/{h}", None, {"data": {h: {
               "transaction": {"hash": h, "block_id": 850000, "time": "2024-05-01 10:00:00", "fee": 500},
               "inputs": [{"recipient": "qsender000", "value": 150000500}],
               "outputs": [{"recipient": "qpm2qsznhks23z7629mms6s4cwef74vcwvy22gdx6a", "value": 150000000}]}}})])
@@ -119,6 +119,24 @@ def test_bitcoin_cash(mock):
     assert run(bch.balance(addr))["balance"] == "1.5"
     item = run(bch.history(addr))["items"][0]
     assert item["direction"] == "in" and item["from_address"] == "bitcoincash:qsender000" and item["timestamp"].startswith("2024-05-01T10:00")
+
+
+def test_bitcoin_cash_falls_back_to_blockbook_when_blockchair_blocks(mock, monkeypatch):
+    addr = "bitcoincash:qpm2qsznhks23z7629mms6s4cwef74vcwvy22gdx6a"
+    monkeypatch.setenv("AMLPRO_SOURCE_BITCOIN_CASH_BLOCKBOOK_URL", "https://bb.example.test")
+    tx = {"txid": "ab" * 32, "blockHeight": 900000, "blockTime": 1730000000, "fees": "300", "confirmations": 9,
+          "vin": [{"addresses": ["qsender111"], "value": "200000300"}], "vout": [{"addresses": [addr], "value": "200000000"}]}
+    mock([("GET", "blockchair", None, Status(430)),
+          ("GET", "bb.example.test/api/v2/address/", None, {"balance": "200000000", "txs": 1, "totalReceived": "200000000",
+                                                            "totalSent": "0", "transactions": [tx], "page": 1, "totalPages": 1})])
+    bch = get_adapter("bitcoin-cash")
+    bal = run(bch.balance(addr))
+    assert bal["balance"] == "2" and bal["source"] == "Blockbook"
+    item = run(bch.history(addr))["items"][0]
+    assert item["direction"] == "in" and item["amount"] == "2" and item["from_address"] == "bitcoincash:qsender111"
+    monkeypatch.delenv("AMLPRO_SOURCE_BITCOIN_CASH_BLOCKBOOK_URL")
+    with pytest.raises(base.RateLimited, match="430"):
+        run(get_adapter("bitcoin-cash").balance(addr))
 
 
 # ------------------------------------------------------------------ Cardano (Koios)
@@ -429,3 +447,33 @@ def test_chains_api(mock):
     mock([("GET", "/address/", None, Status(429))])
     r = client.get(f"/api/v1/chains/bitcoin/address/{BTC_ADDR}/balance")
     assert r.status_code == 429 and r.json()["detail"]["code"] == "rate_limited"
+
+
+def test_evm_history_uses_blockscout_pro_key_and_explains_bot_protection(mock, monkeypatch):
+    monkeypatch.delenv("AMLPRO_BLOCKSCOUT_API_KEY", raising=False)
+    monkeypatch.delenv("AMLPRO_ETHERSCAN_API_KEY", raising=False)
+    mock([("GET", "polygon.blockscout.com", None, Status(403))])
+    with pytest.raises(base.NotConfigured, match="AMLPRO_BLOCKSCOUT_API_KEY"):
+        run(get_adapter("polygon").history(ETH))
+    monkeypatch.setenv("AMLPRO_BLOCKSCOUT_API_KEY", "proapi_test")
+    router = mock([("GET", "api.blockscout.com/137/api/v2/addresses/", None,
+                    lambda r: {"items": [{"hash": "0x" + "44" * 32, "timestamp": "2026-01-01T00:00:00Z", "from": {"hash": CP},
+                                          "to": {"hash": ETH}, "value": str(10 ** 18), "status": "ok", "block_number": 7}]}
+                    if r.url.path.endswith("/transactions") else {"items": []})])
+    hist = run(get_adapter("polygon").history(ETH))
+    assert hist["items"][0]["asset"] == "POL" and hist["items"][0]["source"] == "Blockscout PRO API"
+    assert all("apikey=proapi_test" in url for _, url, _ in router.calls)
+
+
+def test_solana_requests_support_transaction_v1(mock):
+    calls = []
+
+    def rpc(request):
+        body = json.loads(request.content)
+        calls.append(body)
+        result = {"getSignaturesForAddress": [{"signature": "s1"}], "getTransaction": None}[body["method"]]
+        return {"jsonrpc": "2.0", "id": 1, "result": result}
+    mock([("POST", "solana", None, rpc)])
+    run(get_adapter("solana").history("Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB"))
+    tx_call = next(c for c in calls if c["method"] == "getTransaction")
+    assert tx_call["params"][1]["maxSupportedTransactionVersion"] == 1

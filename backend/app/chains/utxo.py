@@ -173,13 +173,22 @@ class Dogecoin(ChainAdapter):
 
 
 class BitcoinCash(ChainAdapter):
+    """Blockchair (batched, 1-2 requests per page) with an optional Blockbook fallback
+    (AMLPRO_SOURCE_BITCOIN_CASH_BLOCKBOOK_URL, e.g. a free GetBlock/NowNodes Blockbook endpoint)."""
     id, name, symbol, decimals, family = "bitcoin-cash", "Bitcoin Cash", "BCH", 8, "UTXO"
     env_url, default_url = "AMLPRO_SOURCE_BITCOIN_CASH_URL", "https://api.blockchair.com/bitcoin-cash"
     api_key_env = "AMLPRO_BLOCKCHAIR_KEY"
-    history_note = "Blockchair returns recent transaction hashes; details are fetched per transaction. " + UTXO_NOTE
+    history_note = "Blockchair or Blockbook: recent transactions (newest first), details fetched in batches of 10. " + UTXO_NOTE
     sources = [{"name": "Blockchair", "url": "https://api.blockchair.com/bitcoin-cash", "type": "public explorer API",
                 "terms": "https://blockchair.com/terms",
-                "notes": "Free without key for light personal use (daily request limit). Optional AMLPRO_BLOCKCHAIR_KEY."}]
+                "notes": "Free without key for light use; heavy use returns HTTP 430. Optional AMLPRO_BLOCKCHAIR_KEY."},
+               {"name": "Blockbook (optional)", "url": "", "type": "Trezor Blockbook REST API",
+                "terms": "", "notes": "Set AMLPRO_SOURCE_BITCOIN_CASH_BLOCKBOOK_URL to a Blockbook endpoint (free tiers: GetBlock, NowNodes)."}]
+
+    def __init__(self):
+        super().__init__()
+        import os
+        self.blockbook = os.getenv("AMLPRO_SOURCE_BITCOIN_CASH_BLOCKBOOK_URL", "").strip().rstrip("/")
 
     def _p(self, extra=None):
         params = dict(extra or {})
@@ -187,11 +196,31 @@ class BitcoinCash(ChainAdapter):
             params["key"] = self.api_key
         return params
 
-    async def status(self):
-        d = await self.request("GET", f"{self.base_url}/stats", params=self._p(), cache=False)
-        return {"latest_block": (d.get("data") or {}).get("best_block_height")}
+    @staticmethod
+    def _norm(x):
+        return x if x is None or ":" in x or x[:1] in "13" else "bitcoincash:" + x
 
-    async def _dashboard(self, address, limit=50, offset=0):
+    async def _try(self, primary, fallback):
+        from app.chains.base import RateLimited, SourceUnavailable, NotConfigured
+        try:
+            return await primary()
+        except (RateLimited, SourceUnavailable, NotConfigured):
+            if not self.blockbook:
+                raise
+            return await fallback()
+
+    # ---------------- Blockchair
+    async def status(self):
+        async def bc():
+            d = await self.request("GET", f"{self.base_url}/stats", params=self._p(), cache=False)
+            return {"latest_block": (d.get("data") or {}).get("best_block_height")}
+
+        async def bb():
+            d = await self.request("GET", f"{self.blockbook}/api", cache=False, source="Blockbook")
+            return {"latest_block": (d.get("blockbook") or {}).get("bestHeight") or (d.get("backend") or {}).get("blocks")}
+        return await self._try(bc, bb)
+
+    async def _dashboard(self, address, limit=25, offset=0):
         url = f"{self.base_url}/dashboards/address/{address}"
         d = await self.request("GET", url, params=self._p({"limit": min(limit, 100), "offset": offset}))
         data = d.get("data") or {}
@@ -200,55 +229,101 @@ class BitcoinCash(ChainAdapter):
             raise NotFound("Address not found on Blockchair")
         return url, data[key]
 
-    async def balance(self, address):
-        a = self.validate(address)
-        url, entry = await self._dashboard(a, 1)
-        info = entry.get("address", {})
-        return self.balance_result(a, scaled(info.get("balance"), 8), url=url, extra={
-            "transaction_count": info.get("transaction_count"),
-            "total_received": scaled(info.get("received"), 8), "total_sent": scaled(info.get("spent"), 8),
-            "first_seen": ts_iso(info.get("first_seen_receiving")), "last_seen": ts_iso(info.get("last_seen_receiving"))})
-
-    def _normalise(self, tx_data, address):
+    def _bc_normalise(self, tx_data, address):
         tx = tx_data.get("transaction", {})
-        inputs = [(i.get("recipient"), i.get("value")) for i in tx_data.get("inputs", [])]
-        outputs = [(o.get("recipient"), o.get("value")) for o in tx_data.get("outputs", [])]
-        norm = lambda x: x if x is None or ":" in x or x[:1] in "13" else "bitcoincash:" + x
-        inputs = [(norm(a), v) for a, v in inputs]
-        outputs = [(norm(a), v) for a, v in outputs]
+        inputs = [(self._norm(i.get("recipient")), i.get("value")) for i in tx_data.get("inputs", [])]
+        outputs = [(self._norm(o.get("recipient")), o.get("value")) for o in tx_data.get("outputs", [])]
         return utxo_transfers(self, tx.get("hash"), inputs, outputs, address, timestamp=ts_iso(tx.get("time")),
                               block=tx.get("block_id") if tx.get("block_id", -1) >= 0 else None,
                               fee=scaled(tx.get("fee"), 8), status="confirmed" if tx.get("block_id", -1) >= 0 else "pending")
 
+    async def _bc_batch(self, hashes):
+        out = {}
+        for i in range(0, len(hashes), 10):
+            chunk = hashes[i:i + 10]
+            d = await self.request("GET", f"{self.base_url}/dashboards/transactions/{','.join(chunk)}", params=self._p())
+            out.update(d.get("data") or {})
+        return out
+
+    # ---------------- Blockbook
+    def _bb_normalise(self, tx, address):
+        inputs = [((v.get("addresses") or [None])[0], int(v.get("value") or 0)) for v in tx.get("vin", [])]
+        outputs = [((v.get("addresses") or [None])[0], int(v.get("value") or 0)) for v in tx.get("vout", [])]
+        inputs = [(self._norm(x), v) for x, v in inputs]
+        outputs = [(self._norm(x), v) for x, v in outputs]
+        height = tx.get("blockHeight")
+        return utxo_transfers(self, tx["txid"], inputs, outputs, address, timestamp=ts_iso(tx.get("blockTime")),
+                              block=height if height and height > 0 else None, fee=scaled(tx.get("fees"), 8),
+                              status="confirmed" if (tx.get("confirmations") or 0) > 0 else "pending")
+
+    async def _bb_address(self, address, page=1, size=25):
+        url = f"{self.blockbook}/api/v2/address/{address}"
+        return url, await self.request("GET", url, params={"details": "txs", "page": page, "pageSize": size}, source="Blockbook")
+
+    # ---------------- interface
+    async def balance(self, address):
+        a = self.validate(address)
+
+        async def bc():
+            url, entry = await self._dashboard(a, 1)
+            info = entry.get("address", {})
+            return self.balance_result(a, scaled(info.get("balance"), 8), url=url, extra={
+                "transaction_count": info.get("transaction_count"),
+                "total_received": scaled(info.get("received"), 8), "total_sent": scaled(info.get("spent"), 8)})
+
+        async def bb():
+            url, d = await self._bb_address(a, 1, 1)
+            r = self.balance_result(a, scaled(d.get("balance"), 8), url=url, extra={
+                "transaction_count": d.get("txs"), "total_received": scaled(d.get("totalReceived"), 8),
+                "total_sent": scaled(d.get("totalSent"), 8)})
+            r["source"] = "Blockbook"
+            return r
+        return await self._try(bc, bb)
+
     async def history(self, address, limit=25, cursor=None):
         a = self.validate(address)
-        offset = int(cursor or 0)
         limit = min(max(limit, 1), 25)
-        url, entry = await self._dashboard(a, limit, offset)
-        hashes = entry.get("transactions", [])[:limit]
-        items = []
-        for h in hashes:
-            detail = await self._tx_data(h)
-            items.extend(self._normalise(detail, a))
-        total = (entry.get("address") or {}).get("transaction_count") or 0
-        next_cursor = str(offset + limit) if offset + limit < total else None
-        return self.history_result(a, items, next_cursor=next_cursor, complete=next_cursor is None, url=url)
 
-    async def _tx_data(self, tx_hash):
-        url = f"{self.base_url}/dashboards/transaction/{tx_hash}"
-        d = await self.request("GET", url, params=self._p())
-        data = d.get("data") or {}
-        if tx_hash not in data:
-            raise NotFound("Transaction not found on Blockchair")
-        return data[tx_hash]
+        async def bc():
+            offset = int(cursor or 0)
+            url, entry = await self._dashboard(a, limit, offset)
+            hashes = entry.get("transactions", [])[:limit]
+            details = await self._bc_batch(hashes) if hashes else {}
+            items = [t for h in hashes if h in details for t in self._bc_normalise(details[h], a)]
+            total = (entry.get("address") or {}).get("transaction_count") or 0
+            nxt = str(offset + limit) if offset + limit < total else None
+            return self.history_result(a, items, next_cursor=nxt, complete=nxt is None, url=url)
+
+        async def bb():
+            page = int(cursor or 1) if cursor and int(cursor) > 0 else 1
+            url, d = await self._bb_address(a, page, limit)
+            items = [t for tx in d.get("transactions", []) for t in self._bb_normalise(tx, a)]
+            nxt = str(page + 1) if page < (d.get("totalPages") or 1) else None
+            r = self.history_result(a, items, next_cursor=nxt, complete=nxt is None, url=url)
+            r["source"] = "Blockbook"
+            return r
+        return await self._try(bc, bb)
 
     async def transaction(self, tx_hash):
-        detail = await self._tx_data(tx_hash.strip())
-        tx = detail.get("transaction", {})
-        return self.tx_result(tx.get("hash"), timestamp=ts_iso(tx.get("time")), block=tx.get("block_id"),
-                              status="confirmed" if tx.get("block_id", -1) >= 0 else "pending",
-                              fee=scaled(tx.get("fee"), 8), transfers=self._normalise(detail, None),
-                              url=f"{self.base_url}/dashboards/transaction/{tx_hash}")
+        h = tx_hash.strip()
+
+        async def bc():
+            data = await self._bc_batch([h])
+            if h not in data:
+                raise NotFound("Transaction not found on Blockchair")
+            tx = data[h].get("transaction", {})
+            return self.tx_result(tx.get("hash"), timestamp=ts_iso(tx.get("time")), block=tx.get("block_id"),
+                                  status="confirmed" if tx.get("block_id", -1) >= 0 else "pending",
+                                  fee=scaled(tx.get("fee"), 8), transfers=self._bc_normalise(data[h], None),
+                                  url=f"{self.base_url}/dashboards/transactions/{h}")
+
+        async def bb():
+            url = f"{self.blockbook}/api/v2/tx/{h}"
+            tx = await self.request("GET", url, source="Blockbook")
+            return self.tx_result(tx["txid"], timestamp=ts_iso(tx.get("blockTime")), block=tx.get("blockHeight"),
+                                  status="confirmed" if (tx.get("confirmations") or 0) > 0 else "pending",
+                                  fee=scaled(tx.get("fees"), 8), transfers=self._bb_normalise(tx, None), url=url)
+        return await self._try(bc, bb)
 
 
 class Cardano(ChainAdapter):
