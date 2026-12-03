@@ -1,7 +1,11 @@
 import httpx
 from fastapi import APIRouter, HTTPException
 
-from app.blockchain.adapters.ethereum import EthereumAdapter, EthereumRPCError
+from app.blockchain.adapters.ethereum import (
+    EthereumAdapter,
+    EthereumRPCError,
+    EthereumTransactionNotFound,
+)
 
 
 router = APIRouter(prefix="/ethereum", tags=["Ethereum Investigation"])
@@ -26,8 +30,10 @@ async def get_ethereum_transaction(tx_hash: str):
     adapter = get_ethereum_adapter()
     try:
         return await adapter.get_transaction(tx_hash)
-    except ValueError as exc:
-        raise HTTPException(status_code=404, detail=str(exc))
+    except EthereumTransactionNotFound:
+        raise HTTPException(status_code=404, detail="Ethereum transaction was not found")
+    except ValueError:
+        raise HTTPException(status_code=502, detail="Ethereum RPC returned invalid transaction data")
     except EthereumRPCError:
         raise HTTPException(status_code=502, detail="Ethereum RPC transaction lookup failed")
     except httpx.HTTPError:
