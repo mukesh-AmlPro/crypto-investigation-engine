@@ -229,3 +229,4 @@ backend/data/
 *.key
 evidence_vault/
 amlpro.env
+backups/

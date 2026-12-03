@@ -1,5 +1,7 @@
 # Deploy AMLPro in 5 steps
 
+> Want to run it **free** on your own computer instead? See [FREE_HOSTING.md](FREE_HOSTING.md) — one command: `python start_amlpro.py`.
+
 You need a Linux server (VPS) with Docker installed and a domain pointing to it. You do **not** need to understand the individual security settings — the setup tool generates them.
 
 ## 1. Get the code on the server
@@ -25,7 +27,7 @@ It asks for the administrator email and password (press Enter to generate a stro
 ## 3. Start AMLPro and the virus scanner
 
 ```bash
-docker compose up -d --build
+docker compose --profile scan up -d --build
 ```
 
 The first start of the ClamAV scanner takes a few minutes; evidence uploads are blocked until it is ready.
@@ -47,7 +49,7 @@ Caddy obtains and renews the TLS certificate automatically.
 1. Open `https://amlpro.yourdomain.com/dashboard/` and sign in with the administrator email and password.
 2. The dashboard asks you to set up MFA: install Microsoft Authenticator or Google Authenticator on your phone, add the key shown, enter the 6-digit code.
 3. Save the 10 recovery codes offline.
-4. Remove the `AMLPRO_BOOTSTRAP_ADMIN_PASSWORD=…` line from `amlpro.env` and run `docker compose up -d`.
+4. Remove the `AMLPRO_BOOTSTRAP_ADMIN_PASSWORD=…` line from `amlpro.env` and run `docker compose --profile scan up -d`.
 5. Create analyst accounts under **User administration**.
 
 Check health any time: `curl https://amlpro.yourdomain.com/ready` should return `"status": "ready"`.
