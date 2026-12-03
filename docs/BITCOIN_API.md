@@ -127,3 +127,18 @@ The limit must be between 1 and 500. The client follows Esplora's 25-transaction
 **Privacy:** The queried address is sent to the configured Esplora provider. Use a self-hosted provider for confidential investigations. No public provider is selected automatically.
 
 **Coverage:** The returned history is limited to the provider's indexed address history and the requested result limit. It is not a complete wallet ownership analysis, does not identify the controller of an address, and does not infer address clusters. A provider's confirmation status and block metadata are reported as supplied; confirmation counts are not fabricated.
+
+## Bitcoin address profile
+
+`GET /api/v1/bitcoin/address/{address}/profile?limit=100`
+
+Builds a descriptive profile from the configured Esplora address-history result. The response includes:
+- Incoming and outgoing transaction counts
+- Gross observed incoming and outgoing BTC amounts
+- Net observed flow (incoming minus outgoing)
+- Unique counterparties when address data is present
+- Count of relevant transactions without counterparty address data
+- First and last observed timestamps
+- A flag indicating the returned history may have reached the requested limit
+
+The profile does not calculate historical wallet balance, attribute transaction fees to an address, infer common ownership, or identify a real-world controller. Incoming and outgoing totals are gross observed transaction input/output amounts from the provider's returned dataset.
