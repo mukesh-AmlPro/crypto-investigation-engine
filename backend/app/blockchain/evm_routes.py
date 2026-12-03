@@ -132,3 +132,35 @@ async def get_indexed_evm_native_transfers(
         return result
     except Exception as exc:
         _handle_provider_error(exc)
+
+
+@router.get("/{network_id}/address/{address}/indexed-activity")
+async def get_indexed_evm_wallet_activity(
+    network_id: str,
+    address: str,
+    limit: int = Query(100, ge=1, le=500),
+    offset: int = Query(0, ge=0),
+):
+    if network_id not in EVM_NETWORK_CONFIGS:
+        raise HTTPException(status_code=404, detail="Unsupported EVM network")
+    try:
+        normalized = EVMNetworkAdapter._validate_address(address)
+        return _index_store().wallet_activity(network_id, normalized, limit, offset)
+    except Exception as exc:
+        _handle_provider_error(exc)
+
+
+@router.get("/{network_id}/index/transaction/{tx_hash}")
+async def get_indexed_evm_transaction(network_id: str, tx_hash: str):
+    if network_id not in EVM_NETWORK_CONFIGS:
+        raise HTTPException(status_code=404, detail="Unsupported EVM network")
+    try:
+        normalized_hash = EVMNetworkAdapter._validate_tx_hash(tx_hash)
+        result = _index_store().transaction_details(network_id, normalized_hash)
+        if result is None:
+            raise HTTPException(status_code=404, detail="Transaction is not present in the local index")
+        return result
+    except HTTPException:
+        raise
+    except Exception as exc:
+        _handle_provider_error(exc)
