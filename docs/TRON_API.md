@@ -62,3 +62,23 @@ Address validation verifies Base58Check encoding, the TRON network prefix (0x41)
 - TRC-20 calldata decoding preserves raw units. Provider-backed TRC-20 history may include token symbol/name/decimals when the provider supplies them.
 - Wallet history is paginated and provider-dependent; it is not a complete independently indexed history or a multi-hop graph trace.
 - Public blockchain data does not automatically identify real-world owners.
+
+
+## Persistent block index
+
+The optional local index stores TRON block headers, transaction references, direct native TRX movements and TRC-20 `Transfer` event logs in SQLite. Configure `TRON_INDEX_DB_PATH` to a durable mounted directory. The default is `./data/amlpro_tron_index.sqlite3`.
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | `/index/blocks?from_block=...&to_block=...` | Index an explicit bounded block range |
+| POST | `/index/next?start_block=...&batch_size=10&confirmations=20` | Resume from the contiguous checkpoint and index the next safe batch |
+| GET | `/index/status` | Read checkpoint, coverage counts and block gaps |
+| GET | `/address/{address}/indexed-activity?limit=100&offset=0` | Query locally indexed TRX and TRC-20 wallet activity |
+
+A first `/index/next` call requires `start_block`; subsequent calls resume from the saved contiguous checkpoint. The default batch is 10 blocks and 20 confirmations. Explicit ranges are limited to 100 blocks and at most 5,000 transactions. Transaction-info lookups are capped at 1,000 per request; if a block range exceeds that receipt budget, some TRC-20 logs in the batch will not be indexed. Native TRX movements are extracted from block transactions. TRC-20 movements are extracted from confirmed transaction-info event logs using the standard `Transfer(address,address,uint256)` event signature.
+
+The index preserves raw token integer amounts. Token decimals and symbols are not reliably available in the transaction receipt logs, so the indexed TRC-20 `amount` is null unless metadata is added by a later enrichment component. No token amount is guessed.
+
+The store replaces block data idempotently and rolls back stored rows from the first known orphan when a block hash or parent link changes. The checkpoint advances only through contiguous blocks. Reorg handling is bounded by the first observed mismatch; deep reorgs may require an operator to re-index from an earlier known-good height. Confirmations reduce exposure to short reorganisations but do not make a chain immutable.
+
+This is a local SQLite index for a single backend instance with durable disk. It is not a distributed indexer, does not automatically run in the background, and does not index internal contract traces, arbitrary contract state changes, or every possible token standard. Deployments using ephemeral filesystems must mount durable storage or configure a suitable shared database before relying on persistence across restarts or scaling horizontally.
