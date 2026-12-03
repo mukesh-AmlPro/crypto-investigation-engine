@@ -24,6 +24,8 @@ def _adapter(network_id: str) -> EVMNetworkAdapter:
 
 
 def _handle_provider_error(exc: Exception):
+    if isinstance(exc, HTTPException):
+        raise exc
     if isinstance(exc, ValueError) and "chain mismatch" in str(exc):
         raise HTTPException(status_code=409, detail=str(exc))
     if isinstance(exc, sqlite3.Error):
