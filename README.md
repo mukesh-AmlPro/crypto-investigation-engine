@@ -301,7 +301,8 @@ The following is implemented in the current main branch. It is not a claim that 
 | Ethereum ERC-20 Transfer event decoding | Implemented from fetched transaction receipts; token metadata may be incomplete |
 | Ethereum full wallet/token history indexing | Not implemented |
 | TRON native TRX adapter | Implemented; requires configured TRON API endpoint |
-| TRC-20 history and token metadata | Not implemented |
+| TRC-20 transfer/transferFrom decoding | Implemented from transaction calldata; raw units only |
+| TRON full token history and token metadata | Not implemented |
 | Automated risk scoring and attribution | Not implemented |
 | Case management, analyst accounts and frontend | Not implemented |
 
