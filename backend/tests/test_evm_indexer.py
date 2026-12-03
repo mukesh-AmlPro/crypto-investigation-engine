@@ -230,3 +230,37 @@ def test_reorg_rewinds_contiguous_checkpoint_to_first_gap(tmp_path):
     assert status["last_stored_block"] == 3
     assert status["block_gaps"] == [[2, 2]]
     assert status["chain_contiguous"] is False
+
+
+
+@pytest.mark.asyncio
+async def test_index_next_recovers_persisted_start_after_reorg_removes_anchor(monkeypatch, tmp_path):
+    item = adapter(monkeypatch)
+    store = EVMIndexStore(str(tmp_path / "reorg-resume.sqlite3"))
+    store.apply_block("bnb-smart-chain", make_block(10, "0xold10", "0xparent", []), [])
+    store.apply_block("bnb-smart-chain", make_block(11, "0xold11", "0xold10", []), [])
+    store.apply_block("bnb-smart-chain", make_block(11, "0xnew11", "0xnew10", []), [])
+
+    before = store.status("bnb-smart-chain")
+    assert before["start_block"] == 10
+    assert before["last_indexed_block"] is None
+
+    blocks = {
+        10: make_block(10, "0xnew10", "0xparent", []),
+        11: make_block(11, "0xnew11", "0xnew10", []),
+    }
+
+    async def fake_rpc(method, params=None):
+        if method == "eth_blockNumber":
+            return "0x14"
+        if method == "eth_getBlockByNumber":
+            return blocks[int(params[0], 16)]
+        raise AssertionError(f"Unexpected RPC method: {method}")
+
+    item._rpc = AsyncMock(side_effect=fake_rpc)
+    result = await EVMIndexer(item, store).index_next(batch_size=2, confirmations=0)
+
+    assert result["requested_from_block"] == 10
+    assert result["requested_to_block"] == 11
+    assert result["status"]["last_indexed_block"] == 11
+    assert result["status"]["chain_contiguous"] is True
