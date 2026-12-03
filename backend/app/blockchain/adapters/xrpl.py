@@ -159,7 +159,7 @@ class XRPLAdapter(BlockchainAdapter):
         }
 
     async def get_balance(self, address: str) -> dict[str, Any]:
-        self.validate_address(address)
+        self.validate_xrp_address(address)
         await self.verify_network()
         result = await self._rpc("account_info", {
             "account": address,
@@ -186,7 +186,7 @@ class XRPLAdapter(BlockchainAdapter):
         limit: int = 100,
         marker: str | None = None,
     ) -> dict[str, Any]:
-        self.validate_address(address)
+        self.validate_xrp_address(address)
         if not 1 <= limit <= MAX_ACCOUNT_TX_PAGE:
             raise ValueError(f"Account transaction page limit must be between 1 and {MAX_ACCOUNT_TX_PAGE}")
         decoded_marker = self._decode_marker(marker)
