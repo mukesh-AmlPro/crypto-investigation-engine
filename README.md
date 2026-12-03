@@ -374,3 +374,12 @@ python -m pytest tests/ -v
 - The fund-flow endpoint analyses the transaction dataset supplied to it; it does not independently fetch every transaction in a wallet's history.
 - Address queries are disclosed to the configured Esplora provider. Self-hosted infrastructure is recommended for confidential investigations.
 - Public blockchain data does not establish real-world identity or criminal conduct.
+
+
+## Automatic Network Detection (New)
+
+The API now exposes `GET /api/v1/networks/catalog` for the 23-network roadmap and clearly labels the three implemented adapters versus planned networks. Use `POST /api/v1/networks/detect` with JSON `{"address":"WALLET_ADDRESS"}` to identify possible chains from address syntax. EVM-style addresses deliberately return multiple possible EVM networks because the address alone cannot distinguish Ethereum, BNB Smart Chain, Polygon, Arbitrum, Optimism, Avalanche C-Chain, Base or Sonic.
+
+Detection does not mean the network's full investigation adapter is implemented or that a provider is reachable. See [automatic network detection documentation](docs/AUTO_NETWORK_DETECTION.md) for exact scope and limitations.
+
+Provider readiness is configuration-only; use the `/networks/available` response note to distinguish configured credentials from a live RPC connectivity check.
