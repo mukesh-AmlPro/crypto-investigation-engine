@@ -117,3 +117,49 @@ def test_node_limit_marks_trace_as_truncated():
 
     assert len(result.nodes) == 2
     assert result.truncated is True
+
+
+def test_traces_backward_to_funding_transactions():
+    source = tx(
+        "a" * 64,
+        outputs=[TransactionOutput(output_index=0, amount="1.0", asset="BTC")],
+    )
+    middle = tx(
+        "b" * 64,
+        inputs=[TransactionInput(prev_tx_hash="a" * 64, output_index=0, amount="1.0")],
+        outputs=[TransactionOutput(output_index=1, amount="0.8", asset="BTC")],
+    )
+    seed = tx(
+        "c" * 64,
+        inputs=[TransactionInput(prev_tx_hash="b" * 64, output_index=1, amount="0.8")],
+        outputs=[TransactionOutput(output_index=0, amount="0.7", asset="BTC")],
+    )
+
+    result = trace_utxo_fund_flow(FundFlowTraceRequest(
+        seed_tx_hash="c" * 64,
+        direction="backward",
+        transactions=[source, middle, seed],
+        max_hops=2,
+    ))
+
+    assert result.direction == "backward"
+    assert [node.hop for node in result.nodes] == [0, 1, 2]
+    assert len(result.edges) == 2
+    assert result.edges[0].from_tx_hash == "b" * 64
+    assert result.edges[0].to_tx_hash == "c" * 64
+    assert result.edges[1].from_tx_hash == "a" * 64
+    assert result.edges[1].to_tx_hash == "b" * 64
+
+
+def test_backward_trace_rejects_seed_output_filter():
+    with pytest.raises(ValueError, match="only be used for forward"):
+        trace_utxo_fund_flow(FundFlowTraceRequest(
+            seed_tx_hash="a" * 64,
+            direction="backward",
+            output_index=0,
+            transactions=[
+                tx("a" * 64, outputs=[
+                    TransactionOutput(output_index=0, amount="1.0")
+                ])
+            ],
+        ))
