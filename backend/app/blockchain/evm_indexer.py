@@ -285,13 +285,36 @@ class EVMIndexStore:
                         item.get("decimals"), item.get("symbol"),
                     ),
                 )
-            db.execute(
-                """INSERT INTO evm_index_state(network_id, last_indexed_block)
-                VALUES (?, ?) ON CONFLICT(network_id) DO UPDATE SET
-                last_indexed_block=excluded.last_indexed_block,
-                updated_at=CURRENT_TIMESTAMP""",
-                (network_id, number),
-            )
+            # Advance the checkpoint only through a contiguous, parent-linked range.
+            indexed = db.execute(
+                "SELECT block_number, block_hash, parent_hash FROM evm_blocks "
+                "WHERE network_id=? ORDER BY block_number",
+                (network_id,),
+            ).fetchall()
+            contiguous_tip = None
+            prior = None
+            for indexed_block in indexed:
+                if prior is None:
+                    contiguous_tip = indexed_block["block_number"]
+                elif (
+                    indexed_block["block_number"] == prior["block_number"] + 1
+                    and (
+                        not indexed_block["parent_hash"]
+                        or indexed_block["parent_hash"].lower() == prior["block_hash"].lower()
+                    )
+                ):
+                    contiguous_tip = indexed_block["block_number"]
+                else:
+                    break
+                prior = indexed_block
+            if contiguous_tip is not None:
+                db.execute(
+                    """INSERT INTO evm_index_state(network_id, last_indexed_block)
+                    VALUES (?, ?) ON CONFLICT(network_id) DO UPDATE SET
+                    last_indexed_block=excluded.last_indexed_block,
+                    updated_at=CURRENT_TIMESTAMP""",
+                    (network_id, contiguous_tip),
+                )
         return {"block_number": number, "block_hash": block_hash, "reorg_detected": reorg}
 
     def status(self, network_id: str) -> dict:
@@ -327,7 +350,8 @@ class EVMIndexStore:
         return {
             "network": network_id,
             "first_indexed_block": row["first_block"],
-            "last_indexed_block": row["last_block"],
+            "last_indexed_block": state["last_indexed_block"] if state else None,
+            "last_stored_block": row["last_block"],
             "indexed_blocks": row["indexed_blocks"],
             "transaction_count": counts["evm_transactions"],
             "receipt_count": counts["evm_receipts"],
@@ -457,6 +481,48 @@ class EVMIndexer:
     def __init__(self, adapter: EVMNetworkAdapter, store: EVMIndexStore):
         self.adapter = adapter
         self.store = store
+
+    async def index_next(
+        self,
+        start_block: int | None = None,
+        batch_size: int = 25,
+        confirmations: int = 12,
+    ) -> dict:
+        """Index the next safe block batch, resuming from the contiguous checkpoint."""
+        if batch_size < 1 or batch_size > MAX_NATIVE_HISTORY_BLOCK_RANGE:
+            raise ValueError(
+                f"Batch size must be between 1 and {MAX_NATIVE_HISTORY_BLOCK_RANGE}"
+            )
+        if confirmations < 0 or confirmations > 10_000:
+            raise ValueError("Confirmations must be between 0 and 10000")
+        await self.adapter.verify_chain()
+        latest = _quantity(await self.adapter._rpc("eth_blockNumber"), "blockNumber")
+        safe_tip = latest - confirmations
+        checkpoint = self.store.status(self.adapter.network_name)["last_indexed_block"]
+        if checkpoint is None:
+            if start_block is None:
+                raise ValueError("start_block is required before the first index batch")
+            next_block = start_block
+        else:
+            next_block = checkpoint + 1
+            if start_block is not None and start_block != next_block:
+                raise ValueError("start_block must match the next contiguous block checkpoint")
+        if next_block < 0:
+            raise ValueError("Invalid start block")
+        if next_block > safe_tip:
+            return {
+                "network": self.adapter.network_name,
+                "indexed_blocks": 0,
+                "next_block": next_block,
+                "safe_tip": safe_tip,
+                "status": "up_to_date",
+                "index": self.store.status(self.adapter.network_name),
+            }
+        to_block = min(next_block + batch_size - 1, safe_tip)
+        result = await self.index_range(next_block, to_block)
+        result["safe_tip"] = safe_tip
+        result["next_block"] = result["status"]["last_indexed_block"] + 1
+        return result
 
     async def index_range(self, from_block: int, to_block: int) -> dict:
         if from_block < 0 or to_block < from_block:
