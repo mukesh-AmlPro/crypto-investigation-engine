@@ -147,6 +147,19 @@ class EVMIndexStore:
                     updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
                 );
             """)
+            state_columns = {
+                row["name"] for row in db.execute("PRAGMA table_info(evm_index_state)").fetchall()
+            }
+            if "start_block" not in state_columns:
+                db.execute("ALTER TABLE evm_index_state ADD COLUMN start_block INTEGER")
+            db.execute(
+                """UPDATE evm_index_state
+                   SET start_block = (
+                       SELECT MIN(block_number) FROM evm_blocks
+                       WHERE evm_blocks.network_id = evm_index_state.network_id
+                   )
+                   WHERE start_block IS NULL"""
+            )
 
     def apply_block(
         self,
@@ -190,7 +203,6 @@ class EVMIndexStore:
                     "DELETE FROM evm_blocks WHERE network_id=? AND block_number>=?",
                     (network_id, rollback_from),
                 )
-                db.execute("DELETE FROM evm_index_state WHERE network_id=?", (network_id,))
 
             # Rebuild this block's child rows atomically on every pass. This makes
             # retries idempotent and removes stale partial rows from interrupted runs.
@@ -286,15 +298,26 @@ class EVMIndexStore:
                     ),
                 )
             # Advance the checkpoint only through a contiguous, parent-linked range.
+            state_row = db.execute(
+                "SELECT start_block FROM evm_index_state WHERE network_id=?",
+                (network_id,),
+            ).fetchone()
+            start_checkpoint = (
+                min(state_row["start_block"], number)
+                if state_row and state_row["start_block"] is not None
+                else number
+            )
             indexed = db.execute(
                 "SELECT block_number, block_hash, parent_hash FROM evm_blocks "
                 "WHERE network_id=? ORDER BY block_number",
                 (network_id,),
             ).fetchall()
-            contiguous_tip = None
+            contiguous_tip = start_checkpoint - 1
             prior = None
             for indexed_block in indexed:
                 if prior is None:
+                    if indexed_block["block_number"] != start_checkpoint:
+                        break
                     contiguous_tip = indexed_block["block_number"]
                 elif (
                     indexed_block["block_number"] == prior["block_number"] + 1
@@ -307,14 +330,14 @@ class EVMIndexStore:
                 else:
                     break
                 prior = indexed_block
-            if contiguous_tip is not None:
-                db.execute(
-                    """INSERT INTO evm_index_state(network_id, last_indexed_block)
-                    VALUES (?, ?) ON CONFLICT(network_id) DO UPDATE SET
-                    last_indexed_block=excluded.last_indexed_block,
-                    updated_at=CURRENT_TIMESTAMP""",
-                    (network_id, contiguous_tip),
-                )
+            db.execute(
+                """INSERT INTO evm_index_state(network_id, last_indexed_block, start_block)
+                VALUES (?, ?, ?) ON CONFLICT(network_id) DO UPDATE SET
+                last_indexed_block=excluded.last_indexed_block,
+                start_block=excluded.start_block,
+                updated_at=CURRENT_TIMESTAMP""",
+                (network_id, contiguous_tip, start_checkpoint),
+            )
         return {"block_number": number, "block_hash": block_hash, "reorg_detected": reorg}
 
     def status(self, network_id: str) -> dict:
@@ -335,11 +358,15 @@ class EVMIndexStore:
                 (network_id,),
             ).fetchall()
             state = db.execute(
-                "SELECT last_indexed_block, updated_at FROM evm_index_state WHERE network_id=?",
+                "SELECT last_indexed_block, start_block, updated_at FROM evm_index_state WHERE network_id=?",
                 (network_id,),
             ).fetchone()
         gaps = []
         broken_links = []
+        start_missing = bool(
+            state and state["start_block"] is not None
+            and (not blocks or blocks[0]["block_number"] != state["start_block"])
+        )
         for index, item in enumerate(blocks):
             if index:
                 prior = blocks[index - 1]
@@ -350,7 +377,12 @@ class EVMIndexStore:
         return {
             "network": network_id,
             "first_indexed_block": row["first_block"],
-            "last_indexed_block": state["last_indexed_block"] if state else None,
+            "start_block": state["start_block"] if state else None,
+            "last_indexed_block": (
+                state["last_indexed_block"]
+                if state and state["last_indexed_block"] >= state["start_block"]
+                else None
+            ),
             "last_stored_block": row["last_block"],
             "indexed_blocks": row["indexed_blocks"],
             "transaction_count": counts["evm_transactions"],
@@ -359,7 +391,7 @@ class EVMIndexStore:
             "token_transfer_count": counts["evm_token_transfers"],
             "block_gaps": gaps,
             "broken_parent_links": broken_links,
-            "chain_contiguous": not gaps and not broken_links,
+            "chain_contiguous": not start_missing and not gaps and not broken_links,
             "updated_at": state["updated_at"] if state else None,
             "storage": "sqlite",
         }
@@ -498,11 +530,13 @@ class EVMIndexer:
         await self.adapter.verify_chain()
         latest = _quantity(await self.adapter._rpc("eth_blockNumber"), "blockNumber")
         safe_tip = latest - confirmations
-        checkpoint = self.store.status(self.adapter.network_name)["last_indexed_block"]
+        checkpoint_status = self.store.status(self.adapter.network_name)
+        checkpoint = checkpoint_status["last_indexed_block"]
         if checkpoint is None:
-            if start_block is None:
+            persisted_start = checkpoint_status["start_block"]
+            if persisted_start is None and start_block is None:
                 raise ValueError("start_block is required before the first index batch")
-            next_block = start_block
+            next_block = persisted_start if persisted_start is not None else start_block
         else:
             next_block = checkpoint + 1
             if start_block is not None and start_block != next_block:
