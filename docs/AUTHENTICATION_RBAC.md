@@ -46,19 +46,34 @@ For API clients that cannot use cookies, send the session token as `Authorizatio
 
 Case notes, evidence attribution and case activity events use the authenticated user's email, not the author name submitted by the browser. Admin accounts cannot be disabled/demoted if that would leave no active administrator; an administrator cannot disable their own account.
 
-This is a role-level policy, not per-case assignment isolation: authenticated users can view all cases. Case ownership/tenant isolation is a future control.
+Case access is tenant-scoped; analysts can access only cases they own or are assigned (see ENTERPRISE_SECURITY_ARCHITECTURE.md).
+
+## Multi-factor authentication
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | `/api/v1/auth/mfa/verify` | Second login step: `{mfa_token, code}` (TOTP or recovery code) |
+| GET | `/api/v1/auth/mfa/status` | MFA state for the current user |
+| POST | `/api/v1/auth/mfa/enroll/start` | Re-enter password, receive setup key + `otpauth://` URI |
+| POST | `/api/v1/auth/mfa/enroll/confirm` | Confirm a code; returns 10 one-time recovery codes |
+| POST | `/api/v1/auth/mfa/recovery-codes` | Regenerate recovery codes (requires a current TOTP code) |
+| POST | `/api/v1/auth/mfa/disable` | Password + code; not allowed for roles where MFA is mandatory |
+| POST | `/api/v1/auth/users/{id}/mfa/reset` | Admin: reset another user's MFA and revoke their sessions |
+
+When a user has MFA, `POST /api/v1/auth/login` returns `{"mfa_required": true, "mfa_token": …}` and no session cookie. When the user's role requires MFA but it is not enrolled, login returns `mfa_enrollment_required: true` with a restricted session that can only complete enrollment.
+
+## CSRF
+
+Browser sessions receive an `amlpro_csrf` cookie. Every cookie-authenticated `POST/PUT/PATCH/DELETE` under `/api/` must send the same value in the `X-CSRF-Token` header (the dashboard does this automatically). Bearer-token API clients are exempt.
 
 ## Security and deployment requirements
 
-- Use HTTPS in production. The session cookie is Secure only when `ENVIRONMENT=production` or `prod`.
-- Keep bootstrap credentials and database files out of source control.
-- Remove the bootstrap password environment variable after first admin creation.
-- Use a persistent mounted volume and encrypted backups with access controls.
-- Do not expose SQLite to the public internet.
-- No self-service registration, password reset/change flow, MFA, SSO, account recovery, per-case access isolation, or login rate-limiting is included in this milestone.
-- Case-management endpoints require a valid session. Existing blockchain read/investigation endpoints are not all protected by this RBAC layer yet; do not treat the current dashboard login as a complete API perimeter for every endpoint.
-- User disablement revokes that user's active sessions. Password changes and forced credential rotation need a dedicated account recovery workflow.
-- Audit event records are application-level records, not a cryptographically tamper-evident audit vault.
+- Use HTTPS in production. Cookies are Secure only when `ENVIRONMENT=production` or `prod`.
+- Production requires `AMLPRO_ENCRYPTION_KEY`, `AMLPRO_AUDIT_SIGNING_KEY`, `AMLPRO_EVIDENCE_DIR` and `AMLPRO_CASES_DB_PATH`; see `SECURITY_OPERATIONS.md`.
+- Keep bootstrap credentials and database files out of source control; remove the bootstrap password after first admin creation.
+- Deactivation, role changes, password change/reset and MFA changes revoke sessions.
+- Authentication, authorization denials and all case/evidence/investigation actions are written to the hash-chained audit trail (`/api/v1/audit/*`).
+- Not included: SSO/SAML/OIDC, WebAuthn/passkeys, session idle timeout.
 
 ## Local development
 

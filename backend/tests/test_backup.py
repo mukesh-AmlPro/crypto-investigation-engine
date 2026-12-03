@@ -1,0 +1,64 @@
+import os
+import sqlite3
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app import audit
+from app.backup import create_backup, restore_backup, verify_backup
+from app.db import database_path
+from app.evidence_vault import vault_root
+from app.main import app
+
+
+@pytest.fixture()
+def populated():
+    from app.auth import initialize_auth_store
+    from app.case_management import initialize_case_store
+    initialize_auth_store()
+    initialize_case_store()
+    client = TestClient(app)
+    case_id = client.post("/api/v1/cases", json={"title": "Backup case"}).json()["id"]
+    item = client.post(f"/api/v1/cases/{case_id}/evidence/files",
+                       files={"file": ("a.txt", b"evidence-bytes", "text/plain")}).json()
+    return client, case_id, item
+
+
+def test_backup_verify_and_restore_round_trip(populated, tmp_path):
+    client, case_id, item = populated
+    backup = create_backup(tmp_path / "backups")
+    result = verify_backup(backup)
+    assert result["valid"], result
+    assert result["audit_chain_at_backup"]["valid"] is True
+
+    # Simulate data loss, then restore.
+    os.remove(database_path())
+    for path in vault_root().rglob("*.enc"):
+        path.unlink()
+    restored = restore_backup(backup, force=True)
+    assert restored["previous_data_moved_to"]
+    download = client.get(f"/api/v1/cases/{case_id}/evidence/files/{item['id']}/download")
+    assert download.status_code == 200 and download.content == b"evidence-bytes"
+    assert audit.verify_chain()["valid"] is True
+
+
+def test_tampered_backup_is_rejected(populated, tmp_path):
+    backup = create_backup(tmp_path / "backups")
+    enc = next((backup / "evidence").rglob("*.enc"))
+    enc.write_bytes(enc.read_bytes() + b"x")
+    result = verify_backup(backup)
+    assert result["valid"] is False
+    with pytest.raises(RuntimeError, match="verification failed"):
+        restore_backup(backup, force=True)
+
+
+def test_restore_refuses_to_overwrite_without_force(populated, tmp_path):
+    backup = create_backup(tmp_path / "backups")
+    with pytest.raises(RuntimeError, match="--force"):
+        restore_backup(backup)
+
+
+def test_backup_does_not_contain_keys(populated, tmp_path):
+    backup = create_backup(tmp_path / "backups")
+    names = [p.name for p in backup.rglob("*")]
+    assert not any(name.endswith(".key") for name in names)

@@ -1,6 +1,9 @@
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import Depends, FastAPI
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.routes import router
@@ -13,28 +16,66 @@ from app.blockchain.evm_routes import router as evm_router
 from app.blockchain.tron_routes import router as tron_router
 from app.blockchain.solana_routes import router as solana_router
 from app.case_management import router as case_router, initialize_case_store
-from app.auth import router as auth_router, initialize_auth_store, get_current_user
+from app.auth import router as auth_router, initialize_auth_store
+from app.audit import initialize_audit_store
+from app.audit_routes import router as audit_router
+from app.evidence_vault import router as evidence_router, initialize_vault_store
+from app.hardening import (CSRFMiddleware, RateLimitMiddleware, RequestContextMiddleware,
+                           SecurityHeadersMiddleware, allowed_hosts, api_docs_enabled,
+                           api_rate_limit, audit_investigation_access, configure_logging,
+                           enforce_runtime_config, readiness)
+
+configure_logging()
+_docs = api_docs_enabled()
+
+
+def startup_stores():
+    enforce_runtime_config()
+    initialize_auth_store()
+    initialize_case_store()
+    initialize_audit_store()
+    initialize_vault_store()
+
+
+@asynccontextmanager
+async def lifespan(_app):
+    startup_stores()
+    yield
+
 
 app = FastAPI(
+    lifespan=lifespan,
     title=settings.PROJECT_NAME,
     version=settings.VERSION,
     description="Independent Blockchain Investigation Platform",
+    docs_url="/docs" if _docs else None,
+    redoc_url="/redoc" if _docs else None,
+    openapi_url="/openapi.json" if _docs else None,
 )
+
+# Middleware order: the last added runs first. Request context wraps everything
+# so audit events and logs carry the request ID.
+app.add_middleware(CSRFMiddleware)
+app.add_middleware(RateLimitMiddleware, limit_per_minute=api_rate_limit())
+app.add_middleware(SecurityHeadersMiddleware)
+if allowed_hosts():
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=allowed_hosts())
+app.add_middleware(RequestContextMiddleware)
+
+investigation_guard = [Depends(audit_investigation_access)]
 app.include_router(router)
-app.include_router(blockchain_router, prefix=settings.API_PREFIX, dependencies=[Depends(get_current_user)])
-app.include_router(bitcoin_router, prefix=settings.API_PREFIX, dependencies=[Depends(get_current_user)])
-app.include_router(ethereum_router, prefix=settings.API_PREFIX, dependencies=[Depends(get_current_user)])
-app.include_router(evm_router, prefix=settings.API_PREFIX, dependencies=[Depends(get_current_user)])
-app.include_router(tron_router, prefix=settings.API_PREFIX, dependencies=[Depends(get_current_user)])
-app.include_router(solana_router, prefix=settings.API_PREFIX, dependencies=[Depends(get_current_user)])
-app.include_router(investigation_router, prefix=settings.API_PREFIX, dependencies=[Depends(get_current_user)])
+app.include_router(blockchain_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
+app.include_router(bitcoin_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
+app.include_router(ethereum_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
+app.include_router(evm_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
+app.include_router(tron_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
+app.include_router(solana_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
+app.include_router(investigation_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
+app.include_router(evidence_router)
 app.include_router(case_router)
 app.include_router(auth_router)
+app.include_router(audit_router)
 
-@app.on_event("startup")
-def startup_case_store():
-    initialize_auth_store()
-    initialize_case_store()
 
 # Serve the first-party dashboard from the same origin as the API.
 FRONTEND_DIR = Path(__file__).resolve().parents[2] / "frontend"
@@ -49,10 +90,16 @@ def root():
         "status": "Backend source initialized",
         "version": settings.VERSION,
         "dashboard": "/dashboard/",
-        "api_docs": "/docs",
+        "api_docs": "/docs" if _docs else "disabled",
     }
 
 
 @app.get("/health")
 def health_check():
     return {"status": "healthy", "service": settings.PROJECT_NAME}
+
+
+@app.get("/ready")
+def readiness_check():
+    ok, body = readiness()
+    return JSONResponse(body, status_code=200 if ok else 503)

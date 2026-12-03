@@ -4,18 +4,19 @@
 
 Establish a defensible security boundary for AMLPro's read-only blockchain investigation APIs and its investigation records. Security controls must be enforced server-side, tested at the API boundary, and observable through audit events. Hiding a UI action is never authorization.
 
-## Current baseline (verified in source)
+## Current status (S1–S7 implemented in source)
 
-- Password authentication uses PBKDF2-HMAC-SHA256 with per-password random salts and 310,000 iterations.
-- Opaque random sessions are stored as SHA-256 token hashes, with expiry and revocation.
-- Browser sessions use an HttpOnly, SameSite=Strict cookie; Secure is enabled for production environment settings.
-- Roles currently are admin, senior_analyst and analyst.
-- Case routes require authentication; case update operations are role-gated.
-- Case notes, evidence references and case events record the authenticated actor.
-- Existing case visibility is organization-wide: there is no enforced case ownership or tenant boundary.
-- Before this security perimeter change, blockchain routers were not consistently protected by authentication.
-- Case event rows are application-level append-only through current routes; the SQLite database itself is not tamper-evident.
-- Evidence records currently store references and metadata, not immutable binary evidence objects with verified integrity.
+| Control | Status | Enforced in |
+|---|---|---|
+| Blockchain API authentication (S1) | Implemented | `app/main.py` router dependencies |
+| Tenant + case-level authorization (S2) | Implemented | `app/case_management.py` `ensure_case` |
+| Password change/recovery, login throttling (S3) | Implemented | `app/auth.py` |
+| TOTP MFA, recovery codes, mandatory admin MFA (S4) | Implemented | `app/auth.py`, `app/mfa.py` |
+| Hash-chained audit trail + signed checkpoints (S5) | Implemented | `app/audit.py`, `app/audit_routes.py` |
+| Encrypted evidence vault + SHA-256 verification (S6) | Implemented | `app/evidence_vault.py` |
+| CSRF, security headers, config fail-closed, readiness, logging, backup/restore (S7) | Implemented | `app/hardening.py`, `app/backup.py`, `Dockerfile` |
+
+"Implemented" means server-side enforcement with negative tests in `backend/tests`. It does not mean the live deployment is configured, penetration-tested or certified. See "Known limitations" below.
 
 ## Implemented controls
 
@@ -64,30 +65,62 @@ The authentication endpoints remain independently available for login/session li
 - Successful login clears the corresponding counters.
 - The service uses the direct ASGI client address and does not trust arbitrary forwarded headers. Deploy behind a correctly configured trusted proxy if source-IP attribution is required.
 
-### Remaining MFA
+### Multi-factor authentication (S4)
 
-Add TOTP enrollment with a one-time recovery-code set. Store TOTP secrets encrypted at rest using a deployment-managed key; store recovery-code hashes only. Require MFA for administrators and support policy-based enforcement for other roles. Require step-up authentication for sensitive actions. Never claim MFA is enabled until enrollment and verification are enforced at login.
+- TOTP (RFC 6238, SHA-1, 6 digits, 30 s, ±1 step drift) compatible with standard authenticator apps.
+- TOTP secrets are encrypted at rest with `AMLPRO_ENCRYPTION_KEY` (Fernet: AES-128-CBC + HMAC-SHA256); key rotation is supported through `AMLPRO_ENCRYPTION_KEYS_PREVIOUS`.
+- Ten single-use recovery codes per enrollment, stored only as SHA-256 hashes and shown once.
+- A TOTP time-step can be used once per user (replay protection).
+- Login with MFA is two-step: password → short-lived (5 min) single-use challenge token → `POST /api/v1/auth/mfa/verify`. No session cookie is issued until the second factor succeeds. MFA failures count toward the same account/IP lockout as password failures and each challenge allows at most 5 attempts.
+- Roles listed in `AMLPRO_MFA_REQUIRED_ROLES` (default `admin` in production) must enroll. A user in such a role without MFA receives a restricted 30-minute *enrollment session* that can only call `/auth/me`, `/auth/mfa/*` and `/auth/logout`; every other API returns 403. This prevents lock-out while ensuring no administrator works without MFA.
+- Enabling or disabling MFA revokes the user's other sessions. Mandatory-role users cannot disable MFA. Disabling requires password + current code. Regenerating recovery codes requires a current TOTP code (step-up).
+- Administrators can reset another user's MFA (never their own); the target's sessions are revoked and the action is audited.
 
-### 2. Audit trail
+### Tamper-evident audit trail (S5)
 
-Create a centralized audit event service for authentication, authorization denials, user lifecycle, case lifecycle, investigation queries, exports, evidence operations and security settings. Include actor ID, tenant ID, event type, timestamp, request/correlation ID, target object, outcome and carefully allow-listed metadata. Exclude credentials, session tokens, secrets and unnecessary personal data.
+- Central `audit_log` table records authentication (success, failure, lockout, MFA), authorization denials, CSRF rejections, user lifecycle, MFA changes, password lifecycle, every case action, case access denials, every blockchain investigation API call, evidence upload/download/verification/integrity failure/legal hold/deletion, and audit verification itself.
+- Each entry stores actor ID/email/role, tenant, action, outcome, target, request ID, client IP, user agent, method, path and allow-listed details. Credential-like keys (`password`, `token`, `code`, `secret`, …) are redacted.
+- Hash chain: `entry_hash = SHA256(prev_hash | canonical_json(fields))`. The write lock is taken before reading the chain head, and `prev_hash` is UNIQUE, so concurrent writers cannot fork the chain.
+- SQLite triggers reject UPDATE/DELETE on `audit_log` and `audit_checkpoints` (defence in depth).
+- Signed checkpoints: HMAC-SHA256 over `(seq, entry_hash, created_at)` with `AMLPRO_AUDIT_SIGNING_KEY`, written automatically every `AMLPRO_AUDIT_CHECKPOINT_INTERVAL` entries (default 100) and on demand. On-demand checkpoints are also appended (fsync) to `AMLPRO_AUDIT_CHECKPOINT_DIR/audit_checkpoints.jsonl`, which must be mounted on storage the application host cannot rewrite (WORM bucket sync, separate volume with append-only permissions).
+- `GET /api/v1/audit/verify` detects modified entries, removed/reordered entries, sequence gaps, forged checkpoint signatures and tail truncation (against DB and external checkpoints).
+- Admin API: `GET /api/v1/audit/events` (tenant-scoped filters), `GET /api/v1/audit/verify`, `GET|POST /api/v1/audit/checkpoints`.
 
-For tamper evidence, use canonical event serialization and a per-tenant hash chain (sequence, previous hash, event hash), with periodic signed checkpoints exported to independently controlled append-only/WORM storage. A hash chain in the same writable SQLite database alone is not a tamper-proof vault. Define retention, clock synchronization, backup, verification and incident procedures.
+Limitations: the chain is global (one chain for all tenants) rather than per-tenant; an attacker with database write access *and* the signing key can rebuild the chain — keep the signing key in a secrets manager inaccessible to database operators, and keep external checkpoints out of the application host's write reach.
 
-### 3. Evidence integrity and storage
+### Evidence vault (S6)
 
-Separate evidence blobs from application metadata. Store blobs in private object storage with encryption at rest, strict tenant/case authorization, versioning and retention controls. On ingest, compute SHA-256, record byte length, media type, uploader, timestamp and source metadata; verify the digest on retrieval/export. Preserve original bytes; derived previews/redactions must be separate linked artifacts. Use short-lived signed download URLs only after authorization. Scan uploads, restrict file types/size, and prevent path traversal and public bucket access.
+- `POST /api/v1/cases/{case_id}/evidence/files` (multipart). Files are streamed with a size limit (`AMLPRO_EVIDENCE_MAX_BYTES`, default 25 MB), SHA-256 hashed, encrypted with `AMLPRO_ENCRYPTION_KEY`, written atomically with mode 0600 under `AMLPRO_EVIDENCE_DIR` (never web-served) using random storage keys. Filenames are sanitized and are not used as storage paths.
+- Each file creates a linked case evidence record (`reference = sha256:<digest>`) and a case event.
+- Every download decrypts, recomputes SHA-256 and compares size; on mismatch, ciphertext authentication failure or a missing file the content is **not released** (HTTP 409) and an `evidence.integrity_failure` audit event is written. Downloads are served as `application/octet-stream` attachments with `nosniff`.
+- `GET …/files/{id}/verify` and `POST /api/v1/cases/{case_id}/evidence/verify` re-verify one or all files and record the result.
+- Access inherits the parent case policy (tenant boundary, analyst ownership/assignment). Closed cases reject new evidence.
+- Retention: `retention_until` = upload + `AMLPRO_EVIDENCE_RETENTION_DAYS` (default 2555 ≈ 7 years). Legal hold (admin/senior analyst) blocks deletion. Deletion (admin only, after retention, no hold) removes the ciphertext but keeps metadata and hash.
 
-### 4. Operational controls
+Limitations: local-disk storage (mount durable, backed-up storage); no malware scanning; files are encrypted with the platform key, not per-tenant keys.
 
-- HTTPS only in production; secure cookie and explicit trusted-host/CORS policy.
-- CSRF protection for cookie-authenticated state-changing requests.
-- Security headers and request size/time limits.
-- Secrets manager and key rotation; no secrets in source or logs.
-- Database backups, restore drills, encryption and least-privilege host access.
-- Dependency and static analysis, secret scanning, SBOM and vulnerability response.
-- Centralized structured logs, alerting and incident runbooks.
-- Independent penetration test before production security claims.
+### Production hardening (S7)
+
+- **CSRF**: double-submit token. Login sets `amlpro_csrf` (readable) alongside the HttpOnly session cookie; cookie-authenticated POST/PUT/PATCH/DELETE under `/api/` must send a matching `X-CSRF-Token` header. Bearer-token clients are exempt (not CSRF-exposed). Session cookies remain `SameSite=Strict`.
+- **Security headers**: strict Content-Security-Policy (`script-src 'self'`, the dashboard script was moved out of inline HTML), `frame-ancestors 'none'`, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: no-referrer`, Permissions-Policy, COOP/CORP, HSTS in production, `Cache-Control: no-store` for API responses.
+- **Fail-closed configuration**: in production the service refuses to start without `AMLPRO_CASES_DB_PATH`, `AMLPRO_EVIDENCE_DIR`, a valid `AMLPRO_ENCRYPTION_KEY` and a ≥32-character `AMLPRO_AUDIT_SIGNING_KEY` (distinct keys). Warnings are logged for missing checkpoint storage, host allow-list, SMTP and a lingering bootstrap password.
+- **API docs** (`/docs`, `/openapi.json`) are disabled in production unless `AMLPRO_ENABLE_API_DOCS=true`.
+- **Host validation** with `AMLPRO_ALLOWED_HOSTS`.
+- **API rate limit**: per-client sliding window (`AMLPRO_API_RATE_LIMIT_PER_MINUTE`, default 600 in production, per process).
+- **Observability**: JSON logs to stdout with request IDs (`X-Request-ID` accepted or generated and echoed), access logs with status and duration, audit log lines. `/health` (liveness) and `/ready` (database, evidence storage, configuration) for orchestrators.
+- **Backup/restore**: `python -m app.backup create|verify|restore` — consistent SQLite online backup, encrypted evidence and checkpoints, SHA-256 manifest, integrity check, refuses tampered backups, never includes keys.
+- **Container**: non-root `Dockerfile` with health check, single worker, `--proxy-headers` for correct client IPs behind a trusted proxy.
+- **CI**: `security.yml` runs `pip-audit` (also weekly), the security test suite and a fail-closed configuration check.
+
+See `docs/SECURITY_OPERATIONS.md` for deployment and runbooks.
+
+## Known limitations (do not overstate)
+
+- SQLite + in-process rate limiting require a single application instance with a persistent volume.
+- No SSO/SAML/OIDC, WebAuthn/passkeys, session idle timeout, or step-up MFA for case-level actions yet.
+- Evidence vault has no malware scanning and uses local disk rather than object storage with versioning.
+- Audit chain is global, not per tenant; checkpoints are HMAC (symmetric), not asymmetric signatures or an external timestamping authority.
+- No independent penetration test has been performed. Do not describe AMLPro as certified, breach-proof or tamper-proof.
 
 ## Delivery sequence
 
@@ -95,11 +128,11 @@ Separate evidence blobs from application metadata. Store blobs in private object
 |---|---|---|
 | S1 | Blockchain API perimeter | All blockchain routers protected; unauthenticated integration tests pass |
 | S2 | Tenant and case ownership | Cross-tenant and unassigned-case tests deny access; nested resources inherit policy |
-| S3 | Password lifecycle and login protection | Implemented on feature branch; CI validation and merge pending |
-| S4 | MFA | Admin MFA enforced; recovery and step-up flows tested |
-| S5 | Audit integrity | Events cover critical actions; chain verification and signed checkpoint tests pass |
-| S6 | Evidence vault | Private blob storage, digest verification, access and retention tests pass |
-| S7 | Production hardening | Restore, monitoring, security review and penetration-test remediation complete |
+| S3 | Password lifecycle and login protection | Done (PR #23) |
+| S4 | MFA | Done — admin MFA enforced, recovery codes, replay and brute-force tests |
+| S5 | Audit integrity | Done — modification, deletion, truncation and forged-checkpoint tests |
+| S6 | Evidence vault | Done — encryption, tamper/substitution/missing-file, access and retention tests |
+| S7 | Production hardening | Done in code — CSRF, headers, fail-closed config, readiness, backup/restore tests. Live deployment configuration and an external penetration test remain operator tasks |
 
 ## Security status language
 

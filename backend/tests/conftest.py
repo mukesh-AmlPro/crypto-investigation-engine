@@ -11,9 +11,29 @@ from app.main import app
 
 
 @pytest.fixture(autouse=True)
-def authenticated_api_test_context(request):
+def isolated_storage(tmp_path, monkeypatch):
+    """Keep every test's database, keys and evidence files in a temporary directory."""
+    monkeypatch.setenv("AMLPRO_CASES_DB_PATH", str(tmp_path / "isolated.sqlite3"))
+    monkeypatch.setenv("ENVIRONMENT", "development")
+    for name in ("AMLPRO_EVIDENCE_DIR", "AMLPRO_AUDIT_CHECKPOINT_DIR", "AMLPRO_ENCRYPTION_KEY",
+                 "AMLPRO_AUDIT_SIGNING_KEY", "AMLPRO_MFA_REQUIRED_ROLES", "AMLPRO_API_RATE_LIMIT_PER_MINUTE"):
+        monkeypatch.delenv(name, raising=False)
+    yield
+
+
+def login_with_csrf(client, json):
+    """Log in through the real API and echo the CSRF cookie like the dashboard does."""
+    response = client.post("/api/v1/auth/login", json=json)
+    token = client.cookies.get("amlpro_csrf")
+    if token:
+        client.headers["X-CSRF-Token"] = token
+    return response
+
+
+@pytest.fixture(autouse=True)
+def authenticated_api_test_context(request, isolated_storage):
     filename = str(request.node.fspath)
-    if filename.endswith(("test_auth.py", "test_security_perimeter.py")) or request.node.name == "test_case_endpoints_require_authenticated_session":
+    if filename.endswith(("test_auth.py", "test_security_perimeter.py", "test_mfa.py", "test_hardening.py")) or request.node.name == "test_case_endpoints_require_authenticated_session":
         yield
         return
 
@@ -22,6 +42,7 @@ def authenticated_api_test_context(request):
         "email": "admin@example.test",
         "display_name": "Test Admin",
         "role": "admin",
+        "tenant_id": "default",
         "is_active": True,
         "created_at": "2026-01-01T00:00:00+00:00",
     }
@@ -29,3 +50,26 @@ def authenticated_api_test_context(request):
         yield
     finally:
         app.dependency_overrides.pop(get_current_user, None)
+
+
+@pytest.fixture()
+def make_user():
+    """Insert a user directly into the isolated database."""
+    import sqlite3
+    import os
+    from app.auth import hash_password, initialize_auth_store
+    from app.case_management import initialize_case_store
+
+    initialize_auth_store()
+    initialize_case_store()
+
+    def _make(user_id, email, password, role="analyst", tenant_id="default"):
+        salt, digest = hash_password(password)
+        with sqlite3.connect(os.environ["AMLPRO_CASES_DB_PATH"]) as db:
+            db.execute(
+                "INSERT INTO users (id,email,display_name,password_salt,password_hash,role,is_active,created_at,updated_at,tenant_id) "
+                "VALUES (?,?,?,?,?,?,1,'2026-01-01','2026-01-01',?)",
+                (user_id, email, email.split("@")[0].title(), salt, digest, role, tenant_id),
+            )
+        return {"id": user_id, "email": email, "role": role, "tenant_id": tenant_id}
+    return _make

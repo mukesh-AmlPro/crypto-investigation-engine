@@ -1,4 +1,4 @@
-"""Password authentication, sessions, recovery and login-abuse controls."""
+"""Password + TOTP authentication, sessions, recovery and login-abuse controls."""
 import hashlib
 import hmac
 import os
@@ -13,14 +13,24 @@ from pathlib import Path
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
+from app import audit, mfa
+from app.crypto_utils import is_production
+from app.db import connect as _shared_connect, database_path as _shared_database_path
+
 router = APIRouter(prefix="/api/v1/auth", tags=["Authentication"])
 SESSION_HOURS = int(os.getenv("AMLPRO_SESSION_HOURS", "8"))
+ENROLLMENT_SESSION_MINUTES = 30
+MFA_CHALLENGE_MINUTES = 5
+MFA_CHALLENGE_MAX_ATTEMPTS = 5
 PBKDF2_ITERATIONS = 310_000
 COOKIE_NAME = "amlpro_session"
+CSRF_COOKIE_NAME = "amlpro_csrf"
 LOGIN_FAILURE_LIMIT = int(os.getenv("AMLPRO_LOGIN_FAILURE_LIMIT", "5"))
 LOGIN_WINDOW_MINUTES = int(os.getenv("AMLPRO_LOGIN_WINDOW_MINUTES", "15"))
 LOGIN_LOCK_MINUTES = int(os.getenv("AMLPRO_LOGIN_LOCK_MINUTES", "15"))
 RESET_TOKEN_MINUTES = int(os.getenv("AMLPRO_PASSWORD_RESET_MINUTES", "20"))
+SCOPE_FULL = "full"
+SCOPE_MFA_ENROLLMENT = "mfa_enrollment"
 
 
 def now():
@@ -28,16 +38,11 @@ def now():
 
 
 def database_path():
-    return Path(os.getenv("AMLPRO_CASES_DB_PATH", str(Path(__file__).resolve().parents[2] / "data" / "amlpro_cases.sqlite3")))
+    return _shared_database_path()
 
 
 def db_connect():
-    path = database_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    db = sqlite3.connect(str(path), timeout=15)
-    db.row_factory = sqlite3.Row
-    db.execute("PRAGMA foreign_keys=ON")
-    return db
+    return _shared_connect()
 
 
 def hash_password(password: str, salt: bytes | None = None) -> tuple[str, str]:
@@ -98,6 +103,17 @@ def initialize_auth_store():
         user_columns = {row["name"] for row in db.execute("PRAGMA table_info(users)")}
         if "tenant_id" not in user_columns:
             db.execute("ALTER TABLE users ADD COLUMN tenant_id TEXT NOT NULL DEFAULT 'default'")
+        session_columns = {row["name"] for row in db.execute("PRAGMA table_info(auth_sessions)")}
+        for name, declaration in {
+            "scope": "TEXT NOT NULL DEFAULT 'full'",
+            "mfa_method": "TEXT",
+            "ip": "TEXT NOT NULL DEFAULT ''",
+            "user_agent": "TEXT NOT NULL DEFAULT ''",
+        }.items():
+            if name not in session_columns:
+                db.execute(f"ALTER TABLE auth_sessions ADD COLUMN {name} {declaration}")
+        mfa.ensure_mfa_schema(db)
+        audit.ensure_audit_schema(db)
         admin_email = os.getenv("AMLPRO_BOOTSTRAP_ADMIN_EMAIL", "").strip().lower()
         admin_password = os.getenv("AMLPRO_BOOTSTRAP_ADMIN_PASSWORD", "")
         admin_name = os.getenv("AMLPRO_BOOTSTRAP_ADMIN_NAME", "AMLPro Administrator").strip()
@@ -109,15 +125,36 @@ def initialize_auth_store():
             if not existing_admin:
                 salt, digest = hash_password(admin_password)
                 timestamp = now().isoformat()
+                admin_id = str(uuid.uuid4())
                 db.execute(
                     "INSERT INTO users (id,email,display_name,password_salt,password_hash,role,is_active,created_at,updated_at) VALUES (?,?,?,?,?,'admin',1,?,?)",
-                    (str(uuid.uuid4()), admin_email, admin_name, salt, digest, timestamp, timestamp),
+                    (admin_id, admin_email, admin_name, salt, digest, timestamp, timestamp),
                 )
+                audit.record(db, "user.bootstrap_admin_created", target_type="user", target_id=admin_id,
+                             details={"email": admin_email})
 
 
 class LoginRequest(BaseModel):
     email: str = Field(pattern=r"^[^\s@]+@[^\s@]+\.[^\s@]+$", max_length=254)
     password: str = Field(min_length=1, max_length=256)
+
+
+class MfaVerifyRequest(BaseModel):
+    mfa_token: str = Field(min_length=32, max_length=256)
+    code: str = Field(min_length=6, max_length=32)
+
+
+class PasswordConfirm(BaseModel):
+    password: str = Field(min_length=1, max_length=256)
+
+
+class MfaCode(BaseModel):
+    code: str = Field(min_length=6, max_length=32)
+
+
+class MfaDisable(BaseModel):
+    password: str = Field(min_length=1, max_length=256)
+    code: str = Field(min_length=6, max_length=32)
 
 
 class UserCreate(BaseModel):
@@ -147,11 +184,18 @@ class PasswordRecoveryComplete(BaseModel):
     new_password: str = Field(min_length=12, max_length=256)
 
 
-def public_user(row):
-    return {"id": row["id"], "email": row["email"], "display_name": row["display_name"],
+def public_user(row, mfa_enabled: bool | None = None):
+    data = {"id": row["id"], "email": row["email"], "display_name": row["display_name"],
             "role": row["role"], "is_active": bool(row["is_active"]),
             "tenant_id": row["tenant_id"] if "tenant_id" in row.keys() else "default",
             "created_at": row["created_at"]}
+    if mfa_enabled is not None:
+        data["mfa_enabled"] = mfa_enabled
+    return data
+
+
+def _client_ip(request: Request) -> str:
+    return request.client.host if request.client else "unknown"
 
 
 def _rate_limit_keys(email: str, ip: str) -> list[str]:
@@ -161,13 +205,17 @@ def _rate_limit_keys(email: str, ip: str) -> list[str]:
     ]
 
 
-def _assert_not_throttled(db: sqlite3.Connection, keys: list[str]):
+def _is_throttled(db: sqlite3.Connection, keys: list[str]) -> bool:
     timestamp = now().isoformat()
     rows = db.execute(
         f"SELECT locked_until FROM auth_rate_limits WHERE key_hash IN ({','.join('?' for _ in keys)})",
         keys,
     ).fetchall()
-    if any(row["locked_until"] and row["locked_until"] > timestamp for row in rows):
+    return any(row["locked_until"] and row["locked_until"] > timestamp for row in rows)
+
+
+def _assert_not_throttled(db: sqlite3.Connection, keys: list[str]):
+    if _is_throttled(db, keys):
         raise HTTPException(status_code=429, detail="Too many login attempts. Try again later.")
 
 
@@ -222,77 +270,319 @@ def send_password_reset_email(email: str, token: str):
         smtp.send_message(message)
 
 
-def get_current_user(request: Request, authorization: str | None = Header(default=None)):
-    token = None
+# ---------------------------------------------------------------- sessions
+
+def _request_token(request: Request, authorization: str | None) -> str | None:
     if authorization and authorization.lower().startswith("bearer "):
         token = authorization[7:].strip()
-    if not token:
-        token = request.cookies.get(COOKIE_NAME)
+        if token:
+            return token
+    return request.cookies.get(COOKIE_NAME)
+
+
+def _load_session(request: Request, authorization: str | None):
+    token = _request_token(request, authorization)
     if not token:
         raise HTTPException(status_code=401, detail="Authentication required")
     token_hash = hashlib.sha256(token.encode()).hexdigest()
     with db_connect() as db:
         row = db.execute(
-            """SELECT u.* FROM auth_sessions s JOIN users u ON u.id=s.user_id
+            """SELECT u.*, s.scope AS session_scope, s.token_hash AS session_hash
+               FROM auth_sessions s JOIN users u ON u.id=s.user_id
                WHERE s.token_hash=? AND s.revoked_at IS NULL AND s.expires_at>? AND u.is_active=1""",
             (token_hash, now().isoformat()),
         ).fetchone()
     if row is None:
         raise HTTPException(status_code=401, detail="Session expired or invalid")
+    return row
+
+
+def get_session_user(request: Request, authorization: str | None = Header(default=None)):
+    """Any valid session, including restricted MFA-enrollment sessions."""
+    row = _load_session(request, authorization)
+    user = public_user(row)
+    user["session_scope"] = row["session_scope"]
+    user["_session_hash"] = row["session_hash"]
+    return user
+
+
+def get_current_user(request: Request, authorization: str | None = Header(default=None)):
+    """A fully authenticated session. Enrollment-only sessions are rejected."""
+    row = _load_session(request, authorization)
+    if row["session_scope"] != SCOPE_FULL:
+        raise HTTPException(status_code=403, detail="MFA enrollment is required before accessing AMLPro")
     return public_user(row)
 
 
 def require_roles(*roles):
     def dependency(user=Depends(get_current_user)):
         if user["role"] not in roles:
+            audit.record_standalone("authz.denied", actor=user, outcome="denied",
+                                    details={"required_roles": list(roles)})
             raise HTTPException(status_code=403, detail="Your role does not have permission for this action")
         return user
     return dependency
 
 
+def _create_session(db: sqlite3.Connection, user_row, request: Request, scope: str, mfa_method: str | None = None):
+    token = secrets.token_urlsafe(48)
+    timestamp = now()
+    lifetime = timedelta(hours=SESSION_HOURS) if scope == SCOPE_FULL else timedelta(minutes=ENROLLMENT_SESSION_MINUTES)
+    expires = timestamp + lifetime
+    db.execute(
+        "INSERT INTO auth_sessions (token_hash,user_id,expires_at,created_at,revoked_at,scope,mfa_method,ip,user_agent) VALUES (?,?,?,?,NULL,?,?,?,?)",
+        (hashlib.sha256(token.encode()).hexdigest(), user_row["id"], expires.isoformat(), timestamp.isoformat(),
+         scope, mfa_method, _client_ip(request), (request.headers.get("user-agent") or "")[:300]),
+    )
+    return token, expires
+
+
+def _set_session_cookies(response: Response, token: str, expires: datetime) -> str:
+    max_age = max(60, int((expires - now()).total_seconds()))
+    csrf_token = secrets.token_urlsafe(32)
+    response.set_cookie(COOKIE_NAME, token, httponly=True, secure=is_production(),
+                        samesite="strict", max_age=max_age, path="/")
+    # Readable by first-party JavaScript so it can be echoed in X-CSRF-Token.
+    response.set_cookie(CSRF_COOKIE_NAME, csrf_token, httponly=False, secure=is_production(),
+                        samesite="strict", max_age=max_age, path="/")
+    return csrf_token
+
+
+def _clear_session_cookies(response: Response):
+    response.delete_cookie(COOKIE_NAME, path="/", httponly=True, samesite="strict")
+    response.delete_cookie(CSRF_COOKIE_NAME, path="/", samesite="strict")
+
+
+def _revoke_sessions(db: sqlite3.Connection, user_id: str, except_hash: str | None = None):
+    if except_hash:
+        db.execute("UPDATE auth_sessions SET revoked_at=? WHERE user_id=? AND revoked_at IS NULL AND token_hash<>?",
+                   (now().isoformat(), user_id, except_hash))
+    else:
+        db.execute("UPDATE auth_sessions SET revoked_at=? WHERE user_id=? AND revoked_at IS NULL",
+                   (now().isoformat(), user_id))
+
+
+def _session_response(db, user_row, request: Request, response: Response, scope: str, mfa_method: str | None = None):
+    token, expires = _create_session(db, user_row, request, scope, mfa_method)
+    csrf_token = _set_session_cookies(response, token, expires)
+    return {
+        "user": public_user(user_row, mfa.is_enabled(db, user_row["id"])),
+        "expires_at": expires.isoformat(),
+        "csrf_token": csrf_token,
+        "mfa_enrollment_required": scope == SCOPE_MFA_ENROLLMENT,
+    }
+
+
+# ---------------------------------------------------------------- login + MFA
+
 @router.post("/login")
 def login(payload: LoginRequest, request: Request, response: Response):
     email = payload.email.lower()
-    ip = request.client.host if request.client else "unknown"
-    keys = _rate_limit_keys(email, ip)
+    keys = _rate_limit_keys(email, _client_ip(request))
     with db_connect() as db:
-        _assert_not_throttled(db, keys)
+        if _is_throttled(db, keys):
+            audit.record(db, "auth.login", outcome="denied", target_type="account", target_id=email,
+                         details={"reason": "temporarily_locked"})
+            db.commit()
+            raise HTTPException(status_code=429, detail="Too many login attempts. Try again later.")
         row = db.execute("SELECT * FROM users WHERE email=? AND is_active=1", (email,)).fetchone()
         valid = row is not None and verify_password(payload.password, row["password_salt"], row["password_hash"])
         if not valid:
             _record_failed_login(db, keys)
+            audit.record(db, "auth.login", outcome="failure", target_type="account", target_id=email,
+                         tenant_id=row["tenant_id"] if row else None, details={"reason": "invalid_credentials"})
             db.commit()
             raise HTTPException(status_code=401, detail="Invalid email or password")
+        actor = public_user(row)
+        if mfa.is_enabled(db, row["id"]):
+            challenge = secrets.token_urlsafe(48)
+            timestamp = now()
+            db.execute("DELETE FROM mfa_challenges WHERE user_id=? OR expires_at<?", (row["id"], timestamp.isoformat()))
+            db.execute("INSERT INTO mfa_challenges (token_hash,user_id,expires_at,attempts,created_at) VALUES (?,?,?,0,?)",
+                       (hashlib.sha256(challenge.encode()).hexdigest(), row["id"],
+                        (timestamp + timedelta(minutes=MFA_CHALLENGE_MINUTES)).isoformat(), timestamp.isoformat()))
+            audit.record(db, "auth.password_verified", actor=actor, target_type="user", target_id=row["id"],
+                         details={"next_step": "mfa_challenge"})
+            return {"mfa_required": True, "mfa_token": challenge,
+                    "methods": ["totp", "recovery_code"], "expires_in_seconds": MFA_CHALLENGE_MINUTES * 60}
         _clear_login_failures(db, keys)
-        token = secrets.token_urlsafe(48)
-        timestamp = now()
-        expires = timestamp + timedelta(hours=SESSION_HOURS)
-        db.execute("INSERT INTO auth_sessions VALUES (?,?,?,?,NULL)",
-                   (hashlib.sha256(token.encode()).hexdigest(), row["id"], expires.isoformat(), timestamp.isoformat()))
-    response.set_cookie(COOKIE_NAME, token, httponly=True,
-                        secure=os.getenv("ENVIRONMENT", "development").lower() in {"production", "prod"},
-                        samesite="strict", max_age=SESSION_HOURS * 3600, path="/")
-    return {"user": public_user(row), "expires_at": expires.isoformat()}
+        scope = SCOPE_MFA_ENROLLMENT if row["role"] in mfa.required_roles() else SCOPE_FULL
+        audit.record(db, "auth.login", actor=actor, target_type="user", target_id=row["id"],
+                     details={"session_scope": scope, "mfa": "not_enrolled"})
+        return _session_response(db, row, request, response, scope)
 
+
+@router.post("/mfa/verify")
+def verify_mfa(payload: MfaVerifyRequest, request: Request, response: Response):
+    token_hash = hashlib.sha256(payload.mfa_token.encode()).hexdigest()
+    timestamp = now()
+    with db_connect() as db:
+        mfa.ensure_mfa_schema(db)
+        challenge = db.execute("""
+            SELECT c.*, u.email FROM mfa_challenges c JOIN users u ON u.id=c.user_id
+            WHERE c.token_hash=? AND c.expires_at>? AND u.is_active=1
+        """, (token_hash, timestamp.isoformat())).fetchone()
+        if challenge is None:
+            raise HTTPException(status_code=401, detail="MFA challenge is invalid or expired. Sign in again.")
+        keys = _rate_limit_keys(challenge["email"], _client_ip(request))
+        row = db.execute("SELECT * FROM users WHERE id=?", (challenge["user_id"],)).fetchone()
+        actor = public_user(row)
+        if _is_throttled(db, keys) or challenge["attempts"] >= MFA_CHALLENGE_MAX_ATTEMPTS:
+            db.execute("DELETE FROM mfa_challenges WHERE token_hash=?", (token_hash,))
+            audit.record(db, "auth.mfa_verify", actor=actor, outcome="denied", target_type="user",
+                         target_id=row["id"], details={"reason": "too_many_attempts"})
+            db.commit()
+            raise HTTPException(status_code=429, detail="Too many login attempts. Try again later.")
+        method = mfa.verify_second_factor(db, row["id"], payload.code, timestamp.isoformat())
+        if method is None:
+            db.execute("UPDATE mfa_challenges SET attempts=attempts+1 WHERE token_hash=?", (token_hash,))
+            _record_failed_login(db, keys)
+            audit.record(db, "auth.mfa_verify", actor=actor, outcome="failure", target_type="user",
+                         target_id=row["id"], details={"reason": "invalid_code"})
+            db.commit()
+            raise HTTPException(status_code=401, detail="Invalid authentication code")
+        db.execute("DELETE FROM mfa_challenges WHERE token_hash=?", (token_hash,))
+        _clear_login_failures(db, keys)
+        result = _session_response(db, row, request, response, SCOPE_FULL, method)
+        result["recovery_codes_remaining"] = mfa.remaining_recovery_codes(db, row["id"])
+        audit.record(db, "auth.login", actor=actor, target_type="user", target_id=row["id"],
+                     details={"session_scope": SCOPE_FULL, "mfa": method})
+        return result
+
+
+@router.get("/mfa/status")
+def mfa_status(user=Depends(get_session_user)):
+    with db_connect() as db:
+        row = mfa.mfa_row(db, user["id"])
+        enabled = bool(row and row["enabled_at"])
+        return {
+            "enabled": enabled,
+            "enabled_at": row["enabled_at"] if row else None,
+            "required_for_role": user["role"] in mfa.required_roles(),
+            "recovery_codes_remaining": mfa.remaining_recovery_codes(db, user["id"]) if enabled else 0,
+            "session_scope": user["session_scope"],
+        }
+
+
+@router.post("/mfa/enroll/start")
+def start_mfa_enrollment(payload: PasswordConfirm, user=Depends(get_session_user)):
+    with db_connect() as db:
+        row = db.execute("SELECT * FROM users WHERE id=?", (user["id"],)).fetchone()
+        if not verify_password(payload.password, row["password_salt"], row["password_hash"]):
+            audit.record(db, "mfa.enroll_start", actor=user, outcome="failure", target_type="user",
+                         target_id=user["id"], details={"reason": "password_incorrect"})
+            db.commit()
+            raise HTTPException(status_code=401, detail="Password is incorrect")
+        if mfa.is_enabled(db, user["id"]):
+            raise HTTPException(status_code=409, detail="MFA is already enabled for this account")
+        secret = mfa.new_secret()
+        timestamp = now().isoformat()
+        db.execute("""INSERT INTO user_mfa (user_id,pending_secret_encrypted,pending_created_at,last_used_step)
+                      VALUES (?,?,?,0)
+                      ON CONFLICT(user_id) DO UPDATE SET pending_secret_encrypted=excluded.pending_secret_encrypted,
+                      pending_created_at=excluded.pending_created_at""",
+                   (user["id"], mfa.encrypt_secret(secret), timestamp))
+        audit.record(db, "mfa.enroll_start", actor=user, target_type="user", target_id=user["id"])
+    return {"secret": secret, "otpauth_uri": mfa.provisioning_uri(secret, user["email"]),
+            "issuer": mfa.ISSUER, "digits": mfa.TOTP_DIGITS, "period": mfa.TOTP_PERIOD}
+
+
+@router.post("/mfa/enroll/confirm")
+def confirm_mfa_enrollment(payload: MfaCode, user=Depends(get_session_user)):
+    timestamp = now()
+    with db_connect() as db:
+        row = mfa.mfa_row(db, user["id"])
+        if row is None or not row["pending_secret_encrypted"]:
+            raise HTTPException(status_code=400, detail="Start MFA enrollment first")
+        if row["enabled_at"]:
+            raise HTTPException(status_code=409, detail="MFA is already enabled for this account")
+        if datetime.fromisoformat(row["pending_created_at"]) < timestamp - timedelta(minutes=15):
+            raise HTTPException(status_code=400, detail="Enrollment expired. Start MFA enrollment again.")
+        secret = mfa.decrypt_secret(row["pending_secret_encrypted"])
+        step = mfa.match_totp_step(secret, payload.code, 0)
+        if step is None:
+            audit.record(db, "mfa.enroll_confirm", actor=user, outcome="failure", target_type="user",
+                         target_id=user["id"], details={"reason": "invalid_code"})
+            db.commit()
+            raise HTTPException(status_code=400, detail="Invalid authentication code. Check your authenticator app's time.")
+        db.execute("""UPDATE user_mfa SET secret_encrypted=pending_secret_encrypted, pending_secret_encrypted=NULL,
+                      pending_created_at=NULL, enabled_at=?, last_used_step=? WHERE user_id=?""",
+                   (timestamp.isoformat(), step, user["id"]))
+        codes = mfa.replace_recovery_codes(db, user["id"], timestamp.isoformat())
+        # Upgrade this session; revoke every other session so pre-MFA sessions cannot linger.
+        db.execute("UPDATE auth_sessions SET scope=?, mfa_method='totp' WHERE token_hash=?",
+                   (SCOPE_FULL, user["_session_hash"]))
+        if user["session_scope"] != SCOPE_FULL:
+            db.execute("UPDATE auth_sessions SET expires_at=? WHERE token_hash=?",
+                       ((timestamp + timedelta(hours=SESSION_HOURS)).isoformat(), user["_session_hash"]))
+        _revoke_sessions(db, user["id"], except_hash=user["_session_hash"])
+        audit.record(db, "mfa.enabled", actor=user, target_type="user", target_id=user["id"])
+    return {"status": "mfa_enabled", "recovery_codes": codes,
+            "notice": "Store these recovery codes offline. Each code works once and they will not be shown again."}
+
+
+@router.post("/mfa/recovery-codes")
+def regenerate_recovery_codes(payload: MfaCode, user=Depends(get_current_user)):
+    timestamp = now().isoformat()
+    with db_connect() as db:
+        if not mfa.is_enabled(db, user["id"]):
+            raise HTTPException(status_code=400, detail="MFA is not enabled")
+        if mfa.verify_second_factor(db, user["id"], payload.code, timestamp) != "totp":
+            audit.record(db, "mfa.recovery_codes_regenerated", actor=user, outcome="failure",
+                         target_type="user", target_id=user["id"])
+            db.commit()
+            raise HTTPException(status_code=401, detail="Invalid authentication code")
+        codes = mfa.replace_recovery_codes(db, user["id"], timestamp)
+        audit.record(db, "mfa.recovery_codes_regenerated", actor=user, target_type="user", target_id=user["id"])
+    return {"recovery_codes": codes}
+
+
+@router.post("/mfa/disable")
+def disable_mfa(payload: MfaDisable, request: Request, authorization: str | None = Header(default=None),
+                user=Depends(get_current_user)):
+    if user["role"] in mfa.required_roles():
+        raise HTTPException(status_code=403, detail="MFA is mandatory for your role and cannot be disabled")
+    timestamp = now().isoformat()
+    with db_connect() as db:
+        row = db.execute("SELECT * FROM users WHERE id=?", (user["id"],)).fetchone()
+        if not mfa.is_enabled(db, user["id"]):
+            raise HTTPException(status_code=400, detail="MFA is not enabled")
+        if not verify_password(payload.password, row["password_salt"], row["password_hash"]) or \
+                mfa.verify_second_factor(db, user["id"], payload.code, timestamp) is None:
+            audit.record(db, "mfa.disabled", actor=user, outcome="failure", target_type="user", target_id=user["id"])
+            db.commit()
+            raise HTTPException(status_code=401, detail="Password or authentication code is incorrect")
+        db.execute("DELETE FROM user_mfa WHERE user_id=?", (user["id"],))
+        db.execute("DELETE FROM mfa_recovery_codes WHERE user_id=?", (user["id"],))
+        token = _request_token(request, authorization)
+        _revoke_sessions(db, user["id"], hashlib.sha256(token.encode()).hexdigest() if token else None)
+        audit.record(db, "mfa.disabled", actor=user, target_type="user", target_id=user["id"])
+    return {"status": "mfa_disabled"}
+
+
+# ---------------------------------------------------------------- password lifecycle
 
 @router.post("/password/change")
 def change_password(payload: PasswordChange, request: Request, response: Response,
                     authorization: str | None = Header(default=None),
                     user=Depends(get_current_user)):
     validate_new_password(payload.new_password)
-    token = authorization[7:].strip() if authorization and authorization.lower().startswith("bearer ") else request.cookies.get(COOKIE_NAME)
     with db_connect() as db:
         row = db.execute("SELECT * FROM users WHERE id=? AND is_active=1", (user["id"],)).fetchone()
         if row is None or not verify_password(payload.current_password, row["password_salt"], row["password_hash"]):
+            audit.record(db, "auth.password_change", actor=user, outcome="failure", target_type="user",
+                         target_id=user["id"], details={"reason": "current_password_incorrect"})
+            db.commit()
             raise HTTPException(status_code=401, detail="Current password is incorrect")
         if verify_password(payload.new_password, row["password_salt"], row["password_hash"]):
             raise HTTPException(status_code=400, detail="New password must differ from current password")
         salt, digest = hash_password(payload.new_password)
         db.execute("UPDATE users SET password_salt=?,password_hash=?,updated_at=? WHERE id=?",
                    (salt, digest, now().isoformat(), user["id"]))
-        db.execute("UPDATE auth_sessions SET revoked_at=? WHERE user_id=? AND revoked_at IS NULL",
-                   (now().isoformat(), user["id"]))
-    response.delete_cookie(COOKIE_NAME, path="/", httponly=True, samesite="strict")
+        _revoke_sessions(db, user["id"])
+        audit.record(db, "auth.password_change", actor=user, target_type="user", target_id=user["id"],
+                     details={"sessions_revoked": "all"})
+    _clear_session_cookies(response)
     return {"status": "password_changed", "sessions_revoked": "all"}
 
 
@@ -300,7 +590,7 @@ def change_password(payload: PasswordChange, request: Request, response: Respons
 def request_password_recovery(payload: PasswordRecoveryRequest):
     email = payload.email.lower()
     with db_connect() as db:
-        row = db.execute("SELECT id,email FROM users WHERE email=? AND is_active=1", (email,)).fetchone()
+        row = db.execute("SELECT * FROM users WHERE email=? AND is_active=1", (email,)).fetchone()
         if row:
             token = secrets.token_urlsafe(48)
             token_hash = hashlib.sha256(token.encode()).hexdigest()
@@ -309,12 +599,15 @@ def request_password_recovery(payload: PasswordRecoveryRequest):
                        (timestamp.isoformat(), row["id"]))
             db.execute("INSERT INTO password_reset_tokens VALUES (?,?,?,?,NULL)",
                        (token_hash, row["id"], (timestamp + timedelta(minutes=RESET_TOKEN_MINUTES)).isoformat(), timestamp.isoformat()))
+            delivered = True
             try:
                 send_password_reset_email(row["email"], token)
             except Exception:
                 # Do not disclose account existence or token details in the API response.
-                # Operators must monitor SMTP delivery failures through host logs/alerts.
-                pass
+                delivered = False
+            audit.record(db, "auth.password_recovery_requested", actor=public_user(row),
+                         outcome="success" if delivered else "failure", target_type="user",
+                         target_id=row["id"], details={"email_delivered": delivered})
     return {"status": "accepted", "message": "If the account is eligible, password recovery instructions will be sent."}
 
 
@@ -338,37 +631,48 @@ def complete_password_recovery(payload: PasswordRecoveryComplete):
                    (salt, digest, timestamp.isoformat(), token_row["user_id"]))
         db.execute("UPDATE password_reset_tokens SET used_at=? WHERE user_id=? AND used_at IS NULL",
                    (timestamp.isoformat(), token_row["user_id"]))
-        db.execute("UPDATE auth_sessions SET revoked_at=? WHERE user_id=? AND revoked_at IS NULL",
-                   (timestamp.isoformat(), token_row["user_id"]))
+        _revoke_sessions(db, token_row["user_id"])
+        user_row = db.execute("SELECT * FROM users WHERE id=?", (token_row["user_id"],)).fetchone()
+        audit.record(db, "auth.password_reset_completed", actor=public_user(user_row), target_type="user",
+                     target_id=token_row["user_id"], details={"sessions_revoked": "all", "mfa_still_required": True})
     return {"status": "password_reset", "sessions_revoked": "all"}
 
 
 @router.get("/me")
-def me(user=Depends(get_current_user)):
-    return {"user": user}
+def me(user=Depends(get_session_user)):
+    with db_connect() as db:
+        enabled = mfa.is_enabled(db, user["id"])
+    clean = {k: v for k, v in user.items() if not k.startswith("_")}
+    clean["mfa_enabled"] = enabled
+    return {"user": clean, "mfa_enrollment_required": user["session_scope"] != SCOPE_FULL}
 
 
 @router.post("/logout")
 def logout(request: Request, response: Response, authorization: str | None = Header(default=None),
-           user=Depends(get_current_user)):
-    token = authorization[7:].strip() if authorization and authorization.lower().startswith("bearer ") else request.cookies.get(COOKIE_NAME)
-    if token:
-        with db_connect() as db:
-            db.execute("UPDATE auth_sessions SET revoked_at=? WHERE token_hash=? AND revoked_at IS NULL",
-                       (now().isoformat(), hashlib.sha256(token.encode()).hexdigest()))
-    response.delete_cookie(COOKIE_NAME, path="/", httponly=True, samesite="strict")
+           user=Depends(get_session_user)):
+    with db_connect() as db:
+        db.execute("UPDATE auth_sessions SET revoked_at=? WHERE token_hash=? AND revoked_at IS NULL",
+                   (now().isoformat(), user["_session_hash"]))
+        audit.record(db, "auth.logout", actor=user, target_type="user", target_id=user["id"])
+    _clear_session_cookies(response)
     return {"status": "logged_out"}
 
 
-@router.get("/users", dependencies=[Depends(require_roles("admin"))])
-def list_users():
+# ---------------------------------------------------------------- user administration
+
+@router.get("/users")
+def list_users(current=Depends(require_roles("admin"))):
     with db_connect() as db:
-        rows = db.execute("SELECT * FROM users ORDER BY created_at DESC").fetchall()
-    return {"items": [public_user(row) for row in rows]}
+        mfa.ensure_mfa_schema(db)
+        rows = db.execute("""SELECT u.*, (m.enabled_at IS NOT NULL) AS mfa_on FROM users u
+                             LEFT JOIN user_mfa m ON m.user_id=u.id
+                             WHERE u.tenant_id=? ORDER BY u.created_at DESC""",
+                          (current.get("tenant_id", "default"),)).fetchall()
+    return {"items": [public_user(row, bool(row["mfa_on"])) for row in rows]}
 
 
-@router.post("/users", status_code=201, dependencies=[Depends(require_roles("admin"))])
-def create_user(payload: UserCreate, current=Depends(get_current_user)):
+@router.post("/users", status_code=201)
+def create_user(payload: UserCreate, current=Depends(require_roles("admin"))):
     validate_new_password(payload.password)
     salt, digest = hash_password(payload.password)
     timestamp = now().isoformat()
@@ -379,14 +683,16 @@ def create_user(payload: UserCreate, current=Depends(get_current_user)):
                 "INSERT INTO users (id,email,display_name,password_salt,password_hash,role,is_active,created_at,updated_at,tenant_id) VALUES (?,?,?,?,?,?,1,?,?,?)",
                 (user_id, payload.email.lower(), payload.display_name, salt, digest, payload.role, timestamp, timestamp, current.get("tenant_id", "default")),
             )
+            audit.record(db, "user.created", actor=current, target_type="user", target_id=user_id,
+                         details={"email": payload.email.lower(), "role": payload.role})
             row = db.execute("SELECT * FROM users WHERE id=?", (user_id,)).fetchone()
     except sqlite3.IntegrityError:
         raise HTTPException(status_code=409, detail="A user with this email already exists")
-    return public_user(row)
+    return public_user(row, False)
 
 
-@router.patch("/users/{user_id}", dependencies=[Depends(require_roles("admin"))])
-def update_user(user_id: str, payload: UserUpdate, current=Depends(get_current_user)):
+@router.patch("/users/{user_id}")
+def update_user(user_id: str, payload: UserUpdate, current=Depends(require_roles("admin"))):
     changes = payload.model_dump(exclude_unset=True, exclude_none=True)
     if not changes:
         raise HTTPException(status_code=400, detail="No user fields supplied")
@@ -404,8 +710,30 @@ def update_user(user_id: str, payload: UserUpdate, current=Depends(get_current_u
         assignments = ", ".join(f"{key}=?" for key in changes)
         values = [int(value) if isinstance(value, bool) else value for value in changes.values()]
         db.execute(f"UPDATE users SET {assignments} WHERE id=?", (*values, user_id))
-        if changes.get("is_active") is False:
-            db.execute("UPDATE auth_sessions SET revoked_at=? WHERE user_id=? AND revoked_at IS NULL",
-                       (now().isoformat(), user_id))
+        if changes.get("is_active") is False or ("role" in changes and changes["role"] != target["role"]):
+            _revoke_sessions(db, user_id)
+        audit.record(db, "user.updated", actor=current, target_type="user", target_id=user_id,
+                     details={"changes": {k: v for k, v in changes.items() if k != "updated_at"},
+                              "previous_role": target["role"]})
         row = db.execute("SELECT * FROM users WHERE id=?", (user_id,)).fetchone()
-    return public_user(row)
+        return public_user(row, mfa.is_enabled(db, user_id))
+
+
+@router.post("/users/{user_id}/mfa/reset")
+def admin_reset_mfa(user_id: str, current=Depends(require_roles("admin"))):
+    if user_id == current["id"]:
+        raise HTTPException(status_code=409, detail="Administrators cannot reset their own MFA; ask another administrator")
+    with db_connect() as db:
+        target = db.execute("SELECT * FROM users WHERE id=? AND tenant_id=?",
+                            (user_id, current.get("tenant_id", "default"))).fetchone()
+        if target is None:
+            raise HTTPException(status_code=404, detail="User not found")
+        mfa.ensure_mfa_schema(db)
+        db.execute("DELETE FROM user_mfa WHERE user_id=?", (user_id,))
+        db.execute("DELETE FROM mfa_recovery_codes WHERE user_id=?", (user_id,))
+        db.execute("DELETE FROM mfa_challenges WHERE user_id=?", (user_id,))
+        _revoke_sessions(db, user_id)
+        audit.record(db, "mfa.reset_by_admin", actor=current, target_type="user", target_id=user_id,
+                     details={"target_email": target["email"]})
+    return {"status": "mfa_reset", "sessions_revoked": "all",
+            "notice": "The user must enroll MFA again at next sign-in if MFA is required for their role."}
