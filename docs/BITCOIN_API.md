@@ -71,3 +71,42 @@ Plain HTTP is accepted only for loopback endpoints such as `127.0.0.1` or `local
 - Current UTXO scans may be expensive.
 - Address validation does not establish ownership.
 - Blockchain indicators are investigative leads, not proof of criminal conduct.
+
+## Offline UTXO fund-flow trace
+
+`POST /api/v1/investigations/bitcoin/fund-flow`
+
+This endpoint traces forward spending relationships across a supplied set of normalized transactions. It follows exact Bitcoin outpoints: an input's `prev_tx_hash` and `output_index` must match an output in another supplied transaction.
+
+Example request:
+
+```json
+{
+  "seed_tx_hash": "<64-character-transaction-id>",
+  "output_index": 0,
+  "max_hops": 3,
+  "max_nodes": 100,
+  "transactions": [
+    {
+      "network": "bitcoin",
+      "tx_hash": "<64-character-transaction-id>",
+      "status": "confirmed",
+      "outputs": [
+        {"output_index": 0, "amount": "1.0", "asset": "BTC"}
+      ]
+    }
+  ]
+}
+```
+
+The example is a schema illustration; real tracing requires the seed and relevant spending transactions with their input outpoint references.
+
+The response contains:
+- `nodes`: unique transactions and hop distance from the seed
+- `edges`: exact outpoint spend links and the known BTC amount
+- `truncated`: whether the node cap prevented additional transactions from being included
+- `unresolved_spends`: inputs whose referenced previous output is absent from the supplied dataset or whose outpoint reference is incomplete
+
+Bounds are enforced: at most 5,000 input transactions, 10 hops, and 500 graph nodes per request. Duplicate transaction IDs and missing seed transactions are rejected.
+
+This is a graph-analysis primitive, not a blockchain history provider. It does not query Bitcoin Core for wallet history, infer common ownership, cluster addresses, or claim that funds are attributable to a person. Results are only as complete as the transaction dataset supplied by the caller.
