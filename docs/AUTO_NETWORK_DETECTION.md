@@ -2,14 +2,14 @@
 
 ## Network coverage
 
-The catalog contains 23 target networks. Ten currently have adapter code: Bitcoin, Ethereum, TRON, BNB Smart Chain, Polygon, Arbitrum One, Optimism, Avalanche C-Chain, Base and Sonic. The remaining 13 are roadmap-only. An implemented adapter still requires a configured provider.
+The catalog contains 23 target networks. Eleven currently have adapter code: Bitcoin, Ethereum, TRON, Solana, BNB Smart Chain, Polygon, Arbitrum One, Optimism, Avalanche C-Chain, Base and Sonic. The remaining 12 are roadmap-only. An implemented adapter still requires a configured provider.
 
 ## Automatic address detection
 
 - POST /api/v1/networks/detect accepts JSON with an address field.
 - An EVM 0x address matches eight possible EVM chains. It is not possible to infer which EVM chain was used from the address alone.
 - The analyst selects the chain; AMLPro checks the provider eth_chainId against the expected chain ID before querying it.
-- TRON Base58Check and Bitcoin address formats are handled separately.
+- TRON Base58Check, Solana 32-byte Base58 public keys and Bitcoin address formats are handled separately.
 - Detection is format recognition, not proof that an address has activity or belongs to a person.
 
 ## EVM provider configuration
@@ -51,3 +51,16 @@ The persistent indexer is limited to 100 blocks and 5,000 examined transactions 
 Standard EVM JSON-RPC does not provide complete native-coin wallet history by address. The new bounded scanner helps investigate a specified block window but is not a full historical indexer. Complete wallet history still requires a separately operated indexer or lawful indexed data provider. The token history endpoint covers ERC-20 Transfer events only, not internal traces, NFT events, bridges, or all token standards.
 
 The /networks/available endpoint indicates provider configuration, not live reachability. Use /evm/{network_id}/verify to perform a chain-ID connectivity check.
+
+
+## Solana mainnet-beta adapter
+
+Configure `SOLANA_RPC_URL` with a read-only HTTPS JSON-RPC endpoint. AMLPro verifies the provider's genesis hash against the Solana mainnet-beta genesis hash before querying wallet data. A local HTTP endpoint is permitted for local development only.
+
+- GET /api/v1/solana/verify checks the mainnet-beta genesis hash and reports the finalized slot.
+- GET /api/v1/solana/balance/{address} returns the finalized SOL balance in SOL and raw lamports.
+- GET /api/v1/solana/address/{address}/transactions?limit=100&before=... returns up to 100 finalized transaction signatures and a pagination cursor.
+- GET /api/v1/solana/transaction/{signature} returns slot, timestamp, fee, parsed native SOL transfers and parsed SPL-token transfer instructions.
+- GET /api/v1/solana/validate/{address} checks Base58 public-key decoding to 32 bytes only.
+
+Solana history pagination depends on the configured provider's retention and rate limits. The transaction parser includes parsed System Program transfers and parsed SPL Token / Token-2022 transfer instructions, including inner instructions when returned. It does not claim to decode every program-specific instruction, infer missing token mint/decimals, or provide a complete token-account history.

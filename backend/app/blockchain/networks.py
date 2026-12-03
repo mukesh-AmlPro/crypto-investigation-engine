@@ -10,7 +10,7 @@ IMPLEMENTED_EVM_NETWORKS = {
 }
 
 PLANNED_NETWORKS = [
-    "Solana", "Litecoin", "Bitcoin Cash", "XRP Ledger", "Cardano", "TON",
+    "Litecoin", "Bitcoin Cash", "XRP Ledger", "Cardano", "TON",
     "Dogecoin", "Polkadot", "Cosmos", "NEAR", "Stellar", "Algorand", "Monero",
 ]
 
@@ -53,7 +53,7 @@ def get_planned_networks() -> list[str]:
 
 def get_network_catalog() -> list[dict]:
     """Return catalog with adapter implementation status, independent of RPC config."""
-    implemented = set(INITIAL_NETWORKS) | IMPLEMENTED_EVM_NETWORKS
+    implemented = set(INITIAL_NETWORKS) | IMPLEMENTED_EVM_NETWORKS | {"solana"}
     return [
         {
             **network,

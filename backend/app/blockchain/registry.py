@@ -4,6 +4,7 @@ from app.blockchain.base import BlockchainAdapter
 from app.blockchain.adapters.bitcoin import BitcoinAdapter
 from app.blockchain.adapters.evm import EVMNetworkAdapter
 from app.blockchain.adapters.tron import TronAdapter
+from app.blockchain.adapters.solana import SolanaAdapter
 from app.blockchain.evm_networks import EVM_NETWORK_CONFIGS
 
 
@@ -40,4 +41,6 @@ def create_default_registry() -> AdapterRegistry:
             registry.register(EVMNetworkAdapter(network_id))
     if os.getenv("TRON_API_BASE_URL"):
         registry.register(TronAdapter())
+    if os.getenv("SOLANA_RPC_URL"):
+        registry.register(SolanaAdapter())
     return registry

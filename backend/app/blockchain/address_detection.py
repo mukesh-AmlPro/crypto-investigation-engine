@@ -96,7 +96,7 @@ def detect_address_networks(address: str) -> dict:
             candidates = [{"id": "bitcoin-cash", "name": "Bitcoin Cash", "implementation_status": "planned", "implemented": False}]
         elif _solana_public_key(value):
             match_type, confidence = "solana_base58_public_key", "format_only"
-            candidates = [{"id": "solana", "name": "Solana", "implementation_status": "planned", "implemented": False}]
+            candidates = [{"id": "solana", "name": "Solana", "implementation_status": "implemented", "implemented": True}]
 
     return {
         "address": value,

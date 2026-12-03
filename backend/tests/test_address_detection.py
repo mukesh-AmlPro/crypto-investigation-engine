@@ -4,10 +4,11 @@ from app.blockchain.address_detection import detect_address_networks
 from app.blockchain.networks import get_network_catalog
 
 
-def test_catalog_has_23_networks_and_ten_implemented_adapters():
+def test_catalog_has_23_networks_and_eleven_implemented_adapters():
     catalog = get_network_catalog()
     assert len(catalog) == 23
     assert {item["id"] for item in catalog if item["adapter_implemented"]} == {
+        "solana",
         "bitcoin", "ethereum", "tron", "bnb-smart-chain", "polygon",
         "arbitrum-one", "optimism", "avalanche-c", "base", "sonic",
     }
@@ -38,3 +39,10 @@ def test_unrecognised_address_does_not_guess_a_network():
     result = detect_address_networks("not-a-wallet-address")
     assert result["candidate_count"] == 0
     assert result["investigation_ready"] is False
+
+
+def test_solana_address_is_detected_as_implemented():
+    result = detect_address_networks("11111111111111111111111111111111")
+    assert result["match_type"] == "solana_base58_public_key"
+    assert result["investigation_ready"] is True
+    assert result["candidates"][0]["implementation_status"] == "implemented"
