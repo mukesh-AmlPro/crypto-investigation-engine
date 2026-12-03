@@ -9,8 +9,6 @@ from app.blockchain.base import BlockchainAdapter
 
 
 class BitcoinRPCError(Exception):
-    """Represents a Bitcoin Core RPC error."""
-
     def __init__(self, code: int, message: str):
         self.code = code
         self.message = message
@@ -19,7 +17,7 @@ class BitcoinRPCError(Exception):
 
 class BitcoinAdapter(BlockchainAdapter):
     """
-    Read-only Bitcoin adapter using Bitcoin Core JSON-RPC.
+    Read-only Bitcoin Core RPC adapter for AMLPro Trace.
     """
 
     network_name = "bitcoin"
@@ -34,9 +32,7 @@ class BitcoinAdapter(BlockchainAdapter):
             self.rpc_user,
             self.rpc_password,
         ]):
-            raise ValueError(
-                "Bitcoin RPC configuration is missing"
-            )
+            raise ValueError("Bitcoin RPC configuration is missing")
 
     async def _rpc(
         self,
@@ -55,7 +51,10 @@ class BitcoinAdapter(BlockchainAdapter):
             response = await client.post(
                 self.rpc_url,
                 json=payload,
-                auth=(self.rpc_user, self.rpc_password),
+                auth=(
+                    self.rpc_user,
+                    self.rpc_password,
+                ),
             )
 
             response.raise_for_status()
@@ -63,9 +62,10 @@ class BitcoinAdapter(BlockchainAdapter):
 
         if data.get("error"):
             error = data["error"]
+
             raise BitcoinRPCError(
                 error.get("code", -1),
-                error.get("message", "Unknown RPC error"),
+                error.get("message", "Unknown Bitcoin RPC error"),
             )
 
         return data.get("result")
@@ -84,7 +84,9 @@ class BitcoinAdapter(BlockchainAdapter):
         )
 
         if not isinstance(result, dict):
-            raise ValueError("Unexpected Bitcoin transaction response")
+            raise ValueError(
+                "Unexpected Bitcoin transaction response"
+            )
 
         return result
 
@@ -93,12 +95,25 @@ class BitcoinAdapter(BlockchainAdapter):
         address: str,
     ) -> dict[str, Any]:
 
+        if not address.strip():
+            raise ValueError("Bitcoin address is required")
+
         descriptor_info = await self._rpc(
             "getdescriptorinfo",
             [f"addr({address})"],
         )
 
-        descriptor = descriptor_info["descriptor"]
+        if not isinstance(descriptor_info, dict):
+            raise ValueError(
+                "Unexpected Bitcoin descriptor response"
+            )
+
+        descriptor = descriptor_info.get("descriptor")
+
+        if not descriptor:
+            raise ValueError(
+                "Bitcoin descriptor could not be generated"
+            )
 
         result = await self._rpc(
             "scantxoutset",
@@ -106,14 +121,19 @@ class BitcoinAdapter(BlockchainAdapter):
         )
 
         if not result or not result.get("success"):
-            raise RuntimeError("Bitcoin UTXO scan was unsuccessful")
+            raise RuntimeError(
+                "Bitcoin UTXO scan was unsuccessful"
+            )
 
         return {
             "network": self.network_name,
             "address": address,
             "asset": "BTC",
-            "balance": Decimal(str(result["total_amount"])),
+            "balance": Decimal(
+                str(result["total_amount"])
+            ),
             "scan_height": result.get("height"),
+            "balance_type": "current_utxo_balance",
         }
 
     async def validate_address(
@@ -124,14 +144,12 @@ class BitcoinAdapter(BlockchainAdapter):
         if not address.strip():
             return False
 
-        try:
-            await self._rpc(
-                "getdescriptorinfo",
-                [f"addr({address})"],
-            )
-            return True
+        result = await self._rpc(
+            "validateaddress",
+            [address],
+        )
 
-        except BitcoinRPCError as error:
-            if error.code in (-5, -8):
-                return False
-            raise
+        if not isinstance(result, dict):
+            return False
+
+        return bool(result.get("isvalid", False))
