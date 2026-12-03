@@ -319,3 +319,28 @@ def test_evm_indexed_transaction_endpoint_returns_404_when_not_indexed(monkeypat
     tx_hash = "0x" + "3" * 64
     response = client.get(f"/api/v1/evm/ethereum/index/transaction/{tx_hash}")
     assert response.status_code == 404
+
+
+
+def test_evm_index_next_endpoint_passes_resumable_batch_options(monkeypatch):
+    class FakeIndexer:
+        async def index_next(self, start_block=None, batch_size=25, confirmations=12):
+            return {
+                "start_block": start_block,
+                "batch_size": batch_size,
+                "confirmations": confirmations,
+            }
+
+    monkeypatch.setattr("app.blockchain.evm_routes._adapter", lambda network_id: object())
+    monkeypatch.setattr("app.blockchain.evm_routes._index_store", lambda: object())
+    monkeypatch.setattr("app.blockchain.evm_routes.EVMIndexer", lambda adapter, store: FakeIndexer())
+
+    response = client.post(
+        "/api/v1/evm/ethereum/index/next?start_block=100&batch_size=10&confirmations=6"
+    )
+    assert response.status_code == 200
+    assert response.json() == {
+        "start_block": 100,
+        "batch_size": 10,
+        "confirmations": 6,
+    }
