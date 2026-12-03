@@ -1,4 +1,5 @@
 import pytest
+from decimal import Decimal
 
 from app.blockchain.fund_flow import (
     FundFlowTraceRequest,
@@ -45,8 +46,8 @@ def test_traces_exact_utxo_spends_across_multiple_hops():
 
     assert [node.hop for node in result.nodes] == [0, 1, 2]
     assert len(result.edges) == 2
-    assert result.edges[0].amount == 1
-    assert result.edges[1].amount == 0.8
+    assert result.edges[0].amount == Decimal('1')
+    assert result.edges[1].amount == Decimal('0.8')
     assert result.truncated is False
 
 
