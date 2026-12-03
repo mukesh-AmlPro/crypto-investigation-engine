@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-The TRON adapter supports read-only native TRX transaction lookup, native TRX account balance, local Base58Check address validation, standard TRC-20 transfer/transferFrom calldata decoding, and provider-backed paginated wallet history for native TRX and TRC-20 transfers. Multi-hop TRON fund flows are not implemented.
+The TRON adapter supports read-only native TRX transaction lookup, native TRX account balance, local Base58Check address validation, standard TRC-20 transfer/transferFrom calldata decoding, and provider-backed paginated wallet history for native TRX and TRC-20 transfers. Persistent-index-backed multi-hop TRC-20 token fund-flow tracing is available through the investigations API; it is limited to indexed standard Transfer event logs and one contract per trace.
 
 ## Configuration
 
