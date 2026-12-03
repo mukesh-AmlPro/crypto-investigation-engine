@@ -36,6 +36,7 @@ def test_traces_erc20_transfers_forward():
     result = trace_token_fund_flow(TokenFlowTraceRequest(
         network="ethereum",
         seed_address=a.upper().replace("0X", "0x"),
+        contract_address="0x" + "d" * 40,
         transactions=transactions,
         max_hops=2,
     ))
@@ -78,6 +79,7 @@ def test_token_flow_rejects_unknown_seed():
         trace_token_fund_flow(TokenFlowTraceRequest(
             network="ethereum",
             seed_address="0x" + "f" * 40,
+            contract_address="0x" + "d" * 40,
             transactions=[
                 tx("0x" + "1" * 64, "ethereum", [
                     transfer("0x" + "a" * 40, "0x" + "b" * 40, 1)
