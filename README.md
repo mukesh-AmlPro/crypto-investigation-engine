@@ -275,8 +275,86 @@ AMLPro Trace is not affiliated with or endorsed by any government authority, law
 **Repository:** crypto-investigation-engine  
 **GitHub:** [mukesh-AmlPro](https://github.com/mukesh-AmlPro)  
 **Development:** Independent project  
-**Repository Visibility:** Private
+**Repository Visibility:** Public
 
 ---
 
 *Building independent blockchain intelligence for transparent, evidence-oriented investigations.*
+
+---
+
+## Current Implementation Status
+
+The following is implemented in the current development branch. It is not a claim that all roadmap capabilities are production-ready.
+
+| Capability | Current status |
+|---|---|
+| FastAPI backend and health/status APIs | Implemented |
+| Bitcoin Core read-only RPC adapter | Implemented; requires node configuration |
+| Bitcoin transaction normalization | Implemented; prevout availability depends on node/indexing |
+| Current Bitcoin UTXO balance scan | Implemented; can be resource-intensive |
+| Bitcoin address validation | Implemented through Bitcoin Core |
+| Bitcoin address transaction history | Implemented through an explicitly configured Esplora-compatible provider |
+| Bounded forward UTXO fund-flow tracing | Implemented for supplied transaction datasets |
+| Ethereum adapter and history | Not implemented |
+| TRON adapter and history | Not implemented |
+| Automated risk scoring and attribution | Not implemented |
+| Case management, analyst accounts and frontend | Not implemented |
+
+### Backend Quick Start
+
+From the repository root:
+
+```bash
+cd backend
+python -m venv .venv
+```
+
+Activate the virtual environment, then install dependencies:
+
+```bash
+# Windows PowerShell
+.venv\\Scripts\\Activate.ps1
+
+# macOS / Linux
+source .venv/bin/activate
+
+pip install -r requirements.txt
+```
+
+Copy `.env.example` to `.env` and configure Bitcoin Core RPC credentials for node-backed endpoints. Configure `BITCOIN_ESPLORA_BASE_URL` separately to enable address history. Do not commit real credentials.
+
+Start the API:
+
+```bash
+uvicorn app.main:app --reload
+```
+
+API documentation is available at `/docs` while the service is running.
+
+Run tests:
+
+```bash
+python -m pytest tests/ -v
+```
+
+### Implemented Bitcoin API Routes
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/health` | Service health |
+| GET | `/api/v1/status` | API status |
+| GET | `/api/v1/bitcoin/transaction/{tx_hash}` | Transaction details |
+| GET | `/api/v1/bitcoin/balance/{address}` | Current UTXO balance |
+| GET | `/api/v1/bitcoin/validate/{address}` | Bitcoin address validation |
+| GET | `/api/v1/bitcoin/address/{address}/transactions` | Provider-backed address history |
+| POST | `/api/v1/investigations/bitcoin/fund-flow` | Trace supplied transaction outpoints |
+
+### Important Data and Privacy Limitations
+
+- Bitcoin Core RPC and Esplora history are separate integrations and require separate configuration.
+- A current UTXO scan is not lifetime wallet balance or historical balance.
+- Address history depends on the configured provider's indexing and retention.
+- The fund-flow endpoint analyses the transaction dataset supplied to it; it does not independently fetch every transaction in a wallet's history.
+- Address queries are disclosed to the configured Esplora provider. Self-hosted infrastructure is recommended for confidential investigations.
+- Public blockchain data does not establish real-world identity or criminal conduct.
