@@ -5,6 +5,7 @@ from app.blockchain.adapters.bitcoin import BitcoinAdapter
 from app.blockchain.adapters.evm import EVMNetworkAdapter
 from app.blockchain.adapters.tron import TronAdapter
 from app.blockchain.adapters.solana import SolanaAdapter
+from app.blockchain.adapters.xrpl import XRPLAdapter
 from app.blockchain.evm_networks import EVM_NETWORK_CONFIGS
 
 
@@ -43,4 +44,6 @@ def create_default_registry() -> AdapterRegistry:
         registry.register(TronAdapter())
     if os.getenv("SOLANA_RPC_URL"):
         registry.register(SolanaAdapter())
+    if os.getenv("XRPL_RPC_URL"):
+        registry.register(XRPLAdapter())
     return registry
