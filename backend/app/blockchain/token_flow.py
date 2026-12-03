@@ -13,7 +13,7 @@ class TokenFlowTraceRequest(BaseModel):
     seed_address: str = Field(min_length=1, max_length=128)
     transactions: list[TransactionDetails] = Field(min_length=1, max_length=5000)
     direction: Literal["forward", "backward"] = "forward"
-    contract_address: Optional[str] = Field(default=None, max_length=128)
+    contract_address: str = Field(min_length=1, max_length=128)
     max_hops: int = Field(default=3, ge=1, le=10)
     max_nodes: int = Field(default=100, ge=2, le=500)
 
@@ -60,10 +60,7 @@ def trace_token_fund_flow(request: TokenFlowTraceRequest) -> TokenFlowTraceResul
     """
     network = request.network
     seed_key = _normalize_address(network, request.seed_address)
-    contract_filter = (
-        _normalize_address(network, request.contract_address)
-        if request.contract_address else None
-    )
+    contract_filter = _normalize_address(network, request.contract_address)
 
     outgoing: dict[str, list[tuple[str, datetime | None, object]]] = defaultdict(list)
     incoming: dict[str, list[tuple[str, datetime | None, object]]] = defaultdict(list)
@@ -76,7 +73,7 @@ def trace_token_fund_flow(request: TokenFlowTraceRequest) -> TokenFlowTraceResul
             if not transfer.from_address or not transfer.to_address:
                 continue
             contract_key = _normalize_address(network, transfer.contract_address)
-            if contract_filter and contract_key != contract_filter:
+            if contract_key != contract_filter:
                 continue
             from_key = _normalize_address(network, transfer.from_address)
             to_key = _normalize_address(network, transfer.to_address)
