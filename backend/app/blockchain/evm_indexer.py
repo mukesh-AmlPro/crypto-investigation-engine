@@ -636,6 +636,9 @@ class EVMIndexer:
             block_hash = block.get("hash")
             if not isinstance(block_hash, str) or not block_hash:
                 raise ValueError("EVM RPC block hash is missing")
+            parent_hash = block.get("parentHash")
+            if number > 0 and (not isinstance(parent_hash, str) or not parent_hash):
+                raise ValueError("EVM RPC block parent hash is missing")
 
             normalized_txs = []
             receipts = []
