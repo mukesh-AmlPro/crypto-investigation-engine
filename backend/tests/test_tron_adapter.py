@@ -120,3 +120,79 @@ async def test_missing_transaction_is_reported(adapter):
     adapter._api = AsyncMock(return_value={})
     with pytest.raises(TronTransactionNotFound):
         await adapter.get_transaction(TXID)
+
+
+@pytest.mark.asyncio
+async def test_trc20_transfer_call_is_decoded_with_raw_token_units(adapter):
+    contract_hex = "41" + "33" * 20
+    recipient_hex = "41" + "22" * 20
+    amount = 123456789
+    calldata = (
+        "a9059cbb"
+        + ("0" * 24 + "22" * 20)
+        + format(amount, "064x")
+    )
+    raw = {
+        "txID": TXID,
+        "raw_data": {
+            "contract": [{
+                "type": "TriggerSmartContract",
+                "parameter": {
+                    "value": {
+                        "owner_address": ADDRESS_HEX,
+                        "contract_address": contract_hex,
+                        "data": calldata,
+                    }
+                },
+            }]
+        },
+        "ret": [{"contractRet": "SUCCESS"}],
+    }
+    adapter._api = AsyncMock(side_effect=[raw, {}])
+
+    result = await adapter.get_transaction(TXID)
+
+    transfer = result["token_transfers"][0]
+    assert transfer["contract_address"] == _tron_address_from_hex(contract_hex)
+    assert transfer["from_address"] == ADDRESS
+    assert transfer["to_address"] == _tron_address_from_hex(recipient_hex)
+    assert transfer["raw_amount"] == str(amount)
+    assert transfer["amount"] is None
+    assert transfer["decimals"] is None
+
+
+@pytest.mark.asyncio
+async def test_trc20_transfer_from_call_uses_calldata_sender_and_recipient(adapter):
+    contract_hex = "41" + "33" * 20
+    sender_hex = "41" + "44" * 20
+    recipient_hex = "41" + "55" * 20
+    amount = 987654321
+    calldata = (
+        "23b872dd"
+        + ("0" * 24 + "44" * 20)
+        + ("0" * 24 + "55" * 20)
+        + format(amount, "064x")
+    )
+    raw = {
+        "txID": TXID,
+        "raw_data": {
+            "contract": [{
+                "type": "TriggerSmartContract",
+                "parameter": {
+                    "value": {
+                        "owner_address": ADDRESS_HEX,
+                        "contract_address": contract_hex,
+                        "data": calldata,
+                    }
+                },
+            }]
+        },
+    }
+    adapter._api = AsyncMock(side_effect=[raw, {}])
+
+    result = await adapter.get_transaction(TXID)
+
+    transfer = result["token_transfers"][0]
+    assert transfer["from_address"] == _tron_address_from_hex(sender_hex)
+    assert transfer["to_address"] == _tron_address_from_hex(recipient_hex)
+    assert transfer["raw_amount"] == str(amount)
