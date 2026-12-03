@@ -3,8 +3,7 @@ from fastapi import FastAPI
 from app.routes import router
 from app.config import settings
 from app.blockchain.routes import router as blockchain_router
-from app.blockchain.adapters.bitcoin_routes import router as bitcoin_router
-
+from app.blockchain.bitcoin_routes import router as bitcoin_router
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
