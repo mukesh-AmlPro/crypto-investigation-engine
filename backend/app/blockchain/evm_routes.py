@@ -68,3 +68,17 @@ async def get_evm_address_token_transfers(
         return await adapter.get_token_transfers(address, from_block, to_block)
     except Exception as exc:
         _handle_provider_error(exc)
+
+
+@router.get("/{network_id}/address/{address}/native-transfers")
+async def get_evm_address_native_transfers(
+    network_id: str,
+    address: str,
+    from_block: int = Query(..., ge=0),
+    to_block: int = Query(..., ge=0),
+):
+    adapter = _adapter(network_id)
+    try:
+        return await adapter.get_native_transfers(address, from_block, to_block)
+    except Exception as exc:
+        _handle_provider_error(exc)
