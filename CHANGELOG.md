@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-04 — Fund flow canvas (MetaSleuth-style)
+
+- New **Fund flow canvas** page: interactive, investigator-driven fund-flow workspace. Sources of funds on the left, destinations on the right, address cards with labels, sanctions and custom colour/name/note; edges labelled with amount, asset and transfer count, thickness by count.
+- Click an address to list its retrieved transfers (incoming/outgoing), tick transfers to add, or Expand in / Expand out by top-N counterparties; Load more history pages.
+- Drag nodes, pan, zoom, auto layout, fit, undo (Ctrl+Z), delete (Del); asset, minimum amount and date filters; transfers table.
+- Save to / reopen from saved investigations, JSON export/import, PNG export with provenance footer; open from Wallet intelligence ("Open in canvas") or from an Auto trace result.
+- New API `GET /api/v1/intel/flow/{network}/{address}` (one history page plus labels and sanctions screening for every counterparty).
+- Rate limits: per-host pacing for free tiers, 429 retries, RATE_LIMITED health status; `set-key NAME` prompts for the value and rejects placeholder values.
+
 ## 0.9.0 — 2026-12-04
 - 23-network unified chain layer (12 new: Litecoin, Bitcoin Cash, Dogecoin, Cardano, XRP Ledger, TON, Stellar, Algorand, Cosmos Hub, NEAR, Polkadot, Monero-limited) with free default sources and live health checks.
 - Wallet intelligence, transaction investigation, multi-hop tracing, interactive graph, cross-chain correlation.

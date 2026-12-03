@@ -205,3 +205,10 @@ Base path: `/api/v1`. All investigation endpoints require an authenticated sessi
 | GET | `/api/v1/tron/index/status` | Get Tron Index Status |
 | GET | `/api/v1/tron/transaction/{tx_hash}` | Get Tron Transaction |
 | GET | `/api/v1/tron/validate/{address}` | Validate Tron Address |
+
+
+## Fund flow canvas
+
+`GET /api/v1/intel/flow/{network}/{address}?cursor=` — one page (up to 50) of the address's normalised transfers, the counterparties in that page with labels and sanctions classification, `node_info` (labels/sanctions per address), `next_cursor`, `complete_history`, `coverage_note` and `source`. Without an ingested sanctions dataset every classification is `Insufficient data`. Audited like other investigation endpoints.
+
+Canvas graphs are saved through `POST/PATCH /api/v1/workspace/investigations` with `graph.kind = "canvas"` (`nodes`, `transfers`, `network`, `seed`).
