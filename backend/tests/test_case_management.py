@@ -119,7 +119,7 @@ def test_analyst_case_ownership_and_tenant_isolation(client):
 
     # The case owner can read and add notes.
     app.dependency_overrides[get_current_user] = lambda: {
-        "id": "test-analyst", "email": "owner@example.test",
+        "id": "admin-1", "email": "admin@example.test",
         "display_name": "Owner", "role": "analyst",
         "tenant_id": "default", "is_active": True,
     }
