@@ -42,3 +42,23 @@ def test_tron_api_requires_explicit_provider_configuration(monkeypatch):
     monkeypatch.delenv("TRON_API_BASE_URL", raising=False)
     response = client.get("/api/v1/tron/transaction/" + "a" * 64)
     assert response.status_code == 503
+
+
+
+def test_tron_history_rejects_invalid_address_without_provider():
+    response = client.get("/api/v1/tron/address/invalid/history")
+    assert response.status_code == 400
+
+
+def test_tron_history_requires_separate_history_provider(monkeypatch):
+    monkeypatch.setenv("TRON_API_BASE_URL", "http://127.0.0.1:8090")
+    monkeypatch.delenv("TRON_HISTORY_API_BASE_URL", raising=False)
+    response = client.get(f"/api/v1/tron/address/{valid_tron_address()}/history")
+    assert response.status_code == 503
+
+
+def test_tron_history_rejects_limit_above_provider_bound():
+    response = client.get(
+        f"/api/v1/tron/address/{valid_tron_address()}/history?limit=201"
+    )
+    assert response.status_code == 422
