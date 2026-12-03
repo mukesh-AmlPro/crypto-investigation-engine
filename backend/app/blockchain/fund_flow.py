@@ -65,6 +65,12 @@ def trace_utxo_fund_flow(request: FundFlowTraceRequest) -> FundFlowTraceResult:
     ):
         raise ValueError("Seed output index is not present in seed transaction")
 
+    known_outpoints = {
+        (tx_hash, output.output_index)
+        for tx_hash, tx in transactions.items()
+        for output in tx.outputs
+        if output.output_index is not None
+    }
     spenders: dict[tuple[str, int], list[tuple[str, Decimal | None]]] = defaultdict(list)
     unresolved_spends = 0
     for tx_hash, tx in transactions.items():
@@ -72,10 +78,10 @@ def trace_utxo_fund_flow(request: FundFlowTraceRequest) -> FundFlowTraceResult:
             if item.prev_tx_hash is None or item.output_index is None:
                 unresolved_spends += 1
                 continue
-            amount = item.amount
-            spenders[(item.prev_tx_hash.lower(), item.output_index)].append(
-                (tx_hash, amount)
-            )
+            outpoint = (item.prev_tx_hash.lower(), item.output_index)
+            if outpoint not in known_outpoints:
+                unresolved_spends += 1
+            spenders[outpoint].append((tx_hash, item.amount))
 
     nodes_by_hash: dict[str, FundFlowNode] = {
         seed: FundFlowNode(
@@ -113,20 +119,21 @@ def trace_utxo_fund_flow(request: FundFlowTraceRequest) -> FundFlowTraceResult:
                 continue
             outpoint = (current_hash, output.output_index)
             for child_hash, input_amount in spenders.get(outpoint, []):
+                if child_hash not in nodes_by_hash and len(nodes_by_hash) >= request.max_nodes:
+                    truncated = True
+                    continue
+
                 edge_key = (current_hash, child_hash, output.output_index)
                 if edge_key not in edges:
                     edges[edge_key] = FundFlowEdge(
                         from_tx_hash=current_hash,
                         to_tx_hash=child_hash,
                         output_index=output.output_index,
-                        amount=input_amount if input_amount is not None else output.amount,
+                        amount=output.amount if output.amount is not None else input_amount,
                         asset=output.asset or "BTC",
                     )
 
                 if child_hash in nodes_by_hash:
-                    continue
-                if len(nodes_by_hash) >= request.max_nodes:
-                    truncated = True
                     continue
 
                 child = transactions[child_hash]
