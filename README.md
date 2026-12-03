@@ -298,9 +298,9 @@ The following is implemented in the current main branch. It is not a claim that 
 | Bitcoin wallet activity profile | Implemented for observed gross flows and counterparties in supplied provider history |
 | Bounded forward and backward Bitcoin UTXO fund-flow tracing | Implemented for supplied transaction datasets |
 | Bounded forward and backward ERC-20/TRC-20 token flow tracing | Implemented for supplied token transfer datasets |
-| Ethereum native ETH adapter | Implemented; requires configured JSON-RPC endpoint |
-| Ethereum ERC-20 Transfer event decoding | Implemented from fetched transaction receipts; token metadata may be incomplete |
-| Ethereum full wallet/token history indexing | Not implemented |
+| Ethereum and shared EVM adapters (Ethereum, BNB Chain, Polygon, Arbitrum, Optimism, Avalanche C-Chain, Base, Sonic) | Implemented; each network requires its own RPC endpoint and chain-ID verification |
+| EVM ERC-20 Transfer decoding | Implemented from transaction receipts and bounded address-log queries; token metadata may be incomplete |
+| Full native-coin wallet-history indexing across EVM networks | Not implemented; standard JSON-RPC does not provide address-indexed native history |
 | TRON native TRX adapter | Implemented; requires configured TRON API endpoint |
 | TRC-20 transfer/transferFrom decoding | Implemented from transaction calldata; raw units only |
 | TRON full token history and token metadata | Not implemented |
@@ -378,9 +378,9 @@ python -m pytest tests/ -v
 
 ## Automatic Network Detection (New)
 
-The API now exposes `GET /api/v1/networks/catalog` for the 23-network roadmap and clearly labels the three implemented adapters versus planned networks. Use `POST /api/v1/networks/detect` with JSON `{"address":"WALLET_ADDRESS"}` to identify possible chains from address syntax. EVM-style addresses deliberately return multiple possible EVM networks because the address alone cannot distinguish Ethereum, BNB Smart Chain, Polygon, Arbitrum, Optimism, Avalanche C-Chain, Base or Sonic.
+The API exposes `GET /api/v1/networks/catalog` for the 23-network roadmap and labels ten implemented adapters (Bitcoin, Ethereum, TRON and seven additional EVM chains) versus thirteen planned networks. Use `POST /api/v1/networks/detect` with JSON `{"address":"WALLET_ADDRESS"}` to identify possible chains from address syntax. EVM-style addresses deliberately return multiple possible EVM networks because the address alone cannot distinguish Ethereum, BNB Smart Chain, Polygon, Arbitrum, Optimism, Avalanche C-Chain, Base or Sonic.
 
-Detection does not mean the network's full investigation adapter is implemented or that a provider is reachable. See [automatic network detection documentation](docs/AUTO_NETWORK_DETECTION.md) for exact scope and limitations.
+EVM investigation endpoints are available under `/api/v1/evm/{network_id}` for chain verification, transaction lookup, native balance and bounded ERC-20 Transfer logs. Detection does not mean a provider is configured or reachable. See [automatic network detection documentation](docs/AUTO_NETWORK_DETECTION.md) for exact scope and limitations.
 
 Provider readiness is configuration-only; use the `/networks/available` response note to distinguish configured credentials from a live RPC connectivity check.
 
