@@ -134,3 +134,87 @@ async def test_rpc_error_is_preserved(adapter):
     adapter._rpc = AsyncMock(side_effect=EthereumRPCError(-32000, "node error"))
     with pytest.raises(EthereumRPCError):
         await adapter.get_balance(ADDRESS)
+
+
+@pytest.mark.asyncio
+async def test_erc20_transfer_log_is_decoded_with_token_decimals(adapter):
+    from_address = "0x" + "b" * 40
+    to_address = "0x" + "c" * 40
+    contract = "0x" + "d" * 40
+    topic_from = "0x" + "0" * 24 + "b" * 40
+    topic_to = "0x" + "0" * 24 + "c" * 40
+    symbol_data = "0x" + b"USDC".ljust(32, b"\x00").hex()
+    tx = {
+        "hash": TX_HASH,
+        "from": ADDRESS,
+        "to": contract,
+        "value": "0x0",
+    }
+    receipt = {
+        "blockNumber": hex(100),
+        "blockHash": "0x" + "e" * 64,
+        "status": "0x1",
+        "gasUsed": hex(50000),
+        "effectiveGasPrice": hex(10**9),
+        "logs": [{
+            "address": contract,
+            "topics": [
+                "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+                topic_from,
+                topic_to,
+            ],
+            "data": hex(1_234_500),
+        }],
+    }
+    adapter._rpc = AsyncMock(side_effect=[
+        tx,
+        receipt,
+        hex(6),
+        symbol_data,
+        hex(105),
+        {"timestamp": hex(1760000000)},
+    ])
+
+    result = await adapter.get_transaction(TX_HASH)
+
+    transfer = result["token_transfers"][0]
+    assert transfer["contract_address"] == contract
+    assert transfer["from_address"] == from_address
+    assert transfer["to_address"] == to_address
+    assert transfer["raw_amount"] == "1234500"
+    assert transfer["decimals"] == 6
+    assert transfer["amount"] == Decimal("1.2345")
+    assert transfer["symbol"] == "USDC"
+
+
+@pytest.mark.asyncio
+async def test_erc20_transfer_is_preserved_when_token_metadata_is_unavailable(adapter):
+    contract = "0x" + "d" * 40
+    tx = {"hash": TX_HASH, "from": ADDRESS, "to": contract, "value": "0x0"}
+    receipt = {
+        "blockNumber": hex(100),
+        "status": "0x1",
+        "logs": [{
+            "address": contract,
+            "topics": [
+                "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+                "0x" + "0" * 24 + "b" * 40,
+                "0x" + "0" * 24 + "c" * 40,
+            ],
+            "data": hex(999),
+        }],
+    }
+    adapter._rpc = AsyncMock(side_effect=[
+        tx,
+        receipt,
+        EthereumRPCError(-32000, "metadata unavailable"),
+        EthereumRPCError(-32000, "metadata unavailable"),
+        hex(100),
+        {"timestamp": hex(1760000000)},
+    ])
+
+    result = await adapter.get_transaction(TX_HASH)
+
+    assert result["token_transfers"][0]["raw_amount"] == "999"
+    assert result["token_transfers"][0]["amount"] is None
+    assert result["token_transfers"][0]["decimals"] is None
