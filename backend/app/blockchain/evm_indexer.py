@@ -196,6 +196,7 @@ class EVMIndexStore:
                 and previous["block_hash"].lower() != parent_hash.lower()
             )
             reorg = hash_changed or parent_changed
+            rollback_from = None
             if reorg:
                 # If the parent differs, the parent itself is the first known orphan.
                 rollback_from = number if hash_changed and not parent_changed else number - 1
@@ -297,9 +298,10 @@ class EVMIndexStore:
                         item.get("decimals"), item.get("symbol"),
                     ),
                 )
-            # Advance the checkpoint only through a contiguous, parent-linked range.
+            # Advance only from the saved contiguous checkpoint; this avoids loading
+            # every indexed block on each write and lets a reorg rewind the cursor.
             state_row = db.execute(
-                "SELECT start_block FROM evm_index_state WHERE network_id=?",
+                "SELECT last_indexed_block, start_block FROM evm_index_state WHERE network_id=?",
                 (network_id,),
             ).fetchone()
             start_checkpoint = (
@@ -307,29 +309,35 @@ class EVMIndexStore:
                 if state_row and state_row["start_block"] is not None
                 else number
             )
-            indexed = db.execute(
-                "SELECT block_number, block_hash, parent_hash FROM evm_blocks "
-                "WHERE network_id=? ORDER BY block_number",
-                (network_id,),
-            ).fetchall()
-            contiguous_tip = start_checkpoint - 1
-            prior = None
-            for indexed_block in indexed:
-                if prior is None:
-                    if indexed_block["block_number"] != start_checkpoint:
-                        break
-                    contiguous_tip = indexed_block["block_number"]
-                elif (
-                    indexed_block["block_number"] == prior["block_number"] + 1
-                    and (
-                        not indexed_block["parent_hash"]
-                        or indexed_block["parent_hash"].lower() == prior["block_hash"].lower()
-                    )
-                ):
-                    contiguous_tip = indexed_block["block_number"]
-                else:
+            if state_row and state_row["start_block"] is not None:
+                contiguous_tip = state_row["last_indexed_block"]
+            else:
+                contiguous_tip = start_checkpoint - 1
+            if number < (state_row["start_block"] if state_row and state_row["start_block"] is not None else number):
+                contiguous_tip = start_checkpoint - 1
+            if rollback_from is not None:
+                contiguous_tip = min(contiguous_tip, rollback_from - 1)
+            # Fill any previously stored blocks immediately following the checkpoint.
+            while True:
+                next_number = contiguous_tip + 1
+                next_row = db.execute(
+                    "SELECT block_hash, parent_hash FROM evm_blocks "
+                    "WHERE network_id=? AND block_number=?",
+                    (network_id, next_number),
+                ).fetchone()
+                if next_row is None:
                     break
-                prior = indexed_block
+                if contiguous_tip >= start_checkpoint:
+                    prior_row = db.execute(
+                        "SELECT block_hash FROM evm_blocks WHERE network_id=? AND block_number=?",
+                        (network_id, contiguous_tip),
+                    ).fetchone()
+                    if (
+                        next_row["parent_hash"] and prior_row
+                        and next_row["parent_hash"].lower() != prior_row["block_hash"].lower()
+                    ):
+                        break
+                contiguous_tip = next_number
             db.execute(
                 """INSERT INTO evm_index_state(network_id, last_indexed_block, start_block)
                 VALUES (?, ?, ?) ON CONFLICT(network_id) DO UPDATE SET
