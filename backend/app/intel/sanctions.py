@@ -1,0 +1,280 @@
+"""Independent sanctions address ingestion (OFAC SDN) with versioning and change detection.
+
+Only blockchain addresses that OFAC explicitly publishes (idType
+"Digital Currency Address - <CODE>") are ingested. Addresses are never
+inferred from names. A failed update is recorded as failed and the previous
+dataset stays in force.
+
+    python -m app.intel.sanctions update            # download from OFAC
+    python -m app.intel.sanctions update --file SDN.XML
+"""
+import hashlib
+import json
+import os
+import sys
+import uuid
+import xml.etree.ElementTree as ET
+from datetime import datetime, timezone
+
+import httpx
+
+from app.chains.base import USER_AGENT
+from app.chains.validation import InvalidAddress, detect, validate
+from app.db import connect
+from app.intel.labels import CASE_INSENSITIVE, ensure_schema as ensure_label_schema, norm
+
+OFAC_URL = os.getenv("AMLPRO_OFAC_SDN_URL", "https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/SDN.XML")
+SOURCE = "OFAC SDN List"
+SOURCE_PAGE = "https://sanctionslist.ofac.treas.gov/Home/SdnList"
+
+# OFAC currency code -> networks the address can belong to (format decides among them).
+CURRENCY_NETWORKS = {
+    "XBT": ["bitcoin"], "BTC": ["bitcoin"], "ETH": ["ethereum"], "USDT": ["ethereum", "tron"], "USDC": ["ethereum", "tron", "solana"],
+    "XMR": ["monero"], "LTC": ["litecoin"], "BCH": ["bitcoin-cash"], "TRX": ["tron"], "XRP": ["xrp-ledger"],
+    "BSC": ["bnb-smart-chain"], "ARB": ["arbitrum-one"], "SOL": ["solana"], "ETC": [], "ZEC": [], "DASH": [],
+    "BSV": [], "BTG": [], "XVG": [],
+}
+EVM = ["ethereum", "bnb-smart-chain", "polygon", "arbitrum-one", "optimism", "avalanche-c", "base", "sonic"]
+NO_MATCH_NOTE = ("No match found in the ingested official lists. No match does not mean an address is safe: "
+                 "lists cover only explicitly published addresses.")
+
+
+def now() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def ensure_schema(db) -> None:
+    db.execute("""CREATE TABLE IF NOT EXISTS sanctions_versions (
+        id TEXT PRIMARY KEY, source TEXT NOT NULL, url TEXT NOT NULL, retrieved_at TEXT NOT NULL,
+        publish_date TEXT, sha256 TEXT, record_count INTEGER, address_count INTEGER, status TEXT NOT NULL,
+        error TEXT, added INTEGER DEFAULT 0, removed INTEGER DEFAULT 0, amended INTEGER DEFAULT 0)""")
+    db.execute("""CREATE TABLE IF NOT EXISTS sanctions_addresses (
+        id TEXT PRIMARY KEY, source TEXT NOT NULL, address TEXT NOT NULL, address_key TEXT NOT NULL,
+        currency_code TEXT NOT NULL, networks TEXT NOT NULL, entity_uid TEXT, entity_name TEXT, entity_type TEXT,
+        programs TEXT, first_version TEXT NOT NULL, last_version TEXT NOT NULL, removed_version TEXT,
+        active INTEGER NOT NULL DEFAULT 1, UNIQUE(source, address_key, currency_code))""")
+    db.execute("CREATE INDEX IF NOT EXISTS idx_sanctions_key ON sanctions_addresses(address_key, active)")
+    db.execute("""CREATE TABLE IF NOT EXISTS sanctions_changes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, version_id TEXT NOT NULL, change TEXT NOT NULL,
+        address TEXT NOT NULL, currency_code TEXT, entity_name TEXT, detail TEXT)""")
+
+
+def key_for(address: str) -> str:
+    """Case-folding key: EVM/bech32 style addresses are case-insensitive; base58 is not."""
+    a = address.strip()
+    return a.lower() if a.lower().startswith(("0x", "bc1", "ltc1", "bitcoincash:", "cosmos1", "addr1")) else a
+
+
+def _local(tag: str) -> str:
+    return tag.rsplit("}", 1)[-1]
+
+
+def parse_sdn_xml(data: bytes) -> dict:
+    root = ET.fromstring(data)
+    publish_date, entries, total = None, [], 0
+    for el in root.iter():
+        if _local(el.tag) == "Publish_Date":
+            publish_date = (el.text or "").strip()
+            break
+    for entry in root:
+        if _local(entry.tag) != "sdnEntry":
+            continue
+        total += 1
+        fields = {_local(c.tag): c for c in entry}
+        name = " ".join(x for x in [(fields.get("firstName").text if fields.get("firstName") is not None else None),
+                                    (fields.get("lastName").text if fields.get("lastName") is not None else None)] if x)
+        programs = [p.text for p in (fields["programList"] if "programList" in fields else []) if p.text]
+        for id_el in (fields["idList"] if "idList" in fields else []):
+            parts = {_local(c.tag): (c.text or "").strip() for c in id_el}
+            id_type = parts.get("idType", "")
+            if not id_type.startswith("Digital Currency Address"):
+                continue
+            code = id_type.split("-")[-1].strip().upper()
+            address = parts.get("idNumber", "").strip()
+            if address:
+                entries.append({"address": address, "currency_code": code, "entity_uid": (fields.get("uid").text if fields.get("uid") is not None else None),
+                                "entity_name": name, "entity_type": fields.get("sdnType").text if fields.get("sdnType") is not None else None,
+                                "programs": programs})
+    return {"publish_date": publish_date, "records": total, "addresses": entries}
+
+
+def networks_for(address: str, code: str) -> list[str]:
+    candidates = CURRENCY_NETWORKS.get(code, [])
+    valid = [n for n in candidates if _valid(n, address)]
+    if valid:
+        return valid
+    return [n for n in detect(address) if n not in ("bitcoin-cash",) or code == "BCH"][:3]
+
+
+def _valid(network: str, address: str) -> bool:
+    try:
+        validate(network, address)
+        return True
+    except InvalidAddress:
+        return False
+
+
+def ingest(data: bytes, url: str = OFAC_URL) -> dict:
+    version_id = str(uuid.uuid4())
+    digest = hashlib.sha256(data).hexdigest()
+    try:
+        parsed = parse_sdn_xml(data)
+    except ET.ParseError as exc:
+        _record_failure(version_id, url, f"Invalid XML: {exc}", digest)
+        raise
+    if parsed["records"] == 0:
+        _record_failure(version_id, url, "File contained no SDN entries; previous dataset kept", digest)
+        raise ValueError("SDN file contained no entries")
+    with connect() as db:
+        ensure_schema(db)
+        ensure_label_schema(db)
+        previous = db.execute("SELECT sha256 FROM sanctions_versions WHERE status='success' ORDER BY retrieved_at DESC LIMIT 1").fetchone()
+        current = {(key_for(e["address"]), e["currency_code"]): e for e in parsed["addresses"]}
+        existing = {(r["address_key"], r["currency_code"]): r for r in
+                    db.execute("SELECT * FROM sanctions_addresses WHERE source=?", (SOURCE,)).fetchall()}
+        added = removed = amended = 0
+        for k, e in current.items():
+            nets = networks_for(e["address"], e["currency_code"])
+            row = existing.get(k)
+            if row is None:
+                db.execute("""INSERT INTO sanctions_addresses (id,source,address,address_key,currency_code,networks,entity_uid,
+                              entity_name,entity_type,programs,first_version,last_version,active) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,1)""",
+                           (str(uuid.uuid4()), SOURCE, e["address"], k[0], e["currency_code"], json.dumps(nets), e["entity_uid"],
+                            e["entity_name"], e["entity_type"], json.dumps(e["programs"]), version_id, version_id))
+                added += 1
+                db.execute("INSERT INTO sanctions_changes (version_id,change,address,currency_code,entity_name) VALUES (?,?,?,?,?)",
+                           (version_id, "added", e["address"], e["currency_code"], e["entity_name"]))
+            else:
+                changed = row["entity_name"] != e["entity_name"] or json.loads(row["programs"] or "[]") != e["programs"] or not row["active"]
+                db.execute("""UPDATE sanctions_addresses SET entity_name=?, entity_uid=?, entity_type=?, programs=?, networks=?,
+                              last_version=?, removed_version=NULL, active=1 WHERE id=?""",
+                           (e["entity_name"], e["entity_uid"], e["entity_type"], json.dumps(e["programs"]), json.dumps(nets), version_id, row["id"]))
+                if changed:
+                    amended += 1
+                    db.execute("INSERT INTO sanctions_changes (version_id,change,address,currency_code,entity_name,detail) VALUES (?,?,?,?,?,?)",
+                               (version_id, "relisted" if not row["active"] else "amended", e["address"], e["currency_code"], e["entity_name"],
+                                json.dumps({"previous_name": row["entity_name"], "previous_programs": json.loads(row["programs"] or "[]")})))
+        for k, row in existing.items():
+            if k not in current and row["active"]:
+                db.execute("UPDATE sanctions_addresses SET active=0, removed_version=? WHERE id=?", (version_id, row["id"]))
+                removed += 1
+                db.execute("INSERT INTO sanctions_changes (version_id,change,address,currency_code,entity_name) VALUES (?,?,?,?,?)",
+                           (version_id, "removed", row["address"], row["currency_code"], row["entity_name"]))
+        # Mirror active entries as OFFICIALLY CONFIRMED labels (rebuilt each version).
+        db.execute("UPDATE address_labels SET active=0 WHERE origin='ofac'")
+        for k, e in current.items():
+            for net in networks_for(e["address"], e["currency_code"]):
+                db.execute("""INSERT INTO address_labels (id,network,address,label,category,classification,source,source_url,
+                              publication_date,retrieved_at,evidence_reference,confidence,last_reviewed,created_by,tenant_id,origin,active)
+                              VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,NULL,'ofac',1)""",
+                           (str(uuid.uuid4()), net, norm(net, e["address"]), f"OFAC SDN: {e['entity_name']}"[:200], "sanctioned",
+                            "OFFICIALLY CONFIRMED", SOURCE, SOURCE_PAGE, parsed["publish_date"], now(),
+                            f"SDN uid {e['entity_uid']}; programs {', '.join(e['programs'])}; idType Digital Currency Address - {e['currency_code']}",
+                            "high", now(), "system:ofac"))
+        db.execute("""INSERT INTO sanctions_versions (id,source,url,retrieved_at,publish_date,sha256,record_count,address_count,status,added,removed,amended)
+                      VALUES (?,?,?,?,?,?,?,?,'success',?,?,?)""",
+                   (version_id, SOURCE, url, now(), parsed["publish_date"], digest, parsed["records"], len(current), added, removed, amended))
+        from app import audit
+        audit.record(db, "sanctions.updated", actor={"email": "system:sanctions"}, target_type="dataset", target_id=version_id,
+                     details={"publish_date": parsed["publish_date"], "addresses": len(current), "added": added,
+                              "removed": removed, "amended": amended, "sha256": digest,
+                              "unchanged_file": bool(previous and previous["sha256"] == digest)})
+    result = {"version_id": version_id, "publish_date": parsed["publish_date"], "records": parsed["records"],
+              "addresses": len(current), "added": added, "removed": removed, "amended": amended, "sha256": digest}
+    try:
+        from app.intel.workspace import rescreen_watchlists
+        result["watchlist_rescreen"] = rescreen_watchlists()
+    except Exception as exc:  # watchlist module optional during ingestion
+        result["watchlist_rescreen"] = {"error": str(exc)[:200]}
+    return result
+
+
+def _record_failure(version_id: str, url: str, error: str, digest: str | None = None) -> None:
+    with connect() as db:
+        ensure_schema(db)
+        db.execute("INSERT INTO sanctions_versions (id,source,url,retrieved_at,sha256,status,error) VALUES (?,?,?,?,?,'failed',?)",
+                   (version_id, SOURCE, url, now(), digest, error[:500]))
+        from app import audit
+        audit.record(db, "sanctions.update_failed", actor={"email": "system:sanctions"}, outcome="failure",
+                     target_type="dataset", target_id=version_id, details={"error": error[:300]})
+
+
+def download(url: str = OFAC_URL) -> bytes:
+    try:
+        with httpx.Client(timeout=120, follow_redirects=True, headers={"User-Agent": USER_AGENT}) as client:
+            response = client.get(url)
+            response.raise_for_status()
+            return response.content
+    except httpx.HTTPError as exc:
+        _record_failure(str(uuid.uuid4()), url, f"Download failed: {type(exc).__name__}: {exc}")
+        raise
+
+
+def update_from_source(url: str = OFAC_URL) -> dict:
+    return ingest(download(url), url)
+
+
+def status() -> dict:
+    with connect() as db:
+        ensure_schema(db)
+        versions = [dict(r) for r in db.execute("SELECT * FROM sanctions_versions ORDER BY retrieved_at DESC LIMIT 20")]
+        active = db.execute("SELECT COUNT(*) FROM sanctions_addresses WHERE active=1").fetchone()[0]
+    last_ok = next((v for v in versions if v["status"] == "success"), None)
+    return {"source": SOURCE, "source_url": OFAC_URL, "active_addresses": active, "last_successful_update": last_ok,
+            "stale": last_ok is None or (datetime.now(timezone.utc) - datetime.fromisoformat(last_ok["retrieved_at"])).days > 7,
+            "versions": versions,
+            "other_lists": "UN, EU and UK consolidated lists do not currently publish blockchain addresses as structured "
+                           "identifiers; they are not ingested. Names are never converted to addresses."}
+
+
+def screen_address(db, network: str, address: str) -> dict:
+    """Exact screening of one address. Returns classification and matches."""
+    ensure_schema(db)
+    k = key_for(address)
+    rows = db.execute("SELECT * FROM sanctions_addresses WHERE address_key=?", (k,)).fetchall()
+    confirmed, potential, historical = [], [], []
+    for r in rows:
+        nets = json.loads(r["networks"] or "[]")
+        item = {"source": r["source"], "address": r["address"], "currency_code": r["currency_code"], "entity_name": r["entity_name"],
+                "entity_uid": r["entity_uid"], "programs": json.loads(r["programs"] or "[]"), "listed_networks": nets,
+                "source_url": SOURCE_PAGE}
+        if not r["active"]:
+            historical.append({**item, "removed_version": r["removed_version"]})
+        elif network in nets:
+            confirmed.append(item)
+        elif network in EVM and any(n in EVM for n in nets):
+            potential.append({**item, "reason": "Same EVM address is listed for another EVM chain; the same key controls it on every EVM chain, "
+                                                "but the listing names a different chain."})
+    if confirmed:
+        cls = "Confirmed sanctions address match"
+    elif potential:
+        cls = "Potential match"
+    elif historical:
+        cls = "Historical exposure"
+    else:
+        cls = "No match found"
+    return {"network": network, "address": address, "classification": cls, "confirmed": confirmed,
+            "potential": potential, "historical": historical, "note": NO_MATCH_NOTE if cls == "No match found" else None}
+
+
+def dataset_available(db) -> bool:
+    ensure_schema(db)
+    return db.execute("SELECT 1 FROM sanctions_versions WHERE status='success' LIMIT 1").fetchone() is not None
+
+
+def main(argv: list[str]) -> int:
+    if len(argv) >= 2 and argv[1] == "update":
+        if "--file" in argv:
+            path = argv[argv.index("--file") + 1]
+            with open(path, "rb") as handle:
+                result = ingest(handle.read(), f"file:{os.path.basename(path)}")
+        else:
+            result = update_from_source()
+        print(json.dumps(result, indent=2))
+        return 0
+    print(json.dumps(status(), indent=2, default=str))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

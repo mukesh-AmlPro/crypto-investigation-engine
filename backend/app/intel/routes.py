@@ -1,0 +1,196 @@
+"""Investigation intelligence API: wallet profile, transaction investigation,
+tracing, cross-chain correlation, sanctions, reports and data transparency."""
+from fastapi import APIRouter, Depends, File, HTTPException, Path, Query, UploadFile
+from fastapi.responses import Response
+from pydantic import BaseModel, Field
+
+from app import audit
+from app.auth import get_current_user, require_roles
+from app.chains.base import ChainError
+from app.chains.registry import ORDER, UnknownNetwork, all_networks, get_adapter
+from app.chains.validation import InvalidAddress
+from app.db import connect
+from app.intel import crosschain, reports, risk, sanctions
+from app.intel.labels import labels_for
+from app.intel.profile import build_profile
+from app.intel.trace import trace as run_trace
+
+router = APIRouter(prefix="/intel", tags=["Investigation intelligence"])
+NET = Path(..., pattern=r"^[a-z0-9-]{2,40}$")
+
+
+async def _guard(coro):
+    try:
+        return await coro
+    except UnknownNetwork:
+        raise HTTPException(status_code=404, detail="Unsupported network")
+    except (InvalidAddress, ValueError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    except ChainError as exc:
+        raise HTTPException(status_code=exc.status_code, detail={"code": exc.code, "message": str(exc)})
+
+
+@router.get("/wallet/{network}/{address}")
+async def wallet_intelligence(network: str = NET, address: str = Path(..., min_length=2, max_length=130),
+                              pages: int = Query(default=2, ge=1, le=6), user=Depends(get_current_user)):
+    return await _guard(build_profile(network, address, pages, user.get("tenant_id", "default")))
+
+
+@router.get("/wallet/{network}/{address}/transfers.csv")
+async def wallet_csv(network: str = NET, address: str = Path(..., min_length=2, max_length=130),
+                     pages: int = Query(default=2, ge=1, le=6), user=Depends(get_current_user)):
+    profile = await _guard(build_profile(network, address, pages, user.get("tenant_id", "default")))
+    body = reports.transfers_csv(profile)
+    return Response(body, media_type="text/csv", headers={
+        "Content-Disposition": f'attachment; filename="amlpro-{network}-transfers.csv"',
+        "X-Content-SHA256": reports.hashlib.sha256(body.encode()).hexdigest()})
+
+
+@router.get("/tx/{network}/{tx_hash}")
+async def transaction_investigation(network: str = NET, tx_hash: str = Path(..., min_length=8, max_length=160),
+                                    user=Depends(get_current_user)):
+    tx = await _guard(get_adapter(network).transaction(tx_hash))
+    parties = sorted({p for t in tx["transfers"] for p in (t.get("from_address"), t.get("to_address")) if p} |
+                     ({tx["from"]} if tx.get("from") else set()) | ({tx["to"]} if tx.get("to") else set()))
+    with connect() as db:
+        screens = {p: sanctions.screen_address(db, network, p) for p in parties}
+        labels = labels_for(db, network, parties, user.get("tenant_id", "default"))
+        dataset = sanctions.dataset_available(db)
+    tx["parties"] = [{"address": p, "sanctions": screens[p]["classification"], "labels": labels.get(p, [])} for p in parties]
+    tx["risk"] = risk.transaction_risk(tx["transfers"], screens) if dataset else {
+        "band": "Insufficient data", "explanation": "No sanctions dataset ingested yet.", "disclaimer": risk.DISCLAIMER}
+    return tx
+
+
+class TraceIn(BaseModel):
+    network: str = Field(pattern=r"^[a-z0-9-]{2,40}$")
+    seed: str = Field(min_length=2, max_length=130)
+    direction: str = Field(default="forward", pattern="^(forward|backward|both)$")
+    max_hops: int = Field(default=2, ge=1, le=5)
+    max_addresses: int = Field(default=20, ge=1, le=60)
+    asset: str | None = Field(default=None, max_length=80)
+    min_amount: str | None = Field(default=None, max_length=40)
+    date_from: str | None = Field(default=None, max_length=40)
+    date_to: str | None = Field(default=None, max_length=40)
+    exclude: list[str] = Field(default_factory=list, max_length=50)
+    target: str | None = Field(default=None, max_length=130)
+
+
+@router.post("/trace")
+async def trace_funds(payload: TraceIn, user=Depends(get_current_user)):
+    return await _guard(run_trace(payload.network, payload.seed, direction=payload.direction, max_hops=payload.max_hops,
+                                  max_addresses=payload.max_addresses, asset=payload.asset, min_amount=payload.min_amount,
+                                  date_from=payload.date_from, date_to=payload.date_to, exclude=payload.exclude,
+                                  target=payload.target, tenant_id=user.get("tenant_id", "default")))
+
+
+class CrossChainIn(BaseModel):
+    source_network: str = Field(pattern=r"^[a-z0-9-]{2,40}$")
+    source_tx: str = Field(min_length=8, max_length=160)
+    dest_network: str = Field(pattern=r"^[a-z0-9-]{2,40}$")
+    dest_tx: str = Field(min_length=8, max_length=160)
+
+
+@router.post("/crosschain")
+async def cross_chain(payload: CrossChainIn, user=Depends(get_current_user)):
+    return await _guard(crosschain.correlate(payload.source_network, payload.source_tx, payload.dest_network, payload.dest_tx,
+                                             user.get("tenant_id", "default")))
+
+
+# ------------------------------------------------------------------ sanctions
+@router.get("/sanctions/status")
+def sanctions_status(user=Depends(get_current_user)):
+    return sanctions.status()
+
+
+@router.get("/sanctions/screen/{network}/{address}")
+def sanctions_screen(network: str = NET, address: str = Path(..., min_length=2, max_length=130), user=Depends(get_current_user)):
+    if network not in ORDER:
+        raise HTTPException(status_code=404, detail="Unsupported network")
+    with connect() as db:
+        result = sanctions.screen_address(db, network, address)
+        result["dataset_available"] = sanctions.dataset_available(db)
+    return result
+
+
+@router.get("/sanctions/changes")
+def sanctions_changes(version_id: str | None = Query(default=None, max_length=60), limit: int = Query(default=200, ge=1, le=1000),
+                      user=Depends(get_current_user)):
+    with connect() as db:
+        sanctions.ensure_schema(db)
+        sql, params = "SELECT * FROM sanctions_changes", []
+        if version_id:
+            sql += " WHERE version_id=?"
+            params.append(version_id)
+        rows = db.execute(sql + " ORDER BY id DESC LIMIT ?", (*params, limit)).fetchall()
+    return {"items": [dict(r) for r in rows]}
+
+
+@router.post("/sanctions/update")
+async def sanctions_update(file: UploadFile | None = File(default=None), user=Depends(require_roles("admin"))):
+    try:
+        if file is not None:
+            data = await file.read(200 * 1024 * 1024)
+            result = sanctions.ingest(data, f"upload:{file.filename}")
+        else:
+            import asyncio
+            result = await asyncio.to_thread(sanctions.update_from_source)
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"Sanctions update failed; previous dataset kept. {type(exc).__name__}: {str(exc)[:200]}")
+    audit.record_standalone("sanctions.update_requested", actor=user, details={k: result[k] for k in ("addresses", "added", "removed", "amended")})
+    return result
+
+
+# ------------------------------------------------------------------ reports
+class ReportIn(BaseModel):
+    network: str = Field(pattern=r"^[a-z0-9-]{2,40}$")
+    address: str = Field(min_length=2, max_length=130)
+    pages: int = Field(default=2, ge=1, le=6)
+    include_trace: bool = False
+    trace_direction: str = Field(default="both", pattern="^(forward|backward|both)$")
+    trace_hops: int = Field(default=2, ge=1, le=4)
+    notes: str = Field(default="", max_length=10000)
+
+
+@router.post("/reports/wallet")
+async def wallet_report(payload: ReportIn, user=Depends(get_current_user)):
+    tenant = user.get("tenant_id", "default")
+    profile = await _guard(build_profile(payload.network, payload.address, payload.pages, tenant))
+    tr = None
+    if payload.include_trace:
+        tr = await _guard(run_trace(payload.network, payload.address, direction=payload.trace_direction,
+                                    max_hops=payload.trace_hops, max_addresses=15, tenant_id=tenant))
+    pdf, meta = reports.build_pdf(profile, trace=tr, notes=payload.notes, analyst=user["email"])
+    audit.record_standalone("report.generated", actor=user, target_type="address", target_id=f"{payload.network}:{profile['address']}",
+                            details=meta)
+    return Response(pdf, media_type="application/pdf", headers={
+        "Content-Disposition": f'attachment; filename="{meta["reference"]}.pdf"',
+        "X-Report-Reference": meta["reference"], "X-Evidence-SHA256": meta["evidence_sha256"], "X-PDF-SHA256": meta["pdf_sha256"]})
+
+
+# ------------------------------------------------------------------ data transparency
+@router.get("/data-sources")
+def data_sources(user=Depends(get_current_user)):
+    from app.chains import health
+    stored = health.load()
+    items = []
+    for n in all_networks():
+        for src in n["sources"]:
+            items.append({**src, "category": "blockchain data", "network": n["name"], "coverage": n["history_note"],
+                          "update_frequency": "live query per request (60 s cache)",
+                          "last_update": (stored.get(n["id"]) or {}).get("checked_at"),
+                          "status": (stored.get(n["id"]) or {}).get("status", "UNVERIFIED")})
+    sanc = sanctions.status()
+    items.append({"name": sanctions.SOURCE, "category": "sanctions", "url": sanctions.OFAC_URL, "type": "official government dataset",
+                  "terms": "Public domain (U.S. Government work); see https://ofac.treasury.gov", "network": "all",
+                  "coverage": "Blockchain addresses explicitly published by OFAC as Digital Currency Address identifiers",
+                  "update_frequency": "on demand / scheduled (recommended daily)",
+                  "last_update": (sanc.get("last_successful_update") or {}).get("retrieved_at"),
+                  "status": "STALE" if sanc["stale"] else "CURRENT", "notes": sanc["other_lists"]})
+    items.append({"name": "Analyst and imported labels", "category": "address intelligence", "type": "internal",
+                  "url": "", "terms": "Each label stores its own source URL and evidence", "network": "all",
+                  "coverage": "Only labels added or imported with provenance", "update_frequency": "manual",
+                  "status": "INTERNAL", "notes": "Classifications: " + ", ".join(__import__('app.intel.labels', fromlist=['x']).CLASSIFICATIONS)})
+    return {"items": items, "methodology": {"risk": risk.METHODOLOGY_VERSION, "behaviour": "behaviour-0.1",
+                                            "documents": ["docs/RISK_METHODOLOGY.md", "docs/DATA_SOURCES.md", "docs/NETWORK_COVERAGE.md"]},
+            "statement": "AMLPro shows no user counts, uptime or usage statistics. All results come from the sources listed here."}
