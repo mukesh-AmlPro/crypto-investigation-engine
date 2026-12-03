@@ -79,7 +79,7 @@ class XRPLAdapter(BlockchainAdapter):
         return (b"\x00" * leading_zeroes) + body
 
     @classmethod
-    def validate_address(cls, address: str) -> bool:
+    def validate_xrp_address(cls, address: str) -> bool:
         if not isinstance(address, str) or not 25 <= len(address) <= 35:
             raise ValueError("Invalid XRP Ledger classic address")
         decoded = cls._base58_decode(address)
@@ -284,7 +284,6 @@ class XRPLAdapter(BlockchainAdapter):
         result = await self._rpc("tx", {
             "transaction": tx_hash,
             "binary": False,
-            "api_version": 2,
         })
         tx = result.get("tx_json") or result.get("tx") or result
         if not isinstance(tx, dict):
@@ -321,18 +320,18 @@ class XRPLAdapter(BlockchainAdapter):
         }
 
     async def validate_address_online(self, address: str) -> bool:
-        self.validate_address(address)
+        self.validate_xrp_address(address)
         try:
             await self._rpc("account_info", {"account": address, "ledger_index": "validated"})
             return True
         except XRPLRPCError as exc:
-            if exc.error in {"actNotFound", "actNotFound"}:
+            if exc.error == "actNotFound":
                 return False
             raise
 
     async def validate_address(self, address: str) -> bool:
         try:
-            self.validate_address(address)
+            self.validate_xrp_address(address)
             return True
         except ValueError:
             return False
