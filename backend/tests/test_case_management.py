@@ -2,7 +2,7 @@ import sqlite3
 import pytest
 from fastapi.testclient import TestClient
 
-from app.auth import hash_password, initialize_auth_store
+from app.auth import hash_password, initialize_auth_store, get_current_user
 from app.case_management import initialize_case_store
 from app.main import app
 
@@ -98,3 +98,41 @@ def test_case_endpoints_require_authenticated_session():
     client = TestClient(app)
     assert client.get("/api/v1/cases").status_code == 401
     assert client.post("/api/v1/cases", json={"title": "Unauthenticated"}).status_code == 401
+
+
+
+def test_analyst_case_ownership_and_tenant_isolation(client):
+    owned = client.post("/api/v1/cases", json={"title": "Analyst owned case"})
+    assert owned.status_code == 201
+    owned_id = owned.json()["id"]
+
+    # A different analyst in the same tenant cannot enumerate or read this case.
+    app.dependency_overrides[get_current_user] = lambda: {
+        "id": "analyst-1", "email": "analyst@example.test",
+        "display_name": "Analyst", "role": "analyst",
+        "tenant_id": "default", "is_active": True,
+    }
+    assert client.get(f"/api/v1/cases/{owned_id}").status_code == 404
+    listing = client.get("/api/v1/cases")
+    assert listing.status_code == 200
+    assert listing.json()["total"] == 0
+
+    # The case owner can read and add notes.
+    app.dependency_overrides[get_current_user] = lambda: {
+        "id": "test-analyst", "email": "owner@example.test",
+        "display_name": "Owner", "role": "analyst",
+        "tenant_id": "default", "is_active": True,
+    }
+    assert client.get(f"/api/v1/cases/{owned_id}").status_code == 200
+    note = client.post(f"/api/v1/cases/{owned_id}/notes", json={"body": "Owned case note"})
+    assert note.status_code == 201
+    assert note.json()["author"] == "owner@example.test"
+
+    # Even an administrator from another tenant cannot read this case.
+    app.dependency_overrides[get_current_user] = lambda: {
+        "id": "other-admin", "email": "other@example.test",
+        "display_name": "Other Tenant Admin", "role": "admin",
+        "tenant_id": "tenant-other", "is_active": True,
+    }
+    assert client.get(f"/api/v1/cases/{owned_id}").status_code == 404
+    app.dependency_overrides.pop(get_current_user, None)
