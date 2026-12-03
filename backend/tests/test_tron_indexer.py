@@ -115,7 +115,8 @@ def test_store_retries_are_idempotent_and_reorg_removes_orphaned_rows(tmp_path):
     assert result["reorg_detected"] is True
     assert status["indexed_blocks"] == 1
     assert status["last_indexed_block"] is None
-    assert status["block_gaps"] == []
+    assert status["block_gaps"] == [[1, 1]]
+    assert status["chain_contiguous"] is False
 
 
 @pytest.mark.asyncio
