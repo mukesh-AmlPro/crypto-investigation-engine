@@ -102,6 +102,8 @@ def initialize_auth_store():
         admin_password = os.getenv("AMLPRO_BOOTSTRAP_ADMIN_PASSWORD", "")
         admin_name = os.getenv("AMLPRO_BOOTSTRAP_ADMIN_NAME", "AMLPro Administrator").strip()
         if admin_email and admin_password:
+            if len(admin_password) < 12:
+                raise RuntimeError("AMLPRO_BOOTSTRAP_ADMIN_PASSWORD must contain at least 12 characters")
             validate_new_password(admin_password)
             existing_admin = db.execute("SELECT id FROM users WHERE role='admin' AND is_active=1 LIMIT 1").fetchone()
             if not existing_admin:
