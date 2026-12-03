@@ -401,3 +401,10 @@ The Solana adapter covers mainnet-beta using genesis-hash verification, finalize
 The shared read-only EVM adapter covers Ethereum, BNB Smart Chain, Polygon, Arbitrum One, Optimism, Avalanche C-Chain, Base and Sonic. It supports transaction/receipt lookup, native-asset balance, bounded ERC-20 Transfer-log history and bounded native transaction scanning. A SQLite index stores direct native transfers for explicitly backfilled block ranges, with paginated wallet activity and block-reorganisation replacement. This is not a continuously running full-chain indexer and does not include internal traces. See the [network detection and adapter documentation](docs/AUTO_NETWORK_DETECTION.md) for Solana and EVM setup, limits and durable storage requirements.
 
 See [EVM network setup and API limits](docs/AUTO_NETWORK_DETECTION.md). Configure the relevant variables from `backend/.env.example` in your deployment secrets; never commit live provider credentials.
+
+
+## Persistent TRON index (implemented)
+
+The backend now includes an optional SQLite-backed TRON block index for direct TRX transfers and standard TRC-20 `Transfer` event logs. It supports bounded block-range indexing, confirmation-aware incremental batches, resumable contiguous checkpoints, block-hash/parent-link reorganisation rollback, and paginated local wallet activity queries.
+
+See [TRON API and indexer documentation](docs/TRON_API.md) for endpoints, provider requirements, storage configuration, coverage limits and deployment notes. The index is opt-in and is not a background service; it must be triggered through the API. Use durable mounted storage for `TRON_INDEX_DB_PATH`.
