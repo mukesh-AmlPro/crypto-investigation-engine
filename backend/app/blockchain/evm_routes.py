@@ -168,3 +168,22 @@ async def get_indexed_evm_transaction(network_id: str, tx_hash: str):
         raise
     except Exception as exc:
         _handle_provider_error(exc)
+
+
+@router.post("/{network_id}/index/next")
+async def index_next_evm_activity(
+    network_id: str,
+    start_block: int | None = Query(None, ge=0),
+    batch_size: int = Query(25, ge=1, le=100),
+    confirmations: int = Query(12, ge=0, le=10000),
+):
+    adapter = _adapter(network_id)
+    store = _index_store()
+    try:
+        return await EVMIndexer(adapter, store).index_next(
+            start_block=start_block,
+            batch_size=batch_size,
+            confirmations=confirmations,
+        )
+    except Exception as exc:
+        _handle_provider_error(exc)
