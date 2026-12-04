@@ -50,3 +50,10 @@ Run backend tests from `backend/`:
 ```bash
 python -m pytest tests/ -v
 ```
+
+## Investigation workspace shell (master prompt §8)
+- **Collapsible sidebar** (☰). The choice is remembered on this browser.
+- **Global search** in the top bar on every page. Press `/` to focus it; it runs the same network detection as Quick search.
+- **Workspace tabs**: the last 8 wallets, transactions and canvases opened in this browser tab, one click to reopen.
+- **Transaction drawer**: clicking any transaction hash opens its details (risk, transfers, parties with sanctions and labels) in a side drawer without leaving the page, with *Open full investigation* and *Open in canvas*. Ctrl/Cmd+click opens the full page directly. Esc closes it.
+- **Offline state**: a banner appears when the browser loses its connection.
