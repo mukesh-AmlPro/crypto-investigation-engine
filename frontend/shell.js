@@ -18,8 +18,8 @@
       a.title = m[2];
     });
   }
-  function setCollapsed(on) {
-    document.body.classList.toggle('side-collapsed', on); store.set('amlpro_side_collapsed', on);
+  function setCollapsed(on, temporary) {
+    document.body.classList.toggle('side-collapsed', on); if (!temporary) store.set('amlpro_side_collapsed', on);
     $('sideToggle').setAttribute('aria-expanded', String(!on)); $('sideToggle').title = on ? 'Expand sidebar' : 'Collapse sidebar';
   }
 
@@ -91,6 +91,7 @@ body.side-collapsed .brand{font-size:0;justify-content:center}body.side-collapse
     try { tabs = JSON.parse(sessionStorage.getItem('amlpro_tabs')) || []; } catch { tabs = []; }
     renderTabs();
 
+    window.AMLProShell = {setSidebarCollapsed: on => setCollapsed(on, true)};
     $('sideToggle').addEventListener('click', () => setCollapsed(!document.body.classList.contains('side-collapsed')));
     $('globalSearch').addEventListener('submit', ev => {
       ev.preventDefault(); const q = $('globalQ').value.trim(); if (!q) return;

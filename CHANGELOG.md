@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-04 — Canvas-first layout and new public home page
+
+- Public home page redesigned: centred hero, network strip with live-check status, product illustration (clearly marked fictional), use-case cards, feature rows, professional-tools tabs, call-to-action band and a multi-column footer. Still no API or Pricing pages; no testimonials or partner logos (they would be invented).
+- Workspace: compact top bar; Overview opens with a large centred search.
+- Fund flow canvas: full-height canvas, sidebar auto-shrinks to icons, single toolbar row with Filters and Export menus.
+
 ## 2026-12-04 — Optional light theme
 
 - ☀/☾ toggle in the top bar (dark stays the default; remembered per browser). Graph canvases stay dark for contrast. The transaction drawer no longer casts a shadow while closed.

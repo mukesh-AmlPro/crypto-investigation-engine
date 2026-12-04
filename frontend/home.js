@@ -30,8 +30,14 @@
       return `<tr><td><b>${esc(n.name)}</b> <span class="muted">${esc(n.symbol)}</span></td><td>${n.implementation === 'PARTIAL' ? '<span class="tag partial">Limited by design</span>' : '<span class="tag live">Implemented</span>'}</td>` +
         `<td><span class="tag ${live}">${esc(n.live_status)}</span>${n.checked_at ? `<br><span class="muted" style="font-size:12px">${esc(new Date(n.checked_at).toLocaleDateString())}</span>` : ''}</td><td class="muted">${esc(n.limitations || '')}</td></tr>`;
     }).join('');
+    $('chainStrip').innerHTML = d.items.map(n => `<span class="chip" title="${esc(n.live_status)}"><i class="${n.live_status === 'LIVE' ? 'live' : (n.live_status === 'NOT CHECKED' ? '' : 'partial')}"></i>${esc(n.name)}</span>`).join('');
     $('rNet').innerHTML += d.items.map(n => `<option value="${esc(n.id)}">${esc(n.name)}</option>`).join('');
   }).catch(() => { $('netRows').innerHTML = '<tr><td colspan="4" class="muted">Network status is unavailable right now.</td></tr>'; });
+
+  document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t));
+    document.querySelectorAll('.tabpane').forEach(p => p.classList.toggle('on', p.id === t.dataset.tab));
+  }));
 
   $('searchForm').addEventListener('submit', ev => {
     ev.preventDefault();
