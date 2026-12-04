@@ -59,7 +59,7 @@ def public_networks():
         items.append({"id": n, "name": d["name"], "symbol": d["symbol"], "family": d["family"],
                       "implementation": d["implementation_status"], "capabilities": d["capabilities"],
                       "live_status": h.get("status", "NOT CHECKED"), "checked_at": h.get("checked_at"),
-                      "limitations": d.get("limitations") or (f"Needs {d['requires_key']['env']} for {d['requires_key']['capability']}"
+                      "limitations": d.get("limitations") or (f"Needs an API key for {d['requires_key']['capability']}"
                                                                 if d.get("requires_key") else None)})
     return {"items": items, "statement": "Status comes from real checks against each network's public data source. "
                                          "PARTIAL means some capabilities need an API key or are limited by design."}
