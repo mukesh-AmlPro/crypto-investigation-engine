@@ -130,6 +130,7 @@ Base path: `/api/v1`. All investigation endpoints require an authenticated sessi
 | POST | `/api/v1/intel/sanctions/update` | Sanctions Update |
 | POST | `/api/v1/intel/trace` | Trace Funds |
 | GET | `/api/v1/intel/tx/{network}/{tx_hash}` | Transaction Investigation |
+| POST | `/api/v1/intel/simulate/{network}` | Read-only EVM Call Simulation |
 | GET | `/api/v1/intel/wallet/{network}/{address}` | Wallet Intelligence |
 | GET | `/api/v1/intel/wallet/{network}/{address}/transfers.csv` | Wallet Csv |
 
@@ -212,3 +213,8 @@ Base path: `/api/v1`. All investigation endpoints require an authenticated sessi
 `GET /api/v1/intel/flow/{network}/{address}?cursor=` — one page (up to 50) of the address's normalised transfers, the counterparties in that page with labels and sanctions classification, `node_info` (labels/sanctions per address), `next_cursor`, `complete_history`, `coverage_note` and `source`. Without an ingested sanctions dataset every classification is `Insufficient data`. Audited like other investigation endpoints.
 
 Canvas graphs are saved through `POST/PATCH /api/v1/workspace/investigations` with `graph.kind = "canvas"` (`nodes`, `transfers`, `network`, `seed`).
+
+
+### Read-only EVM simulation
+
+`POST /api/v1/intel/simulate/{network}` accepts a JSON body with `to` (required EVM address), optional `from_address`, `value` in wei (decimal or 0x hex), `data` (0x-prefixed hex, maximum 64 KiB), optional `gas` (21,000–15,000,000), and `block_tag` (`latest` or a hex block number). The authenticated endpoint performs `eth_call` and then `eth_estimateGas`; it never signs, broadcasts, or persists state changes. Reverts are returned as simulation failures with provider error text. Provider results are state- and node-dependent and are not guarantees of mined execution. Non-EVM networks return HTTP 501.
