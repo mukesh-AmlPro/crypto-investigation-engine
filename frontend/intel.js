@@ -291,9 +291,39 @@ function loadTxEnrichment(t, network) {
   const eligible = t.contract_interaction && /^0x[0-9a-f]{40}$/i.test(target);
   $('txContractCard').classList.toggle('hidden', !eligible);
   $('txExecutionCard').classList.toggle('hidden', !eligible);
+  $('txSimulationCard').classList.toggle('hidden', !eligible);
   if (!eligible) return;
   $('txContract').textContent = 'Loading verified contract metadata…';
   $('txExecution').textContent = 'Loading provider execution trace…';
+  $('txSimulation').textContent = t.input_truncated
+    ? 'Original calldata exceeds the safe replay limit; simulation is disabled for this transaction.'
+    : 'No simulation has been run. Click “Simulate call” to execute eth_call/eth_estimateGas against latest provider state.';
+  $('txSimulateBtn').disabled = !!t.input_truncated;
+  $('txSimulateBtn').onclick = async () => {
+    if (TX !== t || t.input_truncated) return;
+    $('txSimulateBtn').disabled = true;
+    $('txSimulation').textContent = 'Running read-only eth_call and gas estimate…';
+    const payload = {to: target, from_address: t.from || undefined, value: t.value_wei || '0',
+      data: t.input || '0x', block_tag: 'latest'};
+    if (Number.isInteger(t.gas_limit) && t.gas_limit >= 21000 && t.gas_limit <= 15000000) payload.gas = t.gas_limit;
+    try {
+      const result = await api(`/api/v1/intel/simulate/${encodeURIComponent(network)}`,
+        {method: 'POST', body: JSON.stringify(payload)});
+      if (TX !== t) return;
+      const status = result.success ? 'eth_call succeeded' : 'Execution reverted';
+      $('txSimulation').innerHTML = `<div class="kv"><div><small>Result</small><b>${esc(status)}</b></div>
+        <div><small>Gas estimate</small><b>${esc(result.gas_estimate == null ? 'Unavailable' : Number(result.gas_estimate).toLocaleString())}</b></div>
+        <div><small>State changes</small><b>None applied</b></div><div><small>Broadcast</small><b>No</b></div></div>` +
+        (result.revert_reason ? `<p class="message error">${esc(result.revert_reason)}</p>` : '') +
+        (result.gas_estimate_error ? `<p class="hint">Gas estimate unavailable: ${esc(result.gas_estimate_error)}</p>` : '') +
+        (result.return_data ? `<p class="hint">Return data</p><code>${esc(result.return_data)}</code>` : '') +
+        (result.limitations || []).map(note => `<p class="hint">• ${esc(note)}</p>`).join('');
+    } catch (error) {
+      if (TX === t) $('txSimulation').innerHTML = `<p class="hint">${esc(error.message || 'Simulation is unavailable.')}</p>`;
+    } finally {
+      if (TX === t) $('txSimulateBtn').disabled = !!t.input_truncated;
+    }
+  };
   const contractRequest = api(`/api/v1/intel/contract/${encodeURIComponent(network)}/${encodeURIComponent(target)}`);
   const traceRequest = api(`/api/v1/intel/tx/${encodeURIComponent(network)}/${encodeURIComponent(t.tx_hash)}/execution-trace`);
   Promise.allSettled([contractRequest, traceRequest]).then(([contractResult, traceResult]) => {
