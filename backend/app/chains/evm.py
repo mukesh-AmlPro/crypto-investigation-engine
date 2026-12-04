@@ -5,6 +5,7 @@ import base64
 import json
 import os
 import re
+from decimal import Decimal, InvalidOperation
 
 from app.chains.base import ChainAdapter, NotConfigured, NotFound, SourceUnavailable, scaled, transfer, ts_iso
 
@@ -44,6 +45,40 @@ def _abi_string(hex_data: str) -> str | None:
         length = int.from_bytes(data[32:64], "big")
         return data[64:64 + length].decode(errors="replace") or None
     return None
+
+
+def _observed_asset_deltas(transfers):
+    """Aggregate decoded transfer evidence; this is not a historical balance snapshot."""
+    totals = {}
+    for item in transfers or []:
+        try:
+            amount = Decimal(str(item.get("amount", "0")))
+        except (InvalidOperation, TypeError, ValueError):
+            continue
+        if not amount.is_finite() or amount == 0:
+            continue
+        identity = (item.get("asset") or "UNKNOWN", item.get("contract"),
+                    item.get("token_standard"), item.get("token_id"), item.get("kind") or "native")
+        for field, sign in (("from_address", -1), ("to_address", 1)):
+            address = item.get(field)
+            if not address:
+                continue
+            key = (address, *identity)
+            if key not in totals:
+                totals[key] = Decimal("0")
+            totals[key] += amount * sign
+    result = []
+    for key, delta in totals.items():
+        if delta == 0:
+            continue
+        address, asset, contract, standard, token_id, kind = key
+        result.append({
+            "address": address, "asset": asset, "contract": contract,
+            "token_standard": standard, "token_id": token_id, "kind": kind,
+            "delta": str(delta.normalize()),
+            "evidence": "decoded transaction value or receipt transfer events",
+        })
+    return sorted(result, key=lambda row: (row["address"], row["asset"], row["token_id"] or ""))
 
 
 class EVMChain(ChainAdapter):
@@ -211,6 +246,7 @@ class EVMChain(ChainAdapter):
                                                        "value_wei": tx.get("value", "0x0"),
                                                        "input": raw_input[:131074], "input_truncated": len(raw_input) > 131074,
                                                        "gas_limit": gas_limit,
+                                                       "observed_asset_deltas": _observed_asset_deltas(transfers),
                                                        "contract_interaction": bool(raw_input and raw_input != "0x"),
                                                        "method_id": raw_input[:10] if raw_input != "0x" else None,
                                                        "contract_created": receipt.get("contractAddress")})
