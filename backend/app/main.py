@@ -28,6 +28,7 @@ from app.intel.screening import router as screening_router
 from app.sharing import public_router as share_public_router, router as share_router
 from app.control_centre import router as control_router
 from app.case_report import router as case_report_router
+from app.provider_config import router as provider_router
 from app.public_site import admin_router as scam_admin_router, public_router as site_public_router
 from app.platform_settings import router as settings_router
 from app.case_management import router as case_router, initialize_case_store
@@ -52,6 +53,8 @@ def startup_stores():
     from app.db import connect as _connect
     with _connect() as _db:
         case_extras_schema(_db)
+    from app.provider_config import apply_settings
+    apply_settings()
     initialize_audit_store()
     initialize_vault_store()
     from app.db import connect
@@ -114,6 +117,7 @@ app.include_router(share_router)
 app.include_router(share_public_router)
 app.include_router(control_router)
 app.include_router(case_report_router)
+app.include_router(provider_router)
 app.include_router(site_public_router)
 app.include_router(scam_admin_router)
 app.include_router(evidence_router)
