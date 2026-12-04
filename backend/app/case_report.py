@@ -1,0 +1,334 @@
+"""Case links, typed findings, final decision and the case report (master prompt sections 25 and 27).
+
+* Related wallets, related transactions and saved investigations (graph snapshots) are linked to a case.
+* Case notes carry a kind so the report can keep apart verified facts, automated findings, source-backed
+  but unverified information, hypotheses and investigator conclusions.
+* The final analyst decision is recorded with its rationale.
+* The case report (PDF or JSON) is built only from what is stored in AMLPro: no live lookups, so the
+  report reproduces exactly what the case holds. Sanctions and labels are read from the local database
+  at report time and dated.
+"""
+import io
+import json
+import uuid
+from datetime import datetime, timezone
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import Response
+from pydantic import BaseModel, Field
+
+from app import audit
+from app.auth import get_current_user
+from app.case_management import ensure_case, record_event, utc_now
+from app.chains.registry import ORDER
+from app.chains.validation import InvalidAddress, validate
+from app.db import connect
+from app.intel import sanctions
+from app.intel.labels import labels_for
+from app.intel.reports import canonical_hash
+
+router = APIRouter(prefix="/api/v1/cases", tags=["Case links and reports"])
+
+NOTE_KINDS = {"note": "Analyst note", "fact": "Verified fact", "automated": "Automated finding",
+              "unverified": "Source-backed but unverified", "hypothesis": "Hypothesis", "conclusion": "Investigator conclusion"}
+DECISIONS = ["No further action", "Monitor", "Escalate internally", "Refer to law enforcement / authority",
+             "File regulatory report", "Insufficient information"]
+LIMITATIONS = [
+    "Built only from records stored in this case; no live blockchain lookups were made when the report was generated.",
+    "Fund movement between addresses does not establish ownership or control.",
+    "Absence of a sanctions or label match does not mean an address is safe.",
+    "Automated findings and indicators are triage aids, not proof of wrongdoing.",
+]
+
+
+def ensure_schema(db):
+    cols = {r[1] for r in db.execute("PRAGMA table_info(case_notes)")}
+    if "kind" not in cols:
+        db.execute("ALTER TABLE case_notes ADD COLUMN kind TEXT NOT NULL DEFAULT 'note'")
+    cols = {r[1] for r in db.execute("PRAGMA table_info(cases)")}
+    for name in ("final_decision", "decision_rationale", "decision_by", "decision_at"):
+        if name not in cols:
+            db.execute(f"ALTER TABLE cases ADD COLUMN {name} TEXT")
+    db.execute("""CREATE TABLE IF NOT EXISTS case_links (
+        id TEXT PRIMARY KEY, case_id TEXT NOT NULL REFERENCES cases(id), kind TEXT NOT NULL
+        CHECK(kind IN ('wallet','transaction','investigation')), network TEXT NOT NULL DEFAULT '', reference TEXT NOT NULL,
+        note TEXT NOT NULL DEFAULT '', added_by TEXT NOT NULL, added_at TEXT NOT NULL, UNIQUE(case_id, kind, network, reference))""")
+
+
+class LinkIn(BaseModel):
+    model_config = {"extra": "forbid"}
+    kind: str = Field(pattern="^(wallet|transaction|investigation)$")
+    network: str = Field(default="", max_length=40)
+    reference: str = Field(min_length=2, max_length=200)
+    note: str = Field(default="", max_length=1000)
+
+
+class FindingIn(BaseModel):
+    model_config = {"extra": "forbid"}
+    kind: str = Field(pattern="^(note|fact|automated|unverified|hypothesis|conclusion)$")
+    body: str = Field(min_length=1, max_length=10000)
+
+
+class DecisionIn(BaseModel):
+    model_config = {"extra": "forbid"}
+    decision: str
+    rationale: str = Field(min_length=5, max_length=5000)
+
+
+def _open_case(db, case_id, user):
+    row = ensure_case(db, case_id, user)
+    if row["status"] == "closed":
+        raise HTTPException(status_code=409, detail="Closed cases must be reopened before editing")
+    return row
+
+
+@router.get("/{case_id}/links")
+def list_links(case_id: str, user=Depends(get_current_user)):
+    with connect() as db:
+        ensure_schema(db)
+        ensure_case(db, case_id, user)
+        rows = db.execute("SELECT * FROM case_links WHERE case_id=? ORDER BY added_at", (case_id,)).fetchall()
+    return {"items": [dict(r) for r in rows], "note_kinds": NOTE_KINDS, "decisions": DECISIONS}
+
+
+@router.post("/{case_id}/links", status_code=201)
+def add_link(case_id: str, payload: LinkIn, user=Depends(get_current_user)):
+    ref = payload.reference.strip()
+    with connect() as db:
+        ensure_schema(db)
+        _open_case(db, case_id, user)
+        if payload.kind in ("wallet", "transaction"):
+            if payload.network not in ORDER:
+                raise HTTPException(status_code=422, detail="Choose a supported network")
+            if payload.kind == "wallet":
+                try:
+                    ref = validate(payload.network, ref)
+                except InvalidAddress as exc:
+                    raise HTTPException(status_code=422, detail=str(exc))
+        else:
+            from app.intel.workspace import ensure_schema as ws_schema
+            ws_schema(db)
+            inv = db.execute("SELECT * FROM investigations WHERE id=?", (ref,)).fetchone()
+            if inv is None or (inv["owner_user_id"] != user["id"] and user["role"] != "super_admin"):
+                raise HTTPException(status_code=404, detail="Saved investigation not found")
+            db.execute("UPDATE investigations SET case_id=? WHERE id=?", (case_id, ref))
+        link_id = str(uuid.uuid4())
+        try:
+            db.execute("INSERT INTO case_links (id,case_id,kind,network,reference,note,added_by,added_at) VALUES (?,?,?,?,?,?,?,?)",
+                       (link_id, case_id, payload.kind, payload.network, ref, payload.note, user["email"], utc_now()))
+        except Exception:
+            raise HTTPException(status_code=409, detail="Already linked to this case")
+        db.execute("UPDATE cases SET updated_at=? WHERE id=?", (utc_now(), case_id))
+        record_event(db, case_id, "link_added", user["email"], {"kind": payload.kind, "reference": ref, "network": payload.network}, user=user)
+        return dict(db.execute("SELECT * FROM case_links WHERE id=?", (link_id,)).fetchone())
+
+
+@router.delete("/{case_id}/links/{link_id}")
+def remove_link(case_id: str, link_id: str, user=Depends(get_current_user)):
+    with connect() as db:
+        ensure_schema(db)
+        _open_case(db, case_id, user)
+        row = db.execute("SELECT * FROM case_links WHERE id=? AND case_id=?", (link_id, case_id)).fetchone()
+        if row is None:
+            raise HTTPException(status_code=404, detail="Link not found")
+        db.execute("DELETE FROM case_links WHERE id=?", (link_id,))
+        record_event(db, case_id, "link_removed", user["email"], {"kind": row["kind"], "reference": row["reference"]}, user=user)
+    return {"status": "removed"}
+
+
+@router.post("/{case_id}/findings", status_code=201)
+def add_finding(case_id: str, payload: FindingIn, user=Depends(get_current_user)):
+    with connect() as db:
+        ensure_schema(db)
+        _open_case(db, case_id, user)
+        note_id, now = str(uuid.uuid4()), utc_now()
+        db.execute("INSERT INTO case_notes (id, case_id, author, body, created_at, kind) VALUES (?,?,?,?,?,?)",
+                   (note_id, case_id, user["email"], payload.body, now, payload.kind))
+        db.execute("UPDATE cases SET updated_at=? WHERE id=?", (now, case_id))
+        record_event(db, case_id, "finding_added", user["email"], {"note_id": note_id, "kind": payload.kind}, user=user)
+        return dict(db.execute("SELECT * FROM case_notes WHERE id=?", (note_id,)).fetchone())
+
+
+@router.post("/{case_id}/decision")
+def set_decision(case_id: str, payload: DecisionIn, user=Depends(get_current_user)):
+    if payload.decision not in DECISIONS:
+        raise HTTPException(status_code=422, detail=f"Decision must be one of: {', '.join(DECISIONS)}")
+    with connect() as db:
+        ensure_schema(db)
+        _open_case(db, case_id, user)
+        db.execute("UPDATE cases SET final_decision=?, decision_rationale=?, decision_by=?, decision_at=?, updated_at=? WHERE id=?",
+                   (payload.decision, payload.rationale, user["email"], utc_now(), utc_now(), case_id))
+        record_event(db, case_id, "decision_recorded", user["email"], {"decision": payload.decision}, user=user)
+        return dict(ensure_case(db, case_id, user))
+
+
+# ------------------------------------------------------------------ report
+
+def build_report(db, case_id: str, user: dict) -> dict:
+    ensure_schema(db)
+    case = dict(ensure_case(db, case_id, user))
+    tenant = user.get("tenant_id", "default")
+    links = [dict(r) for r in db.execute("SELECT * FROM case_links WHERE case_id=? ORDER BY added_at", (case_id,))]
+    notes = [dict(r) for r in db.execute("SELECT * FROM case_notes WHERE case_id=? ORDER BY created_at", (case_id,))]
+    evidence = [dict(r) for r in db.execute("SELECT * FROM case_evidence WHERE case_id=? ORDER BY created_at", (case_id,))]
+    events = [dict(r) for r in db.execute("SELECT event_type, actor, created_at FROM case_events WHERE case_id=? ORDER BY created_at", (case_id,))]
+    from app.evidence_vault import list_case_files
+    files = list_case_files(db, case_id)
+    wallets = [(l["network"], l["reference"]) for l in links if l["kind"] == "wallet"]
+    if case.get("subject_address") and case.get("network") in ORDER:
+        wallets.insert(0, (case["network"], case["subject_address"]))
+    screening, seen = [], set()
+    dataset = sanctions.dataset_available(db)
+    for net, addr in wallets:
+        if (net, addr) in seen:
+            continue
+        seen.add((net, addr))
+        s = sanctions.screen_address(db, net, addr)
+        lbl = labels_for(db, net, [addr], tenant).get(addr, [])
+        screening.append({"network": net, "address": addr,
+                          "sanctions": s["classification"] if dataset else "Insufficient data (no sanctions dataset)",
+                          "sanctions_matches": [m["entity_name"] for m in s["confirmed"] + s["potential"]],
+                          "labels": [{"label": l["label"], "category": l["category"], "classification": l["classification"],
+                                      "source": l["source"], "source_url": l["source_url"]} for l in lbl]})
+    investigations = []
+    for l in links:
+        if l["kind"] != "investigation":
+            continue
+        inv = db.execute("SELECT id,title,network,address,snapshot_json,graph_json,snapshot_sha256,updated_at FROM investigations WHERE id=?",
+                         (l["reference"],)).fetchone()
+        if inv is None:
+            investigations.append({"id": l["reference"], "missing": True})
+            continue
+        snap, graph = json.loads(inv["snapshot_json"] or "{}"), json.loads(inv["graph_json"] or "{}")
+        investigations.append({"id": inv["id"], "title": inv["title"], "network": inv["network"], "address": inv["address"],
+                               "saved_at": inv["updated_at"], "snapshot_sha256": inv["snapshot_sha256"],
+                               "trace_summary": snap.get("trace_summary") or snap.get("canvas_summary"),
+                               "exposures": snap.get("exposures") or [],
+                               "graph": {"nodes": [n.get("address") for n in (graph.get("nodes") or [])][:200],
+                                         "edges": [{"from": e.get("from") or e.get("from_address"), "to": e.get("to") or e.get("to_address"),
+                                                    "tx_hash": e.get("tx_hash"), "asset": e.get("asset"), "amount": e.get("amount")}
+                                                   for e in (graph.get("edges") or graph.get("transfers") or [])][:300]}})
+    findings = {k: [n for n in notes if (n.get("kind") or "note") == k] for k in NOTE_KINDS}
+    report = {
+        "report_id": "RPT-" + datetime.now(timezone.utc).strftime("%Y%m%d") + "-" + uuid.uuid4().hex[:8].upper(),
+        "generated_at": utc_now(), "generated_by": user["email"],
+        "case": {k: case.get(k) for k in ("id", "title", "description", "status", "priority", "network", "subject_address",
+                                           "assigned_to", "created_at", "updated_at", "closed_at")},
+        "investigator": case.get("assigned_to") or user["email"],
+        "final_decision": {"decision": case.get("final_decision"), "rationale": case.get("decision_rationale"),
+                           "by": case.get("decision_by"), "at": case.get("decision_at")},
+        "wallets": screening,
+        "transactions": [{"network": l["network"], "tx_hash": l["reference"], "note": l["note"]} for l in links if l["kind"] == "transaction"],
+        "investigations": investigations,
+        "findings": {NOTE_KINDS[k]: [{"by": n["author"], "at": n["created_at"], "text": n["body"]} for n in v] for k, v in findings.items()},
+        "evidence_references": [{"type": e["evidence_type"], "label": e["label"], "reference": e["reference"],
+                                 "description": e["description"], "added_by": e["created_by"], "at": e["created_at"]} for e in evidence],
+        "evidence_files": [{"name": f.get("original_filename"), "sha256": f.get("sha256"), "size": f.get("size_bytes"),
+                            "uploaded_by": f.get("uploaded_by"), "at": f.get("uploaded_at"), "legal_hold": f.get("legal_hold")} for f in files],
+        "timeline": events,
+        "sanctions_dataset": (sanctions.status().get("last_successful_update") or {}).get("retrieved_at") if dataset else None,
+        "limitations": LIMITATIONS,
+    }
+    report["content_sha256"] = canonical_hash({k: v for k, v in report.items() if k not in ("report_id", "generated_at")})
+    return report
+
+
+def report_pdf(r: dict) -> bytes:
+    from reportlab.graphics.shapes import Circle, Drawing, Line, String
+    from reportlab.lib import colors
+    from reportlab.lib.pagesizes import A4
+    from reportlab.lib.styles import getSampleStyleSheet
+    from reportlab.lib.units import mm
+    from reportlab.platypus import SimpleDocTemplate, Spacer
+    from app.intel.reports import _p, _table
+
+    styles = getSampleStyleSheet()
+    h1, h2, body = styles["Title"], styles["Heading2"], styles["BodyText"]
+    buf = io.BytesIO()
+    doc = SimpleDocTemplate(buf, pagesize=A4, leftMargin=15 * mm, rightMargin=15 * mm, topMargin=15 * mm, bottomMargin=15 * mm,
+                            title=f"AMLPro case report {r['report_id']}", author="AMLPro")
+    W = doc.width
+    c = r["case"]
+    s = [_p("AMLPro — Investigation case report", h1),
+         _table([["Field", "Value"], ["Report ID", r["report_id"]], ["Case ID", c["id"]], ["Case title", c["title"]],
+                 ["Investigation date (case opened)", c["created_at"]], ["Report generated (UTC)", r["generated_at"]],
+                 ["Generated by", r["generated_by"]], ["Investigator", r["investigator"]], ["Status / priority", f"{c['status']} / {c['priority']}"],
+                 ["Subject wallet", c["subject_address"] or "—"], ["Network", c["network"] or "—"],
+                 ["Sanctions dataset retrieved", r["sanctions_dataset"] or "none loaded"], ["Content SHA-256", r["content_sha256"]]],
+                [60 * mm, W - 60 * mm], styles), Spacer(1, 6)]
+    if c.get("description"):
+        s += [_p("Case description", h2), _p(c["description"], body)]
+    s.append(_p("1. Wallets, sanctions screening and labels", h2))
+    s.append(_table([["Network", "Address", "Sanctions", "Labels (classification · source)"]] +
+                    [[w["network"], w["address"], w["sanctions"] + (f" ({', '.join(w['sanctions_matches'])})" if w["sanctions_matches"] else ""),
+                      "; ".join(f"{l['label']} ({l['classification']} · {l['source']})" for l in w["labels"]) or "—"] for w in r["wallets"]],
+                    [22 * mm, 60 * mm, 40 * mm, W - 122 * mm], styles) if r["wallets"] else _p("No wallets linked.", body))
+    s.append(_p("2. Transactions", h2))
+    s.append(_table([["Network", "Transaction", "Note"]] + [[t["network"], t["tx_hash"], t["note"]] for t in r["transactions"]],
+                    [22 * mm, 90 * mm, W - 112 * mm], styles) if r["transactions"] else _p("No transactions linked.", body))
+    s.append(_p("3. Fund-flow findings and graph snapshots", h2))
+    if not r["investigations"]:
+        s.append(_p("No saved investigations linked.", body))
+    for inv in r["investigations"]:
+        if inv.get("missing"):
+            s.append(_p(f"Saved investigation {inv['id']} was deleted after it was linked.", body))
+            continue
+        s.append(_p(f"{inv['title']} ({inv['id']}) — {inv['network']} · saved {inv['saved_at']} · snapshot SHA-256 {inv['snapshot_sha256']}", styles["Heading3"]))
+        if inv["trace_summary"]:
+            s.append(_p("Summary: " + ", ".join(f"{k}: {v}" for k, v in inv["trace_summary"].items() if not isinstance(v, (list, dict))), body))
+        if inv["exposures"]:
+            s.append(_table([["Address", "Exposure", "Hop", "Reason"]] + [[x.get("address"), x.get("exposure"), x.get("hop"), x.get("sanctions")]
+                                                                       for x in inv["exposures"][:40]], [60 * mm, 35 * mm, 12 * mm, W - 107 * mm], styles))
+        nodes, edges = inv["graph"]["nodes"][:40], inv["graph"]["edges"]
+        if nodes:
+            d = Drawing(W, 70 * mm)
+            pos = {a: (10 + (i % 8) * (W - 20) / 7, 15 + (i // 8) * 30) for i, a in enumerate(nodes)}
+            for e in edges:
+                if e["from"] in pos and e["to"] in pos:
+                    d.add(Line(*pos[e["from"]], *pos[e["to"]], strokeColor=colors.HexColor("#7a8fa8"), strokeWidth=0.6))
+            for a, (x, y) in pos.items():
+                d.add(Circle(x, y, 4, fillColor=colors.HexColor("#1f3554"), strokeColor=colors.HexColor("#39c6d8")))
+                d.add(String(x - 14, y + 6, a[:6] + "…" + a[-4:], fontSize=5))
+            s += [d, _p(f"Graph snapshot: {len(inv['graph']['nodes'])} addresses, {len(edges)} transfers (first 40 addresses drawn).", body)]
+    s.append(_p("4. Findings (kept apart by type)", h2))
+    for kind, items in r["findings"].items():
+        s.append(_p(kind, styles["Heading3"]))
+        s.append(_table([["By / when", "Text"]] + [[f"{i['by']} · {i['at'][:16]}", i["text"]] for i in items],
+                        [45 * mm, W - 45 * mm], styles) if items else _p("None recorded.", body))
+    s.append(_p("5. Evidence", h2))
+    s.append(_table([["Type", "Label", "Reference", "Added by / when"]] + [[e["type"], e["label"], e["reference"], f"{e['added_by']} · {e['at'][:16]}"]
+                                                                           for e in r["evidence_references"]],
+                    [25 * mm, 45 * mm, W - 115 * mm, 45 * mm], styles) if r["evidence_references"] else _p("No evidence references.", body))
+    if r["evidence_files"]:
+        s.append(_table([["File", "SHA-256", "Uploaded by / when", "Legal hold"]] + [[f["name"], f["sha256"], f"{f['uploaded_by']} · {str(f['at'])[:16]}",
+                                                                                   "yes" if f["legal_hold"] else "no"] for f in r["evidence_files"]],
+                        [40 * mm, W - 110 * mm, 50 * mm, 20 * mm], styles))
+    s.append(_p("6. Final analyst decision", h2))
+    fd = r["final_decision"]
+    s.append(_table([["Decision", "Rationale", "By / when"], [fd["decision"] or "Not recorded", fd["rationale"] or "—",
+                                                               f"{fd['by'] or '—'} · {(fd['at'] or '')[:16]}"]], [45 * mm, W - 90 * mm, 45 * mm], styles))
+    s.append(_p("7. Case timeline", h2))
+    s.append(_table([["When", "Event", "By"]] + [[e["created_at"][:19], e["event_type"], e["actor"]] for e in r["timeline"][-80:]],
+                    [40 * mm, 60 * mm, W - 100 * mm], styles))
+    s.append(_p("8. Confidence and limitations", h2))
+    for l in r["limitations"]:
+        s.append(_p("• " + l, body))
+    doc.build(s)
+    return buf.getvalue()
+
+
+@router.get("/{case_id}/report")
+def case_report(case_id: str, format: str = Query(default="pdf", pattern="^(pdf|json)$"), user=Depends(get_current_user)):
+    with connect() as db:
+        report = build_report(db, case_id, user)
+        record_event(db, case_id, "report_generated", user["email"], {"report_id": report["report_id"], "format": format,
+                                                                      "content_sha256": report["content_sha256"]}, user=user)
+    audit.record_standalone("report.generated", actor=user, target_type="case", target_id=case_id,
+                            details={"report_id": report["report_id"], "format": format})
+    if format == "json":
+        body, media = json.dumps(report, indent=2, default=str).encode(), "application/json"
+    else:
+        body, media = report_pdf(report), "application/pdf"
+    return Response(body, media_type=media, headers={
+        "Content-Disposition": f'attachment; filename="{report["report_id"]}-{case_id}.{format}"',
+        "X-Content-SHA256": report["content_sha256"]})

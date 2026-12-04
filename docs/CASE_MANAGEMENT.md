@@ -51,3 +51,14 @@ Evidence entries store references and descriptions only. They do not upload, has
 ## Dashboard
 
 The dashboard at `/dashboard/` includes case creation, case listing, status changes, notes, evidence references and case event history. See [Dashboard setup](DASHBOARD.md) for local startup instructions.
+
+## Related items, findings, decision and case report (master prompt §25, §27)
+
+- **Links**: related wallets (validated per network), transactions, and saved investigations (graph snapshots) are linked to a case (`POST/GET/DELETE /api/v1/cases/{id}/links`). A linked investigation gets the case ID.
+- **Findings** (`POST /api/v1/cases/{id}/findings`) have a type: *verified fact*, *automated finding*, *source-backed but unverified*, *hypothesis* or *investigator conclusion*. Plain notes remain *analyst notes*.
+- **Final analyst decision** (`POST /api/v1/cases/{id}/decision`) is one of: no further action, monitor, escalate internally, refer to an authority, file a regulatory report, or insufficient information. It is recorded with a rationale.
+- **Case report** (`GET /api/v1/cases/{id}/report?format=pdf|json`):
+  - It contains the report ID, case ID, dates, investigator, subject wallet and network, wallets with sanctions screening and labels (with source), transactions, fund-flow findings and graph drawings from linked investigations, findings kept apart by type, evidence references and files (SHA-256), the final decision, the timeline, and limitations.
+  - It is built only from stored records (no live lookups) and carries a content SHA-256.
+  - Generating a report is recorded on the case timeline and in the audit trail.
+- Closed cases cannot be changed, but reports can still be generated. All endpoints follow the case's access rules.

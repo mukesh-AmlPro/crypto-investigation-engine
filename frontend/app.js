@@ -59,7 +59,7 @@ async function refreshCases(){
 }
 async function openCase(id){
  try{const x=await api('/api/v1/cases/'+encodeURIComponent(id));selectedCaseId=id;$('caseDetail').classList.remove('hidden');$('selectedCaseTitle').textContent=x.title;$('selectedCaseMeta').textContent=x.id+' · '+x.network+' · '+x.subject_address;$('caseStatus').value=x.status;
- $('caseNotes').textContent=(x.notes||[]).map(n=>caseDate(n.created_at)+' · '+n.author+'\n'+n.body).join('\n\n')||'No notes yet';
+ $('caseNotes').textContent=(x.notes||[]).map(n=>caseDate(n.created_at)+' · '+n.author+(n.kind&&n.kind!=='note'?' · '+({fact:'Verified fact',automated:'Automated finding',unverified:'Source-backed but unverified',hypothesis:'Hypothesis',conclusion:'Investigator conclusion'}[n.kind]||n.kind).toUpperCase():'')+'\n'+n.body).join('\n\n')||'No notes yet';
  $('caseEvidence').textContent=(x.evidence||[]).map(v=>v.label+' ['+v.evidence_type+']\n'+v.reference+'\n'+v.description).join('\n\n')||'No evidence references yet';
  renderEvidenceFiles(x.evidence_files||[]);
  $('caseEvents').textContent=(x.events||[]).map(v=>caseDate(v.created_at)+' · '+v.event_type+' · '+v.actor+' · '+JSON.stringify(v.details)).join('\n')||'No events yet';

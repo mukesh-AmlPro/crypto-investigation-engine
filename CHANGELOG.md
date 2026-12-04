@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-04 — Case links, typed findings, final decision and case report (master prompt §25, §27)
+
+- Cases can link related wallets, transactions and saved investigations (graph snapshots).
+- Findings are recorded as verified fact, automated finding, source-backed but unverified, hypothesis or investigator conclusion. The final analyst decision is recorded with its rationale.
+- New **Case report** (PDF or JSON) built from the case's stored records. It covers wallets with sanctions and labels, transactions, fund-flow findings with graph drawings, findings by type, evidence with hashes, the decision, the timeline and limitations.
+- Tests: 359 passing.
+
 ## 2026-12-04 — Intelligence database review workflow (master prompt §16)
 
 - Intelligence records gain new fields: entity, verification status, first identified, effective and removal dates, direct or indirect relationship, analyst notes, and full review history.

@@ -1,0 +1,75 @@
+"""Case links, typed findings, final decision and case report (sections 25, 27). TEST FIXTURE data."""
+from fastapi.testclient import TestClient
+
+from app.auth import get_current_user
+from app.main import app
+
+ADDR = "bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq"
+INV = {"id": "inv-1", "email": "inv@example.test", "role": "investigator", "tenant_id": "default", "is_active": True}
+OTHER = {"id": "inv-2", "email": "inv2@example.test", "role": "investigator", "tenant_id": "default", "is_active": True}
+
+
+def setup():
+    from app.auth import initialize_auth_store
+    from app.case_management import initialize_case_store
+    initialize_auth_store()
+    initialize_case_store()
+
+
+def as_user(u):
+    app.dependency_overrides[get_current_user] = lambda: u
+
+
+def make_case(client):
+    return client.post("/api/v1/cases", json={"title": "TEST FIXTURE victim case", "subject_address": ADDR, "network": "bitcoin",
+                                              "description": "Victim reported loss"}).json()["id"]
+
+
+def test_links_findings_decision_and_report():
+    setup()
+    as_user(INV)
+    client = TestClient(app)
+    cid = make_case(client)
+    inv = client.post("/api/v1/workspace/investigations", json={"title": "Trace", "network": "bitcoin", "address": ADDR,
+        "snapshot": {"trace_summary": {"addresses": 2}, "exposures": [{"address": "bc1-bad", "exposure": "Direct exposure", "hop": 1, "sanctions": "x"}]},
+        "graph": {"nodes": [{"address": ADDR}, {"address": "bc1-bad"}], "edges": [{"from": ADDR, "to": "bc1-bad", "tx_hash": "t1", "asset": "BTC", "amount": "1"}]}}).json()["id"]
+    assert client.post(f"/api/v1/cases/{cid}/links", json={"kind": "wallet", "network": "bitcoin", "reference": "1BoatSLRHtKNngkdXEeobR76b53LETtpyT"}).status_code == 201
+    assert client.post(f"/api/v1/cases/{cid}/links", json={"kind": "wallet", "network": "bitcoin", "reference": "not-valid"}).status_code == 422
+    assert client.post(f"/api/v1/cases/{cid}/links", json={"kind": "transaction", "network": "bitcoin", "reference": "ab" * 32, "note": "theft"}).status_code == 201
+    assert client.post(f"/api/v1/cases/{cid}/links", json={"kind": "investigation", "reference": inv}).status_code == 201
+    assert client.post(f"/api/v1/cases/{cid}/links", json={"kind": "investigation", "reference": inv}).status_code == 409
+    for kind, text in [("fact", "Victim sent 1 BTC on 2026-01-01 (tx ab..)"), ("automated", "Assistant flagged rapid movement"),
+                       ("unverified", "News report links collector to group X"), ("hypothesis", "Collector may be an exchange deposit"),
+                       ("conclusion", "Funds reached exchange; request KYC")]:
+        assert client.post(f"/api/v1/cases/{cid}/findings", json={"kind": kind, "body": text}).status_code == 201
+    assert client.post(f"/api/v1/cases/{cid}/decision", json={"decision": "Made up", "rationale": "xxxxx"}).status_code == 422
+    assert client.post(f"/api/v1/cases/{cid}/decision", json={"decision": "Escalate internally", "rationale": "Exchange identified"}).status_code == 200
+    j = client.get(f"/api/v1/cases/{cid}/report?format=json").json()
+    assert j["case"]["id"] == cid and j["final_decision"]["decision"] == "Escalate internally"
+    assert [w["address"] for w in j["wallets"]] == [ADDR, "1BoatSLRHtKNngkdXEeobR76b53LETtpyT"]
+    assert j["transactions"][0]["note"] == "theft" and j["investigations"][0]["exposures"][0]["address"] == "bc1-bad"
+    assert j["findings"]["Verified fact"][0]["text"].startswith("Victim sent") and j["findings"]["Hypothesis"]
+    assert j["findings"]["Investigator conclusion"] and j["findings"]["Automated finding"] and j["findings"]["Source-backed but unverified"]
+    assert "Insufficient data" in j["wallets"][0]["sanctions"]  # no dataset loaded: never "no match"
+    pdf = client.get(f"/api/v1/cases/{cid}/report")
+    assert pdf.status_code == 200 and pdf.content.startswith(b"%PDF") and pdf.headers["X-Content-SHA256"]
+    events = [e["event_type"] for e in client.get(f"/api/v1/cases/{cid}").json()["events"]]
+    assert {"link_added", "finding_added", "decision_recorded", "report_generated"} <= set(events)
+    # Plain notes still work after the schema change.
+    assert client.post(f"/api/v1/cases/{cid}/notes", json={"body": "plain note"}).status_code == 201
+
+
+def test_authorization_and_closed_cases():
+    setup()
+    as_user(INV)
+    client = TestClient(app)
+    cid = make_case(client)
+    as_user(OTHER)
+    assert client.get(f"/api/v1/cases/{cid}/report?format=json").status_code == 404
+    assert client.post(f"/api/v1/cases/{cid}/links", json={"kind": "transaction", "network": "bitcoin", "reference": "ab" * 32}).status_code == 404
+    other_inv = client.post("/api/v1/workspace/investigations", json={"title": "Not yours"}).json()["id"]
+    as_user(INV)
+    assert client.post(f"/api/v1/cases/{cid}/links", json={"kind": "investigation", "reference": other_inv}).status_code == 404
+    client.patch(f"/api/v1/cases/{cid}", json={"status": "closed"})
+    assert client.post(f"/api/v1/cases/{cid}/findings", json={"kind": "fact", "body": "late"}).status_code == 409
+    assert client.get(f"/api/v1/cases/{cid}/report?format=json").status_code == 200  # reports still available for closed cases
