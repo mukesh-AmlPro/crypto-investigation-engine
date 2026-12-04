@@ -58,3 +58,11 @@ python -m pytest tests/ -v
 - **Transaction drawer**: clicking any transaction hash opens its details (risk, transfers, parties with sanctions and labels) in a side drawer without leaving the page, with *Open full investigation* and *Open in canvas*. Ctrl/Cmd+click opens the full page directly. Esc closes it.
 - **Offline state**: a banner appears when the browser loses its connection.
 - **Light theme** (optional): the ☀/☾ button in the top bar. Dark is the default, and the choice is remembered in this browser. Graph canvases keep a dark background so lines and risk colours stay readable.
+
+## Layout (canvas-first)
+
+Inspired by canvas-first tools such as MetaSleuth; the layout, wording and visuals are AMLPro's own (no copied design, logos or assets).
+
+- **Compact top bar**: page title, global search, theme toggle, API status and user on one line.
+- **Overview**: a large centred "Start an investigation" search, with the workspace figures below it.
+- **Fund flow canvas**: the canvas fills the screen height and the sidebar shrinks to icons while you are on it (your saved sidebar preference is not changed). One toolbar row: network, address, Start canvas, + Address, Find, then Layout / Fit / Undo / Timeline, **Filters** (opens the filter row and analyze options) and **Export** (Save, PNG, PDF, JSON export/import, Clear).
