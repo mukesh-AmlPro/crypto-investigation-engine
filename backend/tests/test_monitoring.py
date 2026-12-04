@@ -108,6 +108,17 @@ def test_opt_in_pending_mempool_alert_baselines_and_deduplicates():
     assert alert["details"]["complete"] is False
     assert client.post("/api/v1/monitoring/run").json()["alerts"] == 0
 
+def test_pending_mempool_rule_rejected_for_unsupported_network():
+    as_user(INV)
+    client = TestClient(app)
+    r = client.post("/api/v1/workspace/watchlist", json={"network": "dogecoin", "address": "D-test-wallet", "kind": "watch"})
+    assert r.status_code == 201, r.text
+    wid = r.json()["id"]
+    response = client.put(f"/api/v1/monitoring/rules/{wid}", json={"alert_pending_activity": True})
+    assert response.status_code == 422
+    assert "Bitcoin and Litecoin" in response.json()["detail"]
+
+
 def test_direction_and_asset_filters():
     as_user(INV)
     client = TestClient(app)
