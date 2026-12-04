@@ -17,6 +17,16 @@ from app.intel.profile import build_profile, summarise
 from app.intel.trace import trace as run_trace
 
 router = APIRouter(prefix="/intel", tags=["Investigation intelligence"])
+
+
+class EVMSimulationRequest(BaseModel):
+    to: str = Field(..., min_length=42, max_length=42)
+    from_address: str | None = Field(default=None, min_length=42, max_length=42)
+    value: str = Field(default="0", max_length=80)
+    data: str = Field(default="0x", max_length=131074)
+    gas: int | None = Field(default=None, ge=21000, le=15000000)
+    block_tag: str = Field(default="latest", max_length=18)
+
 NET = Path(..., pattern=r"^[a-z0-9-]{2,40}$")
 
 
@@ -61,6 +71,19 @@ async def transaction_investigation(network: str = NET, tx_hash: str = Path(...,
     tx["risk"] = risk.transaction_risk(tx["transfers"], screens) if dataset else {
         "band": "Insufficient data", "explanation": "No sanctions dataset ingested yet.", "disclaimer": risk.DISCLAIMER}
     return tx
+
+
+@router.post("/simulate/{network}")
+async def simulate_evm_transaction(request: EVMSimulationRequest, network: str = NET,
+                                   user=Depends(get_current_user)):
+    """Read-only eth_call/eth_estimateGas simulation; never signs or broadcasts."""
+    adapter = get_adapter(network)
+    if getattr(adapter, "family", None) != "EVM" or not callable(getattr(adapter, "simulate_call", None)):
+        raise HTTPException(status_code=501, detail={"code": "not_supported",
+                            "message": "Read-only call simulation is currently supported only on EVM adapters."})
+    return await _guard(adapter.simulate_call(to=request.to, from_address=request.from_address,
+                                               value=request.value, data=request.data,
+                                               gas=request.gas, block_tag=request.block_tag))
 
 
 @router.get("/flow/{network}/{address}")
