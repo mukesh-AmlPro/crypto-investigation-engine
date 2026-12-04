@@ -28,6 +28,7 @@ from app.intel.screening import router as screening_router
 from app.sharing import public_router as share_public_router, router as share_router
 from app.control_centre import router as control_router
 from app.case_report import router as case_report_router
+from app.public_site import admin_router as scam_admin_router, public_router as site_public_router
 from app.platform_settings import router as settings_router
 from app.case_management import router as case_router, initialize_case_store
 from app.auth import router as auth_router, initialize_auth_store
@@ -113,6 +114,8 @@ app.include_router(share_router)
 app.include_router(share_public_router)
 app.include_router(control_router)
 app.include_router(case_report_router)
+app.include_router(site_public_router)
+app.include_router(scam_admin_router)
 app.include_router(evidence_router)
 app.include_router(case_router)
 app.include_router(auth_router)
@@ -125,15 +128,20 @@ if FRONTEND_DIR.is_dir():
     app.mount("/dashboard", StaticFiles(directory=str(FRONTEND_DIR), html=True), name="dashboard")
 
 
-@app.get("/")
+@app.get("/", include_in_schema=False)
 def root():
-    return {
-        "project": settings.PROJECT_NAME,
-        "status": "Backend source initialized",
-        "version": settings.VERSION,
-        "dashboard": "/dashboard/",
-        "api_docs": "/docs" if _docs else "disabled",
-    }
+    """Public website (master prompt section 6). Falls back to a short JSON note if the page is missing."""
+    from fastapi.responses import FileResponse
+    page = FRONTEND_DIR / "home.html"
+    if page.is_file():
+        return FileResponse(page, media_type="text/html")
+    return {"project": settings.PROJECT_NAME, "version": settings.VERSION, "dashboard": "/dashboard/"}
+
+
+@app.get("/api/v1/info")
+def info():
+    return {"project": settings.PROJECT_NAME, "version": settings.VERSION, "dashboard": "/dashboard/",
+            "website": "/"}
 
 
 @app.get("/health")

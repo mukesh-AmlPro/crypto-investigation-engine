@@ -43,11 +43,39 @@
     } catch (err) { notify(err.message, 'error'); }
   }
 
+  async function loadReports() {
+    if (!(signedInUser && signedInUser.role === 'super_admin')) return;
+    try {
+      const d = await api('/api/v1/admin/scam-reports?status=' + $('srStatus').value);
+      const opts = (typeof CLASSIFICATIONS !== 'undefined' ? CLASSIFICATIONS : []).filter(c => c !== 'USER-ADDED NOTE').map(c => `<option ${c === 'UNVERIFIED' ? 'selected' : ''}>${e(c)}</option>`).join('');
+      $('srTable').innerHTML = table(['Reference / received', 'Network / address', 'Report', 'Contact', 'Status / review'], d.items.map(r => [
+        `<span class="mono">${e(r.id)}</span><br><span class="hint">${e(fmtTime(r.created_at))}</span>`,
+        addrLink(r.network, r.address, r.address) + (r.tx_hash ? `<br>${txLink(r.network, r.tx_hash)}` : ''),
+        `<b>${e(r.scam_type)}</b>${r.amount_lost ? ' · lost ' + e(r.amount_lost) : ''}<br>${e(r.description)}` + (r.evidence_urls ? `<br><span class="hint">Evidence: ${e(r.evidence_urls)}</span>` : ''),
+        e(r.contact || '—'),
+        r.status === 'unverified' ? `<div class="grid" style="gap:6px"><label class="hint"><input type="checkbox" data-srrec="${e(r.id)}"> Create intelligence record as</label>` +
+          `<select class="field" data-srclass="${e(r.id)}">${opts}</select><input class="field" data-srnote="${e(r.id)}" placeholder="Review note">` +
+          `<div class="formrow"><button class="btn" type="button" data-sr="${e(r.id)}" data-decision="accept">Accept</button><button class="btn secondary" type="button" data-sr="${e(r.id)}" data-decision="reject">Reject</button></div></div>`
+          : `${e(r.status)} by ${e(r.reviewed_by)}<br><span class="hint">${e(fmtTime(r.reviewed_at))} ${e(r.review_note || '')}${r.label_id ? ' · record created' : ''}</span>`]));
+    } catch (err) { $('srTable').innerHTML = `<div class="message error">${e(err.message)}</div>`; }
+  }
+
+  async function reviewReport(id, decision) {
+    const q = sel => document.querySelector(`[${sel}="${CSS.escape(id)}"]`);
+    try {
+      await api(`/api/v1/admin/scam-reports/${encodeURIComponent(id)}/review`, {method: 'POST', body: JSON.stringify({decision,
+        create_record: decision === 'accept' && q('data-srrec').checked, classification: q('data-srclass').value, note: q('data-srnote').value})});
+      notify(decision === 'accept' ? 'Report accepted' : 'Report rejected', 'success'); loadReports();
+    } catch (err) { notify(err.message, 'error'); }
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
+    $('srTable').addEventListener('click', ev => { const b = ev.target.closest('[data-sr]'); if (b) reviewReport(b.dataset.sr, b.dataset.decision); });
+    $('srStatus').addEventListener('change', loadReports);
     $('lbTable').addEventListener('click', ev => { const b = ev.target.closest('[data-lbhist]'); if (b) history(b.dataset.lbhist); });
     $('lbQueue').addEventListener('click', ev => { const b = ev.target.closest('[data-rq]'); if (b) decide(b.dataset.rq, b.dataset.decision); });
     $('lbQueueRefresh').addEventListener('click', loadQueue);
-    const onPage = () => { if ((location.hash || '').slice(1) === 'labels') loadQueue(); };
+    const onPage = () => { if ((location.hash || '').slice(1) === 'labels') { loadQueue(); loadReports(); } };
     window.addEventListener('hashchange', onPage);
     const wait = setInterval(() => { if (signedInUser) { clearInterval(wait); onPage(); } }, 500);
   });

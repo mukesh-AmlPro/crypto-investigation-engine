@@ -15,12 +15,15 @@ def test_dashboard_is_served_from_api_origin():
     assert "Wallet investigation" in response.text and 'data-page="graph"' in response.text
 
 
-def test_root_advertises_dashboard_and_api_docs():
+def test_root_serves_public_website_without_api_or_pricing():
     response = client.get("/")
-    assert response.status_code == 200
-    payload = response.json()
-    assert payload["dashboard"] == "/dashboard/"
-    assert payload["api_docs"] == "/docs"
+    assert response.status_code == 200 and response.headers["content-type"].startswith("text/html")
+    html = response.text
+    for item in ("Home", "Investigate", "Features", "Networks", "Resources", "Docs", "Report Scam", "Login"):
+        assert f">{item}<" in html
+    lowered = html.lower()
+    assert "pricing" not in lowered and "subscribe" not in lowered and ">api<" not in lowered and "/docs\"" not in lowered
+    assert client.get("/api/v1/info").json()["dashboard"] == "/dashboard/"
 
 
 def test_health_remains_available():

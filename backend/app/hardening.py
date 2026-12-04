@@ -25,7 +25,8 @@ from app.request_context import (client_ip_var, method_var, path_var, request_id
 access_logger = logging.getLogger("amlpro.access")
 UNSAFE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 CSRF_EXEMPT_PATHS = {
-    "/api/v1/public/share/view",  # unauthenticated read-only viewer; changes no user data
+    "/api/v1/public/share/view",
+    "/api/v1/public/scam-reports",  # public form; no session, stored as UNVERIFIED  # unauthenticated read-only viewer; changes no user data
     "/api/v1/auth/login",
     "/api/v1/auth/mfa/verify",
     "/api/v1/auth/password/recovery/request",
