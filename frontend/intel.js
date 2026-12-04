@@ -282,6 +282,12 @@ async function investigateTx(network, hash) {
       esc(x.token_standard || x.kind), esc(x.token_id || '—')
     ])) +
       (t.inputs ? '<p class="hint">UTXO inputs: ' + t.inputs.map(i => esc(short(i.address)) + ' ' + esc(i.amount)).join(', ') + '</p>' : '');
+    const impact = t.observed_asset_deltas || [];
+    $('txAssetImpactCard').classList.toggle('hidden', !impact.length);
+    $('txAssetImpact').innerHTML = impact.length ? table(['Address', 'Asset', 'Delta', 'Type', 'Token ID', 'Contract'], impact.map(x => [
+      addrLink(network, x.address), esc(x.asset), esc(x.delta), esc(x.kind), esc(x.token_id || '—'),
+      x.contract ? addrLink(network, x.contract) : '—'
+    ])) : '';
     $('txParties').innerHTML = table(['Address', 'Sanctions', 'Labels'], t.parties.map(p => [addrLink(network, p.address, p.address), `<span class="${sancClass(p.sanctions)}">${esc(p.sanctions)}</span>`, esc(p.labels.map(l => l.label).join(', ') || '—')]));
     $('txRiskText').textContent = (t.risk.explanation || '') + ' ' + (t.risk.disclaimer || '');
     $('txRaw').textContent = JSON.stringify(t, null, 2); $('txRaw').classList.add('hidden');
