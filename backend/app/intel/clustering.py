@@ -26,6 +26,7 @@ def build_utxo_cluster(network: str, address: str, items: list[dict], *,
         tx_hash = str(item.get("tx_hash") or "").strip()
         if not tx_hash or tx_hash in tx_seen:
             continue
+        tx_seen.add(tx_hash)
         if item.get("status") != "confirmed":
             skipped_pending += 1
             continue
@@ -38,7 +39,6 @@ def build_utxo_cluster(network: str, address: str, items: list[dict], *,
             truncated_inputs = True
         if address not in inputs or len(inputs) < 2:
             continue
-        tx_seen.add(tx_hash)
         timestamp = item.get("timestamp")
         for peer in inputs:
             if peer == address:
