@@ -46,3 +46,9 @@ def test_dashboard_serves_fund_flow_canvas():
     for marker in ("/api/v1/intel/flow/", "fcExpand", "fcUndo", "kind: 'canvas'", "/api/v1/workspace/investigations",
                    "/api/v1/intel/trace", "/api/v1/intel/tx/", "fcRenderTimeline", "fcCanvasPath", "fcOptFilter"):
         assert marker in script
+
+
+def test_frontend_is_revalidated_so_updates_show_immediately():
+    assert client.get("/").headers.get("cache-control") == "no-cache"
+    assert client.get("/dashboard/layout.js").headers.get("cache-control") == "no-cache"
+    assert client.get("/dashboard/").headers.get("cache-control") == "no-cache"
