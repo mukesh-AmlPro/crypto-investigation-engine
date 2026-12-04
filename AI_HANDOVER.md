@@ -25,3 +25,4 @@
 - 2026-12-04 (evening): `app/intel/completeness.py` (trace['completeness']), `app/intel/playbooks.py` + `frontend/playbooks.js`, docs/COMPLETENESS_AND_PLAYBOOKS.md. Tests 324.
 - 2026-12-04 (evening): monitoring `app/intel/monitoring.py` (background task in main.lifespan), `frontend/monitoring.js`, docs/MONITORING_ALERTS.md. Tests 331.
 - 2026-12-04 (evening): sharing `app/sharing.py` (public viewer `frontend/share.html` + `share-view.js`, owner UI `sharing.js`), docs/SHARED_INVESTIGATIONS.md. Tests 338.
+- 2026-12-04 (evening): control centre `app/control_centre.py` + `frontend/controlcentre.js`, error_events table (hardening middleware), backup audit event. Tests 343. Remaining from master prompt: §19 approval analysis (needs live explorer API keys to verify), §23 multi-victim scam-network comparison, live verification of everything on the owner's machine.

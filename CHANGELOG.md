@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-04 — Super Admin control centre (master prompt §30)
+
+- New **Control centre** page (Super Admin only). It shows accounts, 30-day usage, 7-day security events, networks, sanctions data, monitoring, backups and retention, server errors, configuration warnings and limits, all counted from AMLPro's own records.
+- Unhandled server errors are recorded (type and path only), and backups are audited.
+- Tests: 343 passing.
+
 ## 2026-12-04 — Shared investigations (master prompt §29)
 
 - **Share…** on a saved investigation creates a read-only link to a frozen copy. Options: expiry (1 hour to 30 days), optional password, and whether to include notes. The viewer shows a watermark and a static graph snapshot. Case data is never shared.

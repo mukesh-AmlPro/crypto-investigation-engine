@@ -83,9 +83,11 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
         started = time.perf_counter()
         try:
             response = await call_next(request)
-        except Exception:
+        except Exception as exc:
             access_logger.exception(json.dumps({"event": "unhandled_error", "request_id": request_id,
                                                 "method": request.method, "path": request.url.path}))
+            from app.control_centre import record_error
+            record_error(request_id, request.method, request.url.path, type(exc).__name__)
             response = JSONResponse({"detail": "Internal server error", "request_id": request_id}, status_code=500)
         response.headers["X-Request-ID"] = request_id
         access_logger.info(json.dumps({

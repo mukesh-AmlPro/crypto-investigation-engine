@@ -19,6 +19,7 @@ Last updated: 2026-12-04. Labels: [COMPLETE] tested and verified · [PARTIAL] so
 | 13 | Data transparency centre | [COMPLETE] | All sources, terms, coverage, update frequency, status; no fake statistics |
 | 14 | AI assistant (optional) | [NOT STARTED] | Optional; core works without paid AI |
 | — | Networks | 19/23 LIVE on owner verification (2026-12-04) | Base history needs a paid explorer plan; Bitcoin Cash needs a Blockchair key or Blockbook URL; Polkadot history needs a free Subscan key; Monero limited by design |
+| — | Super Admin control centre (§30) | [COMPLETE] in code | Overview page over existing admin functions; error and backup tracking |
 | — | Shared investigations (§29) | [COMPLETE] in code | Frozen read-only copy, expiry, password + lockout, watermark, revoke, audit; no case data |
 | — | Monitoring and alerts (§28) | [COMPLETE] in code | Rules, polling job (15 min), alert workflow, case from alert, notification prefs. Polling only, disclosed. [UNVERIFIED] on live data |
 | — | Investigation gaps (§22) and playbooks (§24) | [COMPLETE] in code | Gap list on every trace; 10 playbooks with case checklist. [UNVERIFIED] on live data |
