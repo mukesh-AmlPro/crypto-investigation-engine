@@ -204,10 +204,15 @@ class EVMChain(ChainAdapter):
                 transfers.append(transfer(self.id, h, from_address="0x" + topics[1][-40:], to_address="0x" + topics[2][-40:],
                                           amount=scaled(raw, decimals) if decimals is not None else str(raw),
                                           asset=symbol or "TOKEN", contract=log["address"].lower(), kind="token", **common))
+        raw_input = tx.get("input") or "0x"
+        gas_limit = int(tx["gas"], 16) if tx.get("gas") else None
         return self.tx_result(h, timestamp=timestamp, block=block_no, status=status, fee=fee, transfers=transfers,
                               url=self.rpc_url, extra={"from": tx.get("from"), "to": tx.get("to"),
-                                                       "contract_interaction": bool(tx.get("input") and tx["input"] != "0x"),
-                                                       "method_id": tx["input"][:10] if tx.get("input") and tx["input"] != "0x" else None,
+                                                       "value_wei": tx.get("value", "0x0"),
+                                                       "input": raw_input[:131074], "input_truncated": len(raw_input) > 131074,
+                                                       "gas_limit": gas_limit,
+                                                       "contract_interaction": bool(raw_input and raw_input != "0x"),
+                                                       "method_id": raw_input[:10] if raw_input != "0x" else None,
                                                        "contract_created": receipt.get("contractAddress")})
 
     # ----------------------------------------------------------- history
