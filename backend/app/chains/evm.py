@@ -6,6 +6,7 @@ import json
 import os
 
 from app.chains.base import ChainAdapter, NotConfigured, NotFound, SourceUnavailable, scaled, transfer, ts_iso
+from app.chains.abi import function_selector, function_signature
 
 TRANSFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
 
@@ -320,3 +321,61 @@ class EVMChain(ChainAdapter):
         items.sort(key=lambda x: x["timestamp"] or "", reverse=True)
         return self.history_result(a, items, next_cursor=str(page + 1) if full_pages else None,
                                    complete=not full_pages, url=api_url)
+
+    async def inspect_contract(self, address: str) -> dict:
+        """Fetch verified contract ABI metadata from an available Blockscout API."""
+        address = self.validate(address)
+        candidates = [(kind, url) for kind, url in self.history_candidates() if kind == "blockscout"]
+        if not candidates:
+            raise NotConfigured(f"{self.name} contract ABI lookup needs a Blockscout API source; configure a Blockscout URL or key.")
+        errors = []
+        for _, api_base in candidates:
+            is_pro = "api.blockscout.com" in api_base
+            source = "Blockscout PRO API" if is_pro else "Blockscout"
+            params = {"apikey": self.blockscout_key} if is_pro and self.blockscout_key else None
+            url = f"{api_base}/smart-contracts/{address}"
+            try:
+                data = await self.request("GET", url, params=params, not_found_ok=True, source=source)
+            except SourceUnavailable as exc:
+                errors.append(str(exc))
+                continue
+            if not data or data.get("is_verified") is not True:
+                continue
+            abi = data.get("abi")
+            if isinstance(abi, str):
+                try:
+                    abi = json.loads(abi)
+                except (TypeError, ValueError):
+                    abi = None
+            if not isinstance(abi, list) or not abi:
+                continue
+            entries = []
+            for item in abi[:500]:
+                if not isinstance(item, dict):
+                    continue
+                entry = dict(item)
+                if entry.get("type") == "function":
+                    try:
+                        signature = function_signature(entry)
+                        entry["signature"] = signature
+                        entry["selector"] = function_selector(signature)
+                    except (TypeError, ValueError):
+                        entry["selector"] = None
+                entries.append(entry)
+            return {
+                "network": self.id, "address": address,
+                "provider_verified": data.get("is_verified") if isinstance(data.get("is_verified"), bool) else None,
+                "contract_name": data.get("name") or data.get("file_path"),
+                "compiler_version": data.get("compiler_version"),
+                "optimization_enabled": data.get("optimization_enabled"),
+                "proxy_type": data.get("proxy_type"),
+                "implementations": (data.get("implementations") or [])[:20],
+                "abi": entries, "abi_entries": len(entries),
+                "abi_truncated": len(abi) > 500,
+                "verification_source": source,
+                "verification_note": "Verification status and ABI are reported by the explorer provider; AMLPro has not independently audited the source code.",
+                **self.provenance(url), "source": source,
+            }
+        if errors:
+            raise SourceUnavailable(f"{self.name} contract ABI provider unavailable: {'; '.join(errors)[:400]}")
+        raise NotFound("No verified contract ABI was returned by the configured Blockscout source.")

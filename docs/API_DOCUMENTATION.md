@@ -130,6 +130,7 @@ Base path: `/api/v1`. All investigation endpoints require an authenticated sessi
 | POST | `/api/v1/intel/sanctions/update` | Sanctions Update |
 | POST | `/api/v1/intel/trace` | Trace Funds |
 | GET | `/api/v1/intel/tx/{network}/{tx_hash}` | Transaction Investigation |
+| GET | `/api/v1/intel/contract/{network}/{address}` | Provider-Reported Verified EVM Contract ABI |
 | GET | `/api/v1/intel/wallet/{network}/{address}` | Wallet Intelligence |
 | GET | `/api/v1/intel/wallet/{network}/{address}/transfers.csv` | Wallet Csv |
 
@@ -212,3 +213,8 @@ Base path: `/api/v1`. All investigation endpoints require an authenticated sessi
 `GET /api/v1/intel/flow/{network}/{address}?cursor=` — one page (up to 50) of the address's normalised transfers, the counterparties in that page with labels and sanctions classification, `node_info` (labels/sanctions per address), `next_cursor`, `complete_history`, `coverage_note` and `source`. Without an ingested sanctions dataset every classification is `Insufficient data`. Audited like other investigation endpoints.
 
 Canvas graphs are saved through `POST/PATCH /api/v1/workspace/investigations` with `graph.kind = "canvas"` (`nodes`, `transfers`, `network`, `seed`).
+
+
+### EVM contract inspection
+
+`GET /api/v1/intel/contract/{network}/{address}` retrieves verified-contract ABI metadata from the configured Blockscout public or PRO API source. The response is capped at 500 ABI entries and 20 proxy implementation records. Function entries include canonical signatures and Keccak-256 selectors; the transaction inspector compares the transaction selector to this ABI and flags collisions rather than guessing. It reports the provider's verification flag and source URL; AMLPro does not independently audit the contract source. If the provider has no ABI, is unavailable, or the network has no Blockscout source, the endpoint returns an explicit not-found, source-unavailable, or not-configured error. This endpoint does not execute contract methods or send transactions.

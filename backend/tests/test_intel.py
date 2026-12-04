@@ -176,6 +176,25 @@ def test_crosschain_requires_bridge_evidence(monkeypatch):
     assert {c["check"]: c["result"] for c in r["checks"]}["amount comparison"] == "consistent"
 
 
+
+def test_contract_inspection_endpoint_is_explicitly_unsupported_for_non_evm():
+    from app.auth import get_current_user
+    previous = app.dependency_overrides.get(get_current_user)
+    app.dependency_overrides[get_current_user] = lambda: {
+        "id": "contract-test", "email": "contract@example.test", "role": "investigator",
+        "tenant_id": "default", "is_active": True,
+    }
+    try:
+        response = TestClient(app).get(f"/api/v1/intel/contract/bitcoin/{SEED}")
+        assert response.status_code == 501
+        assert response.json()["detail"]["code"] == "not_supported"
+    finally:
+        if previous is None:
+            app.dependency_overrides.pop(get_current_user, None)
+        else:
+            app.dependency_overrides[get_current_user] = previous
+
+
 def test_labels_permissions_and_import():
     from app.auth import get_current_user
     client = TestClient(app)
