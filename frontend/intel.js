@@ -282,8 +282,62 @@ async function investigateTx(network, hash) {
     $('txParties').innerHTML = table(['Address', 'Sanctions', 'Labels'], t.parties.map(p => [addrLink(network, p.address, p.address), `<span class="${sancClass(p.sanctions)}">${esc(p.sanctions)}</span>`, esc(p.labels.map(l => l.label).join(', ') || '—')]));
     $('txRiskText').textContent = (t.risk.explanation || '') + ' ' + (t.risk.disclaimer || '');
     $('txRaw').textContent = JSON.stringify(t, null, 2); $('txRaw').classList.add('hidden');
+    loadTxEnrichment(t, network);
   } catch (err) { msg($('txMessage'), err.message, 'error'); $('txResult').classList.add('hidden'); }
   finally { $('txLookup').disabled = false; }
+}
+function loadTxEnrichment(t, network) {
+  const target = t.to || '';
+  const eligible = t.contract_interaction && /^0x[0-9a-f]{40}$/i.test(target);
+  $('txContractCard').classList.toggle('hidden', !eligible);
+  $('txExecutionCard').classList.toggle('hidden', !eligible);
+  if (!eligible) return;
+  $('txContract').textContent = 'Loading verified contract metadata…';
+  $('txExecution').textContent = 'Loading provider execution trace…';
+  const contractRequest = api(`/api/v1/intel/contract/${encodeURIComponent(network)}/${encodeURIComponent(target)}`);
+  const traceRequest = api(`/api/v1/intel/tx/${encodeURIComponent(network)}/${encodeURIComponent(t.tx_hash)}/execution-trace`);
+  Promise.allSettled([contractRequest, traceRequest]).then(([contractResult, traceResult]) => {
+    if (TX !== t) return;
+    if (contractResult.status === 'fulfilled') {
+      const x = contractResult.value;
+      const entries = (x.abi || []).filter(a => ['function', 'event', 'error'].includes(a.type));
+      const proxy = (x.implementations || []).map(a => a.address_hash || a.address || '').filter(Boolean);
+      const source = x.source_url && /^https?:\/\//i.test(x.source_url)
+        ? `<a href="${esc(x.source_url)}" target="_blank" rel="noopener noreferrer">${esc(x.verification_source || 'Explorer')}</a>`
+        : esc(x.verification_source || 'Explorer');
+      $('txContract').innerHTML = `<div class="kv"><div><small>Contract</small><b>${esc(x.contract_name || target)}</b></div>
+        <div><small>Provider verification</small><b>${esc(x.provider_verified === true ? 'Verified' : x.provider_verified === false ? 'Not verified' : 'Unknown')}</b></div>
+        <div><small>Compiler</small><b>${esc(x.compiler_version || '—')}</b></div><div><small>Proxy type</small><b>${esc(x.proxy_type || '—')}</b></div>
+        <div><small>ABI entries</small><b>${esc(x.abi_entries)}</b></div><div><small>Source</small><b>${source}</b></div></div>` +
+        (proxy.length ? `<p class="hint">Implementation(s): ${proxy.map(a => addrLink(network, a)).join(', ')}</p>` : '') +
+        table(['ABI type', 'Entry'], entries.slice(0, 40).map(a => [esc(a.type), esc(a.name ? `${a.name}(${(a.inputs || []).map(p => p.type).join(', ')})` : a.type)])) +
+        `<p class="hint">${esc(x.verification_note || 'Provider metadata; not an independent audit.')}${x.abi_truncated ? ' ABI list truncated at 500 entries.' : ''}</p>`;
+    } else {
+      $('txContract').innerHTML = `<p class="hint">${esc(contractResult.reason?.message || 'Contract metadata is unavailable.')}</p>`;
+    }
+    if (traceResult.status === 'fulfilled') {
+      const x = traceResult.value, flat = [];
+      const visit = (frame, depth) => {
+        flat.push({...frame, depth});
+        (frame.calls || []).forEach(child => visit(child, depth + 1));
+      };
+      if ((x.frames || []).some(frame => Array.isArray(frame.calls))) (x.frames || []).forEach(frame => visit(frame, 0));
+      else (x.frames || []).forEach(frame => flat.push(frame));
+      $('txExecution').innerHTML = `<div class="kv"><div><small>Trace provider</small><b>${esc(x.source || 'Unknown')}</b></div>
+        <div><small>Trace mode</small><b>${esc(x.trace_mode)}</b></div><div><small>Call frames</small><b>${esc(x.summary?.frames ?? flat.length)}</b></div>
+        <div><small>Failed frames</small><b>${esc(x.summary?.failed_frames ?? 0)}</b></div><div><small>Maximum depth</small><b>${esc(x.summary?.max_depth ?? 0)}</b></div>
+        <div><small>Coverage</small><b>${esc(x.coverage || 'Unknown')}${x.truncated ? ' · truncated' : ''}</b></div></div>` +
+        table(['Depth', 'Type', 'From', 'To', 'Native value', 'Gas used', 'Method', 'Error'], flat.slice(0, 500).map(frame => [
+          esc(frame.depth ?? frame.trace_address?.length ?? 0), esc(frame.type || 'call'),
+          frame.from ? addrLink(network, frame.from) : '—', frame.to ? addrLink(network, frame.to) : '—',
+          esc(frame.value_native || '0'), esc(frame.gas_used ?? '—'), esc(frame.method_id || '—'),
+          esc(frame.error || frame.revert_reason || '—')
+        ])) +
+        (x.limitations || []).map(note => `<p class="hint">• ${esc(note)}</p>`).join('');
+    } else {
+      $('txExecution').innerHTML = `<p class="hint">${esc(traceResult.reason?.message || 'Execution trace is unavailable from this RPC provider.')}</p>`;
+    }
+  });
 }
 $('txRawBtn').addEventListener('click', () => $('txRaw').classList.toggle('hidden'));
 $('txToCase').addEventListener('click', () => TX && addReferenceToCase('transaction_hash', TX.network + ' transaction', TX.tx_hash, `Status ${TX.status}; ${TX.transfers.length} transfers; risk ${TX.risk.band}`));
