@@ -294,7 +294,10 @@ function mergeTrace(t, parentAddr) {
   G.network = t.network; G.trace = t;
   t.nodes.forEach(n => { const ex = G.nodes.get(n.address);
     if (!ex) G.nodes.set(n.address, {...n, parent: n.address === t.seed ? (parentAddr ?? null) : (parentAddr || t.seed), hop: parentAddr ? (G.nodes.get(parentAddr)?.hop || 0) + n.hop : n.hop});
-    else Object.assign(ex, {labels: n.labels, sanctions: n.sanctions, flagged: n.flagged}); });
+    else Object.assign(ex, {labels: n.labels, sanctions: n.sanctions, flagged: n.flagged,
+      history_coverage: n.history_coverage, history_complete: n.history_complete, source: n.source,
+      source_url: n.source_url, retrieved_at: n.retrieved_at, returned_transfers: n.returned_transfers,
+      next_page_available: n.next_page_available, coverage_note: n.coverage_note}); });
   const keys = new Set(G.edges.map(e => e.tx_hash + e.from + e.to + e.asset));
   t.edges.forEach(e => { if (!keys.has(e.tx_hash + e.from + e.to + e.asset)) G.edges.push(e); });
 }
@@ -323,9 +326,24 @@ function renderTraceTables(t) {
       (g.addresses.length ? `<p><b>Addresses:</b> ${g.addresses.map(a => addrLink(G.network, a)).join(', ')}</p>` : '') + '</details>').join('')
       : '<div class="empty">None of the checks found a gap.</div>') + `<p class="hint">${esc(cp.notice)}</p>`;
   const s = t.summary;
-  $('gSummary').innerHTML = `<div class="kv" style="grid-template-columns:repeat(2,1fr)"><div><small>Addresses</small><b>${s.addresses}</b></div><div><small>Transfers</small><b>${s.transfers}</b></div><div><small>Expanded</small><b>${s.expanded}</b></div><div><small>Truncated</small><b>${s.truncated ? 'Yes' : 'No'}</b></div></div>` +
+  const coverage = t.data_coverage;
+  const coverageHtml = coverage
+    ? `<div class="message ${coverage.status === 'COMPLETE' ? 'success' : 'error'}"><b>Retrieved-page coverage: ${esc(coverage.status)}</b>
+        <div>${coverage.complete_histories} complete · ${coverage.partial_histories} partial · ${coverage.unknown_histories} unknown · ${coverage.failed_histories} failed</div>
+        <div>${coverage.addresses_with_more_history} address(es) have another history page available.</div>
+        <small>COMPLETE applies only to returned address-history pages; it does not mean full-chain coverage or a complete investigation.</small></div>` +
+      (coverage.per_address?.length ? `<details><summary>Provider provenance (${coverage.per_address.length} address histories)</summary>` +
+        table(['Address', 'Coverage', 'Transfers', 'More pages', 'Source', 'Retrieved'], coverage.per_address.map(p => {
+          const source = p.source_url && /^https?:\\/\\//i.test(p.source_url)
+            ? `<a href="${esc(p.source_url)}" target="_blank" rel="noopener noreferrer">${esc(p.source || 'Source')}</a>`
+            : esc(p.source || 'Unknown');
+          return [addrLink(G.network, p.address), esc(p.complete_history === true && !p.next_page_available ? 'COMPLETE' : p.complete_history === false || p.next_page_available ? 'PARTIAL' : 'UNKNOWN'),
+            p.returned_transfers, p.next_page_available ? 'Yes' : 'No', source, esc(fmtTime(p.retrieved_at))];
+        })) + '</details>' : '')
+    : '<p class="hint">Provider coverage metadata is not present in this saved graph snapshot.</p>';
+  $('gSummary').innerHTML = `<div class="kv" style="grid-template-columns:repeat(2,1fr)"><div><small>Addresses</small><b>${s.addresses}</b></div><div><small>Transfers</small><b>${s.transfers}</b></div><div><small>Expanded</small><b>${s.expanded}</b></div><div><small>Truncated</small><b>${s.truncated ? 'Yes' : 'No'}</b></div></div>` + coverageHtml +
     (t.errors.length ? `<div class="message error">${t.errors.length} address(es) could not be queried: ${esc(t.errors[0].error)}</div>` : '') + t.limitations.map(l => `<p class="hint">• ${esc(l)}</p>`).join('');
-  $('gEdges').innerHTML = table(['Hop', 'From', 'To', 'Asset', 'Amount', 'Time', 'Transaction'], G.edges.map(e => [e.hop, addrLink(G.network, e.from), addrLink(G.network, e.to), esc(e.asset), esc(e.amount), esc(fmtTime(e.timestamp)), txLink(G.network, e.tx_hash)]));
+  $('gEdges').innerHTML = table(['Hop', 'From', 'To', 'Asset', 'Amount', 'Time', 'Transaction', 'Source', 'Retrieved'], G.edges.map(e => [e.hop, addrLink(G.network, e.from), addrLink(G.network, e.to), esc(e.asset), esc(e.amount), esc(fmtTime(e.timestamp)), txLink(G.network, e.tx_hash), esc(e.source || 'Unknown'), esc(fmtTime(e.retrieved_at))]));
   const assets = [...new Set(G.edges.map(e => e.asset))];
   $('gAsset').innerHTML = '<option value="">All assets</option>' + assets.map(a => `<option>${esc(a)}</option>`).join('');
   $('gCaption').textContent = `${netName(G.network)} · seed ${short(G.seed)} · ${G.direction} · from retrieved records (${fmtTime(t.generated_at)})`;
@@ -351,7 +369,7 @@ function renderGraph(fit) {
   edges.forEach((e, i) => { const a = G.nodes.get(e.from), b = G.nodes.get(e.to); if (!a || !b) return;
     const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 - 18;
     const hl = G.highlight.has(e.from) && G.highlight.has(e.to);
-    out += `<path class="gedge ${hl ? 'hl' : ''} ${G.highlight.size && !hl ? 'dim' : ''}" d="M${a.x},${a.y} Q${mx},${my} ${b.x},${b.y}" marker-end="url(#arrow)"><title>${esc(e.amount + ' ' + e.asset + ' · ' + (e.timestamp || '') + ' · ' + e.tx_hash)}</title></path>`; });
+    out += `<path class="gedge ${hl ? 'hl' : ''} ${G.highlight.size && !hl ? 'dim' : ''}" d="M${a.x},${a.y} Q${mx},${my} ${b.x},${b.y}" marker-end="url(#arrow)"><title>${esc(e.amount + ' ' + e.asset + ' · ' + (e.timestamp || '') + ' · ' + e.tx_hash + ' · ' + (e.source || 'Unknown source') + ' · retrieved ' + (e.retrieved_at || 'unknown'))}</title></path>`; });
   G.nodes.forEach((n, a) => { if (!shown.has(a)) return;
     const fill = a === G.seed ? '#153e43' : n.flagged ? '#5a1f2c' : (n.labels || []).length ? '#44361e' : '#172f49';
     const stroke = a === G.seed ? '#4fe0b3' : n.flagged ? '#ff8fa3' : (n.labels || []).length ? '#f5c66d' : '#46c6d6';
