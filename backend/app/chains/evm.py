@@ -191,7 +191,7 @@ class EVMChain(ChainAdapter):
                 "abi_truncated": len(abi) > 500,
                 "verification_source": source,
                 "verification_note": "Verification status and ABI are reported by the explorer provider; AMLPro has not independently audited the source code.",
-                **self.provenance(url),
+                **self.provenance(url), "source": source,
             }
         if errors:
             raise SourceUnavailable(f"{self.name} contract ABI provider unavailable: {'; '.join(errors)[:400]}")
