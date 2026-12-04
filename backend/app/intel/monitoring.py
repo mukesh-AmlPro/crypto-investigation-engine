@@ -355,7 +355,9 @@ def put_rules(watch_id: str, payload: RulesIn, user=Depends(get_current_user)):
         raise HTTPException(status_code=422, detail="Large-transaction threshold must be a positive number")
     with connect() as db:
         ensure_schema(db)
-        _own_watch(db, watch_id, user)
+        watched = _own_watch(db, watch_id, user)
+        if payload.alert_pending_activity and watched["network"] not in {"bitcoin", "litecoin"}:
+            raise HTTPException(status_code=422, detail="Pending mempool alerts are currently supported only for Bitcoin and Litecoin Esplora adapters")
         r = _rules(db, watch_id)
         r.update({k: (int(v) if isinstance(v, bool) else v) for k, v in payload.model_dump().items()})
         r["large_threshold"] = payload.large_threshold or None
