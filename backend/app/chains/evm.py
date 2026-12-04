@@ -168,7 +168,7 @@ class EVMChain(ChainAdapter):
             except SourceUnavailable as exc:
                 errors.append(str(exc))
                 continue
-            if not data:
+            if not data or data.get("is_verified") is not True:
                 continue
             abi = data.get("abi")
             if isinstance(abi, str):
