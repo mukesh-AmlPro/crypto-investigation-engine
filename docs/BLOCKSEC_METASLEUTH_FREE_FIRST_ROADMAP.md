@@ -88,8 +88,8 @@ The following implementation pull requests were created against `main`. All rema
 | [#69](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/69) | Optional EVM execution traces | Backend + security checks green | Public RPC trace methods are often disabled; live provider capability remains unverified |
 | [#70](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/70) | ERC-721/ERC-1155 transaction receipt decoding | Backend + security checks green | Receipt-level only; not full NFT history or metadata indexing |
 | [#71](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/71) | ERC-721/ERC-1155 partial RPC history fallback | Backend + security checks green | Bounded partial RPC logs; not complete NFT coverage |
-| [#72](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/72) | Blockscout verified ABI inspector | Backend + security checks green after provenance-source fix | Browser/provider verification remains pending |
-| [#73](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/73) | Transaction inspector UI for ABI, execution traces and explicit simulation action | Backend, security and Node syntax checks green | Browser QA and dependencies on #69/#72/#74 APIs remain |
+| [#72](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/72) | Blockscout verified ABI inspector + Keccak method selectors | Backend + security checks green | Browser/provider verification remains pending |
+| [#73](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/73) | Transaction inspector UI for ABI, execution traces, simulation and asset impact | Backend, security and Node syntax checks green | Browser QA and dependencies on #69/#72/#74 APIs remain |
 | [#74](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/74) | Bounded read-only EVM call simulator | Backend + security checks green | Live provider-specific simulation and browser QA remain |
 
 
