@@ -91,6 +91,7 @@ The following implementation pull requests were created against `main`. All rema
 | [#72](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/72) | Blockscout verified ABI inspector + Keccak method selectors | Backend + security checks green | Browser/provider verification remains pending |
 | [#73](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/73) | Transaction inspector UI for ABI, execution traces, simulation and asset impact | Backend, security and Node syntax checks green | Browser QA and dependencies on #69/#72/#74 APIs remain |
 | [#74](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/74) | Bounded read-only EVM simulator + transfer-derived asset impact | Backend + security checks green | Live provider-specific simulation and browser QA remain; deltas are not balance snapshots |
+| [#75](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/75) | Point-in-time Esplora mempool snapshots | Backend + security checks pending | Bitcoin/Litecoin Esplora only; not a real-time feed or exhaustive mempool index |
 
 
 ## Delivery sequence
