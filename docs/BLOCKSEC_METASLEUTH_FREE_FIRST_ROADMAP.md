@@ -1,0 +1,96 @@
+# BlockSec / MetaSleuth-Inspired Free-First Feature Roadmap
+
+**Product:** AMLPro Trace  
+**Scope:** Read-only, evidence-led, multi-chain blockchain investigation.  
+**Priority:** Maximise useful capabilities using free, open-source, self-hostable, or no-key public sources. Paid APIs must remain optional adapters, never hidden dependencies.
+
+This is a product/engineering roadmap, not a claim that every item below is already implemented. Current implementation status remains governed by `PROJECT_STATUS.md`, `NETWORK_COVERAGE.md`, and live verification.
+
+## Product boundaries
+
+- No AMLPro Academy.
+- Sanctions screening is limited to **blockchain addresses and transactions**. Do not expand into identity, customer, PEP, KYC/KYB, or fiat screening.
+- No custody, signing, private-key/seed-phrase collection, or transaction broadcasting.
+- Do not copy proprietary code, datasets, labels, or UI assets from BlockSec/MetaSleuth. Implement independent functionality from public chain data and properly licensed sources.
+- No fabricated labels, coverage, USD values, risk scores, or "real-time" claims. Show provenance, freshness, pagination limits, and missing-data warnings.
+- Preserve the current two-role security model, case isolation, MFA, audit trail, and existing APIs.
+
+## Existing baseline (avoid duplicate implementation)
+
+According to the current project status and handover, AMLPro already has code for:
+- 23 network adapters, with actual live availability varying by provider and network.
+- Wallet profiles, transaction investigations, forward/backward/bidirectional tracing (1–5 hops), filters, path finding, and an interactive graph.
+- Address intelligence with provenance and review workflow; OFAC address-list ingestion; address/transaction screening.
+- EVM token approvals/Permit2 analysis, behavioural indicators, scam-network comparisons, bridge-evidence-based cross-chain correlation.
+- Watchlists and polling alerts, investigation assistant/playbooks, saved workspaces, cases, evidence vault, reports, sharing, exports, and enterprise controls.
+
+These need continued live-data validation; a feature marked complete in code is not automatically verified against every chain/provider.
+
+## Feature parity backlog
+
+| Priority | Capability | Expected AMLPro behaviour | Free-first implementation path | Acceptance evidence |
+|---|---|---|---|---|
+| P0 | Investigation graph parity | Multi-hop graph; expand inbound/outbound; path highlighting; merge/split; timeline; filters by asset, amount, time, direction and counterparty; graph notes and saved layouts | Existing graph + normalized transfer/event records; client-side graph layout | Browser tests for expand/collapse, deterministic paths, filters, save/import/export |
+| P0 | Cross-chain bridge tracing | Detect bridge deposits/withdrawals and link legs only when bridge contract, event, message ID, amount/asset and time provide defensible evidence | Public bridge registries and verified contract events; curated, versioned bridge metadata | Every link includes bridge, source/destination tx, evidence fields, confidence and unresolved gaps |
+| P0 | Data coverage & provenance | Per-chain/provider coverage, block range, last successful sync, rate-limit status, truncation, source and timestamp | Existing data transparency centre; adapter metadata | No partial result presented as complete; provider failures are visible |
+| P1 | Transaction execution trace | EVM call tree, internal calls, logs, decoded events, calldata, return/revert reason, trace filtering | RPC methods such as `debug_traceTransaction` / `trace_transaction` where supported; optional self-hosted Erigon/Nethermind/Anvil | Capability-detected per provider; unsupported trace shown explicitly |
+| P1 | Transaction asset impact | Native/token/NFT balance deltas, fee breakdown, token movements, approvals/permit changes, affected addresses | Existing receipt/log parsing and approval module; local replay only where needed | Reconcile decoded transfers and balances; label inferred vs node-reported values |
+| P1 | Gas profiler | Gas used by call/frame, effective gas price, fee breakdown, expensive call identification | Receipt + trace data; no paid service required when RPC exposes traces | Trace-derived totals reconcile with receipt; unsupported networks marked |
+| P1 | Contract interaction inspector | Verified source/ABI when available, method selector, decoded inputs/outputs/events, proxy implementation and contract creation details | Blockscout / Sourcify metadata and public RPC; cache with provenance | Unknown ABI never guessed; proxy resolution includes source |
+| P1 | Transaction simulator / debugger | Replay a transaction at historical block context, inspect call frames and state/balance changes, optionally change call inputs in a sandbox | Optional local Anvil/Hardhat fork or compatible archive/debug RPC; simulation is read-only and never broadcasts | Deterministic fixture tests; clear state/block context; never imply simulation equals execution |
+| P1 | Address/entity clustering | Group addresses only on explainable heuristics (common control, service deposit patterns, shared tags) and analyst-confirmed links | User-curated labels, public datasets with compatible licences, deterministic heuristics | Every cluster edge has method, evidence, confidence, reviewer and undo |
+| P1 | Address labels and attribution | Exchange, bridge, mixer, scam, exploit, phishing, service, protocol, personal wallet, unknown; source and last-reviewed timestamp | Open datasets, public incident disclosures, user submissions with moderation | No unsupported real-world identity claims; label source and licence recorded |
+| P1 | Token/NFT intelligence | Token metadata, holders where source supports it, transfer history, NFT transfers, mint/burn, suspicious token warnings | Public RPC, Blockscout, open indexers; cache and rate-limit | Chain-specific coverage matrix and exact data source |
+| P2 | Mempool / pending activity | Pending transaction observation and optional address watch alerts | Public mempool feeds where available (e.g. Bitcoin Esplora-compatible services); optional node | Explicitly best-effort; never imply global mempool visibility |
+| P2 | Advanced monitoring | Configurable inbound/outbound, amount, counterparty, contract, bridge, risk-signal and sanctions-match rules | Existing polling worker; user-run node/webhook integrations where available | Polling interval, lag and missed windows visible; no false real-time label |
+| P2 | Incident / scam intelligence library | Searchable public incident transactions, attack patterns, root-cause tags, victim/payout graph references | Public post-mortems and open incident datasets; citations and licence | Every record links to public evidence; community/test records clearly labelled |
+| P2 | Collaborative investigations | Shared graph annotations, analyst comments, immutable snapshots, review history and evidence exports | Existing secure sharing/cases; extend with per-object permissions | Tenant isolation, expiry/revocation, audit events and read-only external access |
+| P2 | Investigation quality controls | Alternative hypotheses, confidence, missing evidence, false-positive cautions, analyst decision log | Rule-based explainable checks; AI optional, never required | Each conclusion links to source transactions and limitations |
+| P3 | Market context (optional) | Historical token price context for transaction-time estimates | Only free/licensed market data with clear source and gaps | No USD valuation unless timestamped price source exists |
+| P3 | Self-hosted data indexer | Optional local indexer/cache for deeper history and less reliance on public rate limits | Open-source node/indexer stack; operator opt-in | Document disk/CPU/network cost and sync height; public RPC remains fallback |
+
+## Free-first data-source strategy
+
+Use adapters so a provider can be replaced without changing investigation logic. Check current terms, quotas, attribution, and rate limits before enabling a source.
+
+- **EVM:** public JSON-RPC for blocks, receipts, logs and balances; Blockscout APIs/explorer instances; Sourcify verified metadata. Trace/debug methods depend on the node/provider and are not guaranteed on public RPC.
+- **Bitcoin and UTXO networks:** Esplora-compatible APIs (including self-hosted Esplora); public mempool.space endpoints subject to fair-use limits.
+- **TRON:** public TRONGrid endpoints with documented quotas; optional self-hosted/full-node provider.
+- **Solana:** public Solana RPC for supported standard methods; enhanced history/indexing is provider-dependent and often rate-limited.
+- **Other chains:** use the network's official/public RPC and open explorer/indexer APIs where available. Never mark a chain fully supported merely because latest-block RPC works.
+- **Local replay:** Anvil/Hardhat or a compatible local node for EVM simulation; this is optional and resource-intensive.
+
+A free tier is not the same as unlimited, archival, indexed, or production-grade access. Paid provider keys may improve history depth, throughput, or trace support, but core UI and data models must work without them and clearly disclose reduced coverage.
+
+## Technical implementation rules
+
+1. Extend the existing adapter/capability registry; do not create a second chain-data architecture.
+2. Add capability flags per chain/provider: history, token transfers, NFT events, traces, debug, archive state, mempool, bridge metadata.
+3. Normalize source records into stable models while retaining raw source references and block/transaction identifiers.
+4. Cache immutable chain data; apply bounded concurrency, backoff, per-provider quotas and request timeouts.
+5. Make every trace edge explainable: transaction hash, block, asset, amount, direction, timestamp, source, and bridge evidence if cross-chain.
+6. Distinguish observed facts, decoded facts, heuristics, analyst labels and hypotheses in both API and UI.
+7. Never equate missing data or no sanctions match with low risk or safe.
+8. Add tests for reorgs, duplicate events, pagination gaps, rate limits, provider outages, token decimals, bridge false matches and unsupported RPC methods.
+9. Keep secrets server-side and encrypted; never expose provider keys to frontend code.
+10. Do not start long unbounded test/history jobs. Use per-test and overall timeouts, bounded fixtures, and report skipped live tests separately.
+
+## Delivery sequence
+
+1. **Verify baseline:** pull latest main, run bounded unit tests, inspect CI, run live network verification, reconcile documentation.
+2. **P0 hardening:** fix adapter coverage/provenance and bridge evidence before adding more visual features.
+3. **P1 transaction depth:** call traces, balance deltas, gas profiler, contract decoding, then local simulation/debugger.
+4. **P1 intelligence depth:** labels/cluster evidence and token/NFT coverage.
+5. **P2 monitoring and incident library:** enhance existing polling alerts and add cited incident records.
+6. **P3 optional infrastructure:** self-hosted indexer and market context only after cost/operational analysis.
+
+## Definition of done
+
+A capability is not complete until:
+- API and UI are implemented, with authorization enforced server-side.
+- Unit, integration and browser tests pass within bounded timeouts.
+- At least one real transaction/address is verified per supported network capability.
+- Data source, coverage, last-updated time and limitations are visible.
+- Documentation and changelog are updated.
+- No paid dependency is required for the free baseline.
+- No regression in MFA, role separation, case isolation, audit integrity or evidence security.
