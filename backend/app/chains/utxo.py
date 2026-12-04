@@ -2,7 +2,7 @@
 Bitcoin Cash (Blockchair) and Cardano (Koios)."""
 from collections import defaultdict
 
-from app.chains.base import ChainAdapter, NotFound, scaled, transfer, ts_iso
+from app.chains.base import ChainAdapter, NotFound, now_iso, scaled, transfer, ts_iso
 
 UTXO_NOTE = ("UTXO attribution: for received funds the counterparty is the transaction's input "
              "address(es); co-spent inputs are not proof of common ownership.")
