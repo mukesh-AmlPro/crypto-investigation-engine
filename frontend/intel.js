@@ -217,7 +217,7 @@ $('wCase').addEventListener('click', () => addReferenceToCase('wallet_address', 
   `Risk ${W.profile.risk.band}; sanctions ${W.profile.sanctions.classification}; retrieved ${W.profile.generated_at}`));
 $('wNewCase').addEventListener('click', () => { $('caseAddress').value = W.profile.address; $('caseNetwork').value = W.profile.network;
   $('caseTitle').value = 'Wallet investigation ' + short(W.profile.address); location.hash = '#cases'; setTimeout(() => $('caseTitle').focus(), 50); });
-$('wCanvas').addEventListener('click', () => W.profile && openCanvas(W.profile.network, W.profile.address));
+$('wCanvas').addEventListener('click', () => W.profile && openCanvas(W.profile.network, W.profile.address, {focusIfPresent: true}));
 $('gCanvas').addEventListener('click', () => G.seed && openCanvasFromTrace(G.network, G.seed, G.edges));
 $('wTrace').addEventListener('click', () => { $('trNetwork').value = W.profile.network; $('trSeed').value = W.profile.address; location.hash = '#graph'; });
 $('wSave').addEventListener('click', async () => {

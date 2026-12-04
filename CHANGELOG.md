@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-04 — Canvas features from competitor review (MetaSleuth, Breadcrumbs, Arkham, Chainalysis, GraphSense, MistTrack)
+
+- Start a canvas from a **transaction hash** as well as an address.
+- **Analyze options** (MetaSleuth "advanced analyze" style): direction, counterparties per side, token, date window; applied on start and on Expand.
+- **PathFinder**: highlight the path from the root to any canvas address, or search the blockchain for a path to a target address (up to 4 hops, forward then backward) and add it to the canvas.
+- **Timeline** view (storyline): canvas transfers in chronological order grouped by day, including bridge links.
+- **Find on canvas** by address, label, custom name or note; Esc clears highlights.
+- **Batch add** several addresses at once.
+
 ## 2026-12-04 — Multi-chain canvas and official bridge labels
 
 - Fund flow canvas now holds addresses from several networks. Bridge-labelled addresses show a **Follow funds across this bridge** box: pick the source transfer, enter the destination network and transaction; AMLPro runs the cross-chain evidence checks and, only when bridge evidence is present, adds the destination recipient(s) with a dashed bridge link showing the correlation confidence and every check.
