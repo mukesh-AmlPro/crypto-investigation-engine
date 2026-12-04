@@ -79,6 +79,31 @@ def add_label(db, *, network, address, label, category, classification, source, 
     return row
 
 
+PACK_DIR = __import__("pathlib").Path(__file__).with_name("label_packs")
+
+
+def load_official_packs(db) -> dict:
+    """Load bundled label packs (operator-published contract addresses with their documentation URL).
+    Idempotent: entries already present from the same pack are skipped."""
+    ensure_schema(db)
+    loaded, skipped = 0, 0
+    for path in sorted(PACK_DIR.glob("*.json")):
+        pack = json.loads(path.read_text(encoding="utf-8"))
+        origin = "pack:" + pack["pack"]
+        for e in pack["entries"]:
+            addr = norm(e["network"], e["address"])
+            if db.execute("SELECT 1 FROM address_labels WHERE network=? AND address=? AND origin=? AND label=?",
+                          (e["network"], addr, origin, e["label"])).fetchone():
+                skipped += 1
+                continue
+            add_label(db, network=e["network"], address=e["address"], label=e["label"], category=e.get("category", "bridge"),
+                      classification="OFFICIALLY CONFIRMED", source=e["source"], source_url=e["source_url"],
+                      publication_date=pack.get("version"), confidence="high", origin=origin,
+                      evidence_reference=f"Listed on the operator's documentation page; bundled pack {pack['pack']} {pack.get('version', '')}")
+            loaded += 1
+    return {"loaded": loaded, "already_present": skipped}
+
+
 class LabelIn(BaseModel):
     network: str = Field(pattern=r"^[a-z0-9-]{2,40}$")
     address: str = Field(min_length=2, max_length=130)

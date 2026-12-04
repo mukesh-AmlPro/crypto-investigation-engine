@@ -39,6 +39,10 @@ def startup_stores():
     initialize_case_store()
     initialize_audit_store()
     initialize_vault_store()
+    from app.db import connect
+    from app.intel.labels import load_official_packs
+    with connect() as db:
+        load_official_packs(db)
 
 
 @asynccontextmanager

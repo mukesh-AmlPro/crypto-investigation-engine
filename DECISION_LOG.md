@@ -12,3 +12,8 @@
 | 2026-12-04 | Sanctions dataset missing ⇒ risk "Insufficient data" | Master plan: unknown data must not become Low risk |
 | 2026-12-04 | Cross-chain links require labelled bridge evidence | Master plan: never link by similar amounts |
 | 2026-12-04 | No bundled label database | Labels must carry verifiable sources; none could be verified from the build environment |
+
+
+## 2026-12-04 — Bundled official bridge labels
+
+Decision: ship a small label pack of canonical bridge contracts, each copied verbatim from the operator's own documentation page, and load it at start-up. Reason: cross-chain correlation requires bridge evidence and a fresh installation had none, so the feature could never link anything. Only operator-published addresses are included (no third-party or community lists), so the "never invent labels" rule holds.

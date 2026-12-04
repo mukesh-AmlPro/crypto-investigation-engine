@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-04 — Multi-chain canvas and official bridge labels
+
+- Fund flow canvas now holds addresses from several networks. Bridge-labelled addresses show a **Follow funds across this bridge** box: pick the source transfer, enter the destination network and transaction; AMLPro runs the cross-chain evidence checks and, only when bridge evidence is present, adds the destination recipient(s) with a dashed bridge link showing the correlation confidence and every check.
+- Bundled label pack `official_bridges.json`: 31 canonical bridge contracts for Arbitrum One, OP Mainnet, Base and Polygon PoS (Ethereum side and L2 side), each copied from the operator's own documentation with the page URL, classification OFFICIALLY CONFIRMED. Loaded automatically at start-up (idempotent).
+- Canvas files are version 2 (`links`, per-node `net`); version 1 canvases still open.
+
 ## 2026-12-04 — Fund flow canvas (MetaSleuth-style)
 
 - New **Fund flow canvas** page: interactive, investigator-driven fund-flow workspace. Sources of funds on the left, destinations on the right, address cards with labels, sanctions and custom colour/name/note; edges labelled with amount, asset and transfer count, thickness by count.
