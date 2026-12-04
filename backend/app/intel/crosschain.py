@@ -5,7 +5,7 @@ Amounts and timestamps are supporting checks only. High confidence additionally
 requires an explicit bridge message identifier present on both transaction
 records; matching amounts alone can never establish a relationship.
 """
-from datetime import datetime
+from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 
 from app.chains.registry import get_adapter
@@ -68,9 +68,9 @@ async def correlate(source_network: str, source_tx: str, dest_network: str, dest
     time_minutes = None
     if t_src and t_dst:
         if t_src.tzinfo is None:
-            t_src = t_src.astimezone()
+            t_src = t_src.replace(tzinfo=timezone.utc)
         if t_dst.tzinfo is None:
-            t_dst = t_dst.astimezone()
+            t_dst = t_dst.replace(tzinfo=timezone.utc)
         time_minutes = (t_dst - t_src).total_seconds() / 60
         time_ok = 0 <= time_minutes <= 24 * 60
         checks.append({"check": "timestamp order", "result": "consistent" if time_ok else "inconsistent",
@@ -84,7 +84,9 @@ async def correlate(source_network: str, source_tx: str, dest_network: str, dest
     for s in src["transfers"]:
         for d in dst["transfers"]:
             sa, da = _d(s.get("amount")), _d(d.get("amount"))
-            same_asset = (s.get("asset") or "").strip().upper() == (d.get("asset") or "").strip().upper()
+            source_asset = (s.get("asset") or "").strip().upper()
+            destination_asset = (d.get("asset") or "").strip().upper()
+            same_asset = bool(source_asset and destination_asset and source_asset == destination_asset)
             if same_asset and sa is not None and da is not None and sa > 0 and da >= 0:
                 ratio = da / sa
                 candidate = {"ratio": ratio, "source_amount": s["amount"], "dest_amount": d["amount"],
