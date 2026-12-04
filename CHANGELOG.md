@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-04 — Investigation workspace shell (master prompt §8)
+
+- Collapsible sidebar, global search on every page (`/` to focus), workspace tabs for recently opened wallets, transactions and canvases, a transaction detail drawer that opens without leaving the page, and an offline banner.
+
 ## 2026-12-04 — Graph explorer: the rest of section 11
 
 - Fund flow canvas: **minimap**, **multi-node selection** (Shift+click or box; move, colour or remove together), **collapse/expand branches**, **network** and **risk** filters, and **intelligent highlighting** (risk, top value, most frequent).
