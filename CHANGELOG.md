@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-04 — Optional light theme
+
+- ☀/☾ toggle in the top bar (dark stays the default; remembered per browser). Graph canvases stay dark for contrast. The transaction drawer no longer casts a shadow while closed.
+
 ## 2026-12-04 — Investigation workspace shell (master prompt §8)
 
 - Collapsible sidebar, global search on every page (`/` to focus), workspace tabs for recently opened wallets, transactions and canvases, a transaction detail drawer that opens without leaving the page, and an offline banner.
