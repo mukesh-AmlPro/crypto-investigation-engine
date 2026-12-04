@@ -187,6 +187,7 @@ function renderWallet(p) {
       `<details><summary class="hint">Evidence (${f.evidence.length})</summary><pre class="message" style="max-height:220px;overflow:auto">${esc(JSON.stringify(f.evidence, null, 2))}</pre></details></details>`).join('')
       : '<div class="empty">No leads in the retrieved sample.</div>') +
     `<p class="hint">Checks run: ${esc(ast.checked.join(', '))}</p>`;
+  if ($('wApprovalsOut')) $('wApprovalsOut').textContent = 'Press Check approvals (EVM networks only).';
   // Labels & coverage
   $('wLabels').innerHTML = p.labels.length ? table(['Label', 'Classification', 'Source', 'Confidence'], p.labels.map(l => [esc(l.label), esc(l.classification), l.source_url ? `<a class="link" href="${esc(l.source_url)}" target="_blank" rel="noopener">${esc(l.source)}</a>` : esc(l.source), esc(l.confidence)])) : '<p class="hint">No labels. Absence of a label is not evidence of low risk.</p>';
   $('wCoverage').innerHTML = `<p><b>History:</b> ${cov.complete_history ? 'complete' : 'partial'} · ${cov.pages_fetched} page(s) · ${cov.transfers} transfers${cov.more_available ? ' · more available' : ''}</p>` +
