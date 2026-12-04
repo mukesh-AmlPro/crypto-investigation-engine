@@ -228,6 +228,38 @@ class EVMChain(ChainAdapter):
                                                        "method_id": tx["input"][:10] if tx.get("input") and tx["input"] != "0x" else None,
                                                        "contract_created": receipt.get("contractAddress")})
 
+    async def execution_trace(self, tx_hash: str) -> dict:
+        """Return a bounded, read-only call trace when the configured RPC exposes it."""
+        if not isinstance(tx_hash, str) or not re.fullmatch(r"0x[0-9a-fA-F]{64}", tx_hash.strip()):
+            raise ValueError("transaction hash must be a 32-byte 0x-prefixed hash")
+        tx_hash = tx_hash.strip().lower()
+        mode = "debug_traceTransaction/callTracer"
+        try:
+            raw = await self.rpc("debug_traceTransaction", [tx_hash, {"tracer": "callTracer"}], cache=False)
+            tree, summary, truncated = _normalise_call_tree(raw)
+            frames = [tree] if tree else []
+        except SourceUnavailable as debug_error:
+            mode = "trace_transaction"
+            try:
+                raw = await self.rpc("trace_transaction", [tx_hash], cache=False)
+            except SourceUnavailable as trace_error:
+                raise NotSupported(
+                    f"{self.name} RPC does not expose debug_traceTransaction or trace_transaction; "
+                    "use a compatible self-hosted Erigon/Nethermind/Parity-style node for execution traces."
+                ) from trace_error
+            frames, summary, truncated = _normalise_flat_traces(raw)
+        return {
+            "network": self.id, "tx_hash": tx_hash, "trace_mode": mode,
+            "frames": frames, "summary": summary, "truncated": truncated,
+            "coverage": "PARTIAL" if truncated else "PROVIDER_TRACE",
+            "limitations": [
+                "Execution traces require provider-specific debug/trace RPC support and may be unavailable on public endpoints.",
+                "The result is a node-provided execution trace, not a simulation and not a guarantee of complete internal asset movements.",
+                "Frame and depth limits are applied to bound response size; truncated results must not be treated as complete.",
+            ],
+            **self.provenance(self.rpc_url),
+        }
+
     # ----------------------------------------------------------- history
     def history_candidates(self) -> list[tuple[str, str]]:
         """Ordered history sources. Public Blockscout hosts sit behind bot protection, so a
