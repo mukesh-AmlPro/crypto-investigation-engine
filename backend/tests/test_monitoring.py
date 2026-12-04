@@ -20,6 +20,7 @@ class FakeChain(ChainAdapter):
     id, name, symbol, decimals, family = "bitcoin", "Bitcoin", "BTC", 8, "UTXO"
     sources = [{"name": "TEST FIXTURE", "url": "test://", "type": "test", "notes": "test data"}]
     rows: list = []
+    pending_rows: list = []
 
     def validate(self, a):
         return a
@@ -28,6 +29,13 @@ class FakeChain(ChainAdapter):
         items = [transfer("bitcoin", h, from_address=f, to_address=t, amount=a, asset="BTC", timestamp="2026-01-01T00:00:00+00:00",
                           source="TEST FIXTURE", address=address) for h, f, t, a in FakeChain.rows]
         return self.history_result(address, items, complete=None)
+
+    async def pending(self, address, limit=50):
+        items = [transfer("bitcoin", h, from_address=f, to_address=t, amount=a, asset="BTC",
+                          status="pending", source="TEST MEMPOOL", address=address)
+                 for h, f, t, a in FakeChain.pending_rows[:limit]]
+        return {"items": items, "source": "TEST MEMPOOL", "observed_at": "2026-01-01T00:00:00+00:00",
+                "complete": False, "limitations": ["Fixture snapshot only"]}
 
 
 @pytest.fixture(autouse=True)
@@ -39,6 +47,7 @@ def setup(monkeypatch):
     monkeypatch.setattr(monitoring, "get_adapter", lambda n: FakeChain())
     monkeypatch.setattr("app.intel.workspace.validate", lambda n, a: a)
     FakeChain.rows = [("old1", "tb1-old-peer", W, "1")]
+    FakeChain.pending_rows = []
     with connect() as db:
         for u in (INV, INV2):
             db.execute("INSERT INTO users (id,email,display_name,password_salt,password_hash,role,is_active,created_at,updated_at) "
@@ -75,6 +84,29 @@ def test_baseline_then_new_counterparty_and_large_transfer():
     # Running again does not duplicate alerts.
     assert client.post("/api/v1/monitoring/run").json()["alerts"] == 0
 
+
+
+def test_opt_in_pending_mempool_alert_baselines_and_deduplicates():
+    as_user(INV)
+    client = TestClient(app)
+    wid = watch(client)
+    assert client.put(f"/api/v1/monitoring/rules/{wid}", json={"alert_pending_activity": True}).status_code == 200
+    FakeChain.pending_rows = [("pending-old", "tb1-old-sender", W, "0.2")]
+    first = client.post("/api/v1/monitoring/run").json()
+    assert first["results"][0]["status"] == "baseline"
+    assert first["results"][0]["pending_transactions_seen"] == 1
+    assert alerts(client) == []  # existing pending activity is baselined, not alerted
+
+    FakeChain.pending_rows.append(("pending-new", W, "tb1-new-recipient", "0.7"))
+    second = client.post("/api/v1/monitoring/run").json()
+    assert second["alerts"] == 1
+    alert = alerts(client)[0]
+    assert alert["alert_type"] == "pending_activity" and alert["severity"] == "low"
+    assert alert["tx_hash"] == "pending-new"
+    assert alert["details"]["status"] == "pending"
+    assert alert["details"]["source"] == "TEST MEMPOOL"
+    assert alert["details"]["complete"] is False
+    assert client.post("/api/v1/monitoring/run").json()["alerts"] == 0
 
 def test_direction_and_asset_filters():
     as_user(INV)
