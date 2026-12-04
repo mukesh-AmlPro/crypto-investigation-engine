@@ -14,7 +14,7 @@ Last updated: 2026-12-04. Labels: [COMPLETE] tested and verified · [PARTIAL] so
 | 8 | Behavioural analytics | [COMPLETE] in code | 9 rule-based indicators with evidence and limitations |
 | 9 | Cross-chain investigation | [PARTIAL] | Correlation with mandatory bridge evidence; needs documented bridge labels to be imported |
 | 10 | Personal workspace | [COMPLETE] | Saved investigations (integrity hash), notes, graphs, bookmarks, watchlists, re-screening, search |
-| 11 | Reports & evidence | [COMPLETE] | PDF with SHA-256 evidence hash, CSV, JSON; encrypted evidence vault |
+| 11 | Reports & evidence | [COMPLETE] (case report, links, typed findings, decision added 2026-12-04) | PDF with SHA-256 evidence hash, CSV, JSON; encrypted evidence vault |
 | 12 | Network centre | [COMPLETE] | 23 networks, live checks, latest block, latency, capability results |
 | 13 | Data transparency centre | [COMPLETE] | All sources, terms, coverage, update frequency, status; no fake statistics |
 | 14 | AI assistant (optional) | [NOT STARTED] | Optional; core works without paid AI |

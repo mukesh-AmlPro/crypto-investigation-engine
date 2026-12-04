@@ -273,7 +273,7 @@ def add_note(case_id: str, payload: NoteCreate, user=Depends(get_current_user)):
     now, note_id = utc_now(), str(uuid.uuid4())
     with connect() as db:
         ensure_case(db, case_id, user)
-        db.execute("INSERT INTO case_notes VALUES (?,?,?,?,?)",
+        db.execute("INSERT INTO case_notes (id, case_id, author, body, created_at) VALUES (?,?,?,?,?)",
                    (note_id, case_id, user["email"], payload.body, now))
         db.execute("UPDATE cases SET updated_at=? WHERE id=?", (now, case_id))
         record_event(db, case_id, "note_added", user["email"], {"note_id": note_id}, user=user)
