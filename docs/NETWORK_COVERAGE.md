@@ -75,3 +75,17 @@ For each network the live check stores latest block, check time, latency and per
 | Monero | PARTIAL | 3819995 | by design |
 
 **14 / 23 LIVE**, 7 PARTIAL (keys / by design), 2 DEGRADED (both fixed in code; re-verification pending).
+
+
+## Owner verification run 4 — 2026-12-04 ~04:50 UTC (owner PC, Blockscout PRO + Etherscan keys, pacing build)
+
+**19 / 23 LIVE**: bitcoin, ethereum, tron, bnb-smart-chain, polygon, arbitrum-one, optimism, avalanche-c, sonic, solana, litecoin, dogecoin, xrp-ledger, cardano, ton, cosmos, near, stellar, algorand.
+
+| Network | Status | Reason |
+|---|---|---|
+| base | PARTIAL | Balance OK. History: Blockscout PRO returned HTTP 402 (Base not included in the free PRO plan), public base.blockscout.com refused, Etherscan V2 free tier does not cover Base. Needs a paid explorer key or a Base history source. |
+| bitcoin-cash | RATE_LIMITED | Blockchair HTTP 430 IP block from earlier runs; needs a Blockchair key or a Blockbook URL (`AMLPRO_SOURCE_BITCOIN_CASH_BLOCKBOOK_URL`). |
+| polkadot | PARTIAL | Balance OK; history needs a free Subscan key. |
+| monero | PARTIAL | By design: addresses and amounts are private on-chain. |
+
+The per-host pacing fix resolved the earlier 429s on TronGrid, Solana public RPC and toncenter (all LIVE in this run).
