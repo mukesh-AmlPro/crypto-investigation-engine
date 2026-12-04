@@ -199,6 +199,9 @@ def test_evm_rpc_balance_tx_and_blockscout_history(mock):
     tx = run(eth.transaction("0x" + "11" * 32))
     assert tx["status"] == "success" and tx["fee"] == "0.000021" and tx["contract_interaction"] is True
     assert tx["value_wei"] == hex(10 ** 17) and tx["input"] == "0xa9059cbb" and tx["gas_limit"] == 100000
+    deltas = tx["observed_asset_deltas"]
+    assert next(x for x in deltas if x["address"] == CP and x["asset"] == "USDT")["delta"] == "2.5"
+    assert next(x for x in deltas if x["address"] == ETH and x["kind"] == "network_fee")["delta"] == "-0.000021"
     token = [t for t in tx["transfers"] if t["kind"] == "token"][0]
     assert token["asset"] == "USDT" and token["amount"] == "2.5" and token["to_address"] == CP
     assert run(eth.status())["chain_id"] == 1
