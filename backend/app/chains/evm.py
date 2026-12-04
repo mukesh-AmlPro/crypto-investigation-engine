@@ -6,6 +6,7 @@ import json
 import os
 
 from app.chains.base import ChainAdapter, NotConfigured, NotFound, SourceUnavailable, scaled, transfer, ts_iso
+from app.chains.abi import function_selector, function_signature
 
 TRANSFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
 
@@ -178,7 +179,19 @@ class EVMChain(ChainAdapter):
                     abi = None
             if not isinstance(abi, list) or not abi:
                 continue
-            entries = [item for item in abi[:500] if isinstance(item, dict)]
+            entries = []
+            for item in abi[:500]:
+                if not isinstance(item, dict):
+                    continue
+                entry = dict(item)
+                if entry.get("type") == "function":
+                    try:
+                        signature = function_signature(entry)
+                        entry["signature"] = signature
+                        entry["selector"] = function_selector(signature)
+                    except (TypeError, ValueError):
+                        entry["selector"] = None
+                entries.append(entry)
             return {
                 "network": self.id, "address": address,
                 "provider_verified": data.get("is_verified") if isinstance(data.get("is_verified"), bool) else None,
