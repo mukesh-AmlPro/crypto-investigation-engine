@@ -183,7 +183,8 @@ def test_labels_permissions_and_import():
     app.dependency_overrides[get_current_user] = lambda: analyst
     sourced = {"network": "bitcoin", "address": SEED, "label": "Exchange X hot wallet", "category": "exchange",
                "classification": "PUBLICLY REPORTED", "source": "Report", "source_url": "https://example.test/report"}
-    assert client.post("/api/v1/labels", json=sourced).status_code == 403
+    submitted = client.post("/api/v1/labels", json=sourced)  # Investigator: becomes a pending submission
+    assert submitted.status_code == 201 and submitted.json()["review_status"] == "pending"
     note = client.post("/api/v1/labels", json={"network": "bitcoin", "address": SEED, "label": "Seen in case 12"})
     assert note.status_code == 201 and note.json()["classification"] == "USER-ADDED NOTE"
     assert client.post("/api/v1/labels", json={**sourced, "address": "not-an-address"}).status_code == 422

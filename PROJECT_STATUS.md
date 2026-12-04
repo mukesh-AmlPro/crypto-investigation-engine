@@ -8,7 +8,7 @@ Last updated: 2026-12-04. Labels: [COMPLETE] tested and verified · [PARTIAL] so
 | 2 | Transaction investigation | [COMPLETE] in code | Parties, transfers, fees, token movements, contract interaction, sanctions, tx risk, open related wallets |
 | 3 | Fund-flow tracing | [COMPLETE] in code | Forward / backward / bidirectional, 1–5 hops, amount/asset/date/counterparty filters, path finding, direct/indirect/historical exposure |
 | 4 | Interactive graph | [COMPLETE] in code | Fund flow canvas (MetaSleuth-style: left-to-right flow, per-address transfer picker, expand in/out, drag, undo, filters, notes/colours, save/import/export, PNG) plus Auto trace graph (expand, collapse, path highlight) |
-| 5 | Address intelligence | [COMPLETE] | 7 classifications, provenance fields, permissions, CSV/JSON import; no pre-filled database (by design) |
+| 5 | Address intelligence | [COMPLETE] (review workflow + §16 fields added 2026-12-04) | 7 classifications, provenance fields, permissions, CSV/JSON import; no pre-filled database (by design) |
 | 6 | Sanctions screening | [COMPLETE] in code, [UNVERIFIED] live download | OFAC SDN ingestion, versioning, add/amend/remove detection, failed updates kept, watchlist re-screen. UN/EU/UK publish no structured addresses |
 | 7 | Risk engine | [PARTIAL] | Implemented and explainable; weights are provisional and not yet validated on real cases |
 | 8 | Behavioural analytics | [COMPLETE] in code | 9 rule-based indicators with evidence and limitations |

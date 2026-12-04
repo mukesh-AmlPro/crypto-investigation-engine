@@ -51,17 +51,48 @@ def ensure_schema(db) -> None:
         last_reviewed TEXT, created_by TEXT NOT NULL DEFAULT 'system', tenant_id TEXT,
         origin TEXT NOT NULL DEFAULT 'manual', active INTEGER NOT NULL DEFAULT 1)""")
     db.execute("CREATE INDEX IF NOT EXISTS idx_labels_address ON address_labels(network, address)")
+    cols = {r[1] for r in db.execute("PRAGMA table_info(address_labels)")}
+    for name, decl in EXTRA_COLUMNS.items():
+        if name not in cols:
+            db.execute(f"ALTER TABLE address_labels ADD COLUMN {name} {decl}")
+    db.execute("""CREATE TABLE IF NOT EXISTS label_reviews (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, label_id TEXT NOT NULL, action TEXT NOT NULL, actor TEXT NOT NULL,
+        at TEXT NOT NULL, comment TEXT NOT NULL DEFAULT '', details_json TEXT NOT NULL DEFAULT '{}')""")
+    db.execute("CREATE INDEX IF NOT EXISTS idx_label_reviews ON label_reviews(label_id, id)")
 
 
-def labels_for(db, network: str, addresses: list[str], tenant_id: str = "default") -> dict[str, list[dict]]:
+# Section 16 record fields added to the original schema (existing rows count as approved, direct).
+EXTRA_COLUMNS = {
+    "entity": "TEXT NOT NULL DEFAULT ''",
+    "review_status": "TEXT NOT NULL DEFAULT 'approved'",
+    "reviewed_by": "TEXT",
+    "first_identified": "TEXT",
+    "effective_date": "TEXT",
+    "removal_date": "TEXT",
+    "relationship": "TEXT NOT NULL DEFAULT 'direct'",
+    "analyst_notes": "TEXT NOT NULL DEFAULT ''",
+}
+REVIEW_STATES = ("approved", "pending", "rejected")
+
+
+def log_review(db, label_id: str, action: str, actor: str, comment: str = "", details: dict | None = None):
+    db.execute("INSERT INTO label_reviews (label_id, action, actor, at, comment, details_json) VALUES (?,?,?,?,?,?)",
+               (label_id, action, actor, now(), comment[:2000], json.dumps(details or {}, default=str)))
+
+
+def labels_for(db, network: str, addresses: list[str], tenant_id: str = "default",
+               include_pending: bool = False) -> dict[str, list[dict]]:
+    """Active labels for addresses. Only approved records are used for risk, unless include_pending is set
+    (screening uses it to report "Suspicious / Under Review")."""
     ensure_schema(db)
     keys = {norm(network, a): a for a in addresses if a}
     out: dict[str, list[dict]] = {}
     if not keys:
         return out
     marks = ",".join("?" for _ in keys)
+    review = "review_status IN ('approved','pending')" if include_pending else "review_status='approved'"
     rows = db.execute(f"""SELECT * FROM address_labels WHERE active=1 AND network=? AND address IN ({marks})
-                          AND (tenant_id IS NULL OR tenant_id=?)""", (network, *keys, tenant_id)).fetchall()
+                          AND (tenant_id IS NULL OR tenant_id=?) AND {review}""", (network, *keys, tenant_id)).fetchall()
     for r in rows:
         out.setdefault(keys[r["address"]], []).append(dict(r))
     return out
@@ -69,14 +100,19 @@ def labels_for(db, network: str, addresses: list[str], tenant_id: str = "default
 
 def add_label(db, *, network, address, label, category, classification, source, source_url="",
               publication_date=None, evidence_reference="", confidence="low", created_by="system",
-              tenant_id=None, origin="manual") -> dict:
+              tenant_id=None, origin="manual", review_status="approved", entity="", first_identified=None,
+              effective_date=None, relationship="direct", analyst_notes="") -> dict:
     ensure_schema(db)
     row = {"id": str(uuid.uuid4()), "network": network, "address": norm(network, address), "label": label[:200],
            "category": category, "classification": classification, "source": source[:200], "source_url": source_url[:500],
            "publication_date": publication_date, "retrieved_at": now(), "evidence_reference": evidence_reference[:1000],
            "confidence": confidence, "last_reviewed": now(), "created_by": created_by, "tenant_id": tenant_id,
-           "origin": origin, "active": 1}
+           "origin": origin, "active": 1, "review_status": review_status, "entity": (entity or "")[:200],
+           "first_identified": first_identified, "effective_date": effective_date, "relationship": relationship,
+           "analyst_notes": (analyst_notes or "")[:4000], "reviewed_by": created_by if review_status == "approved" else None}
     db.execute(f"INSERT INTO address_labels ({','.join(row)}) VALUES ({','.join('?' for _ in row)})", tuple(row.values()))
+    log_review(db, row["id"], "submitted" if review_status == "pending" else "created", created_by,
+               details={"classification": classification, "source": source, "origin": origin})
     return row
 
 
@@ -116,6 +152,11 @@ class LabelIn(BaseModel):
     publication_date: str | None = Field(default=None, max_length=40)
     evidence_reference: str = Field(default="", max_length=1000)
     confidence: str = Field(default="low", pattern="^(high|medium|low)$")
+    entity: str = Field(default="", max_length=200)
+    first_identified: str | None = Field(default=None, max_length=40)
+    effective_date: str | None = Field(default=None, max_length=40)
+    relationship: str = Field(default="direct", pattern="^(direct|indirect)$")
+    analyst_notes: str = Field(default="", max_length=4000)
 
 
 def _check(payload: LabelIn, user: dict) -> LabelIn:
@@ -130,11 +171,58 @@ def _check(payload: LabelIn, user: dict) -> LabelIn:
     if payload.classification not in CLASSIFICATIONS:
         raise HTTPException(status_code=422, detail=f"Classification must be one of {CLASSIFICATIONS}")
     if payload.classification != "USER-ADDED NOTE":
-        if user["role"] != SUPER_ADMIN:
-            raise HTTPException(status_code=403, detail="Only the Super Admin can add sourced labels; investigators add USER-ADDED NOTE")
         if not payload.source or not (payload.source_url or payload.evidence_reference):
             raise HTTPException(status_code=422, detail="Sourced labels require a source and a source URL or evidence reference")
     return payload
+
+
+class ReviewIn(BaseModel):
+    model_config = {"extra": "forbid"}
+    decision: str = Field(pattern="^(approve|reject)$")
+    classification: str | None = None
+    comment: str = Field(default="", max_length=2000)
+
+
+@router.get("/review-queue")
+def review_queue(user=Depends(require_roles(SUPER_ADMIN))):
+    """Intelligence records submitted by Investigators and awaiting the Super Admin's decision."""
+    with connect() as db:
+        ensure_schema(db)
+        rows = db.execute("SELECT * FROM address_labels WHERE review_status='pending' AND active=1 ORDER BY retrieved_at").fetchall()
+    return {"items": [dict(r) for r in rows]}
+
+
+@router.post("/records/{label_id}/review")
+def review_record(label_id: str, payload: ReviewIn, user=Depends(require_roles(SUPER_ADMIN))):
+    if payload.classification and payload.classification not in CLASSIFICATIONS:
+        raise HTTPException(status_code=422, detail=f"Classification must be one of {CLASSIFICATIONS}")
+    with connect() as db:
+        ensure_schema(db)
+        row = db.execute("SELECT * FROM address_labels WHERE id=? AND active=1", (label_id,)).fetchone()
+        if row is None or row["review_status"] != "pending":
+            raise HTTPException(status_code=404, detail="No pending record with this id")
+        status = "approved" if payload.decision == "approve" else "rejected"
+        classification = payload.classification or row["classification"]
+        db.execute("UPDATE address_labels SET review_status=?, classification=?, reviewed_by=?, last_reviewed=? WHERE id=?",
+                   (status, classification, user["email"], now(), label_id))
+        log_review(db, label_id, status, user["email"], payload.comment,
+                   {"classification": classification, "previous_classification": row["classification"]})
+        audit.record(db, "label.reviewed", actor=user, target_type="label", target_id=label_id,
+                     details={"decision": status, "classification": classification})
+        return dict(db.execute("SELECT * FROM address_labels WHERE id=?", (label_id,)).fetchone())
+
+
+@router.get("/records/{label_id}/history")
+def record_history(label_id: str, user=Depends(get_current_user)):
+    with connect() as db:
+        ensure_schema(db)
+        row = db.execute("SELECT * FROM address_labels WHERE id=?", (label_id,)).fetchone()
+        if row is None or row["tenant_id"] not in (None, user.get("tenant_id", "default")) or (
+                row["review_status"] != "approved" and user["role"] != SUPER_ADMIN and row["created_by"] != user["email"]):
+            raise HTTPException(status_code=404, detail="Record not found")
+        history = db.execute("SELECT action, actor, at, comment, details_json FROM label_reviews WHERE label_id=? ORDER BY id",
+                             (label_id,)).fetchall()
+    return {"record": dict(row), "history": [{**dict(h), "details": json.loads(h["details_json"])} for h in history]}
 
 
 @router.get("/{network}/{address}")
@@ -148,6 +236,10 @@ def get_labels(network: str, address: str, user=Depends(get_current_user)):
 def search_labels(q: str | None = Query(default=None, max_length=100), category: str | None = None,
                   limit: int = Query(default=100, ge=1, le=500), user=Depends(get_current_user)):
     clauses, params = ["active=1", "(tenant_id IS NULL OR tenant_id=?)"], [user.get("tenant_id", "default")]
+    # Approved records for everyone; Investigators also see their own pending/rejected submissions.
+    clauses.append("(review_status='approved' OR created_by=?)" if user["role"] != SUPER_ADMIN else "1=1")
+    if user["role"] != SUPER_ADMIN:
+        params.append(user["email"])
     if q:
         clauses.append("(address LIKE ? OR label LIKE ?)")
         params += [f"%{q}%", f"%{q}%"]
@@ -158,20 +250,27 @@ def search_labels(q: str | None = Query(default=None, max_length=100), category:
         ensure_schema(db)
         rows = db.execute(f"SELECT * FROM address_labels WHERE {' AND '.join(clauses)} ORDER BY retrieved_at DESC LIMIT ?",
                           (*params, limit)).fetchall()
-    return {"items": [dict(r) for r in rows], "classifications": CLASSIFICATIONS, "categories": CATEGORIES}
+    return {"items": [dict(r) for r in rows], "classifications": CLASSIFICATIONS, "categories": CATEGORIES,
+            "review_states": list(REVIEW_STATES)}
 
 
 @router.post("", status_code=201)
 def create_label(payload: LabelIn, user=Depends(get_current_user)):
     payload = _check(payload, user)
+    # Investigators' sourced intelligence is a submission: it is not used for risk until the Super Admin approves it.
+    pending = payload.classification != "USER-ADDED NOTE" and user["role"] != SUPER_ADMIN
     with connect() as db:
         row = add_label(
             db, network=payload.network, address=payload.address, label=payload.label, category=payload.category,
             classification=payload.classification, source=payload.source or f"User note by {user['email']}",
             source_url=payload.source_url, publication_date=payload.publication_date,
             evidence_reference=payload.evidence_reference, confidence=payload.confidence,
-            created_by=user["email"], tenant_id=user.get("tenant_id", "default"))
-        audit.record(db, "label.created", actor=user, target_type="address", target_id=f"{payload.network}:{row['address']}",
+            created_by=user["email"], tenant_id=user.get("tenant_id", "default"),
+            review_status="pending" if pending else "approved", entity=payload.entity,
+            first_identified=payload.first_identified, effective_date=payload.effective_date,
+            relationship=payload.relationship, analyst_notes=payload.analyst_notes)
+        audit.record(db, "label.submitted" if pending else "label.created", actor=user, target_type="address",
+                     target_id=f"{payload.network}:{row['address']}",
                      details={"label": payload.label, "classification": payload.classification})
     return row
 
@@ -185,7 +284,8 @@ def delete_label(label_id: str, user=Depends(get_current_user)):
             raise HTTPException(status_code=404, detail="Label not found")
         if user["role"] != SUPER_ADMIN and row["created_by"] != user["email"]:
             raise HTTPException(status_code=403, detail="You can remove only your own labels")
-        db.execute("UPDATE address_labels SET active=0, last_reviewed=? WHERE id=?", (now(), label_id))
+        db.execute("UPDATE address_labels SET active=0, last_reviewed=?, removal_date=? WHERE id=?", (now(), now(), label_id))
+        log_review(db, label_id, "removed", user["email"])
         audit.record(db, "label.removed", actor=user, target_type="label", target_id=label_id)
     return {"status": "removed"}
 
@@ -207,7 +307,10 @@ async def import_labels(file: UploadFile = File(...), user=Depends(require_roles
                 add_label(db, network=payload.network, address=payload.address, label=payload.label, category=payload.category,
                           classification=payload.classification, source=payload.source, source_url=payload.source_url,
                           publication_date=payload.publication_date, evidence_reference=payload.evidence_reference,
-                          confidence=payload.confidence, created_by=user["email"], tenant_id=None, origin="import")
+                          confidence=payload.confidence, created_by=user["email"], tenant_id=None, origin="import",
+                          entity=payload.entity, first_identified=payload.first_identified,
+                          effective_date=payload.effective_date, relationship=payload.relationship,
+                          analyst_notes=payload.analyst_notes)
                 imported += 1
             except Exception as exc:
                 detail = getattr(exc, "detail", None) or str(exc)

@@ -64,7 +64,7 @@ async def screen_one(network: str, address: str, adapter, *, check_exposure=True
     with connect() as db:
         dataset = sanctions.dataset_available(db)
         sanc = sanctions.screen_address(db, network, address)
-        own_labels = labels_for(db, network, [address], tenant_id).get(address, [])
+        own_labels = labels_for(db, network, [address], tenant_id, include_pending=True).get(address, [])
         st = sanctions.status() if dataset else None
     retrieved_at, history_ok = None, None
     if check_exposure:
