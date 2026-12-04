@@ -86,6 +86,28 @@ class EsploraAdapter(ChainAdapter):
         return self.history_result(a, items[: max(limit, 1) * 4], next_cursor=next_cursor,
                                    complete=next_cursor is None, url=url)
 
+    async def pending(self, address, limit=50):
+        """Return a point-in-time Esplora mempool snapshot for this address."""
+        a = self.validate(address)
+        limit = min(max(int(limit), 1), 50)
+        url = f"{self.base_url}/address/{a}/txs/mempool"
+        txs = await self.request("GET", url, cache=False)
+        items = [item for tx in (txs or []) for item in self._normalise(tx, a)]
+        observed_at = now_iso()
+        return {
+            "network": self.id, "address": a, "status": "MEMPOOL_SNAPSHOT",
+            "observed_at": observed_at, "provider_transactions": len(txs or []),
+            "items": items[:limit * 4], "item_count": min(len(items), limit * 4),
+            "complete": False, "source": self.source_name(), "source_url": url,
+            "retrieved_at": observed_at,
+            "limitations": [
+                "This is a point-in-time provider mempool snapshot, not a real-time feed or confirmed ledger history.",
+                "Esplora returns a bounded recent set; older pending transactions may be omitted.",
+                "Pending transactions may be replaced, dropped, or later confirmed with different outcomes.",
+                "Only Esplora-compatible adapters expose this endpoint; unsupported networks return not-supported.",
+            ],
+        }
+
     async def transaction(self, tx_hash):
         url = f"{self.base_url}/tx/{tx_hash.strip()}"
         tx = await self.request("GET", url)
