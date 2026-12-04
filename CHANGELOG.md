@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-04 — Address screening (master prompt §15)
+
+- New **Screening** page for up to 25 addresses. Each address gets one of the six statuses from the master prompt (official sanctions match → insufficient data), with reasons, label provenance, direct and indirect exposure, data gaps and freshness. CSV download. "No direct match" is never shown as low risk.
+- Tests: 354 passing.
+
 ## 2026-12-04 — Token approval investigation (master prompt §19)
 
 - New **Token approvals** card on Wallet intelligence (EVM networks). It covers ERC-20 allowances (unlimited flag), NFT approvals and ApprovalForAll, and Permit2 approvals and permits. It shows active or revoked state from events, the live current allowance, spender labels, and transfers of approved tokens that were sent by someone other than the wallet, linked to the approval when the spender made them. An approval alone is never presented as theft.
