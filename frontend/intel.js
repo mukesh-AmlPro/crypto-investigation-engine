@@ -334,7 +334,7 @@ function renderTraceTables(t) {
         <small>COMPLETE applies only to returned address-history pages; it does not mean full-chain coverage or a complete investigation.</small></div>` +
       (coverage.per_address?.length ? `<details><summary>Provider provenance (${coverage.per_address.length} address histories)</summary>` +
         table(['Address', 'Coverage', 'Transfers', 'More pages', 'Source', 'Retrieved'], coverage.per_address.map(p => {
-          const source = p.source_url && /^https?:\\/\\//i.test(p.source_url)
+          const source = p.source_url && /^https?:\/\//i.test(p.source_url)
             ? `<a href="${esc(p.source_url)}" target="_blank" rel="noopener noreferrer">${esc(p.source || 'Source')}</a>`
             : esc(p.source || 'Unknown');
           return [addrLink(G.network, p.address), esc(p.complete_history === true && !p.next_page_available ? 'COMPLETE' : p.complete_history === false || p.next_page_available ? 'PARTIAL' : 'UNKNOWN'),
