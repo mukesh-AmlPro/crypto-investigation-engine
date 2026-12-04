@@ -89,7 +89,7 @@ The following implementation pull requests were created against `main`. All rema
 | [#70](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/70) | ERC-721 transaction receipt decoding | Backend + security checks green | Receipt-level only; not full NFT history |
 | [#71](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/71) | ERC-721 partial RPC history fallback | Backend + security checks green | Bounded partial RPC logs; not complete NFT coverage |
 | [#72](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/72) | Blockscout verified ABI inspector | Previous run exposed a provenance-source assertion; fix pushed and latest CI rerun pending | Must confirm latest backend tests pass |
-| [#73](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/73) | Transaction inspector UI for ABI and execution traces | Frontend syntax check green; full checks pending | Browser QA and dependency on #69/#72 APIs remain |
+| [#73](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/73) | Transaction inspector UI for ABI and execution traces | Backend, security and Node syntax checks green | Browser QA and dependency on #69/#72 APIs remain |
 
 
 ## Delivery sequence
