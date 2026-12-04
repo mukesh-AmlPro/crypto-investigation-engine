@@ -75,7 +75,7 @@ A free tier is not the same as unlimited, archival, indexed, or production-grade
 9. Keep secrets server-side and encrypted; never expose provider keys to frontend code.
 10. Do not start long unbounded test/history jobs. Use per-test and overall timeouts, bounded fixtures, and report skipped live tests separately.
 
-## Implementation progress (2026-12-04)
+## Implementation progress (2026-12-05)
 
 The following implementation pull requests were created against `main`. All remain open draft PRs and none is merged or deployed. A green CI result validates the fixture/unit/security checks described by that PR; it does not replace live-network or browser verification.
 
@@ -90,7 +90,7 @@ The following implementation pull requests were created against `main`. All rema
 | [#71](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/71) | ERC-721/ERC-1155 partial RPC history fallback | Backend + security checks green | Bounded partial RPC logs; not complete NFT coverage |
 | [#72](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/72) | Blockscout verified ABI inspector + Keccak method selectors | Backend + security checks green | Browser/provider verification remains pending |
 | [#73](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/73) | Transaction inspector UI for ABI, execution traces, simulation and asset impact | Backend, security and Node syntax checks green | Browser QA and dependencies on #69/#72/#74 APIs remain |
-| [#74](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/74) | Bounded read-only EVM call simulator | Backend + security checks green | Live provider-specific simulation and browser QA remain |
+| [#74](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/74) | Bounded read-only EVM simulator + transfer-derived asset impact | Backend + security checks green | Live provider-specific simulation and browser QA remain; deltas are not balance snapshots |
 
 
 ## Delivery sequence
