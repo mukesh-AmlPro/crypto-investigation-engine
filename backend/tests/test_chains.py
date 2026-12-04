@@ -204,6 +204,18 @@ def test_evm_rpc_balance_tx_and_blockscout_history(mock):
 
 
 
+
+def test_ethereum_keccak_selector_and_tuple_canonicalization():
+    from app.chains.abi import keccak256, function_signature, function_selector
+    assert keccak256(b"").hex() == "c5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470"
+    assert function_selector("transfer(address,uint256)") == "0xa9059cbb"
+    entry = {"name": "route", "inputs": [
+        {"type": "tuple", "components": [{"type": "address"}, {"type": "uint256"}]},
+        {"type": "uint256[]"},
+    ]}
+    assert function_signature(entry) == "route((address,uint256),uint256[])"
+
+
 def test_evm_contract_inspection_returns_verified_abi_with_provenance(mock):
     abi = [
         {"type": "function", "name": "transfer", "inputs": [{"name": "to", "type": "address"}, {"name": "amount", "type": "uint256"}], "outputs": [{"type": "bool"}], "stateMutability": "nonpayable"},
@@ -217,6 +229,8 @@ def test_evm_contract_inspection_returns_verified_abi_with_provenance(mock):
     result = run(get_adapter("ethereum").inspect_contract(CP))
     assert result["provider_verified"] is True and result["contract_name"] == "FixtureToken"
     assert result["abi_entries"] == 2 and result["abi"][0]["name"] == "transfer"
+    assert result["abi"][0]["signature"] == "transfer(address,uint256)"
+    assert result["abi"][0]["selector"] == "0xa9059cbb"
     assert result["proxy_type"] == "eip1967" and result["source"] == "Blockscout"
     assert result["source_url"].endswith("/smart-contracts/" + CP)
     assert "not independently audited" in result["verification_note"]
