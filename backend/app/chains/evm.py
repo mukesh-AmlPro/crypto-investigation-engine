@@ -55,6 +55,12 @@ def _trace_hex_int(value):
         return None
 
 
+def _clip_trace_text(value, limit=4096):
+    if not isinstance(value, str):
+        return value, False
+    return value[:limit], len(value) > limit
+
+
 def _trace_method_unsupported(error):
     message = str(error).lower()
     return any(term in message for term in (
@@ -76,7 +82,10 @@ def _normalise_call_tree(root, max_frames=500, max_depth=16):
         value = _trace_hex_int(frame.get("value")) or 0
         gas = _trace_hex_int(frame.get("gas"))
         gas_used = _trace_hex_int(frame.get("gasUsed"))
-        data = frame.get("input") or ""
+        data, input_truncated = _clip_trace_text(frame.get("input") or "")
+        output, output_truncated = _clip_trace_text(frame.get("output"))
+        if input_truncated or output_truncated:
+            truncated = True
         children = []
         for child in frame.get("calls") or []:
             item = visit(child, depth + 1)
@@ -88,9 +97,12 @@ def _normalise_call_tree(root, max_frames=500, max_depth=16):
             "type": frame.get("type"), "from": frame.get("from"), "to": frame.get("to"),
             "value_wei": str(value), "value_native": scaled(value, 18),
             "gas": gas, "gas_used": gas_used, "input": data,
+            "input_truncated": input_truncated,
             "method_id": data[:10] if isinstance(data, str) and len(data) >= 10 else None,
-            "output": frame.get("output"), "error": frame.get("error"),
-            "revert_reason": frame.get("revertReason"), "depth": depth, "calls": children,
+            "output": output, "output_truncated": output_truncated,
+            "error": (frame.get("error") or "")[:1000] or None,
+            "revert_reason": (frame.get("revertReason") or "")[:1000] or None,
+            "depth": depth, "calls": children,
         }
 
     tree = visit(root or {}, 0)
@@ -117,13 +129,17 @@ def _normalise_flat_traces(rows, max_frames=500):
         result = row.get("result") or {}
         path = row.get("traceAddress") or []
         value = _trace_hex_int(action.get("value")) or 0
-        data = action.get("input") or ""
+        data, input_truncated = _clip_trace_text(action.get("input") or "")
+        output, output_truncated = _clip_trace_text(result.get("output"))
+        truncated = truncated or input_truncated or output_truncated
         frames.append({
             "type": row.get("type"), "from": action.get("from"), "to": action.get("to"),
             "value_wei": str(value), "value_native": scaled(value, 18),
             "gas": _trace_hex_int(action.get("gas")), "gas_used": _trace_hex_int(result.get("gasUsed")),
-            "input": data, "method_id": data[:10] if isinstance(data, str) and len(data) >= 10 else None,
-            "output": result.get("output"), "error": row.get("error"),
+            "input": data, "input_truncated": input_truncated,
+            "method_id": data[:10] if isinstance(data, str) and len(data) >= 10 else None,
+            "output": output, "output_truncated": output_truncated,
+            "error": (row.get("error") or "")[:1000] or None,
             "trace_address": path, "depth": len(path),
         })
     return frames, {"frames": len(frames), "failed_frames": sum(bool(x.get("error")) for x in frames),
