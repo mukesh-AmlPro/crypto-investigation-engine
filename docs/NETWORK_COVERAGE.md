@@ -34,7 +34,7 @@ A network is never described as LIVE because an adapter exists.
 | Monero | Privacy | XMR | PARTIAL | validate, transaction | [xmrchain.net (Onion Monero Blockchain Explorer)](https://xmrchain.net/api) | none | UNVERIFIED until `verify-networks` runs |
 
 ## Token standards
-- EVM chains: native coin + ERC-20 transfers (address history) and ERC-20 balances (Blockscout chains). Transaction receipts additionally decode ERC-721 Transfer events and token IDs. Address-level NFT history and ERC-1155 decoding are not included. Internal (contract-initiated) native transfers are not included.
+- EVM chains: native coin + ERC-20 transfers (address history) and ERC-20 balances (Blockscout chains). Transaction receipts additionally decode ERC-721 and ERC-1155 Transfer events and token IDs. Address-level NFT history remains provider-dependent. Internal (contract-initiated) native transfers are not included.
 - TRON: TRX + TRC-20 (USDT/USDC decimals known; other TRC-20 shown in raw units).
 - Solana: SOL + SPL tokens (owner-level balance changes).
 - XRP Ledger / Stellar: native + issued assets. Algorand: ALGO + ASAs. Cardano: ADA + native assets in balances. TON: TON + jetton balances. Cosmos: ATOM + other denoms (raw units).
