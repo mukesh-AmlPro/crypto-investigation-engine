@@ -60,8 +60,8 @@ class EVMChain(ChainAdapter):
         self.blockscout_key = os.getenv("AMLPRO_BLOCKSCOUT_API_KEY", "").strip()
         self.base_url = self.rpc_url
         self.history_note = (f"History from {'Blockscout' if self.history_kind == 'blockscout' else 'an Etherscan-compatible API'}: "
-                             "native transfers and ERC-20 token transfers, newest first. Internal (contract-initiated) "
-                             "native transfers are not included.")
+                             "explorer history includes native and ERC-20 transfers; the public-RPC log fallback can "
+                             "also include ERC-721 transfers. Internal (contract-initiated) native transfers are not included.")
         self.sources = [
             {"name": f"{name} JSON-RPC", "url": self.rpc_url, "type": "public RPC node",
              "terms": "https://publicnode.com" if "publicnode" in self.rpc_url else "", "notes": f"Balances, blocks, receipts. Override with {prefix}_RPC_URL."},
