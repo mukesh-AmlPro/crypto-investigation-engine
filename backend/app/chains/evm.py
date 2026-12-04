@@ -55,6 +55,14 @@ def _trace_hex_int(value):
         return None
 
 
+def _trace_method_unsupported(error):
+    message = str(error).lower()
+    return any(term in message for term in (
+        "method not found", "method does not exist", "method is not available",
+        "unsupported method", "tracer not found", "unsupported tracer",
+    ))
+
+
 def _normalise_call_tree(root, max_frames=500, max_depth=16):
     count = 0
     truncated = False
@@ -239,10 +247,14 @@ class EVMChain(ChainAdapter):
             tree, summary, truncated = _normalise_call_tree(raw)
             frames = [tree] if tree else []
         except SourceUnavailable as debug_error:
+            if not _trace_method_unsupported(debug_error):
+                raise
             mode = "trace_transaction"
             try:
                 raw = await self.rpc("trace_transaction", [tx_hash], cache=False)
             except SourceUnavailable as trace_error:
+                if not _trace_method_unsupported(trace_error):
+                    raise
                 raise NotSupported(
                     f"{self.name} RPC does not expose debug_traceTransaction or trace_transaction; "
                     "use a compatible self-hosted Erigon/Nethermind/Parity-style node for execution traces."
