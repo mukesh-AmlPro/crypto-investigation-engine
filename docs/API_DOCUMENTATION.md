@@ -215,6 +215,11 @@ Base path: `/api/v1`. All investigation endpoints require an authenticated sessi
 Canvas graphs are saved through `POST/PATCH /api/v1/workspace/investigations` with `graph.kind = "canvas"` (`nodes`, `transfers`, `network`, `seed`).
 
 
+### Observed transaction asset impact
+
+EVM transaction detail responses include `observed_asset_deltas`, an aggregation of decoded native-value and token-transfer events plus the receipt-derived network fee. Values are denominated in the asset's native units; no USD conversion is applied. These are transfer-evidence deltas, **not** a before/after wallet balance snapshot: internal contract-initiated native movements, undecoded token standards, state changes without transfer events, and provider omissions may be absent. Analysts must retain the source transfer rows and coverage limitations when interpreting the totals.
+
+
 ### Read-only EVM simulation
 
 `POST /api/v1/intel/simulate/{network}` accepts a JSON body with `to` (required EVM address), optional `from_address`, `value` in wei (decimal or 0x hex), `data` (0x-prefixed hex, maximum 64 KiB), optional `gas` (21,000–15,000,000), and `block_tag` (`latest` or a hex block number). The EVM transaction detail response includes the original transaction's bounded calldata, raw wei value and gas limit so an analyst can explicitly replay the call. The authenticated endpoint performs `eth_call` and then `eth_estimateGas`; it never signs, broadcasts, or persists state changes. Reverts are returned as simulation failures with provider error text. Provider results are state- and node-dependent and are not guarantees of mined execution. Non-EVM networks return HTTP 501.
