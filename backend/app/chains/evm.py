@@ -175,7 +175,32 @@ class EVMChain(ChainAdapter):
                                       amount=scaled(int(tx["value"], 16), 18), asset=self.symbol, fee=fee, **common))
         for log in receipt.get("logs", []) or []:
             topics = log.get("topics") or []
-            if len(topics) == 3 and topics[0].lower() == TRANSFER_TOPIC:
+            if len(topics) == 4 and topics[0].lower() == ERC1155_SINGLE_TOPIC:
+                decoded = _decode_erc1155_single(log.get("data"))
+                if decoded is None:
+                    continue
+                token_id, amount = decoded
+                record = transfer(self.id, h, from_address="0x" + topics[2][-40:], to_address="0x" + topics[3][-40:],
+                                  amount=str(amount), asset="ERC-1155", contract=log["address"].lower(),
+                                  kind="multi_token", **common)
+                record["token_standard"], record["token_id"] = "ERC-1155", str(token_id)
+                transfers.append(record)
+            elif len(topics) == 4 and topics[0].lower() == ERC1155_BATCH_TOPIC:
+                for token_id, amount in _decode_erc1155_batch(log.get("data")):
+                    record = transfer(self.id, h, from_address="0x" + topics[2][-40:], to_address="0x" + topics[3][-40:],
+                                      amount=str(amount), asset="ERC-1155", contract=log["address"].lower(),
+                                      kind="multi_token", **common)
+                    record["token_standard"], record["token_id"] = "ERC-1155", str(token_id)
+                    transfers.append(record)
+            elif len(topics) == 4 and topics[0].lower() == TRANSFER_TOPIC:
+                symbol, _ = await self._token_meta(log["address"])
+                record = transfer(self.id, h, from_address="0x" + topics[1][-40:], to_address="0x" + topics[2][-40:],
+                                  amount="1", asset=symbol or "NFT", contract=log["address"].lower(),
+                                  kind="nft", **common)
+                record["token_standard"] = "ERC-721"
+                record["token_id"] = str(int(topics[3], 16))
+                transfers.append(record)
+            elif len(topics) == 3 and topics[0].lower() == TRANSFER_TOPIC:
                 symbol, decimals = await self._token_meta(log["address"])
                 raw = int(log.get("data") or "0x0", 16)
                 transfers.append(transfer(self.id, h, from_address="0x" + topics[1][-40:], to_address="0x" + topics[2][-40:],
