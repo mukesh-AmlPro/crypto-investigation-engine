@@ -206,7 +206,7 @@ def test_evm_rpc_balance_tx_and_blockscout_history(mock):
 
 def test_esplora_pending_snapshot_is_explicitly_unconfirmed(mock):
     pending_tx = {
-        "txid": "0x" + "ab" * 32,
+        "txid": "ab" * 32,
         "status": {"confirmed": False},
         "vin": [{"prevout": {"scriptpubkey_address": HOP1, "value": 5000}}],
         "vout": [{"scriptpubkey_address": SEED, "value": 4000}],
