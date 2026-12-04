@@ -465,7 +465,7 @@ $('invTable').addEventListener('click', async e => {
     `<textarea class="field" id="invNotes" rows="5" style="width:100%">${esc(i.notes)}</textarea><div class="formrow mt"><button class="btn" type="button" data-invact="save" data-id="${esc(i.id)}">Save notes</button>` +
     (i.address ? `<button class="btn secondary" type="button" data-investigate="${esc(i.address)}" data-net="${esc(i.network)}">Re-run investigation</button>` : '') +
     ((i.graph || {}).nodes?.length ? `<button class="btn secondary" type="button" data-invact="graph" data-id="${esc(i.id)}">Open graph</button>` : '') +
-    `<button class="btn secondary" type="button" data-invact="json" data-id="${esc(i.id)}">Download JSON</button><button class="btn secondary" type="button" data-invact="delete" data-id="${esc(i.id)}">Delete</button></div>`;
+    `<button class="btn secondary" type="button" data-invshare="${esc(i.id)}" data-title="${esc(i.title)}">Share…</button><button class="btn secondary" type="button" data-invact="json" data-id="${esc(i.id)}">Download JSON</button><button class="btn secondary" type="button" data-invact="delete" data-id="${esc(i.id)}">Delete</button></div>`;
   $('invDetail').dataset.current = JSON.stringify({id: i.id, network: i.network, graph: i.graph});
   $('invDetail').invData = i;
 });

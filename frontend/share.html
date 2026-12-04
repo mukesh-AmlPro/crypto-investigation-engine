@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow">
+<title>AMLPro — shared investigation (read-only)</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#111c2e;--line:#24344d;--muted:#91a2bb;--text:#edf3fc;--cyan:#39c6d8;--red:#fa7185;--amber:#f5b942}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
+.wrap{max-width:1150px;margin:0 auto;padding:28px 20px 60px;position:relative;z-index:1}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px}.mark{height:34px;width:34px;border-radius:10px;background:linear-gradient(135deg,#35c5d5,#597eff);display:grid;place-items:center;color:#071322;font-weight:900}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin-top:16px}
+h1{font-size:24px;margin:16px 0 4px}h2{font-size:15px;margin:0 0 10px}.muted{color:var(--muted)}.mono{font-family:ui-monospace,monospace;overflow-wrap:anywhere}
+.banner{border-left:3px solid var(--amber);background:#30281966;color:#d8c69e;padding:10px 12px;border-radius:0 8px 8px 0;font-size:12px;margin-top:14px}
+table{width:100%;border-collapse:collapse;font-size:12px}th{text-align:left;color:#8195b1;font-size:10px;letter-spacing:.8px;text-transform:uppercase;padding:8px;border-bottom:1px solid var(--line)}td{padding:8px;border-bottom:1px solid #203149;overflow-wrap:anywhere}
+.field{background:#0b1627;color:var(--text);border:1px solid #30435f;border-radius:9px;padding:10px 12px}.btn{border:0;border-radius:9px;background:linear-gradient(120deg,#34bfd1,#6b8cff);color:#061522;font-weight:800;padding:10px 16px;cursor:pointer}
+.error{color:#ff9aaa}.hidden{display:none!important}svg{width:100%;height:440px;background:#0b1728;border:1px solid var(--line);border-radius:12px}
+.watermark{position:fixed;inset:0;pointer-events:none;z-index:2;overflow:hidden;opacity:.07;font-size:15px;font-weight:700;line-height:3.2;white-space:nowrap;transform:rotate(-24deg) scale(1.5);transform-origin:center;user-select:none}
+@media print{.watermark{opacity:.12}}
+</style>
+</head>
+<body>
+<div class="watermark" id="wm" aria-hidden="true"></div>
+<div class="wrap">
+  <div class="brand"><div class="mark">A</div> AMLPro <span class="muted" style="font-weight:500;font-size:13px">· shared investigation · read-only</span></div>
+  <div id="pwBox" class="card hidden"><h2>This link is password protected</h2><form id="pwForm" style="display:flex;gap:8px;flex-wrap:wrap"><input class="field" id="pw" type="password" placeholder="Password" required autocomplete="off"><button class="btn" type="submit">Open</button></form><p id="pwMsg" class="error"></p></div>
+  <div id="msg" class="card">Loading…</div>
+  <div id="content" class="hidden">
+    <h1 id="title"></h1><div class="muted" id="meta"></div>
+    <div class="banner" id="wmText"></div>
+    <div class="card"><h2>Summary</h2><div id="summary"></div></div>
+    <div class="card"><h2>Graph snapshot</h2><svg id="graph" role="img" aria-label="Fund-flow graph snapshot"></svg><p class="muted" id="graphNote"></p></div>
+    <div class="card"><h2>Addresses</h2><div id="nodes"></div></div>
+    <div class="card"><h2>Transfers</h2><div id="edges"></div></div>
+    <div class="card hidden" id="notesCard"><h2>Investigator notes</h2><div id="notes" style="white-space:pre-wrap"></div></div>
+    <p class="muted" id="statement"></p>
+  </div>
+</div>
+<script src="share-view.js" defer></script>
+</body>
+</html>
