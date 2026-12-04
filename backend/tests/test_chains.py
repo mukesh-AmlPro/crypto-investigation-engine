@@ -533,7 +533,7 @@ def test_evm_history_falls_back_to_rpc_token_logs_and_says_it_is_partial(mock, m
             if int(f["fromBlock"], 16) <= 19_000 <= int(f["toBlock"], 16):  # incoming in an older window
                 return {"jsonrpc": "2.0", "id": 1, "result": [{"address": token, "topics": [transfer_topic, other, me],
                         "data": hex(1_000_000), "blockNumber": hex(19_000), "transactionHash": "0x" + "b2" * 32, "logIndex": "0x0"},
-                        {"address": token, "topics": [transfer_topic, other, me, "0x" + "0" * 63 + "7"],  # ERC-721: ignored
+                        {"address": token, "topics": [transfer_topic, other, me, "0x" + "0" * 63 + "7"],  # ERC-721: indexed token ID
                          "data": "0x", "blockNumber": hex(19_000), "transactionHash": "0x" + "c3" * 32, "logIndex": "0x1"}]}
             return {"jsonrpc": "2.0", "id": 1, "result": []}
         if m == "eth_call":
@@ -548,7 +548,10 @@ def test_evm_history_falls_back_to_rpc_token_logs_and_says_it_is_partial(mock, m
     hist = run(get_adapter("polygon").history(ETH, 2))
     assert hist["complete_history"] is False and hist["partial_source"] == "rpc_logs"
     assert "Native coin transfers are NOT included" in hist["coverage_note"]
-    assert [(t["direction"], t["amount"], t["asset"]) for t in hist["items"]] == [("out", "2.5", "USDT"), ("in", "1", "USDT")]
+    assert [(t["direction"], t["amount"], t["asset"], t["kind"]) for t in hist["items"]] == [
+        ("out", "2.5", "USDT", "token"), ("in", "1", "USDT", "nft"), ("in", "1", "USDT", "token")]
+    nft = next(t for t in hist["items"] if t["kind"] == "nft")
+    assert nft["token_standard"] == "ERC-721" and nft["token_id"] == "7"
     assert hist["next_cursor"]  # older blocks can be loaded
 
 
