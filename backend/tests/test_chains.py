@@ -519,6 +519,8 @@ def test_evm_history_falls_back_to_rpc_token_logs_and_says_it_is_partial(mock, m
     me = "0x" + ETH.lower()[2:].rjust(64, "0")
     other = "0x" + CP.lower()[2:].rjust(64, "0")
     transfer_topic = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
+    erc1155_single_topic = "0xc3d58168c5ae7397731d063d5bbf3d657854427343f4c083240f7aacaa2d0f62"
+    erc1155_single_data = "0x" + f"{7:064x}" + f"{3:064x}"
 
     def rpc(request):
         body = json.loads(request.content)
@@ -527,13 +529,21 @@ def test_evm_history_falls_back_to_rpc_token_logs_and_says_it_is_partial(mock, m
             return {"jsonrpc": "2.0", "id": 1, "result": hex(20_000)}
         if m == "eth_getLogs":
             f = params[0]
+            if f["topics"][0] == erc1155_single_topic:
+                if f["topics"][3] == me and int(f["fromBlock"], 16) <= 19_000 <= int(f["toBlock"], 16):
+                    return {"jsonrpc": "2.0", "id": 1, "result": [{"address": "0x" + "e" * 40,
+                        "topics": [erc1155_single_topic, other, other, me], "data": erc1155_single_data,
+                        "blockNumber": hex(19_000), "transactionHash": "0x" + "d4" * 32, "logIndex": "0x2"}]}
+                return {"jsonrpc": "2.0", "id": 1, "result": []}
+            if f["topics"][0] == "0x4a39dc06d4c0dbc64b70af90fd698a233a518aa5d07e595d983b8c0526c8f7fb":
+                return {"jsonrpc": "2.0", "id": 1, "result": []}
             if f["topics"][1] == me:  # outgoing
                 return {"jsonrpc": "2.0", "id": 1, "result": [{"address": token, "topics": [transfer_topic, me, other],
                         "data": hex(2_500_000), "blockNumber": hex(19_990), "transactionHash": "0x" + "a1" * 32, "logIndex": "0x1"}]}
             if int(f["fromBlock"], 16) <= 19_000 <= int(f["toBlock"], 16):  # incoming in an older window
                 return {"jsonrpc": "2.0", "id": 1, "result": [{"address": token, "topics": [transfer_topic, other, me],
                         "data": hex(1_000_000), "blockNumber": hex(19_000), "transactionHash": "0x" + "b2" * 32, "logIndex": "0x0"},
-                        {"address": token, "topics": [transfer_topic, other, me, "0x" + "0" * 63 + "7"],  # ERC-721: ignored
+                        {"address": token, "topics": [transfer_topic, other, me, "0x" + "0" * 63 + "7"],  # ERC-721: indexed token ID
                          "data": "0x", "blockNumber": hex(19_000), "transactionHash": "0x" + "c3" * 32, "logIndex": "0x1"}]}
             return {"jsonrpc": "2.0", "id": 1, "result": []}
         if m == "eth_call":
@@ -548,7 +558,13 @@ def test_evm_history_falls_back_to_rpc_token_logs_and_says_it_is_partial(mock, m
     hist = run(get_adapter("polygon").history(ETH, 2))
     assert hist["complete_history"] is False and hist["partial_source"] == "rpc_logs"
     assert "Native coin transfers are NOT included" in hist["coverage_note"]
-    assert [(t["direction"], t["amount"], t["asset"]) for t in hist["items"]] == [("out", "2.5", "USDT"), ("in", "1", "USDT")]
+    assert [(t["direction"], t["amount"], t["asset"], t["kind"]) for t in hist["items"]] == [
+        ("out", "2.5", "USDT", "token"), ("in", "3", "ERC-1155", "multi_token"),
+        ("in", "1", "USDT", "nft"), ("in", "1", "USDT", "token")]
+    nft = next(t for t in hist["items"] if t["kind"] == "nft")
+    assert nft["token_standard"] == "ERC-721" and nft["token_id"] == "7"
+    multi = next(t for t in hist["items"] if t["kind"] == "multi_token")
+    assert multi["token_standard"] == "ERC-1155" and multi["token_id"] == "7"
     assert hist["next_cursor"]  # older blocks can be loaded
 
 
