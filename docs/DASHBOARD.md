@@ -57,3 +57,4 @@ python -m pytest tests/ -v
 - **Workspace tabs**: the last 8 wallets, transactions and canvases opened in this browser tab, one click to reopen.
 - **Transaction drawer**: clicking any transaction hash opens its details (risk, transfers, parties with sanctions and labels) in a side drawer without leaving the page, with *Open full investigation* and *Open in canvas*. Ctrl/Cmd+click opens the full page directly. Esc closes it.
 - **Offline state**: a banner appears when the browser loses its connection.
+- **Light theme** (optional): the ☀/☾ button in the top bar. Dark is the default, and the choice is remembered in this browser. Graph canvases keep a dark background so lines and risk colours stay readable.

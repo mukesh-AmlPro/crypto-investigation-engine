@@ -82,8 +82,8 @@ body.side-collapsed .nav a{justify-content:center;padding:10px 0}
 body.side-collapsed .brand{font-size:0;justify-content:center}body.side-collapsed .brand .mark{font-size:16px;flex:none}
 #wsTabs{display:flex;gap:6px;flex-wrap:wrap;margin:-14px 0 16px}.wstab{display:inline-flex;align-items:center;gap:6px;background:#132238;border:1px solid var(--line);border-radius:9px;padding:5px 6px 5px 10px;font-size:12px;cursor:pointer}
 .wstab small{color:var(--muted)}.wstab button{background:none;border:0;color:#8ea2bd;cursor:pointer;font-size:14px;padding:0 4px}.wstab:hover{border-color:#3c5a80}
-#txDrawer{position:fixed;top:0;right:0;height:100vh;width:min(560px,96vw);background:#0c1a2c;border-left:1px solid var(--line);box-shadow:-20px 0 50px #0008;padding:18px;overflow:auto;transform:translateX(105%);transition:transform .18s ease;z-index:50}
-#txDrawer.open{transform:none}#offlineBar{margin:-10px 0 14px}
+#txDrawer{position:fixed;top:0;right:0;height:100vh;width:min(560px,96vw);background:#0c1a2c;border-left:1px solid var(--line);padding:18px;visibility:hidden;overflow:auto;transform:translateX(105%);transition:transform .18s ease;z-index:50}
+#txDrawer.open{transform:none;visibility:visible;box-shadow:-20px 0 50px #0008}#offlineBar{margin:-10px 0 14px}
 @media(max-width:950px){#globalSearch .field{width:100%}body.side-collapsed .shell{grid-template-columns:1fr}}`;
     document.head.appendChild(css);
     prepareNav();
