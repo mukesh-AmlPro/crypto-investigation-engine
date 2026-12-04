@@ -47,7 +47,7 @@ def _abi_string(hex_data: str) -> str | None:
     return None
 
 
-def _observed_asset_deltas(transfers):
+def _observed_asset_deltas(transfers, fee=None, fee_payer=None, native_asset=None):
     """Aggregate decoded transfer evidence; this is not a historical balance snapshot."""
     totals = {}
     for item in transfers or []:
@@ -67,6 +67,14 @@ def _observed_asset_deltas(transfers):
             if key not in totals:
                 totals[key] = Decimal("0")
             totals[key] += amount * sign
+    if fee is not None and fee_payer and native_asset:
+        try:
+            fee_amount = Decimal(str(fee))
+        except (InvalidOperation, TypeError, ValueError):
+            fee_amount = Decimal("0")
+        if fee_amount > 0:
+            key = (fee_payer, native_asset, None, None, None, "network_fee")
+            totals[key] = totals.get(key, Decimal("0")) - fee_amount
     result = []
     for key, delta in totals.items():
         if delta == 0:
@@ -246,7 +254,7 @@ class EVMChain(ChainAdapter):
                                                        "value_wei": tx.get("value", "0x0"),
                                                        "input": raw_input[:131074], "input_truncated": len(raw_input) > 131074,
                                                        "gas_limit": gas_limit,
-                                                       "observed_asset_deltas": _observed_asset_deltas(transfers),
+                                                       "observed_asset_deltas": _observed_asset_deltas(transfers, fee=fee, fee_payer=tx.get("from"), native_asset=self.symbol),
                                                        "contract_interaction": bool(raw_input and raw_input != "0x"),
                                                        "method_id": raw_input[:10] if raw_input != "0x" else None,
                                                        "contract_created": receipt.get("contractAddress")})
