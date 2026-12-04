@@ -11,6 +11,9 @@
 | 2026-12-04 | OFAC only for sanctions addresses | Only OFAC publishes structured crypto addresses; names never converted to addresses |
 | 2026-12-04 | Sanctions dataset missing ⇒ risk "Insufficient data" | Master plan: unknown data must not become Low risk |
 | 2026-12-04 | Cross-chain links require labelled bridge evidence | Master plan: never link by similar amounts |
+| 2026-12-04 | Exactly two roles; old admins except the oldest active one become Investigators | Master prompt §4 (one Super Admin, enforced in the database). Oldest active admin is the most likely owner account; the change is audited and reversible only by the owner via data restore |
+| 2026-12-04 | Investigators manage (incl. close) their own cases; only the Super Admin assigns | §4 "Create and manage authorized cases"; with no senior role, assignment is oversight |
+| 2026-12-04 | Super Admin MFA recovery only on the server console | Only one Super Admin, so nobody else can reset it online; server access proves ownership |
 | 2026-12-04 | No bundled label database | Labels must carry verifiable sources; none could be verified from the build environment |
 
 

@@ -105,7 +105,7 @@ def test_other_analyst_cannot_access_evidence(client_case):
     client, case_id = client_case
     item = _upload(client, case_id).json()
     app.dependency_overrides[get_current_user] = lambda: {
-        "id": "analyst-x", "email": "x@example.test", "role": "analyst", "tenant_id": "default", "is_active": True}
+        "id": "analyst-x", "email": "x@example.test", "role": "investigator", "tenant_id": "default", "is_active": True}
     assert client.get(f"/api/v1/cases/{case_id}/evidence/files/{item['id']}/download").status_code == 404
     assert _upload(client, case_id).status_code == 404
 

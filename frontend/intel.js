@@ -77,7 +77,7 @@ async function initIntel() {
   try { const l = await api('/api/v1/labels?limit=1'); CLASSIFICATIONS = l.classifications; CATEGORIES = l.categories;
     $('lbClass').innerHTML = CLASSIFICATIONS.map(c => `<option>${esc(c)}</option>`).join('');
     $('lbCategory').innerHTML = CATEGORIES.map(c => `<option>${esc(c)}</option>`).join(''); } catch {}
-  const admin = signedInUser && signedInUser.role === 'admin';
+  const admin = signedInUser && signedInUser.role === 'super_admin';
   document.querySelectorAll('.admin-only').forEach(el => el.classList.toggle('hidden', !admin));
   showPage();
 }

@@ -19,6 +19,7 @@ Last updated: 2026-12-04. Labels: [COMPLETE] tested and verified · [PARTIAL] so
 | 13 | Data transparency centre | [COMPLETE] | All sources, terms, coverage, update frequency, status; no fake statistics |
 | 14 | AI assistant (optional) | [NOT STARTED] | Optional; core works without paid AI |
 | — | Networks | 19/23 LIVE on owner verification (2026-12-04) | Base history needs a paid explorer plan; Bitcoin Cash needs a Blockchair key or Blockbook URL; Polkadot history needs a free Subscan key; Monero limited by design |
+| — | Roles | [COMPLETE] in code | Exactly two roles (Super Admin ×1, Investigator); single Super Admin enforced in the database; automatic migration from old roles; mandatory Super Admin MFA; offline recovery. [UNVERIFIED] on the owner's real database until the next `git pull` + restart |
 | — | Security | [COMPLETE] | MFA, RBAC, tenant isolation, step-up, audit chain, CSRF, hardening |
 
 ## Acceptance criteria (Section 21)

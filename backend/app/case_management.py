@@ -14,6 +14,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Query
 from app import audit
 from app.auth import get_current_user, require_roles
+from app.roles import SUPER_ADMIN
 from app.db import connect as _shared_connect
 from pydantic import BaseModel, Field
 
@@ -140,7 +141,7 @@ def ensure_case(db: sqlite3.Connection, case_id: str,
     if user is not None:
         tenant_id = user.get("tenant_id", "default")
         denied = row["tenant_id"] != tenant_id or (
-            user["role"] == "analyst" and user["id"] not in (row["owner_user_id"], row["assigned_user_id"])
+            user["role"] != SUPER_ADMIN and user["id"] not in (row["owner_user_id"], row["assigned_user_id"])
         )
         if denied:
             # Record the denial durably, then answer exactly like a missing case
@@ -179,8 +180,8 @@ def create_case(payload: CaseCreate, user=Depends(get_current_user)):
     with connect() as db:
         assignee = None
         if payload.assigned_to:
-            if user["role"] == "analyst":
-                raise HTTPException(status_code=403, detail="Analysts cannot assign cases")
+            if user["role"] != SUPER_ADMIN:
+                raise HTTPException(status_code=403, detail="Only the Super Admin can assign cases to other users")
             assignee = resolve_assignee(db, payload.assigned_to, tenant_id)
         db.execute("""
             INSERT INTO cases
@@ -206,7 +207,7 @@ def list_cases(
     offset: int = Query(default=0, ge=0),
 ):
     clauses, params = ["tenant_id = ?"], [user.get("tenant_id", "default")]
-    if user["role"] == "analyst":
+    if user["role"] != SUPER_ADMIN:
         clauses.append("(owner_user_id = ? OR assigned_user_id = ?)")
         params.extend([user["id"], user["id"]])
     if status:
@@ -244,17 +245,13 @@ def update_case(case_id: str, payload: CaseUpdate, user=Depends(get_current_user
     changes = payload.model_dump(exclude_unset=True, exclude_none=True)
     if not changes:
         raise HTTPException(status_code=400, detail="No case fields supplied for update")
-    if user["role"] == "analyst" and set(changes) - {"description", "status"}:
-        raise HTTPException(status_code=403, detail="Analysts may update only case description and status")
-    if user["role"] == "analyst" and changes.get("status") == "closed":
-        raise HTTPException(status_code=403, detail="Only senior analysts or administrators may close cases")
     with connect() as db:
         old = ensure_case(db, case_id, user)
         if old["status"] == "closed" and changes.get("status") != "open":
             raise HTTPException(status_code=409, detail="Closed cases must be reopened before editing")
         if "assigned_to" in changes:
-            if user["role"] == "analyst":
-                raise HTTPException(status_code=403, detail="Analysts cannot reassign cases")
+            if user["role"] != SUPER_ADMIN:
+                raise HTTPException(status_code=403, detail="Only the Super Admin can reassign cases")
             assignee = resolve_assignee(db, changes["assigned_to"] or "", user.get("tenant_id", "default"))
             changes["assigned_user_id"] = assignee["id"] if assignee else None
             changes["assigned_to"] = assignee["email"] if assignee else ""

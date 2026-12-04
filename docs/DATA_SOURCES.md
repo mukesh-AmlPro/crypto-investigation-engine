@@ -45,7 +45,7 @@ Rate limits: free public tiers are rate limited; AMLPro caches identical request
 UN, EU and UK consolidated lists do not publish blockchain addresses as structured identifiers and are not ingested. Names are never converted into addresses.
 
 ## Address labels
-Analyst notes (USER-ADDED NOTE) and sourced labels added or imported by senior analysts/admins, each with source URL or evidence reference, classification, confidence, publication and retrieval dates. AMLPro ships no pre-filled label database.
+Analyst notes (USER-ADDED NOTE) and sourced labels added or imported by the Super Admin, each with source URL or evidence reference, classification, confidence, publication and retrieval dates. AMLPro ships no pre-filled label database.
 
 ## Known limitations
 - Public explorers can be incomplete, delayed or rate limited; use the coverage indicators.

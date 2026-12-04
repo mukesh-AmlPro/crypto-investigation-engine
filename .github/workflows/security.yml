@@ -51,7 +51,8 @@ jobs:
           python -m pytest -v tests/test_auth.py tests/test_mfa.py tests/test_audit.py \
             tests/test_evidence_vault.py tests/test_hardening.py tests/test_backup.py \
             tests/test_sessions_stepup.py tests/test_malware_rekey.py \
-            tests/test_security_perimeter.py tests/test_case_management.py
+            tests/test_security_perimeter.py tests/test_case_management.py \
+            tests/test_role_migration.py
 
       - name: Verify production configuration fails closed without secrets
         working-directory: backend

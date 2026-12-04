@@ -8,6 +8,7 @@
     python start_amlpro.py backup   # create a verified backup in ./backups
     python start_amlpro.py verify-networks   # test all 23 blockchains against their real sources
     python start_amlpro.py set-key NAME VALUE # save an optional API key (e.g. AMLPRO_BLOCKSCOUT_API_KEY) and restart
+    python start_amlpro.py recover-admin    # Super Admin lost MFA/password: reset it on this computer
     python start_amlpro.py stop     # stop AMLPro (data is kept)
 
 Needs only Python 3.10+ and Docker Desktop (or Docker Engine) running. No other
@@ -240,6 +241,10 @@ def main(argv: list) -> int:
         compose(["up", "-d"], read_env())
         say("Done. Run: py start_amlpro.py verify-networks")
         return 0
+    if command == "recover-admin":
+        say("Super Admin recovery: resets MFA and signs out every session. You will set up MFA again at sign-in.")
+        extra = ["--password"] if input("Also choose a new password? (y/N): ").strip().lower() == "y" else []
+        return compose(["exec", "amlpro", "python", "-m", "app.recover_super_admin", *extra], env).returncode
     if command == "finish-setup":
         return finish_setup()
     say(__doc__)

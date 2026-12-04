@@ -5,14 +5,15 @@ from fastapi.testclient import TestClient
 from app import hardening
 from app.crypto_utils import generate_fernet_key
 from app.main import app, startup_stores
-from tests.conftest import login_with_csrf
+from tests.conftest import login_super_admin, login_with_csrf
 
 PW = "Hardening-Password-2026!"
 
 
 @pytest.fixture()
 def admin(make_user):
-    make_user("admin-1", "admin@example.test", PW, role="admin")
+    # CSRF behaviour is role-independent; an Investigator avoids the Super Admin's mandatory MFA step.
+    make_user("admin-1", "admin@example.test", PW, role="investigator")
 
 
 def test_security_headers_and_request_id():
@@ -103,12 +104,12 @@ def test_rate_limit_middleware():
     assert [client.get("/api/ping").status_code for _ in range(4)] == [200, 200, 200, 429]
 
 
-def test_role_change_revokes_sessions(make_user):
-    make_user("admin-1", "admin@example.test", PW, role="admin")
-    make_user("analyst-1", "analyst@example.test", PW, role="analyst")
+def test_deactivation_revokes_sessions(make_user):
+    make_user("admin-1", "admin@example.test", PW, role="super_admin")
+    make_user("analyst-1", "analyst@example.test", PW, role="investigator")
     analyst = TestClient(app)
     login_with_csrf(analyst, json={"email": "analyst@example.test", "password": PW})
     admin = TestClient(app)
-    login_with_csrf(admin, json={"email": "admin@example.test", "password": PW})
-    assert admin.patch("/api/v1/auth/users/analyst-1", json={"role": "senior_analyst"}).status_code == 200
+    login_super_admin(admin, "admin@example.test", PW)
+    assert admin.patch("/api/v1/auth/users/analyst-1", json={"is_active": False}).status_code == 200
     assert analyst.get("/api/v1/auth/me").status_code == 401

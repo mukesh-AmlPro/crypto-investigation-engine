@@ -25,6 +25,7 @@ from pydantic import BaseModel
 
 from app import audit, malware
 from app.auth import get_current_user, require_recent_authentication, require_roles
+from app.roles import SUPER_ADMIN
 from app.case_management import connect, ensure_case, record_event, utc_now
 from app.crypto_utils import data_dir, decrypt_bytes, encrypt_bytes
 
@@ -289,7 +290,7 @@ class LegalHold(BaseModel):
 
 @router.patch("/{case_id}/evidence/files/{file_id}/legal-hold")
 def set_legal_hold(case_id: str, file_id: str, payload: LegalHold,
-                   user=Depends(require_roles("admin", "senior_analyst")),
+                   user=Depends(require_roles(SUPER_ADMIN)),
                    _step_up=Depends(require_recent_authentication)):
     with connect() as db:
         ensure_case(db, case_id, user)
@@ -301,7 +302,7 @@ def set_legal_hold(case_id: str, file_id: str, payload: LegalHold,
 
 
 @router.delete("/{case_id}/evidence/files/{file_id}")
-def delete_evidence_file(case_id: str, file_id: str, user=Depends(require_roles("admin")),
+def delete_evidence_file(case_id: str, file_id: str, user=Depends(require_roles(SUPER_ADMIN)),
                          _step_up=Depends(require_recent_authentication)):
     with connect() as db:
         ensure_case(db, case_id, user)

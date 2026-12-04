@@ -3,6 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException, Path, Query
 
 from app import audit
 from app.auth import get_current_user, require_roles
+from app.roles import SUPER_ADMIN
 from app.chains import health
 from app.chains.base import ChainError
 from app.chains.registry import ORDER, UnknownNetwork, all_networks, describe, get_adapter
@@ -63,7 +64,7 @@ def network_health():
 
 @router.post("/health/check")
 async def run_health_check(network: str | None = Query(default=None, pattern=r"^[a-z0-9-]{2,40}$"),
-                           user=Depends(require_roles("admin", "senior_analyst"))):
+                           user=Depends(require_roles(SUPER_ADMIN))):
     if network and network not in ORDER:
         raise HTTPException(status_code=404, detail="Unsupported network")
     results = await health.check_all([network] if network else None)

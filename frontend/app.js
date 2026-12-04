@@ -118,14 +118,12 @@ async function bootAuthenticatedWorkspace(){
   const data=await api('/api/v1/auth/me');signedInUser=data.user;
   if(data.mfa_enrollment_required){enrollReturnsToApp=false;showAuth('enroll');return;}
   $('authScreen').classList.add('hidden');$('appShell').classList.remove('hidden');
-  $('currentUser').textContent=signedInUser.display_name+' · '+signedInUser.role.replaceAll('_',' ');
+  $('currentUser').textContent=signedInUser.display_name+' · '+(signedInUser.role_label||signedInUser.role.replaceAll('_',' '));
   $('noteAuthor').value=signedInUser.email;$('evidenceAuthor').value=signedInUser.email;
   $('noteAuthor').readOnly=true;$('evidenceAuthor').readOnly=true;
-  const isAdmin=signedInUser.role==='admin';
+  const isAdmin=signedInUser.role==='super_admin';
   $('userAdmin').style.display=isAdmin?'block':'none';$('auditAdmin').style.display=isAdmin?'block':'none';
-  $('saveCaseStatus').style.display=['admin','senior_analyst'].includes(signedInUser.role)?'inline-block':'none';
-  $('caseStatus').disabled=!['admin','senior_analyst'].includes(signedInUser.role);
-  await Promise.all([initIntel(),refreshCases(),refreshMfaStatus(),refreshSessions(),checkDocs()]);if(isAdmin){await refreshUsers();await refreshAudit();}
+  await Promise.all([initIntel(),refreshCases(),refreshMfaStatus(),refreshSessions()]);if(isAdmin){await refreshUsers();await refreshAudit();}
  }catch(e){showAuth('login');}
 }
 $('loginForm').addEventListener('submit',async e=>{
@@ -176,7 +174,6 @@ $('passwordForm').addEventListener('submit',async e=>{
   $('passwordForm').reset();signedInUser=null;msg($('loginMessage'),'Password changed. All sessions were signed out — sign in with your new password.','success');showAuth('login');}
  catch(err){msg($('securityMessage'),err.message,'error');}
 });
-async function checkDocs(){try{const r=await fetch(API_BASE+'/',{credentials:'same-origin'});const d=await r.json();if(d.api_docs==='disabled')$('apiDocsLink').classList.add('hidden');}catch{}}
 async function refreshSessions(){
  try{const d=await api('/api/v1/auth/sessions');const items=d.items||[];
   $('sessionPolicy').textContent=d.idle_timeout_minutes>0?'Sessions end after '+d.idle_timeout_minutes+' minutes of inactivity':'Idle timeout disabled';
@@ -201,7 +198,7 @@ $('checkpointAudit').addEventListener('click',async()=>{
 });
 async function refreshUsers(){
  try{const d=await api('/api/v1/auth/users');const items=d.items||[];
-  $('userList').innerHTML=items.length?items.map(u=>'<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid #203149"><span>'+escapeHtml(u.display_name)+' · '+escapeHtml(u.email)+' · '+escapeHtml(u.role.replaceAll('_',' '))+' · '+(u.is_active?'Active':'Disabled')+' · <span class="tag '+(u.mfa_enabled?'live':'plan')+'">MFA '+(u.mfa_enabled?'ON':'OFF')+'</span></span>'+'<span class="formrow">'+(u.id!==signedInUser.id?'<button class="btn secondary" type="button" data-revoke-user="'+escapeHtml(u.id)+'" data-email="'+escapeHtml(u.email)+'">Revoke sessions</button>':'')+(u.mfa_enabled&&u.id!==signedInUser.id?'<button class="btn secondary" type="button" data-mfa-reset="'+escapeHtml(u.id)+'" data-email="'+escapeHtml(u.email)+'">Reset MFA</button>':'')+'</span></div>').join(''):'No users yet';
+  $('userList').innerHTML=items.length?items.map(u=>'<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid #203149"><span>'+escapeHtml(u.display_name)+' · '+escapeHtml(u.email)+' · '+escapeHtml(u.role_label||u.role.replaceAll('_',' '))+' · '+(u.is_active?'Active':'Disabled')+' · <span class="tag '+(u.mfa_enabled?'live':'plan')+'">MFA '+(u.mfa_enabled?'ON':'OFF')+'</span></span>'+'<span class="formrow">'+(u.id!==signedInUser.id?'<button class="btn secondary" type="button" data-revoke-user="'+escapeHtml(u.id)+'" data-email="'+escapeHtml(u.email)+'">Revoke sessions</button>':'')+(u.mfa_enabled&&u.id!==signedInUser.id?'<button class="btn secondary" type="button" data-mfa-reset="'+escapeHtml(u.id)+'" data-email="'+escapeHtml(u.email)+'">Reset MFA</button>':'')+'</span></div>').join(''):'No users yet';
   $('userList').querySelectorAll('[data-revoke-user]').forEach(b=>b.addEventListener('click',async()=>{
    if(!confirm('Sign '+b.dataset.email+' out of every device?'))return;
    try{await api('/api/v1/auth/users/'+encodeURIComponent(b.dataset.revokeUser)+'/sessions/revoke',{method:'POST'});msg($('userMessage'),'Sessions revoked for '+b.dataset.email,'success');}catch(e){msg($('userMessage'),e.message,'error');}
@@ -214,7 +211,7 @@ async function refreshUsers(){
 }
 $('refreshUsers').addEventListener('click',refreshUsers);
 $('userForm').addEventListener('submit',async e=>{
- e.preventDefault();try{const u=await api('/api/v1/auth/users',{method:'POST',body:JSON.stringify({email:$('newUserEmail').value,display_name:$('newUserName').value,password:$('newUserPassword').value,role:$('newUserRole').value})});msg($('userMessage'),'Created '+u.email+' as '+u.role,'success');$('userForm').reset();await refreshUsers();}
+ e.preventDefault();try{const u=await api('/api/v1/auth/users',{method:'POST',body:JSON.stringify({email:$('newUserEmail').value,display_name:$('newUserName').value,password:$('newUserPassword').value,role:$('newUserRole').value})});msg($('userMessage'),'Created '+u.email+' as '+(u.role_label||u.role),'success');$('userForm').reset();await refreshUsers();}
  catch(err){msg($('userMessage'),err.message,'error');}
 });
 // Password recovery

@@ -19,11 +19,11 @@ def client(tmp_path, monkeypatch):
     analyst_salt, analyst_digest = hash_password("Analyst-Test-Password-2026!")
     with sqlite3.connect(tmp_path / "cases.sqlite3") as db:
         db.execute(
-            "INSERT INTO users (id,email,display_name,password_salt,password_hash,role,is_active,created_at,updated_at) VALUES ('admin-1','admin@example.test','Admin',?,?, 'admin',1,'2026-01-01','2026-01-01')",
+            "INSERT INTO users (id,email,display_name,password_salt,password_hash,role,is_active,created_at,updated_at) VALUES ('admin-1','admin@example.test','Admin',?,?, 'super_admin',1,'2026-01-01','2026-01-01')",
             (salt, digest),
         )
         db.execute(
-            "INSERT INTO users (id,email,display_name,password_salt,password_hash,role,is_active,created_at,updated_at) VALUES ('analyst-1','analyst@example.test','Analyst',?,?, 'analyst',1,'2026-01-01','2026-01-01')",
+            "INSERT INTO users (id,email,display_name,password_salt,password_hash,role,is_active,created_at,updated_at) VALUES ('analyst-1','analyst@example.test','Analyst',?,?, 'investigator',1,'2026-01-01','2026-01-01')",
             (analyst_salt, analyst_digest),
         )
     test_client = TestClient(app)
@@ -110,7 +110,7 @@ def test_analyst_case_ownership_and_tenant_isolation(client):
     # A different analyst in the same tenant cannot enumerate or read this case.
     app.dependency_overrides[get_current_user] = lambda: {
         "id": "analyst-1", "email": "analyst@example.test",
-        "display_name": "Analyst", "role": "analyst",
+        "display_name": "Analyst", "role": "investigator",
         "tenant_id": "default", "is_active": True,
     }
     assert client.get(f"/api/v1/cases/{owned_id}").status_code == 404
@@ -121,7 +121,7 @@ def test_analyst_case_ownership_and_tenant_isolation(client):
     # The case owner can read and add notes.
     app.dependency_overrides[get_current_user] = lambda: {
         "id": "admin-1", "email": "admin@example.test",
-        "display_name": "Owner", "role": "analyst",
+        "display_name": "Owner", "role": "investigator",
         "tenant_id": "default", "is_active": True,
     }
     assert client.get(f"/api/v1/cases/{owned_id}").status_code == 200
@@ -132,7 +132,7 @@ def test_analyst_case_ownership_and_tenant_isolation(client):
     # Even an administrator from another tenant cannot read this case.
     app.dependency_overrides[get_current_user] = lambda: {
         "id": "other-admin", "email": "other@example.test",
-        "display_name": "Other Tenant Admin", "role": "admin",
+        "display_name": "Other Tenant Admin", "role": "super_admin",
         "tenant_id": "tenant-other", "is_active": True,
     }
     assert client.get(f"/api/v1/cases/{owned_id}").status_code == 404

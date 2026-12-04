@@ -17,7 +17,7 @@ def security_client(tmp_path, monkeypatch):
     import sqlite3
     with sqlite3.connect(db_path) as db:
         db.execute(
-            "INSERT INTO users (id,email,display_name,password_salt,password_hash,role,is_active,created_at,updated_at) VALUES ('security-admin','admin@example.test','Security Admin',?,?,'admin',1,'2026-01-01','2026-01-01')",
+            "INSERT INTO users (id,email,display_name,password_salt,password_hash,role,is_active,created_at,updated_at) VALUES ('security-admin','admin@example.test','Security Admin',?,?,'investigator',1,'2026-01-01','2026-01-01')",
             (salt, digest),
         )
     return TestClient(app)
