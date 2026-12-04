@@ -1,0 +1,35 @@
+name: AMLPro Frontend Syntax Checks
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: ["main", "feat/esplora-mempool-snapshot"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: frontend-syntax-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend-syntax:
+    name: Check frontend JavaScript syntax
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check JavaScript files
+        shell: bash
+        run: |
+          set -euo pipefail
+          while IFS= read -r -d '' file; do
+            echo "Checking $file"
+            node --check "$file"
+          done < <(find frontend -maxdepth 1 -type f -name '*.js' -print0)

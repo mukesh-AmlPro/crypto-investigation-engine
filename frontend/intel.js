@@ -200,6 +200,40 @@ function renderWallet(p) {
   const assets = [...new Set(W.rows.map(t => t.asset))];
   $('fAsset').innerHTML = '<option value="">All assets</option>' + assets.map(a => `<option>${esc(a)}</option>`).join('');
   $('wMore').disabled = !W.cursor; renderTxRows();
+  const mempoolSupported = ['bitcoin', 'litecoin'].includes(p.network);
+  $('wMempoolCard').classList.toggle('hidden', !mempoolSupported);
+  $('wMempoolRows').innerHTML = '';
+  $('wMempoolMessage').textContent = mempoolSupported
+    ? 'No snapshot loaded. Select Refresh snapshot to query the current Esplora pending view.'
+    : 'Pending snapshot is not supported by this network adapter.';
+  $('wMempoolMeta').textContent = 'Point-in-time Esplora view · not confirmed history';
+}
+async function loadMempoolSnapshot() {
+  if (!W.profile || !['bitcoin', 'litecoin'].includes(W.profile.network)) return;
+  const network = W.profile.network, address = W.profile.address;
+  const button = $('wMempoolRefresh');
+  button.disabled = true; button.textContent = 'Loading…';
+  $('wMempoolMessage').textContent = 'Retrieving current provider snapshot…';
+  $('wMempoolRows').innerHTML = '';
+  try {
+    const d = await api(`/api/v1/intel/mempool/${encodeURIComponent(network)}/${encodeURIComponent(address)}?limit=50`);
+    if (!W.profile || W.profile.network !== network || W.profile.address !== address) return;
+    $('wMempoolMeta').textContent = `${d.status} · observed ${fmtTime(d.observed_at)} · ${d.provider_transactions} provider transaction(s) · ${d.source}`;
+    const items = d.items || [];
+    $('wMempoolMessage').textContent = items.length
+      ? `${items.length} transfer row(s) from ${d.provider_transactions} pending transaction(s). Snapshot is incomplete by design.`
+      : 'No pending transaction rows were returned by this provider snapshot. This is not proof of no pending activity.';
+    $('wMempoolRows').innerHTML = items.length ? table(
+      ['From', 'To', 'Asset', 'Amount', 'Fee', 'Status', 'Transaction'],
+      items.map(x => [addrLink(network, x.from_address), addrLink(network, x.to_address), esc(x.asset),
+        esc(x.amount), esc(x.fee || '—'), esc(x.status || 'pending'), txLink(network, x.tx_hash)])
+    ) : '<div class="empty">No pending rows in this snapshot.</div>';
+  } catch (e) {
+    $('wMempoolMessage').textContent = 'Snapshot unavailable: ' + e.message;
+    $('wMempoolRows').innerHTML = '';
+  } finally {
+    button.disabled = false; button.textContent = 'Refresh snapshot';
+  }
 }
 function filteredRows() {
   const d = $('fDir').value, a = $('fAsset').value, f = $('fFrom').value, to = $('fTo').value, min = parseFloat($('fMin').value), q = $('fText').value.trim().toLowerCase();
@@ -221,6 +255,7 @@ function renderTxRows() {
 $('wPrev').addEventListener('click', () => { W.page = Math.max(0, W.page - 1); renderTxRows(); });
 $('wNext').addEventListener('click', () => { W.page += 1; renderTxRows(); });
 $('wTxRows').addEventListener('click', e => { const b = e.target.closest('[data-addtx]'); if (b) addReferenceToCase('transaction_hash', W.profile.network + ' transaction', b.dataset.addtx, 'From wallet investigation of ' + W.profile.address); });
+$('wMempoolRefresh').addEventListener('click', loadMempoolSnapshot);
 $('wMore').addEventListener('click', async () => {
   if (!W.cursor) return; $('wMore').disabled = true;
   try {
