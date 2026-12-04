@@ -270,6 +270,13 @@ def test_evm_execution_trace_frame_limit_is_reported():
     assert summary["frames"] == 20 and len(tree["calls"]) == 19
     assert truncated is True
 
+
+def test_evm_execution_trace_caps_large_calldata():
+    from app.chains.evm import _normalise_call_tree
+    tree, summary, truncated = _normalise_call_tree({"type": "CALL", "input": "0x" + "a" * 5000})
+    assert len(tree["input"]) == 4096 and tree["input_truncated"] is True
+    assert truncated is True and summary["frames"] == 1
+
 def test_evm_execution_trace_rejects_malformed_hash(mock):
     with pytest.raises(ValueError, match="32-byte"):
         run(get_adapter("ethereum").execution_trace("not-a-hash"))
