@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-04 — Graph explorer: the rest of section 11
+
+- Fund flow canvas: **minimap**, **multi-node selection** (Shift+click or box; move, colour or remove together), **collapse/expand branches**, **network** and **risk** filters, and **intelligent highlighting** (risk, top value, most frequent).
+- **Ranked paths from root**: all paths up to a chosen hop limit, ranked, each step with transaction evidence and a relationship type (direct transfer, indirect exposure, shared counterparty, inferred relationship, plus verified attribution of the target).
+- **PDF export** of the canvas with every address and transfer listed.
+- Tests: 369 passing.
+
 ## 2026-12-04 — Data providers and API keys in the Control centre
 
 - The Super Admin can set explorer and API keys and RPC URLs from the dashboard. Values are encrypted, never shown again (masked hint only), override the env file, apply immediately and are audited without the value.
