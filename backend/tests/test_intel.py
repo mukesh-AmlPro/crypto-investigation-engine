@@ -141,10 +141,37 @@ def test_trace_forward_indirect_exposure_and_path(fake_chain):
     exp = {e["address"]: e for e in t["exposures"]}
     assert exp[BAD]["exposure"] == "Indirect exposure" and exp[BAD]["hop"] == 2
     assert all(e["direction"] == "forward" for e in t["edges"])
+    assert t["data_coverage"]["status"] == "COMPLETE"
+    assert t["data_coverage"]["successful_history_requests"] == 2
+    assert t["data_coverage"]["complete_histories"] == 2
+    assert all(e["source"] == "TEST FIXTURE" and "retrieved_at" in e for e in t["edges"])
+    assert all(n["history_coverage"] == "COMPLETE" for n in t["nodes"] if n["expanded"])
+    assert t["data_coverage"]["unique_sources"][0]["source"] == "TEST FIXTURE"
     filtered = asyncio.run(trace.trace("bitcoin", SEED, direction="forward", max_hops=2, min_amount="1.5"))
     assert {e["tx_hash"] for e in filtered["edges"]} == {"t4"}
     both = asyncio.run(trace.trace("bitcoin", HOP1, direction="both", max_hops=1))
     assert {e["direction"] for e in both["edges"]} == {"forward", "backward"}
+
+
+def test_trace_exposes_partial_history_cursor_and_provider_coverage(monkeypatch):
+    class PartialBTC(FakeBTC):
+        async def history(self, address, limit=50, cursor=None):
+            from app.chains.base import transfer
+            item = transfer("bitcoin", "partial-tx", from_address=SEED, to_address=HOP1,
+                            amount="0.5", asset="BTC", source="TEST", address=address)
+            return self.history_result(address, [item], next_cursor="next-page", complete=False,
+                                       url="https://explorer.example/api/address")
+
+    monkeypatch.setattr(trace, "get_adapter", lambda n: PartialBTC())
+    result = asyncio.run(trace.trace("bitcoin", SEED, direction="forward", max_hops=1))
+    assert result["data_coverage"]["status"] == "PARTIAL"
+    assert result["data_coverage"]["partial_histories"] == 1
+    assert result["data_coverage"]["addresses_with_more_history"] == 1
+    seed_node = next(n for n in result["nodes"] if n["address"] == SEED)
+    assert seed_node["history_coverage"] == "PARTIAL"
+    assert seed_node["next_page_available"] is True
+    assert seed_node["source_url"] == "https://explorer.example/api/address"
+    assert result["edges"][0]["source_url"] == "https://explorer.example/api/address"
 
 
 class FakeEVM(ChainAdapter):
