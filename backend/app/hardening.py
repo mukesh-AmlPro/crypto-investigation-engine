@@ -116,6 +116,9 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         if path.startswith("/api/"):
             headers.setdefault("Cache-Control", "no-store")
             headers.setdefault("Pragma", "no-cache")
+        elif path == "/" or path.startswith("/dashboard"):
+            # Browsers must re-check the page and scripts on every load, so an update shows without a hard refresh.
+            headers.setdefault("Cache-Control", "no-cache")
         if is_production():
             headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
         return response
