@@ -8,6 +8,42 @@ import os
 from app.chains.base import ChainAdapter, NotConfigured, NotFound, SourceUnavailable, scaled, transfer, ts_iso
 
 TRANSFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
+ERC1155_SINGLE_TOPIC = "0xc3d58168c5ae7397731d063d5bbf3d657854427343f4c083240f7aacaa2d0f62"
+ERC1155_BATCH_TOPIC = "0x4a39dc06d4c0dbc64b70af90fd698a233a518aa5d07e595d983b8c0526c8f7fb"
+
+
+def _decode_erc1155_single(data):
+    try:
+        raw = (data or "0x").removeprefix("0x")
+        if len(raw) < 128:
+            return None
+        return int(raw[:64], 16), int(raw[64:128], 16)
+    except (TypeError, ValueError):
+        return None
+
+
+def _decode_erc1155_batch(data, max_items=100):
+    try:
+        raw = (data or "0x").removeprefix("0x")
+        if len(raw) < 128:
+            return []
+        offsets = (int(raw[:64], 16), int(raw[64:128], 16))
+
+        def read_array(offset):
+            pos = offset * 2
+            if pos + 64 > len(raw):
+                return None
+            count = int(raw[pos:pos + 64], 16)
+            if count > max_items or pos + 64 + count * 64 > len(raw):
+                return None
+            return [int(raw[pos + 64 + i * 64:pos + 128 + i * 64], 16) for i in range(count)]
+
+        ids, values = read_array(offsets[0]), read_array(offsets[1])
+        if ids is None or values is None or len(ids) != len(values):
+            return []
+        return list(zip(ids, values))
+    except (TypeError, ValueError):
+        return []
 
 EVM_CONFIG = {
     # id: (name, symbol, chain_id, legacy env prefix, default RPC, history kind, history URL)
