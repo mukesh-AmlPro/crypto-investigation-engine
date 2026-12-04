@@ -262,6 +262,14 @@ def test_evm_execution_trace_does_not_hide_provider_outage_as_unsupported(mock):
     with pytest.raises(base.SourceUnavailable, match="gateway timeout"):
         run(get_adapter("ethereum").execution_trace("0x" + "77" * 32))
 
+
+def test_evm_execution_trace_frame_limit_is_reported():
+    from app.chains.evm import _normalise_call_tree
+    root = {"type": "CALL", "calls": [{"type": "CALL", "from": ETH, "to": CP, "value": "0x0"} for _ in range(510)]}
+    tree, summary, truncated = _normalise_call_tree(root, max_frames=20, max_depth=16)
+    assert summary["frames"] == 20 and len(tree["calls"]) == 19
+    assert truncated is True
+
 def test_evm_execution_trace_rejects_malformed_hash(mock):
     with pytest.raises(ValueError, match="32-byte"):
         run(get_adapter("ethereum").execution_trace("not-a-hash"))
