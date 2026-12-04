@@ -1,0 +1,168 @@
+"""Address screening (master prompt section 15). Methodology `screening-0.1`.
+
+One result status per address, decided in this order (the first that applies):
+1. Official Sanctions Match      exact, network-aware match on an official list (OFAC today).
+2. Verified Illicit Attribution  own label in an illicit category, classified OFFICIALLY CONFIRMED or INDEPENDENTLY VERIFIED.
+3. High-Risk Exposure            a direct counterparty is officially sanctioned or carries a verified illicit label
+                                 (or, when requested, such an address is reached within 2 hops: indirect exposure).
+4. Suspicious / Under Review     weaker evidence: potential or historical sanctions match, illicit labels with lower
+                                 classifications, or a record awaiting Super Admin review.
+5. No Direct Match Found         the checks ran and found nothing. This is NOT a low-risk finding.
+6. Insufficient Data             no sanctions dataset, or the address's transactions could not be retrieved.
+Matching is exact and network-aware; addresses are never fuzzy-matched.
+"""
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
+
+from app import audit
+from app.auth import get_current_user
+from app.chains.base import ChainError, now_iso
+from app.chains.registry import ORDER, get_adapter
+from app.chains.validation import InvalidAddress
+from app.db import connect
+from app.intel import sanctions
+from app.intel.labels import labels_for
+
+router = APIRouter(prefix="/intel/screen", tags=["Address screening"])
+METHODOLOGY = "screening-0.1"
+ILLICIT = {"sanctioned", "scam", "ransomware", "darknet", "hack", "mixer", "law-enforcement-seizure"}
+VERIFIED = {"OFFICIALLY CONFIRMED", "INDEPENDENTLY VERIFIED"}
+SERVICE = {"exchange", "bridge", "defi", "custodian", "merchant", "gambling"}
+STATUSES = ["Official Sanctions Match", "Verified Illicit Attribution", "High-Risk Exposure", "Suspicious / Under Review",
+            "No Direct Match Found", "Insufficient Data"]
+NOTE = ("No direct match does not mean low risk. Screening covers only the sanctions data and labelled intelligence in "
+        "AMLPro, and the transactions retrieved from the network's public source.")
+
+
+class ScreenIn(BaseModel):
+    model_config = {"extra": "forbid"}
+    network: str = Field(pattern=r"^[a-z0-9-]{2,40}$")
+    addresses: list[str] = Field(min_length=1, max_length=25)
+    check_exposure: bool = True
+    include_indirect: bool = False
+
+
+def _label_view(l: dict) -> dict:
+    return {"label": l.get("label"), "category": l.get("category"), "classification": l.get("classification"),
+            "source": l.get("source"), "source_url": l.get("source_url"), "evidence_reference": l.get("evidence_reference"),
+            "confidence": l.get("confidence"), "last_reviewed": l.get("last_reviewed") or l.get("retrieved_at"),
+            "review_status": l.get("review_status") or "approved"}
+
+
+def _strong(labels):
+    return [l for l in labels if l.get("category") in ILLICIT and l.get("classification") in VERIFIED
+            and (l.get("review_status") or "approved") == "approved"]
+
+
+def _weak(labels):
+    return [l for l in labels if l.get("category") in ILLICIT and l not in _strong(labels)]
+
+
+async def screen_one(network: str, address: str, adapter, *, check_exposure=True, include_indirect=False,
+                     tenant_id="default") -> dict:
+    reasons, direct, indirect, gaps = [], [], [], []
+    with connect() as db:
+        dataset = sanctions.dataset_available(db)
+        sanc = sanctions.screen_address(db, network, address)
+        own_labels = labels_for(db, network, [address], tenant_id).get(address, [])
+        st = sanctions.status() if dataset else None
+    retrieved_at, history_ok = None, None
+    if check_exposure:
+        try:
+            page = await adapter.history(address, 50)
+            retrieved_at, history_ok = now_iso(), True
+            cps = sorted({(t.get("to_address") if t.get("direction") == "out" else t.get("from_address"))
+                          for t in page.get("items", []) if t.get("direction") in ("in", "out")} - {None, "coinbase"})
+            with connect() as db:
+                cp_labels = labels_for(db, network, cps, tenant_id)
+                for cp in cps:
+                    s = sanctions.screen_address(db, network, cp)
+                    strong = _strong(cp_labels.get(cp, []))
+                    if s["classification"] == "Confirmed sanctions address match" or strong:
+                        txs = [t["tx_hash"] for t in page["items"] if cp in (t.get("from_address"), t.get("to_address"))][:5]
+                        direct.append({"address": cp, "sanctions": s["classification"],
+                                       "labels": [_label_view(l) for l in strong], "transactions": txs})
+            if page.get("next_cursor"):
+                gaps.append("Exposure checked against the most recent ~50 transfers only.")
+        except ChainError as exc:
+            history_ok = False
+            gaps.append(f"Transactions could not be retrieved: {exc}")
+        if include_indirect and history_ok and not direct:
+            from app.intel.trace import trace
+            try:
+                t = await trace(network, address, direction="both", max_hops=2, max_addresses=15, tenant_id=tenant_id)
+                indirect = [x for x in t["exposures"] if x["exposure"] == "Indirect exposure"]
+                if t["summary"]["truncated"]:
+                    gaps.append("Indirect exposure trace reached its address limit.")
+            except ChainError as exc:
+                gaps.append(f"Indirect exposure trace failed: {exc}")
+    else:
+        gaps.append("Exposure check was not requested.")
+
+    strong, weak = _strong(own_labels), _weak(own_labels)
+    pending = [l for l in own_labels if (l.get("review_status") or "approved") == "pending"]
+    if not dataset:
+        gaps.append("No sanctions dataset has been ingested; official sanctions screening could not run.")
+    if sanc["classification"] == "Confirmed sanctions address match":
+        status = STATUSES[0]
+        reasons.append("Exact match on an official sanctions list for this network.")
+    elif strong:
+        status = STATUSES[1]
+        reasons.append("Labelled with an illicit category from an officially confirmed or independently verified source.")
+    elif direct or indirect:
+        status = STATUSES[2]
+        reasons.append(f"{len(direct)} direct counterparty(ies) and {len(indirect)} indirect path(s) to sanctioned or "
+                       "verified illicit addresses.")
+    elif sanc["classification"] in ("Potential match", "Historical exposure") or weak or pending:
+        status = STATUSES[3]
+        if sanc["classification"] != "No match found":
+            reasons.append(f"Sanctions: {sanc['classification']}.")
+        if weak:
+            reasons.append("Illicit-category label from a source that is not independently verified.")
+        if pending:
+            reasons.append("An intelligence record for this address is awaiting Super Admin review.")
+    elif not dataset or (check_exposure and history_ok is False):
+        status = STATUSES[5]
+        reasons.append("Key data was unavailable, so a 'no match' result cannot be given.")
+    else:
+        status = STATUSES[4]
+        reasons.append("None of the checks found a match.")
+    services = [_label_view(l) for l in own_labels if l.get("category") in SERVICE]
+    return {
+        "network": network, "address": address, "status": status, "status_rank": STATUSES.index(status) + 1,
+        "reasons": reasons,
+        "sanctions": {"classification": sanc["classification"], "confirmed": sanc["confirmed"], "potential": sanc["potential"],
+                      "historical": sanc["historical"], "dataset_available": dataset,
+                      "dataset_version": ((st or {}).get("last_successful_update") or {})},
+        "labels": [_label_view(l) for l in own_labels], "entity_or_service": services,
+        "direct_exposure": direct, "indirect_exposure": indirect,
+        "freshness": {"screened_at": now_iso(), "transactions_retrieved_at": retrieved_at},
+        "data_gaps": gaps, "note": NOTE,
+    }
+
+
+@router.post("")
+async def screen(payload: ScreenIn, user=Depends(get_current_user)):
+    if payload.network not in ORDER:
+        raise HTTPException(status_code=404, detail="Unsupported network")
+    adapter = get_adapter(payload.network)
+    results, invalid, seen = [], [], set()
+    for raw in payload.addresses:
+        a = raw.strip()
+        try:
+            norm = adapter.validate(a)
+        except (InvalidAddress, ValueError) as exc:
+            invalid.append({"address": a, "status": "Invalid address", "reason": str(exc)})
+            continue
+        if norm in seen:
+            continue
+        seen.add(norm)
+        results.append(await screen_one(payload.network, norm, adapter, check_exposure=payload.check_exposure,
+                                        include_indirect=payload.include_indirect and len(payload.addresses) == 1,
+                                        tenant_id=user.get("tenant_id", "default")))
+    counts = {s: sum(r["status"] == s for r in results) for s in STATUSES}
+    audit.record_standalone("screening.run", actor=user, target_type="network", target_id=payload.network,
+                            details={"addresses": len(results), "counts": {k: v for k, v in counts.items() if v}})
+    return {"methodology_version": METHODOLOGY, "network": payload.network, "results": results, "invalid": invalid,
+            "counts": counts, "note": NOTE,
+            "indirect_note": None if len(payload.addresses) == 1 else "Indirect exposure is checked only when screening one address."}

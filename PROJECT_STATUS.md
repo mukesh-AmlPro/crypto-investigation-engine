@@ -19,6 +19,7 @@ Last updated: 2026-12-04. Labels: [COMPLETE] tested and verified · [PARTIAL] so
 | 13 | Data transparency centre | [COMPLETE] | All sources, terms, coverage, update frequency, status; no fake statistics |
 | 14 | AI assistant (optional) | [NOT STARTED] | Optional; core works without paid AI |
 | — | Networks | 19/23 LIVE on owner verification (2026-12-04) | Base history needs a paid explorer plan; Bitcoin Cash needs a Blockchair key or Blockbook URL; Polkadot history needs a free Subscan key; Monero limited by design |
+| — | Address screening (§15) | [COMPLETE] in code | Six statuses, batch of 25, exact network-aware matching, exposure, provenance. [UNVERIFIED] on live data |
 | — | Token approval investigation (§19) | [COMPLETE] in code | ERC-20/NFT/Permit2 approvals, revocation state, current allowance, transferFrom linking. Full history needs a free Etherscan key or Blockscout; RPC fallback = last 50k blocks. [UNVERIFIED] on live data |
 | — | Scam network analysis (§23) | [COMPLETE] in code | Multi-victim common destinations with evidence; payout splits. [UNVERIFIED] on live data |
 | — | Super Admin control centre (§30) | [COMPLETE] in code | Overview page over existing admin functions; error and backup tracking |
