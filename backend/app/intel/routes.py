@@ -224,6 +224,6 @@ def data_sources(user=Depends(get_current_user)):
                   "url": "", "terms": "Each label stores its own source URL and evidence", "network": "all",
                   "coverage": "Only labels added or imported with provenance", "update_frequency": "manual",
                   "status": "INTERNAL", "notes": "Classifications: " + ", ".join(__import__('app.intel.labels', fromlist=['x']).CLASSIFICATIONS)})
-    return {"items": items, "methodology": {"risk": risk.METHODOLOGY_VERSION, "behaviour": "behaviour-0.1",
+    return {"items": items, "methodology": {"risk": risk.METHODOLOGY_VERSION, "behaviour": "behaviour-0.1", "assistant": "assistant-0.1",
                                             "documents": ["docs/RISK_METHODOLOGY.md", "docs/DATA_SOURCES.md", "docs/NETWORK_COVERAGE.md"]},
             "statement": "AMLPro shows no user counts, uptime or usage statistics. All results come from the sources listed here."}

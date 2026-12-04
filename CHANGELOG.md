@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-04 — Investigation assistant: dust, fake tokens, phishing, leads (master prompt §20, §21, §23)
+
+- New **Investigation assistant** card on Wallet intelligence. It runs 10 documented checks:
+  - zero-value transfers and look-alike (address-poisoning) addresses;
+  - dust deposits;
+  - token symbol vs the issuer's official contract;
+  - unknown tokens received and never moved;
+  - labelled exchange deposits and mixer interaction;
+  - repeated identical transfers;
+  - repeated payout split ratios (profit sharing);
+  - possible laundering path.
+- Each lead shows why it was flagged, the rule, the supporting transactions, the evidence, the confidence and its basis, alternative explanations and data gaps. See docs/INVESTIGATION_ASSISTANT.md.
+- Tests: 315 passing.
+
 ## 2026-12-04 — Wallet history download with quotas (master prompt §14, §30)
 
 - New **History download** page: one network, many wallets (one per line), date/direction/asset filters, preview, then download **CSV**, **Excel** (summary sheet + one sheet per wallet) or a **PDF** summary.
