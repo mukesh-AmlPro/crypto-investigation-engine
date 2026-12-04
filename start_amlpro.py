@@ -228,7 +228,19 @@ def main(argv: list) -> int:
                    "AMLPRO_NEARBLOCKS_API_KEY", "AMLPRO_KOIOS_TOKEN", "AMLPRO_BLOCKCYPHER_TOKEN", "CLOUDFLARE_TUNNEL_TOKEN"}
         if len(argv) == 3 and argv[2] in allowed:
             # Ask for the value so it can be pasted without shell quoting problems.
-            argv = argv + [input(f"Paste the value for {argv[2]} and press Enter: ").strip().strip("<>\"'")]
+            argv = argv + [input(f"Paste ONLY the key for {argv[2]} and press Enter: ").strip().strip("<>\"'")]
+        if len(argv) > 4 and argv[2] in allowed:
+            argv = argv[:3] + [" ".join(argv[3:])]
+        if len(argv) == 4 and argv[2] != "AMLPRO_SOURCE_BITCOIN_CASH_BLOCKBOOK_URL" and argv[2] != "SOLANA_RPC_URL":
+            # People often paste a whole test URL such as ...?apikey=KEY; keep just the key.
+            found = re.search(r"(?:api_?key|token)=([A-Za-z0-9_\-.]+)", argv[3], re.I)
+            if found:
+                argv[3] = found.group(1)
+                say(f"Found the key inside the pasted text; using only the key part.")
+        if len(argv) == 4 and argv[2] in allowed and not re.fullmatch(r"[A-Za-z0-9_\-.:/=+]{4,300}", argv[3]):
+            say("That value has spaces or other characters a key cannot contain. Paste ONLY the key itself "
+                "(for Blockscout it starts with proapi_), nothing else.")
+            return 1
         if len(argv) != 4 or argv[2] not in allowed or not re.fullmatch(r"[A-Za-z0-9_\-.:/=+]{4,300}", argv[3]) \
                 or argv[3].lower().startswith(("abc123", "paste", "yahan", "your")):
             say("Usage: py start_amlpro.py set-key NAME VALUE\nNAME is one of: " + ", ".join(sorted(allowed)))
