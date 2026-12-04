@@ -174,6 +174,19 @@ function renderWallet(p) {
   const b = p.behaviour; $('wBehBadge').textContent = `${b.triggered_count} triggered`; $('wBehBadge').className = 'badge ' + (b.triggered_count ? 'b-warn' : 'b-ok');
   $('wBehaviour').innerHTML = `<p class="hint">Sample: ${b.sample_transfers} dated transfers · ${esc(b.period)} · ${esc(b.methodology_version)}</p>` +
     b.indicators.map(i => `<details class="ind ${i.triggered ? 'on' : ''}" ${i.triggered ? 'open' : ''}><summary>${i.triggered ? '⚠ ' : '✓ '}${esc(i.title)} — ${esc(i.calculation)}</summary><p><b>Rule:</b> ${esc(i.rule)}</p><p><b>Period:</b> ${esc(i.time_period)}</p>${i.evidence.length ? '<p><b>Evidence:</b> ' + i.evidence.slice(0, 8).map(ev => Object.entries(ev).map(([k, v]) => /tx/.test(k) ? `${esc(k)} ${txLink(p.network, v)}` : `${esc(k)} ${esc(short(v))}`).join(', ')).join(' | ') + '</p>' : ''}<p class="hint">${esc(i.limitations)}</p></details>`).join('');
+  // Investigation assistant
+  const ast = p.assistant || {findings: [], checked: [], notice: ''};
+  $('wAsstBadge').textContent = `${ast.findings.length} lead(s)`; $('wAsstBadge').className = 'badge ' + (ast.findings.length ? 'b-warn' : 'b-ok');
+  const confClass = c => c === 'High' ? 'b-bad' : c === 'Medium' ? 'b-warn' : 'b-ok';
+  $('wAssistant').innerHTML = `<p class="hint">${esc(ast.notice)} · ${esc(ast.methodology_version || '')}</p>` +
+    (ast.findings.length ? ast.findings.map(f => `<details class="ind on"><summary>${esc(f.title)} <span class="badge ${confClass(f.confidence)}">${esc(f.confidence)} confidence</span></summary>` +
+      `<p><b>Why flagged:</b> ${esc(f.why)}</p><p><b>Rule:</b> ${esc(f.rule)}</p><p><b>Confidence basis:</b> ${esc(f.confidence_basis)}</p>` +
+      `<p><b>Supporting transactions:</b> ${f.supporting_transactions.map(h => txLink(p.network, h)).join(', ') || '—'}</p>` +
+      `<p><b>Alternative explanations:</b> ${esc(f.alternative_explanations.join(' '))}</p>` +
+      (f.data_gaps.length ? `<p><b>Data gaps:</b> ${esc(f.data_gaps.join(' '))}</p>` : '') +
+      `<details><summary class="hint">Evidence (${f.evidence.length})</summary><pre class="message" style="max-height:220px;overflow:auto">${esc(JSON.stringify(f.evidence, null, 2))}</pre></details></details>`).join('')
+      : '<div class="empty">No leads in the retrieved sample.</div>') +
+    `<p class="hint">Checks run: ${esc(ast.checked.join(', '))}</p>`;
   // Labels & coverage
   $('wLabels').innerHTML = p.labels.length ? table(['Label', 'Classification', 'Source', 'Confidence'], p.labels.map(l => [esc(l.label), esc(l.classification), l.source_url ? `<a class="link" href="${esc(l.source_url)}" target="_blank" rel="noopener">${esc(l.source)}</a>` : esc(l.source), esc(l.confidence)])) : '<p class="hint">No labels. Absence of a label is not evidence of low risk.</p>';
   $('wCoverage').innerHTML = `<p><b>History:</b> ${cov.complete_history ? 'complete' : 'partial'} · ${cov.pages_fetched} page(s) · ${cov.transfers} transfers${cov.more_available ? ' · more available' : ''}</p>` +

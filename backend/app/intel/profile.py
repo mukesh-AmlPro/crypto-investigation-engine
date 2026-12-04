@@ -6,7 +6,7 @@ from decimal import Decimal, InvalidOperation
 from app.chains.base import ChainError, NotSupported, now_iso
 from app.chains.registry import get_adapter
 from app.db import connect
-from app.intel import behaviour, risk, sanctions
+from app.intel import assistant, behaviour, risk, sanctions
 from app.intel.labels import labels_for
 
 HIGH_RISK = set(risk.HIGH_RISK_CATEGORIES) - {"gambling"}
@@ -121,8 +121,9 @@ async def build_profile(network: str, address: str, pages: int = 2, tenant_id: s
                 "classification": ("Direct exposure" if direct else "Historical exposure" if historical else
                                    "No direct exposure found in sample" if items else "Insufficient data")}
     beh = behaviour.analyse(items, a, adapter.family)
+    helper = assistant.analyse(items, a, network, cp_labels, coverage, beh)
     result.update({
-        "labels": own_labels, "sanctions": screen, "exposure": exposure, "behaviour": beh,
+        "labels": own_labels, "sanctions": screen, "exposure": exposure, "behaviour": beh, "assistant": helper,
         "risk": risk.wallet_risk(sanctions=screen, exposure=exposure, behaviour=beh, labels=own_labels, counterparty_labels=cp_labels,
                                  coverage={"transfers": len(items), "complete_history": coverage.get("complete_history")},
                                  counterparties=summary["counterparties"], last_seen=summary["last_seen_in_sample"]),

@@ -1,0 +1,264 @@
+"""Investigation assistant (master prompt sections 20, 21 and the payout part of 23).
+
+Rule-based findings over the retrieved transfer sample and the labels of its
+counterparties. Each finding states why it was flagged, the supporting
+transactions, the evidence, a confidence level with its basis, data gaps and
+alternative explanations. Findings support the investigator; they never
+declare criminality, ownership or theft.
+"""
+from collections import Counter, defaultdict
+from datetime import datetime, timedelta
+from decimal import Decimal, InvalidOperation
+
+METHODOLOGY = "assistant-0.1"
+NOTICE = ("Automated indicators to guide the investigation. They are not findings of fact: review the supporting "
+          "transactions, consider the alternative explanations and record your own conclusion.")
+
+# Amounts at or below these are treated as dust for the asset (documented, conservative thresholds).
+DUST = {"BTC": "0.00001", "LTC": "0.0001", "BCH": "0.00001", "DOGE": "1", "ETH": "0.00001", "BNB": "0.00001",
+        "POL": "0.001", "MATIC": "0.001", "AVAX": "0.0001", "S": "0.001", "TRX": "1", "SOL": "0.0001",
+        "USDT": "0.01", "USDC": "0.01", "DAI": "0.01"}
+
+# Official contracts of widely impersonated tokens, from the issuers' published contract lists
+# (tether.to "Supported protocols", Circle "USDC contract addresses", MakerDAO, WETH9, BitGo WBTC).
+OFFICIAL_TOKENS = {
+    "ethereum": {"USDT": {"0xdac17f958d2ee523a2206206994597c13d831ec7"}, "USDC": {"0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"},
+                 "DAI": {"0x6b175474e89094c44da98b954eedeac495271d0f"}, "WETH": {"0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2"},
+                 "WBTC": {"0x2260fac5e5542a773aa44fbcfedf7c193bc2c599"}},
+    "tron": {"USDT": {"TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"}},
+    "bnb-smart-chain": {"USDT": {"0x55d398326f99059ff775485246999027b3197955"}},
+    "polygon": {"USDT": {"0xc2132d05d31c914a87c6611c10748aeb04b58e8f"}},
+}
+
+
+def _amt(v):
+    try:
+        return Decimal(str(v)) if v not in (None, "") else None
+    except InvalidOperation:
+        return None
+
+
+def _dt(v):
+    try:
+        return datetime.fromisoformat(v) if v else None
+    except ValueError:
+        return None
+
+
+def _key(address: str | None) -> str:
+    a = (address or "").lower()
+    return a[2:] if a.startswith("0x") else a
+
+
+def _lookalike(a: str, b: str) -> bool:
+    """Same first 4 and last 4 characters but a different address: the address-poisoning pattern."""
+    ka, kb = _key(a), _key(b)
+    return bool(ka and kb) and ka != kb and len(ka) >= 12 and ka[:4] == kb[:4] and ka[-4:] == kb[-4:]
+
+
+def _cp(t):
+    return t.get("to_address") if t.get("direction") == "out" else t.get("from_address")
+
+
+def _finding(id_, title, category, why, rule, txs, evidence, confidence, basis, alternatives, gaps):
+    return {"id": id_, "title": title, "category": category, "why": why, "rule": rule,
+            "supporting_transactions": list(dict.fromkeys(txs))[:25], "evidence": evidence[:25],
+            "confidence": confidence, "confidence_basis": basis, "alternative_explanations": alternatives,
+            "data_gaps": gaps}
+
+
+def analyse(transfers: list[dict], address: str, network: str, counterparty_labels: dict | None = None,
+            coverage: dict | None = None, behaviour: dict | None = None) -> dict:
+    labels = counterparty_labels or {}
+    coverage = coverage or {}
+    rows = [t for t in transfers if t.get("direction") in ("in", "out", "self")]
+    gaps = []
+    if coverage.get("more_available") or coverage.get("complete_history") is False:
+        gaps.append("Only part of the wallet's history was retrieved; earlier or later activity may change this finding.")
+    if coverage.get("history_error"):
+        gaps.append("History retrieval reported an error: " + str(coverage["history_error"]))
+    if len(rows) < 10:
+        gaps.append(f"Small sample ({len(rows)} transfers).")
+    findings, checked = [], []
+
+    def add(f):
+        findings.append(f)
+
+    # ---------------------------------------------------------------- section 20: tokens, dust, phishing
+    checked.append("zero_value_transfers")
+    zero = [t for t in rows if t.get("kind") == "token" and _amt(t.get("amount")) == 0]
+    if zero:
+        add(_finding("zero_value_transfers", "Zero-value token transfers", "token_phishing",
+                     f"{len(zero)} token transfer(s) of exactly 0 involve this wallet. Zero-value transferFrom calls can be "
+                     "made by anyone and are used to plant look-alike addresses in a victim's history.",
+                     "Token transfer with amount = 0.", [t["tx_hash"] for t in zero],
+                     [{"tx": t["tx_hash"], "direction": t["direction"], "counterparty": _cp(t), "asset": t.get("asset"),
+                       "contract": t.get("contract"), "time": t.get("timestamp")} for t in zero],
+                     "Medium", "The transfer amounts are exact on-chain values; intent cannot be determined from them.",
+                     ["Some contracts emit zero-value transfer events during normal operation (e.g. approvals or claims)."], gaps))
+
+    checked.append("address_poisoning")
+    paid_to = {t.get("to_address") for t in rows if t.get("direction") == "out" and (_amt(t.get("amount")) or 0) > 0}
+    paid_to.discard(None)
+    poison = []
+    for t in rows:
+        cp = _cp(t)
+        if not cp or cp in paid_to:
+            continue
+        for real in paid_to:
+            if _lookalike(cp, real):
+                poison.append({"tx": t["tx_hash"], "lookalike": cp, "resembles": real, "amount": t.get("amount"),
+                               "asset": t.get("asset"), "direction": t.get("direction"), "time": t.get("timestamp")})
+                break
+    if poison:
+        small = any((_amt(p["amount"]) or 0) == 0 or p["direction"] == "in" for p in poison)
+        add(_finding("address_poisoning", "Look-alike (poisoning) addresses", "token_phishing",
+                     f"{len({p['lookalike'] for p in poison})} counterparty address(es) share the first and last 4 characters "
+                     "with an address this wallet genuinely paid, but are different addresses.",
+                     "Counterparty with the same first 4 and last 4 characters as a previous payment recipient, but a different address.",
+                     [p["tx"] for p in poison], poison, "High" if small else "Medium",
+                     "Exact character comparison; strongest when the look-alike sent zero or tiny amounts.",
+                     ["A coincidental prefix/suffix match is possible but unlikely (about 1 in 4 billion per pair for hex addresses)."],
+                     gaps))
+
+    checked.append("dust_transfers")
+    dust = []
+    for t in rows:
+        limit = _amt(DUST.get((t.get("asset") or "").upper()))
+        amount = _amt(t.get("amount"))
+        if t.get("direction") == "in" and limit is not None and amount is not None and 0 < amount <= limit:
+            dust.append({"tx": t["tx_hash"], "from": t.get("from_address"), "amount": t.get("amount"),
+                         "asset": t.get("asset"), "time": t.get("timestamp")})
+    if len(dust) >= 3:
+        add(_finding("dust_transfers", "Repeated dust deposits", "token_phishing",
+                     f"{len(dust)} incoming transfers at or below the dust threshold for their asset.",
+                     "At least 3 incoming transfers with 0 < amount <= the asset's dust threshold "
+                     f"({', '.join(f'{k} {v}' for k, v in sorted(DUST.items()))}).",
+                     [d["tx"] for d in dust], dust, "Low",
+                     "Small amounts alone are weak evidence; dusting is used for tracking, spam and phishing.",
+                     ["Exchange sweeps, faucets, airdrops and UTXO change can produce tiny amounts."], gaps))
+
+    checked.append("token_spoofing")
+    official = OFFICIAL_TOKENS.get(network, {})
+    spoof = []
+    for t in rows:
+        sym = (t.get("asset") or "").upper()
+        contract = t.get("contract") or ""
+        known = official.get(sym)
+        if t.get("kind") == "token" and known and contract and contract.lower() not in {k.lower() for k in known}:
+            spoof.append({"tx": t["tx_hash"], "symbol": sym, "contract": contract, "official_contract": sorted(known)[0],
+                          "direction": t.get("direction"), "amount": t.get("amount")})
+    if spoof:
+        add(_finding("token_spoofing", "Token symbol does not match the official contract", "token_phishing",
+                     f"{len(spoof)} transfer(s) use a well-known symbol ({', '.join(sorted({s['symbol'] for s in spoof}))}) "
+                     "from a contract that is not the issuer's official contract on this network.",
+                     "Token symbol equals a listed stablecoin/wrapped asset but the contract differs from the issuer's published contract.",
+                     [s["tx"] for s in spoof], spoof, "Medium",
+                     "Contract comparison against the issuer's published list for this network.",
+                     ["Bridged or legacy versions of a token can legitimately use the same symbol with another contract."], gaps))
+
+    checked.append("unsolicited_tokens")
+    sent_contracts = {(t.get("contract") or "").lower() for t in rows if t.get("direction") == "out" and t.get("kind") == "token"}
+    official_all = {c.lower() for cs in official.values() for c in cs}
+    unsolicited = defaultdict(list)
+    for t in rows:
+        c = (t.get("contract") or "").lower()
+        if t.get("kind") == "token" and t.get("direction") == "in" and c and c not in sent_contracts and c not in official_all:
+            unsolicited[c].append(t)
+    if len(unsolicited) >= 3:
+        ev = [{"contract": c, "symbol": ts[0].get("asset"), "transfers": len(ts), "first_tx": ts[0]["tx_hash"]}
+              for c, ts in list(unsolicited.items())[:25]]
+        add(_finding("unsolicited_tokens", "Unknown tokens received and never moved", "token_phishing",
+                     f"The wallet received {len(unsolicited)} different unknown tokens it never sent onward.",
+                     "At least 3 distinct non-official token contracts received and never sent by the wallet.",
+                     [e["first_tx"] for e in ev], ev, "Low",
+                     "Unknown does not mean malicious; this lists tokens worth checking before anyone interacts with them.",
+                     ["Airdrops, rewards and promotional tokens are common and often harmless."], gaps))
+
+    # ---------------------------------------------------------------- section 21: investigation assistant
+    out = [t for t in rows if t.get("direction") == "out"]
+
+    checked.append("exchange_deposits")
+    ex = [{"tx": t["tx_hash"], "exchange_address": t.get("to_address"), "labels": [l["label"] for l in labels.get(t.get("to_address"), [])],
+           "amount": t.get("amount"), "asset": t.get("asset"), "time": t.get("timestamp")}
+          for t in out if any(l.get("category") == "exchange" for l in labels.get(t.get("to_address"), []))]
+    if ex:
+        add(_finding("exchange_deposits", "Funds sent to labelled exchange addresses", "assistant",
+                     f"{len(ex)} outgoing transfer(s) went to addresses labelled as exchanges. Exchanges may hold KYC records "
+                     "for the depositing account.", "Outgoing transfer to a counterparty with an 'exchange' label.",
+                     [e["tx"] for e in ex], ex, "Medium",
+                     "Depends on the label's source and classification (shown in Address labels).",
+                     ["Normal exchange use.", "The label may identify an exchange hot wallet rather than a deposit address."], gaps))
+
+    checked.append("mixer_interaction")
+    mix = [{"tx": t["tx_hash"], "counterparty": _cp(t), "direction": t.get("direction"),
+            "labels": [l["label"] for l in labels.get(_cp(t), [])], "amount": t.get("amount"), "asset": t.get("asset")}
+           for t in rows if any(l.get("category") == "mixer" for l in labels.get(_cp(t), []))]
+    if mix:
+        add(_finding("mixer_interaction", "Interaction with labelled mixer addresses", "assistant",
+                     f"{len(mix)} transfer(s) with addresses labelled as mixers.", "Counterparty with a 'mixer' label.",
+                     [m["tx"] for m in mix], mix, "Medium",
+                     "Depends on the label's source and classification.",
+                     ["Privacy use without illicit purpose.", "Mislabelled or shared contract address."], gaps))
+
+    checked.append("repeated_transfers")
+    rep = Counter((t.get("to_address"), t.get("asset"), t.get("amount")) for t in out if t.get("to_address") and t.get("amount"))
+    repeated = [{"to": to, "asset": asset, "amount": amount, "times": n,
+                 "txs": [t["tx_hash"] for t in out if (t.get("to_address"), t.get("asset"), t.get("amount")) == (to, asset, amount)][:10]}
+                for (to, asset, amount), n in rep.most_common(10) if n >= 3]
+    if repeated:
+        add(_finding("repeated_transfers", "Identical amounts sent repeatedly to the same address", "assistant",
+                     f"{len(repeated)} recipient(s) received the same amount at least 3 times.",
+                     "Same recipient, asset and exact amount in at least 3 outgoing transfers.",
+                     [h for r in repeated for h in r["txs"]], repeated, "Low",
+                     "Exact amount matching on retrieved transfers.",
+                     ["Salaries, subscriptions, loan repayments or automated payouts."], gaps))
+
+    checked.append("repeated_payout_ratio")
+    groups = defaultdict(list)
+    for t in out:
+        if _amt(t.get("amount")):
+            groups[t["tx_hash"]].append(t)
+    # Also group single-recipient transfers sent within 10 minutes of each other.
+    dated = sorted([t for t in out if _dt(t.get("timestamp")) and _amt(t.get("amount"))], key=lambda t: t["timestamp"])
+    window, start = [], None
+    for t in dated + [None]:
+        ts = _dt(t["timestamp"]) if t else None
+        if t and start and ts - start <= timedelta(minutes=10) and t["asset"] == window[0]["asset"]:
+            window.append(t)
+            continue
+        if len(window) == 2 and window[0]["tx_hash"] != window[1]["tx_hash"]:
+            groups["window:" + window[0]["tx_hash"]] = list(window)
+        window, start = ([t], ts) if t else ([], None)
+    ratios = defaultdict(list)
+    for key, g in groups.items():
+        if len(g) != 2 or g[0].get("asset") != g[1].get("asset") or g[0].get("to_address") == g[1].get("to_address"):
+            continue
+        a, b = sorted(g, key=lambda t: -_amt(t["amount"]))
+        total = _amt(a["amount"]) + _amt(b["amount"])
+        share = round(_amt(a["amount"]) / total * 100)
+        ratios[share].append({"txs": [a["tx_hash"], b["tx_hash"]], "larger_to": a.get("to_address"),
+                              "smaller_to": b.get("to_address"), "split": f"{share}/{100 - share}", "asset": a.get("asset")})
+    payout = [x for share, xs in ratios.items() if len(xs) >= 3 and share < 100 for x in xs]
+    if payout:
+        splits = sorted({p["split"] for p in payout})
+        add(_finding("repeated_payout_ratio", "Repeated payout split ratio", "assistant",
+                     f"Outgoing funds were split two ways in the same proportion ({', '.join(splits)}) at least 3 times. "
+                     "Fixed splits are typical of profit-sharing between operators and collaborators (e.g. drainer kits).",
+                     "Two-recipient splits (same transaction, or two transfers within 10 minutes) with the same rounded percentage "
+                     "share, at least 3 times.", [h for p in payout for h in p["txs"]], payout, "Medium",
+                     "Exact amounts; the percentage is rounded to whole numbers.",
+                     ["Fee splitting by a legitimate service or payment processor.", "Coincidental rounding."], gaps))
+
+    checked.append("possible_laundering_path")
+    triggered = set((behaviour or {}).get("triggered", []))
+    if "possible_layering" in triggered and (ex or mix):
+        add(_finding("possible_laundering_path", "Possible laundering path", "assistant",
+                     "Rapid movement and splitting were both observed, and funds reached labelled exchange or mixer addresses.",
+                     "Behaviour indicator 'possible_layering' triggered AND at least one exchange or mixer counterparty.",
+                     [e["tx"] for e in ex][:10] + [m["tx"] for m in mix][:10], [], "Low",
+                     "Combination of patterns; each can have a legitimate explanation.",
+                     ["Active trading, market making or treasury management."], gaps))
+
+    return {"methodology_version": METHODOLOGY, "notice": NOTICE, "findings": findings,
+            "checked": checked, "finding_count": len(findings)}
