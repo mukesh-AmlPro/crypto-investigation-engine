@@ -139,7 +139,16 @@ class EVMChain(ChainAdapter):
                                       amount=scaled(int(tx["value"], 16), 18), asset=self.symbol, fee=fee, **common))
         for log in receipt.get("logs", []) or []:
             topics = log.get("topics") or []
-            if len(topics) == 3 and topics[0].lower() == TRANSFER_TOPIC:
+            if topics and topics[0].lower() == TRANSFER_TOPIC and len(topics) == 4:
+                # ERC-721 Transfer: token ID is indexed as the fourth topic.
+                symbol, _ = await self._token_meta(log["address"])
+                record = transfer(self.id, h, from_address="0x" + topics[1][-40:], to_address="0x" + topics[2][-40:],
+                                   amount="1", asset=symbol or "NFT", contract=log["address"].lower(),
+                                   kind="nft", **common)
+                record["token_standard"] = "ERC-721"
+                record["token_id"] = str(int(topics[3], 16))
+                transfers.append(record)
+            elif len(topics) == 3 and topics[0].lower() == TRANSFER_TOPIC:
                 symbol, decimals = await self._token_meta(log["address"])
                 raw = int(log.get("data") or "0x0", 16)
                 transfers.append(transfer(self.id, h, from_address="0x" + topics[1][-40:], to_address="0x" + topics[2][-40:],
