@@ -1,7 +1,7 @@
 # Test Results
 
 ## Automated (CI on every PR)
-- Backend: `python -m pytest tests -q` — 346 tests passing (2026-12-04, two-role change; also run locally on Python 3.13). Covers address validation for all 23 networks, every adapter against documented response formats (labelled test fixtures), rate-limit/outage handling, sanctions ingestion/versioning/failures, risk (incl. insufficient data), behaviour rules, tracing/exposure/path finding, cross-chain evidence rule, labels permissions/import, watchlist re-screening, investigations integrity, PDF/CSV reports, security suite (auth, MFA, CSRF, audit chain, evidence vault, backup).
+- Backend: `python -m pytest tests -q` — 350 tests passing (2026-12-04, two-role change; also run locally on Python 3.13). Covers address validation for all 23 networks, every adapter against documented response formats (labelled test fixtures), rate-limit/outage handling, sanctions ingestion/versioning/failures, risk (incl. insufficient data), behaviour rules, tracing/exposure/path finding, cross-chain evidence rule, labels permissions/import, watchlist re-screening, investigations integrity, PDF/CSV reports, security suite (auth, MFA, CSRF, audit chain, evidence vault, backup).
 - Security workflow: pip-audit (no known vulnerabilities) + security tests + fail-closed config check.
 
 ## Browser checks (headless Chromium, test fixtures)

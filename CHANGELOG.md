@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-04 — Token approval investigation (master prompt §19)
+
+- New **Token approvals** card on Wallet intelligence (EVM networks). It covers ERC-20 allowances (unlimited flag), NFT approvals and ApprovalForAll, and Permit2 approvals and permits. It shows active or revoked state from events, the live current allowance, spender labels, and transfers of approved tokens that were sent by someone other than the wallet, linked to the approval when the spender made them. An approval alone is never presented as theft.
+- The investigation-gap check still lists approvals as a manual review step on traces.
+- Tests: 350 passing.
+
 ## 2026-12-04 — Scam network analysis (master prompt §23)
 
 - New **Scam network** page: trace forward from 2–10 victim wallets and list the wallets that received funds from several victims, with the transaction path from each victim, their position in the flow, confidence and alternative explanations. Repeated payout splits (profit sharing) are checked on those wallets. Common ownership is never claimed.
