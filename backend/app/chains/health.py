@@ -136,6 +136,16 @@ def main(argv: list[str]) -> int:
     for r in results:
         details = ", ".join(f"{k}={v}" for k, v in r["checks"].items())
         print(f"{r['network'].ljust(width)}  {r['status'].ljust(11)}  {str(r['latest_block'] or '-').ljust(13)}  {details[:160]}")
+    problems = [r for r in results if r["status"] != "LIVE" and r["network"] != "monero"]
+    if problems:
+        print("\nFULL DETAILS FOR NETWORKS THAT ARE NOT LIVE")
+        for r in problems:
+            print(f"- {r['network']} ({r['status']}):")
+            for k, v in r["checks"].items():
+                if v != "ok":
+                    print(f"    {k}: {v}")
+            if r.get("error"):
+                print(f"    error: {r['error']}")
     live = sum(r["status"] == "LIVE" for r in results)
     limited = [r["network"] for r in results if r["status"] == "RATE_LIMITED"]
     print(f"\n{live}/{len(results)} networks LIVE (verified against real sources at {results[0]['checked_at']}).")
