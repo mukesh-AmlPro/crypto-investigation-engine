@@ -261,3 +261,16 @@ def test_flow_node_api_screens_counterparties(fake_chain, monkeypatch):
     bad = next(c for c in d["counterparties"] if c["address"] == BAD)
     assert bad["sanctions"] == "Confirmed sanctions address match"
     assert d["node_info"][BAD]["sanctions"] == "Confirmed sanctions address match"
+
+
+def test_official_bridge_pack_loads_idempotently_with_sources():
+    from app.db import connect
+    from app.intel.labels import labels_for, load_official_packs
+    with connect() as db:
+        first = load_official_packs(db)
+        again = load_official_packs(db)
+        assert first["loaded"] >= 30 and again["loaded"] == 0
+        got = labels_for(db, "ethereum", ["0x72ce9c846789fdb6fc1f34ac4ad25dd9ef7031ef"])
+    lab = got["0x72ce9c846789fdb6fc1f34ac4ad25dd9ef7031ef"][0]
+    assert lab["category"] == "bridge" and lab["classification"] == "OFFICIALLY CONFIRMED"
+    assert lab["source_url"].startswith("https://docs.arbitrum.io/")

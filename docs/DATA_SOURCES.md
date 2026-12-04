@@ -51,3 +51,17 @@ Analyst notes (USER-ADDED NOTE) and sourced labels added or imported by senior a
 - Public explorers can be incomplete, delayed or rate limited; use the coverage indicators.
 - Balances are current values, never historical balances.
 - Explorer-derived counterparties for UTXO chains are input addresses; co-spending is not proof of common ownership.
+
+
+## Bundled label pack: official bridge contracts
+
+`backend/app/intel/label_packs/official_bridges.json` (version 2026-12-04) lists canonical bridge contracts copied from the operators' documentation:
+
+| Operator | Source page |
+|---|---|
+| Arbitrum One | https://docs.arbitrum.io/for-devs/dev-tools-and-resources/chain-info |
+| OP Mainnet | https://github.com/ethereum-optimism/superchain-registry (op.toml) and https://specs.optimism.io/protocol/predeploys.html |
+| Base | https://docs.base.org/base-chain/tools/onchain-registry-api |
+| Polygon PoS | https://docs.polygon.technology/pos/how-to/bridging/l1-l2-communication/state-transfer |
+
+Each entry is stored with category `bridge`, classification `OFFICIALLY CONFIRMED`, confidence high, its source URL and origin `pack:official-bridge-contracts`. The pack is loaded at start-up and never overwrites or duplicates existing rows. Re-verify the addresses against the source pages when the pack version is updated.
