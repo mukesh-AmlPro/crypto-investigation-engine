@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field
 from app import audit, mfa
 from app.crypto_utils import is_production
 from app.db import connect as _shared_connect, database_path as _shared_database_path
+from app.roles import INVESTIGATOR, ROLE_LABELS, SUPER_ADMIN
 
 router = APIRouter(prefix="/api/v1/auth", tags=["Authentication"])
 SESSION_HOURS = int(os.getenv("AMLPRO_SESSION_HOURS", "8"))
@@ -72,20 +73,98 @@ def validate_new_password(password: str):
         raise HTTPException(status_code=422, detail="Password must include uppercase, lowercase and numeric characters")
 
 
-def initialize_auth_store():
-    with db_connect() as db:
-        db.executescript("""
-        CREATE TABLE IF NOT EXISTS users (
+USERS_TABLE_SQL = """CREATE TABLE {name} (
             id TEXT PRIMARY KEY,
             email TEXT NOT NULL UNIQUE COLLATE NOCASE,
             display_name TEXT NOT NULL,
             password_salt TEXT NOT NULL,
             password_hash TEXT NOT NULL,
-            role TEXT NOT NULL CHECK(role IN ('admin','senior_analyst','analyst')),
+            role TEXT NOT NULL CHECK(role IN ('super_admin','investigator')),
             is_active INTEGER NOT NULL DEFAULT 1,
             created_at TEXT NOT NULL,
-            updated_at TEXT NOT NULL
-        );
+            updated_at TEXT NOT NULL,
+            tenant_id TEXT NOT NULL DEFAULT 'default'
+        )"""
+SINGLE_SUPER_ADMIN_INDEX = (
+    "CREATE UNIQUE INDEX IF NOT EXISTS uq_single_super_admin ON users(role) WHERE role='super_admin'"
+)
+
+
+def _users_table_is_legacy(db: sqlite3.Connection) -> bool:
+    row = db.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='users'").fetchone()
+    return bool(row) and "'super_admin'" not in row["sql"]
+
+
+def migrate_legacy_roles():
+    """One-time migration from admin/senior_analyst/analyst to the two roles.
+
+    * The oldest active ``admin`` (or the oldest admin if none is active)
+      becomes the single Super Admin.
+    * Every other user becomes an Investigator.
+    * The users table is rebuilt so the database itself only accepts the two
+      roles, and a unique index allows only one Super Admin row.
+    Follows SQLite's documented table-rebuild procedure inside one transaction;
+    row counts and foreign keys are verified before committing.
+    """
+    db = db_connect()
+    try:
+        if not _users_table_is_legacy(db):
+            return None
+        db.commit()
+        db.execute("PRAGMA foreign_keys = OFF")
+        db.execute("BEGIN IMMEDIATE")
+        if not _users_table_is_legacy(db):  # another process migrated first
+            db.rollback()
+            return None
+        columns = {row["name"] for row in db.execute("PRAGMA table_info(users)")}
+        tenant_expr = "tenant_id" if "tenant_id" in columns else "'default'"
+        keeper = db.execute(
+            "SELECT id, email FROM users WHERE role='admin' ORDER BY is_active DESC, created_at ASC, id ASC LIMIT 1"
+        ).fetchone()
+        before = db.execute("SELECT COUNT(*) FROM users").fetchone()[0]
+        demoted = [dict(r) for r in db.execute(
+            "SELECT id, email FROM users WHERE role='admin' AND id<>?", (keeper["id"] if keeper else "",))]
+        db.execute("DROP TABLE IF EXISTS users_two_roles")
+        db.execute(USERS_TABLE_SQL.format(name="users_two_roles"))
+        db.execute(
+            f"""INSERT INTO users_two_roles
+                (id,email,display_name,password_salt,password_hash,role,is_active,created_at,updated_at,tenant_id)
+                SELECT id,email,display_name,password_salt,password_hash,
+                       CASE WHEN id=? THEN 'super_admin' ELSE 'investigator' END,
+                       is_active,created_at,updated_at,{tenant_expr} FROM users""",
+            (keeper["id"] if keeper else "",),
+        )
+        after = db.execute("SELECT COUNT(*) FROM users_two_roles").fetchone()[0]
+        if after != before:
+            raise RuntimeError(f"Role migration aborted: copied {after} of {before} users")
+        db.execute("DROP TABLE users")
+        db.execute("ALTER TABLE users_two_roles RENAME TO users")
+        db.execute(SINGLE_SUPER_ADMIN_INDEX)
+        problems = db.execute("PRAGMA foreign_key_check").fetchall()
+        if problems:
+            raise RuntimeError(f"Role migration aborted: {len(problems)} foreign key problems")
+        audit.ensure_audit_schema(db)
+        audit.record(db, "user.roles_migrated", target_type="platform", target_id="users", details={
+            "super_admin": keeper["email"] if keeper else None,
+            "admins_changed_to_investigator": [d["email"] for d in demoted],
+            "users": after,
+        })
+        db.commit()
+        return {"super_admin": keeper["email"] if keeper else None, "demoted": demoted, "users": after}
+    except Exception:
+        if db.in_transaction:
+            db.rollback()
+        raise
+    finally:
+        db.execute("PRAGMA foreign_keys = ON")
+        db.close()
+
+
+def initialize_auth_store():
+    with db_connect() as db:
+        if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='users'").fetchone():
+            db.execute(USERS_TABLE_SQL.format(name="users"))
+        db.executescript("""
         CREATE TABLE IF NOT EXISTS auth_sessions (
             token_hash TEXT PRIMARY KEY,
             user_id TEXT NOT NULL REFERENCES users(id),
@@ -112,6 +191,9 @@ def initialize_auth_store():
         user_columns = {row["name"] for row in db.execute("PRAGMA table_info(users)")}
         if "tenant_id" not in user_columns:
             db.execute("ALTER TABLE users ADD COLUMN tenant_id TEXT NOT NULL DEFAULT 'default'")
+    migrate_legacy_roles()
+    with db_connect() as db:
+        db.execute(SINGLE_SUPER_ADMIN_INDEX)
         session_columns = {row["name"] for row in db.execute("PRAGMA table_info(auth_sessions)")}
         for name, declaration in {
             "scope": "TEXT NOT NULL DEFAULT 'full'",
@@ -127,22 +209,26 @@ def initialize_auth_store():
         audit.ensure_audit_schema(db)
         admin_email = os.getenv("AMLPRO_BOOTSTRAP_ADMIN_EMAIL", "").strip().lower()
         admin_password = os.getenv("AMLPRO_BOOTSTRAP_ADMIN_PASSWORD", "")
-        admin_name = os.getenv("AMLPRO_BOOTSTRAP_ADMIN_NAME", "AMLPro Administrator").strip()
+        admin_name = os.getenv("AMLPRO_BOOTSTRAP_ADMIN_NAME", "AMLPro Super Admin").strip()
         if admin_email and admin_password:
             if len(admin_password) < 12:
                 raise RuntimeError("AMLPRO_BOOTSTRAP_ADMIN_PASSWORD must contain at least 12 characters")
             validate_new_password(admin_password)
-            existing_admin = db.execute("SELECT id FROM users WHERE role='admin' AND is_active=1 LIMIT 1").fetchone()
+            # Exactly one Super Admin may ever exist; bootstrap only fills an empty seat.
+            existing_admin = db.execute("SELECT id FROM users WHERE role=? LIMIT 1", (SUPER_ADMIN,)).fetchone()
             if not existing_admin:
+                if db.execute("SELECT 1 FROM users WHERE email=?", (admin_email,)).fetchone():
+                    raise RuntimeError("AMLPRO_BOOTSTRAP_ADMIN_EMAIL already belongs to an Investigator account; "
+                                       "use a different email for the Super Admin")
                 salt, digest = hash_password(admin_password)
                 timestamp = now().isoformat()
                 admin_id = str(uuid.uuid4())
                 db.execute(
-                    "INSERT INTO users (id,email,display_name,password_salt,password_hash,role,is_active,created_at,updated_at) VALUES (?,?,?,?,?,'admin',1,?,?)",
-                    (admin_id, admin_email, admin_name, salt, digest, timestamp, timestamp),
+                    "INSERT INTO users (id,email,display_name,password_salt,password_hash,role,is_active,created_at,updated_at) VALUES (?,?,?,?,?,?,1,?,?)",
+                    (admin_id, admin_email, admin_name, salt, digest, SUPER_ADMIN, timestamp, timestamp),
                 )
                 audit.record(db, "user.bootstrap_admin_created", target_type="user", target_id=admin_id,
-                             details={"email": admin_email})
+                             details={"email": admin_email, "role": SUPER_ADMIN})
 
 
 class LoginRequest(BaseModel):
@@ -172,11 +258,15 @@ class UserCreate(BaseModel):
     email: str = Field(pattern=r"^[^\s@]+@[^\s@]+\.[^\s@]+$", max_length=254)
     display_name: str = Field(min_length=2, max_length=120)
     password: str = Field(min_length=12, max_length=256)
-    role: str = Field(pattern="^(admin|senior_analyst|analyst)$")
+    # Only Investigators can be created. The single Super Admin is created at
+    # installation (bootstrap) and can never be created through the API.
+    role: str = Field(default=INVESTIGATOR, pattern="^investigator$")
 
 
 class UserUpdate(BaseModel):
-    role: str | None = Field(default=None, pattern="^(admin|senior_analyst|analyst)$")
+    # Roles cannot be changed: there is no promotion to Super Admin and the
+    # Super Admin cannot be demoted. Unknown fields (including "role") are rejected.
+    model_config = {"extra": "forbid"}
     is_active: bool | None = None
     display_name: str | None = Field(default=None, min_length=2, max_length=120)
 
@@ -197,7 +287,8 @@ class PasswordRecoveryComplete(BaseModel):
 
 def public_user(row, mfa_enabled: bool | None = None):
     data = {"id": row["id"], "email": row["email"], "display_name": row["display_name"],
-            "role": row["role"], "is_active": bool(row["is_active"]),
+            "role": row["role"], "role_label": ROLE_LABELS.get(row["role"], row["role"]),
+            "is_active": bool(row["is_active"]),
             "tenant_id": row["tenant_id"] if "tenant_id" in row.keys() else "default",
             "created_at": row["created_at"]}
     if mfa_enabled is not None:
@@ -704,7 +795,7 @@ def logout(request: Request, response: Response, authorization: str | None = Hea
 # ---------------------------------------------------------------- user administration
 
 @router.get("/users")
-def list_users(current=Depends(require_roles("admin"))):
+def list_users(current=Depends(require_roles(SUPER_ADMIN))):
     with db_connect() as db:
         mfa.ensure_mfa_schema(db)
         rows = db.execute("""SELECT u.*, (m.enabled_at IS NOT NULL) AS mfa_on FROM users u
@@ -715,7 +806,7 @@ def list_users(current=Depends(require_roles("admin"))):
 
 
 @router.post("/users", status_code=201)
-def create_user(payload: UserCreate, current=Depends(require_roles("admin")),
+def create_user(payload: UserCreate, current=Depends(require_roles(SUPER_ADMIN)),
                 _step_up=Depends(require_recent_authentication)):
     validate_new_password(payload.password)
     salt, digest = hash_password(payload.password)
@@ -725,10 +816,10 @@ def create_user(payload: UserCreate, current=Depends(require_roles("admin")),
         with db_connect() as db:
             db.execute(
                 "INSERT INTO users (id,email,display_name,password_salt,password_hash,role,is_active,created_at,updated_at,tenant_id) VALUES (?,?,?,?,?,?,1,?,?,?)",
-                (user_id, payload.email.lower(), payload.display_name, salt, digest, payload.role, timestamp, timestamp, current.get("tenant_id", "default")),
+                (user_id, payload.email.lower(), payload.display_name, salt, digest, INVESTIGATOR, timestamp, timestamp, current.get("tenant_id", "default")),
             )
             audit.record(db, "user.created", actor=current, target_type="user", target_id=user_id,
-                         details={"email": payload.email.lower(), "role": payload.role})
+                         details={"email": payload.email.lower(), "role": INVESTIGATOR})
             row = db.execute("SELECT * FROM users WHERE id=?", (user_id,)).fetchone()
     except sqlite3.IntegrityError:
         raise HTTPException(status_code=409, detail="A user with this email already exists")
@@ -736,7 +827,7 @@ def create_user(payload: UserCreate, current=Depends(require_roles("admin")),
 
 
 @router.patch("/users/{user_id}")
-def update_user(user_id: str, payload: UserUpdate, current=Depends(require_roles("admin")),
+def update_user(user_id: str, payload: UserUpdate, current=Depends(require_roles(SUPER_ADMIN)),
                 _step_up=Depends(require_recent_authentication)):
     changes = payload.model_dump(exclude_unset=True, exclude_none=True)
     if not changes:
@@ -745,17 +836,13 @@ def update_user(user_id: str, payload: UserUpdate, current=Depends(require_roles
         target = db.execute("SELECT * FROM users WHERE id=? AND tenant_id=?", (user_id, current.get("tenant_id", "default"))).fetchone()
         if target is None:
             raise HTTPException(status_code=404, detail="User not found")
-        if user_id == current["id"] and changes.get("is_active") is False:
-            raise HTTPException(status_code=409, detail="You cannot deactivate your own account")
-        if target["role"] == "admin" and target["is_active"] and (changes.get("is_active") is False or changes.get("role") not in (None, "admin")):
-            admins = db.execute("SELECT COUNT(*) FROM users WHERE role='admin' AND is_active=1 AND tenant_id=?", (current.get("tenant_id", "default"),)).fetchone()[0]
-            if admins <= 1:
-                raise HTTPException(status_code=409, detail="Cannot deactivate or demote the last active administrator")
+        if target["role"] == SUPER_ADMIN and changes.get("is_active") is False:
+            raise HTTPException(status_code=409, detail="The Super Admin account cannot be deactivated")
         changes["updated_at"] = now().isoformat()
         assignments = ", ".join(f"{key}=?" for key in changes)
         values = [int(value) if isinstance(value, bool) else value for value in changes.values()]
         db.execute(f"UPDATE users SET {assignments} WHERE id=?", (*values, user_id))
-        if changes.get("is_active") is False or ("role" in changes and changes["role"] != target["role"]):
+        if changes.get("is_active") is False:
             _revoke_sessions(db, user_id)
         audit.record(db, "user.updated", actor=current, target_type="user", target_id=user_id,
                      details={"changes": {k: v for k, v in changes.items() if k != "updated_at"},
@@ -765,10 +852,11 @@ def update_user(user_id: str, payload: UserUpdate, current=Depends(require_roles
 
 
 @router.post("/users/{user_id}/mfa/reset")
-def admin_reset_mfa(user_id: str, current=Depends(require_roles("admin")),
+def admin_reset_mfa(user_id: str, current=Depends(require_roles(SUPER_ADMIN)),
                     _step_up=Depends(require_recent_authentication)):
     if user_id == current["id"]:
-        raise HTTPException(status_code=409, detail="Administrators cannot reset their own MFA; ask another administrator")
+        raise HTTPException(status_code=409, detail="The Super Admin's MFA can only be reset offline on the server "
+                            "with the recovery command (see docs/AUTHENTICATION_RBAC.md)")
     with db_connect() as db:
         target = db.execute("SELECT * FROM users WHERE id=? AND tenant_id=?",
                             (user_id, current.get("tenant_id", "default"))).fetchone()
@@ -860,7 +948,7 @@ def revoke_other_sessions(user=Depends(get_session_user)):
 
 
 @router.post("/users/{user_id}/sessions/revoke")
-def admin_revoke_user_sessions(user_id: str, current=Depends(require_roles("admin")),
+def admin_revoke_user_sessions(user_id: str, current=Depends(require_roles(SUPER_ADMIN)),
                                _step_up=Depends(require_recent_authentication)):
     with db_connect() as db:
         target = db.execute("SELECT * FROM users WHERE id=? AND tenant_id=?",

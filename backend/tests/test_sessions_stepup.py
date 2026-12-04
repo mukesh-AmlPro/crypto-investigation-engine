@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 
 from app import mfa
 from app.main import app
-from tests.conftest import login_with_csrf
+from tests.conftest import login_super_admin, login_with_csrf
 
 PW = "Session-Test-Password-2026!"
 
@@ -45,24 +45,29 @@ def test_active_session_is_not_idle_revoked(make_user, monkeypatch):
 
 
 def test_sensitive_admin_action_requires_recent_step_up_with_password(make_user):
-    make_user("admin-1", "admin@example.test", PW, role="admin")
+    make_user("admin-1", "admin@example.test", PW, role="super_admin")
     client = TestClient(app)
-    login_with_csrf(client, json={"email": "admin@example.test", "password": PW})
+    login_super_admin(client, "admin@example.test", PW)
     new_user = {"email": "new@example.test", "display_name": "New User",
-                "password": "Another-Password-2026!", "role": "analyst"}
-    # Fresh sign-in counts as recent authentication.
+                "password": "Another-Password-2026!", "role": "investigator"}
+    # Fresh sign-in (MFA enrollment) counts as recent authentication.
     assert client.post("/api/v1/auth/users", json=new_user).status_code == 201
     _age_sessions("stepped_up_at", 11)
     blocked = client.post("/api/v1/auth/users", json={**new_user, "email": "second@example.test"})
     assert blocked.status_code == 403
     assert blocked.json()["detail"]["code"] == "step_up_required"
-    assert client.post("/api/v1/auth/step-up", json={"password": "wrong-password"}).status_code == 401
-    assert client.post("/api/v1/auth/step-up", json={"password": PW}).status_code == 200
-    assert client.post("/api/v1/auth/users", json={**new_user, "email": "second@example.test"}).status_code == 201
+    # The Super Admin always has MFA, so a password alone never satisfies step-up.
+    assert client.post("/api/v1/auth/step-up", json={"password": PW}).status_code == 401
+
+    # An Investigator without MFA can still step up with their password.
+    investigator = TestClient(app)
+    login_with_csrf(investigator, json={"email": "new@example.test", "password": "Another-Password-2026!"})
+    assert investigator.post("/api/v1/auth/step-up", json={"password": "wrong-password"}).status_code == 401
+    assert investigator.post("/api/v1/auth/step-up", json={"password": "Another-Password-2026!"}).status_code == 200
 
 
 def test_step_up_requires_mfa_code_when_enrolled(make_user):
-    make_user("admin-1", "admin@example.test", PW, role="admin")
+    make_user("admin-1", "admin@example.test", PW, role="super_admin")
     client = TestClient(app)
     login_with_csrf(client, json={"email": "admin@example.test", "password": PW})
     secret = client.post("/api/v1/auth/mfa/enroll/start", json={"password": PW}).json()["secret"]
@@ -97,10 +102,10 @@ def test_session_listing_and_revocation(make_user):
 
 
 def test_admin_can_revoke_another_users_sessions(make_user):
-    make_user("admin-1", "admin@example.test", PW, role="admin")
+    make_user("admin-1", "admin@example.test", PW, role="super_admin")
     make_user("analyst-1", "analyst@example.test", PW)
     analyst, admin = TestClient(app), TestClient(app)
     login_with_csrf(analyst, json={"email": "analyst@example.test", "password": PW})
-    login_with_csrf(admin, json={"email": "admin@example.test", "password": PW})
+    login_super_admin(admin, "admin@example.test", PW)
     assert admin.post("/api/v1/auth/users/analyst-1/sessions/revoke").status_code == 200
     assert analyst.get("/api/v1/auth/me").status_code == 401

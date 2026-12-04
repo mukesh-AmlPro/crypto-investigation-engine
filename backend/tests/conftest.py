@@ -46,7 +46,7 @@ def authenticated_api_test_context(request, isolated_storage):
         "id": "admin-1",
         "email": "admin@example.test",
         "display_name": "Test Admin",
-        "role": "admin",
+        "role": "super_admin",
         "tenant_id": "default",
         "is_active": True,
         "created_at": "2026-01-01T00:00:00+00:00",
@@ -70,7 +70,7 @@ def make_user():
     initialize_auth_store()
     initialize_case_store()
 
-    def _make(user_id, email, password, role="analyst", tenant_id="default"):
+    def _make(user_id, email, password, role="investigator", tenant_id="default"):
         salt, digest = hash_password(password)
         with sqlite3.connect(os.environ["AMLPRO_CASES_DB_PATH"]) as db:
             db.execute(
@@ -80,3 +80,24 @@ def make_user():
             )
         return {"id": user_id, "email": email, "role": role, "tenant_id": tenant_id}
     return _make
+
+
+def enroll_mfa(client, password):
+    """Enrol TOTP MFA for the signed-in user through the real API; returns (secret, recovery_codes)."""
+    from app import mfa
+    started = client.post("/api/v1/auth/mfa/enroll/start", json={"password": password})
+    assert started.status_code == 200, started.text
+    secret = started.json()["secret"]
+    confirmed = client.post("/api/v1/auth/mfa/enroll/confirm", json={"code": mfa.totp(secret)})
+    assert confirmed.status_code == 200, confirmed.text
+    return secret, confirmed.json()["recovery_codes"]
+
+
+def login_super_admin(client, email, password):
+    """Sign in as the Super Admin. MFA is mandatory for this role, so a first
+    sign-in enrols MFA (which upgrades the session to full access)."""
+    response = login_with_csrf(client, json={"email": email, "password": password})
+    assert response.status_code == 200, response.text
+    if response.json().get("mfa_enrollment_required"):
+        enroll_mfa(client, password)
+    return response

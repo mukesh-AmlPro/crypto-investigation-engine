@@ -1,4 +1,4 @@
-from tests.conftest import login_with_csrf
+from tests.conftest import login_super_admin, login_with_csrf
 import sqlite3
 import pytest
 from fastapi.testclient import TestClient
@@ -20,7 +20,7 @@ def setup_auth(tmp_path, monkeypatch):
     salt, digest = hash_password("Admin-Password-2026!")
     with sqlite3.connect(tmp_path / "auth.sqlite3") as db:
         db.execute(
-            "INSERT INTO users (id,email,display_name,password_salt,password_hash,role,is_active,created_at,updated_at) VALUES ('admin-1','admin@example.test','Administrator',?,?,'admin',1,'2026-01-01','2026-01-01')",
+            "INSERT INTO users (id,email,display_name,password_salt,password_hash,role,is_active,created_at,updated_at) VALUES ('admin-1','admin@example.test','Administrator',?,?,'super_admin',1,'2026-01-01','2026-01-01')",
             (salt, digest),
         )
     return tmp_path / "auth.sqlite3"
@@ -32,7 +32,10 @@ def test_login_me_and_logout(setup_auth):
     assert bad.status_code == 401
     login = login_with_csrf(client, json={"email":"admin@example.test","password":"Admin-Password-2026!"})
     assert login.status_code == 200
-    assert login.json()["user"]["role"] == "admin"
+    assert login.json()["user"]["role"] == "super_admin"
+    assert login.json()["user"]["role_label"] == "Super Admin"
+    # MFA is mandatory for the Super Admin: first sign-in is enrollment-only.
+    assert login.json()["mfa_enrollment_required"] is True
     assert "amlpro_session" in client.cookies
     assert client.get("/api/v1/auth/me").json()["user"]["email"] == "admin@example.test"
     assert client.post("/api/v1/auth/logout").status_code == 200
@@ -41,28 +44,76 @@ def test_login_me_and_logout(setup_auth):
 
 def test_admin_can_create_users_but_analyst_cannot(setup_auth):
     admin = TestClient(app)
-    assert login_with_csrf(admin, json={"email":"admin@example.test","password":"Admin-Password-2026!"}).status_code == 200
+    login_super_admin(admin, "admin@example.test", "Admin-Password-2026!")
     created = admin.post("/api/v1/auth/users", json={
         "email":"analyst@example.test","display_name":"Case Analyst",
-        "password":"Analyst-Password-2026!","role":"analyst"
+        "password":"Analyst-Password-2026!"
     })
     assert created.status_code == 201
-    assert created.json()["role"] == "analyst"
+    assert created.json()["role"] == "investigator"
 
     analyst = TestClient(app)
     assert login_with_csrf(analyst, json={"email":"analyst@example.test","password":"Analyst-Password-2026!"}).status_code == 200
     assert analyst.get("/api/v1/auth/users").status_code == 403
     case = analyst.post("/api/v1/cases", json={"title":"Analyst opened case"})
     assert case.status_code == 201
-    assert analyst.patch("/api/v1/cases/"+case.json()["id"], json={"status":"closed"}).status_code == 403
+    # Investigators manage their own cases, including closing them ...
+    assert analyst.patch("/api/v1/cases/"+case.json()["id"], json={"status":"closed"}).status_code == 200
+    # ... but cannot hand them to someone else.
+    assert analyst.patch("/api/v1/cases/"+case.json()["id"], json={"status":"open","assigned_to":"admin@example.test"}).status_code == 403
     assert analyst.post("/api/v1/cases/"+case.json()["id"]+"/notes", json={"author":"Spoof","body":"Analyst note"}).status_code == 201
 
 
 def test_admin_cannot_disable_last_admin(setup_auth):
     client = TestClient(app)
-    login_with_csrf(client, json={"email":"admin@example.test","password":"Admin-Password-2026!"})
+    login_super_admin(client, "admin@example.test", "Admin-Password-2026!")
     result = client.patch("/api/v1/auth/users/admin-1", json={"is_active":False})
     assert result.status_code == 409
+
+
+def test_only_investigators_can_be_created_and_roles_cannot_change(setup_auth):
+    client = TestClient(app)
+    login_super_admin(client, "admin@example.test", "Admin-Password-2026!")
+    for role in ("super_admin", "admin", "senior_analyst", "analyst"):
+        response = client.post("/api/v1/auth/users", json={
+            "email": f"{role}@example.test", "display_name": "Someone",
+            "password": "Some-Strong-Password-2026!", "role": role})
+        assert response.status_code == 422, role
+    created = client.post("/api/v1/auth/users", json={
+        "email": "inv@example.test", "display_name": "Investigator One",
+        "password": "Investigator-Password-2026!", "role": "investigator"}).json()
+    # No promotion: the role field is not accepted on update at all.
+    promote = client.patch(f"/api/v1/auth/users/{created['id']}", json={"role": "super_admin"})
+    assert promote.status_code == 422
+    # The investigator cannot promote themself either.
+    inv = TestClient(app)
+    login_with_csrf(inv, json={"email": "inv@example.test", "password": "Investigator-Password-2026!"})
+    assert inv.patch(f"/api/v1/auth/users/{created['id']}", json={"role": "super_admin"}).status_code in (403, 422)
+    assert inv.patch(f"/api/v1/auth/users/{created['id']}", json={"display_name": "Boss"}).status_code == 403
+
+
+def test_database_allows_exactly_one_super_admin(setup_auth):
+    salt, digest = hash_password("Second-Admin-Password-2026!")
+    with sqlite3.connect(setup_auth) as db:
+        with pytest.raises(sqlite3.IntegrityError):
+            db.execute("INSERT INTO users (id,email,display_name,password_salt,password_hash,role,is_active,created_at,updated_at) "
+                       "VALUES ('admin-2','admin2@example.test','Second',?,?,'super_admin',1,'2026-01-01','2026-01-01')", (salt, digest))
+        with pytest.raises(sqlite3.IntegrityError):
+            db.execute("INSERT INTO users (id,email,display_name,password_salt,password_hash,role,is_active,created_at,updated_at) "
+                       "VALUES ('x-1','x@example.test','X',?,?,'admin',1,'2026-01-01','2026-01-01')", (salt, digest))
+        db.execute("INSERT INTO users (id,email,display_name,password_salt,password_hash,role,is_active,created_at,updated_at) "
+                   "VALUES ('inv-1','inv1@example.test','Inv',?,?,'investigator',1,'2026-01-01','2026-01-01')", (salt, digest))
+        with pytest.raises(sqlite3.IntegrityError):
+            db.execute("UPDATE users SET role='super_admin' WHERE id='inv-1'")
+
+
+def test_bootstrap_never_creates_a_second_super_admin(setup_auth, monkeypatch):
+    monkeypatch.setenv("AMLPRO_BOOTSTRAP_ADMIN_EMAIL", "other-root@example.test")
+    monkeypatch.setenv("AMLPRO_BOOTSTRAP_ADMIN_PASSWORD", "Other-Root-Password-2026!")
+    initialize_auth_store()
+    with sqlite3.connect(setup_auth) as db:
+        assert db.execute("SELECT COUNT(*) FROM users WHERE role='super_admin'").fetchone()[0] == 1
+        assert db.execute("SELECT COUNT(*) FROM users WHERE email='other-root@example.test'").fetchone()[0] == 0
 
 
 def test_bootstrap_admin_requires_strong_password(tmp_path, monkeypatch):
@@ -76,9 +127,7 @@ def test_bootstrap_admin_requires_strong_password(tmp_path, monkeypatch):
 
 def test_password_change_revokes_existing_sessions(setup_auth):
     client = TestClient(app)
-    assert login_with_csrf(client, json={
-        "email": "admin@example.test", "password": "Admin-Password-2026!"
-    }).status_code == 200
+    login_super_admin(client, "admin@example.test", "Admin-Password-2026!")
     changed = client.post("/api/v1/auth/password/change", json={
         "current_password": "Admin-Password-2026!",
         "new_password": "New-Strong-Password-2027!",

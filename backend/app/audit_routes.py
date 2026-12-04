@@ -3,6 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app import audit
 from app.auth import require_roles
+from app.roles import SUPER_ADMIN
 from app.db import connect
 
 router = APIRouter(prefix="/api/v1/audit", tags=["Audit Trail"])
@@ -10,7 +11,7 @@ router = APIRouter(prefix="/api/v1/audit", tags=["Audit Trail"])
 
 @router.get("/events")
 def list_audit_events(
-    current=Depends(require_roles("admin")),
+    current=Depends(require_roles(SUPER_ADMIN)),
     action: str | None = Query(default=None, max_length=80),
     actor_user_id: str | None = Query(default=None, max_length=80),
     target_id: str | None = Query(default=None, max_length=160),
@@ -38,7 +39,7 @@ def list_audit_events(
 
 
 @router.get("/verify")
-def verify_audit_chain(current=Depends(require_roles("admin"))):
+def verify_audit_chain(current=Depends(require_roles(SUPER_ADMIN))):
     result = audit.verify_chain()
     audit.record_standalone("audit.chain_verified", actor=current,
                             outcome="success" if result["valid"] else "failure",
@@ -48,7 +49,7 @@ def verify_audit_chain(current=Depends(require_roles("admin"))):
 
 
 @router.post("/checkpoints", status_code=201)
-def create_audit_checkpoint(current=Depends(require_roles("admin"))):
+def create_audit_checkpoint(current=Depends(require_roles(SUPER_ADMIN))):
     audit.record_standalone("audit.checkpoint_requested", actor=current)
     checkpoint = audit.create_checkpoint(created_by=current["email"])
     if checkpoint is None:
@@ -57,7 +58,7 @@ def create_audit_checkpoint(current=Depends(require_roles("admin"))):
 
 
 @router.get("/checkpoints")
-def list_audit_checkpoints(current=Depends(require_roles("admin")), limit: int = Query(default=50, ge=1, le=500)):
+def list_audit_checkpoints(current=Depends(require_roles(SUPER_ADMIN)), limit: int = Query(default=50, ge=1, le=500)):
     with connect() as db:
         audit.ensure_audit_schema(db)
         rows = db.execute("SELECT * FROM audit_checkpoints ORDER BY id DESC LIMIT ?", (limit,)).fetchall()

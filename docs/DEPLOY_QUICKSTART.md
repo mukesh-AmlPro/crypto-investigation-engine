@@ -50,7 +50,7 @@ Caddy obtains and renews the TLS certificate automatically.
 2. The dashboard asks you to set up MFA: install Microsoft Authenticator or Google Authenticator on your phone, add the key shown, enter the 6-digit code.
 3. Save the 10 recovery codes offline.
 4. Remove the `AMLPRO_BOOTSTRAP_ADMIN_PASSWORD=…` line from `amlpro.env` and run `docker compose --profile scan up -d`.
-5. Create analyst accounts under **User administration**.
+5. Create Investigator accounts under **User administration**.
 
 Check health any time: `curl https://amlpro.yourdomain.com/ready` should return `"status": "ready"`.
 

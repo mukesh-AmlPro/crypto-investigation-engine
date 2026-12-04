@@ -21,7 +21,7 @@ def stores():
 def _seed(n=5):
     with connect() as db:
         for i in range(n):
-            audit.record(db, "test.event", actor={"id": "u1", "email": "u1@example.test", "role": "admin"},
+            audit.record(db, "test.event", actor={"id": "u1", "email": "u1@example.test", "role": "super_admin"},
                          target_type="thing", target_id=str(i), details={"i": i, "password": "never-stored"})
 
 
@@ -116,7 +116,7 @@ def test_case_actions_and_investigations_are_attributed_in_audit_api():
 def test_audit_api_is_admin_only():
     from app.auth import get_current_user
     app.dependency_overrides[get_current_user] = lambda: {
-        "id": "analyst-1", "email": "a@example.test", "role": "analyst", "tenant_id": "default", "is_active": True}
+        "id": "analyst-1", "email": "a@example.test", "role": "investigator", "tenant_id": "default", "is_active": True}
     client = TestClient(app)
     assert client.get("/api/v1/audit/events").status_code == 403
     assert client.get("/api/v1/audit/verify").status_code == 403
@@ -130,7 +130,7 @@ def test_cross_tenant_case_access_denial_is_audited():
     client = TestClient(app)
     case_id = client.post("/api/v1/cases", json={"title": "Tenant A case"}).json()["id"]
     app.dependency_overrides[get_current_user] = lambda: {
-        "id": "intruder", "email": "x@other.test", "role": "admin", "tenant_id": "tenant-b", "is_active": True}
+        "id": "intruder", "email": "x@other.test", "role": "super_admin", "tenant_id": "tenant-b", "is_active": True}
     assert client.get(f"/api/v1/cases/{case_id}").status_code == 404
     with connect() as db:
         row = db.execute("SELECT * FROM audit_log WHERE action='case.access_denied'").fetchone()

@@ -5,7 +5,7 @@
 ## Architecture in one minute
 - `backend/app/chains/` — one normalised adapter per network (`utxo.py`, `evm.py`, `account.py`), validators (`validation.py`), registry, health checks, `/api/v1/chains` routes. Adapters never fabricate data; they raise typed errors (`base.py`).
 - `backend/app/intel/` — labels, OFAC sanctions ingestion, wallet profile, behaviour rules, risk engine, tracing, cross-chain, workspace (watchlists/investigations), reports, `/api/v1/intel|labels|workspace` routes.
-- `backend/app/` — auth/MFA/RBAC, audit hash chain, evidence vault, case management, hardening, backup.
+- `backend/app/` — auth/MFA/RBAC (exactly two roles: `super_admin` ×1, `investigator`; see docs/AUTHENTICATION_RBAC.md), audit hash chain, evidence vault, case management, hardening, backup.
 - `backend/app/blockchain/` — earlier per-chain APIs (kept for compatibility; dashboard uses `chains` + `intel`).
 - `frontend/` — `index.html` (pages), `app.js` (auth, cases, admin), `intel.js` (investigation pages). Strict CSP: no inline scripts or handlers.
 - `start_amlpro.py` — owner-facing launcher (Docker + Cloudflare Tunnel).
@@ -19,3 +19,4 @@
 
 ## Session log
 - 2026-12-03/04: security S4–S8, free hosting launcher, unified 23-network layer, intelligence modules, new dashboard, docs.
+- 2026-12-04 (evening): two-role model (`app/roles.py`; `app/auth.py` `migrate_legacy_roles`, `USERS_TABLE_SQL`, unique index `uq_single_super_admin`); `app/recover_super_admin.py` + launcher `recover-admin`; permissions updated in cases, labels, evidence vault, sanctions, chains, audit; dashboard API docs link removed. Tests 289 passing. Next: owner pulls and restarts, confirms their account shows "Super Admin" and sets up MFA if asked.

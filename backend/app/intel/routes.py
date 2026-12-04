@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 
 from app import audit
 from app.auth import get_current_user, require_roles
+from app.roles import SUPER_ADMIN
 from app.chains.base import ChainError, now_iso
 from app.chains.registry import ORDER, UnknownNetwork, all_networks, get_adapter
 from app.chains.validation import InvalidAddress
@@ -159,7 +160,7 @@ def sanctions_changes(version_id: str | None = Query(default=None, max_length=60
 
 
 @router.post("/sanctions/update")
-async def sanctions_update(file: UploadFile | None = File(default=None), user=Depends(require_roles("admin"))):
+async def sanctions_update(file: UploadFile | None = File(default=None), user=Depends(require_roles(SUPER_ADMIN))):
     try:
         if file is not None:
             data = await file.read(200 * 1024 * 1024)

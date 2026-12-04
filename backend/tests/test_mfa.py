@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 
 from app import mfa
 from app.main import app
-from tests.conftest import login_with_csrf
+from tests.conftest import login_super_admin, login_with_csrf
 
 ADMIN_PW = "Admin-Mfa-Password-2026!"
 ANALYST_PW = "Analyst-Mfa-Password-2026!"
@@ -41,8 +41,8 @@ def _enroll(client, password):
 
 
 def test_admin_mfa_is_mandatory_and_enrollment_does_not_lock_out(make_user, monkeypatch):
-    monkeypatch.setenv("AMLPRO_MFA_REQUIRED_ROLES", "admin")
-    make_user("admin-1", "admin@example.test", ADMIN_PW, role="admin")
+    # No AMLPRO_MFA_REQUIRED_ROLES setting: the Super Admin needs MFA regardless.
+    make_user("admin-1", "admin@example.test", ADMIN_PW, role="super_admin")
     client = TestClient(app)
     login = login_with_csrf(client, json={"email": "admin@example.test", "password": ADMIN_PW})
     assert login.status_code == 200
@@ -135,14 +135,14 @@ def test_mfa_brute_force_is_throttled(make_user):
 
 
 def test_admin_can_reset_another_users_mfa(make_user):
-    make_user("admin-1", "admin@example.test", ADMIN_PW, role="admin")
+    make_user("admin-1", "admin@example.test", ADMIN_PW, role="super_admin")
     make_user("analyst-5", "analyst5@example.test", ANALYST_PW)
     analyst = TestClient(app)
     login_with_csrf(analyst, json={"email": "analyst5@example.test", "password": ANALYST_PW})
     _enroll(analyst, ANALYST_PW)
 
     admin = TestClient(app)
-    login_with_csrf(admin, json={"email": "admin@example.test", "password": ADMIN_PW})
+    login_super_admin(admin, "admin@example.test", ADMIN_PW)
     users = admin.get("/api/v1/auth/users").json()["items"]
     assert next(u for u in users if u["id"] == "analyst-5")["mfa_enabled"] is True
     assert admin.post("/api/v1/auth/users/admin-1/mfa/reset").status_code == 409
@@ -151,3 +151,32 @@ def test_admin_can_reset_another_users_mfa(make_user):
     assert analyst.get("/api/v1/auth/me").status_code == 401  # sessions revoked
     relogin = TestClient(app).post("/api/v1/auth/login", json={"email": "analyst5@example.test", "password": ANALYST_PW})
     assert relogin.status_code == 200 and "mfa_required" not in relogin.json()
+
+
+def test_super_admin_mfa_is_mandatory_even_in_development(monkeypatch):
+    monkeypatch.delenv("AMLPRO_MFA_REQUIRED_ROLES", raising=False)
+    assert "super_admin" in mfa.required_roles()
+    assert "investigator" not in mfa.required_roles()
+    monkeypatch.setenv("AMLPRO_MFA_REQUIRED_ROLES", "admin,analyst")  # legacy names still understood
+    assert mfa.required_roles() == {"super_admin", "investigator"}
+
+
+def test_offline_recovery_resets_super_admin_mfa_and_sessions(make_user):
+    from app.recover_super_admin import recover
+    make_user("admin-1", "admin@example.test", ADMIN_PW, role="super_admin")
+    admin = TestClient(app)
+    login_super_admin(admin, "admin@example.test", ADMIN_PW)
+    assert admin.get("/api/v1/auth/me").json()["user"]["mfa_enabled"] is True
+    recover("Recovered-Admin-Password-2026!")
+    assert admin.get("/api/v1/auth/me").status_code == 401  # every session signed out
+    again = TestClient(app)
+    login = login_with_csrf(again, json={"email": "admin@example.test", "password": "Recovered-Admin-Password-2026!"})
+    assert login.status_code == 200 and login.json()["mfa_enrollment_required"] is True
+    events = [e["action"] for e in admin_events(again)]
+    assert "user.super_admin_recovered_offline" in events
+
+
+def admin_events(client):
+    from tests.conftest import enroll_mfa
+    enroll_mfa(client, "Recovered-Admin-Password-2026!")
+    return client.get("/api/v1/audit/events?limit=200").json()["items"]

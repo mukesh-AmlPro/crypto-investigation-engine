@@ -49,10 +49,12 @@ def ensure_mfa_schema(db: sqlite3.Connection) -> None:
 
 
 def required_roles() -> set[str]:
-    raw = os.getenv("AMLPRO_MFA_REQUIRED_ROLES")
-    if raw is None:
-        raw = "admin" if is_production() else ""
-    return {role.strip() for role in raw.split(",") if role.strip()}
+    """Roles that must use MFA. The Super Admin ALWAYS needs MFA (master prompt,
+    section 4); AMLPRO_MFA_REQUIRED_ROLES can additionally require it for
+    investigators. Legacy names (admin/analyst/senior_analyst) are accepted."""
+    from app.roles import SUPER_ADMIN, normalise
+    raw = os.getenv("AMLPRO_MFA_REQUIRED_ROLES") or ""
+    return {SUPER_ADMIN} | {normalise(role) for role in raw.split(",") if role.strip()}
 
 
 def _b32decode(secret: str) -> bytes:

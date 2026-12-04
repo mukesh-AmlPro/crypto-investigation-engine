@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 
 from app import audit
 from app.auth import get_current_user, require_roles
+from app.roles import SUPER_ADMIN
 from app.chains.registry import ORDER
 from app.chains.validation import InvalidAddress, validate
 from app.db import connect
@@ -129,8 +130,8 @@ def _check(payload: LabelIn, user: dict) -> LabelIn:
     if payload.classification not in CLASSIFICATIONS:
         raise HTTPException(status_code=422, detail=f"Classification must be one of {CLASSIFICATIONS}")
     if payload.classification != "USER-ADDED NOTE":
-        if user["role"] not in ("admin", "senior_analyst"):
-            raise HTTPException(status_code=403, detail="Only senior analysts or admins can add sourced labels; analysts add USER-ADDED NOTE")
+        if user["role"] != SUPER_ADMIN:
+            raise HTTPException(status_code=403, detail="Only the Super Admin can add sourced labels; investigators add USER-ADDED NOTE")
         if not payload.source or not (payload.source_url or payload.evidence_reference):
             raise HTTPException(status_code=422, detail="Sourced labels require a source and a source URL or evidence reference")
     return payload
@@ -182,7 +183,7 @@ def delete_label(label_id: str, user=Depends(get_current_user)):
         row = db.execute("SELECT * FROM address_labels WHERE id=? AND active=1", (label_id,)).fetchone()
         if row is None or row["origin"] != "manual" or row["tenant_id"] not in (user.get("tenant_id", "default"),):
             raise HTTPException(status_code=404, detail="Label not found")
-        if user["role"] != "admin" and row["created_by"] != user["email"]:
+        if user["role"] != SUPER_ADMIN and row["created_by"] != user["email"]:
             raise HTTPException(status_code=403, detail="You can remove only your own labels")
         db.execute("UPDATE address_labels SET active=0, last_reviewed=? WHERE id=?", (now(), label_id))
         audit.record(db, "label.removed", actor=user, target_type="label", target_id=label_id)
@@ -190,7 +191,7 @@ def delete_label(label_id: str, user=Depends(get_current_user)):
 
 
 @router.post("/import", status_code=201)
-async def import_labels(file: UploadFile = File(...), user=Depends(require_roles("admin"))):
+async def import_labels(file: UploadFile = File(...), user=Depends(require_roles(SUPER_ADMIN))):
     """Import sourced labels from CSV or JSON. Required columns: network,address,label,category,
     classification,source and source_url or evidence_reference."""
     raw = (await file.read(5 * 1024 * 1024 + 1))

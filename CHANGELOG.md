@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-04 — Exactly two roles: Super Admin and Investigator (master prompt §4)
+
+- Roles are now **Super Admin** (exactly one) and **Investigator** (everyone else). The old `admin` / `senior_analyst` / `analyst` roles are gone.
+- Database enforcement: the `users` table only accepts the two roles, and a unique index allows only one Super Admin row.
+- Existing installations migrate automatically and once at start-up: the oldest active admin becomes the Super Admin, every other account becomes an Investigator. Recorded in the audit trail as `user.roles_migrated`. Passwords, MFA, sessions, cases and evidence are untouched.
+- The API can only create Investigators. Roles cannot be changed (no promotion or self-promotion); the Super Admin cannot be deactivated. Bootstrap never creates a second Super Admin.
+- MFA is always mandatory for the Super Admin (not only in production).
+- Offline Super Admin recovery on the server: `py start_amlpro.py recover-admin` resets MFA (and optionally the password), signs out all sessions and is audited.
+- Investigators can now fully manage (edit, close, reopen) cases they own or are assigned; only the Super Admin sees all cases and assigns/reassigns them.
+- Super Admin only: sourced address labels and label import, OFAC update, network health checks, evidence legal hold/deletion, users, audit trail.
+- Dashboard: removed the public **API docs** link; role names shown as Super Admin / Investigator; user form creates Investigators only.
+- Tests: 289 passing (new: role migration, single Super Admin at database level, no promotion, mandatory MFA, offline recovery).
+
 ## 2026-12-04 — Canvas features from competitor review (MetaSleuth, Breadcrumbs, Arkham, Chainalysis, GraphSense, MistTrack)
 
 - Start a canvas from a **transaction hash** as well as an address.

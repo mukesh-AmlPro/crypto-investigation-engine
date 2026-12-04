@@ -38,18 +38,17 @@ The authentication endpoints remain independently available for login/session li
 ### API and case authorization verification
 
 - Unauthenticated calls to representative blockchain endpoints return HTTP 401.
-- Case authorization is tenant-scoped; analysts can see only cases they own or are assigned.
+- Case authorization is tenant-scoped; Investigators can see only cases they own or are assigned.
 - Case detail, notes, evidence and events authorize the parent case before access.
-- Admins and senior analysts can manage cases within their own tenant. Analysts cannot reassign or close cases.
+- The Super Admin can manage every case in the tenant and is the only role that can assign or reassign cases. Investigators manage (edit, close, reopen) the cases they own or are assigned.
 
 ### Tenant and case-level authorization
 
 - User and case rows have tenant identifiers; case rows record owner and resolved assignee user IDs.
 - New cases default to the authenticated creator as owner.
 - Assignment requires an active same-tenant user; unresolved legacy free-text assignments do not grant access.
-- Analyst access is limited to owned or assigned cases; admin/senior access is tenant-wide.
-- Analyst updates are limited to description/status and analysts cannot close cases.
-- Existing rows migrate additively with the legacy tenant value `default`. Back up the SQLite database before deployment and verify migrated ownership/assignment records before granting analyst access.
+- Investigator access is limited to owned or assigned cases; Super Admin access is tenant-wide.
+- Existing rows migrate additively with the legacy tenant value `default`. Back up the SQLite database before deployment and verify migrated ownership/assignment records before granting Investigator access.
 
 ### Password lifecycle and recovery
 
@@ -95,8 +94,8 @@ Limitations: the chain is global (one chain for all tenants) rather than per-ten
 - Each file creates a linked case evidence record (`reference = sha256:<digest>`) and a case event.
 - Every download decrypts, recomputes SHA-256 and compares size; on mismatch, ciphertext authentication failure or a missing file the content is **not released** (HTTP 409) and an `evidence.integrity_failure` audit event is written. Downloads are served as `application/octet-stream` attachments with `nosniff`.
 - `GET …/files/{id}/verify` and `POST /api/v1/cases/{case_id}/evidence/verify` re-verify one or all files and record the result.
-- Access inherits the parent case policy (tenant boundary, analyst ownership/assignment). Closed cases reject new evidence.
-- Retention: `retention_until` = upload + `AMLPRO_EVIDENCE_RETENTION_DAYS` (default 2555 ≈ 7 years). Legal hold (admin/senior analyst) blocks deletion. Deletion (admin only, after retention, no hold) removes the ciphertext but keeps metadata and hash.
+- Access inherits the parent case policy (tenant boundary, Investigator ownership/assignment). Closed cases reject new evidence.
+- Retention: `retention_until` = upload + `AMLPRO_EVIDENCE_RETENTION_DAYS` (default 2555 ≈ 7 years). Legal hold (Super Admin) blocks deletion. Deletion (Super Admin only, after retention, no hold) removes the ciphertext but keeps metadata and hash.
 
 Limitations: local-disk storage (mount durable, backed-up storage); no malware scanning; files are encrypted with the platform key, not per-tenant keys.
 

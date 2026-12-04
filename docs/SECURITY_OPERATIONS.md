@@ -8,14 +8,14 @@ The service **refuses to start** in production (`ENVIRONMENT=production`) if a r
 
 | Variable | Required | Purpose |
 |---|---|---|
-| `ENVIRONMENT` | yes | `production` enables Secure cookies, HSTS, admin MFA, docs off, fail-closed checks |
+| `ENVIRONMENT` | yes | `production` enables Secure cookies, HSTS, docs off, fail-closed checks |
 | `AMLPRO_CASES_DB_PATH` | yes | SQLite file on a persistent volume, e.g. `/var/lib/amlpro/amlpro_cases.sqlite3` |
 | `AMLPRO_EVIDENCE_DIR` | yes | Private directory for encrypted evidence, e.g. `/var/lib/amlpro/evidence_vault` |
 | `AMLPRO_ENCRYPTION_KEY` | yes | Fernet key encrypting MFA secrets and evidence files |
 | `AMLPRO_AUDIT_SIGNING_KEY` | yes | ≥32-character secret for audit checkpoint HMACs (must differ from the encryption key) |
 | `AMLPRO_AUDIT_CHECKPOINT_DIR` | strongly recommended | Append-only storage for signed checkpoints, separate from the database volume |
 | `AMLPRO_ALLOWED_HOSTS` | recommended | Comma-separated host names, e.g. `amlpro.example.com` |
-| `AMLPRO_MFA_REQUIRED_ROLES` | optional | Default `admin` in production. Example: `admin,senior_analyst,analyst` |
+| `AMLPRO_MFA_REQUIRED_ROLES` | optional | The Super Admin always needs MFA. Set `investigator` to require it for Investigators too. |
 | `AMLPRO_SESSION_HOURS` | optional | Session lifetime, default 8 |
 | `AMLPRO_API_RATE_LIMIT_PER_MINUTE` | optional | Default 600 per client IP in production; `0` disables |
 | `AMLPRO_EVIDENCE_MAX_BYTES` | optional | Default 26214400 (25 MB) |
@@ -31,7 +31,7 @@ The service **refuses to start** in production (`ENVIRONMENT=production`) if a r
 | `FORWARDED_ALLOW_IPS` | behind a proxy | IP(s) of your load balancer so client IPs in throttling/audit are real |
 | SMTP: `AMLPRO_SMTP_HOST`, `AMLPRO_SMTP_PORT`, `AMLPRO_SMTP_FROM`, `AMLPRO_SMTP_USERNAME`, `AMLPRO_SMTP_PASSWORD`, `AMLPRO_PASSWORD_RESET_URL` | for password recovery | Recovery emails are not delivered without them |
 
-First administrator (remove the password variable after first start):
+Super Admin (remove the password variable after first start):
 `AMLPRO_BOOTSTRAP_ADMIN_EMAIL`, `AMLPRO_BOOTSTRAP_ADMIN_NAME`, `AMLPRO_BOOTSTRAP_ADMIN_PASSWORD`.
 
 ### Generate keys
@@ -46,10 +46,10 @@ Store both in your platform's secret manager. **Losing `AMLPRO_ENCRYPTION_KEY` m
 ### First sign-in
 
 1. Deploy with the bootstrap variables and open `/dashboard/`.
-2. Sign in as the administrator. Because MFA is mandatory for admins, the dashboard shows the MFA setup screen; the session cannot reach any other API until enrollment completes.
+2. Sign in as the Super Admin. Because MFA is always mandatory for the Super Admin, the dashboard shows the MFA setup screen; the session cannot reach any other API until enrollment completes.
 3. Add the setup key to an authenticator app, confirm a code, and store the 10 recovery codes offline.
 4. Remove `AMLPRO_BOOTSTRAP_ADMIN_PASSWORD` from the environment and redeploy.
-5. Create analyst accounts from User administration.
+5. Create Investigator accounts from User administration.
 
 ## 2. Running the container
 
@@ -80,7 +80,7 @@ Rotating `AMLPRO_AUDIT_SIGNING_KEY`: create a checkpoint with the old key, switc
 ## 4. Audit trail operations
 
 - Verify integrity daily: `GET /api/v1/audit/verify` (dashboard: *Security audit trail → Verify integrity*). Alert on `"valid": false`.
-- Create an external checkpoint at least daily (`POST /api/v1/audit/checkpoints`) so tail truncation is detectable; schedule it from your job runner with an admin bearer session or via `python -c "from app.audit import create_checkpoint; print(create_checkpoint('scheduler'))"` on the host.
+- Create an external checkpoint at least daily (`POST /api/v1/audit/checkpoints`) so tail truncation is detectable; schedule it from your job runner with a Super Admin bearer session or via `python -c "from app.audit import create_checkpoint; print(create_checkpoint('scheduler'))"` on the host.
 - Ship stdout JSON logs (access + audit lines) to your log platform. Suggested alerts: repeated `auth.login` failures/denials, `auth.mfa_verify` failures, `authz.denied`, `case.access_denied`, `security.csrf_rejected`, `evidence.integrity_failure`, any `audit.chain_verified` with outcome `failure`.
 
 ## 5. Backup and restore
@@ -100,11 +100,11 @@ python -m app.backup restore /backups/amlpro-backup-… --force   # service stop
 
 **Suspected account compromise** — Deactivate the user (`PATCH /api/v1/auth/users/{id}` `{"is_active": false}`), which revokes sessions. If the second factor may be compromised, reset MFA (`POST /api/v1/auth/users/{id}/mfa/reset`). Review the user's actions with `GET /api/v1/audit/events?actor_user_id=…`.
 
-**Lost or stolen device** — The user (or an administrator) revokes the device's session from *Account security → Active sessions* or `POST /api/v1/auth/users/{id}/sessions/revoke`.
+**Lost or stolen device** — The user (or the Super Admin) revokes the device's session from *Account security → Active sessions* or `POST /api/v1/auth/users/{id}/sessions/revoke`.
 
 **Malware detected at intake** — The upload is rejected and nothing is stored. Review `evidence.malware_rejected` audit events, inform the uploader and obtain the material through a safe channel if it is still needed as evidence (e.g. an isolated forensic workstation).
 
-**Lost authenticator** — The user signs in with a recovery code, then generates new codes. If no codes remain, another administrator resets their MFA after out-of-band identity verification.
+**Lost authenticator** — The user signs in with a recovery code, then generates new codes. If no codes remain, the Super Admin resets an Investigator's MFA after out-of-band identity verification. The Super Admin's own MFA can only be reset on the server with `py start_amlpro.py recover-admin`.
 
 **Evidence integrity failure** — The file is automatically withheld. Preserve the vault directory as-is, restore the file from the most recent verified backup into a staging environment, compare hashes, and record findings in the case notes. Investigate host access logs.
 

@@ -2,7 +2,7 @@
 
 AMLPro now provides password authentication, server-managed opaque sessions and role-gated case/user management endpoints.
 
-## First administrator bootstrap
+## Super Admin bootstrap
 
 Set these server-side environment variables before starting the API for the first time:
 
@@ -10,12 +10,12 @@ Set these server-side environment variables before starting the API for the firs
 ENVIRONMENT=production
 AMLPRO_CASES_DB_PATH=/var/lib/amlpro/amlpro_cases.sqlite3
 AMLPRO_BOOTSTRAP_ADMIN_EMAIL=admin@example.com
-AMLPRO_BOOTSTRAP_ADMIN_NAME=AMLPro Administrator
+AMLPRO_BOOTSTRAP_ADMIN_NAME=AMLPro Super Admin
 AMLPRO_BOOTSTRAP_ADMIN_PASSWORD=use-a-unique-password-of-at-least-12-characters
 AMLPRO_SESSION_HOURS=8
 ```
 
-The first administrator is created only when the user table has no active administrator. Remove the bootstrap password from the deployment environment after the initial account is created. Do not commit real secrets. If an administrator account already exists, changing bootstrap environment values does not reset that account's password.
+The Super Admin is created only when no Super Admin account exists (active or not); bootstrap never creates a second one. Remove the bootstrap password from the deployment environment after the initial account is created. Do not commit real secrets. If the Super Admin already exists, changing bootstrap environment values does not reset that account's password.
 
 The database path must point to durable persistent storage. Keep the SQLite database and backups private to the backend host. SQLite storage is designed for one backend instance with a persistent local volume, not multiple horizontally scaled replicas.
 
@@ -26,27 +26,53 @@ The database path must point to durable persistent storage. Keep the SQLite data
 | POST | `/api/v1/auth/login` | Authenticate email/password |
 | GET | `/api/v1/auth/me` | Return current session identity |
 | POST | `/api/v1/auth/logout` | Revoke current session |
-| GET | `/api/v1/auth/users` | Admin: list users |
-| POST | `/api/v1/auth/users` | Admin: create a user |
-| PATCH | `/api/v1/auth/users/{user_id}` | Admin: change role/name or deactivate |
+| GET | `/api/v1/auth/users` | Super Admin: list users |
+| POST | `/api/v1/auth/users` | Super Admin: create an Investigator |
+| PATCH | `/api/v1/auth/users/{user_id}` | Super Admin: change name or deactivate an Investigator (roles cannot change) |
 
 Successful login sets an HTTP-only, SameSite=Strict session cookie. The cookie is marked Secure in production. Sessions are opaque random tokens; only SHA-256 token hashes are stored in SQLite. Passwords are stored as PBKDF2-HMAC-SHA256 hashes with unique random salts (310,000 iterations). Login errors do not reveal whether an email exists.
 
 For API clients that cannot use cookies, send the session token as `Authorization: Bearer <token>`. The browser dashboard uses the HTTP-only cookie and never stores the session token in localStorage.
 
-## Roles
+## Roles — exactly two
 
-| Capability | Admin | Senior Analyst | Analyst |
-|---|---:|---:|---:|
-| View cases | Yes | Yes | Yes |
-| Create cases | Yes | Yes | Yes |
-| Add notes/evidence references | Yes | Yes | Yes |
-| Update case fields/status | Yes | Yes | No |
-| List/create/update users | Yes | No | No |
+AMLPro has exactly **two** roles (master prompt, section 4). There are no other roles.
 
-Case notes, evidence attribution and case activity events use the authenticated user's email, not the author name submitted by the browser. Admin accounts cannot be disabled/demoted if that would leave no active administrator; an administrator cannot disable their own account.
+| Capability | Super Admin | Investigator |
+|---|:---:|:---:|
+| Search wallets/transactions, graph, tracing, screening, reports, watchlists | Yes | Yes |
+| Create cases; add notes and evidence | Yes | Yes |
+| See and manage cases they own or are assigned (edit, close, reopen) | Yes | Yes |
+| See and manage **all** cases; assign/reassign cases | Yes | No |
+| Add **user notes** to addresses; remove their own notes | Yes | Yes |
+| Add/import **sourced** address labels; remove any label | Yes | No |
+| Update OFAC sanctions data; run network health checks | Yes | No |
+| Evidence legal hold and deletion | Yes | No |
+| Create Investigator accounts, deactivate them, reset their MFA, sign them out | Yes | No |
+| Audit trail and audit-chain verification | Yes | No |
 
-Case access is tenant-scoped; analysts can access only cases they own or are assigned (see ENTERPRISE_SECURITY_ARCHITECTURE.md).
+### The single Super Admin
+
+- Exactly **one** Super Admin account can exist. This is enforced by the backend **and by the database**: the `users` table only accepts the roles `super_admin` and `investigator`, and a unique index allows only one `super_admin` row.
+- The Super Admin is created once by the bootstrap settings below. It can never be created through the API or the dashboard; the API only creates Investigators.
+- Roles cannot be changed through the API: there is no promotion (including self-promotion) to Super Admin, and the Super Admin cannot be demoted or deactivated.
+- **MFA is always mandatory** for the Super Admin, in every environment. Until MFA is set up, the Super Admin's session can only complete MFA enrolment. `AMLPRO_MFA_REQUIRED_ROLES=investigator` can additionally require MFA for Investigators.
+- **Account recovery** (lost authenticator and recovery codes, or forgotten password without email configured): only on the server itself, with `py start_amlpro.py recover-admin` (or `python -m app.recover_super_admin [--password]` inside the container). It resets the Super Admin's MFA, optionally sets a new password, signs out every session and writes `user.super_admin_recovered_offline` to the audit trail. MFA must be set up again at the next sign-in. Nobody can reset the Super Admin's MFA through the website.
+
+### Upgrading from the old three roles
+
+Databases created before this change used `admin`, `senior_analyst` and `analyst`. At start-up AMLPro migrates them once, automatically:
+
+- the oldest **active** `admin` (or the oldest `admin` if none is active) becomes the Super Admin;
+- every other account — other admins, senior analysts, analysts — becomes an Investigator;
+- passwords, MFA, sessions, cases and evidence are unchanged;
+- the migration is recorded in the audit trail as `user.roles_migrated`, listing the Super Admin and every admin that became an Investigator.
+
+The migration rebuilds the `users` table inside one transaction and aborts (changing nothing) if the row count or foreign-key check does not match. Take a backup first (`py start_amlpro.py backup`) as for any upgrade.
+
+Case notes, evidence attribution and case activity events use the authenticated user's email, not the author name submitted by the browser.
+
+Case access is tenant-scoped; Investigators can access only cases they own or are assigned (see ENTERPRISE_SECURITY_ARCHITECTURE.md).
 
 ## Multi-factor authentication
 
@@ -58,12 +84,12 @@ Case access is tenant-scoped; analysts can access only cases they own or are ass
 | POST | `/api/v1/auth/mfa/enroll/confirm` | Confirm a code; returns 10 one-time recovery codes |
 | POST | `/api/v1/auth/mfa/recovery-codes` | Regenerate recovery codes (requires a current TOTP code) |
 | POST | `/api/v1/auth/mfa/disable` | Password + code; not allowed for roles where MFA is mandatory |
-| POST | `/api/v1/auth/users/{id}/mfa/reset` | Admin: reset another user's MFA and revoke their sessions |
+| POST | `/api/v1/auth/users/{id}/mfa/reset` | Super Admin: reset an Investigator's MFA and revoke their sessions |
 | POST | `/api/v1/auth/step-up` | Re-verify identity (`code`, or `password` without MFA) for sensitive actions |
 | GET | `/api/v1/auth/sessions` | List your active sessions |
 | DELETE | `/api/v1/auth/sessions/{id}` | Revoke one of your sessions |
 | POST | `/api/v1/auth/sessions/revoke-others` | Sign out every other session |
-| POST | `/api/v1/auth/users/{id}/sessions/revoke` | Admin: sign a user out everywhere |
+| POST | `/api/v1/auth/users/{id}/sessions/revoke` | Super Admin: sign a user out everywhere |
 
 Sessions are revoked after `AMLPRO_SESSION_IDLE_MINUTES` (default 30) of inactivity. Sensitive actions return 403 `step_up_required` unless identity was verified within `AMLPRO_STEP_UP_MINUTES` (default 10).
 
@@ -77,11 +103,11 @@ Browser sessions receive an `amlpro_csrf` cookie. Every cookie-authenticated `PO
 
 - Use HTTPS in production. Cookies are Secure only when `ENVIRONMENT=production` or `prod`.
 - Production requires `AMLPRO_ENCRYPTION_KEY`, `AMLPRO_AUDIT_SIGNING_KEY`, `AMLPRO_EVIDENCE_DIR` and `AMLPRO_CASES_DB_PATH`; see `SECURITY_OPERATIONS.md`.
-- Keep bootstrap credentials and database files out of source control; remove the bootstrap password after first admin creation.
-- Deactivation, role changes, password change/reset and MFA changes revoke sessions.
+- Keep bootstrap credentials and database files out of source control; remove the bootstrap password after the Super Admin is created.
+- Deactivation, password change/reset and MFA changes revoke sessions.
 - Authentication, authorization denials and all case/evidence/investigation actions are written to the hash-chained audit trail (`/api/v1/audit/*`).
 - Not included: SSO/SAML/OIDC, WebAuthn/passkeys.
 
 ## Local development
 
-For a local first administrator, set `AMLPRO_BOOTSTRAP_ADMIN_EMAIL` and `AMLPRO_BOOTSTRAP_ADMIN_PASSWORD` before starting the backend. Use a password of at least 12 characters. Open `/dashboard/` and sign in. In development the cookie is not marked Secure; never use development settings on a public production deployment.
+For the local Super Admin, set `AMLPRO_BOOTSTRAP_ADMIN_EMAIL` and `AMLPRO_BOOTSTRAP_ADMIN_PASSWORD` before starting the backend. Use a password of at least 12 characters. Open `/dashboard/` and sign in. In development the cookie is not marked Secure; never use development settings on a public production deployment.

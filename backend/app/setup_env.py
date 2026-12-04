@@ -72,7 +72,7 @@ def build_env(admin_email: str, admin_name: str, admin_password: str, domain: st
         f"AMLPRO_BOOTSTRAP_ADMIN_NAME={admin_name}",
         f"AMLPRO_BOOTSTRAP_ADMIN_PASSWORD={admin_password}",
         "",
-        "AMLPRO_MFA_REQUIRED_ROLES=admin",
+        "AMLPRO_MFA_REQUIRED_ROLES=super_admin",
         "AMLPRO_SESSION_HOURS=8",
         "AMLPRO_SESSION_IDLE_MINUTES=30",
         "AMLPRO_STEP_UP_MINUTES=10",
