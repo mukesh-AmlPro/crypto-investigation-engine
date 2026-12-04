@@ -181,12 +181,12 @@ class EVMChain(ChainAdapter):
             entries = [item for item in abi[:500] if isinstance(item, dict)]
             return {
                 "network": self.id, "address": address,
-                "provider_verified": bool(data.get("is_verified", True)),
+                "provider_verified": data.get("is_verified") if isinstance(data.get("is_verified"), bool) else None,
                 "contract_name": data.get("name") or data.get("file_path"),
                 "compiler_version": data.get("compiler_version"),
                 "optimization_enabled": data.get("optimization_enabled"),
                 "proxy_type": data.get("proxy_type"),
-                "implementations": data.get("implementations") or [],
+                "implementations": (data.get("implementations") or [])[:20],
                 "abi": entries, "abi_entries": len(entries),
                 "abi_truncated": len(abi) > 500,
                 "verification_source": source,
