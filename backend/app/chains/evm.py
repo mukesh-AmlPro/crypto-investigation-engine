@@ -4,8 +4,9 @@ Etherscan-compatible API."""
 import base64
 import json
 import os
+import re
 
-from app.chains.base import ChainAdapter, NotConfigured, NotFound, SourceUnavailable, scaled, transfer, ts_iso
+from app.chains.base import ChainAdapter, NotConfigured, NotFound, NotSupported, SourceUnavailable, scaled, transfer, ts_iso
 
 TRANSFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
 
@@ -43,6 +44,82 @@ def _abi_string(hex_data: str) -> str | None:
         length = int.from_bytes(data[32:64], "big")
         return data[64:64 + length].decode(errors="replace") or None
     return None
+
+
+def _trace_hex_int(value):
+    if value in (None, ""):
+        return None
+    try:
+        return int(value, 16) if isinstance(value, str) and value.startswith("0x") else int(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _normalise_call_tree(root, max_frames=500, max_depth=16):
+    count = 0
+    truncated = False
+
+    def visit(frame, depth):
+        nonlocal count, truncated
+        if count >= max_frames or depth > max_depth:
+            truncated = True
+            return None
+        count += 1
+        value = _trace_hex_int(frame.get("value")) or 0
+        gas = _trace_hex_int(frame.get("gas"))
+        gas_used = _trace_hex_int(frame.get("gasUsed"))
+        data = frame.get("input") or ""
+        children = []
+        for child in frame.get("calls") or []:
+            item = visit(child, depth + 1)
+            if item is not None:
+                children.append(item)
+            else:
+                break
+        return {
+            "type": frame.get("type"), "from": frame.get("from"), "to": frame.get("to"),
+            "value_wei": str(value), "value_native": scaled(value, 18),
+            "gas": gas, "gas_used": gas_used, "input": data,
+            "method_id": data[:10] if isinstance(data, str) and len(data) >= 10 else None,
+            "output": frame.get("output"), "error": frame.get("error"),
+            "revert_reason": frame.get("revertReason"), "depth": depth, "calls": children,
+        }
+
+    tree = visit(root or {}, 0)
+    counts = {"frames": 0, "failed_frames": 0, "max_depth": 0}
+
+    def summarise(frame):
+        if not frame:
+            return
+        counts["frames"] += 1
+        counts["failed_frames"] += bool(frame.get("error"))
+        counts["max_depth"] = max(counts["max_depth"], frame.get("depth", 0))
+        for child in frame.get("calls") or []:
+            summarise(child)
+
+    summarise(tree)
+    return tree, counts, truncated
+
+
+def _normalise_flat_traces(rows, max_frames=500):
+    frames = []
+    truncated = len(rows or []) > max_frames
+    for row in (rows or [])[:max_frames]:
+        action = row.get("action") or {}
+        result = row.get("result") or {}
+        path = row.get("traceAddress") or []
+        value = _trace_hex_int(action.get("value")) or 0
+        data = action.get("input") or ""
+        frames.append({
+            "type": row.get("type"), "from": action.get("from"), "to": action.get("to"),
+            "value_wei": str(value), "value_native": scaled(value, 18),
+            "gas": _trace_hex_int(action.get("gas")), "gas_used": _trace_hex_int(result.get("gasUsed")),
+            "input": data, "method_id": data[:10] if isinstance(data, str) and len(data) >= 10 else None,
+            "output": result.get("output"), "error": row.get("error"),
+            "trace_address": path, "depth": len(path),
+        })
+    return frames, {"frames": len(frames), "failed_frames": sum(bool(x.get("error")) for x in frames),
+                    "max_depth": max((x["depth"] for x in frames), default=0)}, truncated
 
 
 class EVMChain(ChainAdapter):
