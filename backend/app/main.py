@@ -23,6 +23,7 @@ from app.intel.history_export import router as history_router
 from app.intel.playbooks import router as playbooks_router
 from app.intel.monitoring import router as monitoring_router
 from app.sharing import public_router as share_public_router, router as share_router
+from app.control_centre import router as control_router
 from app.platform_settings import router as settings_router
 from app.case_management import router as case_router, initialize_case_store
 from app.auth import router as auth_router, initialize_auth_store
@@ -99,6 +100,7 @@ app.include_router(monitoring_router, prefix=settings.API_PREFIX, dependencies=i
 app.include_router(settings_router)
 app.include_router(share_router)
 app.include_router(share_public_router)
+app.include_router(control_router)
 app.include_router(evidence_router)
 app.include_router(case_router)
 app.include_router(auth_router)

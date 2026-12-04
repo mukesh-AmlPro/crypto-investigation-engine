@@ -84,6 +84,13 @@ def create_backup(output_dir: Path) -> Path:
         "files": files,
     }
     (target / MANIFEST).write_text(json.dumps(manifest, indent=2, sort_keys=True))
+    try:
+        from app import audit
+        audit.record_standalone("backup.created", actor={"email": "system:backup"}, target_type="backup",
+                                target_id=target.name, details={"integrity": integrity, "audit_chain_valid": audit_summary.get("valid"),
+                                                                "files": len(files)})
+    except Exception:  # pragma: no cover - auditing must not break a completed backup
+        pass
     return target
 
 
