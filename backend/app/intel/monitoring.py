@@ -1,0 +1,467 @@
+"""Wallet monitoring and alerts (master prompt section 28).
+
+How it works (disclosed to users in the dashboard and at /monitoring/status):
+* Every watched address ("watch" items in the Watchlist) can have monitoring rules.
+* A background job polls each monitored address every AMLPRO_MONITOR_INTERVAL_MINUTES
+  (default 15; 0 turns the job off) and also runs on demand ("Check now").
+* Each check reads the most recent history page (about 50 transfers). Activity
+  bursts larger than that between two checks can be missed. This is polling,
+  NOT real-time monitoring.
+* The first check of an address records a baseline and raises no activity
+  alerts for existing history.
+Alerts can be acknowledged, assigned, resolved and turned into cases.
+"""
+import asyncio
+import json
+import logging
+import os
+import smtplib
+import uuid
+from decimal import Decimal, InvalidOperation
+from email.message import EmailMessage
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, Field
+
+from app import audit
+from app.auth import get_current_user
+from app.chains.base import ChainError, now_iso
+from app.chains.registry import get_adapter
+from app.db import connect
+from app.intel import sanctions
+from app.intel.labels import labels_for
+from app.intel.risk import HIGH_RISK_CATEGORIES
+from app.intel.workspace import ensure_schema as ensure_workspace_schema
+from app.roles import SUPER_ADMIN
+
+router = APIRouter(prefix="/monitoring", tags=["Monitoring and alerts"])
+log = logging.getLogger("amlpro.monitoring")
+SEVERITY = {"low": 1, "medium": 2, "high": 3, "critical": 4}
+ALERT_TYPES = {
+    "sanctions_match": "critical", "high_risk_counterparty": "high", "large_transaction": "medium",
+    "new_counterparty": "low", "activity": "low",
+}
+STATE = {"last_run_at": None, "last_run_summary": None}
+
+
+def interval_minutes() -> int:
+    try:
+        return max(0, int(os.getenv("AMLPRO_MONITOR_INTERVAL_MINUTES", "15")))
+    except ValueError:
+        return 15
+
+
+def coverage_statement() -> str:
+    minutes = interval_minutes()
+    timing = f"every {minutes} minutes" if minutes else "only when someone presses Check now (the background job is off)"
+    return (f"AMLPro checks monitored addresses {timing}, reading the most recent history page (about 50 transfers) "
+            "from each network's public data source. This is polling, not real-time monitoring: alerts can arrive up to one "
+            "interval late, more than ~50 transfers between checks can be missed, and source outages delay checks. "
+            "The first check of an address records a baseline and does not alert on older activity.")
+
+
+# ------------------------------------------------------------------ schema
+
+def ensure_schema(db):
+    ensure_workspace_schema(db)
+    db.execute("""CREATE TABLE IF NOT EXISTS monitor_rules (
+        watch_id TEXT PRIMARY KEY REFERENCES watchlist(id) ON DELETE CASCADE,
+        enabled INTEGER NOT NULL DEFAULT 1,
+        direction TEXT NOT NULL DEFAULT 'both' CHECK(direction IN ('in','out','both')),
+        large_threshold TEXT,
+        assets TEXT NOT NULL DEFAULT '',
+        alert_activity INTEGER NOT NULL DEFAULT 0,
+        alert_new_counterparty INTEGER NOT NULL DEFAULT 1,
+        alert_high_risk INTEGER NOT NULL DEFAULT 1,
+        alert_sanctions INTEGER NOT NULL DEFAULT 1,
+        baseline_done INTEGER NOT NULL DEFAULT 0,
+        last_checked_at TEXT, last_error TEXT, updated_at TEXT NOT NULL)""")
+    db.execute("""CREATE TABLE IF NOT EXISTS monitor_seen (
+        watch_id TEXT NOT NULL, tx_key TEXT NOT NULL, PRIMARY KEY (watch_id, tx_key))""")
+    db.execute("""CREATE TABLE IF NOT EXISTS monitor_counterparties (
+        watch_id TEXT NOT NULL, address TEXT NOT NULL, PRIMARY KEY (watch_id, address))""")
+    db.execute("""CREATE TABLE IF NOT EXISTS monitor_alerts (
+        id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, owner_user_id TEXT NOT NULL, watch_id TEXT NOT NULL,
+        network TEXT NOT NULL, address TEXT NOT NULL, alert_type TEXT NOT NULL, severity TEXT NOT NULL,
+        title TEXT NOT NULL, details_json TEXT NOT NULL DEFAULT '{}', tx_hash TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'open' CHECK(status IN ('open','acknowledged','resolved')),
+        assigned_user_id TEXT, case_id TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, resolved_at TEXT,
+        UNIQUE(watch_id, alert_type, tx_hash))""")
+    db.execute("CREATE INDEX IF NOT EXISTS idx_alerts_owner ON monitor_alerts(owner_user_id, status, created_at)")
+    db.execute("""CREATE TABLE IF NOT EXISTS notification_prefs (
+        user_id TEXT PRIMARY KEY, email_enabled INTEGER NOT NULL DEFAULT 0,
+        min_severity TEXT NOT NULL DEFAULT 'high', updated_at TEXT NOT NULL)""")
+
+
+def _rules(db, watch_id: str) -> dict:
+    row = db.execute("SELECT * FROM monitor_rules WHERE watch_id=?", (watch_id,)).fetchone()
+    if row:
+        return dict(row)
+    return {"watch_id": watch_id, "enabled": 1, "direction": "both", "large_threshold": None, "assets": "",
+            "alert_activity": 0, "alert_new_counterparty": 1, "alert_high_risk": 1, "alert_sanctions": 1,
+            "baseline_done": 0, "last_checked_at": None, "last_error": None}
+
+
+def _save_rules(db, r: dict):
+    db.execute("""INSERT INTO monitor_rules (watch_id,enabled,direction,large_threshold,assets,alert_activity,alert_new_counterparty,
+                  alert_high_risk,alert_sanctions,baseline_done,last_checked_at,last_error,updated_at)
+                  VALUES (:watch_id,:enabled,:direction,:large_threshold,:assets,:alert_activity,:alert_new_counterparty,
+                  :alert_high_risk,:alert_sanctions,:baseline_done,:last_checked_at,:last_error,:updated_at)
+                  ON CONFLICT(watch_id) DO UPDATE SET enabled=excluded.enabled, direction=excluded.direction,
+                  large_threshold=excluded.large_threshold, assets=excluded.assets, alert_activity=excluded.alert_activity,
+                  alert_new_counterparty=excluded.alert_new_counterparty, alert_high_risk=excluded.alert_high_risk,
+                  alert_sanctions=excluded.alert_sanctions, baseline_done=excluded.baseline_done,
+                  last_checked_at=excluded.last_checked_at, last_error=excluded.last_error, updated_at=excluded.updated_at""",
+               {**r, "updated_at": now_iso()})
+
+
+def _d(v):
+    try:
+        return Decimal(str(v)) if v not in (None, "") else None
+    except InvalidOperation:
+        return None
+
+
+# ------------------------------------------------------------------ alert creation + notification
+
+def _notify(db, owner_user_id: str, alert: dict):
+    prefs = db.execute("SELECT * FROM notification_prefs WHERE user_id=?", (owner_user_id,)).fetchone()
+    if not prefs or not prefs["email_enabled"] or SEVERITY[alert["severity"]] < SEVERITY[prefs["min_severity"]]:
+        return
+    host, sender = os.getenv("AMLPRO_SMTP_HOST", "").strip(), os.getenv("AMLPRO_SMTP_FROM", "").strip()
+    user = db.execute("SELECT email FROM users WHERE id=?", (owner_user_id,)).fetchone()
+    if not host or not sender or not user:
+        return
+    try:
+        message = EmailMessage()
+        message["Subject"] = f"AMLPro alert ({alert['severity']}): {alert['title']}"
+        message["From"], message["To"] = sender, user["email"]
+        message.set_content(f"{alert['title']}\nNetwork: {alert['network']}\nAddress: {alert['address']}\n"
+                            f"Transaction: {alert['tx_hash'] or '-'}\n\nOpen AMLPro → Watchlist → Alerts to review it.")
+        with smtplib.SMTP(host, int(os.getenv("AMLPRO_SMTP_PORT", "587")), timeout=10) as smtp:
+            if os.getenv("AMLPRO_SMTP_STARTTLS", "true").lower() == "true":
+                smtp.starttls()
+            if os.getenv("AMLPRO_SMTP_USERNAME"):
+                smtp.login(os.getenv("AMLPRO_SMTP_USERNAME", ""), os.getenv("AMLPRO_SMTP_PASSWORD", ""))
+            smtp.send_message(message)
+    except Exception as exc:  # email is best effort; the in-app alert always exists
+        log.warning("alert email failed: %s", type(exc).__name__)
+
+
+def _raise_alert(db, watch, alert_type: str, title: str, details: dict, tx_hash: str = "") -> bool:
+    severity = ALERT_TYPES[alert_type]
+    alert = {"id": str(uuid.uuid4()), "tenant_id": watch["tenant_id"], "owner_user_id": watch["owner_user_id"],
+             "watch_id": watch["id"], "network": watch["network"], "address": watch["address"], "alert_type": alert_type,
+             "severity": severity, "title": title, "details_json": json.dumps(details, default=str), "tx_hash": tx_hash or "",
+             "created_at": now_iso(), "updated_at": now_iso()}
+    cur = db.execute("""INSERT OR IGNORE INTO monitor_alerts (id,tenant_id,owner_user_id,watch_id,network,address,alert_type,
+                        severity,title,details_json,tx_hash,created_at,updated_at) VALUES (:id,:tenant_id,:owner_user_id,:watch_id,
+                        :network,:address,:alert_type,:severity,:title,:details_json,:tx_hash,:created_at,:updated_at)""", alert)
+    if cur.rowcount:
+        audit.record(db, "monitoring.alert_raised", actor={"email": "system:monitoring"}, tenant_id=watch["tenant_id"],
+                     target_type="alert", target_id=alert["id"],
+                     details={"type": alert_type, "address": f"{watch['network']}:{watch['address']}", "tx": tx_hash})
+        _notify(db, watch["owner_user_id"], alert)
+    return bool(cur.rowcount)
+
+
+# ------------------------------------------------------------------ the check
+
+async def check_watch(watch_id: str) -> dict:
+    with connect() as db:
+        ensure_schema(db)
+        watch = db.execute("SELECT * FROM watchlist WHERE id=? AND kind='watch'", (watch_id,)).fetchone()
+        if watch is None:
+            return {"watch_id": watch_id, "status": "missing"}
+        rules = _rules(db, watch_id)
+    if not rules["enabled"]:
+        return {"watch_id": watch_id, "status": "disabled"}
+    try:
+        page = await get_adapter(watch["network"]).history(watch["address"], 50)
+        error = None
+    except ChainError as exc:
+        page, error = {"items": []}, str(exc)
+    raised = 0
+    with connect() as db:
+        ensure_schema(db)
+        rules = _rules(db, watch_id)
+        # The watched address itself: exact sanctions match.
+        if rules["alert_sanctions"]:
+            own = sanctions.screen_address(db, watch["network"], watch["address"])
+            if own["classification"] == "Confirmed sanctions address match":
+                raised += _raise_alert(db, watch, "sanctions_match", "Watched address is on an official sanctions list",
+                                       {"matches": own["confirmed"]}, "self")
+        if error:
+            rules.update(last_checked_at=now_iso(), last_error=error)
+            _save_rules(db, rules)
+            return {"watch_id": watch_id, "status": "error", "error": error, "alerts": raised}
+        items = [t for t in page.get("items", []) if t.get("direction") in ("in", "out")]
+        assets = {a.strip().lower() for a in (rules["assets"] or "").split(",") if a.strip()}
+        threshold = _d(rules["large_threshold"])
+        known = {r[0] for r in db.execute("SELECT address FROM monitor_counterparties WHERE watch_id=?", (watch_id,))}
+        seen = {r[0] for r in db.execute("SELECT tx_key FROM monitor_seen WHERE watch_id=?", (watch_id,))}
+        baseline = not rules["baseline_done"]
+        cps = [t.get("to_address") if t["direction"] == "out" else t.get("from_address") for t in items]
+        labels = labels_for(db, watch["network"], [c for c in cps if c], watch["tenant_id"])
+        for t, cp in zip(items, cps):
+            key = f"{t['tx_hash']}|{t.get('from_address')}|{t.get('to_address')}|{t.get('asset')}"
+            if key in seen:
+                continue
+            db.execute("INSERT OR IGNORE INTO monitor_seen (watch_id, tx_key) VALUES (?,?)", (watch_id, key))
+            is_new_cp = bool(cp) and cp not in known
+            if cp:
+                db.execute("INSERT OR IGNORE INTO monitor_counterparties (watch_id, address) VALUES (?,?)", (watch_id, cp))
+                known.add(cp)
+            if baseline:
+                continue
+            if rules["direction"] != "both" and t["direction"] != rules["direction"]:
+                continue
+            if assets and (t.get("asset") or "").lower() not in assets and (t.get("contract") or "").lower() not in assets:
+                continue
+            info = {"direction": t["direction"], "counterparty": cp, "asset": t.get("asset"), "amount": t.get("amount"),
+                    "timestamp": t.get("timestamp"), "source": t.get("source")}
+            if rules["alert_sanctions"] and cp:
+                s = sanctions.screen_address(db, watch["network"], cp)
+                if s["classification"] == "Confirmed sanctions address match":
+                    raised += _raise_alert(db, watch, "sanctions_match", "Transfer with an officially sanctioned address",
+                                           {**info, "matches": s["confirmed"]}, t["tx_hash"])
+            risky = [l for l in labels.get(cp, []) if HIGH_RISK_CATEGORIES.get(l.get("category"), 0) >= 60]
+            if rules["alert_high_risk"] and risky:
+                raised += _raise_alert(db, watch, "high_risk_counterparty", "Transfer with a high-risk labelled address",
+                                       {**info, "labels": [{"label": l["label"], "category": l["category"],
+                                                            "classification": l["classification"], "source": l.get("source")}
+                                                           for l in risky]}, t["tx_hash"])
+            amount = _d(t.get("amount"))
+            if threshold is not None and amount is not None and amount >= threshold:
+                raised += _raise_alert(db, watch, "large_transaction",
+                                       f"Large {t['direction'] == 'in' and 'incoming' or 'outgoing'} transfer: {t.get('amount')} {t.get('asset')}",
+                                       {**info, "threshold": str(threshold)}, t["tx_hash"])
+            if rules["alert_new_counterparty"] and is_new_cp:
+                raised += _raise_alert(db, watch, "new_counterparty", "Transfer with a new counterparty", info, t["tx_hash"])
+            if rules["alert_activity"]:
+                raised += _raise_alert(db, watch, "activity", f"New {t['direction'] == 'in' and 'incoming' or 'outgoing'} transfer",
+                                       info, t["tx_hash"])
+        rules.update(baseline_done=1, last_checked_at=now_iso(), last_error=None)
+        _save_rules(db, rules)
+    return {"watch_id": watch_id, "status": "baseline" if baseline else "checked", "alerts": raised,
+            "transfers_seen": len(items)}
+
+
+async def run_monitoring(owner_user_id: str | None = None) -> dict:
+    with connect() as db:
+        ensure_schema(db)
+        sql = """SELECT w.id FROM watchlist w LEFT JOIN monitor_rules r ON r.watch_id=w.id
+                 WHERE w.kind='watch' AND COALESCE(r.enabled,1)=1"""
+        rows = db.execute(sql + (" AND w.owner_user_id=?" if owner_user_id else ""),
+                          ((owner_user_id,) if owner_user_id else ())).fetchall()
+    results = []
+    for r in rows:
+        try:
+            results.append(await check_watch(r[0]))
+        except Exception as exc:  # one bad address must not stop the others
+            log.warning("monitoring check failed for %s: %s", r[0], type(exc).__name__)
+            results.append({"watch_id": r[0], "status": "error", "error": type(exc).__name__})
+    summary = {"checked": len(results), "alerts": sum(x.get("alerts", 0) for x in results),
+               "errors": sum(x.get("status") == "error" for x in results), "finished_at": now_iso()}
+    if owner_user_id is None:
+        STATE.update(last_run_at=summary["finished_at"], last_run_summary=summary)
+    return {**summary, "results": results}
+
+
+async def background_loop():
+    """Started from the application lifespan when the interval is above 0."""
+    while True:
+        minutes = interval_minutes()
+        if minutes <= 0:
+            return
+        await asyncio.sleep(minutes * 60)
+        try:
+            await run_monitoring()
+        except Exception as exc:
+            log.warning("monitoring run failed: %s", type(exc).__name__)
+
+
+# ------------------------------------------------------------------ API
+
+class RulesIn(BaseModel):
+    model_config = {"extra": "forbid"}
+    enabled: bool = True
+    direction: str = Field(default="both", pattern="^(in|out|both)$")
+    large_threshold: str | None = Field(default=None, max_length=40)
+    assets: str = Field(default="", max_length=500)
+    alert_activity: bool = False
+    alert_new_counterparty: bool = True
+    alert_high_risk: bool = True
+    alert_sanctions: bool = True
+
+
+def _own_watch(db, watch_id: str, user: dict):
+    w = db.execute("SELECT * FROM watchlist WHERE id=? AND kind='watch'", (watch_id,)).fetchone()
+    if w is None or w["owner_user_id"] != user["id"]:
+        raise HTTPException(status_code=404, detail="Watched address not found")
+    return w
+
+
+@router.get("/status")
+def status(user=Depends(get_current_user)):
+    return {"interval_minutes": interval_minutes(), "background_job": interval_minutes() > 0,
+            "last_run_at": STATE["last_run_at"], "last_run": STATE["last_run_summary"],
+            "coverage": coverage_statement(), "real_time": False}
+
+
+@router.get("/rules/{watch_id}")
+def get_rules(watch_id: str, user=Depends(get_current_user)):
+    with connect() as db:
+        ensure_schema(db)
+        _own_watch(db, watch_id, user)
+        return _rules(db, watch_id)
+
+
+@router.put("/rules/{watch_id}")
+def put_rules(watch_id: str, payload: RulesIn, user=Depends(get_current_user)):
+    if payload.large_threshold not in (None, "") and (_d(payload.large_threshold) is None or _d(payload.large_threshold) <= 0):
+        raise HTTPException(status_code=422, detail="Large-transaction threshold must be a positive number")
+    with connect() as db:
+        ensure_schema(db)
+        _own_watch(db, watch_id, user)
+        r = _rules(db, watch_id)
+        r.update({k: (int(v) if isinstance(v, bool) else v) for k, v in payload.model_dump().items()})
+        r["large_threshold"] = payload.large_threshold or None
+        _save_rules(db, r)
+        audit.record(db, "monitoring.rules_updated", actor=user, target_type="watchlist", target_id=watch_id,
+                     details=payload.model_dump())
+        return _rules(db, watch_id)
+
+
+@router.post("/run")
+async def run_now(user=Depends(get_current_user)):
+    """Check now: the signed-in user's monitored addresses (the Super Admin checks everyone's)."""
+    result = await run_monitoring(None if user["role"] == SUPER_ADMIN else user["id"])
+    audit.record_standalone("monitoring.run", actor=user, details={k: result[k] for k in ("checked", "alerts", "errors")})
+    return result
+
+
+def _alert_scope(user):
+    if user["role"] == SUPER_ADMIN:
+        return "tenant_id=?", [user.get("tenant_id", "default")]
+    return "(owner_user_id=? OR assigned_user_id=?)", [user["id"], user["id"]]
+
+
+@router.get("/alerts")
+def list_alerts(status: str | None = Query(default=None, pattern="^(open|acknowledged|resolved)$"),
+                network: str | None = Query(default=None, max_length=40),
+                limit: int = Query(default=100, ge=1, le=500), user=Depends(get_current_user)):
+    where, params = _alert_scope(user)
+    if status:
+        where += " AND status=?"; params.append(status)
+    if network:
+        where += " AND network=?"; params.append(network)
+    with connect() as db:
+        ensure_schema(db)
+        rows = db.execute(f"SELECT * FROM monitor_alerts WHERE {where} ORDER BY created_at DESC LIMIT ?", (*params, limit)).fetchall()
+        counts = dict(db.execute(f"SELECT status, COUNT(*) FROM monitor_alerts WHERE {_alert_scope(user)[0]} GROUP BY status",
+                                 _alert_scope(user)[1]).fetchall())
+    return {"items": [{**dict(r), "details": json.loads(r["details_json"])} for r in rows], "counts": counts,
+            "coverage": coverage_statement()}
+
+
+class AlertUpdate(BaseModel):
+    model_config = {"extra": "forbid"}
+    status: str | None = Field(default=None, pattern="^(open|acknowledged|resolved)$")
+    assigned_to: str | None = Field(default=None, max_length=254)
+
+
+def _get_alert(db, alert_id, user):
+    where, params = _alert_scope(user)
+    row = db.execute(f"SELECT * FROM monitor_alerts WHERE id=? AND {where}", (alert_id, *params)).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail="Alert not found")
+    return row
+
+
+@router.patch("/alerts/{alert_id}")
+def update_alert(alert_id: str, payload: AlertUpdate, user=Depends(get_current_user)):
+    changes = payload.model_dump(exclude_none=True)
+    if not changes:
+        raise HTTPException(status_code=400, detail="Nothing to update")
+    with connect() as db:
+        ensure_schema(db)
+        row = _get_alert(db, alert_id, user)
+        sets, values = ["updated_at=?"], [now_iso()]
+        if "status" in changes:
+            sets.append("status=?"); values.append(changes["status"])
+            sets.append("resolved_at=?"); values.append(now_iso() if changes["status"] == "resolved" else None)
+        if "assigned_to" in changes:
+            email = changes["assigned_to"].strip().lower()
+            if not email:
+                assignee = None
+            else:
+                target = db.execute("SELECT id, email FROM users WHERE lower(email)=? AND tenant_id=? AND is_active=1",
+                                    (email, row["tenant_id"])).fetchone()
+                if target is None:
+                    raise HTTPException(status_code=400, detail="Assignee must be an active user")
+                if user["role"] != SUPER_ADMIN and target["id"] != user["id"]:
+                    raise HTTPException(status_code=403, detail="Investigators can assign alerts only to themselves")
+                assignee = target["id"]
+            sets.append("assigned_user_id=?"); values.append(assignee)
+        db.execute(f"UPDATE monitor_alerts SET {', '.join(sets)} WHERE id=?", (*values, alert_id))
+        audit.record(db, "monitoring.alert_updated", actor=user, target_type="alert", target_id=alert_id, details=changes)
+        r = db.execute("SELECT * FROM monitor_alerts WHERE id=?", (alert_id,)).fetchone()
+        return {**dict(r), "details": json.loads(r["details_json"])}
+
+
+@router.post("/alerts/{alert_id}/case", status_code=201)
+def case_from_alert(alert_id: str, user=Depends(get_current_user)):
+    from app.case_management import record_event, utc_now
+    from datetime import datetime, timezone
+    with connect() as db:
+        ensure_schema(db)
+        row = _get_alert(db, alert_id, user)
+        if row["case_id"]:
+            raise HTTPException(status_code=409, detail=f"A case already exists for this alert: {row['case_id']}")
+        case_id = "AML-" + datetime.now(timezone.utc).strftime("%Y%m%d") + "-" + uuid.uuid4().hex[:8].upper()
+        ts = utc_now()
+        priority = {"critical": "critical", "high": "high", "medium": "medium"}.get(row["severity"], "low")
+        db.execute("""INSERT INTO cases (id,title,description,subject_address,network,status,priority,assigned_to,created_at,
+                      updated_at,tenant_id,owner_user_id,assigned_user_id) VALUES (?,?,?,?,?,'open',?,'',?,?,?,?,NULL)""",
+                   (case_id, f"Alert: {row['title']}"[:200], f"Created from monitoring alert {alert_id}.", row["address"],
+                    row["network"], priority, ts, ts, row["tenant_id"], user["id"]))
+        body = (f"Monitoring alert ({row['severity']}): {row['title']}\nNetwork: {row['network']}\nAddress: {row['address']}\n"
+                f"Transaction: {row['tx_hash'] or '-'}\nRaised: {row['created_at']}\nDetails: {row['details_json']}")
+        db.execute("INSERT INTO case_notes (id, case_id, author, body, created_at) VALUES (?,?,?,?,?)",
+                   (str(uuid.uuid4()), case_id, user["email"], body[:10000], ts))
+        record_event(db, case_id, "case_created", user["email"], {"from_alert": alert_id}, user=user)
+        db.execute("UPDATE monitor_alerts SET case_id=?, status=CASE WHEN status='open' THEN 'acknowledged' ELSE status END, "
+                   "updated_at=? WHERE id=?", (case_id, now_iso(), alert_id))
+        audit.record(db, "monitoring.case_created", actor=user, target_type="alert", target_id=alert_id, details={"case_id": case_id})
+    return {"case_id": case_id, "alert_id": alert_id}
+
+
+class PrefsIn(BaseModel):
+    model_config = {"extra": "forbid"}
+    email_enabled: bool = False
+    min_severity: str = Field(default="high", pattern="^(low|medium|high|critical)$")
+
+
+@router.get("/preferences")
+def get_prefs(user=Depends(get_current_user)):
+    with connect() as db:
+        ensure_schema(db)
+        row = db.execute("SELECT * FROM notification_prefs WHERE user_id=?", (user["id"],)).fetchone()
+    email_ready = bool(os.getenv("AMLPRO_SMTP_HOST") and os.getenv("AMLPRO_SMTP_FROM"))
+    return {"in_app": True, "email_enabled": bool(row and row["email_enabled"]),
+            "min_severity": row["min_severity"] if row else "high", "email_configured_on_server": email_ready,
+            "note": "In-app alerts are always on." + ("" if email_ready else " Email is not configured on this server, so no emails are sent.")}
+
+
+@router.put("/preferences")
+def put_prefs(payload: PrefsIn, user=Depends(get_current_user)):
+    with connect() as db:
+        ensure_schema(db)
+        db.execute("""INSERT INTO notification_prefs (user_id,email_enabled,min_severity,updated_at) VALUES (?,?,?,?)
+                      ON CONFLICT(user_id) DO UPDATE SET email_enabled=excluded.email_enabled,
+                      min_severity=excluded.min_severity, updated_at=excluded.updated_at""",
+                   (user["id"], int(payload.email_enabled), payload.min_severity, now_iso()))
+        audit.record(db, "monitoring.preferences_updated", actor=user, target_type="user", target_id=user["id"],
+                     details=payload.model_dump())
+    return get_prefs(user)

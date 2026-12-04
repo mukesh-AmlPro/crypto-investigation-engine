@@ -442,7 +442,7 @@ $('ccForm').addEventListener('submit', async e => {
 async function loadWatchlist() {
   const d = await api('/api/v1/workspace/watchlist');
   $('wlTable').innerHTML = table(['Network', 'Address', 'Type', 'Note', 'Last screening', 'Screened at', ''], d.items.map(i => [esc(netName(i.network)), addrLink(i.network, i.address, i.address),
-    esc(i.kind), esc(i.note), `<span class="${sancClass(i.last_result)}">${i.alert ? '⚠ ' : ''}${esc(i.last_result || '—')}</span>`, esc(fmtTime(i.last_screened_at)), `<button class="btn secondary" type="button" data-wlremove="${esc(i.id)}">Remove</button>`]));
+    esc(i.kind), esc(i.note), `<span class="${sancClass(i.last_result)}">${i.alert ? '⚠ ' : ''}${esc(i.last_result || '—')}</span>`, esc(fmtTime(i.last_screened_at)), (i.kind === 'watch' ? `<button class="btn secondary" type="button" data-wlrules="${esc(i.id)}" data-addr="${esc(i.address)}">Monitoring rules</button> ` : '') + `<button class="btn secondary" type="button" data-wlremove="${esc(i.id)}">Remove</button>`]));
 }
 $('wlTable').addEventListener('click', async e => { const b = e.target.closest('[data-wlremove]'); if (!b) return; await api('/api/v1/workspace/watchlist/' + b.dataset.wlremove, {method: 'DELETE'}).catch(err => notify(err.message, 'error')); loadWatchlist(); });
 $('wlForm').addEventListener('submit', async e => { e.preventDefault();
