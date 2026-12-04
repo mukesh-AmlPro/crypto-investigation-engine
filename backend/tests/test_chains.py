@@ -441,7 +441,7 @@ def test_chains_api(mock):
     from app.main import app
     client = TestClient(app)
     listing = client.get("/api/v1/chains").json()
-    assert listing["count"] == 23 and listing["networks"][0]["runtime_status"] in ("UNVERIFIED", "LIVE")
+    assert listing["count"] == 23 and listing["networks"][0]["runtime_status"] in ("UNVERIFIED", "LIVE", "PARTIAL", "DEGRADED", "OFFLINE")
     assert client.get("/api/v1/chains/detect/rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh").json()["candidates"][0]["id"] == "xrp-ledger"
     assert client.get("/api/v1/chains/unknown-net").status_code == 404
     assert client.get("/api/v1/chains/bitcoin/address/notvalid/balance").status_code == 422
@@ -504,11 +504,25 @@ def test_429_is_retried_before_reporting(mock):
         b.TRANSPORT = None
 
 
-def test_health_reports_rate_limited_separately(mock):
+def test_health_maps_rate_limits_to_degraded(mock):
     from app.chains import health
     mock([("GET", "/blocks/tip/height", None, 1), ("GET", "/address/", None, Status(429))])
     r = run(health.check("bitcoin"))
-    assert r["status"] == "RATE_LIMITED"
+    assert r["status"] == "DEGRADED"
+
+
+def test_health_maps_unreachable_status_source_to_offline(mock):
+    from app.chains import health
+    mock([("GET", "/blocks/tip/height", None, Status(503))])
+    r = run(health.check("bitcoin"))
+    assert r["status"] == "OFFLINE"
+
+
+def test_health_maps_rate_limit_on_status_endpoint_to_degraded(mock):
+    from app.chains import health
+    mock([("GET", "/blocks/tip/height", None, Status(429))])
+    r = run(health.check("bitcoin", deep=False))
+    assert r["status"] == "DEGRADED"
 
 
 def test_evm_history_falls_back_to_rpc_token_logs_and_says_it_is_partial(mock, monkeypatch):
