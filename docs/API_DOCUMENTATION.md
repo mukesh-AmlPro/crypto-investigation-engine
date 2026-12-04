@@ -218,3 +218,8 @@ Canvas graphs are saved through `POST/PATCH /api/v1/workspace/investigations` wi
 ### Pending mempool snapshot
 
 `GET /api/v1/intel/mempool/{network}/{address}?limit=50` returns a point-in-time pending-transaction snapshot from Esplora-compatible Bitcoin/Litecoin sources. The limit is 1–50. Every response is marked `MEMPOOL_SNAPSHOT` and `complete=false`; it is not a real-time stream, a confirmed ledger record, or an exhaustive mempool index. Pending transactions may be replaced, dropped, or confirmed later. Unsupported networks return HTTP 501. Access is authenticated and audited.
+
+
+### Pending mempool monitoring alerts
+
+Address monitoring supports an opt-in `alert_pending_activity` rule for adapters that expose a pending snapshot (currently Bitcoin and Litecoin Esplora). On each normal monitoring poll or manual Check now, AMLPro checks the bounded pending snapshot and raises one low-severity alert per newly observed transaction hash. The first check baselines existing pending transactions without alerting. Duplicate observations are suppressed. This remains best-effort polling, not real-time/global mempool visibility; provider outages, replacement, drops, and snapshot omissions can cause missed observations. The rule is off by default and does not change other networks' monitoring behavior.

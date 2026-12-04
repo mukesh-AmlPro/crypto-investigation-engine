@@ -39,7 +39,7 @@ log = logging.getLogger("amlpro.monitoring")
 SEVERITY = {"low": 1, "medium": 2, "high": 3, "critical": 4}
 ALERT_TYPES = {
     "sanctions_match": "critical", "high_risk_counterparty": "high", "large_transaction": "medium",
-    "new_counterparty": "low", "activity": "low",
+    "new_counterparty": "low", "activity": "low", "pending_activity": "low",
 }
 STATE = {"last_run_at": None, "last_run_summary": None}
 
@@ -57,7 +57,9 @@ def coverage_statement() -> str:
     return (f"AMLPro checks monitored addresses {timing}, reading the most recent history page (about 50 transfers) "
             "from each network's public data source. This is polling, not real-time monitoring: alerts can arrive up to one "
             "interval late, more than ~50 transfers between checks can be missed, and source outages delay checks. "
-            "The first check of an address records a baseline and does not alert on older activity.")
+            "The first check of an address records a baseline and does not alert on older activity. "
+            "An optional pending-mempool alert rule is available only on Bitcoin/Litecoin Esplora adapters; it reads a "
+            "bounded provider snapshot and cannot see the global mempool or guarantee observation of every pending transaction.")
 
 
 # ------------------------------------------------------------------ schema
@@ -74,8 +76,12 @@ def ensure_schema(db):
         alert_new_counterparty INTEGER NOT NULL DEFAULT 1,
         alert_high_risk INTEGER NOT NULL DEFAULT 1,
         alert_sanctions INTEGER NOT NULL DEFAULT 1,
+        alert_pending_activity INTEGER NOT NULL DEFAULT 0,
         baseline_done INTEGER NOT NULL DEFAULT 0,
         last_checked_at TEXT, last_error TEXT, updated_at TEXT NOT NULL)""")
+    columns = {row[1] for row in db.execute("PRAGMA table_info(monitor_rules)").fetchall()}
+    if "alert_pending_activity" not in columns:
+        db.execute("ALTER TABLE monitor_rules ADD COLUMN alert_pending_activity INTEGER NOT NULL DEFAULT 0")
     db.execute("""CREATE TABLE IF NOT EXISTS monitor_seen (
         watch_id TEXT NOT NULL, tx_key TEXT NOT NULL, PRIMARY KEY (watch_id, tx_key))""")
     db.execute("""CREATE TABLE IF NOT EXISTS monitor_counterparties (
@@ -98,19 +104,19 @@ def _rules(db, watch_id: str) -> dict:
     if row:
         return dict(row)
     return {"watch_id": watch_id, "enabled": 1, "direction": "both", "large_threshold": None, "assets": "",
-            "alert_activity": 0, "alert_new_counterparty": 1, "alert_high_risk": 1, "alert_sanctions": 1,
+            "alert_activity": 0, "alert_new_counterparty": 1, "alert_high_risk": 1, "alert_sanctions": 1, "alert_pending_activity": 0,
             "baseline_done": 0, "last_checked_at": None, "last_error": None}
 
 
 def _save_rules(db, r: dict):
     db.execute("""INSERT INTO monitor_rules (watch_id,enabled,direction,large_threshold,assets,alert_activity,alert_new_counterparty,
-                  alert_high_risk,alert_sanctions,baseline_done,last_checked_at,last_error,updated_at)
+                  alert_high_risk,alert_sanctions,alert_pending_activity,baseline_done,last_checked_at,last_error,updated_at)
                   VALUES (:watch_id,:enabled,:direction,:large_threshold,:assets,:alert_activity,:alert_new_counterparty,
-                  :alert_high_risk,:alert_sanctions,:baseline_done,:last_checked_at,:last_error,:updated_at)
+                  :alert_high_risk,:alert_sanctions,:alert_pending_activity,:baseline_done,:last_checked_at,:last_error,:updated_at)
                   ON CONFLICT(watch_id) DO UPDATE SET enabled=excluded.enabled, direction=excluded.direction,
                   large_threshold=excluded.large_threshold, assets=excluded.assets, alert_activity=excluded.alert_activity,
                   alert_new_counterparty=excluded.alert_new_counterparty, alert_high_risk=excluded.alert_high_risk,
-                  alert_sanctions=excluded.alert_sanctions, baseline_done=excluded.baseline_done,
+                  alert_sanctions=excluded.alert_sanctions, alert_pending_activity=excluded.alert_pending_activity, baseline_done=excluded.baseline_done,
                   last_checked_at=excluded.last_checked_at, last_error=excluded.last_error, updated_at=excluded.updated_at""",
                {**r, "updated_at": now_iso()})
 
@@ -176,11 +182,18 @@ async def check_watch(watch_id: str) -> dict:
         rules = _rules(db, watch_id)
     if not rules["enabled"]:
         return {"watch_id": watch_id, "status": "disabled"}
+    adapter = get_adapter(watch["network"])
     try:
-        page = await get_adapter(watch["network"]).history(watch["address"], 50)
+        page = await adapter.history(watch["address"], 50)
         error = None
     except ChainError as exc:
         page, error = {"items": []}, str(exc)
+    pending_snapshot, pending_error = None, None
+    if rules.get("alert_pending_activity") and callable(getattr(adapter, "pending", None)):
+        try:
+            pending_snapshot = await adapter.pending(watch["address"], 50)
+        except ChainError as exc:
+            pending_error = str(exc)
     raised = 0
     with connect() as db:
         ensure_schema(db)
@@ -201,6 +214,25 @@ async def check_watch(watch_id: str) -> dict:
         known = {r[0] for r in db.execute("SELECT address FROM monitor_counterparties WHERE watch_id=?", (watch_id,))}
         seen = {r[0] for r in db.execute("SELECT tx_key FROM monitor_seen WHERE watch_id=?", (watch_id,))}
         baseline = not rules["baseline_done"]
+        pending_count = 0
+        if pending_snapshot:
+            grouped = {}
+            for item in pending_snapshot.get("items", []):
+                tx_hash = item.get("tx_hash")
+                if tx_hash:
+                    grouped.setdefault(tx_hash, []).append(item)
+            for tx_hash, rows in grouped.items():
+                key = f"mempool|{tx_hash}"
+                if key in seen:
+                    continue
+                db.execute("INSERT OR IGNORE INTO monitor_seen (watch_id, tx_key) VALUES (?,?)", (watch_id, key))
+                pending_count += 1
+                if not baseline:
+                    raised += _raise_alert(db, watch, "pending_activity", "New pending mempool transaction observed",
+                        {"status": "pending", "source": pending_snapshot.get("source"),
+                         "observed_at": pending_snapshot.get("observed_at"), "complete": False,
+                         "transfer_rows": rows[:20],
+                         "limitations": pending_snapshot.get("limitations", [])}, tx_hash)
         cps = [t.get("to_address") if t["direction"] == "out" else t.get("from_address") for t in items]
         labels = labels_for(db, watch["network"], [c for c in cps if c], watch["tenant_id"])
         for t, cp in zip(items, cps):
@@ -244,7 +276,8 @@ async def check_watch(watch_id: str) -> dict:
         rules.update(baseline_done=1, last_checked_at=now_iso(), last_error=None)
         _save_rules(db, rules)
     return {"watch_id": watch_id, "status": "baseline" if baseline else "checked", "alerts": raised,
-            "transfers_seen": len(items)}
+            "transfers_seen": len(items), "pending_transactions_seen": pending_count,
+            "pending_error": pending_error}
 
 
 async def run_monitoring(owner_user_id: str | None = None) -> dict:
@@ -293,6 +326,7 @@ class RulesIn(BaseModel):
     alert_new_counterparty: bool = True
     alert_high_risk: bool = True
     alert_sanctions: bool = True
+    alert_pending_activity: bool = False
 
 
 def _own_watch(db, watch_id: str, user: dict):
@@ -323,7 +357,9 @@ def put_rules(watch_id: str, payload: RulesIn, user=Depends(get_current_user)):
         raise HTTPException(status_code=422, detail="Large-transaction threshold must be a positive number")
     with connect() as db:
         ensure_schema(db)
-        _own_watch(db, watch_id, user)
+        watched = _own_watch(db, watch_id, user)
+        if payload.alert_pending_activity and watched["network"] not in {"bitcoin", "litecoin"}:
+            raise HTTPException(status_code=422, detail="Pending mempool alerts are currently supported only for Bitcoin and Litecoin Esplora adapters")
         r = _rules(db, watch_id)
         r.update({k: (int(v) if isinstance(v, bool) else v) for k, v in payload.model_dump().items()})
         r["large_threshold"] = payload.large_threshold or None
