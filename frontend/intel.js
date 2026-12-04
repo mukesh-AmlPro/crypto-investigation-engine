@@ -80,6 +80,9 @@ async function initIntel() {
   const admin = signedInUser && signedInUser.role === 'super_admin';
   document.querySelectorAll('.admin-only').forEach(el => el.classList.toggle('hidden', !admin));
   showPage();
+  // A search started on the public website continues here after sign-in.
+  let pending = null; try { pending = sessionStorage.getItem('amlpro_pending_search'); sessionStorage.removeItem('amlpro_pending_search'); } catch {}
+  if (pending) { location.hash = '#overview'; $('quickInput').value = pending; $('quickForm').requestSubmit(); }
 }
 
 // ------------------------------------------------------------------ overview + quick search

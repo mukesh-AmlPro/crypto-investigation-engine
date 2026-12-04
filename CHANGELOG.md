@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-04 — Public website (master prompt §6)
+
+- `/` is now a public website with exactly: Home, Investigate, Features, Networks, Resources, Docs, Report Scam, Login. There are no API or pricing pages or links.
+- The Networks section shows all 23 networks with real check results. The search continues in the dashboard after sign-in.
+- New public **Report Scam** form. Reports stay UNVERIFIED until the Super Admin accepts them (optionally creating an intelligence record) or rejects them. Honeypot and rate limit included.
+- Tests: 362 passing.
+
 ## 2026-12-04 — Case links, typed findings, final decision and case report (master prompt §25, §27)
 
 - Cases can link related wallets, transactions and saved investigations (graph snapshots).

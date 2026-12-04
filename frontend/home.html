@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="AMLPro Trace: independent, read-only blockchain investigation and AML intelligence across 23 networks.">
+<title>AMLPro Trace — Independent blockchain investigation</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#111c2e;--line:#24344d;--muted:#91a2bb;--text:#edf3fc;--cyan:#39c6d8;--green:#3dd598;--amber:#f5b942;--red:#fa7185}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(circle at 80% -10%,#1a3553 0,transparent 40%),var(--bg);color:var(--text);font:15px/1.6 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
+a{color:var(--cyan)}header{position:sticky;top:0;z-index:5;background:#0b1220e6;backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar{max-width:1180px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;color:var(--text);text-decoration:none}.mark{height:34px;width:34px;border-radius:10px;background:linear-gradient(135deg,#35c5d5,#597eff);display:grid;place-items:center;color:#071322;font-weight:900}
+nav{display:flex;gap:4px;flex-wrap:wrap;margin-left:auto}nav a{color:#b8c6d9;text-decoration:none;padding:7px 10px;border-radius:8px;font-size:14px}nav a:hover{background:#192a43;color:#fff}nav a.login{background:linear-gradient(120deg,#34bfd1,#6b8cff);color:#061522;font-weight:800}
+main{max-width:1180px;margin:0 auto;padding:0 20px 60px}section{padding:56px 0 8px;scroll-margin-top:70px}
+h1{font-size:clamp(30px,5vw,48px);letter-spacing:-1px;line-height:1.1;margin:0 0 14px}h2{font-size:26px;margin:0 0 6px}h3{margin:0 0 6px;font-size:16px}.lead{color:var(--muted);max-width:720px;font-size:17px}.muted{color:var(--muted)}
+.hero{display:grid;grid-template-columns:1.2fr .8fr;gap:28px;align-items:center;padding-top:60px}.card{background:linear-gradient(155deg,rgba(22,37,59,.96),rgba(15,26,43,.98));border:1px solid var(--line);border-radius:16px;padding:20px}
+.grid{display:grid;gap:14px}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.field{background:#0b1627;color:var(--text);border:1px solid #30435f;border-radius:10px;padding:11px 12px;font:inherit;width:100%}.btn{border:0;border-radius:10px;background:linear-gradient(120deg,#34bfd1,#6b8cff);color:#061522;font-weight:800;padding:11px 18px;cursor:pointer;font:inherit;font-weight:800;text-decoration:none;display:inline-block}
+.btn.secondary{background:#20334f;color:#dce8f8;border:1px solid #344a69}.row{display:flex;gap:10px;flex-wrap:wrap}.tag{font-size:11px;border-radius:999px;padding:2px 9px;background:#20334d;color:#b6c9e2;white-space:nowrap}.live{color:#7ce1bb;background:#14392f}.partial{color:#e7bd6c;background:#44361e}
+table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;color:#8195b1;font-size:11px;letter-spacing:.8px;text-transform:uppercase;padding:8px;border-bottom:1px solid var(--line)}td{padding:8px;border-bottom:1px solid #203149;vertical-align:top}
+.notice{border-left:3px solid var(--amber);background:#30281966;color:#d8c69e;padding:10px 12px;border-radius:0 8px 8px 0;font-size:13px}.msg{margin-top:10px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);font-size:14px}.ok{color:#79e2bb;border-color:#285c51}.err{color:#ff9aaa;border-color:#713a4a}
+.flow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px}.node{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#0d192a}.node.bad{border-color:#713a4a;color:#ffb3c0}.arrow{color:var(--muted)}
+footer{border-top:1px solid var(--line);color:#71849f;font-size:13px;padding:24px 20px;text-align:center}
+@media(max-width:860px){.hero,.g3,.g2{grid-template-columns:1fr}nav{margin-left:0}}
+</style>
+</head>
+<body>
+<header><div class="bar"><a class="brand" href="#home"><div class="mark">A</div>AMLPro Trace</a>
+<nav aria-label="Main"><a href="#home">Home</a><a href="#investigate">Investigate</a><a href="#features">Features</a><a href="#networks">Networks</a><a href="#resources">Resources</a><a href="#docs">Docs</a><a href="#report">Report Scam</a><a class="login" href="/dashboard/">Login</a></nav></div></header>
+<main>
+<section id="home" class="hero"><div><h1>Independent blockchain investigation and AML intelligence</h1>
+<p class="lead">AMLPro Trace helps investigators follow funds across 23 blockchains, screen addresses against official sanctions data and evidence-backed intelligence, and turn findings into documented cases and reports. It is read-only: it never holds funds, signs transactions or asks for keys.</p>
+<div class="row"><a class="btn" href="/dashboard/">Investigator login</a><a class="btn secondary" href="#report">Report a scam</a></div></div>
+<div class="card"><h3>Sample investigation <span class="tag">illustration · made-up data</span></h3><p class="muted" style="font-size:13px">How a typical trace reads. These addresses are fictional.</p>
+<div class="flow"><span class="node">Victim wallet</span><span class="arrow">→ 2.5 ETH →</span><span class="node bad">Drainer (approval phishing)</span><span class="arrow">→ split 80/20 →</span><span class="node">Operator</span><span class="node">Collaborator</span><span class="arrow">→</span><span class="node">Exchange deposit (labelled)</span></div>
+<p class="muted" style="font-size:13px;margin-bottom:0">Each step in AMLPro shows the transaction, its data source, labels with their source, and what the evidence does not prove.</p></div></section>
+
+<section id="investigate"><h2>Investigate</h2><p class="muted">Wallet and transaction search are available to signed-in investigators, so that every lookup is attributed and audited. Accounts are created by the AMLPro Super Admin; there is no public registration.</p>
+<div class="card"><form id="searchForm" class="row" autocomplete="off"><input class="field" id="q" placeholder="Wallet address or transaction hash" style="flex:1;min-width:240px" maxlength="160" aria-label="Wallet address or transaction hash"><button class="btn" type="submit">Investigate</button></form>
+<p class="muted" style="font-size:13px;margin-bottom:0" id="searchHint">You will be asked to sign in. AMLPro detects which networks the address format matches.</p></div></section>
+
+<section id="features"><h2>Features</h2><p class="muted">Everything listed here is built into the investigator application. Where coverage depends on a network's public data source, the app says so.</p>
+<div class="grid g3" id="featureGrid"></div></section>
+
+<section id="networks"><h2>Networks</h2><p class="muted" id="netStatement">All 23 roadmap networks, with the result of the last real check against each network's data source.</p>
+<div class="card" style="overflow:auto"><table><thead><tr><th>Network</th><th>Implementation</th><th>Last live check</th><th>Notes</th></tr></thead><tbody id="netRows"><tr><td colspan="4" class="muted">Loading…</td></tr></tbody></table></div></section>
+
+<section id="resources"><h2>Resources</h2><div class="grid g2">
+<div class="card"><h3>Investigation guides</h3><p class="muted">Investigators get step-by-step playbooks for: approval phishing, rug pulls, exchange hacks, bridge laundering, mixer exposure, dust and zero-transfer scams, ransomware, scam networks, stolen funds and suspicious exchange withdrawals.</p></div>
+<div class="card"><h3>Scam and phishing awareness</h3><ul class="muted" style="margin:0;padding-left:18px"><li>Never share a seed phrase or private key — no genuine service will ask for it.</li><li>Check the whole address before sending; scammers plant look-alike addresses with zero-value transfers.</li><li>Review and revoke token approvals you no longer need.</li><li>"Recovery services" that ask for upfront fees are a common follow-up scam.</li></ul></div>
+<div class="card"><h3>Official sources</h3><ul class="muted" style="margin:0;padding-left:18px"><li><a href="https://sanctionssearch.ofac.treas.gov/" rel="noopener" target="_blank">OFAC sanctions list search</a></li><li><a href="https://cybercrime.gov.in/" rel="noopener" target="_blank">India: National Cyber Crime Reporting Portal</a></li><li><a href="https://www.ic3.gov/" rel="noopener" target="_blank">USA: FBI Internet Crime Complaint Center</a></li></ul></div>
+<div class="card"><h3>How to read results</h3><p class="muted" style="margin:0">Fund movement between addresses does not prove who owns them. "No match" never means "safe". Labels always show their source and how reliable it is. Automated indicators are leads for an investigator, not conclusions.</p></div></div></section>
+
+<section id="docs"><h2>Docs</h2><div class="grid g2">
+<div class="card"><h3>Getting started</h3><ol class="muted" style="margin:0;padding-left:18px"><li>Ask your AMLPro Super Admin for an investigator account.</li><li>Sign in and set up multi-factor authentication when asked.</li><li>Start from a wallet or transaction, or screen a list of addresses.</li><li>Save investigations, open a case, add findings and evidence, and generate the case report.</li></ol></div>
+<div class="card"><h3>Known limitations</h3><ul class="muted" style="margin:0;padding-left:18px"><li>Data comes from free public sources; some networks need an API key for full history (shown in Networks).</li><li>Monitoring checks addresses on a schedule; it is not real-time.</li><li>Monero amounts and parties are hidden by design; only validation and transaction existence are supported.</li><li>Sanctions screening uses OFAC, the official list that publishes blockchain addresses; others publish none in structured form.</li><li>USD values are not shown because no reliable price data source is configured.</li></ul></div>
+<div class="card"><h3>Security</h3><p class="muted" style="margin:0">Exactly one Super Admin, with mandatory multi-factor authentication. Role checks on the server, encrypted evidence storage with SHA-256 integrity, and a tamper-evident audit trail. AMLPro is read-only and never stores private keys or seed phrases.</p></div>
+<div class="card"><h3>Supported functionality</h3><p class="muted" style="margin:0">See Features and Networks above. Planned or partial capabilities are always labelled as such in the app.</p></div></div></section>
+
+<section id="report"><h2>Report a scam</h2><p class="muted">Your report is stored as <b>UNVERIFIED</b> and reviewed by the AMLPro Super Admin before it is used in any way. It is never published. AMLPro cannot recover funds — please also report to your local police or cybercrime authority.</p>
+<div class="card"><form id="reportForm" class="grid" style="gap:10px"><div class="grid g2"><select class="field" id="rNet" required aria-label="Network"><option value="">Network…</option></select><select class="field" id="rType" required aria-label="Scam type"><option value="">Type of scam…</option></select></div>
+<input class="field" id="rAddr" required placeholder="Scammer's wallet address" maxlength="130"><input class="field" id="rTx" placeholder="Transaction hash (if you have one)" maxlength="160">
+<textarea class="field" id="rDesc" required minlength="20" rows="4" placeholder="What happened? (at least 20 characters)"></textarea><input class="field" id="rEvidence" placeholder="Evidence links (screenshots, website, messages) — optional" maxlength="2000">
+<div class="grid g2"><input class="field" id="rAmount" placeholder="Amount lost (optional)" maxlength="100"><input class="field" id="rContact" placeholder="Your email or phone (optional, only for follow-up)" maxlength="254"></div>
+<input id="rWebsite" name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-5000px" aria-hidden="true">
+<div class="notice">Never include seed phrases, private keys or passwords. AMLPro will never ask for them.</div><button class="btn" type="submit">Submit report</button></form><div id="reportMsg" class="msg" hidden></div></div></section>
+</main>
+<footer>AMLPro Trace · Independent, read-only blockchain investigation · <a href="/dashboard/">Investigator login</a> · <a href="#docs">Docs</a> · <a href="#report">Report Scam</a></footer>
+<script src="/dashboard/home.js" defer></script>
+</body>
+</html>
