@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-04 — Cinematic public home page
+
+- New hero, "See Beyond Transactions. Uncover the Hidden Flow.", with a lightweight rotating 3D dotted globe (canvas, no library). It is labelled as an illustration and respects reduced motion.
+- Ecosystem sections A/B/C, animated illustrative trace, solutions, and network-coverage cards with real status and counters. Mobile menu, scroll reveals.
+- The public networks API no longer reveals setting names (e.g. API-key variable names).
+- Dependency: `opentelemetry-api` is capped below 1.46 because that release breaks FastAPI's telemetry. `set-key` now accepts a pasted URL and keeps only the key.
+
 ## 2026-12-04 — Canvas-first layout and new public home page
 
 - Public home page redesigned: centred hero, network strip with live-check status, product illustration (clearly marked fictional), use-case cards, feature rows, professional-tools tabs, call-to-action band and a multi-column footer. Still no API or Pricing pages; no testimonials or partner logos (they would be invented).

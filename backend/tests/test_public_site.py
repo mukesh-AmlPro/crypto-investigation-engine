@@ -63,3 +63,11 @@ def test_validation_honeypot_and_rate_limit():
     anon()
     codes = [c.post("/api/v1/public/scam-reports", json=REPORT).status_code for _ in range(6)]
     assert codes == [201] * 5 + [429]
+
+
+def test_public_networks_do_not_reveal_setting_names():
+    import re
+    from fastapi.testclient import TestClient
+    from app.main import app
+    body = TestClient(app).get("/api/v1/public/networks").text
+    assert not re.search(r"AMLPRO_[A-Z_]+|_API_KEY|_TOKEN", body)

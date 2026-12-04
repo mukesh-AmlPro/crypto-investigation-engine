@@ -3,41 +3,54 @@
 (function () {
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
-  const FEATURES = [
-    ['Wallet intelligence', 'Balances, history, counterparties, labels, sanctions screening, behaviour indicators and an investigation assistant.'],
-    ['Transaction investigation', 'Parties, transfers, fees, token movements and transaction risk.'],
-    ['Graph explorer', 'Interactive fund-flow canvas: expand, filter, annotate, find paths and export.'],
-    ['Fund-flow tracing', 'Forward, backward and multi-hop tracing with exposure and a list of investigation gaps.'],
-    ['Cross-chain investigation', 'Follows funds across bridges only when bridge-contract evidence links both sides.'],
-    ['Address screening', 'Six clear statuses, from official sanctions match to insufficient data. No match never means safe.'],
-    ['Risk intelligence', 'Evidence-backed labels with source, classification and review history; OFAC sanctions data kept separate.'],
-    ['Wallet history downloads', 'Multi-wallet CSV, Excel and PDF exports with filters and coverage notes.'],
-    ['Monitoring and alerts', 'Scheduled checks of watched addresses with sanctions, high-risk, large-transfer and new-counterparty alerts.'],
-    ['Cases and evidence', 'Cases with linked wallets, transactions and graphs, typed findings, and an encrypted evidence vault.'],
-    ['Investigation reports', 'Wallet and case reports in PDF and JSON with content hashes and stated limitations.'],
-    ['Token approvals and scam networks', 'Approval investigation on EVM networks and multi-victim common-destination analysis.'],
-  ];
   const SCAM_TYPES = ['investment / pig-butchering', 'phishing / wallet drainer', 'fake exchange or app', 'impersonation', 'romance',
                       'ransomware / extortion', 'address poisoning', 'rug pull', 'other'];
 
-  $('featureGrid').innerHTML = FEATURES.map(([t, d]) => `<div class="card"><h3>${esc(t)}</h3><p class="muted" style="margin:0">${esc(d)}</p></div>`).join('');
   $('rType').innerHTML += SCAM_TYPES.map(t => `<option>${esc(t)}</option>`).join('');
 
+  // ---------------------------------------------------------------- network coverage (real registry + last real check)
+  const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const CAP = {validate: 'Address check', balance: 'Balance', history: 'History', transaction: 'Transactions', tokens: 'Tokens', labels: 'Labels'};
+  const stClass = s => s === 'LIVE' ? 'LIVE' : s === 'PARTIAL' ? 'PARTIAL' : s === 'NOT CHECKED' ? 'NC' : 'BAD';
+  let nets = [];
+  function countTo(key, value) {
+    document.querySelectorAll(`[data-count="${key}"]`).forEach(el => {
+      if (reduced) { el.textContent = value; return; }
+      const t0 = performance.now(), dur = 1100;
+      const step = now => { const t = Math.min(1, (now - t0) / dur); el.textContent = Math.round(value * (1 - Math.pow(1 - t, 3))); if (t < 1) requestAnimationFrame(step); };
+      requestAnimationFrame(step);
+    });
+  }
+  function renderNets(filter) {
+    const list = nets.filter(n => !filter || (filter === 'OTHER' ? !['LIVE', 'PARTIAL'].includes(n.live_status) : n.live_status === filter));
+    $('netGrid').innerHTML = list.length ? list.map(n => `<div class="panel net"><div class="top"><div><h4>${esc(n.name)}</h4><span class="sym">${esc(n.symbol)} · ${esc(n.family || '')}</span></div>` +
+      `<span class="st ${stClass(n.live_status)}">${esc(n.live_status)}</span></div>` +
+      `<div class="caps">${(n.capabilities || []).map(c => `<span class="cap">${esc(CAP[c] || c)}</span>`).join('')}</div>` +
+      `<div class="meta">${n.checked_at ? 'Data source checked ' + esc(new Date(n.checked_at).toLocaleDateString()) : 'Data source not checked yet'}` +
+      `${n.implementation === 'PARTIAL' ? ' · limited by design' : ''}${n.limitations ? '<br>' + esc(n.limitations) : ''}</div></div>`).join('')
+      : '<div class="muted">No networks in this group right now.</div>';
+  }
   fetch('/api/v1/public/networks', {credentials: 'omit'}).then(r => r.json()).then(d => {
-    $('netStatement').textContent = 'All 23 roadmap networks. ' + d.statement;
-    $('netRows').innerHTML = d.items.map(n => {
-      const live = n.live_status === 'LIVE' ? 'live' : (n.live_status === 'NOT CHECKED' ? '' : 'partial');
-      return `<tr><td><b>${esc(n.name)}</b> <span class="muted">${esc(n.symbol)}</span></td><td>${n.implementation === 'PARTIAL' ? '<span class="tag partial">Limited by design</span>' : '<span class="tag live">Implemented</span>'}</td>` +
-        `<td><span class="tag ${live}">${esc(n.live_status)}</span>${n.checked_at ? `<br><span class="muted" style="font-size:12px">${esc(new Date(n.checked_at).toLocaleDateString())}</span>` : ''}</td><td class="muted">${esc(n.limitations || '')}</td></tr>`;
-    }).join('');
-    $('chainStrip').innerHTML = d.items.map(n => `<span class="chip" title="${esc(n.live_status)}"><i class="${n.live_status === 'LIVE' ? 'live' : (n.live_status === 'NOT CHECKED' ? '' : 'partial')}"></i>${esc(n.name)}</span>`).join('');
-    $('rNet').innerHTML += d.items.map(n => `<option value="${esc(n.id)}">${esc(n.name)}</option>`).join('');
-  }).catch(() => { $('netRows').innerHTML = '<tr><td colspan="4" class="muted">Network status is unavailable right now.</td></tr>'; });
-
-  document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
-    document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t));
-    document.querySelectorAll('.tabpane').forEach(p => p.classList.toggle('on', p.id === t.dataset.tab));
+    nets = d.items || [];
+    $('netStatement').textContent = d.statement || '';
+    const live = nets.filter(n => n.live_status === 'LIVE').length, partial = nets.filter(n => n.live_status === 'PARTIAL').length;
+    countTo('netTotal', nets.length); countTo('netLive', live); countTo('netPartial', partial); countTo('netOther', nets.length - live - partial);
+    renderNets('');
+    $('rNet').innerHTML += nets.map(n => `<option value="${esc(n.id)}">${esc(n.name)}</option>`).join('');
+  }).catch(() => { $('netGrid').innerHTML = '<div class="muted">Network status is unavailable right now.</div>'; });
+  document.querySelectorAll('.nf').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.nf').forEach(x => x.classList.toggle('on', x === b)); renderNets(b.dataset.f);
   }));
+
+  // ---------------------------------------------------------------- navigation, reveals
+  const header = $('top'), navBtn = $('navBtn'), nav = $('mainNav');
+  const onScroll = () => header.classList.toggle('scrolled', scrollY > 20); onScroll();
+  window.addEventListener('scroll', onScroll, {passive: true});
+  navBtn.addEventListener('click', () => { const open = nav.classList.toggle('open'); navBtn.setAttribute('aria-expanded', String(open)); navBtn.textContent = open ? '✕' : '☰'; });
+  nav.addEventListener('click', e => { if (e.target.closest('a')) { nav.classList.remove('open'); navBtn.setAttribute('aria-expanded', 'false'); navBtn.textContent = '☰'; } });
+  const reveals = document.querySelectorAll('.reveal');
+  if (reduced || !('IntersectionObserver' in window)) reveals.forEach(el => el.classList.add('shown'));
+  else { const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('shown'); io.unobserve(e.target); } }), {rootMargin: '0px 0px -8% 0px'}); reveals.forEach(el => io.observe(el)); }
 
   $('searchForm').addEventListener('submit', ev => {
     ev.preventDefault();

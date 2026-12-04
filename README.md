@@ -57,7 +57,7 @@ There is no public registration. See [docs/AUTHENTICATION_RBAC.md](docs/AUTHENTI
 | Sharing | Read-only links with expiry, password, watermark, revoke | [SHARED_INVESTIGATIONS](docs/SHARED_INVESTIGATIONS.md) |
 | Playbooks | 10 investigation guides that can be added to a case | [COMPLETENESS_AND_PLAYBOOKS](docs/COMPLETENESS_AND_PLAYBOOKS.md) |
 | Super Admin control centre | Accounts, usage, security events, networks, backups, errors, limits, data providers | [CONTROL_CENTRE](docs/CONTROL_CENTRE.md) |
-| Public website | Home, Investigate, Features, Networks, Resources, Docs, Report Scam, Login; no API or pricing pages | [PUBLIC_WEBSITE](docs/PUBLIC_WEBSITE.md) |
+| Public website | Cinematic home page: 3D globe hero, ecosystem, illustrative trace, live network coverage, Resources, Docs, Report Scam, Sign In; no API or pricing pages | [PUBLIC_WEBSITE](docs/PUBLIC_WEBSITE.md) |
 
 ## Networks (23)
 

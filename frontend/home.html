@@ -2,134 +2,174 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="AMLPro Trace: independent, read-only blockchain investigation and AML intelligence across 23 networks.">
-<title>AMLPro Trace — Independent blockchain investigation</title>
+<meta name="description" content="AMLPro: read-only blockchain intelligence, crypto investigation and financial crime compliance across 23 networks.">
+<meta name="theme-color" content="#04070f">
+<title>AMLPro — Global Blockchain Intelligence</title>
 <style>
-:root{color-scheme:dark;--bg:#070d18;--panel:#0f1a2b;--panel2:#132238;--line:#22334c;--muted:#8fa1ba;--text:#edf3fc;--cyan:#39c6d8;--green:#3dd598;--amber:#f5b942;--red:#fa7185;--blue:#729cff}
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
-a{color:var(--cyan)}header{position:sticky;top:0;z-index:20;background:#070d18d9;backdrop-filter:blur(10px);border-bottom:1px solid #ffffff10}
-.bar{max-width:1240px;margin:0 auto;padding:12px 24px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
-.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;color:var(--text);text-decoration:none}.mark{height:34px;width:34px;border-radius:10px;background:linear-gradient(135deg,#35c5d5,#597eff);display:grid;place-items:center;color:#071322;font-weight:900}
-nav{display:flex;gap:2px;flex-wrap:wrap;margin-left:auto;align-items:center}nav a{color:#b8c6d9;text-decoration:none;padding:7px 11px;border-radius:8px;font-size:14px}nav a:hover{color:#fff;background:#ffffff0d}nav a.login{background:linear-gradient(120deg,#34bfd1,#6b8cff);color:#061522;font-weight:800;margin-left:8px;padding:8px 16px}
-main{overflow:hidden}.wrap{max-width:1240px;margin:0 auto;padding:0 24px}section{padding:84px 0 10px;scroll-margin-top:70px}
-h1{font-size:clamp(34px,5.4vw,62px);letter-spacing:-1.6px;line-height:1.06;margin:0 0 18px}h2{font-size:clamp(26px,3vw,38px);letter-spacing:-.8px;line-height:1.15;margin:0 0 10px}h3{margin:0 0 6px;font-size:17px}
-.lead{color:var(--muted);font-size:18px;max-width:760px}.muted{color:var(--muted)}.center{text-align:center}.center .lead{margin-left:auto;margin-right:auto}
-.kicker{display:inline-block;font-size:12px;font-weight:800;letter-spacing:1.6px;text-transform:uppercase;color:var(--cyan);margin-bottom:12px}
-.grad{background:linear-gradient(100deg,#5fe0ee,#7c9cff 60%,#b38cff);-webkit-background-clip:text;background-clip:text;color:transparent}
-.hero{padding-top:90px;text-align:center;position:relative}.hero:before{content:"";position:absolute;inset:-120px -40% auto;height:640px;background:radial-gradient(ellipse at 50% 20%,#1d4a7a66,transparent 60%);z-index:-1}
-.row{display:flex;gap:12px;flex-wrap:wrap}.hero .row{justify-content:center;margin-top:26px}
-.btn{border:0;border-radius:12px;background:linear-gradient(120deg,#34bfd1,#6b8cff);color:#061522;padding:13px 22px;cursor:pointer;font:inherit;font-weight:800;text-decoration:none;display:inline-block}
-.btn.secondary{background:#ffffff0d;color:#dce8f8;border:1px solid #ffffff22}.btn:hover{filter:brightness(1.08)}
-.chains{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:40px auto 0;max-width:1000px}.chip{display:inline-flex;align-items:center;gap:7px;border:1px solid #ffffff18;background:#ffffff08;border-radius:999px;padding:6px 12px;font-size:13px;color:#c9d6e8}.chip i{width:8px;height:8px;border-radius:50%;background:var(--muted)}.chip i.live{background:var(--green);box-shadow:0 0 8px var(--green)}.chip i.partial{background:var(--amber)}
-.preview{margin:54px auto 0;max-width:1120px;border:1px solid #ffffff1c;border-radius:20px;background:#0a1322;box-shadow:0 40px 120px #000a,0 0 0 1px #ffffff08 inset;overflow:hidden;text-align:left}
-.pv-top{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid #ffffff12;background:#0d1828}.pv-dots{display:flex;gap:6px}.pv-dots i{width:10px;height:10px;border-radius:50%;background:#2a3a52}
-.pv-search{flex:1;max-width:520px;background:#081120;border:1px solid #ffffff14;border-radius:8px;padding:6px 10px;font:12px ui-monospace,monospace;color:#7f93ad}.pv-tools{margin-left:auto;display:flex;gap:6px}.pv-tools span{font-size:11px;border:1px solid #ffffff18;border-radius:6px;padding:3px 8px;color:#a9b9cf}
-.pv-body{display:grid;grid-template-columns:230px 1fr}.pv-side{border-right:1px solid #ffffff12;padding:14px;font-size:12px;color:#a9b9cf;background:#0b1525}.pv-side b{color:#e6eefa;font-size:13px}.pv-side .r{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #ffffff0d}.pv-side .r span:last-child{font-family:ui-monospace,monospace;color:#dce8f8}
-.pv-canvas{background-color:#081120;background-image:radial-gradient(#18283f 1px,transparent 1px);background-size:20px 20px;position:relative}.pv-canvas svg{display:block;width:100%;height:auto}.pv-note{position:absolute;left:12px;bottom:10px;font-size:11px;color:#7f93ad;background:#081120cc;padding:3px 8px;border-radius:6px;border:1px solid #ffffff12}
-.card{background:linear-gradient(160deg,#111d30,#0c1626);border:1px solid #ffffff14;border-radius:18px;padding:24px}
-.grid{display:grid;gap:16px}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
-.scen{display:flex;flex-direction:column;gap:6px;transition:transform .2s,border-color .2s}.scen:hover{transform:translateY(-3px);border-color:#39c6d855}.scen .ico{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:20px;background:linear-gradient(135deg,#39c6d822,#729cff22);border:1px solid #39c6d833;margin-bottom:8px}
-.feat{display:grid;grid-template-columns:1fr 1.1fr;gap:48px;align-items:center;padding:40px 0;border-top:1px solid #ffffff0d}.feat:nth-child(even) .fv{order:-1}.feat ul{margin:12px 0 0;padding-left:18px;color:var(--muted)}.feat li{margin:4px 0}
-.fv{border:1px solid #ffffff14;border-radius:16px;background-color:#0a1322;background-image:radial-gradient(#16263c 1px,transparent 1px);background-size:18px 18px;padding:14px}.fv svg{display:block;width:100%;height:auto}
-.tabs{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:26px 0 22px}.tab{border:1px solid #ffffff1c;background:#ffffff08;color:#c9d6e8;border-radius:999px;padding:9px 16px;cursor:pointer;font:inherit;font-size:14px}.tab.on{background:linear-gradient(120deg,#34bfd1,#6b8cff);color:#061522;font-weight:800;border-color:transparent}
-.tabpane{display:none}.tabpane.on{display:grid;grid-template-columns:1fr 1fr;gap:34px;align-items:center}
-.mini{font-size:12px;border:1px solid #ffffff14;border-radius:12px;overflow:hidden}.mini div{display:flex;justify-content:space-between;gap:10px;padding:9px 12px;border-bottom:1px solid #ffffff0d}.mini div:last-child{border:0}.mini .h{background:#ffffff08;color:#8fa1ba;font-weight:700;text-transform:uppercase;letter-spacing:.6px;font-size:10px}
-.compact h3{font-size:15px}.compact p{font-size:13.5px}
-.field{background:#081120;color:var(--text);border:1px solid #2d4260;border-radius:12px;padding:13px 14px;font:inherit;width:100%}
-.searchbox{max-width:860px;margin:26px auto 0;display:flex;gap:10px;background:#0d1828;border:1px solid #ffffff1c;border-radius:16px;padding:10px;box-shadow:0 20px 60px #0007}.searchbox .field{border:0;background:transparent;font-size:16px}
-.tag{font-size:11px;border-radius:999px;padding:2px 9px;background:#20334d;color:#b6c9e2;white-space:nowrap}.live{color:#7ce1bb;background:#14392f}.partial{color:#e7bd6c;background:#44361e}
-table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;color:#8195b1;font-size:11px;letter-spacing:.8px;text-transform:uppercase;padding:10px 8px;border-bottom:1px solid var(--line)}td{padding:10px 8px;border-bottom:1px solid #1b2a40;vertical-align:top}
-.notice{border-left:3px solid var(--amber);background:#30281966;color:#d8c69e;padding:10px 12px;border-radius:0 8px 8px 0;font-size:13px}.msg{margin-top:10px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);font-size:14px}.ok{color:#79e2bb;border-color:#285c51}.err{color:#ff9aaa;border-color:#713a4a}
-.cta{margin-top:90px;text-align:center;border-radius:24px;padding:56px 24px;background:radial-gradient(ellipse at 50% 0,#2a5d9a55,transparent 70%),linear-gradient(160deg,#111d30,#0b1524);border:1px solid #ffffff18}
-footer{margin-top:90px;border-top:1px solid #ffffff12;background:#060b15}.fgrid{display:grid;grid-template-columns:1.4fr repeat(3,1fr);gap:28px;padding:48px 24px 26px;max-width:1240px;margin:0 auto;font-size:14px}.fgrid h4{margin:0 0 10px;font-size:13px;letter-spacing:.8px;text-transform:uppercase;color:#8fa1ba}.fgrid a{display:block;color:#b8c6d9;text-decoration:none;padding:3px 0}.fgrid a:hover{color:#fff}
-.fbase{max-width:1240px;margin:0 auto;padding:16px 24px 30px;border-top:1px solid #ffffff0d;color:#6d809b;font-size:12.5px}
-@media(max-width:960px){.g4,.g3,.g2,.feat,.tabpane.on,.fgrid{grid-template-columns:1fr}.feat:nth-child(even) .fv{order:0}.pv-body{grid-template-columns:1fr}.pv-side{display:none}nav{margin-left:0}}
+:root{color-scheme:dark;--bg:#04070f;--bg2:#070c18;--panel:#0b1322;--line:#1a2840;--line2:#24385a;--muted:#8a9bb5;--text:#eaf1fb;--cyan:#39c6d8;--blue:#4f8cff;--violet:#9b7bff;--green:#3dd598;--amber:#f5b942;--red:#fa7185}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--cyan)}::selection{background:#39c6d855}
+.wrap{max-width:1240px;margin:0 auto;padding:0 28px}
+/* navigation */
+header{position:fixed;inset:0 0 auto;z-index:30;transition:background .3s,border-color .3s;border-bottom:1px solid transparent}
+header.scrolled{background:#04070fd9;backdrop-filter:blur(14px);border-color:#ffffff12}
+.bar{max-width:1240px;margin:0 auto;padding:14px 28px;display:flex;align-items:center;gap:22px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;letter-spacing:-.3px;color:var(--text);text-decoration:none}
+.mark{height:32px;width:32px;border-radius:8px;background:linear-gradient(135deg,#39c6d8,#4f8cff 60%,#9b7bff);display:grid;place-items:center;color:#04101c;font-weight:900;font-size:15px;box-shadow:0 0 24px #39c6d855}
+nav.main{display:flex;gap:2px;margin-left:auto}nav.main a{color:#aebdd2;text-decoration:none;padding:8px 12px;border-radius:6px;font-size:14px;transition:color .2s}nav.main a:hover{color:#fff}
+.acts{display:flex;gap:8px;align-items:center}.navbtn{display:none;background:none;border:1px solid var(--line2);color:var(--text);border-radius:8px;padding:7px 11px;font:inherit;cursor:pointer}
+.btn{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:8px;background:linear-gradient(120deg,#39c6d8,#4f8cff);color:#03101c;padding:12px 20px;cursor:pointer;font:inherit;font-weight:700;text-decoration:none;transition:transform .2s,box-shadow .2s}
+.btn:hover{transform:translateY(-1px);box-shadow:0 10px 30px #39c6d83d}.btn.ghost{background:#ffffff08;color:#dbe6f5;border:1px solid #ffffff24}.btn.ghost:hover{border-color:#39c6d888;box-shadow:none}.btn.sm{padding:8px 14px;font-size:14px}
+/* hero */
+.hero{position:relative;min-height:100vh;display:flex;align-items:center;overflow:hidden;padding:110px 0 70px}
+.hero:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 60% 55% at 72% 45%,#0e2a52aa,transparent 70%),radial-gradient(ellipse 40% 40% at 90% 90%,#2a1b5544,transparent 70%);pointer-events:none}
+.hero:after{content:"";position:absolute;inset:0;background-image:linear-gradient(#ffffff06 1px,transparent 1px),linear-gradient(90deg,#ffffff06 1px,transparent 1px);background-size:64px 64px;mask-image:radial-gradient(ellipse 80% 70% at 50% 40%,#000 30%,transparent 80%);pointer-events:none}
+.hgrid{position:relative;z-index:1;display:grid;grid-template-columns:1fr 1.05fr;gap:20px;align-items:center;width:100%}
+.kicker{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:1.8px;text-transform:uppercase;color:var(--cyan);margin-bottom:16px}
+.kicker:before{content:"";width:18px;height:1px;background:var(--cyan)}
+h1{font-size:clamp(38px,5.2vw,68px);letter-spacing:-2px;line-height:1.02;margin:0 0 22px;font-weight:800}
+h1 .l2{background:linear-gradient(100deg,#7fe9f5,#6f9dff 55%,#a98bff);-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font-size:clamp(28px,3.2vw,44px);letter-spacing:-1.1px;line-height:1.1;margin:0 0 14px;font-weight:800}h3{margin:0 0 8px;font-size:18px;letter-spacing:-.2px}
+.lead{color:#a6b5cb;font-size:18.5px;max-width:560px;margin:0}.muted{color:var(--muted)}.center{text-align:center}.center .lead,.center .sub{margin-left:auto;margin-right:auto}.sub{color:var(--muted);max-width:720px;font-size:17px}
+.ctas{display:flex;gap:12px;flex-wrap:wrap;margin-top:32px}
+.facts{display:grid;grid-template-columns:repeat(3,auto);justify-content:start;gap:40px;margin-top:44px;padding-top:24px;border-top:1px solid #ffffff12;flex-wrap:wrap}.facts b{display:block;white-space:nowrap;font-size:28px;letter-spacing:-.8px;font-variant-numeric:tabular-nums}.facts span{color:var(--muted);font-size:13px}
+.globewrap{position:relative;aspect-ratio:1/1;width:100%;max-width:680px;justify-self:end}
+#globe{width:100%;height:100%;display:block;opacity:0;transition:opacity 1.2s}#globe.ready{opacity:1}
+.globecap{position:absolute;right:6%;bottom:4%;font-size:11px;color:#7d8fab;border:1px solid #ffffff14;background:#04070fb3;padding:4px 10px;border-radius:999px;backdrop-filter:blur(6px)}
+.legend{position:absolute;left:4%;top:8%;display:grid;gap:6px;font-size:11.5px;color:#9fb0c8;background:#060b16b3;border:1px solid #ffffff12;border-radius:8px;padding:10px 12px;backdrop-filter:blur(8px)}.legend i{display:inline-block;width:18px;height:2px;margin-right:8px;vertical-align:middle}
+.scroll{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);z-index:2;display:flex;flex-direction:column;align-items:center;gap:8px;color:#6f819c;font-size:11px;letter-spacing:1.6px;text-transform:uppercase;text-decoration:none}
+.scroll i{width:22px;height:34px;border:1.5px solid #ffffff33;border-radius:12px;position:relative}.scroll i:after{content:"";position:absolute;left:50%;top:7px;width:3px;height:7px;margin-left:-1.5px;border-radius:2px;background:var(--cyan);animation:wheel 1.8s infinite}
+@keyframes wheel{0%{opacity:0;transform:translateY(0)}30%{opacity:1}100%{opacity:0;transform:translateY(10px)}}
+.in{opacity:0;transform:translateY(18px);animation:rise .9s cubic-bezier(.2,.7,.2,1) forwards}.d1{animation-delay:.1s}.d2{animation-delay:.22s}.d3{animation-delay:.34s}.d4{animation-delay:.48s}
+@keyframes rise{to{opacity:1;transform:none}}
+/* sections */
+section{padding:110px 0 0;scroll-margin-top:60px}
+.reveal{opacity:0;transform:translateY(26px);transition:opacity .8s ease,transform .8s cubic-bezier(.2,.7,.2,1)}.reveal.shown{opacity:1;transform:none}
+.panel{background:linear-gradient(180deg,#0b1424,#080f1c);border:1px solid var(--line);border-radius:10px;padding:26px;position:relative;transition:border-color .25s,transform .25s}
+.panel:hover{border-color:var(--line2)}
+.searchbar{display:flex;gap:10px;max-width:860px;margin:30px auto 0;padding:8px;border-radius:10px;background:#0a1220;border:1px solid var(--line2);box-shadow:0 30px 80px #000c,0 0 0 1px #39c6d814}
+.field{background:#060c18;color:var(--text);border:1px solid var(--line2);border-radius:8px;padding:12px 14px;font:inherit;width:100%}.searchbar .field{border:0;background:transparent;font-size:16px}
+.field:focus{outline:2px solid #39c6d866;outline-offset:1px}
+/* ecosystem */
+.pillars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:44px}
+.pillar{padding:30px 28px;overflow:hidden}.pillar:before{content:"";position:absolute;inset:0 0 auto;height:2px;background:linear-gradient(90deg,transparent,var(--acc),transparent);opacity:.8}
+.pillar .no{font:600 12px ui-monospace,monospace;color:var(--acc);letter-spacing:1px}.pillar h3{font-size:21px;margin:10px 0 10px}
+.pillar ul{list-style:none;padding:0;margin:18px 0 0;display:grid;gap:9px}.pillar li{display:flex;gap:10px;font-size:14.5px;color:#c3d0e2}.pillar li:before{content:"";flex:none;width:6px;height:6px;margin-top:8px;border-radius:1px;background:var(--acc);box-shadow:0 0 8px var(--acc)}
+.pillar .where{margin-top:20px;padding-top:14px;border-top:1px solid #ffffff0f;font-size:12.5px;color:var(--muted)}
+.pillar:hover{transform:translateY(-4px)}
+/* flow visualisation */
+.flowbox{margin-top:40px;padding:0;overflow:hidden}.flowhead{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid var(--line);font-size:13px;color:var(--muted)}
+.demo{font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--amber);border:1px solid #f5b94255;background:#f5b94212;padding:3px 9px;border-radius:4px}
+.flowsvg{display:block;width:100%;height:auto;background-image:radial-gradient(#ffffff0c 1px,transparent 1px);background-size:22px 22px}
+.flow-line{fill:none;stroke-width:2}.flow-dash{fill:none;stroke-width:2.4;stroke-dasharray:6 14;animation:dash 1.6s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-40}}
+.flowfoot{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line)}.flowfoot div{padding:14px 20px;border-right:1px solid var(--line);font-size:13px;color:var(--muted)}.flowfoot div:last-child{border:0}.flowfoot b{display:block;color:var(--text);font-size:14px}
+/* solutions */
+.sols{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:40px}.sol{padding:24px}.sol .ic{font:700 13px ui-monospace,monospace;color:var(--cyan);margin-bottom:14px;display:block}.sol p{margin:0;color:var(--muted);font-size:14px}.sol:hover{transform:translateY(-3px);border-color:#39c6d855}
+/* networks */
+.covstats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:36px}.covstats .panel{padding:20px 22px}.covstats b{font-size:34px;letter-spacing:-1px;display:block;font-variant-numeric:tabular-nums}.covstats span{color:var(--muted);font-size:13px}
+.netfilters{display:flex;gap:8px;flex-wrap:wrap;margin:26px 0 16px}.nf{background:#ffffff06;border:1px solid var(--line2);color:#c6d3e4;border-radius:6px;padding:7px 14px;font:inherit;font-size:13px;cursor:pointer}.nf.on{border-color:var(--cyan);color:#fff;background:#39c6d81a}
+.netgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.net{padding:18px;cursor:default}.net:hover{transform:translateY(-3px);border-color:#39c6d866}.net .top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.net h4{margin:0;font-size:15.5px}.net .sym{font:600 11px ui-monospace,monospace;color:var(--muted)}
+.st{font-size:10.5px;font-weight:800;letter-spacing:.8px;padding:3px 8px;border-radius:4px;white-space:nowrap;border:1px solid}.st.LIVE{color:#7ce1bb;border-color:#3dd59855;background:#3dd59814}.st.PARTIAL{color:#f5c66d;border-color:#f5b94255;background:#f5b94212}.st.NC{color:#9fb0c8;border-color:#ffffff22}.st.BAD{color:#ff9aaa;border-color:#fa718555;background:#fa718512}
+.caps{display:flex;flex-wrap:wrap;gap:5px;margin-top:12px}.cap{font-size:11px;color:#b4c3d8;background:#ffffff08;border:1px solid #ffffff12;border-radius:4px;padding:2px 7px}
+.net .meta{margin-top:12px;font-size:12px;color:var(--muted)}
+.statement{font-size:13px;color:var(--muted);margin-top:14px}
+/* legacy blocks kept (resources/docs/report) */
+.grid{display:grid;gap:16px}.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.card{background:linear-gradient(180deg,#0b1424,#080f1c);border:1px solid var(--line);border-radius:10px;padding:24px}
+#resources .grid,#docs .grid,#report .card{margin-top:28px}
+.tag{font-size:11px;border-radius:4px;padding:2px 8px;background:#1b2a42;color:#b6c9e2}
+.notice{border-left:3px solid var(--amber);background:#30281955;color:#d8c69e;padding:10px 12px;border-radius:0 6px 6px 0;font-size:13px}.msg{margin-top:10px;padding:10px 12px;border-radius:8px;border:1px solid var(--line);font-size:14px}.ok{color:#79e2bb;border-color:#285c51}.err{color:#ff9aaa;border-color:#713a4a}
+/* cta + footer */
+.cta{margin-top:120px;position:relative;overflow:hidden;text-align:center;border:1px solid var(--line2);border-radius:12px;padding:70px 24px;background:radial-gradient(ellipse 60% 90% at 50% 0,#1a3f7a66,transparent 70%),#070d19}
+footer{margin-top:120px;border-top:1px solid #ffffff10;background:#03060c}.fgrid{display:grid;grid-template-columns:1.6fr repeat(3,1fr);gap:30px;padding:56px 28px 30px;max-width:1240px;margin:0 auto;font-size:14px}
+.fgrid h5{margin:0 0 12px;font-size:12px;letter-spacing:1.4px;text-transform:uppercase;color:#7d8fab}.fgrid a{display:block;color:#b2c0d4;text-decoration:none;padding:3px 0}.fgrid a:hover{color:#fff}
+.fbase{max-width:1240px;margin:0 auto;padding:18px 28px 34px;border-top:1px solid #ffffff0b;color:#62738e;font-size:12.5px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+@media(max-width:1060px){.hgrid{grid-template-columns:1fr}.globewrap{justify-self:center;max-width:560px;margin-top:10px}.pillars,.sols{grid-template-columns:1fr 1fr}.covstats{grid-template-columns:1fr 1fr}}
+@media(max-width:900px){nav.main{display:none;position:absolute;top:100%;left:0;right:0;flex-direction:column;background:#04070ff2;border-bottom:1px solid #ffffff14;padding:10px 20px 18px}nav.main.open{display:flex}nav.main a{padding:12px 4px;border-bottom:1px solid #ffffff0b}.navbtn{display:block;margin-left:auto}.acts .ghost{display:none}header{background:#04070fd9;backdrop-filter:blur(14px)}}
+@media(max-width:700px){.pillars,.sols,.g2,.fgrid,.flowfoot{grid-template-columns:1fr}.flowfoot div{border-right:0;border-bottom:1px solid var(--line)}h1{letter-spacing:-1.2px}.facts{gap:18px;grid-template-columns:repeat(2,auto)}.hero{padding-top:96px}.legend{display:none}.wrap,.bar{padding-left:18px;padding-right:18px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}html{scroll-behavior:auto}.in,.reveal{opacity:1;transform:none}}
 </style>
 </head>
 <body>
-<header><div class="bar"><a class="brand" href="#home"><div class="mark">A</div>AMLPro Trace</a>
-<nav aria-label="Main"><a href="#home">Home</a><a href="#investigate">Investigate</a><a href="#features">Features</a><a href="#networks">Networks</a><a href="#resources">Resources</a><a href="#docs">Docs</a><a href="#report">Report Scam</a><a class="login" href="/dashboard/">Login</a></nav></div></header>
+<header id="top"><div class="bar"><a class="brand" href="#home"><div class="mark">A</div>AMLPro</a>
+<nav class="main" id="mainNav" aria-label="Main"><a href="#platform">Platform</a><a href="#intelligence">Blockchain Intelligence</a><a href="#risk">Risk &amp; Sanctions</a><a href="#solutions">Solutions</a><a href="#networks">Networks</a><a href="#resources">Resources</a></nav>
+<div class="acts"><a class="btn ghost sm" href="/dashboard/">Sign In</a><a class="btn sm" href="/dashboard/">Get Started</a></div>
+<button class="navbtn" id="navBtn" type="button" aria-expanded="false" aria-controls="mainNav" aria-label="Open menu">☰</button></div></header>
 <main>
-<section id="home" class="hero"><div class="wrap">
-<span class="kicker">Read-only blockchain investigation</span>
-<h1>Follow the money.<br><span class="grad">Prove every step.</span></h1>
-<p class="lead" style="margin:0 auto">AMLPro Trace helps investigators follow funds across 23 blockchains, screen addresses against official sanctions data and evidence-backed intelligence, and turn findings into documented cases. It never holds funds, signs transactions or asks for keys.</p>
-<div class="row"><a class="btn" href="/dashboard/">Start investigating</a><a class="btn secondary" href="#report">Report a scam</a></div>
-<div class="chains" id="chainStrip" aria-label="Supported networks"></div>
-<div class="preview" aria-label="Product illustration">
-<div class="pv-top"><div class="pv-dots"><i></i><i></i><i></i></div><div class="pv-search">0x8a3f…41c2 · Ethereum</div><div class="pv-tools"><span>Auto layout</span><span>Filters</span><span>Timeline</span><span>Export</span></div></div>
-<div class="pv-body"><div class="pv-side"><b>Address analysis</b><div style="margin:6px 0 10px">Victim · Ethereum</div><div class="r"><span>Total in</span><span>3.10 ETH</span></div><div class="r"><span>Total out</span><span>2.50 ETH</span></div><div class="r"><span>Counterparties</span><span>7</span></div><div class="r"><span>Sanctions</span><span>No match*</span></div><div style="margin-top:10px;font-size:11px">*No match does not mean safe.</div></div>
-<div class="pv-canvas"><svg viewBox="0 0 900 400" role="img" aria-label="Illustration of a fund-flow graph with fictional data">
-<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5d7ea3"/></marker><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#fa7185"/></marker></defs>
-<g fill="none" stroke-width="2"><path d="M150 200 C220 200 230 200 300 200" stroke="#fa7185" marker-end="url(#arr)"/><path d="M420 190 C480 150 500 110 560 100" stroke="#5d7ea3" marker-end="url(#ar)"/><path d="M420 210 C480 250 500 290 560 300" stroke="#5d7ea3" marker-end="url(#ar)"/>
-<path d="M680 100 C720 100 730 150 760 175" stroke="#5d7ea3" marker-end="url(#ar)"/><path d="M680 300 C720 300 730 250 760 225" stroke="#5d7ea3" stroke-dasharray="6 5" marker-end="url(#ar)"/></g>
-<g font-family="ui-monospace,monospace" font-size="11" fill="#9fb3cc"><text x="190" y="190">2.50 ETH</text><text x="452" y="122">2.00 ETH</text><text x="452" y="292">0.49 ETH</text><text x="700" y="122">2.00 ETH</text><text x="690" y="290">bridge ↗</text></g>
-<g font-family="Inter,sans-serif" font-size="12"><g><rect x="30" y="176" width="120" height="48" rx="12" fill="#10233a" stroke="#39c6d8"/><text x="90" y="197" text-anchor="middle" fill="#e6eefa" font-weight="700">Victim</text><text x="90" y="213" text-anchor="middle" fill="#7f93ad" font-size="10">0x8a3…41c2</text></g>
-<g><rect x="300" y="172" width="120" height="56" rx="12" fill="#2a1420" stroke="#fa7185"/><text x="360" y="195" text-anchor="middle" fill="#ffc2cc" font-weight="700">Drainer</text><text x="360" y="212" text-anchor="middle" fill="#ff9aaa" font-size="10">approval phishing</text></g>
-<g><rect x="560" y="76" width="120" height="48" rx="12" fill="#10233a" stroke="#3a5577"/><text x="620" y="97" text-anchor="middle" fill="#e6eefa" font-weight="700">Operator</text><text x="620" y="113" text-anchor="middle" fill="#7f93ad" font-size="10">0x51f…9b07</text></g>
-<g><rect x="560" y="276" width="120" height="48" rx="12" fill="#10233a" stroke="#3a5577"/><text x="620" y="297" text-anchor="middle" fill="#e6eefa" font-weight="700">Collaborator</text><text x="620" y="313" text-anchor="middle" fill="#7f93ad" font-size="10">0xc70…2e18</text></g>
-<g><rect x="760" y="172" width="120" height="56" rx="12" fill="#0f2a24" stroke="#3dd598"/><text x="820" y="195" text-anchor="middle" fill="#bff3dc" font-weight="700">Exchange</text><text x="820" y="212" text-anchor="middle" fill="#7ce1bb" font-size="10">deposit · labelled</text></g></g></svg><span class="pv-note">Illustration · fictional addresses and amounts</span></div></div></div>
-</div></section>
+<section id="home" class="hero"><div class="wrap hgrid">
+<div><span class="kicker in">Global intelligence for a transparent financial ecosystem</span>
+<h1 class="in d1">See Beyond Transactions.<br><span class="l2">Uncover the Hidden Flow.</span></h1>
+<p class="lead in d2">Advanced Blockchain Intelligence, Crypto Investigation and Financial Crime Compliance — Unified in One Platform.</p>
+<div class="ctas in d3"><a class="btn" href="/dashboard/">Explore Investigation Platform →</a><a class="btn ghost" href="#platform">Discover AML Intelligence</a></div>
+<div class="facts in d4"><div><b data-count="netTotal">—</b><span>blockchain networks supported</span></div><div><b data-count="netLive">—</b><span>live-verified at last check</span></div><div><b>Read-only</b><span>never holds funds or keys</span></div></div></div>
+<div class="globewrap"><canvas id="globe" aria-hidden="true"></canvas>
+<div class="legend" aria-hidden="true"><div><i style="background:#39c6d8"></i>Transfer path</div><div><i style="background:#9b7bff"></i>Cross-chain path</div><div><i style="background:#3dd598;height:6px;width:6px;border-radius:50%;margin:0 14px 0 6px"></i>Network node</div></div>
+<span class="globecap">Illustrative visualisation · not live data</span></div>
+</div><a class="scroll" href="#investigate" aria-label="Scroll to content"><i></i>Scroll</a></section>
 
-<section id="investigate"><div class="wrap center"><span class="kicker">Investigate</span><h2>Start from any address or transaction</h2>
-<p class="lead">Paste a wallet address or transaction hash. AMLPro detects which networks the format matches. Searches are for signed-in investigators, so every lookup is attributed and audited. Accounts are created by the AMLPro Super Admin; there is no public registration.</p>
-<form id="searchForm" class="searchbox" autocomplete="off"><input class="field" id="q" placeholder="Wallet address or transaction hash" maxlength="160" aria-label="Wallet address or transaction hash"><button class="btn" type="submit">Investigate</button></form>
+<section id="investigate" class="reveal"><div class="wrap center"><span class="kicker">Investigate</span><h2>Start from any address or transaction</h2>
+<p class="sub">Paste a wallet address or transaction hash. AMLPro detects which networks the format matches. Searches are for signed-in investigators, so every lookup is attributed and audited. Accounts are created by the AMLPro Super Admin; there is no public registration.</p>
+<form id="searchForm" class="searchbar" autocomplete="off"><input class="field" id="q" placeholder="Wallet address or transaction hash" maxlength="160" aria-label="Wallet address or transaction hash"><button class="btn" type="submit">Investigate</button></form>
 <p class="muted" style="font-size:13px" id="searchHint">You will be asked to sign in.</p></div></section>
 
-<section id="scenarios"><div class="wrap"><div class="center"><span class="kicker">Built for</span><h2>One workspace for every investigation</h2></div>
-<div class="grid g4" style="margin-top:30px">
-<div class="card scen"><div class="ico">⇢</div><h3>Stolen-fund tracing</h3><p class="muted" style="margin:0">Follow a victim's funds hop by hop to exchanges, bridges and mixers, and see where the trail goes cold.</p></div>
-<div class="card scen"><div class="ico">⚐</div><h3>Compliance screening</h3><p class="muted" style="margin:0">Screen single addresses or lists against OFAC sanctions data and reviewed intelligence, with six clear statuses.</p></div>
-<div class="card scen"><div class="ico">⌕</div><h3>Forensics and cases</h3><p class="muted" style="margin:0">Link wallets, transactions and graphs to a case, record findings and evidence, and produce a hashed report.</p></div>
-<div class="card scen"><div class="ico">⚇</div><h3>Scam-network analysis</h3><p class="muted" style="margin:0">Find common destinations across many victims, and check token approvals on EVM networks.</p></div>
+<section id="platform" class="reveal"><div class="wrap"><div class="center"><span class="kicker">The AMLPro ecosystem</span><h2>One platform. Three intelligence engines.</h2><p class="sub">Every capability below is built into the investigator application today. Where coverage depends on a network's public data source, the application says so.</p></div>
+<div class="pillars">
+<div class="panel pillar" id="intelligence" style="--acc:#39c6d8"><span class="no">A · INVESTIGATION</span><h3>Blockchain Investigation Engine</h3><p class="muted" style="margin:0">Follow funds from the first transfer to the last known hop, across 23 networks.</p>
+<ul><li>Multi-chain address investigation</li><li>Transaction tracing, forward and backward</li><li>Wallet balances and transaction history</li><li>Interactive fund-flow canvas</li><li>Cross-chain bridge correlation</li><li>Investigation case management</li></ul><div class="where">In the app: Wallet intelligence · Transaction · Fund flow canvas · Auto trace · Cross-chain · Cases</div></div>
+<div class="panel pillar" id="risk" style="--acc:#fa7185"><span class="no">B · RISK</span><h3>Sanctions &amp; Risk Intelligence</h3><p class="muted" style="margin:0">Screen with official sanctions data, and evidence-backed labels that always show their source.</p>
+<ul><li>OFAC sanctions screening, single or batch</li><li>High-risk wallet identification</li><li>Address intelligence with reviewed labels</li><li>Rule-based behavioural risk indicators</li><li>Suspicious-pattern detection with evidence</li></ul><div class="where">In the app: Screening · Address labels · Sanctions data · Scam network · Token approvals</div></div>
+<div class="panel pillar" id="compliance" style="--acc:#9b7bff"><span class="no">C · COMPLIANCE</span><h3>AML Compliance Intelligence</h3><p class="muted" style="margin:0">Turn investigations into documented, auditable compliance work.</p>
+<ul><li>Scheduled monitoring of watched addresses</li><li>Risk assessment with stated limitations</li><li>Step-by-step investigation playbooks</li><li>Findings, evidence vault and audit trail</li><li>Case reports in PDF and JSON with content hash</li></ul><div class="where">In the app: Watchlist · Playbooks · Cases · Audit trail · Reports</div></div>
 </div></div></section>
 
-<section id="features"><div class="wrap"><div class="center"><span class="kicker">Features</span><h2>Investigation tools that show their evidence</h2><p class="lead">Everything here is built into the investigator application. Where coverage depends on a network's public data source, the app says so.</p></div>
-<div style="margin-top:20px">
-<div class="feat"><div><h3 style="font-size:24px">Fund-flow canvas</h3><p class="muted">Start from an address, then expand senders and receivers one hop at a time. Each line is a real transfer from the network's data source.</p><ul><li>Multi-select, drag, collapse and auto layout</li><li>Filter by asset, amount, date, network and risk</li><li>Find paths, show a timeline, export to PNG, PDF or JSON</li></ul></div>
-<div class="fv"><svg viewBox="0 0 900 400" role="img" aria-label="Illustration of a fund-flow graph with fictional data">
-<defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5d7ea3"/></marker><marker id="arr2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#fa7185"/></marker></defs>
-<g fill="none" stroke-width="2"><path d="M150 200 C220 200 230 200 300 200" stroke="#fa7185" marker-end="url(#arr2)"/><path d="M420 190 C480 150 500 110 560 100" stroke="#5d7ea3" marker-end="url(#ar2)"/><path d="M420 210 C480 250 500 290 560 300" stroke="#5d7ea3" marker-end="url(#ar2)"/>
-<path d="M680 100 C720 100 730 150 760 175" stroke="#5d7ea3" marker-end="url(#ar2)"/><path d="M680 300 C720 300 730 250 760 225" stroke="#5d7ea3" stroke-dasharray="6 5" marker-end="url(#ar2)"/></g>
-<g font-family="ui-monospace,monospace" font-size="11" fill="#9fb3cc"><text x="190" y="190">2.50 ETH</text><text x="452" y="122">2.00 ETH</text><text x="452" y="292">0.49 ETH</text><text x="700" y="122">2.00 ETH</text><text x="690" y="290">bridge ↗</text></g>
-<g font-family="Inter,sans-serif" font-size="12"><g><rect x="30" y="176" width="120" height="48" rx="12" fill="#10233a" stroke="#39c6d8"/><text x="90" y="197" text-anchor="middle" fill="#e6eefa" font-weight="700">Victim</text><text x="90" y="213" text-anchor="middle" fill="#7f93ad" font-size="10">0x8a3…41c2</text></g>
-<g><rect x="300" y="172" width="120" height="56" rx="12" fill="#2a1420" stroke="#fa7185"/><text x="360" y="195" text-anchor="middle" fill="#ffc2cc" font-weight="700">Drainer</text><text x="360" y="212" text-anchor="middle" fill="#ff9aaa" font-size="10">approval phishing</text></g>
-<g><rect x="560" y="76" width="120" height="48" rx="12" fill="#10233a" stroke="#3a5577"/><text x="620" y="97" text-anchor="middle" fill="#e6eefa" font-weight="700">Operator</text><text x="620" y="113" text-anchor="middle" fill="#7f93ad" font-size="10">0x51f…9b07</text></g>
-<g><rect x="560" y="276" width="120" height="48" rx="12" fill="#10233a" stroke="#3a5577"/><text x="620" y="297" text-anchor="middle" fill="#e6eefa" font-weight="700">Collaborator</text><text x="620" y="313" text-anchor="middle" fill="#7f93ad" font-size="10">0xc70…2e18</text></g>
-<g><rect x="760" y="172" width="120" height="56" rx="12" fill="#0f2a24" stroke="#3dd598"/><text x="820" y="195" text-anchor="middle" fill="#bff3dc" font-weight="700">Exchange</text><text x="820" y="212" text-anchor="middle" fill="#7ce1bb" font-size="10">deposit · labelled</text></g></g></svg></div></div>
-<div class="feat"><div><h3 style="font-size:24px">Automatic tracing</h3><p class="muted">Forward and backward multi-hop traces stop at exchanges, bridges and mixers and list every gap they could not close.</p><ul><li>Exposure summary by category</li><li>Completeness score for each trace</li><li>Saved straight into an investigation or case</li></ul></div>
-<div class="fv"><div class="mini"><div class="h"><span>Hop</span><span>Destination</span><span>Amount</span></div><div><span>1</span><span>Drainer · flagged</span><span>2.50 ETH</span></div><div><span>2</span><span>Operator</span><span>2.00 ETH</span></div><div><span>3</span><span>Exchange deposit · labelled</span><span>2.00 ETH</span></div><div><span>gap</span><span class="muted">Bridge exit not confirmed</span><span>0.49 ETH</span></div></div><p class="muted" style="font-size:11px;margin:8px 2px 0">Illustration · fictional data</p></div></div>
-<div class="feat"><div><h3 style="font-size:24px">Cross-chain on one graph</h3><p class="muted">AMLPro links two chains only when bridge-contract evidence matches both sides, and shows how confident that match is.</p><ul><li>Bridge correlations with a confidence level</li><li>Both chains on the same canvas</li><li>No match is ever guessed</li></ul></div>
-<div class="fv"><div class="mini"><div class="h"><span>Source</span><span>Bridge</span><span>Destination</span></div><div><span>Ethereum · 0.49 ETH</span><span>bridge contract</span><span>Arbitrum · 0.488 ETH</span></div><div><span>Correlation</span><span></span><span class="tag partial">medium</span></div></div><p class="muted" style="font-size:11px;margin:8px 2px 0">Illustration · fictional data</p></div></div>
-<div class="feat"><div><h3 style="font-size:24px">Monitoring and alerts</h3><p class="muted">Watched addresses are checked on a schedule. Alerts cover sanctions matches, high-risk counterparties, large transfers and new counterparties.</p><ul><li>Scheduled checks, not real-time: the app says so</li><li>Acknowledge and audit every alert</li></ul></div>
-<div class="fv"><div class="mini"><div class="h"><span>Alert</span><span>Address</span><span>Status</span></div><div><span>Large transfer</span><span>0x51f…9b07</span><span class="tag partial">open</span></div><div><span>New counterparty</span><span>bc1q…7k2</span><span class="tag">acknowledged</span></div></div><p class="muted" style="font-size:11px;margin:8px 2px 0">Illustration · fictional data</p></div></div>
-</div>
-<div class="grid g3 compact" id="featureGrid" style="margin-top:30px"></div></div></section>
+<section id="flow" class="reveal"><div class="wrap"><div class="center"><span class="kicker">How a trace reads</span><h2>From victim to exchange, every hop explained</h2><p class="sub">Each step in AMLPro shows the transaction, its data source, labels with their source, and what the evidence does not prove.</p></div>
+<div class="panel flowbox"><div class="flowhead"><span>Fund-flow trace · approval-phishing case</span><span class="demo">Illustrative demo data</span></div><svg class="flowsvg" viewBox="0 0 1180 330" role="img" aria-label="Illustrative fund flow with demo data: victim wallet to suspicious wallet to intermediate wallet, across a bridge, to an exchange deposit">
+<defs><linearGradient id="gc" x1="0" x2="1"><stop offset="0" stop-color="#39c6d8"/><stop offset="1" stop-color="#4f8cff"/></linearGradient><linearGradient id="gr" x1="0" x2="1"><stop offset="0" stop-color="#4f8cff"/><stop offset="1" stop-color="#fa7185"/></linearGradient><linearGradient id="gv" x1="0" x2="1"><stop offset="0" stop-color="#4f8cff"/><stop offset="1" stop-color="#9b7bff"/></linearGradient>
+<filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<marker id="mk" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 1L9 5L0 9z" fill="#8fb4ff"/></marker></defs>
+<g opacity=".35"><path class="flow-line" stroke="url(#gr)" d="M200 165 L300 165"/><path class="flow-line" stroke="#4f8cff" d="M450 165 L540 165"/><path class="flow-line" stroke="url(#gv)" d="M690 165 C740 165 740 90 790 90"/><path class="flow-line" stroke="#4f8cff" d="M690 165 C740 165 740 240 790 240"/><path class="flow-line" stroke="url(#gc)" d="M920 90 C960 90 960 165 1000 165"/></g>
+<g filter="url(#glow)"><path id="f1" class="flow-dash" stroke="url(#gr)" d="M200 165 L300 165" marker-end="url(#mk)"/><path id="f2" class="flow-dash" stroke="#6f9dff" d="M450 165 L540 165" marker-end="url(#mk)"/><path id="f3" class="flow-dash" stroke="url(#gv)" d="M690 165 C740 165 740 90 790 90" marker-end="url(#mk)"/><path class="flow-dash" stroke="#6f9dff" d="M690 165 C740 165 740 240 790 240" marker-end="url(#mk)" opacity=".7"/><path id="f4" class="flow-dash" stroke="url(#gc)" d="M920 90 C960 90 960 165 1000 165" marker-end="url(#mk)"/></g>
+<g font-family="ui-monospace,SFMono-Regular,monospace" font-size="12" fill="#a8bad3"><text x="250" y="150" text-anchor="middle">2.50 ETH</text><text x="495" y="150" text-anchor="middle">2.48 ETH</text><text x="742" y="100" text-anchor="end">1.90 ETH</text><text x="742" y="246" text-anchor="end">0.57 ETH</text><text x="962" y="108">1.89 ETH</text></g>
+<g font-family="Inter,system-ui,sans-serif">
+<g transform="translate(50,125)"><rect width="150" height="80" rx="6" fill="#0a1628" stroke="#39c6d8"/><text x="14" y="24" fill="#7fe9f5" font-size="10.5" font-weight="700" letter-spacing="1">VICTIM WALLET</text><text x="14" y="46" fill="#eaf1fb" font-size="13" font-family="ui-monospace,monospace">0x8a3f…41c2</text><text x="14" y="66" fill="#7d8fab" font-size="11">Ethereum · ETH</text></g>
+<g transform="translate(300,120)"><rect width="150" height="90" rx="6" fill="#1a0c16" stroke="#fa7185"/><text x="14" y="24" fill="#ff9aaa" font-size="10.5" font-weight="700" letter-spacing="1">SUSPICIOUS</text><text x="14" y="46" fill="#eaf1fb" font-size="13" font-family="ui-monospace,monospace">0x51f0…9b07</text><rect x="14" y="58" width="122" height="20" rx="3" fill="#fa718522" stroke="#fa718566"/><text x="20" y="72" fill="#ffb3c0" font-size="10.5">Risk: approval phishing</text></g>
+<g transform="translate(540,125)"><rect width="150" height="80" rx="6" fill="#0a1628" stroke="#4f8cff"/><text x="14" y="24" fill="#8fb4ff" font-size="10.5" font-weight="700" letter-spacing="1">INTERMEDIATE</text><text x="14" y="46" fill="#eaf1fb" font-size="13" font-family="ui-monospace,monospace">0xc70e…2e18</text><text x="14" y="66" fill="#7d8fab" font-size="11">Ethereum · peel chain</text></g>
+<g transform="translate(790,50)"><rect width="130" height="80" rx="6" fill="#120e26" stroke="#9b7bff"/><text x="14" y="24" fill="#c3b0ff" font-size="10.5" font-weight="700" letter-spacing="1">BRIDGE ⇄</text><text x="14" y="46" fill="#eaf1fb" font-size="12.5">ETH → Arbitrum</text><text x="14" y="66" fill="#7d8fab" font-size="11">cross-chain</text></g>
+<g transform="translate(790,200)"><rect width="130" height="80" rx="6" fill="#0a1628" stroke="#2c4166"/><text x="14" y="24" fill="#9fb0c8" font-size="10.5" font-weight="700" letter-spacing="1">UNRESOLVED</text><text x="14" y="46" fill="#eaf1fb" font-size="13" font-family="ui-monospace,monospace">0x2d91…a7f3</text><text x="14" y="66" fill="#7d8fab" font-size="11">trace gap listed</text></g>
+<g transform="translate(1000,120)"><rect width="150" height="90" rx="6" fill="#08201a" stroke="#3dd598"/><text x="14" y="24" fill="#7ce1bb" font-size="10.5" font-weight="700" letter-spacing="1">EXCHANGE</text><text x="14" y="46" fill="#eaf1fb" font-size="13" font-family="ui-monospace,monospace">0x3f7a…c055</text><text x="14" y="66" fill="#7d8fab" font-size="11">Arbitrum · deposit</text><text x="14" y="82" fill="#7ce1bb" font-size="10.5">label + source shown</text></g>
+</g>
+<g fill="#eafcff"><circle r="3.5"><animateMotion dur="2.2s" repeatCount="indefinite" path="M200 165 L300 165"/></circle><circle r="3.5"><animateMotion dur="2.2s" begin=".5s" repeatCount="indefinite" path="M450 165 L540 165"/></circle><circle r="3.5"><animateMotion dur="2.4s" begin="1s" repeatCount="indefinite" path="M690 165 C740 165 740 90 790 90"/></circle><circle r="3.5"><animateMotion dur="2.4s" begin="1.5s" repeatCount="indefinite" path="M920 90 C960 90 960 165 1000 165"/></circle></g>
+</svg>
+<div class="flowfoot"><div><b>Direction</b>Arrows follow the transfer from sender to receiver</div><div><b>Risk labels</b>Each label shows its source and reliability</div><div><b>Cross-chain</b>Bridge links require contract evidence on both sides</div><div><b>Gaps</b>Unresolved hops are listed, never guessed</div></div></div></div></section>
 
-<section id="tools"><div class="wrap center"><span class="kicker">Professional tools</span><h2>Built for teams that must show their work</h2>
-<div class="tabs" role="tablist"><button class="tab on" data-tab="t1" type="button">Customisable canvas</button><button class="tab" data-tab="t2" type="button">Secure sharing</button><button class="tab" data-tab="t3" type="button">History downloads</button><button class="tab" data-tab="t4" type="button">Case reports</button></div>
-<div style="text-align:left">
-<div class="tabpane on" id="t1"><div><h3 style="font-size:22px">Arrange the story your way</h3><p class="muted">Colour and rename nodes, add notes, hide noise, save layouts and pick up where you left off. Every change can be undone.</p></div><div class="fv"><div class="mini"><div class="h"><span>Canvas action</span><span>Shortcut</span></div><div><span>Undo</span><span>Ctrl + Z</span></div><div><span>Remove selected</span><span>Delete</span></div><div><span>Fit to screen</span><span>Fit button</span></div></div></div></div>
-<div class="tabpane" id="t2"><div><h3 style="font-size:22px">Share read-only links</h3><p class="muted">Send a read-only view of an investigation that expires within 30 days. You can revoke it at any time, and every view is recorded in the audit trail.</p></div><div class="fv"><div class="mini"><div class="h"><span>Share</span><span>Expires</span><span>Views</span></div><div><span>Case summary</span><span>in 7 days</span><span>logged</span></div></div></div></div>
-<div class="tabpane" id="t3"><div><h3 style="font-size:22px">Export wallet histories</h3><p class="muted">Download histories for several wallets as CSV, Excel or PDF, with filters and a note on how complete the data is.</p></div><div class="fv"><div class="mini"><div class="h"><span>Format</span><span>Includes</span></div><div><span>CSV / Excel</span><span>every transfer + source</span></div><div><span>PDF</span><span>summary + coverage notes</span></div></div></div></div>
-<div class="tabpane" id="t4"><div><h3 style="font-size:22px">Reports that can be checked</h3><p class="muted">Wallet and case reports in PDF and JSON include a content hash, data sources and stated limitations.</p></div><div class="fv"><div class="mini"><div class="h"><span>Report section</span><span></span></div><div><span>Findings and evidence</span><span>✓</span></div><div><span>Data sources and limits</span><span>✓</span></div><div><span>SHA-256 content hash</span><span>✓</span></div></div></div></div>
+<section id="solutions" class="reveal"><div class="wrap"><div class="center"><span class="kicker">Solutions</span><h2>Built for the people who follow the money</h2></div>
+<div class="sols">
+<div class="panel sol"><span class="ic">01 / RECOVERY</span><h3>Stolen-fund tracing</h3><p>Follow a victim's funds hop by hop to exchanges, bridges and mixers, and see exactly where the trail goes cold.</p></div>
+<div class="panel sol"><span class="ic">02 / COMPLIANCE</span><h3>Screening and monitoring</h3><p>Screen addresses against sanctions data and reviewed intelligence, then watch them on a schedule.</p></div>
+<div class="panel sol"><span class="ic">03 / FORENSICS</span><h3>Case building</h3><p>Link wallets, transactions and graphs to a case, record findings and evidence, and issue a hashed report.</p></div>
+<div class="panel sol"><span class="ic">04 / NETWORKS</span><h3>Scam-network analysis</h3><p>Find common destinations across many victims, and check token approvals on EVM networks.</p></div>
 </div></div></section>
 
-<section id="networks"><div class="wrap"><div class="center"><span class="kicker">Coverage</span><h2>Networks</h2><p class="lead" id="netStatement">All 23 roadmap networks, with the result of the last real check against each network's data source.</p></div>
-<div class="card" style="overflow:auto;margin-top:20px;padding:10px 18px"><table><thead><tr><th>Network</th><th>Implementation</th><th>Last live check</th><th>Notes</th></tr></thead><tbody id="netRows"><tr><td colspan="4" class="muted">Loading…</td></tr></tbody></table></div></div></section>
-<section id="resources"><div class="wrap"><h2>Resources</h2><div class="grid g2">
+<section id="networks" class="reveal"><div class="wrap"><div class="center"><span class="kicker">Live network coverage</span><h2>Networks</h2><p class="sub">Every figure here comes from AMLPro's own network registry and the last real check against each network's data source. Nothing is estimated.</p></div>
+<div class="covstats"><div class="panel"><b data-count="netTotal">—</b><span>networks supported</span></div><div class="panel"><b data-count="netLive" style="color:var(--green)">—</b><span>LIVE at last check</span></div><div class="panel"><b data-count="netPartial" style="color:var(--amber)">—</b><span>PARTIAL (key needed or limited by design)</span></div><div class="panel"><b data-count="netOther">—</b><span>not checked yet or degraded</span></div></div>
+<div class="netfilters" role="group" aria-label="Filter networks"><button class="nf on" data-f="" type="button">All</button><button class="nf" data-f="LIVE" type="button">Live</button><button class="nf" data-f="PARTIAL" type="button">Partial</button><button class="nf" data-f="OTHER" type="button">Not checked / degraded</button></div>
+<div class="netgrid" id="netGrid"><div class="muted">Loading network status…</div></div>
+<p class="statement" id="netStatement"></p></div></section>
+
+<section id="resources" class="reveal"><div class="wrap"><span class="kicker">Resources</span><h2>Guides, awareness and official sources</h2><div class="grid g2">
 <div class="card"><h3>Investigation guides</h3><p class="muted">Investigators get step-by-step playbooks for: approval phishing, rug pulls, exchange hacks, bridge laundering, mixer exposure, dust and zero-transfer scams, ransomware, scam networks, stolen funds and suspicious exchange withdrawals.</p></div>
 <div class="card"><h3>Scam and phishing awareness</h3><ul class="muted" style="margin:0;padding-left:18px"><li>Never share a seed phrase or private key — no genuine service will ask for it.</li><li>Check the whole address before sending; scammers plant look-alike addresses with zero-value transfers.</li><li>Review and revoke token approvals you no longer need.</li><li>"Recovery services" that ask for upfront fees are a common follow-up scam.</li></ul></div>
 <div class="card"><h3>Official sources</h3><ul class="muted" style="margin:0;padding-left:18px"><li><a href="https://sanctionssearch.ofac.treas.gov/" rel="noopener" target="_blank">OFAC sanctions list search</a></li><li><a href="https://cybercrime.gov.in/" rel="noopener" target="_blank">India: National Cyber Crime Reporting Portal</a></li><li><a href="https://www.ic3.gov/" rel="noopener" target="_blank">USA: FBI Internet Crime Complaint Center</a></li></ul></div>
 <div class="card"><h3>How to read results</h3><p class="muted" style="margin:0">Fund movement between addresses does not prove who owns them. "No match" never means "safe". Labels always show their source and how reliable it is. Automated indicators are leads for an investigator, not conclusions.</p></div></div></div></section>
 
-<section id="docs"><div class="wrap"><h2>Docs</h2><div class="grid g2">
+<section id="docs" class="reveal"><div class="wrap"><span class="kicker">Docs</span><h2>Getting started and known limits</h2><div class="grid g2">
 <div class="card"><h3>Getting started</h3><ol class="muted" style="margin:0;padding-left:18px"><li>Ask your AMLPro Super Admin for an investigator account.</li><li>Sign in and set up multi-factor authentication when asked.</li><li>Start from a wallet or transaction, or screen a list of addresses.</li><li>Save investigations, open a case, add findings and evidence, and generate the case report.</li></ol></div>
 <div class="card"><h3>Known limitations</h3><ul class="muted" style="margin:0;padding-left:18px"><li>Data comes from free public sources; some networks need an API key for full history (shown in Networks).</li><li>Monitoring checks addresses on a schedule; it is not real-time.</li><li>Monero amounts and parties are hidden by design; only validation and transaction existence are supported.</li><li>Sanctions screening uses OFAC, the official list that publishes blockchain addresses; others publish none in structured form.</li><li>USD values are not shown because no reliable price data source is configured.</li></ul></div>
 <div class="card"><h3>Security</h3><p class="muted" style="margin:0">Exactly one Super Admin, with mandatory multi-factor authentication. Role checks on the server, encrypted evidence storage with SHA-256 integrity, and a tamper-evident audit trail. AMLPro is read-only and never stores private keys or seed phrases.</p></div>
 <div class="card"><h3>Supported functionality</h3><p class="muted" style="margin:0">See Features and Networks above. Planned or partial capabilities are always labelled as such in the app.</p></div></div></div></section>
 
-<section id="report"><div class="wrap"><h2>Report a scam</h2><p class="muted">Your report is stored as <b>UNVERIFIED</b> and reviewed by the AMLPro Super Admin before it is used in any way. It is never published. AMLPro cannot recover funds — please also report to your local police or cybercrime authority.</p>
+<section id="report" class="reveal"><div class="wrap"><span class="kicker">Report Scam</span><h2>Report a scam</h2><p class="muted">Your report is stored as <b>UNVERIFIED</b> and reviewed by the AMLPro Super Admin before it is used in any way. It is never published. AMLPro cannot recover funds — please also report to your local police or cybercrime authority.</p>
 <div class="card"><form id="reportForm" class="grid" style="gap:10px"><div class="grid g2"><select class="field" id="rNet" required aria-label="Network"><option value="">Network…</option></select><select class="field" id="rType" required aria-label="Scam type"><option value="">Type of scam…</option></select></div>
 <input class="field" id="rAddr" required placeholder="Scammer's wallet address" maxlength="130"><input class="field" id="rTx" placeholder="Transaction hash (if you have one)" maxlength="160">
 <textarea class="field" id="rDesc" required minlength="20" rows="4" placeholder="What happened? (at least 20 characters)"></textarea><input class="field" id="rEvidence" placeholder="Evidence links (screenshots, website, messages) — optional" maxlength="2000">
@@ -137,13 +177,16 @@ footer{margin-top:90px;border-top:1px solid #ffffff12;background:#060b15}.fgrid{
 <input id="rWebsite" name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-5000px" aria-hidden="true">
 <div class="notice">Never include seed phrases, private keys or passwords. AMLPro will never ask for them.</div><button class="btn" type="submit">Submit report</button></form><div id="reportMsg" class="msg" hidden></div></div></div></section>
 
-<div class="wrap"><div class="cta"><h2>Ready to follow the funds?</h2><p class="lead" style="margin:0 auto 24px">Sign in with the investigator account your AMLPro Super Admin created for you.</p><a class="btn" href="/dashboard/">Investigator login</a></div></div>
+
+<div class="wrap reveal"><div class="cta"><span class="kicker">Get started</span><h2>See beyond transactions.</h2><p class="sub" style="margin-bottom:28px">Sign in with the investigator account your AMLPro Super Admin created for you.</p><div class="ctas" style="justify-content:center"><a class="btn" href="/dashboard/">Explore Investigation Platform →</a><a class="btn ghost" href="#report">Report a scam</a></div></div></div>
 </main>
-<footer><div class="fgrid"><div><a class="brand" href="#home" style="margin-bottom:10px"><div class="mark">A</div>AMLPro Trace</a><p class="muted" style="font-size:13px;max-width:320px">Independent, read-only blockchain investigation. Indicators are leads, not proof. No match never means safe.</p></div>
-<div><h4>Product</h4><a href="#investigate">Investigate</a><a href="#features">Features</a><a href="#tools">Professional tools</a><a href="#networks">Networks</a></div>
-<div><h4>Resources</h4><a href="#resources">Guides and awareness</a><a href="#docs">Docs</a><a href="#report">Report a scam</a></div>
-<div><h4>Access</h4><a href="/dashboard/">Investigator login</a><a href="#docs">Getting started</a></div></div>
-<div class="fbase">AMLPro Trace · Read-only: AMLPro never stores private keys or seed phrases and never asks for them.</div></footer>
+<footer><div class="fgrid"><div><a class="brand" href="#home" style="margin-bottom:12px"><div class="mark">A</div>AMLPro</a><p class="muted" style="font-size:13.5px;max-width:340px">Global intelligence for a transparent financial ecosystem. Independent and read-only: indicators are leads, not proof, and no match never means safe.</p></div>
+<div><h5>Platform</h5><a href="#home">Home</a><a href="#investigate">Investigate</a><a href="#platform">Features</a><a href="#networks">Networks</a></div>
+<div><h5>Resources</h5><a href="#resources">Resources</a><a href="#docs">Docs</a><a href="#report">Report Scam</a></div>
+<div><h5>Access</h5><a href="/dashboard/">Login</a><a href="#docs">Getting started</a></div></div>
+<div class="fbase"><span>© AMLPro · Read-only: AMLPro never stores private keys or seed phrases and never asks for them.</span><span>Globe map data: Natural Earth (public domain)</span></div></footer>
+<script src="/dashboard/globe-data.js" defer></script>
+<script src="/dashboard/globe.js" defer></script>
 <script src="/dashboard/home.js" defer></script>
 </body>
 </html>
