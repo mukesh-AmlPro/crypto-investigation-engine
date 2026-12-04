@@ -7,6 +7,7 @@ on:
   pull_request:
     branches:
       - main
+      - feat/esplora-mempool-snapshot
   schedule:
     - cron: "17 3 * * 1"
 

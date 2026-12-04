@@ -203,6 +203,27 @@ def test_evm_rpc_balance_tx_and_blockscout_history(mock):
     assert run(eth.status())["chain_id"] == 1
 
 
+
+def test_esplora_pending_snapshot_is_explicitly_unconfirmed(mock):
+    seed, source = VALID["bitcoin"]
+    pending_tx = {
+        "txid": "ab" * 32,
+        "status": {"confirmed": False},
+        "vin": [{"prevout": {"scriptpubkey_address": source, "value": 5000}}],
+        "vout": [{"scriptpubkey_address": seed, "value": 4000}],
+        "fee": 500,
+    }
+    second_tx = {**pending_tx, "txid": "cd" * 32}
+    mock([("GET", f"/address/{seed}/txs/mempool", None, [pending_tx, second_tx])])
+    result = run(get_adapter("bitcoin").pending(seed, 1))
+    assert result["status"] == "MEMPOOL_SNAPSHOT" and result["complete"] is False
+    assert result["provider_transactions"] == 1 and result["item_count"] == 1
+    item = result["items"][0]
+    assert item["status"] == "pending" and item["amount"] == "0.00004"
+    assert item["from_address"] == source and item["to_address"] == seed
+    assert result["source"] == "Blockstream Esplora" and result["source_url"].endswith("/txs/mempool")
+    assert any("point-in-time" in note for note in result["limitations"])
+
 def test_evm_chain_id_mismatch_is_reported(mock):
     mock([("POST", "bsc-rpc", None, lambda r: {"jsonrpc": "2.0", "id": 1, "result": "0x1"})])
     with pytest.raises(base.SourceUnavailable, match="chain id"):

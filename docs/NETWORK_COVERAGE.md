@@ -95,3 +95,7 @@ If no explorer API works for an EVM network, address history falls back to ERC-2
 - 5,000 blocks per call (`AMLPRO_EVM_RPC_LOG_WINDOW`), up to 6 windows per page, newest first; older blocks load as further pages.
 - The result is always `complete_history=false` with a coverage note. **Native coin transfers are not included.**
 - `verify-networks` reports these networks as PARTIAL. Full history still needs a free Blockscout PRO key, or an Etherscan key whose plan covers that chain. Disable the fallback with `AMLPRO_EVM_RPC_HISTORY=off`.
+
+
+## Pending mempool snapshots
+Bitcoin and Litecoin Esplora adapters expose a bounded recent pending-transaction snapshot through the address mempool endpoint. This is a point-in-time provider view only; it is not a real-time monitoring feed, an exhaustive mempool index, or confirmed ledger history. Pending transactions may be replaced, dropped, or later confirmed.
