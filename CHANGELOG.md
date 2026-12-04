@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-04 — Scam network analysis (master prompt §23)
+
+- New **Scam network** page: trace forward from 2–10 victim wallets and list the wallets that received funds from several victims, with the transaction path from each victim, their position in the flow, confidence and alternative explanations. Repeated payout splits (profit sharing) are checked on those wallets. Common ownership is never claimed.
+- Tests: 346 passing.
+
 ## 2026-12-04 — Super Admin control centre (master prompt §30)
 
 - New **Control centre** page (Super Admin only). It shows accounts, 30-day usage, 7-day security events, networks, sanctions data, monitoring, backups and retention, server errors, configuration warnings and limits, all counted from AMLPro's own records.
