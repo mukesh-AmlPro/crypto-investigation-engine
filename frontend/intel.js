@@ -332,6 +332,13 @@ function loadTxEnrichment(t, network) {
     if (contractResult.status === 'fulfilled') {
       const x = contractResult.value;
       const entries = (x.abi || []).filter(a => ['function', 'event', 'error'].includes(a.type));
+      const selectorMatches = entries.filter(a => a.type === 'function' && a.selector &&
+        String(a.selector).toLowerCase() === String(t.method_id || '').toLowerCase());
+      const selectorHtml = t.method_id
+        ? `<p class="hint">Calldata selector ${esc(t.method_id)}: ${selectorMatches.length
+            ? selectorMatches.map(a => esc(a.signature || a.name)).join(' · ') + (selectorMatches.length > 1 ? ' (ambiguous selector)' : '')
+            : 'no matching function in this verified ABI'}.</p>`
+        : '';
       const proxy = (x.implementations || []).map(a => a.address_hash || a.address || '').filter(Boolean);
       const source = x.source_url && /^https?:\/\//i.test(x.source_url)
         ? `<a href="${esc(x.source_url)}" target="_blank" rel="noopener noreferrer">${esc(x.verification_source || 'Explorer')}</a>`
@@ -340,8 +347,8 @@ function loadTxEnrichment(t, network) {
         <div><small>Provider verification</small><b>${esc(x.provider_verified === true ? 'Verified' : x.provider_verified === false ? 'Not verified' : 'Unknown')}</b></div>
         <div><small>Compiler</small><b>${esc(x.compiler_version || '—')}</b></div><div><small>Proxy type</small><b>${esc(x.proxy_type || '—')}</b></div>
         <div><small>ABI entries</small><b>${esc(x.abi_entries)}</b></div><div><small>Source</small><b>${source}</b></div></div>` +
-        (proxy.length ? `<p class="hint">Implementation(s): ${proxy.map(a => addrLink(network, a)).join(', ')}</p>` : '') +
-        table(['ABI type', 'Entry'], entries.slice(0, 40).map(a => [esc(a.type), esc(a.name ? `${a.name}(${(a.inputs || []).map(p => p.type).join(', ')})` : a.type)])) +
+        (proxy.length ? `<p class="hint">Implementation(s): ${proxy.map(a => addrLink(network, a)).join(', ')}</p>` : '') + selectorHtml +
+        table(['ABI type', 'Entry'], entries.slice(0, 40).map(a => [esc(a.type), esc(a.signature || (a.name ? `${a.name}(${(a.inputs || []).map(p => p.type).join(', ')})` : a.type))])) +
         `<p class="hint">${esc(x.verification_note || 'Provider metadata; not an independent audit.')}${x.abi_truncated ? ' ABI list truncated at 500 entries.' : ''}</p>`;
     } else {
       $('txContract').innerHTML = `<p class="hint">${esc(contractResult.reason?.message || 'Contract metadata is unavailable.')}</p>`;
