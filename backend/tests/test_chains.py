@@ -223,7 +223,10 @@ def test_evm_contract_inspection_returns_verified_abi_with_provenance(mock):
 
 
 def test_evm_contract_inspection_does_not_invent_unverified_abi(mock):
-    mock([("GET", "/smart-contracts/" + CP, None, {"address_hash": CP, "is_verified": False, "abi": None})])
+    mock([("GET", "/smart-contracts/" + CP, None, {
+        "address_hash": CP, "is_verified": False,
+        "abi": [{"type": "function", "name": "unverifiedGuess", "inputs": [], "outputs": []}],
+    })])
     with pytest.raises(base.NotFound, match="No verified contract ABI"):
         run(get_adapter("ethereum").inspect_contract(CP))
 
