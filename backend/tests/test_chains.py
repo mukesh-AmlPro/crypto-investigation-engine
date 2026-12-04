@@ -211,6 +211,7 @@ def test_evm_chain_id_mismatch_is_reported(mock):
 
 def test_etherscan_history_requires_key(mock, monkeypatch):
     monkeypatch.delenv("AMLPRO_ETHERSCAN_API_KEY", raising=False)
+    monkeypatch.setenv("AMLPRO_EVM_RPC_HISTORY", "off")  # without the RPC fallback a key is required
     with pytest.raises(base.NotConfigured):
         run(get_adapter("bnb-smart-chain").history(ETH))
     monkeypatch.setenv("AMLPRO_ETHERSCAN_API_KEY", "k")
@@ -452,6 +453,7 @@ def test_chains_api(mock):
 def test_evm_history_uses_blockscout_pro_key_and_explains_bot_protection(mock, monkeypatch):
     monkeypatch.delenv("AMLPRO_BLOCKSCOUT_API_KEY", raising=False)
     monkeypatch.delenv("AMLPRO_ETHERSCAN_API_KEY", raising=False)
+    monkeypatch.setenv("AMLPRO_EVM_RPC_HISTORY", "off")
     mock([("GET", "polygon.blockscout.com", None, Status(403))])
     with pytest.raises(base.NotConfigured, match="AMLPRO_BLOCKSCOUT_API_KEY"):
         run(get_adapter("polygon").history(ETH))
@@ -507,3 +509,63 @@ def test_health_reports_rate_limited_separately(mock):
     mock([("GET", "/blocks/tip/height", None, 1), ("GET", "/address/", None, Status(429))])
     r = run(health.check("bitcoin"))
     assert r["status"] == "RATE_LIMITED"
+
+
+def test_evm_history_falls_back_to_rpc_token_logs_and_says_it_is_partial(mock, monkeypatch):
+    """TEST FIXTURE JSON-RPC responses in the documented eth_getLogs / eth_getBlockByNumber formats."""
+    monkeypatch.delenv("AMLPRO_BLOCKSCOUT_API_KEY", raising=False)
+    monkeypatch.delenv("AMLPRO_ETHERSCAN_API_KEY", raising=False)
+    token = "0x" + "c" * 40
+    me = "0x" + ETH.lower()[2:].rjust(64, "0")
+    other = "0x" + CP.lower()[2:].rjust(64, "0")
+    transfer_topic = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
+
+    def rpc(request):
+        body = json.loads(request.content)
+        m, params = body["method"], body.get("params") or []
+        if m == "eth_blockNumber":
+            return {"jsonrpc": "2.0", "id": 1, "result": hex(20_000)}
+        if m == "eth_getLogs":
+            f = params[0]
+            if f["topics"][1] == me:  # outgoing
+                return {"jsonrpc": "2.0", "id": 1, "result": [{"address": token, "topics": [transfer_topic, me, other],
+                        "data": hex(2_500_000), "blockNumber": hex(19_990), "transactionHash": "0x" + "a1" * 32, "logIndex": "0x1"}]}
+            if int(f["fromBlock"], 16) <= 19_000 <= int(f["toBlock"], 16):  # incoming in an older window
+                return {"jsonrpc": "2.0", "id": 1, "result": [{"address": token, "topics": [transfer_topic, other, me],
+                        "data": hex(1_000_000), "blockNumber": hex(19_000), "transactionHash": "0x" + "b2" * 32, "logIndex": "0x0"},
+                        {"address": token, "topics": [transfer_topic, other, me, "0x" + "0" * 63 + "7"],  # ERC-721: ignored
+                         "data": "0x", "blockNumber": hex(19_000), "transactionHash": "0x" + "c3" * 32, "logIndex": "0x1"}]}
+            return {"jsonrpc": "2.0", "id": 1, "result": []}
+        if m == "eth_call":
+            data = params[0]["data"]
+            return {"jsonrpc": "2.0", "id": 1, "result": "0x" + "6".rjust(64, "0") if data == "0x313ce567" else
+                    "0x" + "20".rjust(64, "0") + "4".rjust(64, "0") + "55534454".ljust(64, "0")}
+        if m == "eth_getBlockByNumber":
+            return {"jsonrpc": "2.0", "id": 1, "result": {"timestamp": hex(1_767_225_600)}}
+        raise AssertionError(m)
+
+    mock([("GET", "polygon.blockscout.com", None, Status(403)), ("POST", "publicnode", None, rpc)])
+    hist = run(get_adapter("polygon").history(ETH, 2))
+    assert hist["complete_history"] is False and hist["partial_source"] == "rpc_logs"
+    assert "Native coin transfers are NOT included" in hist["coverage_note"]
+    assert [(t["direction"], t["amount"], t["asset"]) for t in hist["items"]] == [("out", "2.5", "USDT"), ("in", "1", "USDT")]
+    assert hist["next_cursor"]  # older blocks can be loaded
+
+
+def test_health_marks_rpc_fallback_history_as_partial(monkeypatch):
+    from app.chains import health
+
+    class Fake:
+        async def status(self):
+            return {"latest_block": 1}
+
+        async def balance(self, a):
+            return {}
+
+        async def history(self, a, limit=50, cursor=None):
+            return {"items": [], "partial_source": "rpc_logs", "coverage_note": "Partial history: test"}
+
+    monkeypatch.setattr(health, "get_adapter", lambda n: Fake())
+    monkeypatch.setattr(health, "_sample", lambda n: "0xabc")
+    r = run(health.check("polygon"))
+    assert r["status"] == "PARTIAL" and r["checks"]["history"].startswith("partial:")

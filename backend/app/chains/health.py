@@ -69,7 +69,10 @@ async def check(network: str, deep: bool = True) -> dict:
         for capability in ("balance", "history"):
             try:
                 if capability == "history":
-                    await adapter.history(sample, 5)  # small page: verification, not bulk download
+                    page = await adapter.history(sample, 5)  # small page: verification, not bulk download
+                    if page.get("partial_source"):
+                        checks[capability] = "partial: " + (page.get("coverage_note") or "fallback source")
+                        continue
                 else:
                     await adapter.balance(sample)
                 checks[capability] = "ok"
@@ -89,7 +92,7 @@ async def check(network: str, deep: bool = True) -> dict:
         status = "DEGRADED"
     elif any("rate limit" in str(v) for v in checks.values()):
         status = "RATE_LIMITED"
-    elif any(str(v).startswith("needs key") for v in checks.values()):
+    elif any(str(v).startswith(("needs key", "partial")) for v in checks.values()):
         status = "PARTIAL"
     else:
         status = "LIVE"

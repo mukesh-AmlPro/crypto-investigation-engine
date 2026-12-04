@@ -89,3 +89,9 @@ For each network the live check stores latest block, check time, latency and per
 | monero | PARTIAL | By design: addresses and amounts are private on-chain. |
 
 The per-host pacing fix resolved the earlier 429s on TronGrid, Solana public RPC and toncenter (all LIVE in this run).
+
+## EVM history fallback (2026-12-04)
+If no explorer API works for an EVM network, address history falls back to ERC-20 `Transfer` logs read from the public JSON-RPC:
+- 5,000 blocks per call (`AMLPRO_EVM_RPC_LOG_WINDOW`), up to 6 windows per page, newest first; older blocks load as further pages.
+- The result is always `complete_history=false` with a coverage note. **Native coin transfers are not included.**
+- `verify-networks` reports these networks as PARTIAL. Full history still needs a free Blockscout PRO key, or an Etherscan key whose plan covers that chain. Disable the fallback with `AMLPRO_EVM_RPC_HISTORY=off`.

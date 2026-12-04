@@ -175,9 +175,10 @@ class EVMChain(ChainAdapter):
             index_offset = state["src"]
         else:
             index_offset = 0
+        if state.get("rpc"):
+            return await self._rpc_history(a, limit, state, ["(continuing)"])
         if not candidates:
-            raise NotConfigured(f"{self.name} address history needs a free API key: AMLPRO_BLOCKSCOUT_API_KEY "
-                                "(dev.blockscout.com) or AMLPRO_ETHERSCAN_API_KEY. Balance and transaction lookup still work.")
+            return await self._rpc_history(a, limit, {}, ["no explorer API configured"])
         errors = []
         for i, (kind, url) in enumerate(candidates):
             try:
@@ -190,8 +191,54 @@ class EVMChain(ChainAdapter):
                 return result
             except (NotConfigured, SourceUnavailable) as exc:
                 errors.append(f"{url.split('/')[2]}: {exc}")
-        raise NotConfigured(f"{self.name} address history unavailable ({'; '.join(errors)}). Add a free "
-                            "AMLPRO_BLOCKSCOUT_API_KEY (dev.blockscout.com) or AMLPRO_ETHERSCAN_API_KEY.")
+        return await self._rpc_history(a, limit, {}, errors)
+
+    RPC_WINDOW = int(os.getenv("AMLPRO_EVM_RPC_LOG_WINDOW", "5000"))   # blocks per eth_getLogs call (public RPC limits)
+    RPC_MAX_WINDOWS = 6                                                # windows scanned per history page
+
+    async def _rpc_history(self, a, limit, state, explorer_errors):
+        """Fallback when no explorer API works: ERC-20 Transfer events to/from the address, read from the
+        public RPC over recent blocks, newest first. Native coin transfers cannot be found this way and are
+        not included; the result is always marked partial and says why."""
+        if os.getenv("AMLPRO_EVM_RPC_HISTORY", "on").lower() == "off":
+            raise NotConfigured(f"{self.name} address history unavailable ({'; '.join(explorer_errors)}). Add a free "
+                                "AMLPRO_BLOCKSCOUT_API_KEY (dev.blockscout.com) or AMLPRO_ETHERSCAN_API_KEY.")
+        topic = "0x" + a.lower().replace("0x", "").rjust(64, "0")
+        to_block = state.get("rpc") or int(await self.rpc("eth_blockNumber", [], cache=False), 16)
+        logs, scanned_from = [], to_block
+        for _ in range(self.RPC_MAX_WINDOWS):
+            start = max(0, to_block - self.RPC_WINDOW + 1)
+            for topics in ([TRANSFER_TOPIC, topic], [TRANSFER_TOPIC, None, topic]):
+                found = await self.rpc("eth_getLogs", [{"fromBlock": hex(start), "toBlock": hex(to_block), "topics": topics}], cache=False)
+                logs += [l for l in (found or []) if len(l.get("topics") or []) == 3]  # ERC-20 only (ERC-721 has 4 topics)
+            scanned_from, to_block = start, start - 1
+            if len(logs) >= limit or to_block < 0:
+                break
+        seen, items, blocks = set(), [], {}
+        for l in sorted(logs, key=lambda x: (int(x["blockNumber"], 16), int(x.get("logIndex", "0x0"), 16)), reverse=True):
+            key = (l["transactionHash"], l.get("logIndex"))
+            if key in seen:
+                continue
+            seen.add(key)
+            contract = l["address"].lower()
+            sym, dec = await self._token_meta(contract)
+            bn = int(l["blockNumber"], 16)
+            if bn not in blocks and len(blocks) < 60:
+                b = await self.rpc("eth_getBlockByNumber", [hex(bn), False])
+                blocks[bn] = ts_iso(int(b["timestamp"], 16)) if b else None
+            raw = int(l.get("data") or "0x0", 16) if (l.get("data") or "0x") != "0x" else 0
+            items.append(transfer(self.id, l["transactionHash"], from_address="0x" + l["topics"][1][-40:],
+                                  to_address="0x" + l["topics"][2][-40:], amount=scaled(raw, dec) if dec is not None else str(raw),
+                                  asset=sym or "TOKEN", contract=contract, kind="token", timestamp=blocks.get(bn), block=bn,
+                                  source=f"{self.name} JSON-RPC (logs)", address=a))
+        note = (f"Partial history: explorer API unavailable ({'; '.join(explorer_errors)[:300]}). Showing ERC-20 token transfers "
+                f"read from the public RPC for blocks {scanned_from}–{state.get('rpc') or scanned_from + self.RPC_WINDOW * self.RPC_MAX_WINDOWS - 1} only. "
+                "Native coin transfers are NOT included. Add a free AMLPRO_BLOCKSCOUT_API_KEY or an Etherscan key whose plan covers "
+                f"{self.name} for full history.")
+        result = self.history_result(a, items[:max(limit, len(items))], next_cursor=_cursor_encode({"rpc": scanned_from - 1}) if scanned_from > 0 else None,
+                                     complete=False, url=self.rpc_url, note=note)
+        result["partial_source"] = "rpc_logs"
+        return result
 
     async def _blockscout_history(self, a, limit, cursor, api_base):
         state = _cursor_decode(cursor)

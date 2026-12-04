@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-04 — EVM history fallback without an explorer key
+
+- When no explorer API works for an EVM network (for example Polygon or Base without a working Blockscout or Etherscan plan), AMLPro reads **ERC-20 token transfers** for the address from the public RPC (`eth_getLogs`, recent blocks, newest first, more pages on request).
+- The history is marked **partial**, and the page says exactly why: native coin transfers are not included, and only the scanned blocks are covered. `verify-networks` shows such networks as PARTIAL with `history=partial: …`. Set `AMLPRO_EVM_RPC_HISTORY=off` to disable the fallback.
+- Tests: 364 passing.
+
 ## 2026-12-04 — Public website (master prompt §6)
 
 - `/` is now a public website with exactly: Home, Investigate, Features, Networks, Resources, Docs, Report Scam, Login. There are no API or pricing pages or links.
