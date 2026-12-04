@@ -43,6 +43,12 @@ A network is never described as LIVE because an adapter exists.
 ## Historical coverage
 Public sources return recent history pages (25–200 records per page, cursor pagination). The wallet page shows whether history is complete or a partial sample and lets you load more pages. Cosmos public nodes prune old blocks; Solana public RPC history depth varies. No adapter claims complete historical tracing unless the source reports no further pages.
 
+## Investigation trace coverage and provenance
+
+Each expanded address in a fund-flow trace now reports its history-page coverage state (COMPLETE, PARTIAL, UNKNOWN, or ERROR), returned transfer count, whether another page is available, provider/source URL, retrieval timestamp, and the provider's coverage note. Each graph edge carries the source and retrieval metadata of the history response from which it was derived, plus block/status/kind fields when the adapter supplies them.
+
+The trace-level data_coverage object aggregates successful, partial, unknown and failed history requests, addresses with more pages, and the distinct sources used. COMPLETE means only that each retrieved address-history response declared itself complete and no trace truncation or request error occurred; it is not a claim of complete blockchain history or complete investigation. A missing completeness signal is UNKNOWN, never silently treated as complete.
+
 ## Per-network record (fill from the live check)
 For each network the live check stores latest block, check time, latency and per-capability results (status/balance/history) in `network_health` and shows them in the Network centre.
 
