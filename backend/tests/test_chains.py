@@ -203,6 +203,48 @@ def test_evm_rpc_balance_tx_and_blockscout_history(mock):
     assert run(eth.status())["chain_id"] == 1
 
 
+
+def test_evm_read_only_simulation_returns_output_and_gas_estimate(mock):
+    def handler(request):
+        body = json.loads(request.content)
+        if body["method"] == "eth_call":
+            call, block = body["params"]
+            assert call["to"] == CP and call["from"] == ETH
+            assert call["value"] == "0x5" and call["data"] == "0xa9059cbb"
+            assert block == "latest"
+            return {"jsonrpc": "2.0", "id": 1, "result": "0x1234"}
+        if body["method"] == "eth_estimateGas":
+            return {"jsonrpc": "2.0", "id": 1, "result": "0x5208"}
+        raise AssertionError(body["method"])
+    mock([("POST", "publicnode", None, handler)])
+    result = run(get_adapter("ethereum").simulate_call(to=CP, from_address=ETH, value="5", data="0xa9059cbb"))
+    assert result["success"] is True and result["return_data"] == "0x1234"
+    assert result["gas_estimate"] == 21000
+    assert result["simulation_only"] is True and result["state_changes_applied"] is False
+    assert result["broadcast"] is False and result["source_url"].startswith("https://")
+
+
+def test_evm_read_only_simulation_reports_reverts_without_broadcast(mock):
+    def handler(request):
+        body = json.loads(request.content)
+        return {"jsonrpc": "2.0", "id": 1,
+                "error": {"code": 3, "message": "execution reverted: insufficient allowance"}}
+    mock([("POST", "publicnode", None, handler)])
+    result = run(get_adapter("ethereum").simulate_call(to=CP, data="0x"))
+    assert result["success"] is False
+    assert "insufficient allowance" in result["revert_reason"]
+    assert result["simulation_only"] is True and result["broadcast"] is False
+
+
+def test_evm_read_only_simulation_validates_payload_before_rpc():
+    adapter = get_adapter("ethereum")
+    with pytest.raises(ValueError, match="calldata"):
+        run(adapter.simulate_call(to=CP, data="0x123"))
+    with pytest.raises(ValueError, match="value"):
+        run(adapter.simulate_call(to=CP, value="-1"))
+    with pytest.raises(ValueError, match="gas"):
+        run(adapter.simulate_call(to=CP, gas=99))
+
 def test_evm_chain_id_mismatch_is_reported(mock):
     mock([("POST", "bsc-rpc", None, lambda r: {"jsonrpc": "2.0", "id": 1, "result": "0x1"})])
     with pytest.raises(base.SourceUnavailable, match="chain id"):
