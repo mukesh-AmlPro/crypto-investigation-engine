@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-04 — Data providers and API keys in the Control centre
+
+- The Super Admin can set explorer and API keys and RPC URLs from the dashboard. Values are encrypted, never shown again (masked hint only), override the env file, apply immediately and are audited without the value.
+- Tests: 367 passing.
+
 ## 2026-12-04 — EVM history fallback without an explorer key
 
 - When no explorer API works for an EVM network (for example Polygon or Base without a working Blockscout or Etherscan plan), AMLPro reads **ERC-20 token transfers** for the address from the public RPC (`eth_getLogs`, recent blocks, newest first, more pages on request).

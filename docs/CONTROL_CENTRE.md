@@ -13,3 +13,11 @@
 | Configuration and limits | Environment, runtime configuration errors and warnings, and current quotas and limits |
 
 Backups now write a `backup.created` audit event.
+
+## Data providers and API keys
+The **Data providers and API keys** card in the Control centre (`/api/v1/admin/providers`, Super Admin with step-up) sets explorer and API keys and RPC URLs without editing the server's env file:
+- Only listed settings can be set: explorer keys (Etherscan, Blockscout, Subscan, Blockchair, TronGrid, TON Center, NearBlocks, Koios, BlockCypher) and RPC or Blockbook URLs (https only).
+- Values are stored **encrypted** and never shown again; only a masked hint is displayed (last 4 characters, or the URL host).
+- A dashboard value overrides the env file. **Remove** returns to the env-file value or the built-in default.
+- Changes apply immediately and are audited without the value (`provider.setting_set`, `provider.setting_removed`).
+- After a change, run a live check in Network centre.

@@ -44,9 +44,39 @@
     } catch (err) { $('ccStats').innerHTML = `<div class="message error">${e(err.message)}</div>`; }
   }
 
+  async function loadProviders() {
+    try {
+      const d = await api('/api/v1/admin/providers');
+      $('pvNote').textContent = d.note;
+      $('pvTable').innerHTML = table(['Setting', 'Used for', 'Current', 'Set new value', ''], d.items.map(p => [
+        `<span class="mono">${e(p.key)}</span>`, e(p.description),
+        p.is_set ? `<span class="tag live">set</span> ${e(p.hint || '')}<br><span class="hint">${e(p.source)}${p.updated_by ? ' · ' + e(p.updated_by) + ' ' + e(fmtTime(p.updated_at)) : ''}</span>` : '<span class="tag">not set</span>',
+        `<input class="field" type="${p.kind === 'url' ? 'url' : 'password'}" data-pvval="${e(p.key)}" placeholder="${p.kind === 'url' ? 'https://…' : 'Paste key'}" autocomplete="off" style="min-width:200px">`,
+        `<div class="formrow"><button class="btn secondary" type="button" data-pvset="${e(p.key)}">Save</button>` +
+          (p.source === 'dashboard' ? `<button class="btn secondary" type="button" data-pvdel="${e(p.key)}">Remove</button>` : '') + '</div>']));
+    } catch (err) { $('pvTable').innerHTML = `<div class="message error">${e(err.message)}</div>`; }
+  }
+
+  async function providerAction(ev) {
+    const set = ev.target.closest('[data-pvset]'), del = ev.target.closest('[data-pvdel]');
+    try {
+      if (set) {
+        const key = set.dataset.pvset, input = document.querySelector(`[data-pvval="${CSS.escape(key)}"]`);
+        if (!input.value.trim()) return notify('Paste a value first', 'error');
+        const r = await api('/api/v1/admin/providers/' + encodeURIComponent(key), {method: 'PUT', body: JSON.stringify({value: input.value.trim()})});
+        input.value = ''; notify(`Saved ${key}. ${r.next}`, 'success'); loadProviders();
+      } else if (del) {
+        if (!confirm('Remove the dashboard value for ' + del.dataset.pvdel + '?')) return;
+        const r = await api('/api/v1/admin/providers/' + encodeURIComponent(del.dataset.pvdel), {method: 'DELETE'});
+        notify(`Removed. Now using: ${r.now_using}`, 'success'); loadProviders();
+      }
+    } catch (err) { notify(err.message, 'error'); }
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
+    $('pvTable').addEventListener('click', providerAction);
     $('ccRefresh').addEventListener('click', load);
-    const onPage = () => { if ((location.hash || '').slice(1) === 'control') load(); };
+    const onPage = () => { if ((location.hash || '').slice(1) === 'control') { load(); if (signedInUser && signedInUser.role === 'super_admin') loadProviders(); } };
     window.addEventListener('hashchange', onPage);
     const wait = setInterval(() => { if (signedInUser) { clearInterval(wait); onPage(); } }, 500);
   });
