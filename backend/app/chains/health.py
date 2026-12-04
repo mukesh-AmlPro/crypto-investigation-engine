@@ -84,14 +84,18 @@ async def check(network: str, deep: bool = True) -> dict:
                 checks[capability] = f"failed: {exc}"
             except Exception as exc:
                 checks[capability] = f"failed: {type(exc).__name__}"
-    if checks["status"] != "ok":
-        status = "UNAVAILABLE"
+    # Rate limits are temporary capability degradation, not proof that a
+    # network is offline. Apply this before the status-endpoint failure check
+    # because that endpoint itself can be rate-limited.
+    rate_limited = any("rate limit" in str(v).lower() for v in checks.values())
+    if rate_limited:
+        status = "DEGRADED"
+    elif checks["status"] != "ok":
+        status = "OFFLINE"
     elif network == "monero":
         status = "PARTIAL"
-    elif any(str(v).startswith("failed") and "rate limit" not in str(v) for v in checks.values()):
+    elif any(str(v).startswith("failed") for v in checks.values()):
         status = "DEGRADED"
-    elif any("rate limit" in str(v) for v in checks.values()):
-        status = "RATE_LIMITED"
     elif any(str(v).startswith(("needs key", "partial")) for v in checks.values()):
         status = "PARTIAL"
     else:
@@ -116,7 +120,11 @@ def load() -> dict:
     with connect() as db:
         ensure_health_schema(db)
         rows = db.execute("SELECT * FROM network_health").fetchall()
-    return {r["network"]: {**dict(r), "checks": json.loads(r["checks_json"] or "{}")} for r in rows}
+    # Normalise labels persisted by older releases so API clients only see
+    # the current status contract, even before each network is rechecked.
+    legacy = {"UNAVAILABLE": "OFFLINE", "RATE_LIMITED": "DEGRADED"}
+    return {r["network"]: {**dict(r), "status": legacy.get(r["status"], r["status"]),
+                           "checks": json.loads(r["checks_json"] or "{}")} for r in rows}
 
 
 async def check_all(networks: list[str] | None = None, deep: bool = True) -> list[dict]:
@@ -150,10 +158,10 @@ def main(argv: list[str]) -> int:
             if r.get("error"):
                 print(f"    error: {r['error']}")
     live = sum(r["status"] == "LIVE" for r in results)
-    limited = [r["network"] for r in results if r["status"] == "RATE_LIMITED"]
+    degraded = [r["network"] for r in results if r["status"] == "DEGRADED"]
     print(f"\n{live}/{len(results)} networks LIVE (verified against real sources at {results[0]['checked_at']}).")
-    if limited:
-        print(f"RATE_LIMITED (temporary, free-tier limit hit; wait ~10 minutes and re-run): {', '.join(limited)}")
+    if degraded:
+        print(f"DEGRADED (capability failure or source rate limit): {', '.join(degraded)}")
     return 0
 
 
