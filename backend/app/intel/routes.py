@@ -63,6 +63,17 @@ async def transaction_investigation(network: str = NET, tx_hash: str = Path(...,
     return tx
 
 
+@router.get("/tx/{network}/{tx_hash}/execution-trace")
+async def transaction_execution_trace(network: str = NET, tx_hash: str = Path(..., min_length=8, max_length=160),
+                                      user=Depends(get_current_user)):
+    """Provider-dependent EVM call trace; never simulates or broadcasts a transaction."""
+    adapter = get_adapter(network)
+    if getattr(adapter, "family", None) != "EVM" or not callable(getattr(adapter, "execution_trace", None)):
+        raise HTTPException(status_code=501, detail={"code": "not_supported",
+                            "message": "Execution traces are currently supported only on EVM adapters and only when the RPC provider exposes debug/trace methods."})
+    return await _guard(adapter.execution_trace(tx_hash))
+
+
 @router.get("/flow/{network}/{address}")
 async def flow_node(network: str = NET, address: str = Path(..., min_length=2, max_length=130),
                     cursor: str | None = Query(default=None, max_length=2000), user=Depends(get_current_user)):
