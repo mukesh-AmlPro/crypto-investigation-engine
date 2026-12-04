@@ -216,5 +216,7 @@ Canvas graphs are saved through `POST/PATCH /api/v1/workspace/investigations` wi
 
 
 ### Pending mempool snapshot
+The wallet investigation UI exposes a manual **Refresh snapshot** action for Bitcoin and Litecoin wallets. It displays provider timestamp, pending transaction rows and source attribution, and keeps the point-in-time/incomplete warning visible. It does not poll in the background or claim real-time monitoring.
+
 
 `GET /api/v1/intel/mempool/{network}/{address}?limit=50` returns a point-in-time pending-transaction snapshot from Esplora-compatible Bitcoin/Litecoin sources. The limit is 1–50. Every response is marked `MEMPOOL_SNAPSHOT` and `complete=false`; it is not a real-time stream, a confirmed ledger record, or an exhaustive mempool index. Pending transactions may be replaced, dropped, or confirmed later. Unsupported networks return HTTP 501. Access is authenticated and audited.
