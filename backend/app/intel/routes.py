@@ -63,6 +63,20 @@ async def transaction_investigation(network: str = NET, tx_hash: str = Path(...,
     return tx
 
 
+@router.get("/mempool/{network}/{address}")
+async def mempool_snapshot(network: str = NET, address: str = Path(..., min_length=2, max_length=130),
+                           limit: int = Query(50, ge=1, le=50), user=Depends(get_current_user)):
+    """Point-in-time pending transaction snapshot from compatible UTXO explorers."""
+    adapter = get_adapter(network)
+    if not callable(getattr(adapter, "pending", None)):
+        raise HTTPException(status_code=501, detail={"code": "not_supported",
+                            "message": "Pending mempool snapshots are currently available only on Esplora-compatible networks."})
+    result = await _guard(adapter.pending(address, limit))
+    audit.record_standalone("mempool.snapshot_viewed", actor=user, target_type="address",
+                            target_id=result["address"], details={"network": network, "items": result["item_count"]})
+    return result
+
+
 @router.get("/flow/{network}/{address}")
 async def flow_node(network: str = NET, address: str = Path(..., min_length=2, max_length=130),
                     cursor: str | None = Query(default=None, max_length=2000), user=Depends(get_current_user)):
