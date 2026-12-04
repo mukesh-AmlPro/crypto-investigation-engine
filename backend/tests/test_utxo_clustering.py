@@ -42,7 +42,7 @@ def test_cluster_only_links_confirmed_transactions_with_seed_input():
     assert result["skipped_pending_transactions"] == 1
     assert result["complete_history"] is False
     assert result["next_cursor"] == "older"
-    assert any("not proof" in text for text in result["limitations"])
+    assert any("do not prove" in text for text in result["limitations"])
 
 
 def test_cluster_deduplicates_repeated_transfer_rows_for_same_transaction():
