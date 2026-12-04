@@ -57,7 +57,9 @@ def coverage_statement() -> str:
     return (f"AMLPro checks monitored addresses {timing}, reading the most recent history page (about 50 transfers) "
             "from each network's public data source. This is polling, not real-time monitoring: alerts can arrive up to one "
             "interval late, more than ~50 transfers between checks can be missed, and source outages delay checks. "
-            "The first check of an address records a baseline and does not alert on older activity.")
+            "The first check of an address records a baseline and does not alert on older activity. "
+            "An optional pending-mempool alert rule is available only on Bitcoin/Litecoin Esplora adapters; it reads a "
+            "bounded provider snapshot and cannot see the global mempool or guarantee observation of every pending transaction.")
 
 
 # ------------------------------------------------------------------ schema
