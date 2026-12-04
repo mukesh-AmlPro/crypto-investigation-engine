@@ -91,8 +91,8 @@ class EsploraAdapter(ChainAdapter):
         a = self.validate(address)
         limit = min(max(int(limit), 1), 50)
         url = f"{self.base_url}/address/{a}/txs/mempool"
-        txs = await self.request("GET", url, cache=False)
-        items = [item for tx in (txs or []) for item in self._normalise(tx, a)]
+        txs = (await self.request("GET", url, cache=False) or [])[:limit]
+        items = [item for tx in txs for item in self._normalise(tx, a)]
         observed_at = now_iso()
         return {
             "network": self.id, "address": a, "status": "MEMPOOL_SNAPSHOT",
