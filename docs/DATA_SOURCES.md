@@ -53,6 +53,11 @@ Analyst notes (USER-ADDED NOTE) and sourced labels added or imported by the Supe
 - Explorer-derived counterparties for UTXO chains are input addresses; co-spending is not proof of common ownership.
 
 
+## Verified EVM contract metadata
+
+Contract ABI inspection uses the configured Blockscout public API or optional Blockscout PRO API. The explorer returns ABI and verification/proxy metadata where available. AMLPro displays the provider's verification status and source provenance; it does not independently audit verified source code. Public explorer availability varies by network, so contract inspection may be unavailable or incomplete on some chains.
+
+
 ## Bundled label pack: official bridge contracts
 
 `backend/app/intel/label_packs/official_bridges.json` (version 2026-12-04) lists canonical bridge contracts copied from the operators' documentation:
