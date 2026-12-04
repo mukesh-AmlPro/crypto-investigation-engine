@@ -24,3 +24,4 @@
 - 2026-12-04 (evening): investigation assistant `app/intel/assistant.py` (in wallet profile as `assistant`), docs/INVESTIGATION_ASSISTANT.md. Tests 315.
 - 2026-12-04 (evening): `app/intel/completeness.py` (trace['completeness']), `app/intel/playbooks.py` + `frontend/playbooks.js`, docs/COMPLETENESS_AND_PLAYBOOKS.md. Tests 324.
 - 2026-12-04 (evening): monitoring `app/intel/monitoring.py` (background task in main.lifespan), `frontend/monitoring.js`, docs/MONITORING_ALERTS.md. Tests 331.
+- 2026-12-04 (evening): sharing `app/sharing.py` (public viewer `frontend/share.html` + `share-view.js`, owner UI `sharing.js`), docs/SHARED_INVESTIGATIONS.md. Tests 338.

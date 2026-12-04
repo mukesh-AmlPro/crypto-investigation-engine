@@ -22,6 +22,7 @@ SETTINGS = {
                                           "Maximum unique wallet addresses in one history preview or download."),
     "history_max_pages_per_address": (10, 1, 40,
                                       "History pages (about 50 transfers each) retrieved per address for a download."),
+    "share_max_days": (30, 0, 90, "Longest lifetime of a read-only investigation share link, in days. 0 turns sharing off."),
 }
 
 router = APIRouter(prefix="/api/v1/admin/settings", tags=["Super Admin settings"])

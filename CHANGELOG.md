@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-04 — Shared investigations (master prompt §29)
+
+- **Share…** on a saved investigation creates a read-only link to a frozen copy. Options: expiry (1 hour to 30 days), optional password, and whether to include notes. The viewer shows a watermark and a static graph snapshot. Case data is never shared.
+- Revoke by the owner or the Super Admin; view counts; every view and refused view is audited. The Super Admin can set the maximum lifetime or turn sharing off (`share_max_days`).
+- Tests: 338 passing.
+
 ## 2026-12-04 — Monitoring and alerts (master prompt §28)
 
 - Watched addresses get **monitoring rules**: exact sanctions match, high-risk counterparty, large transfer threshold, new counterparty, every transfer; direction and asset filters.
