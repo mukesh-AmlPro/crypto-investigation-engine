@@ -295,12 +295,13 @@ function loadTxEnrichment(t, network) {
   if (!eligible) return;
   $('txContract').textContent = 'Loading verified contract metadata…';
   $('txExecution').textContent = 'Loading provider execution trace…';
-  $('txSimulation').textContent = t.input_truncated
-    ? 'Original calldata exceeds the safe replay limit; simulation is disabled for this transaction.'
+  const replayUnavailable = !!t.input_truncated || typeof t.input !== 'string' || typeof t.value_wei !== 'string';
+  $('txSimulation').textContent = replayUnavailable
+    ? 'Original calldata or raw wei value is unavailable/over the safe limit; simulation is disabled for this transaction.'
     : 'No simulation has been run. Click “Simulate call” to execute eth_call/eth_estimateGas against latest provider state.';
-  $('txSimulateBtn').disabled = !!t.input_truncated;
+  $('txSimulateBtn').disabled = replayUnavailable;
   $('txSimulateBtn').onclick = async () => {
-    if (TX !== t || t.input_truncated) return;
+    if (TX !== t || replayUnavailable) return;
     $('txSimulateBtn').disabled = true;
     $('txSimulation').textContent = 'Running read-only eth_call and gas estimate…';
     const payload = {to: target, from_address: t.from || undefined, value: t.value_wei || '0',
@@ -321,7 +322,7 @@ function loadTxEnrichment(t, network) {
     } catch (error) {
       if (TX === t) $('txSimulation').innerHTML = `<p class="hint">${esc(error.message || 'Simulation is unavailable.')}</p>`;
     } finally {
-      if (TX === t) $('txSimulateBtn').disabled = !!t.input_truncated;
+      if (TX === t) $('txSimulateBtn').disabled = replayUnavailable;
     }
   };
   const contractRequest = api(`/api/v1/intel/contract/${encodeURIComponent(network)}/${encodeURIComponent(target)}`);
