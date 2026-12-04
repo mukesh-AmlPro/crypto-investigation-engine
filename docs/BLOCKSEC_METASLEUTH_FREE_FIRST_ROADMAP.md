@@ -94,6 +94,7 @@ The following implementation pull requests were created against `main`. All rema
 | [#75](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/75) | Point-in-time Esplora mempool snapshots | Backend + security checks green | Bitcoin/Litecoin Esplora only; not a real-time feed or exhaustive mempool index |
 | [#76](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/76) | Manual wallet UI for pending Esplora snapshots | Frontend JavaScript syntax CI green | Depends on #75; no background polling or real-time claim |
 | [#77](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/77) | Opt-in pending mempool alerts in existing watchlist monitoring | Backend 375 passed; security, dependency audit and frontend syntax green | Depends on #75; polling only; off by default; Bitcoin/Litecoin only |
+| [#78](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/78) | Evidence-led UTXO co-spend clustering + wallet UI | Backend/security CI running at roadmap refresh | One-hop low-confidence heuristic; confirmed transactions only; browser/live provider verification pending |
 
 
 ## Delivery sequence
