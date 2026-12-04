@@ -163,7 +163,7 @@ def _rpc(request):
     results = {
         "eth_getBalance": hex(2 * 10 ** 18), "eth_blockNumber": hex(21000000), "eth_chainId": "0x1",
         "eth_getTransactionByHash": {"hash": "0x" + "11" * 32, "from": ETH, "to": "0x" + "cc" * 20, "value": hex(10 ** 17),
-                                     "blockNumber": hex(21000000), "gasPrice": hex(10 ** 9), "input": "0xa9059cbb"},
+                                     "blockNumber": hex(21000000), "gasPrice": hex(10 ** 9), "gas": hex(100000), "input": "0xa9059cbb"},
         "eth_getTransactionReceipt": {"status": "0x1", "gasUsed": hex(21000), "effectiveGasPrice": hex(10 ** 9),
                                       "logs": [{"address": "0x" + "cc" * 20, "data": hex(2500000),
                                                 "topics": ["0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
@@ -198,6 +198,7 @@ def test_evm_rpc_balance_tx_and_blockscout_history(mock):
     assert hist["next_cursor"] and hist["complete_history"] is False
     tx = run(eth.transaction("0x" + "11" * 32))
     assert tx["status"] == "success" and tx["fee"] == "0.000021" and tx["contract_interaction"] is True
+    assert tx["value_wei"] == hex(10 ** 17) and tx["input"] == "0xa9059cbb" and tx["gas_limit"] == 100000
     token = [t for t in tx["transfers"] if t["kind"] == "token"][0]
     assert token["asset"] == "USDT" and token["amount"] == "2.5" and token["to_address"] == CP
     assert run(eth.status())["chain_id"] == 1
