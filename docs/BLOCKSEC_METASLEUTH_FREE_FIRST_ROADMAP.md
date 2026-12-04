@@ -93,6 +93,7 @@ The following implementation pull requests were created against `main`. All rema
 | [#74](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/74) | Bounded read-only EVM simulator + transfer-derived asset impact | Backend + security checks green | Live provider-specific simulation and browser QA remain; deltas are not balance snapshots |
 | [#75](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/75) | Point-in-time Esplora mempool snapshots | Backend + security checks green | Bitcoin/Litecoin Esplora only; not a real-time feed or exhaustive mempool index |
 | [#76](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/76) | Manual wallet UI for pending Esplora snapshots | Frontend JavaScript syntax CI green | Depends on #75; no background polling or real-time claim |
+| [#77](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/77) | Opt-in pending mempool alerts in existing watchlist monitoring | Backend, security and frontend checks pending | Depends on #75; polling only; off by default; Bitcoin/Litecoin only |
 
 
 ## Delivery sequence
