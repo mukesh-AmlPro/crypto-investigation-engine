@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-04 — Monitoring and alerts (master prompt §28)
+
+- Watched addresses get **monitoring rules**: exact sanctions match, high-risk counterparty, large transfer threshold, new counterparty, every transfer; direction and asset filters.
+- A background job polls every 15 minutes (`AMLPRO_MONITOR_INTERVAL_MINUTES`), and **Check now** runs on demand. The first check sets a baseline. Coverage and latency are shown in the dashboard; this is not real-time monitoring.
+- Alerts can be acknowledged, assigned, resolved, reopened or turned into a **case**. There are notification preferences (in-app always; email when SMTP is configured).
+- Tests: 331 passing.
+
 ## 2026-12-04 — Investigation gaps and playbooks (master prompt §22, §24)
 
 - Every Auto trace now lists **investigation gaps**, with addresses and a suggested next step. There are 11 checks, including untraced source or destination, unexpanded wallets, bridges not followed, weak attribution, approvals not reviewed, history limits and source errors. There is no completeness percentage (no validated methodology).

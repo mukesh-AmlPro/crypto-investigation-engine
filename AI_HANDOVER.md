@@ -23,3 +23,4 @@
 - 2026-12-04 (evening): wallet history download (`app/intel/history_export.py`, `app/platform_settings.py`, `frontend/history.js`, docs/WALLET_HISTORY_DOWNLOAD.md). Tests 305.
 - 2026-12-04 (evening): investigation assistant `app/intel/assistant.py` (in wallet profile as `assistant`), docs/INVESTIGATION_ASSISTANT.md. Tests 315.
 - 2026-12-04 (evening): `app/intel/completeness.py` (trace['completeness']), `app/intel/playbooks.py` + `frontend/playbooks.js`, docs/COMPLETENESS_AND_PLAYBOOKS.md. Tests 324.
+- 2026-12-04 (evening): monitoring `app/intel/monitoring.py` (background task in main.lifespan), `frontend/monitoring.js`, docs/MONITORING_ALERTS.md. Tests 331.

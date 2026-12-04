@@ -21,6 +21,7 @@ from app.intel.labels import router as labels_router
 from app.intel.workspace import router as workspace_router
 from app.intel.history_export import router as history_router
 from app.intel.playbooks import router as playbooks_router
+from app.intel.monitoring import router as monitoring_router
 from app.platform_settings import router as settings_router
 from app.case_management import router as case_router, initialize_case_store
 from app.auth import router as auth_router, initialize_auth_store
@@ -51,7 +52,12 @@ def startup_stores():
 @asynccontextmanager
 async def lifespan(_app):
     startup_stores()
+    import asyncio
+    from app.intel import monitoring
+    task = asyncio.create_task(monitoring.background_loop()) if monitoring.interval_minutes() > 0 else None
     yield
+    if task:
+        task.cancel()
 
 
 app = FastAPI(
@@ -88,6 +94,7 @@ app.include_router(labels_router, prefix=settings.API_PREFIX, dependencies=inves
 app.include_router(workspace_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(history_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(playbooks_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
+app.include_router(monitoring_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(settings_router)
 app.include_router(evidence_router)
 app.include_router(case_router)

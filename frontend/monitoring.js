@@ -1,0 +1,114 @@
+// AMLPro: monitoring rules, alerts and notification preferences (Watchlist page).
+'use strict';
+(function () {
+  const e = s => escapeHtml(s);
+  let rulesFor = null;
+  const sevClass = s => s === 'critical' || s === 'high' ? 'b-bad' : s === 'medium' ? 'b-warn' : 'b-ok';
+
+  async function loadStatus() {
+    try {
+      const s = await api('/api/v1/monitoring/status');
+      $('monStatus').textContent = (s.background_job ? `Automatic checks every ${s.interval_minutes} min` : 'Automatic checks are off') +
+        (s.last_run_at ? ` · last run ${fmtTime(s.last_run_at)}` : '');
+      $('monCoverage').textContent = s.coverage;
+    } catch (err) { $('monStatus').textContent = err.message; }
+  }
+
+  async function loadAlerts() {
+    try {
+      const st = $('alStatus').value;
+      const d = await api('/api/v1/monitoring/alerts' + (st ? '?status=' + st : ''));
+      const me = signedInUser && signedInUser.email;
+      $('alTable').innerHTML = table(['Raised', 'Severity', 'Alert', 'Address', 'Transaction', 'Status', 'Actions'], d.items.map(a => [
+        e(fmtTime(a.created_at)), `<span class="badge ${sevClass(a.severity)}">${e(a.severity)}</span>`,
+        `${e(a.title)}<details><summary class="hint">Details</summary><pre class="message" style="max-height:200px;overflow:auto">${e(JSON.stringify(a.details, null, 2))}</pre></details>`,
+        addrLink(a.network, a.address), a.tx_hash && a.tx_hash !== 'self' ? txLink(a.network, a.tx_hash) : '—',
+        e(a.status) + (a.case_id ? `<br><span class="hint">case ${e(a.case_id)}</span>` : ''),
+        `<div class="formrow">` +
+          (a.status === 'open' ? `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="acknowledged">Acknowledge</button>` : '') +
+          (a.status !== 'resolved' ? `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="resolved">Resolve</button>` :
+            `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="open">Reopen</button>`) +
+          `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="assign">Assign…</button>` +
+          (a.case_id ? '' : `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="case">Create case</button>`) + '</div>']));
+    } catch (err) { $('alTable').innerHTML = `<div class="message error">${e(err.message)}</div>`; }
+  }
+
+  async function alertAction(id, act) {
+    try {
+      if (act === 'case') {
+        const r = await api(`/api/v1/monitoring/alerts/${id}/case`, {method: 'POST'});
+        notify(`Case ${r.case_id} created from the alert.`, 'success');
+      } else if (act === 'assign') {
+        const admin = signedInUser.role === 'super_admin';
+        const email = prompt(admin ? 'Assign to (user email, empty to unassign):' : 'Assign to yourself? Enter your email to confirm (empty to unassign):', admin ? '' : signedInUser.email);
+        if (email === null) return;
+        await api(`/api/v1/monitoring/alerts/${id}`, {method: 'PATCH', body: JSON.stringify({assigned_to: email})});
+      } else {
+        await api(`/api/v1/monitoring/alerts/${id}`, {method: 'PATCH', body: JSON.stringify({status: act})});
+      }
+      loadAlerts();
+    } catch (err) { notify(err.message, 'error'); }
+  }
+
+  async function openRules(id, address) {
+    try {
+      const r = await api('/api/v1/monitoring/rules/' + id);
+      rulesFor = id;
+      $('monRulesFor').textContent = address;
+      $('mrEnabled').checked = !!r.enabled; $('mrDirection').value = r.direction; $('mrThreshold').value = r.large_threshold || '';
+      $('mrAssets').value = r.assets || ''; $('mrSanctions').checked = !!r.alert_sanctions; $('mrHighRisk').checked = !!r.alert_high_risk;
+      $('mrNewCp').checked = !!r.alert_new_counterparty; $('mrActivity').checked = !!r.alert_activity;
+      $('monRulesMsg').classList.add('hidden');
+      $('monRulesCard').style.display = 'block';
+      $('monRulesCard').scrollIntoView({behavior: 'smooth'});
+    } catch (err) { notify(err.message, 'error'); }
+  }
+
+  async function saveRules(ev) {
+    ev.preventDefault();
+    if (!rulesFor) return;
+    try {
+      await api('/api/v1/monitoring/rules/' + rulesFor, {method: 'PUT', body: JSON.stringify({
+        enabled: $('mrEnabled').checked, direction: $('mrDirection').value, large_threshold: $('mrThreshold').value.trim() || null,
+        assets: $('mrAssets').value.trim(), alert_sanctions: $('mrSanctions').checked, alert_high_risk: $('mrHighRisk').checked,
+        alert_new_counterparty: $('mrNewCp').checked, alert_activity: $('mrActivity').checked})});
+      msg($('monRulesMsg'), 'Rules saved.', 'success');
+    } catch (err) { msg($('monRulesMsg'), err.message, 'error'); }
+  }
+
+  async function runNow() {
+    const b = $('monRun'); b.disabled = true; b.textContent = 'Checking…';
+    try {
+      const r = await api('/api/v1/monitoring/run', {method: 'POST'});
+      notify(`${r.checked} address(es) checked · ${r.alerts} new alert(s)` + (r.errors ? ` · ${r.errors} could not be checked` : ''), r.alerts ? 'error' : 'success');
+    } catch (err) { notify(err.message, 'error'); }
+    finally { b.disabled = false; b.textContent = 'Check now'; loadAlerts(); loadStatus(); }
+  }
+
+  async function loadPrefs() {
+    try {
+      const p = await api('/api/v1/monitoring/preferences');
+      $('npEmail').checked = p.email_enabled; $('npSeverity').value = p.min_severity; $('npNote').textContent = p.note;
+    } catch (err) { $('npNote').textContent = err.message; }
+  }
+
+  async function savePrefs(ev) {
+    ev.preventDefault();
+    try {
+      const p = await api('/api/v1/monitoring/preferences', {method: 'PUT', body: JSON.stringify({email_enabled: $('npEmail').checked, min_severity: $('npSeverity').value})});
+      $('npNote').textContent = 'Saved. ' + p.note;
+    } catch (err) { notify(err.message, 'error'); }
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    $('alTable').addEventListener('click', ev => { const b = ev.target.closest('[data-al]'); if (b) alertAction(b.dataset.al, b.dataset.act); });
+    $('wlTable').addEventListener('click', ev => { const b = ev.target.closest('[data-wlrules]'); if (b) openRules(b.dataset.wlrules, b.dataset.addr); });
+    $('monRulesForm').addEventListener('submit', saveRules);
+    $('monRun').addEventListener('click', runNow);
+    $('alStatus').addEventListener('change', loadAlerts);
+    $('npForm').addEventListener('submit', savePrefs);
+    const onPage = () => { if ((location.hash || '').slice(1) === 'watchlist' && signedInUser) { loadStatus(); loadAlerts(); loadPrefs(); } };
+    window.addEventListener('hashchange', onPage);
+    const wait = setInterval(() => { if (signedInUser) { clearInterval(wait); onPage(); } }, 500);
+  });
+})();
