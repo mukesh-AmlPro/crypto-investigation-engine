@@ -27,7 +27,7 @@ Last updated: 2026-12-04. Labels: [COMPLETE] tested and verified · [PARTIAL] so
 | — | Investigation gaps (§22) and playbooks (§24) | [COMPLETE] in code | Gap list on every trace; 10 playbooks with case checklist. [UNVERIFIED] on live data |
 | — | Investigation assistant (§20, §21, payout part of §23) | [COMPLETE] in code | 10 rule-based checks with evidence/confidence/alternatives/data gaps. [UNVERIFIED] on live data |
 | — | Wallet history download | [COMPLETE] in code | Multi-wallet CSV/XLSX/PDF with filters, preview, coverage flags, backend quotas (Super Admin configurable). [UNVERIFIED] against live sources |
-| — | Roles | [COMPLETE] in code | Exactly two roles (Super Admin ×1, Investigator); single Super Admin enforced in the database; automatic migration from old roles; mandatory Super Admin MFA; offline recovery. [UNVERIFIED] on the owner's real database until the next `git pull` + restart |
+| — | Roles | [COMPLETE] in code | Exactly two roles (Super Admin ×1, Investigator); single Super Admin enforced in the database; automatic migration from old roles; mandatory Super Admin MFA; offline recovery. verified on the owner's real database 2026-12-04 (admin migrated to Super Admin) |
 | — | Security | [COMPLETE] | MFA, RBAC, tenant isolation, step-up, audit chain, CSRF, hardening |
 
 ## Acceptance criteria (Section 21)
