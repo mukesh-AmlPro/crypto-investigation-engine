@@ -483,14 +483,17 @@ $('invDetail').addEventListener('click', async e => {
 // ------------------------------------------------------------------ labels
 async function loadLabels() {
   const q = $('lbQuery').value.trim(); const d = await api('/api/v1/labels?limit=200' + (q ? '&q=' + encodeURIComponent(q) : ''));
-  $('lbTable').innerHTML = table(['Network', 'Address', 'Label', 'Category', 'Classification', 'Source', 'Confidence', 'Retrieved'], d.items.map(l => [esc(netName(l.network)), addrLink(l.network, l.address), esc(l.label), esc(l.category), esc(l.classification),
-    l.source_url ? `<a class="link" href="${esc(l.source_url)}" target="_blank" rel="noopener">${esc(l.source)}</a>` : esc(l.source), esc(l.confidence), esc(fmtTime(l.retrieved_at))]));
+  $('lbTable').innerHTML = table(['Network', 'Address', 'Label', 'Entity', 'Category', 'Classification', 'Status', 'Source', 'Confidence', 'Reviewed', ''], d.items.map(l => [esc(netName(l.network)), addrLink(l.network, l.address), esc(l.label), esc(l.entity || '—'), esc(l.category), esc(l.classification),
+    `<span class="tag ${l.review_status === 'approved' ? 'live' : 'plan'}">${esc(l.review_status || 'approved')}</span>`,
+    l.source_url ? `<a class="link" href="${esc(l.source_url)}" target="_blank" rel="noopener">${esc(l.source)}</a>` : esc(l.source), esc(l.confidence), esc(fmtTime(l.last_reviewed || l.retrieved_at)),
+    `<button class="btn secondary" type="button" data-lbhist="${esc(l.id)}">History</button>`]));
 }
 $('lbSearchForm').addEventListener('submit', e => { e.preventDefault(); loadLabels().catch(err => notify(err.message, 'error')); });
 $('lbForm').addEventListener('submit', async e => { e.preventDefault();
   try { await api('/api/v1/labels', {method: 'POST', body: JSON.stringify({network: $('lbNetwork').value, address: $('lbAddress').value.trim(), label: $('lbLabel').value, category: $('lbCategory').value,
-      classification: $('lbClass').value, source: $('lbSource').value, source_url: $('lbUrl').value, evidence_reference: $('lbEvidence').value, confidence: $('lbConf').value})});
-    msg($('lbMessage'), 'Label added', 'success'); loadLabels(); } catch (err) { msg($('lbMessage'), err.message, 'error'); } });
+      classification: $('lbClass').value, source: $('lbSource').value, source_url: $('lbUrl').value, evidence_reference: $('lbEvidence').value, confidence: $('lbConf').value,
+      entity: $('lbEntity').value, relationship: $('lbRel').value, first_identified: $('lbFirst').value || null, effective_date: $('lbEff').value || null, analyst_notes: $('lbNotes').value})});
+    msg($('lbMessage'), 'Record saved' + (signedInUser.role !== 'super_admin' && $('lbClass').value !== 'USER-ADDED NOTE' ? ' and sent to the Super Admin for review. It is not used for risk until approved.' : '.'), 'success'); loadLabels(); } catch (err) { msg($('lbMessage'), err.message, 'error'); } });
 $('lbImport').addEventListener('click', async () => { const f = $('lbFile').files[0]; if (!f) return; const fd = new FormData(); fd.append('file', f);
   try { const r = await api('/api/v1/labels/import', {method: 'POST', body: fd}); msg($('lbImportMsg'), `Imported ${r.imported} labels; ${r.errors.length} rows rejected` + (r.errors.length ? ': ' + r.errors.slice(0, 5).map(x => `row ${x.row}: ${x.error}`).join('; ') : ''), r.errors.length ? 'error' : 'success'); loadLabels(); }
   catch (err) { msg($('lbImportMsg'), err.message, 'error'); } });

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-04 — Intelligence database review workflow (master prompt §16)
+
+- Intelligence records gain new fields: entity, verification status, first identified, effective and removal dates, direct or indirect relationship, analyst notes, and full review history.
+- Investigators can now submit sourced records. These stay **pending** and are not used for risk until the Super Admin approves them (optionally correcting the classification) or rejects them in the new **Review queue**.
+- Screening shows addresses with pending records as Suspicious / Under Review.
+- Tests: 357 passing.
+
 ## 2026-12-04 — Address screening (master prompt §15)
 
 - New **Screening** page for up to 25 addresses. Each address gets one of the six statuses from the master prompt (official sanctions match → insufficient data), with reasons, label provenance, direct and indirect exposure, data gaps and freshness. CSV download. "No direct match" is never shown as low risk.
