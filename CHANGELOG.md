@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-04 — Investigation gaps and playbooks (master prompt §22, §24)
+
+- Every Auto trace now lists **investigation gaps**, with addresses and a suggested next step. There are 11 checks, including untraced source or destination, unexpanded wallets, bridges not followed, weak attribution, approvals not reviewed, history limits and source errors. There is no completeness percentage (no validated methodology).
+- New **Playbooks** page with 10 investigation guides. **Add checklist to case** stores the checklist as an audited case note.
+- Tests: 324 passing.
+
 ## 2026-12-04 — Investigation assistant: dust, fake tokens, phishing, leads (master prompt §20, §21, §23)
 
 - New **Investigation assistant** card on Wallet intelligence. It runs 10 documented checks:
