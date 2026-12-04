@@ -27,6 +27,17 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Check frontend JavaScript syntax
+        run: |
+          for file in frontend/*.js; do
+            node --check "$file"
+          done
+
       - name: Run backend tests
         working-directory: backend
         run: |
