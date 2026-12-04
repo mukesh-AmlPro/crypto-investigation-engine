@@ -210,7 +210,7 @@ class EVMChain(ChainAdapter):
             start = max(0, to_block - self.RPC_WINDOW + 1)
             for topics in ([TRANSFER_TOPIC, topic], [TRANSFER_TOPIC, None, topic]):
                 found = await self.rpc("eth_getLogs", [{"fromBlock": hex(start), "toBlock": hex(to_block), "topics": topics}], cache=False)
-                logs += [l for l in (found or []) if len(l.get("topics") or []) == 3]  # ERC-20 only (ERC-721 has 4 topics)
+                logs += [l for l in (found or []) if len(l.get("topics") or []) in (3, 4)]
             scanned_from, to_block = start, start - 1
             if len(logs) >= limit or to_block < 0:
                 break
@@ -226,12 +226,21 @@ class EVMChain(ChainAdapter):
             if bn not in blocks and len(blocks) < 60:
                 b = await self.rpc("eth_getBlockByNumber", [hex(bn), False])
                 blocks[bn] = ts_iso(int(b["timestamp"], 16)) if b else None
-            raw = int(l.get("data") or "0x0", 16) if (l.get("data") or "0x") != "0x" else 0
-            items.append(transfer(self.id, l["transactionHash"], from_address="0x" + l["topics"][1][-40:],
-                                  to_address="0x" + l["topics"][2][-40:], amount=scaled(raw, dec) if dec is not None else str(raw),
-                                  asset=sym or "TOKEN", contract=contract, kind="token", timestamp=blocks.get(bn), block=bn,
-                                  source=f"{self.name} JSON-RPC (logs)", address=a))
-        note = (f"Partial history: explorer API unavailable ({'; '.join(explorer_errors)[:300]}). Showing ERC-20 token transfers "
+            if len(l.get("topics") or []) == 4:
+                record = transfer(self.id, l["transactionHash"], from_address="0x" + l["topics"][1][-40:],
+                                  to_address="0x" + l["topics"][2][-40:], amount="1", asset=sym or "NFT",
+                                  contract=contract, kind="nft", timestamp=blocks.get(bn), block=bn,
+                                  source=f"{self.name} JSON-RPC (logs)", address=a)
+                record["token_standard"] = "ERC-721"
+                record["token_id"] = str(int(l["topics"][3], 16))
+                items.append(record)
+            else:
+                raw = int(l.get("data") or "0x0", 16) if (l.get("data") or "0x") != "0x" else 0
+                items.append(transfer(self.id, l["transactionHash"], from_address="0x" + l["topics"][1][-40:],
+                                      to_address="0x" + l["topics"][2][-40:], amount=scaled(raw, dec) if dec is not None else str(raw),
+                                      asset=sym or "TOKEN", contract=contract, kind="token", timestamp=blocks.get(bn), block=bn,
+                                      source=f"{self.name} JSON-RPC (logs)", address=a))
+        note = (f"Partial history: explorer API unavailable ({'; '.join(explorer_errors)[:300]}). Showing ERC-20 and ERC-721 token transfers "
                 f"read from the public RPC for blocks {scanned_from}–{state.get('rpc') or scanned_from + self.RPC_WINDOW * self.RPC_MAX_WINDOWS - 1} only. "
                 "Native coin transfers are NOT included. Add a free AMLPRO_BLOCKSCOUT_API_KEY or an Etherscan key whose plan covers "
                 f"{self.name} for full history.")
