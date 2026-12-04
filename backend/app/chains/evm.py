@@ -4,6 +4,7 @@ Etherscan-compatible API."""
 import base64
 import json
 import os
+import re
 
 from app.chains.base import ChainAdapter, NotConfigured, NotFound, SourceUnavailable, scaled, transfer, ts_iso
 
@@ -116,6 +117,64 @@ class EVMChain(ChainAdapter):
             return _abi_string(sym), int(dec, 16) if dec and dec != "0x" else None
         except Exception:
             return None, None
+
+    async def simulate_call(self, *, to: str, from_address: str | None = None, value: str = "0",
+                           data: str = "0x", gas: int | None = None, block_tag: str = "latest") -> dict:
+        """Run eth_call/eth_estimateGas only; this method never signs or broadcasts."""
+        target = self.validate(to)
+        sender = self.validate(from_address) if from_address else None
+        if not isinstance(data, str) or len(data) > 131074 or not re.fullmatch(r"0x(?:[0-9a-fA-F]{2})*", data):
+            raise ValueError("calldata must be 0x-prefixed even-length hex up to 64 KiB")
+        try:
+            wei = int(value, 16) if isinstance(value, str) and value.lower().startswith("0x") else int(str(value), 10)
+        except (TypeError, ValueError):
+            raise ValueError("value must be a non-negative integer in wei or 0x-prefixed hex")
+        if wei < 0 or wei >= 2 ** 256:
+            raise ValueError("value is outside the uint256 range")
+        if gas is not None and (isinstance(gas, bool) or not isinstance(gas, int) or not 21000 <= gas <= 15_000_000):
+            raise ValueError("gas must be between 21000 and 15000000")
+        if block_tag != "latest" and not re.fullmatch(r"0x[0-9a-fA-F]{1,16}", str(block_tag)):
+            raise ValueError("block_tag must be latest or a 0x-prefixed block number")
+        call = {"to": target, "value": hex(wei), "data": data.lower()}
+        if sender:
+            call["from"] = sender
+        if gas is not None:
+            call["gas"] = hex(gas)
+        try:
+            output = await self.rpc("eth_call", [call, block_tag], cache=False)
+        except SourceUnavailable as exc:
+            message = str(exc)
+            if "revert" not in message.lower():
+                raise
+            return {
+                "network": self.id, "success": False, "revert_reason": message[:1000],
+                "return_data": None, "gas_estimate": None, "simulation_only": True,
+                "state_changes_applied": False, "broadcast": False,
+                "limitations": ["A reverted eth_call is a provider simulation result; no transaction was broadcast."],
+                **self.provenance(self.rpc_url),
+            }
+        output = output if isinstance(output, str) else "0x"
+        return_data = output[:8194]
+        estimate, estimate_error = None, None
+        try:
+            raw_estimate = await self.rpc("eth_estimateGas", [call, block_tag], cache=False)
+            estimate = int(raw_estimate, 16) if isinstance(raw_estimate, str) else int(raw_estimate)
+        except SourceUnavailable as exc:
+            estimate_error = str(exc)[:500]
+        return {
+            "network": self.id, "success": True, "return_data": return_data,
+            "return_data_truncated": len(output) > len(return_data),
+            "gas_estimate": estimate, "gas_estimate_error": estimate_error,
+            "simulation_only": True, "state_changes_applied": False, "broadcast": False,
+            "call": {"from": sender, "to": target, "value_wei": str(wei), "data_bytes": max(0, (len(data) - 2) // 2),
+                     "gas_limit": gas, "block_tag": block_tag},
+            "limitations": [
+                "This is an eth_call/eth_estimateGas simulation against the selected provider state, not a signed or broadcast transaction.",
+                "Results can differ across providers, block states, and execution environments.",
+                "eth_call does not persist state changes; token balances, allowances, and downstream state are not modified.",
+            ],
+            **self.provenance(self.rpc_url),
+        }
 
     async def transaction(self, tx_hash):
         h = tx_hash.strip().lower()
