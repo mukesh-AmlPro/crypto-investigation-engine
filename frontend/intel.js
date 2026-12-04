@@ -6,7 +6,7 @@ let NETS = [], NET_BY = {}, CLASSIFICATIONS = [], CATEGORIES = [];
 let W = {profile: null, rows: [], page: 0, cursor: null};
 const PAGE_SIZE = 25;
 const PAGE_TITLES = {overview: 'Crypto Investigator', wallet: 'Wallet intelligence', transaction: 'Transaction investigation',
-  graph: 'Auto trace', flow: 'Fund flow canvas', crosschain: 'Cross-chain correlation', history: 'Wallet history download', watchlist: 'Watchlist', investigations: 'Saved investigations',
+  graph: 'Auto trace', flow: 'Fund flow canvas', crosschain: 'Cross-chain correlation', history: 'Wallet history download', playbooks: 'Investigation playbooks', watchlist: 'Watchlist', investigations: 'Saved investigations',
   cases: 'Cases', labels: 'Address labels', networks: 'Network centre', sanctions: 'Sanctions data', data: 'Data transparency',
   accountSecurity: 'Account security', auditAdmin: 'Audit trail', userAdmin: 'Users'};
 
@@ -311,6 +311,13 @@ $('traceForm').addEventListener('submit', async e => {
 function renderTraceTables(t) {
   $('gExposure').innerHTML = t.exposures.length ? table(['Address', 'Exposure', 'Hop', 'Reason', 'Path'], t.exposures.map(x => [addrLink(G.network, x.address), `<span class="badge b-bad">${esc(x.exposure)}</span>`, x.hop, esc(x.sanctions + (x.labels.length ? ' · ' + x.labels.join(', ') : '')), esc((x.path || []).map(short).join(' → '))]))
     : `<p class="hint">No sanctioned or high-risk-labelled address reached${t.summary.sanctions_dataset ? '' : ' (no sanctions dataset loaded — screening incomplete)'}. No match does not mean safe.</p>`;
+  const cp = t.completeness;
+  $('gGapBadge').textContent = cp ? `${cp.gap_count} gap(s)` : '—'; $('gGapBadge').className = 'badge ' + (cp && cp.gap_count ? 'b-warn' : 'b-ok');
+  $('gGaps').innerHTML = !cp ? '<p class="hint">Gap check is available for new traces.</p>' :
+    (cp.gaps.length ? cp.gaps.map(g => `<details class="ind ${g.severity === 'important' ? 'on' : ''}"><summary>${g.severity === 'important' ? '⚠ ' : 'ⓘ '}${esc(g.title)}</summary>` +
+      `<p>${esc(g.detail)}</p><p><b>Suggested next step:</b> ${esc(g.suggested_next_step)}</p>` +
+      (g.addresses.length ? `<p><b>Addresses:</b> ${g.addresses.map(a => addrLink(G.network, a)).join(', ')}</p>` : '') + '</details>').join('')
+      : '<div class="empty">None of the checks found a gap.</div>') + `<p class="hint">${esc(cp.notice)}</p>`;
   const s = t.summary;
   $('gSummary').innerHTML = `<div class="kv" style="grid-template-columns:repeat(2,1fr)"><div><small>Addresses</small><b>${s.addresses}</b></div><div><small>Transfers</small><b>${s.transfers}</b></div><div><small>Expanded</small><b>${s.expanded}</b></div><div><small>Truncated</small><b>${s.truncated ? 'Yes' : 'No'}</b></div></div>` +
     (t.errors.length ? `<div class="message error">${t.errors.length} address(es) could not be queried: ${esc(t.errors[0].error)}</div>` : '') + t.limitations.map(l => `<p class="hint">• ${esc(l)}</p>`).join('');

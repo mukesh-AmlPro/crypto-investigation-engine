@@ -13,7 +13,7 @@ from decimal import Decimal, InvalidOperation
 from app.chains.base import ChainError, now_iso
 from app.chains.registry import get_adapter
 from app.db import connect
-from app.intel import sanctions
+from app.intel import completeness, sanctions
 from app.intel.labels import labels_for
 from app.intel.risk import HIGH_RISK_CATEGORIES
 
@@ -114,7 +114,7 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
             exposures.append({"address": a, "hop": n["hop"], "exposure": "Historical exposure", "sanctions": s,
                               "labels": [], "path": _path(parent, a)})
     path_to_target = _path(parent, target) if target and target in nodes else None
-    return {
+    result = {
         "network": network, "seed": seed, "direction": direction, "max_hops": max_hops, "generated_at": now_iso(),
         "filters": {"asset": asset, "min_amount": min_amount, "date_from": date_from, "date_to": date_to, "excluded": sorted(excluded)},
         "nodes": list(nodes.values()), "edges": edges, "exposures": exposures,
@@ -129,6 +129,8 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
             "Potential and unverified relationships require analyst review. Truncated traces may miss paths.",
         ],
     }
+    result["completeness"] = completeness.check(result, adapter.family)
+    return result
 
 
 def _path(parent: dict, address: str | None) -> list[str] | None:

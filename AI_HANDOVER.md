@@ -22,3 +22,4 @@
 - 2026-12-04 (evening): two-role model (`app/roles.py`; `app/auth.py` `migrate_legacy_roles`, `USERS_TABLE_SQL`, unique index `uq_single_super_admin`); `app/recover_super_admin.py` + launcher `recover-admin`; permissions updated in cases, labels, evidence vault, sanctions, chains, audit; dashboard API docs link removed. Tests 289 passing. Next: owner pulls and restarts, confirms their account shows "Super Admin" and sets up MFA if asked.
 - 2026-12-04 (evening): wallet history download (`app/intel/history_export.py`, `app/platform_settings.py`, `frontend/history.js`, docs/WALLET_HISTORY_DOWNLOAD.md). Tests 305.
 - 2026-12-04 (evening): investigation assistant `app/intel/assistant.py` (in wallet profile as `assistant`), docs/INVESTIGATION_ASSISTANT.md. Tests 315.
+- 2026-12-04 (evening): `app/intel/completeness.py` (trace['completeness']), `app/intel/playbooks.py` + `frontend/playbooks.js`, docs/COMPLETENESS_AND_PLAYBOOKS.md. Tests 324.
