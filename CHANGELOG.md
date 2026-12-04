@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-04 — Wallet history download with quotas (master prompt §14, §30)
+
+- New **History download** page: one network, many wallets (one per line), date/direction/asset filters, preview, then download **CSV**, **Excel** (summary sheet + one sheet per wallet) or a **PDF** summary.
+- Partial or failed history is marked per wallet. USD values are never estimated. Every file is hashed and audited.
+- Backend quotas, changeable by the Super Admin under **Users → Limits and download quotas**: 3 downloads/month per Investigator, 5 wallets per request, 10 pages per wallet (defaults). Parallel and duplicate requests cannot bypass the quota. Failed downloads do not count.
+- New dependency: `openpyxl` (MIT) for Excel files.
+- Tests: 305 passing.
+
 ## 2026-12-04 — Exactly two roles: Super Admin and Investigator (master prompt §4)
 
 - Roles are now **Super Admin** (exactly one) and **Investigator** (everyone else). The old `admin` / `senior_analyst` / `analyst` roles are gone.
