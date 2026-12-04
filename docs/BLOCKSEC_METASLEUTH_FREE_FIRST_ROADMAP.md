@@ -75,6 +75,23 @@ A free tier is not the same as unlimited, archival, indexed, or production-grade
 9. Keep secrets server-side and encrypted; never expose provider keys to frontend code.
 10. Do not start long unbounded test/history jobs. Use per-test and overall timeouts, bounded fixtures, and report skipped live tests separately.
 
+## Implementation progress (2026-12-04)
+
+The following implementation pull requests were created against `main`. All remain open draft PRs and none is merged or deployed. A green CI result validates the fixture/unit/security checks described by that PR; it does not replace live-network or browser verification.
+
+| PR | Milestone | Current CI state | Boundary / remaining verification |
+|---|---|---|---|
+| [#65](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/65) | Standardize network health status labels | Backend + security checks green | Live network reachability still needs deployment-side verification |
+| [#66](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/66) | Trace provenance and per-address coverage | Backend + security checks green | Browser presentation is covered separately by #68 |
+| [#67](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/67) | Evidence-led cross-chain correlation | Backend + security checks green | High confidence requires explicit matching bridge message IDs; many providers do not expose them |
+| [#68](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/68) | Graph coverage/provenance UI + frontend syntax CI | Backend, security and Node syntax checks green | Interactive browser QA remains pending |
+| [#69](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/69) | Optional EVM execution traces | Backend + security checks green | Public RPC trace methods are often disabled; live provider capability remains unverified |
+| [#70](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/70) | ERC-721 transaction receipt decoding | Backend + security checks green | Receipt-level only; not full NFT history |
+| [#71](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/71) | ERC-721 partial RPC history fallback | Backend + security checks green | Bounded partial RPC logs; not complete NFT coverage |
+| [#72](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/72) | Blockscout verified ABI inspector | Previous run exposed a provenance-source assertion; fix pushed and latest CI rerun pending | Must confirm latest backend tests pass |
+| [#73](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/73) | Transaction inspector UI for ABI and execution traces | Frontend syntax check green; full checks pending | Browser QA and dependency on #69/#72 APIs remain |
+
+
 ## Delivery sequence
 
 1. **Verify baseline:** pull latest main, run bounded unit tests, inspect CI, run live network verification, reconcile documentation.
