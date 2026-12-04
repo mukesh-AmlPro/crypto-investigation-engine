@@ -207,6 +207,14 @@ Base path: `/api/v1`. All investigation endpoints require an authenticated sessi
 | GET | `/api/v1/tron/validate/{address}` | Validate Tron Address |
 
 
+The transaction view also displays `observed_asset_deltas` when supplied by the EVM adapter. These are derived from decoded transfer events and receipt gas fees; they are not a historical balance snapshot and may omit internal native transfers or unsupported token events.
+
+
+## Transaction inspector UI
+
+For EVM contract interactions, the transaction view can request verified contract ABI metadata and a provider execution trace. Contract metadata is shown only when the configured Blockscout source returns an explicitly verified ABI. Execution traces are provider-dependent and may be unavailable on public RPC endpoints. The UI keeps these enrichments separate from the base transaction result and reports provider errors without presenting missing data as a clean result.
+
+
 ## Fund flow canvas
 
 `GET /api/v1/intel/flow/{network}/{address}?cursor=` — one page (up to 50) of the address's normalised transfers, the counterparties in that page with labels and sanctions classification, `node_info` (labels/sanctions per address), `next_cursor`, `complete_history`, `coverage_note` and `source`. Without an ingested sanctions dataset every classification is `Insufficient data`. Audited like other investigation endpoints.
