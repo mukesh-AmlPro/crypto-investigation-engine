@@ -212,8 +212,9 @@ def test_esplora_pending_snapshot_is_explicitly_unconfirmed(mock):
         "vout": [{"scriptpubkey_address": SEED, "value": 4000}],
         "fee": 500,
     }
-    mock([("GET", f"/address/{SEED}/txs/mempool", None, [pending_tx])])
-    result = run(get_adapter("bitcoin").pending(SEED, 10))
+    second_tx = {**pending_tx, "txid": "cd" * 32}
+    mock([("GET", f"/address/{SEED}/txs/mempool", None, [pending_tx, second_tx])])
+    result = run(get_adapter("bitcoin").pending(SEED, 1))
     assert result["status"] == "MEMPOOL_SNAPSHOT" and result["complete"] is False
     assert result["provider_transactions"] == 1 and result["item_count"] == 1
     item = result["items"][0]
