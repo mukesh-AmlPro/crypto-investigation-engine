@@ -163,7 +163,7 @@ def _rpc(request):
     results = {
         "eth_getBalance": hex(2 * 10 ** 18), "eth_blockNumber": hex(21000000), "eth_chainId": "0x1",
         "eth_getTransactionByHash": {"hash": "0x" + "11" * 32, "from": ETH, "to": "0x" + "cc" * 20, "value": hex(10 ** 17),
-                                     "blockNumber": hex(21000000), "gasPrice": hex(10 ** 9), "input": "0xa9059cbb"},
+                                     "blockNumber": hex(21000000), "gasPrice": hex(10 ** 9), "gas": hex(100000), "input": "0xa9059cbb"},
         "eth_getTransactionReceipt": {"status": "0x1", "gasUsed": hex(21000), "effectiveGasPrice": hex(10 ** 9),
                                       "logs": [{"address": "0x" + "cc" * 20, "data": hex(2500000),
                                                 "topics": ["0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
@@ -198,10 +198,56 @@ def test_evm_rpc_balance_tx_and_blockscout_history(mock):
     assert hist["next_cursor"] and hist["complete_history"] is False
     tx = run(eth.transaction("0x" + "11" * 32))
     assert tx["status"] == "success" and tx["fee"] == "0.000021" and tx["contract_interaction"] is True
+    assert tx["value_wei"] == hex(10 ** 17) and tx["input"] == "0xa9059cbb" and tx["gas_limit"] == 100000
+    deltas = tx["observed_asset_deltas"]
+    assert next(x for x in deltas if x["address"] == CP and x["asset"] == "USDT")["delta"] == "2.5"
+    assert next(x for x in deltas if x["address"] == ETH and x["kind"] == "network_fee")["delta"] == "-0.000021"
     token = [t for t in tx["transfers"] if t["kind"] == "token"][0]
     assert token["asset"] == "USDT" and token["amount"] == "2.5" and token["to_address"] == CP
     assert run(eth.status())["chain_id"] == 1
 
+
+
+def test_evm_read_only_simulation_returns_output_and_gas_estimate(mock):
+    def handler(request):
+        body = json.loads(request.content)
+        if body["method"] == "eth_call":
+            call, block = body["params"]
+            assert call["to"] == CP and call["from"] == ETH
+            assert call["value"] == "0x5" and call["data"] == "0xa9059cbb"
+            assert block == "latest"
+            return {"jsonrpc": "2.0", "id": 1, "result": "0x1234"}
+        if body["method"] == "eth_estimateGas":
+            return {"jsonrpc": "2.0", "id": 1, "result": "0x5208"}
+        raise AssertionError(body["method"])
+    mock([("POST", "publicnode", None, handler)])
+    result = run(get_adapter("ethereum").simulate_call(to=CP, from_address=ETH, value="5", data="0xa9059cbb"))
+    assert result["success"] is True and result["return_data"] == "0x1234"
+    assert result["gas_estimate"] == 21000
+    assert result["simulation_only"] is True and result["state_changes_applied"] is False
+    assert result["broadcast"] is False and result["source_url"].startswith("https://")
+
+
+def test_evm_read_only_simulation_reports_reverts_without_broadcast(mock):
+    def handler(request):
+        body = json.loads(request.content)
+        return {"jsonrpc": "2.0", "id": 1,
+                "error": {"code": 3, "message": "execution reverted: insufficient allowance"}}
+    mock([("POST", "publicnode", None, handler)])
+    result = run(get_adapter("ethereum").simulate_call(to=CP, data="0x"))
+    assert result["success"] is False
+    assert "insufficient allowance" in result["revert_reason"]
+    assert result["simulation_only"] is True and result["broadcast"] is False
+
+
+def test_evm_read_only_simulation_validates_payload_before_rpc():
+    adapter = get_adapter("ethereum")
+    with pytest.raises(ValueError, match="calldata"):
+        run(adapter.simulate_call(to=CP, data="0x123"))
+    with pytest.raises(ValueError, match="value"):
+        run(adapter.simulate_call(to=CP, value="-1"))
+    with pytest.raises(ValueError, match="gas"):
+        run(adapter.simulate_call(to=CP, gas=99))
 
 def test_evm_chain_id_mismatch_is_reported(mock):
     mock([("POST", "bsc-rpc", None, lambda r: {"jsonrpc": "2.0", "id": 1, "result": "0x1"})])
