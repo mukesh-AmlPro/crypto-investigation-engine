@@ -254,6 +254,14 @@ def test_evm_execution_trace_reports_unsupported_provider(mock):
         run(get_adapter("ethereum").execution_trace("0x" + "66" * 32))
 
 
+
+def test_evm_execution_trace_does_not_hide_provider_outage_as_unsupported(mock):
+    def handler(request):
+        return {"jsonrpc": "2.0", "id": 1, "error": {"code": -32000, "message": "upstream gateway timeout"}}
+    mock([("POST", "publicnode", None, handler)])
+    with pytest.raises(base.SourceUnavailable, match="gateway timeout"):
+        run(get_adapter("ethereum").execution_trace("0x" + "77" * 32))
+
 def test_evm_execution_trace_rejects_malformed_hash(mock):
     with pytest.raises(ValueError, match="32-byte"):
         run(get_adapter("ethereum").execution_trace("not-a-hash"))
