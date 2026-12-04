@@ -4,8 +4,9 @@ Etherscan-compatible API."""
 import base64
 import json
 import os
+import re
 
-from app.chains.base import ChainAdapter, NotConfigured, NotFound, SourceUnavailable, scaled, transfer, ts_iso
+from app.chains.base import ChainAdapter, NotConfigured, NotFound, NotSupported, SourceUnavailable, scaled, transfer, ts_iso
 
 TRANSFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
 
@@ -43,6 +44,106 @@ def _abi_string(hex_data: str) -> str | None:
         length = int.from_bytes(data[32:64], "big")
         return data[64:64 + length].decode(errors="replace") or None
     return None
+
+
+def _trace_hex_int(value):
+    if value in (None, ""):
+        return None
+    try:
+        return int(value, 16) if isinstance(value, str) and value.startswith("0x") else int(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _clip_trace_text(value, limit=4096):
+    if not isinstance(value, str):
+        return value, False
+    return value[:limit], len(value) > limit
+
+
+def _trace_method_unsupported(error):
+    message = str(error).lower()
+    return any(term in message for term in (
+        "method not found", "method does not exist", "method is not available",
+        "unsupported method", "tracer not found", "unsupported tracer",
+    ))
+
+
+def _normalise_call_tree(root, max_frames=500, max_depth=16):
+    count = 0
+    truncated = False
+
+    def visit(frame, depth):
+        nonlocal count, truncated
+        if count >= max_frames or depth > max_depth:
+            truncated = True
+            return None
+        count += 1
+        value = _trace_hex_int(frame.get("value")) or 0
+        gas = _trace_hex_int(frame.get("gas"))
+        gas_used = _trace_hex_int(frame.get("gasUsed"))
+        data, input_truncated = _clip_trace_text(frame.get("input") or "")
+        output, output_truncated = _clip_trace_text(frame.get("output"))
+        if input_truncated or output_truncated:
+            truncated = True
+        children = []
+        for child in frame.get("calls") or []:
+            item = visit(child, depth + 1)
+            if item is not None:
+                children.append(item)
+            else:
+                break
+        return {
+            "type": frame.get("type"), "from": frame.get("from"), "to": frame.get("to"),
+            "value_wei": str(value), "value_native": scaled(value, 18),
+            "gas": gas, "gas_used": gas_used, "input": data,
+            "input_truncated": input_truncated,
+            "method_id": data[:10] if isinstance(data, str) and len(data) >= 10 else None,
+            "output": output, "output_truncated": output_truncated,
+            "error": (frame.get("error") or "")[:1000] or None,
+            "revert_reason": (frame.get("revertReason") or "")[:1000] or None,
+            "depth": depth, "calls": children,
+        }
+
+    tree = visit(root or {}, 0)
+    counts = {"frames": 0, "failed_frames": 0, "max_depth": 0}
+
+    def summarise(frame):
+        if not frame:
+            return
+        counts["frames"] += 1
+        counts["failed_frames"] += bool(frame.get("error"))
+        counts["max_depth"] = max(counts["max_depth"], frame.get("depth", 0))
+        for child in frame.get("calls") or []:
+            summarise(child)
+
+    summarise(tree)
+    return tree, counts, truncated
+
+
+def _normalise_flat_traces(rows, max_frames=500):
+    frames = []
+    truncated = len(rows or []) > max_frames
+    for row in (rows or [])[:max_frames]:
+        action = row.get("action") or {}
+        result = row.get("result") or {}
+        path = row.get("traceAddress") or []
+        value = _trace_hex_int(action.get("value")) or 0
+        data, input_truncated = _clip_trace_text(action.get("input") or "")
+        output, output_truncated = _clip_trace_text(result.get("output"))
+        truncated = truncated or input_truncated or output_truncated
+        frames.append({
+            "type": row.get("type"), "from": action.get("from"), "to": action.get("to"),
+            "value_wei": str(value), "value_native": scaled(value, 18),
+            "gas": _trace_hex_int(action.get("gas")), "gas_used": _trace_hex_int(result.get("gasUsed")),
+            "input": data, "input_truncated": input_truncated,
+            "method_id": data[:10] if isinstance(data, str) and len(data) >= 10 else None,
+            "output": output, "output_truncated": output_truncated,
+            "error": (row.get("error") or "")[:1000] or None,
+            "trace_address": path, "depth": len(path),
+        })
+    return frames, {"frames": len(frames), "failed_frames": sum(bool(x.get("error")) for x in frames),
+                    "max_depth": max((x["depth"] for x in frames), default=0)}, truncated
 
 
 class EVMChain(ChainAdapter):
@@ -150,6 +251,42 @@ class EVMChain(ChainAdapter):
                                                        "contract_interaction": bool(tx.get("input") and tx["input"] != "0x"),
                                                        "method_id": tx["input"][:10] if tx.get("input") and tx["input"] != "0x" else None,
                                                        "contract_created": receipt.get("contractAddress")})
+
+    async def execution_trace(self, tx_hash: str) -> dict:
+        """Return a bounded, read-only call trace when the configured RPC exposes it."""
+        if not isinstance(tx_hash, str) or not re.fullmatch(r"0x[0-9a-fA-F]{64}", tx_hash.strip()):
+            raise ValueError("transaction hash must be a 32-byte 0x-prefixed hash")
+        tx_hash = tx_hash.strip().lower()
+        mode = "debug_traceTransaction/callTracer"
+        try:
+            raw = await self.rpc("debug_traceTransaction", [tx_hash, {"tracer": "callTracer"}], cache=False)
+            tree, summary, truncated = _normalise_call_tree(raw)
+            frames = [tree] if tree else []
+        except SourceUnavailable as debug_error:
+            if not _trace_method_unsupported(debug_error):
+                raise
+            mode = "trace_transaction"
+            try:
+                raw = await self.rpc("trace_transaction", [tx_hash], cache=False)
+            except SourceUnavailable as trace_error:
+                if not _trace_method_unsupported(trace_error):
+                    raise
+                raise NotSupported(
+                    f"{self.name} RPC does not expose debug_traceTransaction or trace_transaction; "
+                    "use a compatible self-hosted Erigon/Nethermind/Parity-style node for execution traces."
+                ) from trace_error
+            frames, summary, truncated = _normalise_flat_traces(raw)
+        return {
+            "network": self.id, "tx_hash": tx_hash, "trace_mode": mode,
+            "frames": frames, "summary": summary, "truncated": truncated,
+            "coverage": "PARTIAL" if truncated else "PROVIDER_TRACE",
+            "limitations": [
+                "Execution traces require provider-specific debug/trace RPC support and may be unavailable on public endpoints.",
+                "The result is a node-provided execution trace, not a simulation and not a guarantee of complete internal asset movements.",
+                "Frame and depth limits are applied to bound response size; truncated results must not be treated as complete.",
+            ],
+            **self.provenance(self.rpc_url),
+        }
 
     # ----------------------------------------------------------- history
     def history_candidates(self) -> list[tuple[str, str]]:

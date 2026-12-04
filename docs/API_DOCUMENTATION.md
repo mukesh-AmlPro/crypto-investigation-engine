@@ -130,6 +130,7 @@ Base path: `/api/v1`. All investigation endpoints require an authenticated sessi
 | POST | `/api/v1/intel/sanctions/update` | Sanctions Update |
 | POST | `/api/v1/intel/trace` | Trace Funds |
 | GET | `/api/v1/intel/tx/{network}/{tx_hash}` | Transaction Investigation |
+| GET | `/api/v1/intel/tx/{network}/{tx_hash}/execution-trace` | Provider-dependent EVM Execution Trace |
 | GET | `/api/v1/intel/wallet/{network}/{address}` | Wallet Intelligence |
 | GET | `/api/v1/intel/wallet/{network}/{address}/transfers.csv` | Wallet Csv |
 
@@ -212,3 +213,8 @@ Base path: `/api/v1`. All investigation endpoints require an authenticated sessi
 `GET /api/v1/intel/flow/{network}/{address}?cursor=` — one page (up to 50) of the address's normalised transfers, the counterparties in that page with labels and sanctions classification, `node_info` (labels/sanctions per address), `next_cursor`, `complete_history`, `coverage_note` and `source`. Without an ingested sanctions dataset every classification is `Insufficient data`. Audited like other investigation endpoints.
 
 Canvas graphs are saved through `POST/PATCH /api/v1/workspace/investigations` with `graph.kind = "canvas"` (`nodes`, `transfers`, `network`, `seed`).
+
+
+### EVM execution trace
+
+`GET /api/v1/intel/tx/{network}/{tx_hash}/execution-trace` is an authenticated, read-only endpoint for EVM networks. It first requests `debug_traceTransaction` with the `callTracer` tracer and falls back to `trace_transaction` when the configured RPC does not support that method. Results are normalized and bounded to 500 frames, a call-tree depth of 16, and 4,096 characters each for calldata and return data. Providers that expose neither method return HTTP 501 with a not-supported response; public RPC endpoints commonly disable debug/trace APIs. The result is a provider trace, not a simulation, and a truncated trace must not be treated as complete. This endpoint never signs or broadcasts transactions.

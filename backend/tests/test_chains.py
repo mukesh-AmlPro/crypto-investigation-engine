@@ -203,6 +203,84 @@ def test_evm_rpc_balance_tx_and_blockscout_history(mock):
     assert run(eth.status())["chain_id"] == 1
 
 
+
+def test_evm_execution_trace_calltracer_is_normalised_and_bounded(mock):
+    tx_hash = "0x" + "44" * 32
+    tree = {"type": "CALL", "from": ETH, "to": CP, "value": "0xde0b6b3a7640000",
+            "gas": "0x5208", "gasUsed": "0x5208", "input": "0xa9059cbb",
+            "calls": [{"type": "STATICCALL", "from": CP, "to": ETH, "value": "0x0",
+                       "gas": "0x100", "gasUsed": "0x80", "input": "0x70a08231",
+                       "error": "execution reverted", "revertReason": "denied"}]}
+    def handler(request):
+        body = json.loads(request.content)
+        assert body["method"] == "debug_traceTransaction"
+        assert body["params"][0] == tx_hash
+        return {"jsonrpc": "2.0", "id": 1, "result": tree}
+    mock([("POST", "publicnode", None, handler)])
+    result = run(get_adapter("ethereum").execution_trace(tx_hash))
+    assert result["trace_mode"] == "debug_traceTransaction/callTracer"
+    assert result["summary"] == {"frames": 2, "failed_frames": 1, "max_depth": 1}
+    assert result["frames"][0]["value_native"] == "1"
+    assert result["frames"][0]["method_id"] == "0xa9059cbb"
+    assert result["frames"][0]["calls"][0]["revert_reason"] == "denied"
+    assert result["coverage"] == "PROVIDER_TRACE" and result["source_url"].startswith("https://")
+
+
+def test_evm_execution_trace_falls_back_to_parity_trace(mock):
+    tx_hash = "0x" + "55" * 32
+    def handler(request):
+        body = json.loads(request.content)
+        if body["method"] == "debug_traceTransaction":
+            return {"jsonrpc": "2.0", "id": 1, "error": {"code": -32601, "message": "method not found"}}
+        assert body["method"] == "trace_transaction"
+        return {"jsonrpc": "2.0", "id": 1, "result": [
+            {"type": "call", "traceAddress": [], "action": {"from": ETH, "to": CP, "value": "0x1", "gas": "0x5208", "input": "0x"},
+             "result": {"gasUsed": "0x5208", "output": "0x"}},
+            {"type": "call", "traceAddress": [0], "action": {"from": CP, "to": ETH, "value": "0x0", "gas": "0x100", "input": "0x12345678"},
+             "result": {"gasUsed": "0x80", "output": "0x"}, "error": "reverted"},
+        ]}
+    mock([("POST", "publicnode", None, handler)])
+    result = run(get_adapter("ethereum").execution_trace(tx_hash))
+    assert result["trace_mode"] == "trace_transaction"
+    assert result["summary"]["frames"] == 2 and result["summary"]["failed_frames"] == 1
+    assert result["frames"][1]["trace_address"] == [0] and result["frames"][1]["depth"] == 1
+
+
+def test_evm_execution_trace_reports_unsupported_provider(mock):
+    def handler(request):
+        return {"jsonrpc": "2.0", "id": 1, "error": {"code": -32601, "message": "method not found"}}
+    mock([("POST", "publicnode", None, handler)])
+    with pytest.raises(base.NotSupported, match="does not expose"):
+        run(get_adapter("ethereum").execution_trace("0x" + "66" * 32))
+
+
+
+def test_evm_execution_trace_does_not_hide_provider_outage_as_unsupported(mock):
+    def handler(request):
+        return {"jsonrpc": "2.0", "id": 1, "error": {"code": -32000, "message": "upstream gateway timeout"}}
+    mock([("POST", "publicnode", None, handler)])
+    with pytest.raises(base.SourceUnavailable, match="gateway timeout"):
+        run(get_adapter("ethereum").execution_trace("0x" + "77" * 32))
+
+
+def test_evm_execution_trace_frame_limit_is_reported():
+    from app.chains.evm import _normalise_call_tree
+    root = {"type": "CALL", "calls": [{"type": "CALL", "from": ETH, "to": CP, "value": "0x0"} for _ in range(510)]}
+    tree, summary, truncated = _normalise_call_tree(root, max_frames=20, max_depth=16)
+    assert summary["frames"] == 20 and len(tree["calls"]) == 19
+    assert truncated is True
+
+
+def test_evm_execution_trace_caps_large_calldata():
+    from app.chains.evm import _normalise_call_tree
+    tree, summary, truncated = _normalise_call_tree({"type": "CALL", "input": "0x" + "a" * 5000})
+    assert len(tree["input"]) == 4096 and tree["input_truncated"] is True
+    assert truncated is True and summary["frames"] == 1
+
+def test_evm_execution_trace_rejects_malformed_hash(mock):
+    with pytest.raises(ValueError, match="32-byte"):
+        run(get_adapter("ethereum").execution_trace("not-a-hash"))
+
 def test_evm_chain_id_mismatch_is_reported(mock):
     mock([("POST", "bsc-rpc", None, lambda r: {"jsonrpc": "2.0", "id": 1, "result": "0x1"})])
     with pytest.raises(base.SourceUnavailable, match="chain id"):
