@@ -108,9 +108,9 @@ def _rules(db, watch_id: str) -> dict:
 
 def _save_rules(db, r: dict):
     db.execute("""INSERT INTO monitor_rules (watch_id,enabled,direction,large_threshold,assets,alert_activity,alert_new_counterparty,
-                  alert_high_risk,alert_sanctions,baseline_done,last_checked_at,last_error,updated_at)
+                  alert_high_risk,alert_sanctions,alert_pending_activity,baseline_done,last_checked_at,last_error,updated_at)
                   VALUES (:watch_id,:enabled,:direction,:large_threshold,:assets,:alert_activity,:alert_new_counterparty,
-                  :alert_high_risk,:alert_sanctions,:baseline_done,:last_checked_at,:last_error,:updated_at)
+                  :alert_high_risk,:alert_sanctions,:alert_pending_activity,:baseline_done,:last_checked_at,:last_error,:updated_at)
                   ON CONFLICT(watch_id) DO UPDATE SET enabled=excluded.enabled, direction=excluded.direction,
                   large_threshold=excluded.large_threshold, assets=excluded.assets, alert_activity=excluded.alert_activity,
                   alert_new_counterparty=excluded.alert_new_counterparty, alert_high_risk=excluded.alert_high_risk,
