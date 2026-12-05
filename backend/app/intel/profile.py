@@ -78,6 +78,23 @@ async def collect_history(adapter, address: str, pages: int) -> tuple[list, dict
             "scanned_block_end": max(ends) if ends else None,
             "coverage_note": next((p.get("coverage_note") for p in vault_coverage_pages if p.get("coverage_note")), ""),
         }
+    if vault_coverage_pages:
+        starts = [p.get("scanned_block_start") for p in vault_coverage_pages if isinstance(p.get("scanned_block_start"), int)]
+        ends = [p.get("scanned_block_end") for p in vault_coverage_pages if isinstance(p.get("scanned_block_end"), int)]
+        coverage["vault_history_coverage"] = {
+            "page_count": len(vault_coverage_pages),
+            "provider_available": all(p.get("provider_available", False) for p in vault_coverage_pages),
+            "deposit_count": sum(p.get("deposit_count", 0) for p in vault_coverage_pages),
+            "withdraw_count": sum(p.get("withdraw_count", 0) for p in vault_coverage_pages),
+            "event_count": sum(p.get("event_count", 0) for p in vault_coverage_pages),
+            "malformed_event_count": sum(p.get("malformed_event_count", 0) for p in vault_coverage_pages),
+            "scanned_log_count": sum(p.get("scanned_log_count", 0) for p in vault_coverage_pages),
+            "log_limit_per_page": max((p.get("log_limit", 0) for p in vault_coverage_pages), default=0),
+            "truncated": any(p.get("truncated", False) for p in vault_coverage_pages),
+            "scanned_block_start": min(starts) if starts else None,
+            "scanned_block_end": max(ends) if ends else None,
+            "coverage_note": next((p.get("coverage_note") for p in vault_coverage_pages if p.get("coverage_note")), ""),
+        }
     if vault_events:
         coverage["vault_events"] = vault_events
     return items, coverage
