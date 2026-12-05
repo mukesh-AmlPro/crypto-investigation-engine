@@ -25,6 +25,7 @@ on:
       - feat/evm-erc4626-vault-intelligence
       - feat/evm-vault-asset-metadata
       - feat/evm-vault-wallet-history
+      - feat/evm-wallet-protocol-history
   pull_request:
     branches:
       - main
