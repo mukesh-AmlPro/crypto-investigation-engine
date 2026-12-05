@@ -15,3 +15,14 @@
 - Updated the shared API test fixture to seed that test-only principal in the isolated test database before overriding authentication. This preserves the production foreign-key integrity instead of weakening the schema.
 - The wallet intelligence, flow, report and trace failures in that run were downstream of the same reservation foreign-key error; the sanctions-field assertions were not evidence of a missing production response field.
 - Validation: a new CI run is required after this fixture repair. Do not mark the regression suite complete until the new run passes.
+
+
+## 2026-12-05 — Continued regression fixes and Super Admin quota visibility
+
+- CI run 29 confirmed the dedicated entitlement tests pass and 398 backend tests pass, with one remaining failure: the control-centre overview test received 401 after its broad test-auth fixture was correctly excluded from that module.
+- Corrected the control-centre test to explicitly provide a test Super Admin dependency override for the overview request; the override is removed in a finally block.
+- Excluded role-migration and control-centre tests from the shared synthetic-user fixture so migration tests can create their own legacy users table and dashboard counts reflect only records inserted by the test.
+- Moved the contract-inspection quota reservation until after the adapter capability check. Unsupported non-EVM requests now return the documented 501 without attempting a database reservation or consuming quota.
+- Added authoritative monthly quota-ledger totals (consumed and active reservations, excluding released reservations) to the Super Admin overview and dashboard.
+- Added focused assertions for consumed/reserved/released quota states.
+- Validation: run 29 is an earlier snapshot (398 passed, 1 failed); the final test-fixture and quota-dashboard commits are newer and have not yet received a CI run. Do not treat them as verified. The entitlement test step passed in run 29.
