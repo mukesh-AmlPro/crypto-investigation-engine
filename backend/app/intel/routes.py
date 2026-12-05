@@ -66,12 +66,12 @@ async def wallet_csv(network: str = NET, address: str = Path(..., min_length=2, 
 async def contract_inspection(network: str = NET, address: str = Path(..., min_length=2, max_length=130),
                               user=Depends(get_current_user)):
     """Read-only verified ABI metadata from the configured EVM explorer."""
+    adapter = get_adapter(network)
+    if getattr(adapter, "family", None) != "EVM" or not callable(getattr(adapter, "inspect_contract", None)):
+        raise HTTPException(status_code=501, detail={"code": "not_supported",
+                            "message": "Verified contract ABI inspection is currently supported only on EVM adapters."})
     reservation = reserve_search(user, "wallet_searches")
     try:
-        adapter = get_adapter(network)
-        if getattr(adapter, "family", None) != "EVM" or not callable(getattr(adapter, "inspect_contract", None)):
-            raise HTTPException(status_code=501, detail={"code": "not_supported",
-                                "message": "Verified contract ABI inspection is currently supported only on EVM adapters."})
         result = await _guard(adapter.inspect_contract(address))
     except BaseException:
         finish_search(reservation, False)
