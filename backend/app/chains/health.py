@@ -35,6 +35,12 @@ SAMPLES = {
 }
 
 
+def _hex_quantity(value) -> bool:
+    return isinstance(value, str) and value.startswith("0x") and len(value) > 2 and all(
+        ch in "0123456789abcdefABCDEF" for ch in value[2:]
+    )
+
+
 def _hex_result(value, exact_bytes: int | None = None) -> bool:
     if not isinstance(value, str) or not value.startswith("0x") or len(value) % 2:
         return False
@@ -86,7 +92,7 @@ async def _advanced_evm_checks(adapter, sample: str) -> dict:
     call = {"from": sample, "to": sample, "value": "0x0", "data": "0x"}
     await probe("eth_call", "eth_call", [call, block_tag], lambda x: _hex_result(x))
     await probe("gas_estimate", "eth_estimateGas", [call, block_tag],
-                lambda x: isinstance(x, str) and x.startswith("0x") and len(x) > 2)
+                lambda x: _hex_quantity(x))
 
     trace_options = {"tracer": "callTracer", "tracerConfig": {"onlyTopCall": False}}
     await probe("debug_traceCall", "debug_traceCall", [call, block_tag, trace_options], lambda x: isinstance(x, dict))
