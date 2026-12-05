@@ -186,3 +186,39 @@ def test_balancer_v2_swap_uses_vault_and_token_contracts_without_inventing_parti
     assert row["from_address"] is None
     assert row["to_address"] is None
     assert row["amounts_raw"] == {"amount0_raw": "123", "amount1_raw": "456"}
+
+
+
+def test_unified_index_includes_balancer_v2_pool_liquidity_and_asset_manager_events():
+    vault = "0x" + "aa" * 20
+    provider = "0x" + "11" * 20
+    manager = "0x" + "22" * 20
+    token = "0x" + "33" * 20
+    pool_id = "0x" + "ab" * 32
+    result = build_transaction_evidence({
+        "balancer_liquidity_events": [
+            {"event_type": "PoolBalanceChanged", "event_shape": "Balancer-V2-compatible",
+             "vault": vault, "pool_id": pool_id, "liquidity_provider": provider,
+             "token_address": token, "delta_raw": "100", "protocol_fee_raw": "2",
+             "liquidity_action": "deposit", "log_index": 10},
+            {"event_type": "PoolBalanceManaged", "event_shape": "Balancer-V2-compatible",
+             "vault": vault, "pool_id": pool_id, "asset_manager": manager,
+             "token_address": token, "cash_delta_raw": "-10", "managed_delta_raw": "20",
+             "log_index": 11},
+        ],
+        "balancer_liquidity_flow": {"pool_balance_changed_event_count": 1,
+                                    "pool_balance_changed_row_count": 1,
+                                    "pool_balance_managed_event_count": 1},
+    })
+
+    changed = next(x for x in result["protocol_events"] if x["event_type"] == "PoolBalanceChanged")
+    managed = next(x for x in result["protocol_events"] if x["event_type"] == "PoolBalanceManaged")
+    assert changed["contract_address"] == vault
+    assert changed["from_address"] == provider
+    assert changed["pool_id"] == pool_id
+    assert changed["delta_raw"] == "100"
+    assert managed["from_address"] == manager
+    assert managed["cash_delta_raw"] == "-10"
+    assert result["summary"]["balancer_v2_liquidity_event_count"] == 2
+    balancer_coverage = next(x for x in result["coverage"] if x["section"] == "balancer_v2_liquidity")
+    assert balancer_coverage["decoded_count"] == 2

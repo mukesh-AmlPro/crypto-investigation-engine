@@ -232,6 +232,37 @@ def build_transaction_evidence(tx):
                 "limitations": item.get("interpretation") or "Raw ERC-4626-compatible vault event; no asset/share normalization or valuation.",
             })
 
+    for index, item in enumerate(tx.get("balancer_liquidity_events") or []):
+        if isinstance(item, dict):
+            provider = item.get("liquidity_provider") or item.get("asset_manager")
+            protocol_events.append({
+                "row_type": "protocol_event",
+                "event_type": item.get("event_type"),
+                "event_shape": item.get("event_shape"),
+                "contract_address": item.get("vault"),
+                "participants": _unique_addresses(
+                    item.get("vault"), provider, item.get("token_address")
+                ),
+                "from_address": provider,
+                "to_address": item.get("vault"),
+                "pool_id": item.get("pool_id"),
+                "token_address": item.get("token_address"),
+                "state": item.get("liquidity_action"),
+                "raw_value": item.get("delta_raw") or item.get("cash_delta_raw"),
+                "delta_raw": item.get("delta_raw"),
+                "protocol_fee_raw": item.get("protocol_fee_raw"),
+                "cash_delta_raw": item.get("cash_delta_raw"),
+                "managed_delta_raw": item.get("managed_delta_raw"),
+                "event_index": item.get("log_index"),
+                "evidence_source": "receipt_log",
+                "source_index": index,
+                "limitations": (
+                    "Balancer V2 Vault PoolBalanceChanged token delta; positive is deposit and negative is withdrawal, but it does not establish LP share ownership or value."
+                    if item.get("event_type") == "PoolBalanceChanged"
+                    else "Balancer V2 Vault PoolBalanceManaged asset-manager accounting event, not a user deposit or withdrawal."
+                ),
+            })
+
     token_flow = tx.get("token_flow") or {}
     nft_flow = tx.get("nft_flow") or {}
     approval_flow = tx.get("approval_flow") or {}
@@ -240,6 +271,7 @@ def build_transaction_evidence(tx):
     vault_flow = tx.get("vault_flow") or {}
     liquidity_flow = tx.get("defi_liquidity_flow") or {}
     initialization_flow = tx.get("defi_pool_initialization_flow") or {}
+    balancer_liquidity_flow = tx.get("balancer_liquidity_flow") or {}
 
     coverage = [
         _coverage("native_and_erc20_movements", token_flow, "transfer_count",
@@ -257,14 +289,19 @@ def build_transaction_evidence(tx):
                   sum(1 for item in tx.get("defi_pool_initializations") or [] if isinstance(item, dict))),
         _coverage("lending_and_liquidations", lending_flow, "event_count",
                   sum(1 for item in tx.get("lending_events") or [] if isinstance(item, dict))),
+        _coverage("balancer_v2_liquidity", balancer_liquidity_flow, "pool_balance_changed_row_count",
+                  sum(1 for item in tx.get("balancer_liquidity_events") or [] if isinstance(item, dict))),
         _coverage("erc4626_vault_flows", vault_flow, "event_count",
                   sum(1 for item in tx.get("vault_events") or [] if isinstance(item, dict))),
     ]
     # Decoder summaries sometimes use multiple subtype counters rather than event_count.
-    coverage[-2]["decoded_count"] = sum(1 for item in (tx.get("lending_events") or []) if isinstance(item, dict))
-    coverage[-2]["status"] = "events_decoded" if coverage[-2]["decoded_count"] else "no_decoded_events"
-    coverage[-1]["decoded_count"] = sum(1 for item in (tx.get("vault_events") or []) if isinstance(item, dict))
-    coverage[-1]["status"] = "events_decoded" if coverage[-1]["decoded_count"] else "no_decoded_events"
+    for section_name, source_key in (
+        ("lending_and_liquidations", "lending_events"),
+        ("erc4626_vault_flows", "vault_events"),
+    ):
+        section = next(item for item in coverage if item["section"] == section_name)
+        section["decoded_count"] = sum(1 for item in (tx.get(source_key) or []) if isinstance(item, dict))
+        section["status"] = "events_decoded" if section["decoded_count"] else "no_decoded_events"
 
     movements.sort(key=lambda row: (row["event_index"] is None, row["event_index"] if row["event_index"] is not None else row["source_index"]))
     protocol_events.sort(key=lambda row: (row["event_index"] is None, row["event_index"] if row["event_index"] is not None else row["source_index"]))
@@ -294,6 +331,7 @@ def build_transaction_evidence(tx):
             "dex_pool_initialization_count": sum(1 for row in protocol_events if row.get("event_type") == "Initialize"),
             "lending_event_count": sum(1 for row in (tx.get("lending_events") or []) if isinstance(row, dict)),
             "vault_event_count": sum(1 for row in protocol_events if row.get("event_type") in ("VaultDeposit", "VaultWithdraw")),
+            "balancer_v2_liquidity_event_count": sum(1 for row in protocol_events if row.get("event_shape") == "Balancer-V2-compatible" and row.get("event_type") in ("PoolBalanceChanged", "PoolBalanceManaged")),
         },
         "interpretation": "Unified index of typed evidence returned by this transaction investigation. Protocol events are not added to asset movements; rows are not a complete historical balance or ownership ledger, and amounts from different standards must not be summed.",
     }

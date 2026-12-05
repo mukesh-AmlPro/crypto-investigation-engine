@@ -209,6 +209,7 @@ class EVMChain(ChainAdapter):
         from app.intel.evm_defi import decode_dex_swap_logs, decode_v4_liquidity_logs, decode_v4_pool_initializations, enrich_dex_swaps, attach_v4_pool_initializations
         from app.intel.evm_lending import decode_aave_lending_logs, enrich_lending_events
         from app.intel.evm_vaults import decode_erc4626_vault_logs, enrich_erc4626_vault_events
+        from app.intel.evm_balancer import decode_balancer_v2_liquidity_logs
         nft_result = decode_nft_logs(token_logs)
         approval_result = decode_approval_logs(token_logs)
         defi_result = decode_dex_swap_logs(token_logs)
@@ -216,6 +217,7 @@ class EVMChain(ChainAdapter):
         defi_initialization_result = decode_v4_pool_initializations(token_logs)
         lending_result = decode_aave_lending_logs(token_logs)
         vault_result = decode_erc4626_vault_logs(token_logs)
+        balancer_liquidity_result = decode_balancer_v2_liquidity_logs(token_logs)
         if block_no is not None and vault_result["events"]:
             vault_metadata = await enrich_erc4626_vault_events(vault_result["events"], self.rpc, hex(int(block_no)))
         else:
@@ -269,7 +271,9 @@ class EVMChain(ChainAdapter):
                                                        "lending_asset_metadata": lending_metadata,
                                                        "vault_events": vault_result["events"],
                                                        "vault_flow": vault_result["summary"],
-                                                       "vault_asset_metadata": vault_metadata})
+                                                       "vault_asset_metadata": vault_metadata,
+                                                       "balancer_liquidity_events": balancer_liquidity_result["events"],
+                                                       "balancer_liquidity_flow": balancer_liquidity_result["summary"]})
 
     async def simulate_transaction(self, tx_hash: str) -> dict:
         """Read-only latest-state eth_call/eth_estimateGas preflight for an existing EVM transaction."""
