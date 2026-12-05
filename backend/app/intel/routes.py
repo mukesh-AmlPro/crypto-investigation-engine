@@ -96,6 +96,8 @@ async def transaction_investigation(network: str = NET, tx_hash: str = Path(...,
                          e.get("from_address"), e.get("to_address"), e.get("absorber"), e.get("borrower")) if p} |
                      {p for e in tx.get("vault_events", []) for p in (
                          e.get("vault_contract"), e.get("sender"), e.get("owner"), e.get("receiver")) if p} |
+                     {p for e in tx.get("balancer_liquidity_events", []) for p in (
+                         e.get("vault"), e.get("liquidity_provider"), e.get("asset_manager"), e.get("token_address")) if p} |
                      ({tx["from"]} if tx.get("from") else set()) | ({tx["to"]} if tx.get("to") else set()))
     with connect() as db:
         screens = {p: sanctions.screen_address(db, network, p) for p in parties}
@@ -119,6 +121,9 @@ async def transaction_investigation(network: str = NET, tx_hash: str = Path(...,
     ] + [
         {"from_address": e.get("from_address"), "to_address": e.get("to_address")}
         for e in tx.get("vault_events", [])
+    ] + [
+        {"from_address": e.get("liquidity_provider") or e.get("asset_manager"), "to_address": e.get("vault")}
+        for e in tx.get("balancer_liquidity_events", [])
     ], screens) if dataset else {
         "band": "Insufficient data", "explanation": "No sanctions dataset ingested yet.", "disclaimer": risk.DISCLAIMER}
     if isinstance(adapter, EVMChain):
