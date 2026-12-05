@@ -43,6 +43,8 @@ A network is never described as LIVE because an adapter exists.
 ## Historical coverage
 Public sources return recent history pages (25–200 records per page, cursor pagination). The wallet page shows whether history is complete or a partial sample and lets you load more pages. Cosmos public nodes prune old blocks; Solana public RPC history depth varies. No adapter claims complete historical tracing unless the source reports no further pages.
 
+**EVM public-RPC history limitation:** some shared RPC providers refuse broad topic-only `eth_getLogs` queries used to find ERC-20 transfers across arbitrary token contracts. In that case, the adapter reports a history configuration limitation and asks for a compatible read-only RPC or an explorer API key; it must not silently claim complete wallet history. A working `eth_blockNumber` or balance call alone does not establish history availability.
+
 ## Per-network record (fill from the live check)
 For each network the live check stores latest block, check time, latency and per-capability results (status/balance/history) in `network_health` and shows them in the Network centre.
 
