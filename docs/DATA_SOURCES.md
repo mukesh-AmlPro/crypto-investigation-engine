@@ -65,3 +65,8 @@ Analyst notes (USER-ADDED NOTE) and sourced labels added or imported by the Supe
 | Polygon PoS | https://docs.polygon.technology/pos/how-to/bridging/l1-l2-communication/state-transfer |
 
 Each entry is stored with category `bridge`, classification `OFFICIALLY CONFIRMED`, confidence high, its source URL and origin `pack:official-bridge-contracts`. The pack is loaded at start-up and never overwrites or duplicates existing rows. Re-verify the addresses against the source pages when the pack version is updated.
+
+
+## Verified EVM contract metadata
+
+Contract ABI inspection uses the configured Blockscout public API or optional Blockscout PRO API. The explorer returns ABI and verification/proxy metadata where available. AMLPro displays the provider's verification status and source provenance; it does not independently audit verified source code. Public explorer availability varies by network, so contract inspection may be unavailable or incomplete on some chains.
