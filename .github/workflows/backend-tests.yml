@@ -16,6 +16,7 @@ on:
       - feat/evm-lending-asset-metadata
       - feat/evm-compound-lending-intelligence
       - feat/evm-compound-base-token-resolution
+      - feat/crosschain-nft-evidence
   pull_request:
     branches:
       - main
