@@ -258,11 +258,12 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
         for page in p["pages"]:
             key = (page["source"], page["source_url"])
             source_records[key] = {"source": page["source"], "source_url": page["source_url"]}
+    successful_requests = sum(p["page_count"] for p in history_pages)
     coverage = {
-        "status": "ERROR" if errors and not history_pages else
+        "status": "ERROR" if errors and successful_requests == 0 else
                   "PARTIAL" if errors or truncated or partial_pages or unknown_pages else "COMPLETE",
         "history_requests": sum(p["requests"] for p in history_pages),
-        "successful_history_requests": sum(p["page_count"] for p in history_pages),
+        "successful_history_requests": successful_requests,
         "complete_histories": complete_pages,
         "partial_histories": partial_pages,
         "unknown_histories": unknown_pages,
