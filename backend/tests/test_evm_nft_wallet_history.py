@@ -116,3 +116,35 @@ def test_wallet_history_is_not_complete_when_page_limit_leaves_cursor():
     assert coverage["next_cursor"] == "older-page"
     assert coverage["sources"] == ["RPC"]
     assert coverage["page_provenance"][0]["page"] == 1
+
+
+
+def test_wallet_history_is_partial_when_later_provider_page_fails():
+    from app.chains.base import ChainError
+
+    class FailingAdapter:
+        history_note = "provider-limited"
+
+        def __init__(self):
+            self.calls = 0
+
+        async def history(self, address, limit, cursor):
+            self.calls += 1
+            if self.calls == 1:
+                return {
+                    "items": [{"tx_hash": "0x1"}],
+                    "source": "RPC",
+                    "complete_history": True,
+                    "coverage_note": "first page fetched",
+                    "next_cursor": "older-page",
+                }
+            raise ChainError("RPC provider timeout on older page")
+
+    items, coverage = asyncio.run(collect_history(FailingAdapter(), "0x" + "11" * 20, 3))
+
+    assert len(items) == 1
+    assert coverage["complete_history"] is False
+    assert coverage["history_error"] == "RPC provider timeout on older page"
+    assert coverage["coverage_note"] == "first page fetched"
+    assert coverage["more_available"] is True
+    assert len(coverage["page_provenance"]) == 1
