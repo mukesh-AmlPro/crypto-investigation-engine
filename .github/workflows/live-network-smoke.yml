@@ -34,6 +34,7 @@ jobs:
           AMLPRO_CASES_DB_PATH: /tmp/amlpro-network-health.sqlite3
           AMLPRO_CHAIN_TIMEOUT_SECONDS: "12"
           AMLPRO_CHAIN_CACHE_SECONDS: "0"
+          AMLPRO_SOURCE_BITCOIN_CASH_BLOCKBOOK_URL: "https://blockbook.bch.zelcore.io"
           PYTHONDONTWRITEBYTECODE: "1"
         run: PYTHONPATH=. python scripts/live_network_smoke.py
 
