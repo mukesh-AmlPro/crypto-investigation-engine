@@ -53,6 +53,10 @@ def test_admin_plan_changes_are_tenant_scoped_and_audited(make_user):
         assign_user_plan(other_tenant_user["id"], UserPlan(plan="pro"), admin, True)
     assert exc.value.status_code == 404
 
+    with pytest.raises(HTTPException) as admin_exc:
+        assign_user_plan("admin-1", UserPlan(plan="pro"), admin, True)
+    assert admin_exc.value.status_code == 404
+
     assigned = assign_user_plan(same_tenant_user["id"], UserPlan(plan="business"), admin, True)
     assert assigned["plan"] == "business"
 
