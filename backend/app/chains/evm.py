@@ -472,8 +472,37 @@ class EVMChain(ChainAdapter):
                         nft_logs.append(log)
                 if nft_truncated:
                     break
+            if not nft_truncated:
+                for topics in vault_query_specs:
+                    try:
+                        found = await self.rpc(
+                            "eth_getLogs",
+                            [{"fromBlock": hex(start), "toBlock": hex(to_block), "topics": topics}],
+                            cache=False,
+                        )
+                    except SourceUnavailable:
+                        vault_provider_available = False
+                        continue
+                    for log in found or []:
+                        event_topics = log.get("topics") or []
+                        if not event_topics or str(event_topics[0]).lower() not in (DEPOSIT_TOPIC, WITHDRAW_TOPIC):
+                            continue
+                        tx_hash = str(log.get("transactionHash") or "").lower()
+                        log_index = log.get("logIndex")
+                        if isinstance(log_index, str) and re.fullmatch(r"0x[0-9a-fA-F]+", log_index):
+                            log_index = int(log_index, 16)
+                        key = (tx_hash, log_index)
+                        if key in seen_vault:
+                            continue
+                        seen_vault.add(key)
+                        if len(vault_logs) >= vault_log_cap:
+                            vault_truncated = True
+                            break
+                        vault_logs.append(log)
+                    if vault_truncated:
+                        break
             scanned_from, to_block = start, start - 1
-            if len(logs) >= limit or to_block < 0 or nft_truncated:
+            if len(logs) >= limit or to_block < 0 or nft_truncated or vault_truncated:
                 break
 
         seen, items = set(), []
