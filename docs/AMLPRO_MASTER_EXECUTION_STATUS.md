@@ -40,6 +40,30 @@ Environment facts for this session (they limit what can be verified here):
 | Latest live smoke (PR #146 head, GitHub runner) | **15/23 networks LIVE** against default public sources; per-network table was only in the step summary/artifact | job log of run 47583115022 |
 | Production | `PROJECT_STATUS.md` records Railway service `amlpro-trace-api` deployed from `2a29c3ed` on 2026-12-05. The public URL is **not recorded anywhere in the repository** and could not be reached from this sandbox | repo grep; proxy refusal |
 
+## Verified network status (live, GitHub-hosted runner)
+
+Source: PR #147 head `4fa60c4` run 47584396935, job log of `Verify configured public blockchain sources`,
+2026-12-05, default public sources, **no provider keys**. Re-run: Actions → "AMLPro Live Network Smoke Checks" → Run workflow.
+
+| Core network | Status | Latest block | Non-OK check |
+|---|---|---:|---|
+| Ethereum | LIVE | 26567368 | — |
+| Bitcoin | LIVE | 978943 | — |
+| Tron | LIVE | 88613350 | — |
+| BNB Smart Chain | PARTIAL | 137661695 | history: public RPC restricts topic-only `eth_getLogs`; needs `AMLPRO_BLOCKSCOUT_API_KEY` or `AMLPRO_ETHERSCAN_API_KEY` |
+| Polygon | PARTIAL | 98539362 | history: same as BSC |
+| Solana | LIVE | 477968119 | — |
+| Arbitrum One | PARTIAL | 530603453 | history: Arbitrum JSON-RPC HTTP 403 (key missing / bot protection) after explorer fallback |
+| Base | PARTIAL | 66620818 | history: same as BSC |
+| Optimism | LIVE | 160457881 | — |
+| Avalanche C-Chain | LIVE | 102334824 | — |
+| XRP Ledger | LIVE | 108791711 | — |
+| Litecoin | LIVE | 3225013 | — |
+
+**8/12 core LIVE; 16/23 overall.** PARTIAL means status/balance/transaction work but address
+history needs a provider key; it is never relabelled LIVE. Other networks: Sonic, Polkadot PARTIAL
+(keys), Monero PARTIAL (by design); the remaining 9 LIVE.
+
 ## Phase status
 
 | Phase | Status | Notes |
@@ -79,4 +103,6 @@ See the latest session entry in "Cycle log" below.
 
 | # | Cycle | Branch / PR | Commit | Result |
 |---|---|---|---|---|
-| 1 | Status file + per-network smoke evidence in CI log | `amlpro/master-execution-status` | (this commit) | local: script formats and reports OFFLINE honestly when providers are unreachable; CI live result recorded after the run |
+| 1 | Status file + per-network smoke evidence in CI log | `amlpro/master-execution-status` | `4fa60c4` | PR #147; CI all green; live smoke 8/12 core LIVE (table above) |
+| 2 | PR #133: merge `main`, resolve conflict | `amlpro/modern-investigation-workspace` | `04ebfcb` | one doc conflict (backlog); 432 backend tests pass; `node --check` all frontend files pass. PR #133 + PR #146 trial merge: no conflicts, 443 pass |
+| 3 | PR #146 review vs #136 acceptance | `amlpro/issue-136-wallet-history-pagination` | `ac6853a` | added truncation reason on provider failure (`provider_rate_limited`/`provider_error`), rate-limit test, first-page-failure test, API-level continuation / `invalid_cursor` 400 / bounds 422 / 429 test; 411 pass. Open #136 item: "no quota consumed on failure" lives in PR #133 entitlements (`test_entitlements.py`) — verify after both merge |
