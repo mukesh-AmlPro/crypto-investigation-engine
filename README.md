@@ -49,6 +49,7 @@ There is no public registration. See [docs/AUTHENTICATION_RBAC.md](docs/AUTHENTI
 | Graph and fund flow | Interactive canvas (expand, filter, PathFinder, timeline), auto trace forward/backward/multi-hop, **investigation gaps** list | [COMPLETENESS_AND_PLAYBOOKS](docs/COMPLETENESS_AND_PLAYBOOKS.md) |
 | Cross-chain | Bridge following only with bridge-contract evidence; official bridge label pack | |
 | Address screening | Six statuses, from Official Sanctions Match to Insufficient Data; exact, network-aware matching; "no match" never means safe | [SCREENING](docs/SCREENING.md) |
+| Transaction sanctions screening | Screens up to 25 distinct transaction participant addresses, exposes source/block/time/fee metadata, and exports evidence to CSV | [SCREENING](docs/SCREENING.md) |
 | Risk intelligence | OFAC sanctions ingestion (kept separate); evidence-backed records with source, classification, review workflow and history | [INTELLIGENCE_DATABASE](docs/INTELLIGENCE_DATABASE.md), [RISK_METHODOLOGY](docs/RISK_METHODOLOGY.md) |
 | Wallet history download | Multi-wallet CSV / Excel / PDF with filters, coverage flags, quotas | [WALLET_HISTORY_DOWNLOAD](docs/WALLET_HISTORY_DOWNLOAD.md) |
 | Scam networks | Common destinations across several victims, payout-split detection | [SCAM_NETWORK](docs/SCAM_NETWORK.md) |
