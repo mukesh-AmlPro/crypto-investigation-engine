@@ -64,7 +64,8 @@ def build_utxo_cluster(network: str, address: str, items: list[dict], *,
             "warning": "Co-spending is not proof of common ownership or control.",
         })
     candidates.sort(key=lambda row: (-row["shared_input_transaction_count"], row["address"]))
-    overflow = len(candidates) > MAX_COUNTERPARTIES
+    total_candidates = len(candidates)
+    overflow = total_candidates > MAX_COUNTERPARTIES
     candidates = candidates[:MAX_COUNTERPARTIES]
 
     limitations = [
@@ -85,7 +86,7 @@ def build_utxo_cluster(network: str, address: str, items: list[dict], *,
         "complete_history": complete_history,
         "next_cursor": next_cursor,
         "coverage_note": coverage_note,
-        "candidate_count": len(candidates),
+        "candidate_count": total_candidates,
         "candidates_truncated": overflow,
         "skipped_pending_transactions": skipped_pending,
         "candidates": candidates,
