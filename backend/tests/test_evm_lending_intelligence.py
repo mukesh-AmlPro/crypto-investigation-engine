@@ -204,3 +204,27 @@ async def test_lending_asset_metadata_inspection_is_bounded():
     assert summary["inspected_asset_count"] == 1
     assert summary["metadata_truncated"] is True
     assert events[1]["asset_metadata_status"] == "not_inspected_limit"
+
+
+
+@pytest.mark.asyncio
+async def test_liquidation_partial_metadata_keeps_one_verified_asset_amount():
+    from app.intel.evm_lending import enrich_lending_events
+
+    collateral = "0x" + "55" * 20
+    debt = "0x" + "66" * 20
+
+    async def rpc(method, params, cache=True):
+        assert params[0]["to"] == collateral
+        return "0x" + word(18)
+
+    events = [{
+        "event_type": "LiquidationCall", "collateral_asset_address": collateral,
+        "debt_asset_address": debt, "debt_to_cover_raw": "100",
+        "liquidated_collateral_raw": str(2 * 10**18),
+    }]
+    await enrich_lending_events(events, rpc, "0x123", max_assets=1)
+
+    assert events[0]["asset_metadata_status"] == "partial"
+    assert events[0]["liquidated_collateral_normalized"] == "2"
+    assert "debt_to_cover_normalized" not in events[0]
