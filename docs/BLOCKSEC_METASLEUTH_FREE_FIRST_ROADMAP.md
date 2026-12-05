@@ -153,4 +153,4 @@ A capability is not complete until:
 
 | [#113](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/113) | Hyperlane exact message-ID evidence and bridge-label-gated cross-chain correlation | Backend tests, security/dependency checks and frontend syntax green | Depends on #112; only Hyperlane DispatchId/ProcessId exact correlation; Circle CCTP V2 labels are attribution-only; independently verified sourced labels required; live RPC/browser verification pending |
 
-| [#114](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/114) | Conservative wallet-history completeness and per-page provenance aggregation | CI running | Depends on #113; any incomplete page, provider error or remaining cursor keeps combined history partial |
+| [#114](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/114) | Conservative wallet-history completeness and per-page provenance aggregation | Backend tests, security/dependency checks and frontend syntax green | Depends on #113; any incomplete page, provider error or remaining cursor keeps combined history partial |
