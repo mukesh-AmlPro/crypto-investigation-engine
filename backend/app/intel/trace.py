@@ -41,6 +41,7 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
 
     nodes = {seed: {"address": seed, "hop": 0, "role": "seed", "expanded": False}}
     edges, seen_edges, errors = [], set(), []
+    history_pages = []
     parent = {seed: None}
     queue = deque([(seed, 0)])
     expanded = 0
@@ -57,10 +58,35 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
         try:
             page = await adapter.history(address, 50)
         except ChainError as exc:
-            errors.append({"address": address, "error": str(exc)})
+            errors.append({"address": address, "error": str(exc), "code": exc.code,
+                           "status_code": exc.status_code})
             nodes[address]["error"] = str(exc)
+            nodes[address]["history_complete"] = False
+            nodes[address]["history_coverage"] = "ERROR"
             continue
+        page_meta = {
+            "address": address,
+            "source": page.get("source") or adapter.source_name(),
+            "source_url": page.get("source_url"),
+            "retrieved_at": page.get("retrieved_at"),
+            "returned_transfers": len(page.get("items") or []),
+            "complete_history": page.get("complete_history"),
+            "next_page_available": bool(page.get("next_cursor")),
+            "coverage_note": page.get("coverage_note") or adapter.history_note or None,
+        }
+        history_pages.append(page_meta)
         nodes[address]["history_complete"] = page.get("complete_history")
+        nodes[address]["history_coverage"] = (
+            "COMPLETE" if page.get("complete_history") is True and not page.get("next_cursor")
+            else "PARTIAL" if page.get("complete_history") is False or page.get("next_cursor")
+            else "UNKNOWN"
+        )
+        nodes[address]["source"] = page_meta["source"]
+        nodes[address]["source_url"] = page_meta["source_url"]
+        nodes[address]["retrieved_at"] = page_meta["retrieved_at"]
+        nodes[address]["returned_transfers"] = page_meta["returned_transfers"]
+        nodes[address]["next_page_available"] = page_meta["next_page_available"]
+        nodes[address]["coverage_note"] = page_meta["coverage_note"]
         for t in page["items"]:
             d = t.get("direction")
             if d not in ("in", "out"):
@@ -84,7 +110,10 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
             seen_edges.add(key)
             edges.append({"from": t.get("from_address"), "to": t.get("to_address"), "tx_hash": t["tx_hash"], "asset": t.get("asset"),
                           "contract": t.get("contract"), "amount": t.get("amount"), "timestamp": t.get("timestamp"), "hop": hop + 1,
-                          "direction": "forward" if d == "out" else "backward"})
+                          "direction": "forward" if d == "out" else "backward",
+                          "block": t.get("block"), "status": t.get("status"), "kind": t.get("kind"),
+                          "source": page_meta["source"], "source_url": page_meta["source_url"],
+                          "retrieved_at": page_meta["retrieved_at"]})
             if other not in nodes:
                 nodes[other] = {"address": other, "hop": hop + 1, "role": "counterparty", "expanded": False}
                 parent[other] = address
@@ -114,6 +143,27 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
             exposures.append({"address": a, "hop": n["hop"], "exposure": "Historical exposure", "sanctions": s,
                               "labels": [], "path": _path(parent, a)})
     path_to_target = _path(parent, target) if target and target in nodes else None
+    complete_pages = sum(1 for p in history_pages if p["complete_history"] is True and not p["next_page_available"])
+    partial_pages = sum(1 for p in history_pages if p["complete_history"] is False or p["next_page_available"])
+    unknown_pages = sum(1 for p in history_pages if p["complete_history"] is None and not p["next_page_available"])
+    source_records = {}
+    for p in history_pages:
+        key = (p["source"], p["source_url"])
+        source_records[key] = {"source": p["source"], "source_url": p["source_url"]}
+    coverage = {
+        "status": "ERROR" if errors and not history_pages else
+                  "PARTIAL" if errors or truncated or partial_pages or unknown_pages else "COMPLETE",
+        "history_requests": len(history_pages) + len(errors),
+        "successful_history_requests": len(history_pages),
+        "complete_histories": complete_pages,
+        "partial_histories": partial_pages,
+        "unknown_histories": unknown_pages,
+        "failed_histories": len(errors),
+        "addresses_with_more_history": sum(1 for p in history_pages if p["next_page_available"]),
+        "unique_sources": list(source_records.values()),
+        "per_address": history_pages,
+        "note": "Coverage describes only the history page retrieved for each expanded address; it does not imply full-chain coverage."
+    }
     result = {
         "network": network, "seed": seed, "direction": direction, "max_hops": max_hops, "generated_at": now_iso(),
         "filters": {"asset": asset, "min_amount": min_amount, "date_from": date_from, "date_to": date_to, "excluded": sorted(excluded)},
@@ -121,8 +171,10 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
         "target": target, "path_to_target": path_to_target,
         "target_found": bool(path_to_target),
         "summary": {"addresses": len(nodes), "transfers": len(edges), "expanded": expanded, "truncated": truncated,
-                    "flagged_addresses": sum(1 for n in nodes.values() if n["flagged"]), "sanctions_dataset": dataset},
-        "errors": errors, "source": adapter.source_name(),
+                    "flagged_addresses": sum(1 for n in nodes.values() if n["flagged"]), "sanctions_dataset": dataset,
+                    "coverage_status": coverage["status"], "history_requests": coverage["history_requests"],
+                    "failed_histories": coverage["failed_histories"]},
+        "errors": errors, "source": adapter.source_name(), "data_coverage": coverage,
         "limitations": [
             "Address-level tracing over the most recent page of each address's history (up to 50 transfers per address).",
             "Edges show value movement only; they do not establish ownership or control.",

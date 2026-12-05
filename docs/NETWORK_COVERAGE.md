@@ -45,6 +45,12 @@ Public sources return recent history pages (25–200 records per page, cursor pa
 
 **EVM public-RPC history limitation:** some shared RPC providers refuse broad topic-only `eth_getLogs` queries used to find ERC-20 transfers across arbitrary token contracts. In that case, the adapter reports a history configuration limitation and asks for a compatible read-only RPC or an explorer API key; it must not silently claim complete wallet history. A working `eth_blockNumber` or balance call alone does not establish history availability.
 
+## Investigation trace coverage and provenance
+
+Each expanded address in a fund-flow trace now reports its history-page coverage state (COMPLETE, PARTIAL, UNKNOWN, or ERROR), returned transfer count, whether another page is available, provider/source URL, retrieval timestamp, and the provider's coverage note. Each graph edge carries the source and retrieval metadata of the history response from which it was derived, plus block/status/kind fields when the adapter supplies them.
+
+The trace-level data_coverage object aggregates successful, partial, unknown and failed history requests, addresses with more pages, and the distinct sources used. COMPLETE means only that each retrieved address-history response declared itself complete and no trace truncation or request error occurred; it is not a claim of complete blockchain history or complete investigation. A missing completeness signal is UNKNOWN, never silently treated as complete.
+
 ## Per-network record (fill from the live check)
 For each network the live check stores latest block, check time, latency and per-capability results (status/balance/history) in `network_health` and shows them in the Network centre.
 
