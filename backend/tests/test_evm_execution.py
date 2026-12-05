@@ -42,7 +42,8 @@ def test_call_trace_extracts_bounded_internal_native_value_movements():
     assert result["internal_transfers"][0]["amount"] == "2"
     assert result["internal_transfers"][0]["from_address"] == CONTRACT
     assert "input" not in result["calls"][0]
-    assert result["gas_profile"][0]["gas_used"] == result["calls"][0]["gas_used"]
+    assert result["gas_profile"][0]["gas_used"] == result["calls"][1]["gas_used"]
+    assert result["gas_profile"][0]["index"] == 1
     assert "do not sum frame values" in result["gas_profile_note"]
 
 
