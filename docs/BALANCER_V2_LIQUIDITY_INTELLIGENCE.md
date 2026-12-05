@@ -48,3 +48,14 @@ When explorer history is unavailable, the bounded EVM RPC wallet-history fallbac
 - Balancer V2-compatible Swap events where the wallet is indexed as tokenIn or tokenOut.
 
 PoolBalanceChanged token arrays are non-indexed. The fallback therefore cannot discover a wallet solely because it appears as a token address in that event; it must be the indexed liquidityProvider. This limitation is surfaced in protocol-history coverage. Wallet history remains partial, block-window bounded and subject to provider log limits.
+
+
+## Bounded pool history
+
+The authenticated endpoint `GET /api/v1/intel/balancer-pool-history/{network}/{vault}/{pool_id}` accepts an EVM network, explicit Vault address, 32-byte pool ID and a block range no wider than 2,000 blocks. It queries at most 500 returned logs and decodes:
+
+- Balancer V2 Vault `Swap` events for the selected pool ID.
+- `PoolBalanceChanged` and `PoolBalanceManaged` events.
+- `PoolRegistered`, `TokensRegistered` and `TokensDeregistered` registry events.
+
+The response includes sanctions/label screening for observed pool, token, liquidity-provider and asset-manager addresses, plus an audit event recording the inspected range and truncation state. The caller-supplied Vault address and matching ABI shape are not proof of official deployment identity. Registry history is event-sourced and bounded; it is not guaranteed to represent current token registration or pool balances if earlier logs are outside the queried range.

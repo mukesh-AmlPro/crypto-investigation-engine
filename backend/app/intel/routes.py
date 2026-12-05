@@ -260,6 +260,124 @@ async def evm_v4_pool_history(
     }
 
 
+@router.get("/balancer-pool-history/{network}/{vault}/{pool_id}")
+async def balancer_v2_pool_history(
+    network: str = NET,
+    vault: str = Path(..., min_length=42, max_length=42),
+    pool_id: str = Path(..., min_length=66, max_length=66),
+    from_block: int = Query(..., ge=0),
+    to_block: int = Query(..., ge=0),
+    user=Depends(get_current_user),
+):
+    """Bounded read-only Balancer V2 Vault history for one pool ID."""
+    if not re.fullmatch(r"0x[0-9a-fA-F]{40}", vault):
+        raise HTTPException(status_code=422, detail="Invalid Balancer Vault address")
+    if not re.fullmatch(r"0x[0-9a-fA-F]{64}", pool_id):
+        raise HTTPException(status_code=422, detail="Pool ID must be a 32-byte hex value")
+    if to_block < from_block or to_block - from_block + 1 > 2000:
+        raise HTTPException(status_code=422, detail="Block range must be ordered and no wider than 2,000 blocks")
+
+    try:
+        adapter = get_adapter(network)
+    except UnknownNetwork:
+        raise HTTPException(status_code=404, detail="Unsupported network")
+    if not isinstance(adapter, EVMChain):
+        raise HTTPException(status_code=400, detail="Balancer V2 pool history is available for EVM networks only")
+
+    from app.intel.evm_defi import BALANCER_V2_SWAP_TOPIC, decode_dex_swap_logs
+    from app.intel.evm_balancer import (
+        POOL_BALANCE_CHANGED_TOPIC, POOL_BALANCE_MANAGED_TOPIC,
+        POOL_REGISTERED_TOPIC, TOKENS_REGISTERED_TOPIC, TOKENS_DEREGISTERED_TOPIC,
+        decode_balancer_v2_liquidity_logs, decode_balancer_v2_registry_logs,
+    )
+    topics = [
+        BALANCER_V2_SWAP_TOPIC,
+        POOL_BALANCE_CHANGED_TOPIC,
+        POOL_BALANCE_MANAGED_TOPIC,
+        POOL_REGISTERED_TOPIC,
+        TOKENS_REGISTERED_TOPIC,
+        TOKENS_DEREGISTERED_TOPIC,
+    ]
+    raw_logs = await _guard(adapter.rpc(
+        "eth_getLogs",
+        [{
+            "address": vault.lower(),
+            "fromBlock": hex(from_block),
+            "toBlock": hex(to_block),
+            "topics": [topics, pool_id.lower()],
+        }],
+        cache=False,
+    ))
+    if not isinstance(raw_logs, list):
+        raise HTTPException(status_code=502, detail="RPC provider returned an invalid logs response")
+
+    max_logs = 500
+    logs = raw_logs[:max_logs]
+    provider_truncated = len(raw_logs) > max_logs
+    swaps = decode_dex_swap_logs(logs, max_logs=max_logs, max_items=250)
+    liquidity = decode_balancer_v2_liquidity_logs(logs, max_logs=max_logs, max_items=250)
+    registry = decode_balancer_v2_registry_logs(logs, max_logs=max_logs, max_items=250)
+
+    zero = "0x0000000000000000000000000000000000000000"
+    parties = {vault.lower()}
+    for row in swaps["swaps"]:
+        parties.update(p for p in (row.get("token0_address"), row.get("token1_address")) if p and p.lower() != zero)
+    for row in liquidity["events"]:
+        parties.update(p for p in (
+            row.get("liquidity_provider"), row.get("asset_manager"), row.get("token_address")
+        ) if p and p.lower() != zero)
+    for row in registry["events"]:
+        parties.update(p for p in (
+            row.get("pool_address"), *(row.get("tokens") or []), *(row.get("asset_managers") or [])
+        ) if p and p.lower() != zero)
+
+    with connect() as db:
+        screens = {address: sanctions.screen_address(db, network, address) for address in parties}
+        labels = labels_for(db, network, parties, user.get("tenant_id", "default"))
+
+    truncated = (
+        provider_truncated or swaps["summary"]["truncated"]
+        or liquidity["summary"]["truncated"] or registry["summary"]["truncated"]
+    )
+    audit.record_standalone(
+        "defi.balancer_v2_pool_history_inspected",
+        actor=user,
+        target_type="defi_pool",
+        target_id=f"{network}:{vault.lower()}:{pool_id.lower()}",
+        details={
+            "from_block": from_block, "to_block": to_block,
+            "logs_returned": len(raw_logs), "logs_inspected": len(logs),
+            "swap_count": len(swaps["swaps"]),
+            "liquidity_row_count": len(liquidity["events"]),
+            "registry_event_count": len(registry["events"]),
+            "truncated": truncated,
+        },
+    )
+    return {
+        "network": network,
+        "vault": vault.lower(),
+        "pool_id": pool_id.lower(),
+        "from_block": from_block,
+        "to_block": to_block,
+        "logs_inspected": len(logs),
+        "logs_returned_by_provider": len(raw_logs),
+        "truncated": truncated,
+        "swaps": swaps["swaps"],
+        "liquidity_events": liquidity["events"],
+        "registry_events": registry["events"],
+        "coverage": [
+            {"section": "swaps", **swaps["summary"]},
+            {"section": "pool_liquidity", **liquidity["summary"]},
+            {"section": "pool_registry", **registry["summary"]},
+        ],
+        "parties": [
+            {"address": address, "sanctions": screens[address]["classification"], "labels": labels.get(address, [])}
+            for address in sorted(parties)
+        ],
+        "interpretation": "Bounded Balancer V2 Vault receipt-log history for one pool ID. Event ABI compatibility does not authenticate the Vault or pool. This is not a complete pool state, LP share ownership ledger, token balance history, price feed or USD valuation.",
+    }
+
+
 @router.get("/tx/{network}/{tx_hash}/balance-delta")
 async def transaction_balance_delta(
     network: str = NET,

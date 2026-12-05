@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-05 — Balancer V2 pool history and registry evidence
+
+- Added authenticated bounded pool history by explicit Vault address and pool ID, with a 2,000-block range and 500-log cap.
+- Decoded Balancer V2 Swap, PoolBalanceChanged, PoolBalanceManaged, PoolRegistered, TokensRegistered and TokensDeregistered receipt events.
+- Added sanctions/label screening, audit logging, UI controls, registry tables, tests and coverage/interpretation notes.
+- Kept Vault/pool authenticity, current pool state, LP ownership, decimals and valuation unverified unless independently established.
+
+
 ## 2026-12-05 — Balancer V2 wallet protocol history
 
 - Extended bounded EVM RPC wallet-history queries to find Balancer V2-compatible swaps and indexed PoolBalanceChanged / PoolBalanceManaged events.
