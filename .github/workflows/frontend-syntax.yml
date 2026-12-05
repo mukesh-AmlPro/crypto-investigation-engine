@@ -27,6 +27,10 @@ on:
       - feat/evm-vault-wallet-history
       - feat/evm-wallet-protocol-history
       - feat/analyst-incident-library
+      - feat/balancer-v2-liquidity-events
+      - feat/balancer-v2-wallet-history
+      - feat/balancer-v2-pool-history
+      - feat/hyperlane-bridge-correlation
   pull_request:
     branches:
       - main
@@ -45,6 +49,7 @@ on:
       - feat/evm-compound-base-token-resolution
       - feat/crosschain-nft-evidence
       - feat/evm-readonly-simulation
+      - feat/balancer-v2-pool-history
 
 jobs:
   syntax:
