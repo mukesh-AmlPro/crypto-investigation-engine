@@ -10,6 +10,7 @@ on:
       - feat/evm-nft-transfer-intelligence
       - feat/evm-token-approval-intelligence
       - feat/evm-defi-swap-intelligence
+      - feat/evm-gas-profiler
   pull_request:
     branches:
       - main
