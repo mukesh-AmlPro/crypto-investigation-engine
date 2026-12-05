@@ -16,6 +16,7 @@ from app.intel.labels import labels_for
 from app.intel.profile import build_profile, summarise
 from app.intel.trace import trace as run_trace
 from app.intel.evm_execution import trace_evm_execution
+from app.entitlements import reserve as reserve_search, finish as finish_search
 
 router = APIRouter(prefix="/intel", tags=["Investigation intelligence"])
 NET = Path(..., pattern=r"^[a-z0-9-]{2,40}$")
@@ -35,7 +36,14 @@ async def _guard(coro):
 @router.get("/wallet/{network}/{address}")
 async def wallet_intelligence(network: str = NET, address: str = Path(..., min_length=2, max_length=130),
                               pages: int = Query(default=2, ge=1, le=6), user=Depends(get_current_user)):
-    return await _guard(build_profile(network, address, pages, user.get("tenant_id", "default")))
+    reservation = reserve_search(user, "wallet_searches")
+    try:
+        result = await _guard(build_profile(network, address, pages, user.get("tenant_id", "default")))
+    except Exception:
+        finish_search(reservation, False)
+        raise
+    finish_search(reservation, True)
+    return result
 
 
 @router.get("/wallet/{network}/{address}/transfers.csv")
@@ -62,7 +70,13 @@ async def contract_inspection(network: str = NET, address: str = Path(..., min_l
 @router.get("/tx/{network}/{tx_hash}")
 async def transaction_investigation(network: str = NET, tx_hash: str = Path(..., min_length=8, max_length=160),
                                     user=Depends(get_current_user)):
-    tx = await _guard(get_adapter(network).transaction(tx_hash))
+    reservation = reserve_search(user, "transaction_searches")
+    try:
+        tx = await _guard(get_adapter(network).transaction(tx_hash))
+    except Exception:
+        finish_search(reservation, False)
+        raise
+    finish_search(reservation, True)
     parties = sorted({p for t in tx["transfers"] for p in (t.get("from_address"), t.get("to_address")) if p} |
                      ({tx["from"]} if tx.get("from") else set()) | ({tx["to"]} if tx.get("to") else set()))
     with connect() as db:
