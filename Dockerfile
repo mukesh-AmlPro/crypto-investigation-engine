@@ -26,7 +26,7 @@ WORKDIR /app/backend
 EXPOSE 8000
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-  CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=4).status==200 else 1)"
+  CMD-SHELL python -c "import os,urllib.request,sys; url='http://127.0.0.1:'+os.getenv('PORT','8000')+'/ready'; sys.exit(0 if urllib.request.urlopen(url, timeout=4).status==200 else 1)"
 
 # --proxy-headers + FORWARDED_ALLOW_IPS make request.client the real client IP
 # behind your load balancer, which login throttling and audit records rely on.
