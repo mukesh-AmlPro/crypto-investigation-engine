@@ -100,6 +100,23 @@ def normalize_call_trace(trace: dict, network: str, tx_hash: str, source: str,
         "call_count": len(calls),
         "internal_transfers": internal_transfers,
         "internal_transfer_count": len(internal_transfers),
+        # Frame gasUsed values are ranked individually; do not sum them because
+        # callTracer frame values can include nested child execution.
+        "gas_profile": [
+            {
+                "index": item["index"],
+                "parent_index": item["parent_index"],
+                "depth": item["depth"],
+                "type": item["type"],
+                "to": item["to"],
+                "method_id": item["method_id"],
+                "gas_used": item["gas_used"],
+                "gas_limit": item["gas"],
+                "error": item["error"],
+            }
+            for item in sorted(calls, key=lambda row: row["gas_used"], reverse=True)[:10]
+        ],
+        "gas_profile_note": "Top frames ranked by provider-reported gasUsed. Parent and child values may overlap; do not sum frame values. Receipt-level transaction gas is reported separately when available.",
         "truncated": truncated,
         "limits": {"max_depth": max_depth, "max_calls": max_calls},
         "source": source,
@@ -140,4 +157,26 @@ async def trace_evm_execution(network: str, tx_hash: str) -> dict:
         raise
     if trace is None:
         raise SourceUnavailable("RPC provider returned no execution trace")
-    return normalize_call_trace(trace, network, tx_hash.lower(), adapter.source_name())
+    result = normalize_call_trace(trace, network, tx_hash.lower(), adapter.source_name())
+    try:
+        receipt = await adapter.rpc("eth_getTransactionReceipt", [tx_hash.lower()], cache=False)
+    except SourceUnavailable:
+        receipt = None
+    if isinstance(receipt, dict) and receipt.get("gasUsed") is not None:
+        gas_used = _hex_int(receipt.get("gasUsed"), "receipt gas used")
+        result["receipt_gas_used"] = gas_used
+        effective_price = receipt.get("effectiveGasPrice")
+        if effective_price is not None:
+            price_wei = _hex_int(effective_price, "effective gas price")
+            result["effective_gas_price_wei"] = str(price_wei)
+            result["transaction_fee_native"] = scaled(gas_used * price_wei, 18)
+            result["fee_calculation"] = "receipt.gasUsed × receipt.effectiveGasPrice"
+        else:
+            result["transaction_fee_native"] = None
+            result["fee_calculation"] = "Effective gas price not supplied by receipt"
+    else:
+        result["receipt_gas_used"] = None
+        result["effective_gas_price_wei"] = None
+        result["transaction_fee_native"] = None
+        result["fee_calculation"] = "Transaction receipt gas fields unavailable"
+    return result
