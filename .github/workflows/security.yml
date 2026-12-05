@@ -18,6 +18,7 @@ on:
       - feat/evm-compound-base-token-resolution
       - feat/crosschain-nft-evidence
       - feat/evm-readonly-simulation
+      - feat/evm-simulation-call-trace
   pull_request:
     branches:
       - main

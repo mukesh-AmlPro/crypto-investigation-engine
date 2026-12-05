@@ -582,6 +582,10 @@ $('txSimulateBtn').addEventListener('click', async () => {
         ['Gas estimate status', d.gas_estimate_status || '—'],
       ]) +
       (d.reason ? `<p class="hint">${esc(d.reason)}</p>` : '') +
+      (d.call_trace?.available ? `<h3 style="font-size:14px;margin-top:14px">Provider call trace</h3><p class="hint">${d.call_trace.call_count} call frame(s), ${d.call_trace.internal_transfer_count} internal native movement(s). ${d.call_trace.truncated ? 'Trace reached its depth or frame cap.' : 'Within trace limits.'}</p>` +
+        table(['#', 'Depth', 'Type', 'From', 'To', 'Value', 'Gas used', 'Method ID', 'Error'], d.call_trace.calls.map(x => [esc(x.index), esc(x.depth), esc(x.type), x.from ? addrLink(TX.network, x.from) : '—', x.to ? addrLink(TX.network, x.to) : '—', esc(x.value_native), esc(Number(x.gas_used).toLocaleString()), esc(x.method_id || '—'), esc(x.error || x.revert_reason || '—')])) +
+        (d.call_trace.internal_transfers.length ? table(['Call #', 'From', 'To', 'Native amount', 'Type'], d.call_trace.internal_transfers.map(x => [esc(x.call_index), addrLink(TX.network, x.from_address), addrLink(TX.network, x.to_address), esc(x.amount), esc(x.type)])) : '')
+       : `<p class="hint">Call trace: ${esc(d.call_trace_status || 'unavailable')}. ${esc(d.call_trace?.reason || 'Provider tracing may not be enabled.')}</p>`) +
       d.limitations.map(x => `<p class="hint">• ${esc(x)}</p>`).join('');
   } catch (err) {
     panel.innerHTML = `<div class="message error">${esc(err.message)}</div>`;

@@ -17,7 +17,10 @@ async def test_read_only_simulation_success_uses_latest_block_and_hides_calldata
         "input": "0x12345678aabb", "gas": "0x100000", "blockNumber": "0x80",
     }
     with patch.object(adapter, "rpc", new_callable=AsyncMock) as rpc:
-        rpc.side_effect = [tx, "0x100", "0xdeadbeef", "0x5208"]
+        rpc.side_effect = [tx, "0x100", "0xdeadbeef", "0x5208", {
+            "type": "CALL", "from": SENDER, "to": RECIPIENT, "value": "0x0",
+            "gas": "0x100000", "gasUsed": "0x5208", "input": "0x12345678", "calls": [],
+        }]
         result = await adapter.simulate_transaction(TX_HASH)
 
     assert result["status"] == "success"
@@ -27,9 +30,13 @@ async def test_read_only_simulation_success_uses_latest_block_and_hides_calldata
     assert result["input_bytes"] == 6
     assert result["call_output_bytes"] == 4
     assert result["gas_estimate"] == 21000
+    assert result["call_trace_status"] == "available"
+    assert result["call_trace"]["call_count"] == 1
+    assert "input" not in result["call_trace"]["calls"][0]
+    assert "output" not in result["call_trace"]["calls"][0]
     assert "input" not in result and "output" not in result
     assert [call.args[0] for call in rpc.await_args_list] == [
-        "eth_getTransactionByHash", "eth_blockNumber", "eth_call", "eth_estimateGas"
+        "eth_getTransactionByHash", "eth_blockNumber", "eth_call", "eth_estimateGas", "debug_traceCall"
     ]
     assert rpc.await_args_list[2].args[1][1] == "0x100"
     assert rpc.await_args_list[2].args[1][0]["gas"] == "0x100000"
@@ -42,10 +49,12 @@ async def test_read_only_simulation_reports_revert_without_returning_raw_error()
     adapter = EVMChain("ethereum")
     tx = {"from": SENDER, "to": RECIPIENT, "value": "0x0", "input": "0x", "blockNumber": "0x80"}
     with patch.object(adapter, "rpc", new_callable=AsyncMock) as rpc:
-        rpc.side_effect = [tx, "0x100", SourceUnavailable("execution reverted: sensitive revert payload")]
+        rpc.side_effect = [tx, "0x100", SourceUnavailable("execution reverted: sensitive revert payload"),
+                           SourceUnavailable("method not found")]
         result = await adapter.simulate_transaction(TX_HASH)
 
     assert result["status"] == "reverted"
+    assert result["call_trace_status"] == "unsupported"
     assert result["gas_estimate"] is None
     assert "sensitive revert payload" not in str(result)
 
@@ -55,10 +64,12 @@ async def test_read_only_simulation_keeps_call_success_when_gas_estimation_unsup
     adapter = EVMChain("ethereum")
     tx = {"from": SENDER, "to": RECIPIENT, "value": "0x0", "input": "0x"}
     with patch.object(adapter, "rpc", new_callable=AsyncMock) as rpc:
-        rpc.side_effect = [tx, "0x100", "0x", SourceUnavailable("method not supported")]
+        rpc.side_effect = [tx, "0x100", "0x", SourceUnavailable("method not supported"),
+                           SourceUnavailable("method not found")]
         result = await adapter.simulate_transaction(TX_HASH)
 
     assert result["status"] == "success"
+    assert result["call_trace_status"] == "unsupported"
     assert result["gas_estimate_status"] == "unavailable"
     assert result["call_output_bytes"] == 0
 
