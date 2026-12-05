@@ -89,9 +89,9 @@ def test_esplora_cursor_uses_last_confirmed_anchor_on_full_mempool_mixed_page(mo
                                 "block_time": 1700000000 if i == 0 else None}})
     anchor = rows[0]["txid"]
     # Match the more-specific chain endpoint before the /txs prefix; the
-  # mock router uses substring matching, just like an ordered route table.
-  mock([("GET", f"/address/{BTC_ADDR}/txs/chain/{anchor}", None, []),
-        ("GET", f"/address/{BTC_ADDR}/txs", None, rows)])
+    # mock router uses substring matching, just like an ordered route table.
+    mock([("GET", f"/address/{BTC_ADDR}/txs/chain/{anchor}", None, []),
+          ("GET", f"/address/{BTC_ADDR}/txs", None, rows)])
     adapter = get_adapter("bitcoin")
     first = run(adapter.history(BTC_ADDR))
     assert first["next_cursor"] == anchor
