@@ -102,7 +102,7 @@ async def _collect_history_pages(adapter, address, *, page_budget, deadline):
     next_page_available = bool(cursor) or bool(
         truncation_reasons and truncation_reasons[-1] in {
             "repeated_cursor", "invalid_cursor", "per_address_page_cap_exhausted",
-            "trace_page_budget_exhausted", "trace_time_budget_exhausted",
+            "trace_page_budget_exhausted",
         }
     )
     last = pages[-1] if pages else {}
