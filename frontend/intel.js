@@ -582,8 +582,8 @@ $('snUpload').addEventListener('click', async () => { const f = $('snFile').file
   catch (err) { msg($('snMessage'), err.message, 'error'); } });
 $('snScreenForm').addEventListener('submit', async e => { e.preventDefault();
   try { const r = await api(`/api/v1/intel/sanctions/screen/${$('snNetwork').value}/${encodeURIComponent($('snAddress').value.trim())}`);
-    msg($('snResult'), `${r.classification}${r.dataset_available ? '' : ' — WARNING: no sanctions dataset loaded'}` + (r.confirmed.concat(r.potential).map(m => `\n${m.entity_name} (${m.programs.join(', ')})`).join('')) + (r.note ? '\n' + r.note : ''), /Confirmed|Potential/.test(r.classification) ? 'error' : 'success'); }
-  catch (err) { msg($('snResult'), err.message, 'error'); } });
+    msg($('snAddressResult'), `${r.classification}${r.dataset_available ? '' : ' — WARNING: no sanctions dataset loaded'}` + (r.confirmed.concat(r.potential).map(m => `\n${m.entity_name} (${m.programs.join(', ')})`).join('')) + (r.note ? '\n' + r.note : ''), /Confirmed|Potential/.test(r.classification) ? 'error' : 'success'); }
+  catch (err) { msg($('snAddressResult'), err.message, 'error'); } });
 
 // ------------------------------------------------------------------ data transparency
 async function loadDataSources() {
