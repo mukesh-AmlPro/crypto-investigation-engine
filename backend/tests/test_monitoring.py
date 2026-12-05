@@ -149,6 +149,33 @@ def test_rules_validation_status_and_preferences():
     assert "not configured" in prefs["note"]
 
 
+def test_alerts_keyset_pagination_is_stable_and_validates_cursor():
+    as_user(INV)
+    client = TestClient(app)
+    with connect() as db:
+        monitoring.ensure_schema(db)
+        for i in range(5):
+            db.execute(
+                """INSERT INTO monitor_alerts
+                   (id,tenant_id,owner_user_id,watch_id,network,address,alert_type,severity,title,details_json,
+                    tx_hash,status,created_at,updated_at)
+                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                (f"page-{i}", "default", INV["id"], "watch-page", "bitcoin", W, "activity", "low",
+                 f"Alert {i}", "{}", "", "open", f"2026-01-01T00:00:0{i}+00:00", "2026-01-01T00:00:00+00:00"),
+            )
+    first = client.get("/api/v1/monitoring/alerts", params={"limit": 2}).json()
+    assert [item["id"] for item in first["items"]] == ["page-4", "page-3"]
+    assert first["has_more"] is True and first["next_cursor"]
+    second = client.get("/api/v1/monitoring/alerts", params={"limit": 2, "cursor": first["next_cursor"]}).json()
+    third = client.get("/api/v1/monitoring/alerts", params={"limit": 2, "cursor": second["next_cursor"]}).json()
+    ids = [item["id"] for page in (first, second, third) for item in page["items"]]
+    assert ids == ["page-4", "page-3", "page-2", "page-1", "page-0"]
+    assert len(ids) == len(set(ids))
+    assert third["has_more"] is False and third["next_cursor"] is None
+    assert first["counts"] == {"open": 5}
+    assert client.get("/api/v1/monitoring/alerts", params={"cursor": "not-a-valid-cursor"}).status_code == 400
+
+
 def test_source_errors_are_recorded_not_alerted(monkeypatch):
     from app.chains.base import ChainError
 
