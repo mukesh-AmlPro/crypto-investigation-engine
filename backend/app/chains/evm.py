@@ -668,6 +668,67 @@ class EVMChain(ChainAdapter):
             })
             vault_events.append(event)
 
+        dex_result = decode_dex_swap_logs(protocol_logs, max_logs=protocol_log_cap, max_items=protocol_log_cap)
+        lending_result = decode_aave_lending_logs(protocol_logs, max_logs=protocol_log_cap, max_items=protocol_log_cap)
+        protocol_summary = {
+            "dex_swap_count": dex_result["summary"]["swap_event_count"],
+            "lending_event_count": lending_result["summary"]["event_count"],
+            "malformed_event_count": dex_result["summary"]["malformed_event_count"] + lending_result["summary"]["malformed_event_count"],
+            "scanned_log_count": min(len(protocol_logs), protocol_log_cap),
+            "log_limit": protocol_log_cap,
+            "truncated": bool(protocol_truncated or dex_result["summary"]["truncated"] or lending_result["summary"]["truncated"]),
+            "provider_available": protocol_provider_available,
+            "scanned_block_start": scanned_from,
+            "scanned_block_end": scanned_to,
+            "coverage_note": "Partial wallet protocol history: indexed Uniswap V2/V3-compatible Swap and Aave/Compound V3-compatible lending events were decoded for the scanned block range. Aave Supply/Borrow events whose wallet user is only in non-indexed data cannot be discovered by address-topic filtering; custom protocol events, unscanned blocks and provider-omitted logs are excluded. Event shape does not authenticate a protocol.",
+        }
+        if not protocol_provider_available:
+            protocol_summary["coverage_note"] += " The configured provider did not support one or more optional protocol log queries."
+        if protocol_summary["truncated"]:
+            protocol_summary["coverage_note"] += " The protocol log/item cap was reached."
+
+        protocol_by_key = {}
+        for log in protocol_logs:
+            log_index = log.get("logIndex")
+            if isinstance(log_index, str) and re.fullmatch(r"0x[0-9a-fA-F]+", log_index):
+                log_index = int(log_index, 16)
+            protocol_by_key[(str(log.get("transactionHash") or "").lower(), log_index)] = log
+
+        protocol_events = []
+        decoded_protocol_rows = [
+            ("dex_swap", row) for row in dex_result["swaps"]
+        ] + [
+            ("lending", row) for row in lending_result["events"]
+        ]
+        for event_class, row in decoded_protocol_rows:
+            log = protocol_by_key.get((str(row.get("tx_hash") or "").lower(), row.get("log_index")))
+            if not log:
+                continue
+            block_number = int(log["blockNumber"], 16) if log.get("blockNumber") else None
+            if block_number is not None and block_number not in blocks and len(blocks) < 60:
+                block = await self.rpc("eth_getBlockByNumber", [hex(block_number), False])
+                blocks[block_number] = ts_iso(int(block["timestamp"], 16)) if block else None
+            event = dict(row)
+            event.update({
+                "event_class": event_class,
+                "contract_address": row.get("pool") or row.get("pool_contract") or log.get("address"),
+                "participants": list(dict.fromkeys(
+                    value for value in (
+                        row.get("sender"), row.get("recipient"), row.get("user"), row.get("on_behalf_of"),
+                        row.get("repayer"), row.get("liquidator"), row.get("borrower"), row.get("absorber"),
+                        row.get("from_address"), row.get("to_address"), row.get("reserve_address"),
+                        row.get("asset_address"), row.get("collateral_asset_address"), row.get("debt_asset_address"),
+                        row.get("pool"), row.get("pool_contract"),
+                    ) if isinstance(value, str)
+                )),
+                "tx_hash": log.get("transactionHash"),
+                "block_number": block_number,
+                "timestamp": blocks.get(block_number),
+                "source": f"{self.name} JSON-RPC (protocol logs)",
+                "network": self.id,
+            })
+            protocol_events.append(event)
+
         items.sort(key=lambda x: (
             x.get("timestamp") or "", x.get("block") or 0,
             x.get("log_index") if isinstance(x.get("log_index"), int) else -1,
