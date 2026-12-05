@@ -127,3 +127,15 @@ def test_erc20_transfer_shape_is_not_misclassified_as_erc721():
 
     assert result["transfers"] == []
     assert result["summary"]["erc721_transfer_count"] == 0
+
+
+
+def test_erc1155_batch_rejects_mismatched_lengths_above_item_cap():
+    result = decode_nft_logs([{
+        "address": CONTRACT,
+        "topics": [ERC1155_BATCH_TOPIC, topic_address(OPERATOR), topic_address(SENDER), topic_address(RECIPIENT)],
+        "data": batch_data(list(range(101)), list(range(102))),
+    }], max_batch_items=100)
+
+    assert result["transfers"] == []
+    assert result["summary"]["malformed_event_count"] == 1
