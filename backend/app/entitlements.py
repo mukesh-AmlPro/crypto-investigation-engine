@@ -75,6 +75,7 @@ def reserve(user: dict, metric: str) -> str:
         raise ValueError("Unknown usage metric")
     reservation = str(uuid.uuid4())
     period = period_key()
+    now = datetime.now(timezone.utc).isoformat()
     with connect() as db:
         ensure_schema(db)
         db.commit()  # schema seeding may open a transaction; close it before the atomic reservation
