@@ -414,14 +414,16 @@ class EVMChain(ChainAdapter):
             ERC1155_BATCH_TOPIC, ERC1155_SINGLE_TOPIC, decode_nft_logs,
         )
         from app.intel.evm_vaults import DEPOSIT_TOPIC, WITHDRAW_TOPIC, decode_erc4626_vault_logs
+        from app.intel.evm_defi import V2_SWAP_TOPIC, V3_SWAP_TOPIC, decode_dex_swap_logs
+        from app.intel.evm_lending import TOPICS as LENDING_TOPICS, decode_aave_lending_logs
 
         topic = "0x" + a.lower().replace("0x", "").rjust(64, "0")
         to_block = state.get("rpc") or int(await self.rpc("eth_blockNumber", [], cache=False), 16)
-        logs, nft_logs, vault_logs, scanned_from, scanned_to, blocks = [], [], [], to_block, to_block, {}
-        seen_nft, seen_vault = set(), set()
-        nft_log_cap, vault_log_cap = 1000, 500
-        nft_provider_available, vault_provider_available = True, True
-        nft_truncated, vault_truncated = False, False
+        logs, nft_logs, vault_logs, protocol_logs, scanned_from, scanned_to, blocks = [], [], [], [], to_block, to_block, {}
+        seen_nft, seen_vault, seen_protocol = set(), set(), set()
+        nft_log_cap, vault_log_cap, protocol_log_cap = 1000, 500, 1000
+        nft_provider_available, vault_provider_available, protocol_provider_available = True, True, True
+        nft_truncated, vault_truncated, protocol_truncated = False, False, False
         erc1155_topics = [ERC1155_SINGLE_TOPIC, ERC1155_BATCH_TOPIC]
         nft_query_specs = [
             [TRANSFER_TOPIC, topic],
@@ -434,6 +436,14 @@ class EVMChain(ChainAdapter):
             [vault_topics, topic],
             [vault_topics, None, topic],
             [WITHDRAW_TOPIC, None, None, topic],
+        ]
+        dex_topics = [V2_SWAP_TOPIC, V3_SWAP_TOPIC]
+        dex_query_specs = [[dex_topics, topic], [dex_topics, None, topic]]
+        lending_topics = list(LENDING_TOPICS)
+        lending_query_specs = [
+            [lending_topics, topic],
+            [lending_topics, None, topic],
+            [lending_topics, None, None, topic],
         ]
         for _ in range(self.RPC_MAX_WINDOWS):
             start = max(0, to_block - self.RPC_WINDOW + 1)
