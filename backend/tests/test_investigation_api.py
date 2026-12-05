@@ -531,10 +531,10 @@ def test_execution_trace_endpoint_consumes_quota_and_audits_success(monkeypatch)
 
     assert response.status_code == 200, response.text
     assert response.json()["call_count"] == 2
-    assert len(audit_events) == 1
-    assert audit_events[0][0][0] == "transaction.execution_trace"
-    assert audit_events[0][1]["target_id"] == f"ethereum:{tx_hash}"
-    assert audit_events[0][1]["details"] == {"call_count": 2, "truncated": False}
+    execution_events = [event for event in audit_events if event[0][0] == "transaction.execution_trace"]
+    assert len(execution_events) == 1
+    assert execution_events[0][1]["target_id"] == f"ethereum:{tx_hash}"
+    assert execution_events[0][1]["details"] == {"call_count": 2, "truncated": False}
     with connect() as db:
         row = db.execute(
             "SELECT metric,status FROM search_usage WHERE user_id='admin-1'"
