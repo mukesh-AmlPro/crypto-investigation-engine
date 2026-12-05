@@ -289,16 +289,19 @@ def build_transaction_evidence(tx):
                   sum(1 for item in tx.get("defi_pool_initializations") or [] if isinstance(item, dict))),
         _coverage("lending_and_liquidations", lending_flow, "event_count",
                   sum(1 for item in tx.get("lending_events") or [] if isinstance(item, dict))),
-        _coverage("erc4626_vault_flows", vault_flow, "event_count",
-                  sum(1 for item in tx.get("vault_events") or [] if isinstance(item, dict))),
         _coverage("balancer_v2_liquidity", balancer_liquidity_flow, "pool_balance_changed_row_count",
                   sum(1 for item in tx.get("balancer_liquidity_events") or [] if isinstance(item, dict))),
+        _coverage("erc4626_vault_flows", vault_flow, "event_count",
+                  sum(1 for item in tx.get("vault_events") or [] if isinstance(item, dict))),
     ]
     # Decoder summaries sometimes use multiple subtype counters rather than event_count.
-    coverage[-2]["decoded_count"] = sum(1 for item in (tx.get("lending_events") or []) if isinstance(item, dict))
-    coverage[-2]["status"] = "events_decoded" if coverage[-2]["decoded_count"] else "no_decoded_events"
-    coverage[-1]["decoded_count"] = sum(1 for item in (tx.get("vault_events") or []) if isinstance(item, dict))
-    coverage[-1]["status"] = "events_decoded" if coverage[-1]["decoded_count"] else "no_decoded_events"
+    for section_name, source_key in (
+        ("lending_and_liquidations", "lending_events"),
+        ("erc4626_vault_flows", "vault_events"),
+    ):
+        section = next(item for item in coverage if item["section"] == section_name)
+        section["decoded_count"] = sum(1 for item in (tx.get(source_key) or []) if isinstance(item, dict))
+        section["status"] = "events_decoded" if section["decoded_count"] else "no_decoded_events"
 
     movements.sort(key=lambda row: (row["event_index"] is None, row["event_index"] if row["event_index"] is not None else row["source_index"]))
     protocol_events.sort(key=lambda row: (row["event_index"] is None, row["event_index"] if row["event_index"] is not None else row["source_index"]))
