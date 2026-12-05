@@ -16,7 +16,7 @@ RUN pip install --upgrade pip && pip install -r backend/requirements.txt
 COPY backend backend
 COPY frontend frontend
 
-# Run as an unprivileged user; Railway mounts persistent storage at /var/lib/amlpro.
+# Fix mounted-volume ownership at startup, then drop privileges to the amlpro user.
 RUN apt-get update && apt-get install -y --no-install-recommends gosu \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --system --uid 10001 --home /var/lib/amlpro amlpro \
