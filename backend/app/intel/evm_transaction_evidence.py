@@ -19,7 +19,7 @@ def _unique_addresses(*values):
 
 def _coverage(name, summary, count_key, event_count=None):
     summary = summary if isinstance(summary, dict) else {}
-    count = summary.get(count_key, event_count if event_count is not None else 0)
+    count = event_count if event_count is not None else summary.get(count_key, 0)
     return {
         "section": name,
         "status": "events_decoded" if count else "no_decoded_events",
