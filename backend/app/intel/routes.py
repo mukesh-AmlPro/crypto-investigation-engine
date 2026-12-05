@@ -33,6 +33,10 @@ def _lending_risk_pair(event: dict) -> tuple[str | None, str | None]:
         return event.get("repayer"), event.get("user")
     if kind == "LiquidationCall":
         return event.get("liquidator"), event.get("user")
+    if kind in ("CompoundSupply", "CompoundWithdraw", "CompoundSupplyCollateral", "CompoundWithdrawCollateral"):
+        return event.get("from_address"), event.get("to_address")
+    if kind in ("CompoundAbsorbDebt", "CompoundAbsorbCollateral"):
+        return event.get("absorber"), event.get("borrower")
     return None, None
 
 
@@ -73,8 +77,9 @@ async def transaction_investigation(network: str = NET, tx_hash: str = Path(...,
                      {p for s in tx.get("defi_swaps", []) for p in (s.get("sender"), s.get("recipient"), s.get("pool")) if p} |
                      {p for e in tx.get("lending_events", []) for p in (
                          e.get("pool_contract"), e.get("reserve_address"), e.get("collateral_asset_address"),
-                         e.get("debt_asset_address"), e.get("user"), e.get("on_behalf_of"),
-                         e.get("recipient"), e.get("repayer"), e.get("liquidator")) if p} |
+                         e.get("debt_asset_address"), e.get("asset_address"), e.get("user"), e.get("on_behalf_of"),
+                         e.get("recipient"), e.get("repayer"), e.get("liquidator"),
+                         e.get("from_address"), e.get("to_address"), e.get("absorber"), e.get("borrower")) if p} |
                      ({tx["from"]} if tx.get("from") else set()) | ({tx["to"]} if tx.get("to") else set()))
     with connect() as db:
         screens = {p: sanctions.screen_address(db, network, p) for p in parties}
