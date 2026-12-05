@@ -569,3 +569,95 @@ def test_health_marks_rpc_fallback_history_as_partial(monkeypatch):
     monkeypatch.setattr(health, "_sample", lambda n: "0xabc")
     r = run(health.check("polygon"))
     assert r["status"] == "PARTIAL" and r["checks"]["history"].startswith("partial:")
+
+
+
+def test_advanced_evm_health_probes_optional_rpc_capabilities_without_changing_live_status(monkeypatch):
+    from app.chains import health
+
+    class FakeEVM:
+        id = "ethereum"
+
+        async def status(self):
+            return {"latest_block": 256}
+
+        async def balance(self, address):
+            return {"balance": "0"}
+
+        async def history(self, address, limit):
+            return {"items": []}
+
+        async def rpc(self, method, params, cache=False):
+            if method == "eth_blockNumber":
+                return "0x100"
+            if method == "eth_getCode":
+                return "0x"
+            if method == "eth_getStorageAt":
+                return "0x" + "00" * 32
+            if method == "eth_getLogs":
+                return []
+            if method == "eth_call":
+                return "0x"
+            if method == "eth_estimateGas":
+                return "0x5208"
+            if method in ("debug_traceCall", "debug_traceTransaction"):
+                return {"type": "CALL", "calls": []}
+            if method == "eth_getBlockByNumber":
+                return {"transactions": ["0x" + "11" * 32]}
+            raise AssertionError(method)
+
+    adapter = FakeEVM()
+    monkeypatch.setattr(health, "get_adapter", lambda network: adapter)
+    result = run(health.check("ethereum", deep=True, advanced=True))
+
+    assert result["status"] == "LIVE"
+    assert result["checks"]["advanced"]["contract_code"] == "ok"
+    assert result["checks"]["advanced"]["storage_read"] == "ok"
+    assert result["checks"]["advanced"]["logs"] == "ok"
+    assert result["checks"]["advanced"]["eth_call"] == "ok"
+    assert result["checks"]["advanced"]["gas_estimate"] == "ok"
+    assert result["checks"]["advanced"]["debug_traceCall"] == "ok"
+    assert result["checks"]["advanced"]["debug_traceTransaction"] == "ok"
+
+
+def test_unsupported_advanced_evm_tracing_does_not_degrade_base_network_health(monkeypatch):
+    from app.chains import health
+    from app.chains.base import SourceUnavailable
+
+    class FakeEVM:
+        id = "ethereum"
+
+        async def status(self):
+            return {"latest_block": 256}
+
+        async def balance(self, address):
+            return {"balance": "0"}
+
+        async def history(self, address, limit):
+            return {"items": []}
+
+        async def rpc(self, method, params, cache=False):
+            if method == "eth_blockNumber":
+                return "0x100"
+            if method == "eth_getCode":
+                return "0x"
+            if method == "eth_getStorageAt":
+                return "0x" + "00" * 32
+            if method == "eth_getLogs":
+                return []
+            if method == "eth_call":
+                return "0x"
+            if method == "eth_estimateGas":
+                return "0x5208"
+            if method in ("debug_traceCall", "debug_traceTransaction"):
+                raise SourceUnavailable("method not found")
+            if method == "eth_getBlockByNumber":
+                return {"transactions": ["0x" + "11" * 32]}
+            raise AssertionError(method)
+
+    monkeypatch.setattr(health, "get_adapter", lambda network: FakeEVM())
+    result = run(health.check("ethereum", deep=True, advanced=True))
+
+    assert result["status"] == "LIVE"
+    assert result["checks"]["advanced"]["debug_traceCall"] == "not supported"
+    assert result["checks"]["advanced"]["debug_traceTransaction"] == "not supported"

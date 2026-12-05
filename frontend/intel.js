@@ -668,6 +668,7 @@ $('lbImport').addEventListener('click', async () => { const f = $('lbFile').file
 // ------------------------------------------------------------------ network centre
 async function loadNetworks() {
   const d = await api('/api/v1/chains'); const live = d.networks.filter(n => n.runtime_status === 'LIVE').length;
+  $('ncAdvancedNetwork').innerHTML = d.networks.filter(n => n.family === 'EVM').map(n => `<option value="${esc(n.id)}">${esc(n.name)}</option>`).join('');
   $('ncCaption').textContent = `${d.count} networks · ${live} LIVE · status from real source checks only`;
   const sb = s => `<span class="badge ${s === 'LIVE' ? 'b-ok' : s === 'UNAVAILABLE' || s === 'DEGRADED' ? 'b-bad' : 'b-warn'}">${esc(s)}</span>`;
   $('ncTable').innerHTML = table(['Network', 'Family', 'Implementation', 'Live status', 'Latest block', 'Last check', 'Latency', 'Capabilities', 'Sources', 'Notes'], d.networks.map(n => {
@@ -678,6 +679,21 @@ async function loadNetworks() {
 $('ncCheck').addEventListener('click', async () => { $('ncCheck').disabled = true; msg($('ncMessage'), 'Checking all 23 networks against their real sources (about a minute)…', '');
   try { const r = await api('/api/v1/chains/health/check', {method: 'POST'}); msg($('ncMessage'), `${r.items.filter(i => i.status === 'LIVE').length} of ${r.items.length} networks LIVE`, 'success'); loadNetworks(); }
   catch (err) { msg($('ncMessage'), err.message, 'error'); } finally { $('ncCheck').disabled = false; } });
+
+$('ncAdvancedCheck').addEventListener('click', async () => {
+  const button = $('ncAdvancedCheck'), network = $('ncAdvancedNetwork').value;
+  if (!network) return;
+  button.disabled = true;
+  msg($('ncMessage'), `Probing optional EVM RPC capabilities for ${network}…`, '');
+  try {
+    const r = await api(`/api/v1/chains/health/check?network=${encodeURIComponent(network)}&advanced=true`, {method: 'POST'});
+    const item = r.items[0], checks = item?.checks?.advanced || {};
+    const summary = Object.entries(checks).map(([key, value]) => key + ': ' + value).join(' · ');
+    msg($('ncMessage'), `${network}: base status ${item?.status || 'unknown'}. Advanced capabilities — ${summary || 'no probe results'}`, item?.status === 'LIVE' ? 'success' : 'error');
+    await loadNetworks();
+  } catch (err) { msg($('ncMessage'), err.message, 'error'); }
+  finally { button.disabled = false; }
+});
 
 // ------------------------------------------------------------------ sanctions
 async function loadSanctions() {

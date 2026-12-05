@@ -11,7 +11,8 @@ import json
 import sys
 import time
 
-from app.chains.base import ChainError, NotConfigured, NotSupported, now_iso
+from app.chains.base import ChainError, NotConfigured, NotSupported, RateLimited, SourceUnavailable, now_iso
+from app.chains.evm import EVM_CONFIG
 from app.chains.registry import ORDER, get_adapter
 from app.db import connect
 
@@ -34,6 +35,84 @@ SAMPLES = {
 }
 
 
+def _hex_quantity(value) -> bool:
+    return isinstance(value, str) and value.startswith("0x") and len(value) > 2 and all(
+        ch in "0123456789abcdefABCDEF" for ch in value[2:]
+    )
+
+
+def _hex_result(value, exact_bytes: int | None = None) -> bool:
+    if not isinstance(value, str) or not value.startswith("0x") or len(value) % 2:
+        return False
+    if exact_bytes is not None and len(value) != 2 + exact_bytes * 2:
+        return False
+    return all(ch in "0123456789abcdefABCDEF" for ch in value[2:])
+
+
+async def _advanced_evm_checks(adapter, sample: str) -> dict:
+    """Probe optional read-only RPC capabilities without changing base LIVE status."""
+    checks = {}
+    try:
+        block_tag = await adapter.rpc("eth_blockNumber", [], cache=False)
+        if not isinstance(block_tag, str) or not block_tag.startswith("0x"):
+            raise SourceUnavailable("Invalid latest block reference")
+        int(block_tag, 16)
+        checks["block_reference"] = "ok"
+    except Exception:
+        checks["block_reference"] = "unavailable"
+        block_tag = None
+
+    async def probe(name, method, params, validator):
+        try:
+            result = await adapter.rpc(method, params, cache=False)
+            checks[name] = "ok" if validator(result) else "malformed response"
+        except RateLimited:
+            checks[name] = "rate limited"
+        except NotConfigured:
+            checks[name] = "needs key"
+        except NotSupported:
+            checks[name] = "not supported"
+        except ChainError as exc:
+            message = str(exc).lower()
+            unsupported = ("method not found", "not supported", "unsupported method",
+                           "debug namespace", "tracing is disabled", "trace api is disabled")
+            checks[name] = "not supported" if any(x in message for x in unsupported) else "unavailable"
+        except Exception:
+            checks[name] = "unavailable"
+
+    if block_tag is None:
+        for key in ("contract_code", "storage_read", "logs", "eth_call", "gas_estimate", "debug_traceCall", "debug_traceTransaction"):
+            checks[key] = "not tested (no block reference)"
+        return checks
+
+    await probe("contract_code", "eth_getCode", [sample, block_tag], lambda x: _hex_result(x))
+    await probe("storage_read", "eth_getStorageAt", [sample, "0x0", block_tag], lambda x: _hex_result(x, 32))
+    await probe("logs", "eth_getLogs", [{"fromBlock": block_tag, "toBlock": block_tag, "address": sample}], lambda x: isinstance(x, list))
+
+    call = {"from": sample, "to": sample, "value": "0x0", "data": "0x"}
+    await probe("eth_call", "eth_call", [call, block_tag], lambda x: _hex_result(x))
+    await probe("gas_estimate", "eth_estimateGas", [call, block_tag],
+                lambda x: _hex_quantity(x))
+
+    trace_options = {"tracer": "callTracer", "tracerConfig": {"onlyTopCall": False}}
+    await probe("debug_traceCall", "debug_traceCall", [call, block_tag, trace_options], lambda x: isinstance(x, dict))
+
+    try:
+        block = await adapter.rpc("eth_getBlockByNumber", [block_tag, False], cache=False)
+        txs = block.get("transactions", []) if isinstance(block, dict) else []
+        tx_hash = txs[0] if txs and isinstance(txs[0], str) else None
+        if tx_hash:
+            await probe("debug_traceTransaction", "debug_traceTransaction", [tx_hash, trace_options], lambda x: isinstance(x, dict))
+        else:
+            checks["debug_traceTransaction"] = "not tested (no transaction in latest block)"
+    except ChainError as exc:
+        message = str(exc).lower()
+        checks["debug_traceTransaction"] = "not supported" if "not found" in message or "not supported" in message else "unavailable"
+    except Exception:
+        checks["debug_traceTransaction"] = "unavailable"
+    return checks
+
+
 def ensure_health_schema(db) -> None:
     db.execute("""CREATE TABLE IF NOT EXISTS network_health (
         network TEXT PRIMARY KEY, status TEXT NOT NULL, latest_block TEXT, checked_at TEXT NOT NULL,
@@ -50,7 +129,7 @@ def _sample(network: str) -> str | None:
     return (VALID.get(network) or [None])[0]
 
 
-async def check(network: str, deep: bool = True) -> dict:
+async def check(network: str, deep: bool = True, advanced: bool = False) -> dict:
     adapter = get_adapter(network)
     started = time.monotonic()
     checks, latest, error = {}, None, None
@@ -84,15 +163,18 @@ async def check(network: str, deep: bool = True) -> dict:
                 checks[capability] = f"failed: {exc}"
             except Exception as exc:
                 checks[capability] = f"failed: {type(exc).__name__}"
-    if checks["status"] != "ok":
+    if advanced and deep and checks["status"] == "ok" and network in EVM_CONFIG and sample:
+        checks["advanced"] = await _advanced_evm_checks(adapter, sample)
+    base_checks = {key: value for key, value in checks.items() if key != "advanced"}
+    if base_checks["status"] != "ok":
         status = "UNAVAILABLE"
     elif network == "monero":
         status = "PARTIAL"
-    elif any(str(v).startswith("failed") and "rate limit" not in str(v) for v in checks.values()):
+    elif any(str(v).startswith("failed") and "rate limit" not in str(v) for v in base_checks.values()):
         status = "DEGRADED"
-    elif any("rate limit" in str(v) for v in checks.values()):
+    elif any("rate limit" in str(v) for v in base_checks.values()):
         status = "RATE_LIMITED"
-    elif any(str(v).startswith(("needs key", "partial")) for v in checks.values()):
+    elif any(str(v).startswith(("needs key", "partial")) for v in base_checks.values()):
         status = "PARTIAL"
     else:
         status = "LIVE"
@@ -119,13 +201,13 @@ def load() -> dict:
     return {r["network"]: {**dict(r), "checks": json.loads(r["checks_json"] or "{}")} for r in rows}
 
 
-async def check_all(networks: list[str] | None = None, deep: bool = True) -> list[dict]:
+async def check_all(networks: list[str] | None = None, deep: bool = True, advanced: bool = False) -> list[dict]:
     targets = networks or ORDER
     semaphore = asyncio.Semaphore(6)
 
     async def guarded(n):
         async with semaphore:
-            return await check(n, deep)
+            return await check(n, deep, advanced)
 
     results = await asyncio.gather(*(guarded(n) for n in targets))
     store(results)

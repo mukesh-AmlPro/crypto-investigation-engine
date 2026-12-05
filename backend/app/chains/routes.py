@@ -64,12 +64,14 @@ def network_health():
 
 @router.post("/health/check")
 async def run_health_check(network: str | None = Query(default=None, pattern=r"^[a-z0-9-]{2,40}$"),
+                           advanced: bool = Query(default=False),
                            user=Depends(require_roles(SUPER_ADMIN))):
     if network and network not in ORDER:
         raise HTTPException(status_code=404, detail="Unsupported network")
-    results = await health.check_all([network] if network else None)
+    results = await health.check_all([network] if network else None, advanced=advanced)
     audit.record_standalone("network.health_check", actor=user, details={"networks": len(results),
-                                                                          "live": sum(r["status"] == "LIVE" for r in results)})
+                                                                          "live": sum(r["status"] == "LIVE" for r in results),
+                                                                          "advanced_capability_probes": advanced})
     return {"items": results}
 
 
