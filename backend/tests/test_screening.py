@@ -119,3 +119,18 @@ def test_transaction_screening_checks_all_distinct_participants():
             "SELECT metric,status FROM search_usage WHERE user_id='admin-1' ORDER BY id"
         ).fetchall()
     assert [(row["metric"], row["status"]) for row in usage] == [("transaction_searches", "consumed")]
+
+
+def test_address_screening_charges_each_unique_wallet_and_releases_provider_failure():
+    load_dataset()
+    data = screen([CLEAN, PEER, CLEAN, BROKEN, "not-a-bitcoin-address"])
+    assert len(data["results"]) == 3
+    with connect() as db:
+        rows = [tuple(row) for row in db.execute(
+            "SELECT metric,status FROM search_usage WHERE user_id='admin-1' ORDER BY id"
+        )]
+    assert rows == [
+        ("wallet_searches", "consumed"),
+        ("wallet_searches", "consumed"),
+        ("wallet_searches", "released"),
+    ]
