@@ -24,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      AMLPRO_CASES_DB_PATH: ${{ runner.temp }}/amlpro-network-health.sqlite3
+      AMLPRO_CASES_DB_PATH: ${{ github.workspace }}/amlpro-network-health.sqlite3
       AMLPRO_CHAIN_TIMEOUT_SECONDS: "12"
       AMLPRO_CHAIN_CACHE_SECONDS: "0"
       PYTHONDONTWRITEBYTECODE: "1"
