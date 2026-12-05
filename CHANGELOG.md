@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-05 — Balancer V2 Vault liquidity evidence
+
+- Added strict PoolBalanceChanged and PoolBalanceManaged receipt decoding, including ABI dynamic-array validation, signed raw token deltas, protocol fees and asset-manager accounting deltas.
+- Added bounded decoding, transaction party screening, unified protocol evidence indexing, UI coverage, tests and interpretation documentation.
+- Kept liquidity-provider, asset-manager and Vault roles distinct; no LP share ownership, token valuation or current pool balance is inferred.
+
+
 ## 2026-12-05 — Balancer V2 Vault swap evidence
 
 - Added strict decoding for Balancer V2 Vault Swap events, preserving pool ID, Vault address, indexed tokenIn/tokenOut and raw amounts.
