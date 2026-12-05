@@ -170,34 +170,76 @@ def restore_backup(backup_dir: Path, force: bool = False) -> dict:
     target_vault = vault_root()
     if (target_db.exists() or (target_vault.exists() and any(target_vault.iterdir()))) and not force:
         raise RuntimeError("Target data already exists. Stop the service and re-run with --force to replace it.")
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    moved = []
-    for path in (target_db, target_vault):
-        if path.exists():
-            aside = path.with_name(path.name + f".pre-restore-{stamp}")
-            path.rename(aside)
-            moved.append(str(aside))
-    target_db.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(backup_dir / "amlpro.sqlite3", target_db)
-    if (backup_dir / "evidence").exists():
-        shutil.copytree(backup_dir / "evidence", target_vault)
-    else:
-        target_vault.mkdir(parents=True, exist_ok=True)
+
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
     checkpoint_target = external_checkpoint_path()
     checkpoint_backup = backup_dir / "checkpoints" / CHECKPOINT_FILE
+    targets = [target_db, target_vault]
     if checkpoint_target is not None:
-        checkpoint_target.parent.mkdir(parents=True, exist_ok=True)
-        if checkpoint_target.exists():
-            aside = checkpoint_target.with_name(checkpoint_target.name + f".pre-restore-{stamp}")
-            checkpoint_target.rename(aside)
-            moved.append(str(aside))
-        # A backup made without an external checkpoint must not leave a stale
-        # checkpoint from the target environment attached to the restored DB.
-        if checkpoint_backup.is_file():
-            shutil.copy2(checkpoint_backup, checkpoint_target)
-    return {"restored_from": str(backup_dir), "database": str(target_db),
-            "evidence_dir": str(target_vault), "previous_data_moved_to": moved}
+        targets.append(checkpoint_target)
 
+    # Prepare every replacement beside its destination before moving live data.
+    # Same-filesystem renames make the install phase atomic per path.
+    for path in targets:
+        path.parent.mkdir(parents=True, exist_ok=True)
+    staged = {}
+    staged_db = target_db.with_name(target_db.name + f".restore-stage-{stamp}")
+    shutil.copy2(backup_dir / "amlpro.sqlite3", staged_db)
+    staged[target_db] = staged_db
+
+    staged_vault = target_vault.with_name(target_vault.name + f".restore-stage-{stamp}")
+    if (backup_dir / "evidence").exists():
+        shutil.copytree(backup_dir / "evidence", staged_vault)
+    else:
+        staged_vault.mkdir(parents=True, exist_ok=False)
+    staged[target_vault] = staged_vault
+
+    if checkpoint_target is not None and checkpoint_backup.is_file():
+        staged_checkpoint = checkpoint_target.with_name(checkpoint_target.name + f".restore-stage-{stamp}")
+        shutil.copy2(checkpoint_backup, staged_checkpoint)
+        staged[checkpoint_target] = staged_checkpoint
+
+    moved = {}
+    installed = []
+    try:
+        for target in targets:
+            if target.exists():
+                aside = target.with_name(target.name + f".pre-restore-{stamp}")
+                target.rename(aside)
+                moved[target] = aside
+        for target, staged_path in staged.items():
+            staged_path.rename(target)
+            installed.append(target)
+    except Exception as exc:
+        rollback_errors = []
+        for target in reversed(installed):
+            try:
+                if target.is_dir() and not target.is_symlink():
+                    shutil.rmtree(target)
+                elif target.exists() or target.is_symlink():
+                    target.unlink()
+            except OSError as rollback_exc:
+                rollback_errors.append(f"remove {target}: {rollback_exc}")
+        for target, aside in reversed(list(moved.items())):
+            try:
+                if aside.exists():
+                    aside.rename(target)
+            except OSError as rollback_exc:
+                rollback_errors.append(f"restore {target}: {rollback_exc}")
+        detail = f"; rollback errors: {'; '.join(rollback_errors)}" if rollback_errors else ""
+        raise RuntimeError(f"Restore failed; previous data rollback attempted: {exc}{detail}") from exc
+    finally:
+        for staged_path in staged.values():
+            try:
+                if staged_path.is_dir() and not staged_path.is_symlink():
+                    shutil.rmtree(staged_path)
+                elif staged_path.exists() or staged_path.is_symlink():
+                    staged_path.unlink()
+            except OSError:
+                pass
+
+    return {"restored_from": str(backup_dir), "database": str(target_db),
+            "evidence_dir": str(target_vault), "previous_data_moved_to": [str(path) for path in moved.values()]}
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="AMLPro backup and restore")
