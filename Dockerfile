@@ -17,10 +17,12 @@ COPY backend backend
 COPY frontend frontend
 
 # Run as an unprivileged user; Railway mounts persistent storage at /var/lib/amlpro.
-RUN useradd --system --uid 10001 --home /var/lib/amlpro amlpro \
+RUN apt-get update && apt-get install -y --no-install-recommends gosu \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --system --uid 10001 --home /var/lib/amlpro amlpro \
     && mkdir -p /var/lib/amlpro/evidence_vault /var/lib/amlpro/audit-checkpoints \
     && chown -R amlpro:amlpro /var/lib/amlpro
-USER amlpro
+USER root
 WORKDIR /app/backend
 EXPOSE 8000
 
@@ -30,4 +32,4 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
 # --proxy-headers + FORWARDED_ALLOW_IPS make request.client the real client IP
 # behind your load balancer, which login throttling and audit records rely on.
 # A single worker is required: SQLite + in-process rate limiting.
-CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port \"${PORT:-8000}\" --workers 1 --proxy-headers --forwarded-allow-ips=\"${FORWARDED_ALLOW_IPS:-127.0.0.1}\""]
+CMD ["sh", "-c", "chown -R amlpro:amlpro /var/lib/amlpro && exec gosu amlpro uvicorn app.main:app --host 0.0.0.0 --port \"${PORT:-8000}\" --workers 1 --proxy-headers --forwarded-allow-ips=\"${FORWARDED_ALLOW_IPS:-127.0.0.1}\""]
