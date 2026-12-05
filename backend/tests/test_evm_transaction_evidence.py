@@ -126,3 +126,35 @@ def test_unified_index_includes_v4_swap_manager_and_liquidity_modification():
     assert result["summary"]["dex_liquidity_event_count"] == 1
     assert result["coverage"][4]["decoded_count"] == 1
     assert result["summary"]["lending_event_count"] == 0
+
+
+
+def test_unified_index_includes_v4_pool_initialization_currency_and_hook_evidence():
+    manager = "0x" + "aa" * 20
+    currency0 = "0x" + "00" * 20
+    currency1 = "0x" + "22" * 20
+    hook = "0x" + "33" * 20
+    pool_id = "0x" + "ab" * 32
+    result = build_transaction_evidence({
+        "defi_pool_initializations": [{
+            "event_type": "Initialize", "event_shape": "Uniswap-V4-compatible",
+            "pool_manager": manager, "pool_id": pool_id, "currency0": currency0,
+            "currency1": currency1, "fee_raw": "3000", "tick_spacing": 60,
+            "hooks": hook, "sqrt_price_x96_raw": str(2**96), "tick": 0, "log_index": 9,
+        }],
+        "defi_pool_initialization_flow": {"pool_initialization_count": 1},
+        "lending_events": [],
+        "vault_events": [],
+    })
+
+    row = next(x for x in result["protocol_events"] if x["event_type"] == "Initialize")
+    assert row["contract_address"] == manager
+    assert row["pool_id"] == pool_id
+    assert row["currency0"] == currency0
+    assert row["currency1"] == currency1
+    assert currency0 not in row["participants"]
+    assert currency1 in row["participants"]
+    assert hook in row["participants"]
+    assert result["summary"]["dex_pool_initialization_count"] == 1
+    assert result["summary"]["lending_event_count"] == 0
+    assert result["coverage"][5]["decoded_count"] == 1
