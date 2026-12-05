@@ -11,7 +11,8 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
-from app.auth import get_current_user, require_roles
+from app import audit
+from app.auth import get_current_user, require_recent_authentication, require_roles
 from app.db import connect
 from app.roles import SUPER_ADMIN
 
@@ -143,31 +144,49 @@ def list_entitlements(user=Depends(require_roles(SUPER_ADMIN))):
     with connect() as db:
         ensure_schema(db)
         plans = [dict(r) for r in db.execute("SELECT * FROM plan_entitlements ORDER BY CASE plan WHEN 'free' THEN 0 WHEN 'pro' THEN 1 WHEN 'business' THEN 2 ELSE 3 END")]
-        assignments = [dict(r) for r in db.execute("SELECT a.user_id,u.email,a.plan,a.updated_at,a.updated_by FROM user_plan_assignments a JOIN users u ON u.id=a.user_id ORDER BY u.email")]
+        assignments = [dict(r) for r in db.execute(
+            "SELECT a.user_id,u.email,a.plan,a.updated_at,a.updated_by FROM user_plan_assignments a "
+            "JOIN users u ON u.id=a.user_id WHERE u.tenant_id=? ORDER BY u.email",
+            (user.get("tenant_id", "default"),))]
     return {"plans":plans,"assignments":assignments,"billing_enabled":False}
 
 
 @admin_router.put("/{plan}")
-def update_plan(plan: str, payload: PlanLimits, user=Depends(require_roles(SUPER_ADMIN))):
+def update_plan(plan: str, payload: PlanLimits, user=Depends(require_roles(SUPER_ADMIN)),
+                _step_up=Depends(require_recent_authentication)):
     if plan not in PLANS:
         raise HTTPException(status_code=404, detail="Unknown plan")
     now = datetime.now(timezone.utc).isoformat()
     with connect() as db:
         ensure_schema(db)
+        previous = db.execute("SELECT wallet_searches,transaction_searches FROM plan_entitlements WHERE plan=?",
+                               (plan,)).fetchone()
         db.execute("UPDATE plan_entitlements SET wallet_searches=?,transaction_searches=?,updated_at=? WHERE plan=?",
                    (payload.wallet_searches,payload.transaction_searches,now,plan))
+        audit.record(db, "entitlements.plan_updated", actor=user, target_type="plan", target_id=plan,
+                     details={"from": dict(previous), "to": {
+                         "wallet_searches": payload.wallet_searches,
+                         "transaction_searches": payload.transaction_searches,
+                     }})
     return {"plan":plan,"wallet_searches":payload.wallet_searches,
             "transaction_searches":payload.transaction_searches,"updated_at":now}
 
 
 @admin_router.put("/users/{user_id}")
-def assign_user_plan(user_id: str, payload: UserPlan, user=Depends(require_roles(SUPER_ADMIN))):
+def assign_user_plan(user_id: str, payload: UserPlan, user=Depends(require_roles(SUPER_ADMIN)),
+                    _step_up=Depends(require_recent_authentication)):
     now = datetime.now(timezone.utc).isoformat()
     with connect() as db:
         ensure_schema(db)
-        if not db.execute("SELECT 1 FROM users WHERE id=?", (user_id,)).fetchone():
+        target = db.execute("SELECT email,tenant_id FROM users WHERE id=? AND tenant_id=?",
+                             (user_id, user.get("tenant_id", "default"))).fetchone()
+        if target is None:
             raise HTTPException(status_code=404, detail="User not found")
+        previous = db.execute("SELECT plan FROM user_plan_assignments WHERE user_id=?", (user_id,)).fetchone()
         db.execute("""INSERT INTO user_plan_assignments(user_id,plan,updated_at,updated_by) VALUES(?,?,?,?)
                       ON CONFLICT(user_id) DO UPDATE SET plan=excluded.plan,updated_at=excluded.updated_at,updated_by=excluded.updated_by""",
                    (user_id,payload.plan,now,user["email"]))
+        audit.record(db, "entitlements.user_plan_assigned", actor=user, target_type="user", target_id=user_id,
+                     details={"email": target["email"], "from": previous["plan"] if previous else "free",
+                              "to": payload.plan})
     return {"user_id":user_id,"plan":payload.plan,"updated_at":now}
