@@ -19,7 +19,7 @@ Reviewed: MetaSleuth (BlockSec), GraphSense (AIT / Iknaio, open source), Breadcr
 | Watchlist and re-screening | Done (sanctions re-screen and polling-based activity alerts; not real-time) |
 | UTXO address clustering | Partially implemented (bounded one-hop co-spend candidates; explicitly heuristic, not ownership proof) |
 | Very large proprietary label sets (hundreds of millions of addresses) | Not available: AMLPro only uses sourced labels. Candidate: GraphSense public TagPacks (open licence) after licence review |
-| Address clustering (common-input heuristic for UTXO chains) | Not done; would be labelled HEURISTIC |
+| Multi-hop UTXO entity clustering beyond one-hop co-spend candidates | Not done; any future grouping must be labelled HEURISTIC and never presented as ownership proof |
 | Real-time monitoring / alerts on new transactions | Not done |
 | USD valuation and sort by USD | Not done; needs a permitted price source |
 | Collaboration / shared read-only links | Not done; AMLPro is single-owner by design |
