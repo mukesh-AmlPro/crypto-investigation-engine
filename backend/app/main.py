@@ -15,6 +15,7 @@ from app.blockchain.ethereum_routes import router as ethereum_router
 from app.blockchain.evm_routes import router as evm_router
 from app.blockchain.tron_routes import router as tron_router
 from app.blockchain.solana_routes import router as solana_router
+from app.blockchain.metering import meter_blockchain_search
 from app.chains.routes import router as chains_router
 from app.intel.routes import router as intel_router
 from app.intel.labels import router as labels_router
@@ -97,15 +98,16 @@ if allowed_hosts():
 app.add_middleware(RequestContextMiddleware)
 
 investigation_guard = [Depends(audit_investigation_access)]
+blockchain_investigation_guard = [Depends(audit_investigation_access), Depends(meter_blockchain_search)]
 app.include_router(router)
-app.include_router(blockchain_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
-app.include_router(bitcoin_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
-app.include_router(ethereum_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
-app.include_router(evm_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
-app.include_router(tron_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
-app.include_router(solana_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
-app.include_router(investigation_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
-app.include_router(chains_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
+app.include_router(blockchain_router, prefix=settings.API_PREFIX, dependencies=blockchain_investigation_guard)
+app.include_router(bitcoin_router, prefix=settings.API_PREFIX, dependencies=blockchain_investigation_guard)
+app.include_router(ethereum_router, prefix=settings.API_PREFIX, dependencies=blockchain_investigation_guard)
+app.include_router(evm_router, prefix=settings.API_PREFIX, dependencies=blockchain_investigation_guard)
+app.include_router(tron_router, prefix=settings.API_PREFIX, dependencies=blockchain_investigation_guard)
+app.include_router(solana_router, prefix=settings.API_PREFIX, dependencies=blockchain_investigation_guard)
+app.include_router(investigation_router, prefix=settings.API_PREFIX, dependencies=blockchain_investigation_guard)
+app.include_router(chains_router, prefix=settings.API_PREFIX, dependencies=blockchain_investigation_guard)
 app.include_router(intel_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(labels_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(workspace_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
