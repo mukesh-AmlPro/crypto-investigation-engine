@@ -1,7 +1,7 @@
 """UTXO-model adapters: Bitcoin, Litecoin (Esplora), Dogecoin (BlockCypher),
 Bitcoin Cash (Blockchair) and Cardano (Koios)."""
-from collections import re
-import defaultdict
+import re
+from collections import defaultdict
 
 from app.chains.base import ChainAdapter, NotFound, scaled, transfer, ts_iso
 
