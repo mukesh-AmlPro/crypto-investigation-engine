@@ -146,7 +146,9 @@ function renderWallet(p) {
     ['Tokens held', bal.tokens ? bal.tokens.length : '—'], ['Transactions (sample)', p.transaction_count_in_sample],
     ['First seen (sample)', fmtTime(p.first_seen_in_sample)], ['Last seen (sample)', fmtTime(p.last_seen_in_sample)],
     ['Counterparties', p.counterparties.length], ['History', cov.complete_history ? 'Complete' : cov.history_error ? 'Unavailable' : 'Partial sample']];
-  $('wKv').innerHTML = kv.map(([k, v]) => `<div><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join('');
+  const nftCov = cov.nft_history_coverage;
+  $('wKv').innerHTML = kv.map(([k, v]) => `<div><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join('') +
+    (nftCov ? `<div style="grid-column:1/-1"><small>NFT RPC history coverage</small><b>${nftCov.erc721_transfer_count} ERC-721 · ${nftCov.erc1155_transfer_count} ERC-1155 · ${nftCov.malformed_event_count} malformed · ${nftCov.truncated ? 'truncated' : 'within log cap'}</b><span class="hint">${esc(nftCov.coverage_note)} Scanned blocks ${esc(nftCov.scanned_block_start ?? '—')}–${esc(nftCov.scanned_block_end ?? '—')} across ${nftCov.page_count} page(s).</span></div>` : '');
   // Risk
   const r = p.risk; $('wRiskBadge').className = badgeClass(r.band);
   $('wRiskBadge').textContent = r.band + (r.score != null ? ` · ${r.score}` : '');
