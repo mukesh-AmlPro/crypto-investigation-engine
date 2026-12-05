@@ -49,6 +49,7 @@
     ev.preventDefault();
     const network = $('scTxNet').value, txHash = $('scTxHash').value.trim();
     const button = $('scTxGo'); button.disabled = true; button.textContent = 'Screening…';
+    lastTx = null; $('scTxCsv').classList.add('hidden');
     $('scTxResult').innerHTML = '<p class="hint">Retrieving transaction and screening participants…</p>';
     try {
       const d = await api('/api/v1/intel/screen/transaction', {
