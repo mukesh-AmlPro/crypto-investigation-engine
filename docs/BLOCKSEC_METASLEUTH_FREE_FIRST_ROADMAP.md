@@ -114,6 +114,7 @@ The following implementation pull requests were created against `main`. All rema
 | [#95](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/95) | Opt-in advanced EVM provider capability health checks | Backend tests (456), dedicated frontend syntax, security checks and dependency audit green | Depends on #94; optional advanced RPC methods are reported separately from base LIVE status; target-environment live verification required |
 | [#96](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/96) | Unified EVM transaction evidence index for native/ERC-20/NFT movements, approvals, DEX and lending events | Backend tests, security/dependency checks and frontend syntax green | Depends on #94; event classes remain distinct to prevent double-counting; execution traces remain separate; live RPC/browser verification pending |
 | [#97](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/97) | Bounded ERC-721/ERC-1155 wallet history fallback through EVM RPC with per-page coverage | CI running | Depends on #96; recent-block partial history only; native transfers and unscanned blocks excluded; live RPC/browser verification pending |
+| [#98](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/98) | Hyperlane DispatchId/ProcessId message-ID correlation with independently labelled mailbox contracts | CI running | Depends on #96; exact message ID plus both bridge labels required; only Hyperlane protocol events decoded; live cross-chain RPC/browser verification pending |
 
 
 
