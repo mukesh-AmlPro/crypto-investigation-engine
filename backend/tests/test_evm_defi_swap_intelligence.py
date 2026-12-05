@@ -1,6 +1,6 @@
 import pytest
 
-from app.intel.evm_defi import V2_SWAP_TOPIC, V3_SWAP_TOPIC, decode_dex_swap_logs, enrich_dex_swaps, attach_v4_pool_initializations
+from app.intel.evm_defi import V2_SWAP_TOPIC, V3_SWAP_TOPIC, BALANCER_V2_SWAP_TOPIC, decode_dex_swap_logs, enrich_dex_swaps, attach_v4_pool_initializations
 
 POOL = "0x" + "aa" * 20
 SENDER = "0x" + "11" * 20
@@ -240,3 +240,62 @@ def test_v4_swap_currencies_attach_only_from_same_receipt_pool_initialization():
     assert swaps[0]["currency_resolution_status"] == "same_receipt_initialize_event"
     assert swaps[0]["recipient"] is None
     assert "token0_address" not in swaps[1]
+
+
+
+def test_decodes_balancer_v2_vault_swap_with_pool_id_and_indexed_tokens():
+    vault = "0x" + "bb" * 20
+    token_in = "0x" + "11" * 20
+    token_out = "0x" + "22" * 20
+    pool_id = "0x" + "cd" * 32
+    result = decode_dex_swap_logs([{
+        "address": vault,
+        "topics": [BALANCER_V2_SWAP_TOPIC, pool_id, topic_address(token_in), topic_address(token_out)],
+        "data": "0x" + word(123) + word(456),
+        "logIndex": "0x20",
+    }])
+
+    row = result["swaps"][0]
+    assert row["event_shape"] == "Balancer-V2-compatible"
+    assert row["pool"] == vault
+    assert row["pool_id"] == pool_id
+    assert row["token0_address"] == token_in
+    assert row["token1_address"] == token_out
+    assert row["amount0_raw"] == "123"
+    assert row["amount1_raw"] == "456"
+    assert row["sender"] is None
+    assert row["recipient"] is None
+    assert result["summary"]["balancer_v2_compatible_event_count"] == 1
+
+
+def test_balancer_v2_vault_is_not_queried_as_uniswap_pool_for_token_getters():
+    import asyncio
+
+    vault = "0x" + "bb" * 20
+    token_in = "0x" + "11" * 20
+    token_out = "0x" + "22" * 20
+    result = decode_dex_swap_logs([{
+        "address": vault,
+        "topics": [BALANCER_V2_SWAP_TOPIC, "0x" + "cd" * 32, topic_address(token_in), topic_address(token_out)],
+        "data": "0x" + word(1) + word(2),
+    }])
+
+    async def rpc(method, params, cache=True):
+        raise AssertionError("Balancer Vault is not a V2/V3 pool with token0/token1 getters")
+
+    metadata = asyncio.run(enrich_dex_swaps(result["swaps"], rpc, "0x100"))
+
+    assert metadata["inspected_pool_count"] == 0
+    assert result["swaps"][0]["token_metadata_status"] == "event_contains_token_addresses_no_pool_getters"
+
+
+def test_skips_malformed_balancer_v2_swap_events():
+    vault = "0x" + "bb" * 20
+    token = "0x" + "11" * 20
+    result = decode_dex_swap_logs([
+        {"address": vault, "topics": [BALANCER_V2_SWAP_TOPIC, "0x" + "cd" * 32, topic_address(token)], "data": "0x" + word(1) + word(2)},
+        {"address": vault, "topics": [BALANCER_V2_SWAP_TOPIC, "0x" + "cd" * 32, "0x1234", topic_address(token)], "data": "0x" + word(1) + word(2)},
+    ])
+
+    assert result["swaps"] == []
+    assert result["summary"]["malformed_event_count"] == 2
