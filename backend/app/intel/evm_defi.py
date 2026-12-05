@@ -251,5 +251,6 @@ async def enrich_dex_swaps(swaps, rpc, block_tag, max_pools=5):
         "metadata_truncated": len(pools) > max_pools,
         "block_tag": block_tag,
         "max_pools": max_pools,
-        "coverage_note": "Pool token addresses and ERC-20 decimals were queried at the transaction block where supported. Metadata is optional and may be unavailable for non-standard pools or non-archive RPC providers. Normalized amounts are shown only when both token decimals are valid; raw amounts remain authoritative. No token symbols, prices or USD values are inferred.",
+        "v4_singleton_event_count": sum(1 for row in rows if row.get("event_shape") == "Uniswap-V4-compatible"),
+        "coverage_note": "V2/V3 pool token addresses and ERC-20 decimals were queried at the transaction block where supported. V4 singleton PoolManager events expose an opaque pool ID; currency resolution is not implemented in this decoder. Metadata is optional and may be unavailable for non-standard pools or non-archive RPC providers. Normalized amounts are shown only when both token decimals are valid; raw amounts remain authoritative. No token symbols, prices or USD values are inferred.",
     }
