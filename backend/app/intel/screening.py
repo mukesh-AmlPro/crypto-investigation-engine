@@ -199,6 +199,8 @@ async def screen_transaction(payload: ScreenTransactionIn, user=Depends(get_curr
                     if isinstance(value, str):
                         candidates.append(value)
         addresses, invalid, seen = [], [], set()
+        addresses_truncated = False
+        normalized_seen = set()
         for raw in candidates:
             value = raw.strip()
             if not value or value in seen:
@@ -209,10 +211,13 @@ async def screen_transaction(payload: ScreenTransactionIn, user=Depends(get_curr
             except (InvalidAddress, ValueError) as exc:
                 invalid.append({"address": value, "reason": str(exc)})
                 continue
-            if normalized not in {item["address"] for item in addresses}:
-                addresses.append({"address": normalized})
+            if normalized in normalized_seen:
+                continue
             if len(addresses) >= 25:
+                addresses_truncated = True
                 break
+            normalized_seen.add(normalized)
+            addresses.append({"address": normalized})
         if not addresses:
             raise HTTPException(status_code=422, detail="Transaction contained no valid screenable addresses")
         results = []
@@ -228,7 +233,8 @@ async def screen_transaction(payload: ScreenTransactionIn, user=Depends(get_curr
         result = {
             "network": payload.network, "tx_hash": tx.get("tx_hash") or payload.tx_hash,
             "transaction": {key: tx.get(key) for key in ("timestamp", "block", "status", "fee", "fee_asset", "source", "source_url")},
-            "addresses_screened": len(results), "results": results, "invalid_addresses": invalid,
+            "addresses_screened": len(results), "addresses_truncated": addresses_truncated,
+            "results": results, "invalid_addresses": invalid,
             "counts": counts,
             "note": "Each distinct transaction participant was screened against the currently loaded blockchain-address sanctions dataset and approved/pending intelligence labels. This does not establish ownership or intent.",
         }
