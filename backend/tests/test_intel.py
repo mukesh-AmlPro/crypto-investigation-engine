@@ -395,3 +395,43 @@ def test_trace_reports_partial_when_a_later_history_page_fails(monkeypatch):
     assert result["data_coverage"]["history_requests"] == 2
     assert result["data_coverage"]["successful_history_requests"] == 1
     assert result["data_coverage"]["failed_histories"] == 1
+
+
+def test_trace_history_collector_enforces_address_and_global_page_budgets():
+    class EndlessBTC(FakeBTC):
+        def __init__(self):
+            self.calls = 0
+
+        async def history(self, address, limit=50, cursor=None):
+            self.calls += 1
+            next_cursor = f"cursor-{self.calls}"
+            return self.history_result(address, [], next_cursor=next_cursor, complete=False)
+
+    adapter = EndlessBTC()
+    per_address = asyncio.run(trace._collect_history_pages(
+        adapter, SEED, page_budget={"remaining": 10}, deadline=trace.time.monotonic() + 10
+    ))
+    assert adapter.calls == trace.MAX_HISTORY_PAGES_PER_ADDRESS
+    assert per_address["truncation_reasons"] == ["per_address_page_cap_exhausted"]
+    assert per_address["next_page_available"] is True
+
+    adapter = EndlessBTC()
+    global_cap = asyncio.run(trace._collect_history_pages(
+        adapter, SEED, page_budget={"remaining": 1}, deadline=trace.time.monotonic() + 10
+    ))
+    assert adapter.calls == 1
+    assert global_cap["truncation_reasons"] == ["trace_page_budget_exhausted"]
+    assert global_cap["next_page_available"] is True
+
+
+def test_trace_history_collector_honors_expired_time_budget_without_request():
+    class NeverCalledBTC(FakeBTC):
+        async def history(self, address, limit=50, cursor=None):
+            raise AssertionError("history request must not start after the deadline")
+
+    result = asyncio.run(trace._collect_history_pages(
+        NeverCalledBTC(), SEED, page_budget={"remaining": 10}, deadline=trace.time.monotonic() - 1
+    ))
+    assert result["requests"] == 0
+    assert result["truncation_reasons"] == ["trace_time_budget_exhausted"]
+    assert result["next_page_available"] is False
