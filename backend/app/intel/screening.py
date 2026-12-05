@@ -216,6 +216,8 @@ async def screen_transaction(payload: ScreenTransactionIn, user=Depends(get_curr
         except ChainError as exc:
             raise HTTPException(status_code=502, detail={"code": "provider_error",
                                 "message": "The configured transaction provider could not retrieve this transaction."}) from exc
+        except (InvalidAddress, ValueError) as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
         candidates = []
         candidate_cap = 200
         candidates_truncated = False
