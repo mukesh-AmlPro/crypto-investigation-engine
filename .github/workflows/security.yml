@@ -40,6 +40,7 @@ on:
       - feat/balancer-v2-wallet-history
       - feat/balancer-v2-pool-history
       - feat/hyperlane-bridge-correlation
+      - fix/history-provenance-aggregation
   pull_request:
     branches:
       - main
@@ -51,6 +52,7 @@ on:
       - feat/balancer-v2-liquidity-events
       - feat/balancer-v2-wallet-history
       - feat/balancer-v2-pool-history
+      - feat/hyperlane-bridge-correlation
   schedule:
     - cron: "17 3 * * 1"
 
