@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-05 — Uniswap V4 liquidity modification evidence
+
+- Added strict decoding for PoolManager ModifyLiquidity events, preserving pool ID, sender, tick range, signed raw liquidity delta and salt.
+- Distinguished positive, negative and zero deltas without inferring token amounts, beneficial position ownership, current liquidity or valuation.
+- Added transaction sanctions/label screening, UI coverage, ABI-bound tests and documentation.
+
+
 ## 2026-12-05 — Uniswap V4 singleton swap evidence
 
 - Added strict decoding for Uniswap V4-compatible PoolManager Swap events, preserving pool IDs, sender, signed raw currency deltas, tick, liquidity and fee.

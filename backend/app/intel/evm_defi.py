@@ -254,3 +254,82 @@ async def enrich_dex_swaps(swaps, rpc, block_tag, max_pools=5):
         "v4_singleton_event_count": sum(1 for row in rows if row.get("event_shape") == "Uniswap-V4-compatible"),
         "coverage_note": "V2/V3 pool token addresses and ERC-20 decimals were queried at the transaction block where supported. V4 singleton PoolManager events expose an opaque pool ID; currency resolution is not implemented in this decoder. Metadata is optional and may be unavailable for non-standard pools or non-archive RPC providers. Normalized amounts are shown only when both token decimals are valid; raw amounts remain authoritative. No token symbols, prices or USD values are inferred.",
     }
+
+
+V4_MODIFY_LIQUIDITY_TOPIC = "0xf208f4912782fd25c7f114ca3723a2d5dd6f3bcc3ac8db5af63baa85f711d5ec"
+
+
+def decode_v4_liquidity_logs(logs, max_logs=500, max_items=250):
+    """Decode Uniswap V4 PoolManager ModifyLiquidity receipt events only.
+
+    liquidityDelta is a liquidity-unit delta, not a token amount or USD value.
+    The event's sender is not assumed to be the beneficial position owner.
+    """
+    logs = logs if isinstance(logs, list) else []
+    rows, malformed = [], 0
+    scanned = 0
+    truncated = len(logs) > max_logs
+
+    for log in logs[:max_logs]:
+        scanned += 1
+        if not isinstance(log, dict):
+            continue
+        topics = log.get("topics")
+        if not isinstance(topics, list) or not topics or not isinstance(topics[0], str):
+            continue
+        if topics[0].lower() != V4_MODIFY_LIQUIDITY_TOPIC:
+            continue
+        manager = log.get("address")
+        words = _words(log.get("data"), 4)
+        if not isinstance(manager, str) or not ADDRESS_RE.fullmatch(manager) or len(topics) != 3 or words is None:
+            malformed += 1
+            continue
+        pool_id = topics[1].lower() if isinstance(topics[1], str) and topics[1].startswith("0x") and WORD_RE.fullmatch(topics[1][2:]) else None
+        sender = _address(topics[2])
+        if not pool_id or not sender:
+            malformed += 1
+            continue
+        try:
+            tick_lower = _signed(words[0], 24)
+            tick_upper = _signed(words[1], 24)
+            liquidity_delta = _signed(words[2], 256)
+            if tick_lower >= tick_upper:
+                raise ValueError("tick range must be increasing")
+        except ValueError:
+            malformed += 1
+            continue
+        salt = "0x" + format(words[3], "064x")
+        if len(rows) >= max_items:
+            truncated = True
+            break
+        rows.append({
+            "event_type": "ModifyLiquidity",
+            "event_shape": "Uniswap-V4-compatible",
+            "pool_manager": manager.lower(),
+            "pool_id": pool_id,
+            "sender": sender,
+            "tick_lower": tick_lower,
+            "tick_upper": tick_upper,
+            "liquidity_delta_raw": str(liquidity_delta),
+            "liquidity_action": "added" if liquidity_delta > 0 else ("removed" if liquidity_delta < 0 else "zero_delta"),
+            "salt": salt,
+            "log_index": _index(log),
+            "tx_hash": log.get("transactionHash"),
+            "block_number": int(log["blockNumber"], 16) if isinstance(log.get("blockNumber"), str) and re.fullmatch(r"0x[0-9a-fA-F]+", log["blockNumber"]) else None,
+        })
+
+    return {
+        "liquidity_events": rows,
+        "summary": {
+            "modify_liquidity_event_count": len(rows),
+            "liquidity_added_count": sum(1 for row in rows if row["liquidity_action"] == "added"),
+            "liquidity_removed_count": sum(1 for row in rows if row["liquidity_action"] == "removed"),
+            "zero_delta_count": sum(1 for row in rows if row["liquidity_action"] == "zero_delta"),
+            "malformed_event_count": malformed,
+            "scanned_log_count": scanned,
+            "log_limit": max_logs,
+            "item_limit": max_items,
+            "truncated": truncated,
+            "coverage_note": "Only Uniswap V4-compatible PoolManager ModifyLiquidity events are decoded. The sender is not necessarily the beneficial position owner; liquidityDelta is not a token amount, current position balance, or valuation. Pool IDs remain opaque.",
+        },
+    }

@@ -88,3 +88,41 @@ def test_unified_index_preserves_truncation_and_protocol_event_classification():
     assert result["summary"]["dex_event_count"] == 1
     assert result["coverage"][3]["truncated"] is True
     assert result["coverage"][3]["malformed_event_count"] == 3
+
+
+
+def test_unified_index_includes_v4_swap_manager_and_liquidity_modification():
+    manager = "0x" + "aa" * 20
+    sender = "0x" + "11" * 20
+    pool_id = "0x" + "ab" * 32
+    result = build_transaction_evidence({
+        "defi_swaps": [{
+            "event_type": "Swap", "event_shape": "Uniswap-V4-compatible",
+            "pool_manager": manager, "pool_id": pool_id, "sender": sender,
+            "recipient": None, "amount0_raw": "-10", "amount1_raw": "20", "log_index": 7,
+        }],
+        "defi_swap_flow": {"swap_event_count": 1, "v4_compatible_event_count": 1},
+        "defi_liquidity_events": [{
+            "event_type": "ModifyLiquidity", "event_shape": "Uniswap-V4-compatible",
+            "pool_manager": manager, "pool_id": pool_id, "sender": sender,
+            "tick_lower": -120, "tick_upper": 120, "liquidity_delta_raw": "500",
+            "liquidity_action": "added", "salt": "0x" + "00" * 32, "log_index": 8,
+        }],
+        "defi_liquidity_flow": {"modify_liquidity_event_count": 1, "liquidity_added_count": 1},
+        "lending_events": [],
+        "vault_events": [],
+    })
+
+    swap = next(row for row in result["protocol_events"] if row["event_type"] == "Swap")
+    liquidity = next(row for row in result["protocol_events"] if row["event_type"] == "ModifyLiquidity")
+    assert swap["contract_address"] == manager
+    assert manager in swap["participants"]
+    assert swap["pool_id"] == pool_id
+    assert swap["to_address"] == manager
+    assert liquidity["contract_address"] == manager
+    assert liquidity["pool_id"] == pool_id
+    assert liquidity["liquidity_delta_raw"] == "500"
+    assert result["summary"]["dex_event_count"] == 1
+    assert result["summary"]["dex_liquidity_event_count"] == 1
+    assert result["coverage"][4]["decoded_count"] == 1
+    assert result["summary"]["lending_event_count"] == 0
