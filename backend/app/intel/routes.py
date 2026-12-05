@@ -18,6 +18,16 @@ from app.intel.trace import trace as run_trace
 from app.intel.evm_execution import trace_evm_execution
 
 router = APIRouter(prefix="/intel", tags=["Investigation intelligence"])
+
+
+class EVMSimulationRequest(BaseModel):
+    to: str = Field(..., min_length=42, max_length=42)
+    from_address: str | None = Field(default=None, min_length=42, max_length=42)
+    value: str = Field(default="0", max_length=80)
+    data: str = Field(default="0x", max_length=131074)
+    gas: int | None = Field(default=None, ge=21000, le=15000000)
+    block_tag: str = Field(default="latest", max_length=18)
+
 NET = Path(..., pattern=r"^[a-z0-9-]{2,40}$")
 
 
@@ -58,6 +68,18 @@ async def contract_inspection(network: str = NET, address: str = Path(..., min_l
                             "message": "Verified contract ABI inspection is currently supported only on EVM adapters."})
     return await _guard(adapter.inspect_contract(address))
 
+
+@router.post("/simulate/{network}")
+async def simulate_evm_transaction(request: EVMSimulationRequest, network: str = NET,
+                                   user=Depends(get_current_user)):
+    """Read-only eth_call/eth_estimateGas simulation; never signs or broadcasts."""
+    adapter = get_adapter(network)
+    if getattr(adapter, "family", None) != "EVM" or not callable(getattr(adapter, "simulate_call", None)):
+        raise HTTPException(status_code=501, detail={"code": "not_supported",
+                            "message": "Read-only call simulation is currently supported only on EVM adapters."})
+    return await _guard(adapter.simulate_call(to=request.to, from_address=request.from_address,
+                                               value=request.value, data=request.data,
+                                               gas=request.gas, block_tag=request.block_tag))
 
 @router.get("/tx/{network}/{tx_hash}")
 async def transaction_investigation(network: str = NET, tx_hash: str = Path(..., min_length=8, max_length=160),
