@@ -81,6 +81,24 @@ def test_esplora_balance_history_and_tx(mock):
     assert run(btc.status())["latest_block"] == 870000
 
 
+def test_esplora_cursor_uses_last_confirmed_anchor_on_full_mempool_mixed_page(mock):
+    rows = []
+    for i in range(25):
+        rows.append({**ESPLORA_TX, "txid": f"{i:064x}",
+                     "status": {"confirmed": i == 0, "block_height": 800000 if i == 0 else None,
+                                "block_time": 1700000000 if i == 0 else None}})
+    anchor = rows[0]["txid"]
+    mock([("GET", f"/address/{BTC_ADDR}/txs", None, rows),
+          ("GET", f"/address/{BTC_ADDR}/txs/chain/{anchor}", None, [])])
+    adapter = get_adapter("bitcoin")
+    first = run(adapter.history(BTC_ADDR))
+    assert first["next_cursor"] == anchor
+    assert first["complete_history"] is False
+    assert first["provider_cap"]["page_size"] == 25
+    second = run(adapter.history(BTC_ADDR, cursor=first["next_cursor"]))
+    assert second["complete_history"] is True
+
+
 def test_utxo_outgoing_excludes_change(mock):
     tx = {**ESPLORA_TX, "vin": [{"prevout": {"scriptpubkey_address": BTC_ADDR, "value": 300000}}],
           "vout": [{"scriptpubkey_address": "1Payee", "value": 200000}, {"scriptpubkey_address": BTC_ADDR, "value": 99000}]}
