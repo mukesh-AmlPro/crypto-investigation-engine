@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field
 
 from app import audit
 from app.auth import get_current_user
-from app.chains.base import ChainError, now_iso
+from app.chains.base import ChainError, NotSupported, now_iso
 from app.chains.registry import ORDER, get_adapter
 from app.chains.validation import InvalidAddress
 from app.db import connect
@@ -209,7 +209,13 @@ async def screen_transaction(payload: ScreenTransactionIn, user=Depends(get_curr
     reservation = reserve_search(user, "transaction_searches")
     try:
         adapter = get_adapter(payload.network)
-        tx = await adapter.transaction(payload.tx_hash)
+        try:
+            tx = await adapter.transaction(payload.tx_hash)
+        except NotSupported as exc:
+            raise HTTPException(status_code=501, detail={"code": "not_supported", "message": str(exc)}) from exc
+        except ChainError as exc:
+            raise HTTPException(status_code=502, detail={"code": "provider_error",
+                                "message": "The configured transaction provider could not retrieve this transaction."}) from exc
         candidates = []
         candidate_cap = 200
         candidates_truncated = False
