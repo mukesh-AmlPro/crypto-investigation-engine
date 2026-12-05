@@ -13,6 +13,7 @@ Alerts can be acknowledged, assigned, resolved and turned into cases.
 """
 import asyncio
 import base64
+import binascii
 import json
 import logging
 import os
@@ -361,7 +362,7 @@ def _decode_alert_cursor(cursor: str) -> tuple[str, str]:
                 or not all(isinstance(part, str) and part for part in value)):
             raise ValueError("invalid cursor shape")
         return value[0], value[1]
-    except (ValueError, TypeError, json.JSONDecodeError) as exc:
+    except (ValueError, TypeError, binascii.Error, json.JSONDecodeError) as exc:
         raise HTTPException(status_code=400, detail="Invalid alert pagination cursor") from exc
 
 
