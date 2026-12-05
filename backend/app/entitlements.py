@@ -64,11 +64,16 @@ def ensure_schema(db):
         db.execute("INSERT OR IGNORE INTO plan_entitlements VALUES (?,?,?,?)", (plan,wallet,tx,now))
 
 
+def initialize_entitlements():
+    """Create plan and usage tables during application startup."""
+    with connect() as db:
+        ensure_schema(db)
+
+
 def reserve(user: dict, metric: str) -> str:
     if metric not in METRICS:
         raise ValueError("Unknown usage metric")
     reservation = str(uuid.uuid4())
-    now = datetime.now(timezone.utc).isoformat()
     period = period_key()
     with connect() as db:
         ensure_schema(db)
