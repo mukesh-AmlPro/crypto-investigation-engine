@@ -18,7 +18,7 @@ Last updated: 2026-12-04. Labels: [COMPLETE] tested and verified · [PARTIAL] so
 | 12 | Network centre | [COMPLETE] | 23 networks, live checks, latest block, latency, capability results |
 | 13 | Data transparency centre | [COMPLETE] | All sources, terms, coverage, update frequency, status; no fake statistics |
 | 14 | AI assistant (optional) | [NOT STARTED] | Optional; core works without paid AI |
-| — | Networks | 19/23 LIVE on owner verification (2026-12-04) | Base history needs a paid explorer plan; Bitcoin Cash needs a Blockchair key or Blockbook URL; Polkadot history needs a free Subscan key; Monero limited by design |
+| — | Networks | 16/23 LIVE in the latest public-source CI smoke (2026-12-05); the 19/23 owner run on 2026-12-04 is a separate earlier result | Base history needs a paid explorer plan; Bitcoin Cash needs a Blockchair key or Blockbook URL; Polkadot history needs a free Subscan key; Monero limited by design |
 | — | Public website (§6) | [COMPLETE] in code | Minimal public site, honest network status, public scam reports with Super Admin review |
 | — | Address screening (§15) | [COMPLETE] in code | Six statuses, batch of 25, exact network-aware matching, exposure, provenance. [UNVERIFIED] on live data |
 | — | Token approval investigation (§19) | [COMPLETE] in code | ERC-20/NFT/Permit2 approvals, revocation state, current allowance, transferFrom linking. Full history needs a free Etherscan key or Blockscout; RPC fallback = last 50k blocks. [UNVERIFIED] on live data |
