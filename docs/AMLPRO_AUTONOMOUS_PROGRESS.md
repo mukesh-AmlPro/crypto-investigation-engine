@@ -70,3 +70,5 @@
 - Added a manual refresh/retry control to the account quota panel so usage can be refreshed after searches without signing out or reloading the entire workspace; the control persists after panel re-render and API errors.
 
 - Verification checkpoint: commit 8639a52 passed the full backend suite (413 passed, 1 Starlette/httpx deprecation warning), frontend syntax, security control tests, and dependency audit. The run includes the concurrent quota reservation, tenant-isolation, and monthly-rollover tests. Live-network smoke checks were superseded/cancelled by the next push; a prior commit f248c3bc passed those smoke checks.
+
+- Verification checkpoint: commit 31824023 passed the full backend suite (413 passed, 1 warning), frontend JavaScript syntax, and security/dependency checks. The live-network smoke workflow for this commit is still in progress.
