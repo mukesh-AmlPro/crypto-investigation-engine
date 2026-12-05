@@ -64,8 +64,10 @@ async def collect_history(adapter, address: str, pages: int) -> tuple[list, dict
         cursor = page.get("next_cursor")
         if not cursor:
             break
-    if not fetched or any(value is False for value in completeness_flags):
-        complete = False if fetched and any(value is False for value in completeness_flags) else None
+    if not fetched:
+        complete = None
+    elif error or cursor or any(value is False for value in completeness_flags):
+        complete = False
     elif all(value is True for value in completeness_flags):
         complete = True
     else:
