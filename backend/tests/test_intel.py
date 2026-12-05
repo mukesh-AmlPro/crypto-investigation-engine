@@ -379,7 +379,7 @@ def test_trace_reports_error_when_provider_returns_no_history_pages(monkeypatch)
     assert result["data_coverage"]["failed_histories"] == 1
     seed_meta = result["data_coverage"]["per_address"][0]
     assert seed_meta["page_count"] == 0
-    assert seed_meta["history_coverage"] if "history_coverage" in seed_meta else True
+    assert result["nodes"][0]["history_coverage"] == "ERROR"
 
 
 def test_trace_reports_partial_when_a_later_history_page_fails(monkeypatch):
