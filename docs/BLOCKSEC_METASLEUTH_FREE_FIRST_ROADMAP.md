@@ -97,7 +97,8 @@ The following implementation pull requests were created against `main`. All rema
 | [#78](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/78) | Evidence-led UTXO co-spend clustering + wallet UI | Backend/security CI running at roadmap refresh | One-hop low-confidence heuristic; confirmed transactions only; browser/live provider verification pending |
 | [#79](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/79) | Bounded EVM execution call tracing | Backend, security and frontend syntax checks green | Requires provider `debug_traceTransaction`; live RPC/browser verification pending |
 | [#80](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/80) | Transaction-scoped native balance deltas via `prestateTracer` diff mode | Backend, security and dependency audit green | Depends on #79; provider support required; L2 data fees may be additional |
-| [#81](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/81) | Strict ERC-20 receipt token-flow decoding and coverage UI | Backend CI rerun in progress after correcting a legacy ABI fixture; security and dependency audit green on prior head | Depends on #80; ERC-20 only; NFT decoding and live provider/browser verification remain separate |
+| [#81](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/81) | Strict ERC-20 receipt token-flow decoding and coverage UI | Backend, security and dependency checks green | Depends on #80; ERC-20 only; NFT decoding and live provider/browser verification remain separate |
+| [#82](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/82) | EVM contract bytecode identity, EIP-1967/EIP-1167 proxy evidence and contract inspection UI | CI running | Depends on #81; common proxy patterns only; latest-state RPC evidence; live provider/browser verification pending |
 
 
 
