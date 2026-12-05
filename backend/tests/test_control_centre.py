@@ -26,6 +26,15 @@ def test_overview_counts_real_records_only():
                    "VALUES ('inv-1','inv@example.test','Inv','x','x','investigator',1,'2026','2026')")
         db.execute("INSERT INTO users (id,email,display_name,password_salt,password_hash,role,is_active,created_at,updated_at) "
                    "VALUES ('inv-2','inv2@example.test','Inv2','x','x','investigator',0,'2026','2026')")
+        from app.entitlements import ensure_schema, period_key
+        ensure_schema(db)
+        period = period_key()
+        db.execute("INSERT INTO search_usage(user_id,tenant_id,period,metric,reservation_id,status,created_at) "
+                   "VALUES ('inv-1','default',?,'wallet_searches','quota-consumed','consumed','2026-01-01')", (period,))
+        db.execute("INSERT INTO search_usage(user_id,tenant_id,period,metric,reservation_id,status,created_at) "
+                   "VALUES ('inv-1','default',?,'transaction_searches','quota-reserved','reserved','2026-01-01')", (period,))
+        db.execute("INSERT INTO search_usage(user_id,tenant_id,period,metric,reservation_id,status,created_at) "
+                   "VALUES ('inv-1','default',?,'wallet_searches','quota-released','released','2026-01-01')", (period,))
         audit.record(db, "investigation.api_access", actor=INV, target_type="api", target_id="api:/api/v1/intel/wallet/bitcoin/x")
         audit.record(db, "investigation.api_access", actor=INV, target_type="api", target_id="api:/api/v1/intel/trace")
         audit.record(db, "history.exported", actor=INV, target_type="network", target_id="bitcoin")
@@ -36,6 +45,8 @@ def test_overview_counts_real_records_only():
     assert d["accounts"]["users"] == 2 and d["accounts"]["suspended"] == 1 and d["accounts"]["single_super_admin_enforced"]
     assert d["usage_last_30_days"]["wallet_lookups"] == 1 and d["usage_last_30_days"]["traces"] == 1
     assert d["usage_last_30_days"]["history_downloads"] == 1
+    assert d["monthly_quota_usage"]["metrics"]["wallet_searches"] == {"consumed": 1, "reserved": 0}
+    assert d["monthly_quota_usage"]["metrics"]["transaction_searches"] == {"consumed": 0, "reserved": 1}
     assert d["top_users_last_30_days"][0] == {"email": "inv@example.test", "requests": 2}
     counts = {(c["action"], c["outcome"]): c["n"] for c in d["security_last_7_days"]["counts"]}
     assert counts[("auth.login", "failure")] == 1 and counts[("authz.denied", "denied")] == 1
