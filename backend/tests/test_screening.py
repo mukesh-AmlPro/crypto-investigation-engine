@@ -148,3 +148,14 @@ def test_transaction_screening_releases_quota_when_provider_fails():
             "SELECT metric,status FROM search_usage WHERE user_id='admin-1'"
         ).fetchone()
     assert (row["metric"], row["status"]) == ("transaction_searches", "released")
+
+
+def test_invalid_and_duplicate_screening_addresses_do_not_overcharge():
+    load_dataset()
+    data = screen(["not-a-bitcoin-address", CLEAN, CLEAN], check_exposure=False)
+    assert len(data["invalid"]) == 1 and len(data["results"]) == 1
+    with connect() as db:
+        rows = [tuple(row) for row in db.execute(
+            "SELECT metric,status FROM search_usage WHERE user_id='admin-1'"
+        )]
+    assert rows == [("wallet_searches", "consumed")]
