@@ -54,3 +54,6 @@
 - The address-screening quota regression exposed one additional test-only identity mismatch: the pending-label screening test overrides authentication with inv-1 but had not persisted that principal. Seeded the investigator in its isolated database rather than weakening quota foreign keys.
 
 - Verification checkpoint: the full backend suite passed on commit 0c282123 (406 passed, 1 Starlette/httpx deprecation warning). Frontend syntax and security checks also passed on that commit. The later fe6001 commit only updates this progress document. Commercial entitlement and live-network workflows are still tracked separately.
+
+- Added regression coverage that invalid transaction hashes release rather than consume transaction quota, invalid/duplicate addresses do not overcharge, and a batch that exceeds the wallet allowance releases all pre-reserved entries instead of partially charging.
+- Transaction screening now also extracts nested from/to, owner/spender/operator, contract and token addresses from event/log records, with a hard candidate cap. The UI displays transaction block/time/fee and links to provider provenance.
