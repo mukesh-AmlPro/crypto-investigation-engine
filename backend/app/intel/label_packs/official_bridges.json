@@ -254,6 +254,90 @@
       "label": "Hyperlane Mailbox (Polygon PoS)",
       "source": "Hyperlane Registry",
       "source_url": "https://github.com/hyperlane-xyz/hyperlane-registry/blob/main/chains/polygon/addresses.yaml"
+    },
+    {
+      "network": "ethereum",
+      "address": "0x81D40F21F12A8F0E3252Bccb954D722d4c464B64",
+      "label": "Circle CCTP V2 MessageTransmitter (Ethereum)",
+      "source": "Circle CCTP V2 contract registry",
+      "source_url": "https://developers.circle.com/cctp/references/contract-addresses"
+    },
+    {
+      "network": "ethereum",
+      "address": "0x28b5a0e9C621a5BadaA536219b3a228C8168cf5d",
+      "label": "Circle CCTP V2 TokenMessenger (Ethereum)",
+      "source": "Circle CCTP V2 contract registry",
+      "source_url": "https://developers.circle.com/cctp/references/contract-addresses"
+    },
+    {
+      "network": "avalanche-c",
+      "address": "0x81D40F21F12A8F0E3252Bccb954D722d4c464B64",
+      "label": "Circle CCTP V2 MessageTransmitter (Avalanche C-Chain)",
+      "source": "Circle CCTP V2 contract registry",
+      "source_url": "https://developers.circle.com/cctp/references/contract-addresses"
+    },
+    {
+      "network": "avalanche-c",
+      "address": "0x28b5a0e9C621a5BadaA536219b3a228C8168cf5d",
+      "label": "Circle CCTP V2 TokenMessenger (Avalanche C-Chain)",
+      "source": "Circle CCTP V2 contract registry",
+      "source_url": "https://developers.circle.com/cctp/references/contract-addresses"
+    },
+    {
+      "network": "optimism",
+      "address": "0x81D40F21F12A8F0E3252Bccb954D722d4c464B64",
+      "label": "Circle CCTP V2 MessageTransmitter (OP Mainnet)",
+      "source": "Circle CCTP V2 contract registry",
+      "source_url": "https://developers.circle.com/cctp/references/contract-addresses"
+    },
+    {
+      "network": "optimism",
+      "address": "0x28b5a0e9C621a5BadaA536219b3a228C8168cf5d",
+      "label": "Circle CCTP V2 TokenMessenger (OP Mainnet)",
+      "source": "Circle CCTP V2 contract registry",
+      "source_url": "https://developers.circle.com/cctp/references/contract-addresses"
+    },
+    {
+      "network": "arbitrum-one",
+      "address": "0x81D40F21F12A8F0E3252Bccb954D722d4c464B64",
+      "label": "Circle CCTP V2 MessageTransmitter (Arbitrum One)",
+      "source": "Circle CCTP V2 contract registry",
+      "source_url": "https://developers.circle.com/cctp/references/contract-addresses"
+    },
+    {
+      "network": "arbitrum-one",
+      "address": "0x28b5a0e9C621a5BadaA536219b3a228C8168cf5d",
+      "label": "Circle CCTP V2 TokenMessenger (Arbitrum One)",
+      "source": "Circle CCTP V2 contract registry",
+      "source_url": "https://developers.circle.com/cctp/references/contract-addresses"
+    },
+    {
+      "network": "base",
+      "address": "0x81D40F21F12A8F0E3252Bccb954D722d4c464B64",
+      "label": "Circle CCTP V2 MessageTransmitter (Base)",
+      "source": "Circle CCTP V2 contract registry",
+      "source_url": "https://developers.circle.com/cctp/references/contract-addresses"
+    },
+    {
+      "network": "base",
+      "address": "0x28b5a0e9C621a5BadaA536219b3a228C8168cf5d",
+      "label": "Circle CCTP V2 TokenMessenger (Base)",
+      "source": "Circle CCTP V2 contract registry",
+      "source_url": "https://developers.circle.com/cctp/references/contract-addresses"
+    },
+    {
+      "network": "polygon",
+      "address": "0x81D40F21F12A8F0E3252Bccb954D722d4c464B64",
+      "label": "Circle CCTP V2 MessageTransmitter (Polygon PoS)",
+      "source": "Circle CCTP V2 contract registry",
+      "source_url": "https://developers.circle.com/cctp/references/contract-addresses"
+    },
+    {
+      "network": "polygon",
+      "address": "0x28b5a0e9C621a5BadaA536219b3a228C8168cf5d",
+      "label": "Circle CCTP V2 TokenMessenger (Polygon PoS)",
+      "source": "Circle CCTP V2 contract registry",
+      "source_url": "https://developers.circle.com/cctp/references/contract-addresses"
     }
   ]
 }
