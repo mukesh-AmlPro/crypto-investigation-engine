@@ -105,6 +105,17 @@ Base path: `/api/v1`. All investigation endpoints require an authenticated sessi
 | GET | `/api/v1/ethereum/transaction/{tx_hash}` | Get Ethereum Transaction |
 | GET | `/api/v1/ethereum/validate/{address}` | Validate Ethereum Address |
 
+## Commercial entitlements and usage
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/api/v1/entitlements/me` | Current plan, monthly wallet/transaction usage and remaining allowance |
+| GET | `/api/v1/admin/entitlements` | Super Admin: list plan limits and tenant assignments |
+| PUT | `/api/v1/admin/entitlements/{plan}` | Super Admin: update monthly wallet/transaction limits (step-up required) |
+| PUT | `/api/v1/admin/entitlements/users/{user_id}` | Super Admin: assign a plan to a tenant Investigator (step-up required) |
+
+Search quota is enforced server-side. Batch address screening reserves one wallet search per distinct valid address; transaction screening reserves one transaction search; approval investigation reserves one wallet search; scam-network analysis reserves one wallet search per distinct valid victim. Failed provider calls and invalid requests release or do not create reservations. Paid checkout remains disabled.
+
 ## Evidence Vault
 
 | Method | Path | Summary |
@@ -121,6 +132,10 @@ Base path: `/api/v1`. All investigation endpoints require an authenticated sessi
 
 | Method | Path | Summary |
 |---|---|---|
+| GET | `/api/v1/intel/approvals/{network}/{address}` | EVM approval, NFT operator and Permit2 investigation |
+| POST | `/api/v1/intel/scam-network` | Multi-victim common-destination and payout analysis |
+| POST | `/api/v1/intel/screen` | Batch blockchain-address sanctions screening |
+| POST | `/api/v1/intel/screen/transaction` | Transaction participant sanctions screening |
 | POST | `/api/v1/intel/crosschain` | Cross Chain |
 | GET | `/api/v1/intel/data-sources` | Data Sources |
 | POST | `/api/v1/intel/reports/wallet` | Wallet Report |
