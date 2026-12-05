@@ -165,7 +165,7 @@ async def correlate(source_network: str, source_tx: str, dest_network: str, dest
     elif amount_ok and time_ok and bridge_dst:
         confidence = "Medium"
     elif amount_ok and time_ok:
-        confidence = "Low"
+        confidence = "Medium"
     else:
         confidence = "Low"
     return {"source": {"network": source_network, "tx": src["tx_hash"], "timestamp": src.get("timestamp"),
