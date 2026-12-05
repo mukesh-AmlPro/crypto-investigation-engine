@@ -17,7 +17,16 @@
         stat('Super Admin MFA', a.super_admin_mfa ? 'ON' : 'OFF', `exactly ${a.super_admins} Super Admin (enforced)`, !a.super_admin_mfa) +
         stat('Open alerts', al.open || 0, `${al.acknowledged || 0} acknowledged · checks every ${d.monitoring.interval_minutes || '—'} min`, (al.open || 0) > 0) +
         stat('Last backup', b.latest ? (b.latest_age_days === 0 ? 'today' : `${b.latest_age_days} day(s) ago`) : 'none', b.warning || b.folder, !!b.warning);
-      $('ccUsage').innerHTML = kv(d.usage_last_30_days) + '<p class="hint">Most active users</p>' +
+      const quota = d.monthly_quota_usage;
+      const quotaRows = Object.entries(quota.metrics).flatMap(([metric, v]) => [
+        [label(metric) + ' consumed', v.consumed],
+        [label(metric) + ' in progress', v.reserved]
+      ]);
+      $('ccUsage').innerHTML = '<h3>Monthly quota usage · ' + e(quota.period) + '</h3>' +
+        table(['Quota metric', 'Count'], quotaRows.map(([k, v]) => [e(k), e(v)])) +
+        '<p class="hint">Consumed and active reservations are counted from the quota ledger; released searches are excluded.</p>' +
+        '<h3>Operational activity · last 30 days</h3>' + kv(d.usage_last_30_days) +
+        '<p class="hint">Most active users</p>' +
         table(['User', 'Investigation requests'], d.top_users_last_30_days.map(u => [e(u.email), e(u.requests)]));
       const sec = d.security_last_7_days;
       $('ccSecurity').innerHTML = table(['Event', 'Outcome', 'Count'], sec.counts.map(c => [e(c.action), e(c.outcome), e(c.n)])) +
