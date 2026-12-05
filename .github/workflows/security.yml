@@ -22,6 +22,7 @@ on:
       - feat/evm-simulation-call-trace
       - feat/unified-transaction-evidence
       - feat/evm-wallet-nft-history
+      - feat/evm-erc4626-vault-intelligence
   pull_request:
     branches:
       - main

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-05 — ERC-4626 vault event intelligence
+
+- Added strict decoding of canonical ERC-4626 Deposit and Withdraw receipt events, preserving sender, owner, receiver, raw assets/shares and log provenance.
+- Added vault participants to sanctions screening and risk evidence, plus separate protocol-event coverage in the unified transaction evidence index and UI.
+- Added bounded decoder tests and documentation. Asset/share units remain separate; no vault identity, underlying metadata, yield or valuation is inferred.
+
 ## 2026-12-05 — EVM wallet NFT history fallback
 
 - Extended explorer-fallback wallet history to query standard ERC-721 and ERC-1155 receipt transfers over bounded recent block windows.

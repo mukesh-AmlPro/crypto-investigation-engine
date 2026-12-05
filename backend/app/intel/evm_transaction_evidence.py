@@ -147,11 +147,34 @@ def build_transaction_evidence(tx):
                 "limitations": "Protocol-compatible event evidence; no current debt, collateral balance or health factor inferred.",
             })
 
+    for index, item in enumerate(tx.get("vault_events") or []):
+        if isinstance(item, dict):
+            participants = _unique_addresses(
+                item.get("sender"), item.get("owner"), item.get("receiver"), item.get("vault_contract")
+            )
+            protocol_events.append({
+                "row_type": "protocol_event",
+                "event_type": "Vault" + str(item.get("event_type") or ""),
+                "event_shape": item.get("event_shape"),
+                "contract_address": item.get("vault_contract"),
+                "participants": participants,
+                "from_address": item.get("from_address"),
+                "to_address": item.get("to_address"),
+                "state": item.get("flow_type"),
+                "raw_value": None,
+                "amounts_raw": {"assets": item.get("assets_raw"), "shares": item.get("shares_raw")},
+                "event_index": item.get("log_index"),
+                "evidence_source": "receipt_log",
+                "source_index": index,
+                "limitations": item.get("interpretation") or "Raw ERC-4626-compatible vault event; no asset/share normalization or valuation.",
+            })
+
     token_flow = tx.get("token_flow") or {}
     nft_flow = tx.get("nft_flow") or {}
     approval_flow = tx.get("approval_flow") or {}
     swap_flow = tx.get("defi_swap_flow") or {}
     lending_flow = tx.get("lending_flow") or {}
+    vault_flow = tx.get("vault_flow") or {}
 
     coverage = [
         _coverage("native_and_erc20_movements", token_flow, "transfer_count",
@@ -165,9 +188,13 @@ def build_transaction_evidence(tx):
                   sum(1 for item in protocol_events if item.get("event_type") == "Swap")),
         _coverage("lending_and_liquidations", lending_flow, "event_count",
                   sum(1 for item in tx.get("lending_events") or [] if isinstance(item, dict))),
+        _coverage("erc4626_vault_flows", vault_flow, "event_count",
+                  sum(1 for item in tx.get("vault_events") or [] if isinstance(item, dict))),
     ]
     # Decoder summaries sometimes use multiple subtype counters rather than event_count.
-    coverage[-1]["decoded_count"] = sum(1 for item in (tx.get("lending_events") or []) if isinstance(item, dict))
+    coverage[-2]["decoded_count"] = sum(1 for item in (tx.get("lending_events") or []) if isinstance(item, dict))
+    coverage[-2]["status"] = "events_decoded" if coverage[-2]["decoded_count"] else "no_decoded_events"
+    coverage[-1]["decoded_count"] = sum(1 for item in (tx.get("vault_events") or []) if isinstance(item, dict))
     coverage[-1]["status"] = "events_decoded" if coverage[-1]["decoded_count"] else "no_decoded_events"
 
     movements.sort(key=lambda row: (row["event_index"] is None, row["event_index"] if row["event_index"] is not None else row["source_index"]))
@@ -194,7 +221,8 @@ def build_transaction_evidence(tx):
             "erc1155_count": sum(1 for row in movements if row["movement_type"] == "multi_token_transfer"),
             "permission_event_count": sum(1 for row in protocol_events if row["row_type"] == "permission_event"),
             "dex_event_count": sum(1 for row in protocol_events if row.get("event_type") == "Swap"),
-            "lending_event_count": sum(1 for row in protocol_events if row.get("row_type") == "protocol_event" and row.get("event_type") != "Swap"),
+            "lending_event_count": sum(1 for row in protocol_events if row.get("row_type") == "protocol_event" and row.get("event_type") not in ("Swap", "VaultDeposit", "VaultWithdraw")),
+            "vault_event_count": sum(1 for row in protocol_events if row.get("event_type") in ("VaultDeposit", "VaultWithdraw")),
         },
         "interpretation": "Unified index of typed evidence returned by this transaction investigation. Protocol events are not added to asset movements; rows are not a complete historical balance or ownership ledger, and amounts from different standards must not be summed.",
     }

@@ -208,10 +208,12 @@ class EVMChain(ChainAdapter):
         from app.intel.evm_approvals import decode_approval_logs
         from app.intel.evm_defi import decode_dex_swap_logs, enrich_dex_swaps
         from app.intel.evm_lending import decode_aave_lending_logs, enrich_lending_events
+        from app.intel.evm_vaults import decode_erc4626_vault_logs
         nft_result = decode_nft_logs(token_logs)
         approval_result = decode_approval_logs(token_logs)
         defi_result = decode_dex_swap_logs(token_logs)
         lending_result = decode_aave_lending_logs(token_logs)
+        vault_result = decode_erc4626_vault_logs(token_logs)
         if block_no is not None and lending_result["events"]:
             lending_metadata = await enrich_lending_events(lending_result["events"], self.rpc, hex(int(block_no)))
         else:
@@ -245,7 +247,9 @@ class EVMChain(ChainAdapter):
                                                        "defi_swap_metadata": defi_metadata,
                                                        "lending_events": lending_result["events"],
                                                        "lending_flow": lending_result["summary"],
-                                                       "lending_asset_metadata": lending_metadata})
+                                                       "lending_asset_metadata": lending_metadata,
+                                                       "vault_events": vault_result["events"],
+                                                       "vault_flow": vault_result["summary"]})
 
     async def simulate_transaction(self, tx_hash: str) -> dict:
         """Read-only latest-state eth_call/eth_estimateGas preflight for an existing EVM transaction."""
