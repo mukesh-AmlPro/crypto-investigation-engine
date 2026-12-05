@@ -37,7 +37,7 @@ jobs:
         run: |
           set -euo pipefail
           git add -N .
-          git diff --binary HEAD -- . ':!.github/workflows/amlpro-autonomous-codex.yml' ':!.github/codex/AMLPRO_AUTONOMOUS_TASK.md' > "$RUNNER_TEMP/amlpro-agent.patch"
+          git diff --binary HEAD -- . ':!.github/workflows/**' ':!.github/codex/**' > "$RUNNER_TEMP/amlpro-agent.patch"
           test -s "$RUNNER_TEMP/amlpro-agent.patch" || {
             echo "Codex produced no repository changes; no PR will be created."
             exit 1
