@@ -6,13 +6,14 @@ on:
       - main
       - feat/evm-transaction-balance-deltas
       - feat/token-flow-intelligence
+      - feat/evm-contract-intelligence
   pull_request:
     branches:
       - main
       - feat/evm-execution-call-tracing
       - feat/evm-transaction-balance-deltas
-
-jobs:
+      - feat/token-flow-intelligence
+  jobs:
   test:
     runs-on: ubuntu-latest
 
