@@ -123,7 +123,7 @@ async function bootAuthenticatedWorkspace(){
   $('noteAuthor').readOnly=true;$('evidenceAuthor').readOnly=true;
   const isAdmin=signedInUser.role==='super_admin';
   $('userAdmin').style.display=isAdmin?'block':'none';$('auditAdmin').style.display=isAdmin?'block':'none';
-  await Promise.all([initIntel(),refreshCases(),refreshMfaStatus(),refreshSessions()]);if(isAdmin){await refreshUsers();await refreshAudit();}
+  await Promise.all([initIntel(),refreshCases(),refreshMfaStatus(),refreshSessions(),refreshEntitlements()]);if(isAdmin){await refreshUsers();await refreshAudit();}
  }catch(e){showAuth('login');}
 }
 $('loginForm').addEventListener('submit',async e=>{
@@ -155,6 +155,15 @@ $('enrollConfirm').addEventListener('click',async()=>{
 $('enrollDone').addEventListener('click',async()=>{$('recoveryCodes').textContent='';await bootAuthenticatedWorkspace();});
 $('enrollCancel').addEventListener('click',async()=>{await bootAuthenticatedWorkspace();});
 $('logoutButton').addEventListener('click',async()=>{try{await api('/api/v1/auth/logout',{method:'POST'});}catch{}signedInUser=null;$('loginPassword').value='';$('loginMessage').classList.add('hidden');showAuth('login');});
+async function refreshEntitlements(){
+ try{
+  const d=await api('/api/v1/entitlements/me');
+  const metrics=[['Wallet searches',d.usage.wallet_searches],['Transaction searches',d.usage.transaction_searches]];
+  $('planUsage').innerHTML='<div class="sectionhead"><div><h2>Plan and monthly usage</h2><small>'+escapeHtml(d.plan.toUpperCase())+' · UTC period '+escapeHtml(d.period)+'</small></div><span class="tag live">Free access</span></div>'+
+   metrics.map(([name,v])=>'<div style="margin:10px 0"><div class="formrow" style="justify-content:space-between"><strong>'+name+'</strong><span class="muted">'+v.used+' used · '+v.remaining+' remaining / '+v.limit+'</span></div><div style="height:7px;background:#203149;border-radius:8px;overflow:hidden"><div style="height:100%;width:'+Math.min(100,v.limit?((v.used+v.reserved)/v.limit)*100:100)+'%;background:var(--cyan)"></div></div>'+(v.reserved?'<small class="muted">'+v.reserved+' in progress</small>':'')+'</div>').join('')+
+   '<p class="hint">'+escapeHtml(d.message)+' Usage resets on the first day of each UTC month.</p>';
+ }catch(e){$('planUsage').textContent=e.message;}
+}
 async function refreshMfaStatus(){
  try{const s=await api('/api/v1/auth/mfa/status');
   $('mfaBadge').textContent=s.enabled?'MFA ON':'MFA OFF';$('mfaBadge').className='tag '+(s.enabled?'live':'plan');
