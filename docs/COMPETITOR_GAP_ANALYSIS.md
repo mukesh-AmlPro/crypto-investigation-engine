@@ -13,7 +13,11 @@ Reviewed: MetaSleuth (BlockSec), GraphSense (AIT / Iknaio, open source), Breadcr
 | Cross-chain tracing in one graph | Done for bridges with documented contract labels |
 | Notes, colours, save, export PNG/JSON, reports PDF/CSV/JSON | Done |
 | Explainable risk score | Done (provisional methodology) |
-| Watchlist and re-screening | Done (sanctions re-screen); no real-time activity alerts |
+| Blockchain-address sanctions screening | Done (exact network-aware matches, source classification, reviewed labels and exposure caveats) |
+| Transaction sanctions screening | Done (direct participant addresses from normalized transfers/logs; capped and disclosed; CSV export) |
+| EVM token approvals / Permit2 / NFT operator risk | Done (provider-dependent history coverage and explicit partial-window disclosures) |
+| Watchlist and re-screening | Done (sanctions re-screen and polling-based activity alerts; not real-time) |
+| UTXO address clustering | Partially implemented (bounded one-hop co-spend candidates; explicitly heuristic, not ownership proof) |
 | Very large proprietary label sets (hundreds of millions of addresses) | Not available: AMLPro only uses sourced labels. Candidate: GraphSense public TagPacks (open licence) after licence review |
 | Address clustering (common-input heuristic for UTXO chains) | Not done; would be labelled HEURISTIC |
 | Real-time monitoring / alerts on new transactions | Not done |
