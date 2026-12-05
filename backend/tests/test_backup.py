@@ -124,3 +124,27 @@ def test_restore_rolls_back_previous_data_when_install_fails(populated, tmp_path
     assert target_db.read_bytes() == original_db
     assert evidence_file.exists()
     assert evidence_file.read_bytes() == original_evidence
+
+
+def test_restore_cleans_partial_staging_when_evidence_copy_fails(populated, tmp_path, monkeypatch):
+    import shutil
+
+    backup = create_backup(tmp_path / "backups")
+    target_db = database_path()
+    target_vault = vault_root()
+    original_copytree = shutil.copytree
+
+    def fail_staged_evidence(source, destination, *args, **kwargs):
+        if ".restore-stage-" in Path(destination).name:
+            Path(destination).mkdir(parents=True, exist_ok=True)
+            (Path(destination) / "partial.tmp").write_text("partial")
+            raise OSError("simulated staging failure")
+        return original_copytree(source, destination, *args, **kwargs)
+
+    monkeypatch.setattr(shutil, "copytree", fail_staged_evidence)
+    with pytest.raises(OSError, match="simulated staging failure"):
+        restore_backup(backup, force=True)
+
+    assert target_db.exists() and target_vault.exists()
+    assert not list(target_db.parent.glob(target_db.name + ".restore-stage-*"))
+    assert not list(target_vault.parent.glob(target_vault.name + ".restore-stage-*"))
