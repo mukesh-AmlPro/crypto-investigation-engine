@@ -36,6 +36,7 @@ from app.case_management import router as case_router, initialize_case_store
 from app.auth import router as auth_router, initialize_auth_store
 from app.audit import initialize_audit_store
 from app.audit_routes import router as audit_router
+from app.entitlements import router as entitlements_router, admin_router as entitlements_admin_router, initialize_entitlements
 from app.evidence_vault import router as evidence_router, initialize_vault_store
 from app.hardening import (CSRFMiddleware, RateLimitMiddleware, RequestContextMiddleware,
                            SecurityHeadersMiddleware, allowed_hosts, api_docs_enabled,
@@ -58,6 +59,7 @@ def startup_stores():
     apply_settings()
     initialize_audit_store()
     initialize_vault_store()
+    initialize_entitlements()
     from app.db import connect
     from app.intel.labels import load_official_packs
     with connect() as db:
@@ -126,6 +128,8 @@ app.include_router(evidence_router)
 app.include_router(case_router)
 app.include_router(auth_router)
 app.include_router(audit_router)
+app.include_router(entitlements_router)
+app.include_router(entitlements_admin_router)
 
 
 # Serve the first-party dashboard from the same origin as the API.
