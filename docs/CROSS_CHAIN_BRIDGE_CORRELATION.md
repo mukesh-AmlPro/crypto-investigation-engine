@@ -42,3 +42,5 @@ The match strengthens confidence only when the source and destination mailbox co
 Official interface reference: https://github.com/hyperlane-xyz/hyperlane-monorepo/blob/main/solidity/contracts/Mailbox.sol
 
 The bundled official bridge label pack now includes the Hyperlane Mailbox deployments for Ethereum, Base, Arbitrum One, OP Mainnet and Polygon PoS, sourced from the corresponding official Hyperlane Registry `addresses.yaml` files. Loading the bundled pack creates OFFICIALLY CONFIRMED, source-linked bridge labels for these mailbox contracts.
+
+The bundled official bridge pack also includes Circle CCTP V2 MessageTransmitter and TokenMessenger contracts on Ethereum, Avalanche C-Chain, OP Mainnet, Arbitrum One, Base and Polygon PoS, sourced from Circle's contract-address registry. These labels support attribution and candidate filtering only: this release does not decode an exact CCTP source/destination message identifier. Amount/time similarity remains Medium at most without an exact message-ID match.
