@@ -11,6 +11,7 @@ on:
       - feat/evm-token-approval-intelligence
       - feat/evm-defi-swap-intelligence
       - feat/evm-gas-profiler
+      - feat/evm-dex-token-metadata
   pull_request:
     branches:
       - main

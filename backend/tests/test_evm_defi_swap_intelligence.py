@@ -1,3 +1,5 @@
+import pytest
+
 from app.intel.evm_defi import V2_SWAP_TOPIC, V3_SWAP_TOPIC, decode_dex_swap_logs
 
 POOL = "0x" + "aa" * 20
@@ -83,3 +85,71 @@ def test_swap_counterparties_can_drive_transaction_sanctions_risk():
 
     assert result["band"] == "Critical"
     assert result["parties_screened"] == 2
+
+
+
+@pytest.mark.asyncio
+async def test_enriches_pool_tokens_and_normalizes_only_with_valid_decimals():
+    from app.intel.evm_defi import enrich_dex_swaps
+
+    token0 = "0x" + "33" * 20
+    token1 = "0x" + "44" * 20
+    calls = []
+
+    async def rpc(method, params, cache=True):
+        calls.append((method, params))
+        target, data = params[0]["to"], params[0]["data"]
+        if target == POOL and data == "0x0dfe1681":
+            return "0x" + "0" * 24 + token0[2:]
+        if target == POOL and data == "0xd21220a7":
+            return "0x" + "0" * 24 + token1[2:]
+        if target == token0 and data == "0x313ce567":
+            return "0x" + word(6)
+        if target == token1 and data == "0x313ce567":
+            return "0x" + word(18)
+        raise AssertionError((target, data))
+
+    swaps = [{
+        "pool": POOL, "amount0_in_raw": "1250000", "amount1_in_raw": "0",
+        "amount0_out_raw": "0", "amount1_out_raw": str(2 * 10**18),
+    }]
+    summary = await enrich_dex_swaps(swaps, rpc, "0x123")
+
+    assert swaps[0]["token0_address"] == token0
+    assert swaps[0]["token1_address"] == token1
+    assert swaps[0]["amount0_in_normalized"] == "1.25"
+    assert swaps[0]["amount1_out_normalized"] == "2"
+    assert swaps[0]["token_metadata_status"] == "available"
+    assert summary["available_pool_count"] == 1
+    assert all(call[1][1] == "0x123" for call in calls)
+
+
+@pytest.mark.asyncio
+async def test_pool_metadata_failure_keeps_raw_swap_evidence():
+    from app.intel.evm_defi import enrich_dex_swaps
+
+    async def rpc(method, params, cache=True):
+        raise RuntimeError("historical state unavailable")
+
+    swaps = [{"pool": POOL, "amount0_raw": "100", "amount1_raw": "-50"}]
+    summary = await enrich_dex_swaps(swaps, rpc, "0x10")
+
+    assert swaps[0]["amount0_raw"] == "100"
+    assert swaps[0]["token_metadata_status"] == "unavailable"
+    assert "amount0_normalized" not in swaps[0]
+    assert summary["unavailable_pool_count"] == 1
+
+
+@pytest.mark.asyncio
+async def test_pool_metadata_inspection_is_bounded():
+    from app.intel.evm_defi import enrich_dex_swaps
+
+    async def rpc(method, params, cache=True):
+        raise RuntimeError("not supported")
+
+    swaps = [{"pool": "0x" + format(i, "040x"), "amount0_raw": "1", "amount1_raw": "2"} for i in range(7)]
+    summary = await enrich_dex_swaps(swaps, rpc, "0x10", max_pools=2)
+
+    assert summary["inspected_pool_count"] == 2
+    assert summary["metadata_truncated"] is True
+    assert swaps[-1]["token_metadata_status"] == "not_inspected_limit"

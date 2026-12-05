@@ -206,10 +206,19 @@ class EVMChain(ChainAdapter):
         }
         from app.intel.evm_nft import decode_nft_logs
         from app.intel.evm_approvals import decode_approval_logs
-        from app.intel.evm_defi import decode_dex_swap_logs
+        from app.intel.evm_defi import decode_dex_swap_logs, enrich_dex_swaps
         nft_result = decode_nft_logs(token_logs)
         approval_result = decode_approval_logs(token_logs)
         defi_result = decode_dex_swap_logs(token_logs)
+        if block_no is not None and defi_result["swaps"]:
+            defi_metadata = await enrich_dex_swaps(defi_result["swaps"], self.rpc, hex(int(block_no)))
+        else:
+            defi_metadata = {
+                "inspected_pool_count": 0, "available_pool_count": 0, "partial_pool_count": 0,
+                "unavailable_pool_count": 0, "metadata_truncated": False, "block_tag": None,
+                "max_pools": 5,
+                "coverage_note": "No transaction block or DEX swap event was available for block-scoped pool metadata inspection.",
+            }
         return self.tx_result(h, timestamp=timestamp, block=block_no, status=status, fee=fee, transfers=transfers,
                               url=self.rpc_url, extra={"from": tx.get("from"), "to": tx.get("to"),
                                                        "contract_interaction": bool(tx.get("input") and tx["input"] != "0x"),
@@ -221,7 +230,8 @@ class EVMChain(ChainAdapter):
                                                        "token_approvals": approval_result["approvals"],
                                                        "approval_flow": approval_result["summary"],
                                                        "defi_swaps": defi_result["swaps"],
-                                                       "defi_swap_flow": defi_result["summary"]})
+                                                       "defi_swap_flow": defi_result["summary"],
+                                                       "defi_swap_metadata": defi_metadata})
 
     # ----------------------------------------------------------- history
     def history_candidates(self) -> list[tuple[str, str]]:

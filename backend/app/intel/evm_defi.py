@@ -5,6 +5,7 @@ that a pool is operated by Uniswap or that its token identities are known.
 Amounts remain raw integer units; no decimals, prices, or USD values inferred.
 """
 import re
+from decimal import Decimal
 
 V2_SWAP_TOPIC = "0xd78ad95fa46c994b6551d0da85fc275fe613ce37657fb8d5e3d130840159d822"
 V3_SWAP_TOPIC = "0xc42079f94a6350d7e6235f29174924f928cc2ac818eb64fed8004e115fbcca67"
@@ -128,4 +129,86 @@ def decode_dex_swap_logs(logs, max_logs=500, max_items=250):
             "truncated": truncated,
             "coverage_note": "Canonical Uniswap V2 and V3 Swap ABI event shapes are decoded. Event shape does not prove protocol identity; token addresses/decimals, prices and USD values are not inferred.",
         },
+    }
+
+
+
+def _format_normalized(raw_value, decimals):
+    value = Decimal(raw_value).scaleb(-decimals)
+    return "0" if value == 0 else format(value.normalize(), "f")
+
+
+async def enrich_dex_swaps(swaps, rpc, block_tag, max_pools=5):
+    """Resolve pool token0/token1 and token decimals at the transaction block.
+
+    Metadata is optional and bounded. No symbol, price, or USD valuation is
+    fetched. Any unsupported or malformed call leaves the raw event evidence.
+    """
+    rows = swaps if isinstance(swaps, list) else []
+    pools = list(dict.fromkeys(row.get("pool") for row in rows if row.get("pool")))
+    selected = pools[:max_pools]
+    metadata = {}
+    decimals_cache = {}
+
+    async def eth_call(address, selector):
+        value = await rpc("eth_call", [{"to": address, "data": selector}, block_tag], cache=True)
+        if not isinstance(value, str) or not value.startswith("0x") or len(value) != 66 or not WORD_RE.fullmatch(value[2:]):
+            return None
+        return int(value, 16)
+
+    for pool in selected:
+        entry = {"token0_address": None, "token1_address": None, "token0_decimals": None,
+                 "token1_decimals": None, "status": "unavailable"}
+        try:
+            token0_word = await eth_call(pool, "0x0dfe1681")
+            token1_word = await eth_call(pool, "0xd21220a7")
+            if token0_word is None or token1_word is None or token0_word >= 2 ** 160 or token1_word >= 2 ** 160:
+                metadata[pool] = entry
+                continue
+            token0 = "0x" + format(token0_word, "040x")
+            token1 = "0x" + format(token1_word, "040x")
+            entry["token0_address"], entry["token1_address"] = token0, token1
+            for token in (token0, token1):
+                if token not in decimals_cache:
+                    try:
+                        value = await eth_call(token, "0x313ce567")
+                        decimals_cache[token] = value if value is not None and value <= 255 else None
+                    except Exception:
+                        decimals_cache[token] = None
+            entry["token0_decimals"] = decimals_cache[token0]
+            entry["token1_decimals"] = decimals_cache[token1]
+            entry["status"] = "available" if entry["token0_decimals"] is not None and entry["token1_decimals"] is not None else "partial"
+        except Exception:
+            pass
+        metadata[pool] = entry
+
+    for row in rows:
+        entry = metadata.get(row.get("pool"))
+        if entry is None:
+            row["token_metadata_status"] = "not_inspected_limit"
+            continue
+        row.update(entry)
+        row["token_metadata_status"] = entry["status"]
+        d0, d1 = entry["token0_decimals"], entry["token1_decimals"]
+        if d0 is not None and d1 is not None:
+            if "amount0_raw" in row and "amount1_raw" in row:
+                row["amount0_normalized"] = _format_normalized(row["amount0_raw"], d0)
+                row["amount1_normalized"] = _format_normalized(row["amount1_raw"], d1)
+            elif all(k in row for k in ("amount0_in_raw", "amount1_in_raw", "amount0_out_raw", "amount1_out_raw")):
+                row["amount0_in_normalized"] = _format_normalized(row["amount0_in_raw"], d0)
+                row["amount1_in_normalized"] = _format_normalized(row["amount1_in_raw"], d1)
+                row["amount0_out_normalized"] = _format_normalized(row["amount0_out_raw"], d0)
+                row["amount1_out_normalized"] = _format_normalized(row["amount1_out_raw"], d1)
+
+    available = sum(1 for item in metadata.values() if item["status"] == "available")
+    partial = sum(1 for item in metadata.values() if item["status"] == "partial")
+    return {
+        "inspected_pool_count": len(selected),
+        "available_pool_count": available,
+        "partial_pool_count": partial,
+        "unavailable_pool_count": len(selected) - available - partial,
+        "metadata_truncated": len(pools) > max_pools,
+        "block_tag": block_tag,
+        "max_pools": max_pools,
+        "coverage_note": "Pool token addresses and ERC-20 decimals were queried at the transaction block where supported. Metadata is optional and may be unavailable for non-standard pools or non-archive RPC providers. Normalized amounts are shown only when both token decimals are valid; raw amounts remain authoritative. No token symbols, prices or USD values are inferred.",
     }
