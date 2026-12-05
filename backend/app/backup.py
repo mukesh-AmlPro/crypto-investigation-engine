@@ -184,13 +184,16 @@ def restore_backup(backup_dir: Path, force: bool = False) -> dict:
         target_vault.mkdir(parents=True, exist_ok=True)
     checkpoint_target = external_checkpoint_path()
     checkpoint_backup = backup_dir / "checkpoints" / CHECKPOINT_FILE
-    if checkpoint_target is not None and checkpoint_backup.exists():
+    if checkpoint_target is not None:
         checkpoint_target.parent.mkdir(parents=True, exist_ok=True)
         if checkpoint_target.exists():
             aside = checkpoint_target.with_name(checkpoint_target.name + f".pre-restore-{stamp}")
             checkpoint_target.rename(aside)
             moved.append(str(aside))
-        shutil.copy2(checkpoint_backup, checkpoint_target)
+        # A backup made without an external checkpoint must not leave a stale
+        # checkpoint from the target environment attached to the restored DB.
+        if checkpoint_backup.is_file():
+            shutil.copy2(checkpoint_backup, checkpoint_target)
     return {"restored_from": str(backup_dir), "database": str(target_db),
             "evidence_dir": str(target_vault), "previous_data_moved_to": moved}
 
