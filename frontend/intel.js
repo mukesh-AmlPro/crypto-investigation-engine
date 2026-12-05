@@ -272,6 +272,8 @@ async function investigateTx(network, hash) {
     const t = await api(`/api/v1/intel/tx/${encodeURIComponent(network)}/${encodeURIComponent(hash)}`); TX = t;
     $('txExecutionBtn').classList.toggle('hidden', NET_BY[network]?.family !== 'EVM');
     $('txBalanceDeltaBtn').classList.toggle('hidden', NET_BY[network]?.family !== 'EVM');
+    $('txContractBtn').classList.toggle('hidden', NET_BY[network]?.family !== 'EVM' || !(t.contract_created || t.to));
+    $('txContract').innerHTML = '<p class="hint">Inspect the transaction target or newly deployed contract using latest-state RPC evidence.</p>';
     $('txBalanceDelta').innerHTML = '<p class="hint">Transaction-scoped native balance changes require provider prestateTracer diffMode support.</p>';
     $('txExecution').innerHTML = '<p class="hint">Optional provider-backed call tracing. Requires debug_traceTransaction support on the configured RPC.</p>';
     $('txResult').classList.remove('hidden'); $('txMessage').classList.add('hidden'); $('txId').textContent = t.tx_hash;
@@ -291,6 +293,43 @@ async function investigateTx(network, hash) {
   } catch (err) { msg($('txMessage'), err.message, 'error'); $('txResult').classList.add('hidden'); }
   finally { $('txLookup').disabled = false; }
 }
+$('txContractBtn').addEventListener('click', async () => {
+  if (!TX) return;
+  const address = TX.contract_created || TX.to;
+  if (!address) return;
+  const button = $('txContractBtn'), panel = $('txContract');
+  button.disabled = true; button.textContent = 'Inspecting…';
+  panel.innerHTML = '<p class="hint">Reading latest runtime bytecode and EIP-1967 proxy storage slots…</p>';
+  try {
+    const d = await api(`/api/v1/intel/contract/${encodeURIComponent(TX.network)}/${encodeURIComponent(address)}`);
+    if (!d.is_contract) {
+      panel.innerHTML = '<div class="notice">No runtime bytecode was returned for this address at the latest block. It is not identified as a deployed contract by this check.</div>';
+      return;
+    }
+    const p = d.proxy || {}, m = d.metadata || {};
+    const rows = [
+      ['Address', addrLink(TX.network, d.address, d.address)],
+      ['Runtime bytecode', esc(d.code_bytes) + ' bytes'],
+      ['Runtime SHA-256', '<span class="mono">' + esc(d.code_sha256 || '—') + '</span>'],
+      ['Proxy detected', p.detected ? 'Yes' : 'No standardized proxy pattern detected'],
+      ['Proxy pattern', esc(p.kind || '—')],
+      ['Implementation', p.implementation ? addrLink(TX.network, p.implementation, p.implementation) : '—'],
+      ['Proxy admin', p.admin ? addrLink(TX.network, p.admin, p.admin) : '—'],
+      ['Beacon', p.beacon ? addrLink(TX.network, p.beacon, p.beacon) : '—'],
+      ['Implementation code', p.implementation_code_bytes == null ? 'Unavailable' : esc(p.implementation_code_bytes) + ' bytes'],
+      ['Token name / symbol', esc([m.name, m.symbol].filter(Boolean).join(' / ') || 'Unavailable')],
+      ['Decimals', m.decimals == null ? 'Unknown' : esc(m.decimals)],
+      ['Total supply (raw)', m.total_supply_raw == null ? 'Unavailable' : esc(m.total_supply_raw)]
+    ];
+    panel.innerHTML = table(['Evidence', 'Result'], rows.map(([k, v]) => [esc(k), v])) +
+      `<p class="hint">${esc(d.metadata_note || '')}</p><p class="hint">Source: ${esc(d.source)} · Retrieved: ${esc(fmtTime(d.retrieved_at))}</p>` +
+      (d.limitations || []).map(x => `<p class="hint">• ${esc(x)}</p>`).join('');
+  } catch (err) {
+    panel.innerHTML = `<div class="message error">${esc(err.message)}</div>`;
+  } finally {
+    button.disabled = false; button.textContent = 'Inspect contract';
+  }
+});
 $('txRawBtn').addEventListener('click', () => $('txRaw').classList.toggle('hidden'));
 $('txToCase').addEventListener('click', () => TX && addReferenceToCase('transaction_hash', TX.network + ' transaction', TX.tx_hash, `Status ${TX.status}; ${TX.transfers.length} transfers; risk ${TX.risk.band}`));
 $('txBalanceDeltaBtn').addEventListener('click', async () => {
