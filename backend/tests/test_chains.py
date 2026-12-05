@@ -165,7 +165,7 @@ def _rpc(request):
         "eth_getTransactionByHash": {"hash": "0x" + "11" * 32, "from": ETH, "to": "0x" + "cc" * 20, "value": hex(10 ** 17),
                                      "blockNumber": hex(21000000), "gasPrice": hex(10 ** 9), "input": "0xa9059cbb"},
         "eth_getTransactionReceipt": {"status": "0x1", "gasUsed": hex(21000), "effectiveGasPrice": hex(10 ** 9),
-                                      "logs": [{"address": "0x" + "cc" * 20, "data": hex(2500000),
+                                      "logs": [{"address": "0x" + "cc" * 20, "data": "0x" + format(2500000, "064x"),
                                                 "topics": ["0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
                                                            "0x" + "0" * 24 + ETH[2:], "0x" + "0" * 24 + CP[2:]]}]},
         "eth_getBlockByNumber": {"timestamp": hex(1730000000)},

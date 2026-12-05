@@ -281,7 +281,9 @@ async function investigateTx(network, hash) {
       ['Source', t.source]];
     $('txKv').innerHTML = kv.map(([k, v]) => `<div><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join('') +
       (t.privacy_note ? `<div style="grid-column:1/-1"><small>Privacy</small><b>${esc(t.privacy_note)}</b></div>` : '');
+    const tokenFlow = t.token_flow;
     $('txTransfers').innerHTML = table(['From', 'To', 'Asset', 'Amount', 'Type'], t.transfers.map(x => [addrLink(network, x.from_address), addrLink(network, x.to_address), esc(x.asset), esc(x.amount), esc(x.kind)])) +
+      (tokenFlow ? `<div class="notice"><b>ERC-20 flow coverage:</b> ${tokenFlow.transfer_count} decoded transfer event(s) across ${tokenFlow.unique_contract_count} contract(s). ${tokenFlow.metadata_unknown_count} event(s) have unknown token decimals; ${tokenFlow.skipped_malformed_log_count} malformed event(s) skipped; ${tokenFlow.excluded_erc721_event_count || 0} ERC-721 event(s) excluded from this ERC-20 view. ${tokenFlow.truncated ? 'Receipt log scan reached its safety limit.' : ''}<p class="hint">${esc(tokenFlow.coverage_note)}</p>${tokenFlow.contracts.length ? '<p class="hint">Contracts: ' + tokenFlow.contracts.map(a => addrLink(network, a, a)).join(', ') + '</p>' : ''}</div>` : '') +
       (t.inputs ? '<p class="hint">UTXO inputs: ' + t.inputs.map(i => esc(short(i.address)) + ' ' + esc(i.amount)).join(', ') + '</p>' : '');
     $('txParties').innerHTML = table(['Address', 'Sanctions', 'Labels'], t.parties.map(p => [addrLink(network, p.address, p.address), `<span class="${sancClass(p.sanctions)}">${esc(p.sanctions)}</span>`, esc(p.labels.map(l => l.label).join(', ') || '—')]));
     $('txRiskText').textContent = (t.risk.explanation || '') + ' ' + (t.risk.disclaimer || '');

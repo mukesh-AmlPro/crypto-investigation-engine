@@ -4,6 +4,7 @@ Etherscan-compatible API."""
 import base64
 import json
 import os
+import re
 
 from app.chains.base import ChainAdapter, NotConfigured, NotFound, SourceUnavailable, scaled, transfer, ts_iso
 
@@ -137,19 +138,78 @@ class EVMChain(ChainAdapter):
         if int(tx.get("value", "0x0"), 16):
             transfers.append(transfer(self.id, h, from_address=tx.get("from"), to_address=tx.get("to"),
                                       amount=scaled(int(tx["value"], 16), 18), asset=self.symbol, fee=fee, **common))
-        for log in receipt.get("logs", []) or []:
+        token_metadata = {}
+        token_logs = receipt.get("logs", []) or []
+        max_token_logs = 500
+        skipped_token_logs = 0
+        excluded_erc721_logs = 0
+        token_truncated = len(token_logs) > max_token_logs
+        for log in token_logs[:max_token_logs]:
             topics = log.get("topics") or []
-            if len(topics) == 3 and topics[0].lower() == TRANSFER_TOPIC:
-                symbol, decimals = await self._token_meta(log["address"])
-                raw = int(log.get("data") or "0x0", 16)
-                transfers.append(transfer(self.id, h, from_address="0x" + topics[1][-40:], to_address="0x" + topics[2][-40:],
-                                          amount=scaled(raw, decimals) if decimals is not None else str(raw),
-                                          asset=symbol or "TOKEN", contract=log["address"].lower(), kind="token", **common))
+            if not topics or str(topics[0]).lower() != TRANSFER_TOPIC:
+                continue
+            # ERC-20 Transfer has exactly three topics and one 32-byte uint256 data word.
+            # ERC-721 uses four topics and is intentionally not misclassified as ERC-20.
+            contract = str(log.get("address") or "").lower()
+            if len(topics) == 4:
+                # ERC-721 shares the Transfer signature but indexes tokenId as topic 4.
+                # Count it as an excluded NFT event only when its indexed fields are canonical.
+                valid_nft = (
+                    re.fullmatch(r"0x[0-9a-f]{40}", contract)
+                    and all(isinstance(topic, str) and re.fullmatch(r"0x[0-9a-fA-F]{64}", topic) for topic in topics)
+                    and topics[1][2:26] == "0" * 24 and topics[2][2:26] == "0" * 24
+                )
+                if valid_nft:
+                    excluded_erc721_logs += 1
+                else:
+                    skipped_token_logs += 1
+                continue
+            if (len(topics) != 3 or not re.fullmatch(r"0x[0-9a-f]{40}", contract)
+                    or any(not isinstance(topic, str) or not re.fullmatch(r"0x[0-9a-fA-F]{64}", topic) for topic in topics)
+                    or topics[1][2:26] != "0" * 24 or topics[2][2:26] != "0" * 24
+                    or not isinstance(log.get("data"), str)
+                    or not re.fullmatch(r"0x[0-9a-fA-F]{64}", log["data"])):
+                skipped_token_logs += 1
+                continue
+            sender, recipient = "0x" + topics[1][-40:].lower(), "0x" + topics[2][-40:].lower()
+            raw = int(log["data"], 16)
+            if contract not in token_metadata:
+                token_metadata[contract] = await self._token_meta(contract)
+            symbol, decimals = token_metadata[contract]
+            decimals_known = isinstance(decimals, int) and 0 <= decimals <= 255
+            if not decimals_known:
+                decimals = None
+            row = transfer(self.id, h, from_address=sender, to_address=recipient,
+                           amount=scaled(raw, decimals) if decimals_known else str(raw),
+                           asset=symbol or "TOKEN", contract=contract, kind="token", **common)
+            row.update({
+                "token_standard": "ERC-20",
+                "raw_amount": str(raw),
+                "decimals": decimals,
+                "decimals_known": decimals_known,
+                "log_index": int(log.get("logIndex", "0x0"), 16) if isinstance(log.get("logIndex", "0x0"), str) and re.fullmatch(r"0x[0-9a-fA-F]+", log.get("logIndex", "0x0")) else None,
+            })
+            transfers.append(row)
+        token_transfers = [item for item in transfers if item.get("kind") == "token"]
+        token_contracts = sorted({item["contract"] for item in token_transfers if item.get("contract")})
+        token_flow = {
+            "standard": "ERC-20",
+            "transfer_count": len(token_transfers),
+            "unique_contract_count": len(token_contracts),
+            "contracts": token_contracts,
+            "metadata_unknown_count": sum(1 for item in token_transfers if not item.get("decimals_known")),
+            "skipped_malformed_log_count": skipped_token_logs,
+            "excluded_erc721_event_count": excluded_erc721_logs,
+            "truncated": token_truncated,
+            "log_limit": max_token_logs,
+            "coverage_note": "Decoded standard ERC-20 Transfer receipt events only. ERC-721 and ERC-1155 events are not included in this ERC-20 flow view.",
+        }
         return self.tx_result(h, timestamp=timestamp, block=block_no, status=status, fee=fee, transfers=transfers,
                               url=self.rpc_url, extra={"from": tx.get("from"), "to": tx.get("to"),
                                                        "contract_interaction": bool(tx.get("input") and tx["input"] != "0x"),
                                                        "method_id": tx["input"][:10] if tx.get("input") and tx["input"] != "0x" else None,
-                                                       "contract_created": receipt.get("contractAddress")})
+                                                       "contract_created": receipt.get("contractAddress"),
+                                                       "token_flow": token_flow})
 
     # ----------------------------------------------------------- history
     def history_candidates(self) -> list[tuple[str, str]]:
