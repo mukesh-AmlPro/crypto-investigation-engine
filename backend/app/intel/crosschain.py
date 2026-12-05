@@ -102,10 +102,19 @@ async def correlate(source_network: str, source_tx: str, dest_network: str, dest
     with connect() as db:
         src_labels = labels_for(db, source_network, list(src_parties), tenant_id)
         dst_labels = labels_for(db, dest_network, list(dst_parties), tenant_id)
-    bridge_src = [{"address": a, "labels": [l["label"] for l in ls], "sources": [l["source_url"] or l["source"] for l in ls]}
-                  for a, ls in src_labels.items() if any(l["category"] == "bridge" for l in ls)]
-    bridge_dst = [{"address": a, "labels": [l["label"] for l in ls], "sources": [l["source_url"] or l["source"] for l in ls]}
-                  for a, ls in dst_labels.items() if any(l["category"] == "bridge" for l in ls)]
+    verified_bridge_classes = {"OFFICIALLY CONFIRMED", "INDEPENDENTLY VERIFIED"}
+    bridge_src = [{
+        "address": a,
+        "labels": [l["label"] for l in ls if l["category"] == "bridge" and l.get("classification") in verified_bridge_classes and l.get("source_url")],
+        "sources": [l["source_url"] for l in ls if l["category"] == "bridge" and l.get("classification") in verified_bridge_classes and l.get("source_url")],
+    } for a, ls in src_labels.items()
+      if any(l["category"] == "bridge" and l.get("classification") in verified_bridge_classes and l.get("source_url") for l in ls)]
+    bridge_dst = [{
+        "address": a,
+        "labels": [l["label"] for l in ls if l["category"] == "bridge" and l.get("classification") in verified_bridge_classes and l.get("source_url")],
+        "sources": [l["source_url"] for l in ls if l["category"] == "bridge" and l.get("classification") in verified_bridge_classes and l.get("source_url")],
+    } for a, ls in dst_labels.items()
+      if any(l["category"] == "bridge" and l.get("classification") in verified_bridge_classes and l.get("source_url") for l in ls)]
 
     checks = []
     t_src = datetime.fromisoformat(src["timestamp"]) if src.get("timestamp") else None
