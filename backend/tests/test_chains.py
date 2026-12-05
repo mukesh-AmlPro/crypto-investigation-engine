@@ -167,6 +167,8 @@ def test_cardano(mock):
 def _rpc(request):
     body = json.loads(request.content)
     m = body["method"]
+    erc1155_single_data = "0x" + f"{7:064x}" + f"{3:064x}"
+    erc1155_batch_data = "0x" + "".join(f"{v:064x}" for v in (64, 160, 2, 7, 8, 2, 3, 4))
     results = {
         "eth_getBalance": hex(2 * 10 ** 18), "eth_blockNumber": hex(21000000), "eth_chainId": "0x1",
         "eth_getTransactionByHash": {"hash": "0x" + "11" * 32, "from": ETH, "to": "0x" + "cc" * 20, "value": hex(10 ** 17),
@@ -174,7 +176,19 @@ def _rpc(request):
         "eth_getTransactionReceipt": {"status": "0x1", "gasUsed": hex(21000), "effectiveGasPrice": hex(10 ** 9),
                                       "logs": [{"address": "0x" + "cc" * 20, "data": hex(2500000),
                                                 "topics": ["0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
-                                                           "0x" + "0" * 24 + ETH[2:], "0x" + "0" * 24 + CP[2:]]}]},
+                                                           "0x" + "0" * 24 + ETH[2:], "0x" + "0" * 24 + CP[2:]]},
+                                               {"address": "0x" + "dd" * 20, "data": "0x",
+                                                "topics": ["0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+                                                           "0x" + "0" * 24 + ETH[2:], "0x" + "0" * 24 + CP[2:],
+                                                           "0x" + "0" * 63 + "2a"]},
+                                               {"address": "0x" + "ee" * 20, "data": erc1155_single_data,
+                                                "topics": ["0xc3d58168c5ae7397731d063d5bbf3d657854427343f4c083240f7aacaa2d0f62",
+                                                           "0x" + "0" * 24 + ETH[2:], "0x" + "0" * 24 + ETH[2:],
+                                                           "0x" + "0" * 24 + CP[2:]]},
+                                               {"address": "0x" + "ee" * 20, "data": erc1155_batch_data,
+                                                "topics": ["0x4a39dc06d4c0dbc64b70af90fd698a233a518aa5d07e595d983b8c0526c8f7fb",
+                                                           "0x" + "0" * 24 + ETH[2:], "0x" + "0" * 24 + ETH[2:],
+                                                           "0x" + "0" * 24 + CP[2:]]}]},
         "eth_getBlockByNumber": {"timestamp": hex(1730000000)},
     }
     if m == "eth_call":
@@ -207,6 +221,12 @@ def test_evm_rpc_balance_tx_and_blockscout_history(mock):
     assert tx["status"] == "success" and tx["fee"] == "0.000021" and tx["contract_interaction"] is True
     token = [t for t in tx["transfers"] if t["kind"] == "token"][0]
     assert token["asset"] == "USDT" and token["amount"] == "2.5" and token["to_address"] == CP
+    nft = [t for t in tx["transfers"] if t["kind"] == "nft"][0]
+    assert nft["token_standard"] == "ERC-721" and nft["token_id"] == "42"
+    assert nft["amount"] == "1" and nft["contract"] == "0x" + "dd" * 20
+    multi = [t for t in tx["transfers"] if t["kind"] == "multi_token"]
+    assert [(t["token_id"], t["amount"]) for t in multi] == [("7", "3"), ("7", "3"), ("8", "4")]
+    assert all(t["token_standard"] == "ERC-1155" for t in multi)
     assert run(eth.status())["chain_id"] == 1
 
 

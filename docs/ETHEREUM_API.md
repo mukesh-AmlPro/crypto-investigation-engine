@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-The initial Ethereum adapter supports read-only native ETH transaction lookup, native account balance, and basic address syntax validation. It now decodes standard ERC-20 Transfer events from transaction receipts and attempts to read token decimals and symbol. It does not yet provide full wallet history indexing, address clustering, or attribution.
+The initial Ethereum adapter supports read-only native ETH transaction lookup, native account balance, and basic address syntax validation. It decodes standard ERC-20 Transfer events, ERC-721 Transfer events, and ERC-1155 TransferSingle/TransferBatch events from transaction receipts. ERC-20 amounts use token decimals where available; ERC-721 and ERC-1155 transfers include token IDs, and ERC-1155 batch logs are bounded to 100 entries. It does not yet provide full wallet history indexing, address clustering, or attribution.
 
 ## Configuration
 
@@ -38,7 +38,7 @@ The normalized response includes:
 - transaction status (pending, confirmed, or failed)
 - actual transaction fee calculated as receipt gas used multiplied by effective gas price
 
-A contract call with zero native value is represented as a zero-value native transaction. ERC-20 logs are not decoded in this initial adapter.
+A contract call with zero native value is represented as a zero-value native transaction. Receipt-based ERC-20, ERC-721 and ERC-1155 transfers are decoded; NFT metadata and complete address-level NFT history are not provided by this receipt decoder.
 
 ### Balance
 
