@@ -28,6 +28,15 @@ This candidate does not raise correlation confidence. Token IDs are not globally
 
 ## Limitations
 
-- No cross-chain message ID decoding is claimed by this feature.
-- No automatic token/collection mapping is inferred.
+- Only Hyperlane `DispatchId` / `ProcessId` message IDs are decoded. Other bridge protocols and message formats are not covered by this decoder.
+- No automatic token/collection mapping is inferred. Hyperlane message IDs do not independently prove the underlying asset movement or beneficial ownership.
 - The result is an analytical correlation, not proof of common beneficial ownership or the same underlying asset.
+
+
+## Hyperlane message-ID evidence
+
+For EVM receipt logs, AMLPro decodes the Hyperlane Mailbox `DispatchId(bytes32)` and `ProcessId(bytes32)` events. An exact source `DispatchId` and destination `ProcessId` message-ID match is included as cross-chain evidence.
+
+The match strengthens confidence only when the source and destination mailbox contracts have independently sourced bridge labels. Event signatures are public and can be emitted by arbitrary contracts; a matching topic/message ID without verified contract attribution is insufficient.
+
+Official interface reference: https://github.com/hyperlane-xyz/hyperlane-monorepo/blob/main/solidity/contracts/Mailbox.sol
