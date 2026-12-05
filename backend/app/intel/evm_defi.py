@@ -121,7 +121,7 @@ def decode_dex_swap_logs(logs, max_logs=500, max_items=250):
                 "amount0_out_raw": str(amounts[2]),
                 "amount1_out_raw": str(amounts[3]),
             }
-        else:
+        elif topic0 == V3_SWAP_TOPIC:
             try:
                 amount0 = _signed(words[0], 256)
                 amount1 = _signed(words[1], 256)
@@ -182,7 +182,8 @@ async def enrich_dex_swaps(swaps, rpc, block_tag, max_pools=5):
     fetched. Any unsupported or malformed call leaves the raw event evidence.
     """
     rows = swaps if isinstance(swaps, list) else []
-    pools = list(dict.fromkeys(row.get("pool") for row in rows if row.get("pool")))
+    pools = list(dict.fromkeys(row.get("pool") for row in rows
+                               if row.get("pool") and row.get("event_shape") != "Uniswap-V4-compatible"))
     selected = pools[:max_pools]
     metadata = {}
     decimals_cache = {}
@@ -220,6 +221,9 @@ async def enrich_dex_swaps(swaps, rpc, block_tag, max_pools=5):
         metadata[pool] = entry
 
     for row in rows:
+        if row.get("event_shape") == "Uniswap-V4-compatible":
+            row["token_metadata_status"] = "not_applicable_singleton_pool_manager"
+            continue
         entry = metadata.get(row.get("pool"))
         if entry is None:
             row["token_metadata_status"] = "not_inspected_limit"
