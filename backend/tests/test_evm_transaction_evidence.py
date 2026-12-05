@@ -158,3 +158,31 @@ def test_unified_index_includes_v4_pool_initialization_currency_and_hook_evidenc
     assert result["summary"]["dex_pool_initialization_count"] == 1
     assert result["summary"]["lending_event_count"] == 0
     assert result["coverage"][5]["decoded_count"] == 1
+
+
+
+def test_balancer_v2_swap_uses_vault_and_token_contracts_without_inventing_parties():
+    vault = "0x" + "bb" * 20
+    token_in = "0x" + "11" * 20
+    token_out = "0x" + "22" * 20
+    pool_id = "0x" + "cd" * 32
+    result = build_transaction_evidence({
+        "defi_swaps": [{
+            "event_type": "Swap", "event_shape": "Balancer-V2-compatible",
+            "pool": vault, "pool_id": pool_id, "sender": None, "recipient": None,
+            "token0_address": token_in, "token1_address": token_out,
+            "amount0_raw": "123", "amount1_raw": "456", "log_index": 5,
+        }],
+        "defi_swap_flow": {"swap_event_count": 1, "balancer_v2_compatible_event_count": 1},
+        "lending_events": [],
+        "vault_events": [],
+    })
+
+    row = next(x for x in result["protocol_events"] if x["event_type"] == "Swap")
+    assert row["contract_address"] == vault
+    assert row["pool_id"] == pool_id
+    assert token_in in row["participants"]
+    assert token_out in row["participants"]
+    assert row["from_address"] is None
+    assert row["to_address"] is None
+    assert row["amounts_raw"] == {"amount0_raw": "123", "amount1_raw": "456"}

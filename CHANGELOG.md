@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-05 — Balancer V2 Vault swap evidence
+
+- Added strict decoding for Balancer V2 Vault Swap events, preserving pool ID, Vault address, indexed tokenIn/tokenOut and raw amounts.
+- Left sender and recipient unknown because they are not emitted in the event; avoided treating the Vault as the underlying pool contract or calling Uniswap pool getters.
+- Added sanctions/label screening for observed token and Vault addresses, unified evidence rows, UI coverage, tests and protocol documentation.
+
+
 ## 2026-12-05 — Bounded Uniswap V4 pool history
 
 - Added an authenticated read-only pool history endpoint filtered by PoolManager and indexed pool ID, decoding Swap, ModifyLiquidity and Initialize events across a maximum 2,000-block range.

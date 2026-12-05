@@ -30,10 +30,12 @@ on:
       - feat/evm-uniswap-v4-intelligence
       - feat/evm-uniswap-v4-liquidity-intelligence
       - feat/evm-uniswap-v4-pool-initialization
+      - feat/evm-v4-pool-history
       - feat/evm-uniswap-v4-intelligence
       - feat/evm-uniswap-v4-liquidity-intelligence
       - feat/evm-uniswap-v4-pool-initialization
       - feat/evm-v4-pool-history
+      - feat/evm-balancer-v2-swap-intelligence
   pull_request:
     branches:
       - main
