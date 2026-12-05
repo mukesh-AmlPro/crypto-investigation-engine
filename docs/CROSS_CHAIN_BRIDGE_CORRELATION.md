@@ -40,3 +40,5 @@ For EVM receipt logs, AMLPro decodes the Hyperlane Mailbox `DispatchId(bytes32)`
 The match strengthens confidence only when the source and destination mailbox contracts have approved bridge labels classified OFFICIALLY CONFIRMED or INDEPENDENTLY VERIFIED and carrying a source URL. User notes, unverified labels, and labels without source URLs do not satisfy this gate. Event signatures are public and can be emitted by arbitrary contracts; a matching topic/message ID without verified contract attribution is insufficient.
 
 Official interface reference: https://github.com/hyperlane-xyz/hyperlane-monorepo/blob/main/solidity/contracts/Mailbox.sol
+
+The bundled official bridge label pack now includes the Hyperlane Mailbox deployments for Ethereum, Base, Arbitrum One, OP Mainnet and Polygon PoS, sourced from the corresponding official Hyperlane Registry `addresses.yaml` files. Loading the bundled pack creates OFFICIALLY CONFIRMED, source-linked bridge labels for these mailbox contracts.
