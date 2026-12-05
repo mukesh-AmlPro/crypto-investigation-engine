@@ -1,3 +1,4 @@
+import json
 import os
 import sqlite3
 
@@ -62,3 +63,26 @@ def test_backup_does_not_contain_keys(populated, tmp_path):
     backup = create_backup(tmp_path / "backups")
     names = [p.name for p in backup.rglob("*")]
     assert not any(name.endswith(".key") for name in names)
+
+
+def test_backup_manifest_rejects_path_traversal(populated, tmp_path):
+    backup = create_backup(tmp_path / "backups")
+    manifest_path = backup / "manifest.json"
+    manifest = json.loads(manifest_path.read_text())
+    manifest["files"]["../../outside.txt"] = {"sha256": "0" * 64, "size": 0}
+    manifest_path.write_text(json.dumps(manifest))
+    result = verify_backup(backup)
+    assert result["valid"] is False
+    assert any("unsafe manifest path" in problem for problem in result["problems"])
+
+
+def test_restore_replaces_external_checkpoint_from_backup(populated, tmp_path, monkeypatch):
+    checkpoint_dir = tmp_path / "external-checkpoints"
+    monkeypatch.setenv("AMLPRO_AUDIT_CHECKPOINT_DIR", str(checkpoint_dir))
+    audit.create_checkpoint(created_by="backup-test")
+    backup = create_backup(tmp_path / "backups")
+    checkpoint = checkpoint_dir / audit.CHECKPOINT_FILE
+    backed_up = (backup / "checkpoints" / audit.CHECKPOINT_FILE).read_text()
+    checkpoint.write_text('{"stale": true}\\n')
+    restore_backup(backup, force=True)
+    assert checkpoint.read_text() == backed_up
