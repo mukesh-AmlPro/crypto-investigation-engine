@@ -5,10 +5,12 @@ on:
     branches:
       - main
       - feat/evm-transaction-balance-deltas
+      - feat/token-flow-intelligence
   pull_request:
     branches:
       - main
       - feat/evm-execution-call-tracing
+      - feat/evm-transaction-balance-deltas
 
 jobs:
   test:
