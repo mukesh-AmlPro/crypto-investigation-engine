@@ -89,9 +89,17 @@ class EsploraAdapter(ChainAdapter):
         txs = await self.request("GET", url)
         items = [t for tx in txs for t in self._normalise(tx, a)]
         confirmed = [tx for tx in txs if tx.get("status", {}).get("confirmed")]
-        next_cursor = confirmed[-1]["txid"] if len(confirmed) >= 25 else None
-        return self.history_result(a, items[: max(limit, 1) * 4], next_cursor=next_cursor,
-                                   complete=next_cursor is None, url=url)
+        has_more = len(txs) >= 25
+        # Esplora's chain endpoint requires a confirmed transaction anchor. A full
+        # first page can include mempool rows, so count the page, not confirmed rows.
+        next_cursor = confirmed[-1]["txid"] if has_more and confirmed else None
+        note = ("A full Esplora page contained no confirmed transaction anchor; older-page "
+                "pagination cannot safely continue yet." if has_more and not confirmed else None)
+        result = self.history_result(a, items[: max(limit, 1) * 4], next_cursor=next_cursor,
+                                     complete=not has_more, url=url, note=note)
+        result["provider_cap"] = {"page_size": 25, "cursor_anchor": "last_confirmed_txid",
+                                  "mempool_rows_included": True}
+        return result
 
     async def transaction(self, tx_hash):
         url = f"{self.base_url}/tx/{tx_hash.strip()}"
