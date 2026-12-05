@@ -199,10 +199,10 @@ async def screen_transaction(payload: ScreenTransactionIn, user=Depends(get_curr
                               "contract", "contract_address", "token_address"):
                     value = item.get(field)
                     if isinstance(value, str):
-                        candidates.append(value)
                         if len(candidates) >= candidate_cap:
                             candidates_truncated = True
                             break
+                        candidates.append(value)
                 if candidates_truncated:
                     break
             if candidates_truncated:
