@@ -672,7 +672,7 @@ class EVMChain(ChainAdapter):
         lending_result = decode_aave_lending_logs(protocol_logs, max_logs=protocol_log_cap, max_items=protocol_log_cap)
         protocol_summary = {
             "dex_swap_count": dex_result["summary"]["swap_event_count"],
-            "lending_event_count": lending_result["summary"]["event_count"],
+            "lending_event_count": len(lending_result["events"]),
             "malformed_event_count": dex_result["summary"]["malformed_event_count"] + lending_result["summary"]["malformed_event_count"],
             "scanned_log_count": min(len(protocol_logs), protocol_log_cap),
             "log_limit": protocol_log_cap,
