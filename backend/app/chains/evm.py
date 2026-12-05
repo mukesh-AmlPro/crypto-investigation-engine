@@ -511,8 +511,40 @@ class EVMChain(ChainAdapter):
                         vault_logs.append(log)
                     if vault_truncated:
                         break
+            if not vault_truncated:
+                for topics in dex_query_specs + lending_query_specs:
+                    try:
+                        found = await self.rpc(
+                            "eth_getLogs",
+                            [{"fromBlock": hex(start), "toBlock": hex(to_block), "topics": topics}],
+                            cache=False,
+                        )
+                    except SourceUnavailable:
+                        protocol_provider_available = False
+                        continue
+                    for log in found or []:
+                        event_topics = log.get("topics") or []
+                        if not event_topics:
+                            continue
+                        topic0 = str(event_topics[0]).lower()
+                        if topic0 not in (*dex_topics, *lending_topics):
+                            continue
+                        tx_hash = str(log.get("transactionHash") or "").lower()
+                        log_index = log.get("logIndex")
+                        if isinstance(log_index, str) and re.fullmatch(r"0x[0-9a-fA-F]+", log_index):
+                            log_index = int(log_index, 16)
+                        key = (tx_hash, log_index)
+                        if key in seen_protocol:
+                            continue
+                        seen_protocol.add(key)
+                        if len(protocol_logs) >= protocol_log_cap:
+                            protocol_truncated = True
+                            break
+                        protocol_logs.append(log)
+                    if protocol_truncated:
+                        break
             scanned_from, to_block = start, start - 1
-            if len(logs) >= limit or to_block < 0 or nft_truncated or vault_truncated:
+            if len(logs) >= limit or to_block < 0 or nft_truncated or vault_truncated or protocol_truncated:
                 break
 
         seen, items = set(), []
