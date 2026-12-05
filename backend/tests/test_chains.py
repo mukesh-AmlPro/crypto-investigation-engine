@@ -816,3 +816,37 @@ def test_evm_rpc_history_exposes_scanned_block_range_and_provider_cap(monkeypatc
     assert result["complete_history"] is False
     assert result["next_cursor"] is None
     assert len([call for call in calls if call[0] == "eth_getLogs"]) == 6  # six event/topic filters in one bounded block window
+
+
+def test_history_api_continuation_invalid_cursor_and_rate_limit(mock):
+    """API-level pagination contract for GET /chains/{network}/address/{address}/history."""
+    from fastapi.testclient import TestClient
+    from app.main import app
+    client = TestClient(app)
+    rows = [{**ESPLORA_TX, "txid": f"{i + 1:064x}"} for i in range(25)]
+    anchor = rows[-1]["txid"]
+    older = {**ESPLORA_TX, "txid": "bb" * 32}
+    mock([("GET", f"/address/{BTC_ADDR}/txs/chain/{anchor}", None, [older]),
+          ("GET", f"/address/{BTC_ADDR}/txs", None, rows)])
+    url = f"/api/v1/chains/bitcoin/address/{BTC_ADDR}/history"
+
+    first = client.get(url)
+    assert first.status_code == 200
+    body = first.json()
+    assert len(body["items"]) == 25 and body["next_cursor"] == anchor and body["complete_history"] is False
+
+    second = client.get(url, params={"cursor": body["next_cursor"]})
+    assert second.status_code == 200
+    page2 = second.json()
+    assert [i["tx_hash"] for i in page2["items"]] == ["bb" * 32]
+    assert page2["complete_history"] is True and not page2.get("next_cursor")
+
+    bad = client.get(url, params={"cursor": "../not-a-txid"})
+    assert bad.status_code == 400 and bad.json()["detail"]["code"] == "invalid_cursor"
+    assert client.get(url, params={"cursor": "a" * 2001}).status_code == 422
+    assert client.get(url, params={"limit": 0}).status_code == 422
+    assert client.get(url, params={"limit": 201}).status_code == 422
+
+    mock([("GET", f"/address/{BTC_ADDR}/txs", None, Status(429))])
+    limited = client.get(url)
+    assert limited.status_code == 429 and limited.json()["detail"]["code"] == "rate_limited"

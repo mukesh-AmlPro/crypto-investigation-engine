@@ -11,7 +11,7 @@ from collections import deque
 from decimal import Decimal, InvalidOperation
 import time
 
-from app.chains.base import ChainError, now_iso
+from app.chains.base import ChainError, RateLimited, now_iso
 from app.chains.registry import get_adapter
 from app.db import connect
 from app.intel import completeness, sanctions
@@ -60,6 +60,8 @@ async def _collect_history_pages(adapter, address, *, page_budget, deadline):
         except ChainError as exc:
             errors.append({"error": str(exc), "code": exc.code, "status_code": exc.status_code,
                            "page": len(pages) + 1})
+            # Say why pagination stopped; a rate limit is retryable, other errors may not be.
+            truncation_reasons.append("provider_rate_limited" if isinstance(exc, RateLimited) else "provider_error")
             break
         if not isinstance(page, dict) or not isinstance(page.get("items"), list):
             errors.append({"error": "Provider returned an invalid history page", "code": "invalid_history_page",

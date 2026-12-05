@@ -436,3 +436,39 @@ def test_trace_history_collector_honors_expired_time_budget_without_request():
     assert result["requests"] == 0
     assert result["truncation_reasons"] == ["trace_time_budget_exhausted"]
     assert result["next_page_available"] is False
+
+
+def test_trace_marks_rate_limited_later_page_as_retryable_partial(monkeypatch):
+    from app.chains.base import RateLimited
+
+    class ThrottledBTC(FakeBTC):
+        async def history(self, address, limit=50, cursor=None):
+            if cursor is not None:
+                raise RateLimited("provider rate limit (test fixture)")
+            return self.history_result(address, [], next_cursor="next-page", complete=False)
+
+    adapter = ThrottledBTC()
+    collected = asyncio.run(trace._collect_history_pages(
+        adapter, SEED, page_budget={"remaining": 10}, deadline=trace.time.monotonic() + 10
+    ))
+    assert len(collected["pages"]) == 1
+    assert collected["errors"][0]["code"] == "rate_limited" and collected["errors"][0]["page"] == 2
+    assert collected["truncation_reasons"] == ["provider_rate_limited"]
+    # The cursor for page 2 was never served, so more history is known to exist.
+    assert collected["next_page_available"] is True
+
+    monkeypatch.setattr(trace, "get_adapter", lambda n: ThrottledBTC())
+    result = asyncio.run(trace.trace("bitcoin", SEED, direction="forward", max_hops=1))
+    assert result["data_coverage"]["status"] == "PARTIAL"
+
+
+def test_trace_first_page_provider_error_does_not_claim_more_pages():
+    class DownBTC(FakeBTC):
+        async def history(self, address, limit=50, cursor=None):
+            raise NotSupported("provider down (test fixture)")
+
+    collected = asyncio.run(trace._collect_history_pages(
+        DownBTC(), SEED, page_budget={"remaining": 10}, deadline=trace.time.monotonic() + 10
+    ))
+    assert collected["pages"] == [] and collected["truncation_reasons"] == ["provider_error"]
+    assert collected["next_page_available"] is False
