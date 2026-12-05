@@ -159,3 +159,20 @@ def test_invalid_and_duplicate_screening_addresses_do_not_overcharge():
             "SELECT metric,status FROM search_usage WHERE user_id='admin-1'"
         )]
     assert rows == [("wallet_searches", "consumed")]
+
+
+def test_address_screening_batch_rolls_back_reservations_when_quota_is_insufficient():
+    from app.entitlements import ensure_schema
+    load_dataset()
+    with connect() as db:
+        ensure_schema(db)
+        db.execute("UPDATE plan_entitlements SET wallet_searches=1 WHERE plan='free'")
+    response = TestClient(app).post("/api/v1/intel/screen", json={
+        "network": "bitcoin", "addresses": [CLEAN, PEER], "check_exposure": False
+    })
+    assert response.status_code == 429
+    with connect() as db:
+        rows = [tuple(row) for row in db.execute(
+            "SELECT metric,status FROM search_usage WHERE user_id='admin-1'"
+        )]
+    assert rows == [("wallet_searches", "released")]
