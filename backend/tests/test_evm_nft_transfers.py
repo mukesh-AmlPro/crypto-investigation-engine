@@ -139,3 +139,25 @@ def test_erc1155_batch_rejects_mismatched_lengths_above_item_cap():
 
     assert result["transfers"] == []
     assert result["summary"]["malformed_event_count"] == 1
+
+
+
+def test_nft_transfer_counterparties_can_drive_transaction_sanctions_risk():
+    from app.intel.risk import transaction_risk
+
+    nft_transfer = {
+        "token_standard": "ERC-721",
+        "from_address": SENDER,
+        "to_address": RECIPIENT,
+        "token_id": "77",
+    }
+    screening = {
+        SENDER: {"classification": "No match found"},
+        RECIPIENT: {"classification": "Confirmed sanctions address match", "confirmed": [{"entity_name": "TEST"}]},
+    }
+
+    result = transaction_risk([nft_transfer], screening)
+
+    assert result["band"] == "Critical"
+    assert result["parties_screened"] == 2
+    assert result["flagged_parties"][0]["address"] == RECIPIENT
