@@ -101,7 +101,7 @@ def _rules(db, watch_id: str) -> dict:
         return dict(row)
     return {"watch_id": watch_id, "enabled": 1, "direction": "both", "large_threshold": None, "assets": "",
             "alert_activity": 0, "alert_new_counterparty": 1, "alert_high_risk": 1, "alert_sanctions": 1,
-            "baseline_done": 0, "last_checked_at": None, "last_error": None}
+            "baseline_done": 0, "last_checked_at": None, "last_attempt_at": None, "last_success_at": None, "last_error": None}
 
 
 def _save_rules(db, r: dict):
@@ -113,7 +113,8 @@ def _save_rules(db, r: dict):
                   large_threshold=excluded.large_threshold, assets=excluded.assets, alert_activity=excluded.alert_activity,
                   alert_new_counterparty=excluded.alert_new_counterparty, alert_high_risk=excluded.alert_high_risk,
                   alert_sanctions=excluded.alert_sanctions, baseline_done=excluded.baseline_done,
-                  last_checked_at=excluded.last_checked_at, last_error=excluded.last_error, updated_at=excluded.updated_at""",
+                  last_checked_at=excluded.last_checked_at, last_attempt_at=excluded.last_attempt_at,
+                  last_success_at=excluded.last_success_at, last_error=excluded.last_error, updated_at=excluded.updated_at""",
                {**r, "updated_at": now_iso()})
 
 
@@ -194,7 +195,7 @@ async def check_watch(watch_id: str) -> dict:
                 raised += _raise_alert(db, watch, "sanctions_match", "Watched address is on an official sanctions list",
                                        {"matches": own["confirmed"]}, "self")
         if error:
-            rules.update(last_checked_at=now_iso(), last_error=error)
+            rules.update(last_attempt_at=now_iso(), last_error=error)
             _save_rules(db, rules)
             return {"watch_id": watch_id, "status": "error", "error": error, "alerts": raised}
         items = [t for t in page.get("items", []) if t.get("direction") in ("in", "out")]
@@ -209,7 +210,9 @@ async def check_watch(watch_id: str) -> dict:
             key = f"{t['tx_hash']}|{t.get('from_address')}|{t.get('to_address')}|{t.get('asset')}"
             if key in seen:
                 continue
-            db.execute("INSERT OR IGNORE INTO monitor_seen (watch_id, tx_key) VALUES (?,?)", (watch_id, key))
+            claimed = db.execute("INSERT OR IGNORE INTO monitor_seen (watch_id, tx_key) VALUES (?,?)", (watch_id, key))
+            if claimed.rowcount != 1:
+                continue
             is_new_cp = bool(cp) and cp not in known
             if cp:
                 db.execute("INSERT OR IGNORE INTO monitor_counterparties (watch_id, address) VALUES (?,?)", (watch_id, cp))
@@ -243,7 +246,9 @@ async def check_watch(watch_id: str) -> dict:
             if rules["alert_activity"]:
                 raised += _raise_alert(db, watch, "activity", f"New {t['direction'] == 'in' and 'incoming' or 'outgoing'} transfer",
                                        info, t["tx_hash"])
-        rules.update(baseline_done=1, last_checked_at=now_iso(), last_error=None)
+        checked_at = now_iso()
+        rules.update(baseline_done=1, last_checked_at=checked_at, last_attempt_at=checked_at,
+                     last_success_at=checked_at, last_error=None)
         _save_rules(db, rules)
     return {"watch_id": watch_id, "status": "baseline" if baseline else "checked", "alerts": raised,
             "transfers_seen": len(items)}
