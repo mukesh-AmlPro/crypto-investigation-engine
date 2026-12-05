@@ -12,6 +12,7 @@ on:
       - main
       - feat/evm-execution-call-tracing
       - feat/evm-transaction-balance-deltas
+      - feat/token-flow-intelligence
   schedule:
     - cron: "17 3 * * 1"
 
