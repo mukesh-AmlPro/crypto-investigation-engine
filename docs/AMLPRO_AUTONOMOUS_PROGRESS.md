@@ -61,3 +61,4 @@
 - Verification checkpoint: the full backend suite passed on commit 66c105a7 (409 passed, 1 Starlette/httpx deprecation warning). This includes the new quota edge-case tests and password-recovery throttling tests. Frontend syntax and security/dependency checks also passed on adjacent commits in this sequence. Newer plan-label UI changes are under a separate current CI run.
 
 - Added CSV export for transaction sanctions screening, including participant address, status, reasons, sanctions classification, intelligence labels/source, and screening timestamp. Stale export is hidden while a new transaction screen is running.
+- Transaction screening now maps malformed transaction identifiers to 422 and releases their reservation; provider outages remain generic 502 and unsupported adapters 501. Added a regression test for invalid-hash quota release.
