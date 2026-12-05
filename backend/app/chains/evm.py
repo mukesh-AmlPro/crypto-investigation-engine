@@ -428,7 +428,7 @@ class EVMChain(ChainAdapter):
             ERC1155_BATCH_TOPIC, ERC1155_SINGLE_TOPIC, decode_nft_logs,
         )
         from app.intel.evm_vaults import DEPOSIT_TOPIC, WITHDRAW_TOPIC, decode_erc4626_vault_logs
-        from app.intel.evm_defi import V2_SWAP_TOPIC, V3_SWAP_TOPIC, decode_dex_swap_logs
+        from app.intel.evm_defi import V2_SWAP_TOPIC, V3_SWAP_TOPIC, BALANCER_V2_SWAP_TOPIC, decode_dex_swap_logs
         from app.intel.evm_lending import TOPICS as LENDING_TOPICS, decode_aave_lending_logs
         from app.intel.evm_balancer import (
             POOL_BALANCE_CHANGED_TOPIC, POOL_BALANCE_MANAGED_TOPIC, decode_balancer_v2_liquidity_logs,
@@ -461,8 +461,8 @@ class EVMChain(ChainAdapter):
             [POOL_BALANCE_CHANGED_TOPIC, None, topic],
             [POOL_BALANCE_MANAGED_TOPIC, None, topic],
             [POOL_BALANCE_MANAGED_TOPIC, None, None, topic],
-            ["0x2170c741c41531aec20e7c107c24eecfdd15e69c9bb0a8dd37b1840b9e0b207b", None, topic],
-            ["0x2170c741c41531aec20e7c107c24eecfdd15e69c9bb0a8dd37b1840b9e0b207b", None, None, topic],
+            [BALANCER_V2_SWAP_TOPIC, None, topic],
+            [BALANCER_V2_SWAP_TOPIC, None, None, topic],
         ]
         lending_topics = list(LENDING_TOPICS)
         lending_query_specs = [
@@ -552,7 +552,7 @@ class EVMChain(ChainAdapter):
                         if not event_topics:
                             continue
                         topic0 = str(event_topics[0]).lower()
-                        if topic0 not in (*dex_topics, *lending_topics, *balancer_topics, "0x2170c741c41531aec20e7c107c24eecfdd15e69c9bb0a8dd37b1840b9e0b207b"):
+                        if topic0 not in (*dex_topics, *lending_topics, *balancer_topics, BALANCER_V2_SWAP_TOPIC):
                             continue
                         tx_hash = str(log.get("transactionHash") or "").lower()
                         log_index = log.get("logIndex")
@@ -695,17 +695,24 @@ class EVMChain(ChainAdapter):
 
         dex_result = decode_dex_swap_logs(protocol_logs, max_logs=protocol_log_cap, max_items=protocol_log_cap)
         lending_result = decode_aave_lending_logs(protocol_logs, max_logs=protocol_log_cap, max_items=protocol_log_cap)
+        balancer_liquidity_result = decode_balancer_v2_liquidity_logs(
+            protocol_logs, max_logs=protocol_log_cap, max_items=protocol_log_cap
+        )
         protocol_summary = {
             "dex_swap_count": dex_result["summary"]["swap_event_count"],
+            "balancer_v2_swap_count": dex_result["summary"].get("balancer_v2_compatible_event_count", 0),
+            "balancer_v2_liquidity_row_count": len(balancer_liquidity_result["events"]),
+            "balancer_v2_pool_balance_changed_event_count": balancer_liquidity_result["summary"]["pool_balance_changed_event_count"],
+            "balancer_v2_pool_balance_managed_event_count": balancer_liquidity_result["summary"]["pool_balance_managed_event_count"],
             "lending_event_count": len(lending_result["events"]),
-            "malformed_event_count": dex_result["summary"]["malformed_event_count"] + lending_result["summary"]["malformed_event_count"],
+            "malformed_event_count": dex_result["summary"]["malformed_event_count"] + lending_result["summary"]["malformed_event_count"] + balancer_liquidity_result["summary"]["malformed_event_count"],
             "scanned_log_count": min(len(protocol_logs), protocol_log_cap),
             "log_limit": protocol_log_cap,
-            "truncated": bool(protocol_truncated or dex_result["summary"]["truncated"] or lending_result["summary"]["truncated"]),
+            "truncated": bool(protocol_truncated or dex_result["summary"]["truncated"] or lending_result["summary"]["truncated"] or balancer_liquidity_result["summary"]["truncated"]),
             "provider_available": protocol_provider_available,
             "scanned_block_start": scanned_from,
             "scanned_block_end": scanned_to,
-            "coverage_note": "Partial wallet protocol history: indexed Uniswap V2/V3-compatible Swap and Aave/Compound V3-compatible lending events were decoded for the scanned block range. Aave Supply/Borrow events whose wallet user is only in non-indexed data cannot be discovered by address-topic filtering; custom protocol events, unscanned blocks and provider-omitted logs are excluded. Event shape does not authenticate a protocol.",
+            "coverage_note": "Partial wallet protocol history: indexed Uniswap V2/V3-compatible swaps, Balancer V2-compatible swaps and indexed Balancer V2 liquidity events, plus Aave/Compound V3-compatible lending events, were decoded for the scanned block range. PoolBalanceChanged is discoverable by indexed liquidityProvider only; token-only matches are not discoverable because token arrays are non-indexed. Aave Supply/Borrow events whose wallet user is only in non-indexed data cannot be discovered by address-topic filtering; custom protocol events, unscanned blocks and provider-omitted logs are excluded. Event shape does not authenticate a protocol.",
         }
         if not protocol_provider_available:
             protocol_summary["coverage_note"] += " The configured provider did not support one or more optional protocol log queries."
@@ -724,6 +731,8 @@ class EVMChain(ChainAdapter):
             ("dex_swap", row) for row in dex_result["swaps"]
         ] + [
             ("lending", row) for row in lending_result["events"]
+        ] + [
+            ("balancer_liquidity", row) for row in balancer_liquidity_result["events"]
         ]
         for event_class, row in decoded_protocol_rows:
             log = protocol_by_key.get((str(row.get("tx_hash") or "").lower(), row.get("log_index")))
@@ -736,14 +745,17 @@ class EVMChain(ChainAdapter):
             event = dict(row)
             event.update({
                 "event_class": event_class,
-                "contract_address": row.get("pool") or row.get("pool_contract") or log.get("address"),
+                "from_address": row.get("liquidity_provider") or row.get("asset_manager") or row.get("sender") or row.get("user"),
+                "to_address": row.get("vault") or row.get("recipient") or row.get("pool_manager"),
+                "contract_address": row.get("pool") or row.get("pool_contract") or row.get("vault") or log.get("address"),
                 "participants": list(dict.fromkeys(
                     value for value in (
                         row.get("sender"), row.get("recipient"), row.get("user"), row.get("on_behalf_of"),
                         row.get("repayer"), row.get("liquidator"), row.get("borrower"), row.get("absorber"),
                         row.get("from_address"), row.get("to_address"), row.get("reserve_address"),
                         row.get("asset_address"), row.get("collateral_asset_address"), row.get("debt_asset_address"),
-                        row.get("pool"), row.get("pool_contract"),
+                        row.get("pool"), row.get("pool_contract"), row.get("vault"),
+                        row.get("liquidity_provider"), row.get("asset_manager"), row.get("token_address"),
                     ) if isinstance(value, str)
                 )),
                 "tx_hash": log.get("transactionHash"),
