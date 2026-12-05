@@ -401,6 +401,7 @@ def test_trace_history_collector_enforces_address_and_global_page_budgets():
     class EndlessBTC(FakeBTC):
         def __init__(self):
             self.calls = 0
+            self.base_url = "https://test.example"
 
         async def history(self, address, limit=50, cursor=None):
             self.calls += 1
