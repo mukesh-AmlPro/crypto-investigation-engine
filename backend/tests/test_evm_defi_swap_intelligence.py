@@ -1,6 +1,6 @@
 import pytest
 
-from app.intel.evm_defi import V2_SWAP_TOPIC, V3_SWAP_TOPIC, decode_dex_swap_logs
+from app.intel.evm_defi import V2_SWAP_TOPIC, V3_SWAP_TOPIC, decode_dex_swap_logs, enrich_dex_swaps
 
 POOL = "0x" + "aa" * 20
 SENDER = "0x" + "11" * 20
@@ -191,3 +191,28 @@ def test_rejects_uniswap_v4_signed_int128_overflow():
 
     assert result["swaps"] == []
     assert result["summary"]["malformed_event_count"] == 1
+
+
+
+def test_v4_singleton_manager_is_not_queried_as_a_v2_v3_pool():
+    import asyncio
+
+    calls = []
+
+    async def rpc(method, params, cache=True):
+        calls.append((method, params))
+        raise AssertionError("V4 singleton manager must not be queried for pool token0/token1")
+
+    result = asyncio.run(enrich_dex_swaps([{
+        "event_shape": "Uniswap-V4-compatible",
+        "pool_manager": POOL,
+        "pool_id": "0x" + "ab" * 32,
+        "sender": SENDER,
+        "recipient": None,
+        "amount0_raw": "-1",
+        "amount1_raw": "2",
+    }], rpc, "0x100"))
+
+    assert calls == []
+    assert result["inspected_pool_count"] == 0
+    assert result["v4_singleton_event_count"] == 1
