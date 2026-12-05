@@ -160,7 +160,7 @@ async function refreshEntitlements(){
   const d=await api('/api/v1/entitlements/me');
   const metrics=[['Wallet searches',d.usage.wallet_searches],['Transaction searches',d.usage.transaction_searches]];
   $('planUsage').innerHTML='<div class="sectionhead"><div><h2>Plan and monthly usage</h2><small>'+escapeHtml(d.plan.toUpperCase())+' · UTC period '+escapeHtml(d.period)+'</small></div><span class="tag live">Free access</span></div>'+
-   metrics.map(([name,v])=>'<div style="margin:10px 0"><div class="formrow" style="justify-content:space-between"><strong>'+name+'</strong><span class="muted">'+v.used+' used · '+v.remaining+' remaining / '+v.limit+'</span></div><div style="height:7px;background:#203149;border-radius:8px;overflow:hidden"><div style="height:100%;width:'+Math.min(100,v.limit?((v.used+v.reserved)/v.limit)*100:100)+'%;background:var(--cyan)"></div></div>'+(v.reserved?'<small class="muted">'+v.reserved+' in progress</small>':'')+'</div>').join('')+
+   metrics.map(([name,v])=>{const percent=v.limit?Math.min(100,((v.used+v.reserved)/v.limit)*100):0;return '<div style="margin:10px 0"><div class="formrow" style="justify-content:space-between"><strong>'+name+'</strong><span class="muted">'+v.used+' used · '+v.remaining+' remaining / '+v.limit+'</span></div><div style="height:7px;background:#203149;border-radius:8px;overflow:hidden"><div style="height:100%;width:'+percent+'%;background:var(--cyan)"></div></div>'+(v.reserved?'<small class="muted">'+v.reserved+' in progress</small>':'')+'</div>';}).join('')+
    '<p class="hint">'+escapeHtml(d.message)+' Usage resets on the first day of each UTC month.</p>';
  }catch(e){$('planUsage').textContent=e.message;}
 }
