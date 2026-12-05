@@ -173,6 +173,9 @@ function renderWallet(p) {
       esc(Object.entries(c.assets).map(([a, v]) => `${a}: +${v.in} / -${v.out}`).join('; ')),
       `<span class="${sancClass(c.sanctions)}">${esc(c.sanctions || '—')}</span>`, esc((c.labels || []).map(l => l.label).join(', ') || '—'),
       esc(fmtTime(c.first_seen)) + '<br>' + esc(fmtTime(c.last_seen))]));
+  // Co-spend candidates are fetched only on explicit analyst request.
+  $('wClusterCard').classList.toggle('hidden', (NET_BY[p.network] || {}).family !== 'UTXO');
+  $('wClusterResults').innerHTML = '<p class="hint">Run a bounded, one-page analysis to find confirmed transactions that share input addresses.</p>';
   // Behaviour
   const b = p.behaviour; $('wBehBadge').textContent = `${b.triggered_count} triggered`; $('wBehBadge').className = 'badge ' + (b.triggered_count ? 'b-warn' : 'b-ok');
   $('wBehaviour').innerHTML = `<p class="hint">Sample: ${b.sample_transfers} dated transfers · ${esc(b.period)} · ${esc(b.methodology_version)}</p>` +
@@ -221,6 +224,33 @@ function renderTxRows() {
 $('wPrev').addEventListener('click', () => { W.page = Math.max(0, W.page - 1); renderTxRows(); });
 $('wNext').addEventListener('click', () => { W.page += 1; renderTxRows(); });
 $('wTxRows').addEventListener('click', e => { const b = e.target.closest('[data-addtx]'); if (b) addReferenceToCase('transaction_hash', W.profile.network + ' transaction', b.dataset.addtx, 'From wallet investigation of ' + W.profile.address); });
+async function loadUtxoCluster() {
+  if (!W.profile) return;
+  const button = $('wClusterRun'), out = $('wClusterResults');
+  button.disabled = true; button.textContent = 'Analysing…';
+  out.innerHTML = '<p class="hint">Retrieving confirmed UTXO history and comparing shared input evidence…</p>';
+  try {
+    const p = W.profile;
+    const d = await api(`/api/v1/intel/clusters/${encodeURIComponent(p.network)}/${encodeURIComponent(p.address)}?limit=50`);
+    const rows = (d.candidates || []).map(c => [
+      addrLink(p.network, c.address),
+      String(c.shared_input_transaction_count),
+      c.evidence.map(e => txLink(p.network, e.tx_hash)).join(', ') || '—',
+      esc(c.confidence + ' · ' + c.classification)
+    ]);
+    out.innerHTML = `<p class="hint">Source: ${esc(d.source || 'not reported')} · History: ${esc(d.complete_history === true ? 'complete' : d.complete_history === false ? 'partial' : 'unknown')} · Candidates: ${d.candidate_count}</p>` +
+      (d.candidates_truncated ? '<p class="hint">Candidate display capped; narrow the investigation or inspect source history.</p>' : '') +
+      table(['Co-spent address', 'Shared confirmed transactions', 'Evidence transactions', 'Assessment'], rows) +
+      `<div class="notice">Heuristic only: co-spending does not prove common ownership or control. CoinJoin, collaborative and custodial transactions can create false links. ${esc((d.limitations || []).join(' '))}</div>` +
+      (d.next_cursor ? `<p class="hint">Older history is available from cursor ${esc(d.next_cursor)}; this view covers only the fetched page.</p>` : '');
+  } catch (e) {
+    out.innerHTML = `<div class="message error">${esc(e.message)}</div>`;
+  } finally {
+    button.disabled = false; button.textContent = 'Find co-spend candidates';
+  }
+}
+$('wClusterRun').addEventListener('click', loadUtxoCluster);
+
 $('wMore').addEventListener('click', async () => {
   if (!W.cursor) return; $('wMore').disabled = true;
   try {

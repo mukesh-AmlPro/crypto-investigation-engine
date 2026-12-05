@@ -27,6 +27,9 @@ def utxo_transfers(adapter: ChainAdapter, tx_hash: str, inputs: list, outputs: l
         for a, v in external:
             items.append(transfer(adapter.id, tx_hash, from_address=address, to_address=a,
                                   amount=scaled(v, adapter.decimals), asset=asset, address=address, **common))
+        # Preserve the full (bounded) co-spent input set for explainable UTXO clustering.
+        for item in items:
+            item["input_addresses"] = sorted(set(in_addrs))[:25]
     elif address:
         received = sum(v or 0 for a, v in outputs if a == address)
         if received:
