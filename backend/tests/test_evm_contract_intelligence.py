@@ -106,3 +106,27 @@ def test_contract_inspection_rejects_non_evm_network(monkeypatch):
 
     with pytest.raises(NotSupported):
         asyncio.run(evm_contract.inspect_contract("bitcoin", ADDRESS))
+
+
+
+def test_contract_inspection_tolerates_malformed_optional_metadata(monkeypatch):
+    fake = FakeEVM({
+        "eth_getCode": "0x6001",
+        ("eth_getStorageAt", evm_contract.EIP1967_IMPLEMENTATION_SLOT): "0x" + "0" * 64,
+        ("eth_getStorageAt", evm_contract.EIP1967_ADMIN_SLOT): "0x" + "0" * 64,
+        ("eth_getStorageAt", evm_contract.EIP1967_BEACON_SLOT): "0x" + "0" * 64,
+        ("eth_call", "0x06fdde03"): "0xzz",
+        ("eth_call", "0x95d89b41"): "0x123",
+        ("eth_call", "0x313ce567"): "0x" + format(999, "064x"),
+        ("eth_call", "0x18160ddd"): "0x" + "0" * 64,
+    })
+    monkeypatch.setattr(evm_contract, "get_adapter", lambda network: fake)
+
+    result = asyncio.run(evm_contract.inspect_contract("ethereum", ADDRESS))
+
+    assert result["metadata"]["name"] is None
+    assert result["metadata"]["symbol"] is None
+    assert result["metadata"]["decimals"] is None
+    assert result["proxy"]["slot_reads"] == {
+        "implementation": "available", "admin": "available", "beacon": "available"
+    }
