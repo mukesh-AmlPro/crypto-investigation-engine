@@ -221,8 +221,8 @@ def build_transaction_evidence(tx):
                   sum(1 for item in tx.get("vault_events") or [] if isinstance(item, dict))),
     ]
     # Decoder summaries sometimes use multiple subtype counters rather than event_count.
-    coverage[-3]["decoded_count"] = sum(1 for item in (tx.get("lending_events") or []) if isinstance(item, dict))
-    coverage[-3]["status"] = "events_decoded" if coverage[-3]["decoded_count"] else "no_decoded_events"
+    coverage[-2]["decoded_count"] = sum(1 for item in (tx.get("lending_events") or []) if isinstance(item, dict))
+    coverage[-2]["status"] = "events_decoded" if coverage[-2]["decoded_count"] else "no_decoded_events"
     coverage[-1]["decoded_count"] = sum(1 for item in (tx.get("vault_events") or []) if isinstance(item, dict))
     coverage[-1]["status"] = "events_decoded" if coverage[-1]["decoded_count"] else "no_decoded_events"
 
