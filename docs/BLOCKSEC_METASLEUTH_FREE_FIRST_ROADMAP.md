@@ -105,7 +105,7 @@ The following implementation pull requests were created against `main`. All rema
 | [#86](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/86) | EVM call-frame gas profiler and receipt-level transaction fee evidence | Backend tests (418), security checks and dependency audit green | Depends on #85; provider-reported frame gas may overlap; receipt fee requires effectiveGasPrice; live provider/browser verification pending |
 | [#87](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/87) | DEX pool token0/token1 resolution and transaction-block decimals normalization | Backend tests (421), security checks and dependency audit green | Depends on #86; max five pools; raw amounts retained; archive RPC may be required; live provider/browser verification pending |
 | [#88](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/88) | Aave V3-compatible supply, withdraw, borrow, repay and liquidation event evidence | Backend tests and security/dependency checks green | Depends on #87; event ABI compatibility only, raw amounts, no current debt/health-factor inference; live provider/browser verification pending |
-| [#89](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/89) | Transaction-block reserve decimals and normalized lending/liquidation amounts | Backend tests (433), security checks and dependency audit green | Depends on #88; raw amounts preserved; max five reserve assets; archive RPC may be required; live provider/browser verification pending |
+| [#89](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/89) | Transaction-block reserve decimals and normalized lending/liquidation amounts | Backend tests (433), dedicated frontend syntax, security checks and dependency audit green | Depends on #88; raw amounts preserved; max five reserve assets; archive RPC may be required; live provider/browser verification pending |
 
 
 
@@ -128,3 +128,5 @@ A capability is not complete until:
 - Documentation and changelog are updated.
 - No paid dependency is required for the free baseline.
 - No regression in MFA, role separation, case isolation, audit integrity or evidence security.
+
+| [#90](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/90) | Compound V3-compatible supply, collateral, withdraw and liquidation event evidence | CI running; initial frontend syntax failure fixed, rerun pending | Depends on #89; event ABI compatibility only; no base asset guessing or USD inference; live provider/browser verification pending |
