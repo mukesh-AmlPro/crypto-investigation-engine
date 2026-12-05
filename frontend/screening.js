@@ -45,8 +45,15 @@
       });
       const counts = Object.entries(d.counts).filter(([, n]) => n)
         .map(([k, n]) => '<span class="badge ' + cls(k) + '">' + e(k) + ': ' + n + '</span>').join(' ');
+      const txMeta = [d.transaction.status, d.transaction.block != null ? 'Block ' + d.transaction.block : '',
+        d.transaction.timestamp ? fmtTime(d.transaction.timestamp) : '',
+        d.transaction.fee != null ? 'Fee ' + d.transaction.fee + ' ' + (d.transaction.fee_asset || '') : ''].filter(Boolean).join(' · ');
+      const txSource = d.transaction.source_url
+        ? '<a class="link" href="' + e(d.transaction.source_url) + '" target="_blank" rel="noopener">' + e(d.transaction.source || 'Transaction source') + '</a>'
+        : e(d.transaction.source || 'Source unavailable');
       $('scTxResult').innerHTML = '<p>' + txLink(network, d.tx_hash) + ' · ' + d.addresses_screened +
         ' participants screened' + (d.addresses_truncated ? ' · <span class="badge b-warn">Participant cap reached</span>' : '') + '</p>' +
+        '<p class="hint">' + e(txMeta) + ' · ' + txSource + '</p>' +
         '<p>' + (counts || 'No screening results') + '</p>' +
         (d.results.length ? table(['Address', 'Screening result', 'Reason'], d.results.map(r => [
           addrLink(network, r.address, r.address), '<span class="badge ' + cls(r.status) + '">' + e(r.status) + '</span>',
