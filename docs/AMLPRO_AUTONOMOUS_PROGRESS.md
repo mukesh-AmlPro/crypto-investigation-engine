@@ -31,3 +31,5 @@
 - Added regression coverage for cross-tenant assignment denial and the two audit events.
 - Added an authenticated account-security usage panel showing the user's active plan, UTC monthly period, consumed/reserved searches, remaining allowance, and the fact that checkout is disabled.
 - Validation remains pending on these newest commits. The latest completed CI snapshot predates these changes; do not infer a pass from the earlier run.
+
+- Added a Super Admin control-centre panel to edit monthly wallet and transaction search limits for each plan. The UI validates integer bounds, calls the existing server-enforced API, and requires fresh authentication; checkout remains disabled.
