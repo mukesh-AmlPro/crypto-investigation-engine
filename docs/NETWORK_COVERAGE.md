@@ -43,6 +43,8 @@ A network is never described as LIVE because an adapter exists.
 ## Historical coverage
 Public sources return recent history pages (25–200 records per page, cursor pagination). The wallet page shows whether history is complete or a partial sample and lets you load more pages. Cosmos public nodes prune old blocks; Solana public RPC history depth varies. No adapter claims complete historical tracing unless the source reports no further pages.
 
+Wallet-history coverage is aggregated across every fetched page, not taken from only the last page. If any page reports incomplete history, a page fetch fails, or a pagination cursor remains because the page limit was reached, the combined result is marked partial. Distinct page coverage notes, provider/source names and per-page provenance are retained so a later page cannot overwrite an earlier limitation.
+
 ## Per-network record (fill from the live check)
 For each network the live check stores latest block, check time, latency and per-capability results (status/balance/history) in `network_health` and shows them in the Network centre.
 

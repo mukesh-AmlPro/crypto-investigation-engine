@@ -43,7 +43,7 @@ class PagedNFTAdapter:
                 "malformed_event_count": 1, "scanned_log_count": 5, "log_limit": 500,
                 "truncated": True, "provider_available": True, "scanned_block_start": 800,
                 "scanned_block_end": 899, "coverage_note": "vault page two"},
-            "source": "RPC", "complete_history": False, "coverage_note": "NFT partial",
+            "source": "RPC", "complete_history": True, "coverage_note": "older page partial",
             "next_cursor": None,
             "nft_history_coverage": {
                 "provider_available": True, "erc721_transfer_count": 0, "erc1155_transfer_count": 1,
@@ -61,6 +61,11 @@ def test_wallet_profile_aggregates_nft_history_coverage_across_pages():
     assert len(items) == 2
     assert len(coverage["vault_events"]) == 2
     assert len(coverage["protocol_events"]) == 2
+    assert coverage["complete_history"] is False
+    assert coverage["coverage_notes"] == ["NFT partial", "older page partial"]
+    assert "NFT partial" in coverage["coverage_note"] and "older page partial" in coverage["coverage_note"]
+    assert [page["complete_history"] for page in coverage["page_provenance"]] == [False, True]
+    assert [page["page"] for page in coverage["page_provenance"]] == [1, 2]
     protocol = coverage["protocol_history_coverage"]
     assert protocol["dex_swap_count"] == 1
     assert protocol["lending_event_count"] == 1
@@ -87,3 +92,59 @@ def test_wallet_profile_aggregates_nft_history_coverage_across_pages():
     assert nft["truncated"] is True
     assert nft["scanned_block_start"] == 800
     assert nft["scanned_block_end"] == 999
+
+
+
+def test_wallet_history_is_not_complete_when_page_limit_leaves_cursor():
+    class CursorAdapter:
+        history_note = "partial"
+
+        async def history(self, address, limit, cursor):
+            return {
+                "items": [{"tx_hash": "0x1"}],
+                "source": "RPC",
+                "complete_history": True,
+                "coverage_note": "provider page complete",
+                "next_cursor": "older-page",
+            }
+
+    items, coverage = asyncio.run(collect_history(CursorAdapter(), "0x" + "11" * 20, 1))
+
+    assert len(items) == 1
+    assert coverage["more_available"] is True
+    assert coverage["complete_history"] is False
+    assert coverage["next_cursor"] == "older-page"
+    assert coverage["sources"] == ["RPC"]
+    assert coverage["page_provenance"][0]["page"] == 1
+
+
+
+def test_wallet_history_is_partial_when_later_provider_page_fails():
+    from app.chains.base import ChainError
+
+    class FailingAdapter:
+        history_note = "provider-limited"
+
+        def __init__(self):
+            self.calls = 0
+
+        async def history(self, address, limit, cursor):
+            self.calls += 1
+            if self.calls == 1:
+                return {
+                    "items": [{"tx_hash": "0x1"}],
+                    "source": "RPC",
+                    "complete_history": True,
+                    "coverage_note": "first page fetched",
+                    "next_cursor": "older-page",
+                }
+            raise ChainError("RPC provider timeout on older page")
+
+    items, coverage = asyncio.run(collect_history(FailingAdapter(), "0x" + "11" * 20, 3))
+
+    assert len(items) == 1
+    assert coverage["complete_history"] is False
+    assert coverage["history_error"] == "RPC provider timeout on older page"
+    assert coverage["coverage_note"] == "first page fetched"
+    assert coverage["more_available"] is True
+    assert len(coverage["page_provenance"]) == 1

@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-05 — Bind Hyperlane confidence to exact mailbox attribution
+
+- Require independently sourced verified bridge labels on the exact source and destination mailbox contracts that emitted the matching DispatchId/ProcessId events.
+- Prevent unrelated bridge-labelled transaction parties from upgrading an arbitrary matching event signature to High confidence.
+- Preserve exact message-ID matches as evidence while explicitly marking mailbox attribution unverified; add a regression test and ensure CI runs on the stacked fix branch.
+
+## 2026-12-05 — Wallet-history provenance aggregation
+
+- Aggregate completeness conservatively across every fetched history page; an earlier incomplete page, provider error or remaining cursor keeps the combined history partial.
+- Preserve distinct coverage notes, provider/source names and per-page provenance instead of allowing the last page to overwrite earlier limitations.
+- Add regression tests for mixed page completeness and pagination-limit behavior.
+
+
 ## 2026-12-05 — Hyperlane message-ID cross-chain correlation
 
 - Decode Hyperlane Mailbox DispatchId and ProcessId receipt events into typed bridge-message evidence.

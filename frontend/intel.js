@@ -320,8 +320,16 @@ function renderWallet(p) {
   if ($('wApprovalsOut')) $('wApprovalsOut').textContent = 'Press Check approvals (EVM networks only).';
   // Labels & coverage
   $('wLabels').innerHTML = p.labels.length ? table(['Label', 'Classification', 'Source', 'Confidence'], p.labels.map(l => [esc(l.label), esc(l.classification), l.source_url ? `<a class="link" href="${esc(l.source_url)}" target="_blank" rel="noopener">${esc(l.source)}</a>` : esc(l.source), esc(l.confidence)])) : '<p class="hint">No labels. Absence of a label is not evidence of low risk.</p>';
+  const pageProv = cov.page_provenance || [];
   $('wCoverage').innerHTML = `<p><b>History:</b> ${cov.complete_history ? 'complete' : 'partial'} · ${cov.pages_fetched} page(s) · ${cov.transfers} transfers${cov.more_available ? ' · more available' : ''}</p>` +
     (cov.history_error ? `<div class="message error">${esc(cov.history_error)}</div>` : '') + `<p class="hint">${esc(cov.coverage_note)}</p>` +
+    (pageProv.length ? table(['Page', 'Source', 'Page complete', 'Coverage note', 'NFT blocks', 'Vault blocks', 'Protocol blocks'], pageProv.map(x => [
+      esc(x.page), esc(x.source || '—'), esc(x.complete_history === true ? 'Yes' : x.complete_history === false ? 'No' : 'Unknown'),
+      esc(x.coverage_note || '—'),
+      x.nft_history_coverage ? esc((x.nft_history_coverage.scanned_block_start ?? '—') + '–' + (x.nft_history_coverage.scanned_block_end ?? '—')) : '—',
+      x.vault_history_coverage ? esc((x.vault_history_coverage.scanned_block_start ?? '—') + '–' + (x.vault_history_coverage.scanned_block_end ?? '—')) : '—',
+      x.protocol_history_coverage ? esc((x.protocol_history_coverage.scanned_block_start ?? '—') + '–' + (x.protocol_history_coverage.scanned_block_end ?? '—')) : '—'
+    ])) : '') +
     `<p><b>Retrieved:</b> ${esc(fmtTime(p.generated_at))}</p>` + table(['Source', 'Type', 'Notes'], p.sources.map(x => [x.url ? `<a class="link" href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.name)}</a>` : esc(x.name), esc(x.type), esc(x.notes)])) +
     p.limitations.map(l => `<p class="hint">• ${esc(l)}</p>`).join('');
   const assets = [...new Set(W.rows.map(t => t.asset))];
