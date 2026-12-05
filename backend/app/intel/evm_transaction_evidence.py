@@ -167,6 +167,8 @@ def build_transaction_evidence(tx):
                 "pool_id": item.get("pool_id"),
                 "currency0": item.get("currency0"),
                 "currency1": item.get("currency1"),
+                "state": "initialized",
+                "raw_value": item.get("sqrt_price_x96_raw"),
                 "fee_raw": item.get("fee_raw"),
                 "tick_spacing": item.get("tick_spacing"),
                 "hooks": item.get("hooks"),
