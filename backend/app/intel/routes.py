@@ -58,6 +58,10 @@ async def transaction_investigation(network: str = NET, tx_hash: str = Path(...,
                      {p for t in tx.get("nft_transfers", []) for p in (t.get("from_address"), t.get("to_address")) if p} |
                      {p for a in tx.get("token_approvals", []) for p in (a.get("owner"), a.get("operator")) if p} |
                      {p for s in tx.get("defi_swaps", []) for p in (s.get("sender"), s.get("recipient"), s.get("pool")) if p} |
+                     {p for e in tx.get("lending_events", []) for p in (
+                         e.get("pool_contract"), e.get("reserve_address"), e.get("collateral_asset_address"),
+                         e.get("debt_asset_address"), e.get("user"), e.get("on_behalf_of"),
+                         e.get("recipient"), e.get("repayer"), e.get("liquidator")) if p} |
                      ({tx["from"]} if tx.get("from") else set()) | ({tx["to"]} if tx.get("to") else set()))
     with connect() as db:
         screens = {p: sanctions.screen_address(db, network, p) for p in parties}
@@ -68,6 +72,10 @@ async def transaction_investigation(network: str = NET, tx_hash: str = Path(...,
         {"from_address": a.get("owner"), "to_address": a.get("operator")} for a in tx.get("token_approvals", [])
     ] + [
         {"from_address": s.get("sender"), "to_address": s.get("recipient")} for s in tx.get("defi_swaps", [])
+    ] + [
+        {"from_address": e.get("user") or e.get("repayer") or e.get("liquidator"),
+         "to_address": e.get("on_behalf_of") or e.get("recipient") or e.get("user")}
+        for e in tx.get("lending_events", [])
     ], screens) if dataset else {
         "band": "Insufficient data", "explanation": "No sanctions dataset ingested yet.", "disclaimer": risk.DISCLAIMER}
     return tx
