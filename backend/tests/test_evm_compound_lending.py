@@ -134,3 +134,12 @@ def test_compound_collateral_amount_uses_asset_decimals_when_available():
     assert events[0]["amount_normalized"] == "2.5"
     assert events[0]["asset_metadata_status"] == "available"
     assert summary["available_event_count"] == 1
+
+
+
+def test_compound_supply_and_collateral_event_actor_direction():
+    from app.intel.routes import _lending_risk_pair
+
+    assert _lending_risk_pair({"event_type": "CompoundSupply", "from_address": FROM, "to_address": TO}) == (FROM, TO)
+    assert _lending_risk_pair({"event_type": "CompoundWithdrawCollateral", "from_address": FROM, "to_address": TO}) == (FROM, TO)
+    assert _lending_risk_pair({"event_type": "CompoundAbsorbCollateral", "absorber": ABSORBER, "borrower": BORROWER}) == (ABSORBER, BORROWER)
