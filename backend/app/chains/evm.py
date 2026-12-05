@@ -279,6 +279,7 @@ class EVMChain(ChainAdapter):
                                 "AMLPRO_BLOCKSCOUT_API_KEY (dev.blockscout.com) or AMLPRO_ETHERSCAN_API_KEY.")
         topic = "0x" + a.lower().replace("0x", "").rjust(64, "0")
         to_block = state.get("rpc") or int(await self.rpc("eth_blockNumber", [], cache=False), 16)
+        scanned_to = to_block
         logs, scanned_from = [], to_block
         for _ in range(self.RPC_MAX_WINDOWS):
             start = max(0, to_block - self.RPC_WINDOW + 1)
@@ -357,6 +358,8 @@ class EVMChain(ChainAdapter):
         result = self.history_result(a, items[:max(limit, len(items))], next_cursor=_cursor_encode({"rpc": scanned_from - 1}) if scanned_from > 0 else None,
                                      complete=False, url=self.rpc_url, note=note)
         result["partial_source"] = "rpc_logs"
+        result["scanned_range"] = {"from_block": scanned_from, "to_block": scanned_to}
+        result["provider_cap"] = {"max_windows_per_page": self.RPC_MAX_WINDOWS, "window_size_blocks": self.RPC_WINDOW}
         return result
 
     async def _blockscout_history(self, a, limit, cursor, api_base):
