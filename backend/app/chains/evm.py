@@ -285,6 +285,8 @@ class EVMChain(ChainAdapter):
                 gas_limit = candidate_gas
 
         block_tag = await self.rpc("eth_blockNumber", [], cache=False)
+        if not isinstance(block_tag, str) or not re.fullmatch(r"0x[0-9a-fA-F]+", block_tag):
+            raise SourceUnavailable(f"{self.name} RPC did not return a valid latest block reference")
         call_status = "success"
         call_output_bytes = None
         try:
