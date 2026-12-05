@@ -15,6 +15,7 @@ on:
       - feat/evm-aave-lending-intelligence
       - feat/evm-lending-asset-metadata
       - feat/evm-compound-lending-intelligence
+      - feat/evm-compound-base-token-resolution
   pull_request:
     branches:
       - main
@@ -29,6 +30,7 @@ on:
       - feat/evm-dex-token-metadata
       - feat/evm-aave-lending-intelligence
       - feat/evm-lending-asset-metadata
+      - feat/evm-compound-lending-intelligence
 
 jobs:
   syntax:
