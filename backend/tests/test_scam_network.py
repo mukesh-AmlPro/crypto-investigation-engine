@@ -84,7 +84,9 @@ def test_validation():
     assert bad.status_code == 422 and bad.json()["detail"]["code"] == "invalid_addresses"
     assert client.post("/api/v1/intel/scam-network", json={"network": "nope", "victims": [V1, V2]}).status_code == 404
     from app.db import connect
+    from app.entitlements import ensure_schema
     with connect() as db:
+        ensure_schema(db)
         assert db.execute("SELECT COUNT(*) FROM search_usage WHERE user_id='admin-1'").fetchone()[0] == 0
 
 
