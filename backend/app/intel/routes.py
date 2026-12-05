@@ -78,6 +78,7 @@ async def transaction_investigation(network: str = NET, tx_hash: str = Path(...,
                      {p for t in tx.get("nft_transfers", []) for p in (t.get("from_address"), t.get("to_address")) if p} |
                      {p for a in tx.get("token_approvals", []) for p in (a.get("owner"), a.get("operator")) if p} |
                      {p for s in tx.get("defi_swaps", []) for p in (s.get("sender"), s.get("recipient"), s.get("pool")) if p} |
+                     {e.get("mailbox_contract") for e in tx.get("bridge_messages", []) if e.get("mailbox_contract")} |
                      {p for e in tx.get("lending_events", []) for p in (
                          e.get("pool_contract"), e.get("reserve_address"), e.get("collateral_asset_address"),
                          e.get("debt_asset_address"), e.get("asset_address"), e.get("user"), e.get("on_behalf_of"),
