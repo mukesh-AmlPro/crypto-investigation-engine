@@ -430,6 +430,9 @@ class EVMChain(ChainAdapter):
         from app.intel.evm_vaults import DEPOSIT_TOPIC, WITHDRAW_TOPIC, decode_erc4626_vault_logs
         from app.intel.evm_defi import V2_SWAP_TOPIC, V3_SWAP_TOPIC, decode_dex_swap_logs
         from app.intel.evm_lending import TOPICS as LENDING_TOPICS, decode_aave_lending_logs
+        from app.intel.evm_balancer import (
+            POOL_BALANCE_CHANGED_TOPIC, POOL_BALANCE_MANAGED_TOPIC, decode_balancer_v2_liquidity_logs,
+        )
 
         topic = "0x" + a.lower().replace("0x", "").rjust(64, "0")
         to_block = state.get("rpc") or int(await self.rpc("eth_blockNumber", [], cache=False), 16)
@@ -453,6 +456,14 @@ class EVMChain(ChainAdapter):
         ]
         dex_topics = [V2_SWAP_TOPIC, V3_SWAP_TOPIC]
         dex_query_specs = [[dex_topics, topic], [dex_topics, None, topic]]
+        balancer_topics = [POOL_BALANCE_CHANGED_TOPIC, POOL_BALANCE_MANAGED_TOPIC]
+        balancer_query_specs = [
+            [POOL_BALANCE_CHANGED_TOPIC, None, topic],
+            [POOL_BALANCE_MANAGED_TOPIC, None, topic],
+            [POOL_BALANCE_MANAGED_TOPIC, None, None, topic],
+            ["0x2170c741c41531aec20e7c107c24eecfdd15e69c9bb0a8dd37b1840b9e0b207b", None, topic],
+            ["0x2170c741c41531aec20e7c107c24eecfdd15e69c9bb0a8dd37b1840b9e0b207b", None, None, topic],
+        ]
         lending_topics = list(LENDING_TOPICS)
         lending_query_specs = [
             [lending_topics, topic],
@@ -526,7 +537,7 @@ class EVMChain(ChainAdapter):
                     if vault_truncated:
                         break
             if not vault_truncated:
-                for topics in dex_query_specs + lending_query_specs:
+                for topics in dex_query_specs + lending_query_specs + balancer_query_specs:
                     try:
                         found = await self.rpc(
                             "eth_getLogs",
@@ -541,7 +552,7 @@ class EVMChain(ChainAdapter):
                         if not event_topics:
                             continue
                         topic0 = str(event_topics[0]).lower()
-                        if topic0 not in (*dex_topics, *lending_topics):
+                        if topic0 not in (*dex_topics, *lending_topics, *balancer_topics, "0x2170c741c41531aec20e7c107c24eecfdd15e69c9bb0a8dd37b1840b9e0b207b"):
                             continue
                         tx_hash = str(log.get("transactionHash") or "").lower()
                         log_index = log.get("logIndex")
