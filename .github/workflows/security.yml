@@ -4,9 +4,11 @@ on:
   push:
     branches:
       - main
+      - feat/evm-transaction-balance-deltas
   pull_request:
     branches:
       - main
+      - feat/evm-execution-call-tracing
   schedule:
     - cron: "17 3 * * 1"
 
