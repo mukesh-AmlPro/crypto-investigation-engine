@@ -6,6 +6,7 @@ on:
       - main
       - feat/evm-transaction-balance-deltas
       - feat/token-flow-intelligence
+      - feat/evm-contract-intelligence
   pull_request:
     branches:
       - main
