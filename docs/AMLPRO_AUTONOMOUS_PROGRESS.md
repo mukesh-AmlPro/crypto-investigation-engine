@@ -66,3 +66,5 @@
 - Expanded entitlement regression coverage for concurrent reservation races (12 parallel requests against a 3-search allowance), tenant isolation of usage records, and monthly period rollover. These tests are now part of the current backend CI run.
 
 - Verification checkpoint: commit f248c3bc passed the full backend suite (410 passed, 1 Starlette/httpx deprecation warning), frontend syntax, security/dependency checks, and live-network smoke checks. The newer 8639a52 commit adds concurrency/tenant/month-boundary entitlement tests; its CI is still running.
+
+- Added a manual refresh/retry control to the account quota panel so usage can be refreshed after searches without signing out or reloading the entire workspace; the control persists after panel re-render and API errors.
