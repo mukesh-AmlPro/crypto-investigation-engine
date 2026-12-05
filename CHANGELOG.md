@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-05 — Transaction-block ERC-4626 vault metadata
+
+- Resolve ERC-4626 `asset()` and asset/share `decimals()` at the transaction block for up to five unique vaults.
+- Display normalized amounts only when the relevant decimals are validated; preserve raw assets/shares and expose partial/unavailable/truncated metadata coverage.
+- Added block-scoped enrichment tests, wallet-safe UI display and documentation; no symbols, prices, yield or USD values inferred.
+
 ## 2026-12-05 — ERC-4626 vault event intelligence
 
 - Added strict decoding of canonical ERC-4626 Deposit and Withdraw receipt events, preserving sender, owner, receiver, raw assets/shares and log provenance.
