@@ -250,6 +250,8 @@ class EVMChain(ChainAdapter):
         a = self.validate(address)
         state = _cursor_decode(cursor)
         candidates = self.history_candidates()
+        if state.get("src") is not None and state["src"] >= len(candidates):
+            raise InvalidCursor("EVM history cursor references an unavailable provider")
         if state.get("src") is not None and state["src"] < len(candidates):
             candidates = [candidates[state["src"]]]
             index_offset = state["src"]
