@@ -22,6 +22,7 @@ COMPOUND_TOPICS = {
     "0x9850ab1af75177e4a9201c65a2cf7976d5d28e40ef63494b44366f86b2f9412e": "CompoundAbsorbCollateral",
 }
 TOPICS = {**AAVE_TOPICS, **COMPOUND_TOPICS}
+COMPOUND_BASE_TOKEN_SELECTOR = "0xc55dae63"  # keccak256("baseToken()")[:4]
 WORD_RE = re.compile(r"^[0-9a-fA-F]{64}$")
 ADDRESS_RE = re.compile(r"^0x[0-9a-fA-F]{40}$")
 
@@ -207,9 +208,44 @@ def _format_asset_amount(raw_value, decimals):
 async def enrich_lending_events(events, rpc, block_tag, max_assets=5):
     """Resolve reserve decimals at the transaction block, preserving raw units."""
     rows = events if isinstance(events, list) else []
+    base_rows = [row for row in rows if row.get("event_type") in (
+        "CompoundSupply", "CompoundWithdraw", "CompoundAbsorbDebt"
+    )]
+    base_pools = list(dict.fromkeys(row.get("pool_contract") for row in base_rows if row.get("pool_contract")))
+    base_token_by_pool = {}
+
+    async def call_word(address, selector):
+        value = await rpc("eth_call", [{"to": address, "data": selector}, block_tag], cache=True)
+        if not isinstance(value, str) or not value.startswith("0x") or len(value) != 66 or not WORD_RE.fullmatch(value[2:]):
+            return None
+        return int(value, 16)
+
+    for pool in base_pools[:max_assets]:
+        try:
+            base_word = await call_word(pool, COMPOUND_BASE_TOKEN_SELECTOR)
+            base_token_by_pool[pool] = (
+                "0x" + format(base_word, "040x")
+                if base_word is not None and 0 < base_word < 2 ** 160 else None
+            )
+        except Exception:
+            base_token_by_pool[pool] = None
+
+    for row in base_rows:
+        pool = row.get("pool_contract")
+        if pool not in base_token_by_pool:
+            row["base_asset_resolution_status"] = "not_inspected_limit"
+            row["asset_metadata_status"] = "base_asset_not_inspected_limit"
+        elif base_token_by_pool[pool] is None:
+            row["base_asset_resolution_status"] = "unavailable"
+            row["asset_metadata_status"] = "base_asset_unavailable"
+        else:
+            row["base_asset_address"] = base_token_by_pool[pool]
+            row["base_asset_resolution_status"] = "available"
+            row["asset_metadata_status"] = None
+
     assets = []
     for row in rows:
-        for key in ("reserve_address", "collateral_asset_address", "debt_asset_address", "asset_address"):
+        for key in ("reserve_address", "collateral_asset_address", "debt_asset_address", "asset_address", "base_asset_address"):
             address = row.get(key)
             if address and address not in assets:
                 assets.append(address)
@@ -217,11 +253,10 @@ async def enrich_lending_events(events, rpc, block_tag, max_assets=5):
     decimals_by_asset = {}
 
     async def get_decimals(address):
-        value = await rpc("eth_call", [{"to": address, "data": "0x313ce567"}, block_tag], cache=True)
-        if not isinstance(value, str) or not value.startswith("0x") or len(value) != 66 or not WORD_RE.fullmatch(value[2:]):
+        value = await call_word(address, "0x313ce567")
+        if value is None:
             return None
-        decimals = int(value, 16)
-        return decimals if decimals <= 255 else None
+        return value if value <= 255 else None
 
     for asset in selected:
         try:
@@ -240,6 +275,21 @@ async def enrich_lending_events(events, rpc, block_tag, max_assets=5):
                 row["asset_metadata_status"] = "available" if decimals is not None else "unavailable"
                 if decimals is not None and row.get("amount_raw") is not None:
                     row["amount_normalized"] = _format_asset_amount(row["amount_raw"], decimals)
+        elif row.get("base_asset_address"):
+            asset = row["base_asset_address"]
+            if asset not in decimals_by_asset:
+                row["asset_metadata_status"] = "not_inspected_limit"
+            else:
+                decimals = decimals_by_asset[asset]
+                row["base_asset_decimals"] = decimals
+                row["asset_metadata_status"] = "available" if decimals is not None else "unavailable"
+                raw_amount = row.get("amount_raw") or row.get("base_paid_out_raw")
+                if decimals is not None and raw_amount is not None:
+                    normalized = _format_asset_amount(raw_amount, decimals)
+                    if row.get("base_paid_out_raw") is not None:
+                        row["base_paid_out_normalized"] = normalized
+                    else:
+                        row["amount_normalized"] = normalized
         elif row.get("asset_address"):
             asset = row["asset_address"]
             if asset not in decimals_by_asset:
@@ -281,11 +331,14 @@ async def enrich_lending_events(events, rpc, block_tag, max_assets=5):
     partial = sum(1 for row in rows if row.get("asset_metadata_status") == "partial")
     return {
         "inspected_asset_count": len(selected),
+        "inspected_base_pool_count": min(len(base_pools), max_assets),
+        "base_pool_resolution_unavailable_count": sum(1 for value in base_token_by_pool.values() if value is None),
+        "base_pool_truncated": len(base_pools) > max_assets,
         "available_event_count": available,
         "partial_event_count": partial,
         "unavailable_event_count": sum(1 for row in rows if row.get("asset_metadata_status") == "unavailable"),
         "metadata_truncated": len(assets) > max_assets,
         "block_tag": block_tag,
         "max_assets": max_assets,
-        "coverage_note": "Reserve and collateral token decimals were queried at the transaction block where archive RPC state is available. Raw amounts remain authoritative; normalized amounts are displayed only with valid decimals. No symbols, prices, health factor or USD values are inferred.",
+        "coverage_note": "Reserve, collateral and Compound base-token addresses/decimals were resolved at the transaction block where archive RPC state is available. Raw amounts remain authoritative; normalized amounts are displayed only with valid decimals. No symbols, prices, health factor or USD values are inferred.",
     }

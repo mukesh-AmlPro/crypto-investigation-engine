@@ -100,20 +100,25 @@ def test_compound_v3_liquidation_actor_direction_is_screenable():
     assert result["band"] == "Critical"
 
 
-def test_compound_base_asset_not_guessed_when_event_omits_asset_address():
+def test_compound_base_asset_is_not_guessed_when_historical_getter_unavailable():
     from app.intel.evm_lending import enrich_lending_events
 
     import asyncio
 
-    async def rpc(*args, **kwargs):
-        raise AssertionError("No asset address is emitted for Compound base Supply")
+    async def rpc(method, params, cache=True):
+        assert method == "eth_call"
+        assert params[0]["to"] == POOL
+        assert params[0]["data"] == "0xc55dae63"
+        raise RuntimeError("historical baseToken state unavailable")
 
     events = decode_aave_lending_logs([
         log(SUPPLY, [topic_address(FROM), topic_address(TO)], word(100))
     ])["events"]
     asyncio.run(enrich_lending_events(events, rpc, "0x123"))
 
-    assert events[0]["asset_metadata_status"] == "not_emitted_by_event"
+    assert events[0]["asset_metadata_status"] == "base_asset_unavailable"
+    assert events[0]["base_asset_resolution_status"] == "unavailable"
+    assert "base_asset_address" not in events[0]
     assert "amount_normalized" not in events[0]
 
 
@@ -143,3 +148,34 @@ def test_compound_supply_and_collateral_event_actor_direction():
     assert _lending_risk_pair({"event_type": "CompoundSupply", "from_address": FROM, "to_address": TO}) == (FROM, TO)
     assert _lending_risk_pair({"event_type": "CompoundWithdrawCollateral", "from_address": FROM, "to_address": TO}) == (FROM, TO)
     assert _lending_risk_pair({"event_type": "CompoundAbsorbCollateral", "absorber": ABSORBER, "borrower": BORROWER}) == (ABSORBER, BORROWER)
+
+
+
+def test_compound_base_token_and_decimals_are_resolved_at_transaction_block():
+    import asyncio
+    from app.intel.evm_lending import enrich_lending_events
+
+    base_token = "0x" + "66" * 20
+    calls = []
+
+    async def rpc(method, params, cache=True):
+        calls.append(params)
+        target, selector = params[0]["to"], params[0]["data"]
+        if target == POOL and selector == "0xc55dae63":
+            return "0x" + "0" * 24 + base_token[2:]
+        if target == base_token and selector == "0x313ce567":
+            return "0x" + word(6)
+        raise AssertionError((target, selector))
+
+    events = decode_aave_lending_logs([
+        log(SUPPLY, [topic_address(FROM), topic_address(TO)], word(1250000)),
+        log(ABSORB_DEBT, [topic_address(ABSORBER), topic_address(BORROWER)], word(2500000) + word(99)),
+    ])["events"]
+    summary = asyncio.run(enrich_lending_events(events, rpc, "0xabc"))
+
+    assert all(x["base_asset_address"] == base_token for x in events)
+    assert events[0]["amount_normalized"] == "1.25"
+    assert events[1]["base_paid_out_normalized"] == "2.5"
+    assert all(x["asset_metadata_status"] == "available" for x in events)
+    assert all(params[1] == "0xabc" for params in calls)
+    assert summary["inspected_base_pool_count"] == 1

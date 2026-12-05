@@ -32,10 +32,10 @@ The decoder also supports these Comet event shapes:
 - `AbsorbDebt(address,address,uint256,uint256)`
 - `AbsorbCollateral(address,address,address,uint256,uint256)`
 
-The decoded evidence includes source/destination or absorber/borrower, collateral asset where emitted, raw amounts and the contract-reported value field (preserved as `reported_value_raw`). Compound base Supply/Withdraw/AbsorbDebt events do not emit the base asset address; AMLPro does not guess it. Collateral events do emit an asset address, and its decimals may be queried at the transaction block.
+The decoded evidence includes source/destination or absorber/borrower, collateral asset where emitted, raw amounts and the contract-reported value field (preserved as `reported_value_raw`). Compound base Supply/Withdraw/AbsorbDebt events do not emit the base asset address. AMLPro optionally resolves it by calling the Comet `baseToken()` getter at the transaction block, then reads that token's decimals. If either historical call is unavailable, no base asset is guessed and only raw amounts are retained. Collateral events emit an asset address, and its decimals may be queried at the transaction block.
 
-The event declarations are based on Compound's public Comet interface and repository:
-https://github.com/compound-finance/comet
+The event declarations and `baseToken()` getter are based on Compound's public Comet interface and repository:
+https://github.com/compound-finance/comet/blob/main/contracts/CometMainInterface.sol
 
 ## Interpretation limits
 
