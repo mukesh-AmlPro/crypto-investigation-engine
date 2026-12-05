@@ -9,6 +9,7 @@ on:
       - feat/evm-contract-intelligence
       - feat/evm-nft-transfer-intelligence
       - feat/evm-token-approval-intelligence
+      - feat/evm-defi-swap-intelligence
   pull_request:
     branches:
       - main
