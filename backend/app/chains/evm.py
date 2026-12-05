@@ -414,14 +414,16 @@ class EVMChain(ChainAdapter):
             ERC1155_BATCH_TOPIC, ERC1155_SINGLE_TOPIC, decode_nft_logs,
         )
         from app.intel.evm_vaults import DEPOSIT_TOPIC, WITHDRAW_TOPIC, decode_erc4626_vault_logs
+        from app.intel.evm_defi import V2_SWAP_TOPIC, V3_SWAP_TOPIC, decode_dex_swap_logs
+        from app.intel.evm_lending import TOPICS as LENDING_TOPICS, decode_aave_lending_logs
 
         topic = "0x" + a.lower().replace("0x", "").rjust(64, "0")
         to_block = state.get("rpc") or int(await self.rpc("eth_blockNumber", [], cache=False), 16)
-        logs, nft_logs, vault_logs, scanned_from, scanned_to, blocks = [], [], [], to_block, to_block, {}
-        seen_nft, seen_vault = set(), set()
-        nft_log_cap, vault_log_cap = 1000, 500
-        nft_provider_available, vault_provider_available = True, True
-        nft_truncated, vault_truncated = False, False
+        logs, nft_logs, vault_logs, protocol_logs, scanned_from, scanned_to, blocks = [], [], [], [], to_block, to_block, {}
+        seen_nft, seen_vault, seen_protocol = set(), set(), set()
+        nft_log_cap, vault_log_cap, protocol_log_cap = 1000, 500, 1000
+        nft_provider_available, vault_provider_available, protocol_provider_available = True, True, True
+        nft_truncated, vault_truncated, protocol_truncated = False, False, False
         erc1155_topics = [ERC1155_SINGLE_TOPIC, ERC1155_BATCH_TOPIC]
         nft_query_specs = [
             [TRANSFER_TOPIC, topic],
@@ -434,6 +436,14 @@ class EVMChain(ChainAdapter):
             [vault_topics, topic],
             [vault_topics, None, topic],
             [WITHDRAW_TOPIC, None, None, topic],
+        ]
+        dex_topics = [V2_SWAP_TOPIC, V3_SWAP_TOPIC]
+        dex_query_specs = [[dex_topics, topic], [dex_topics, None, topic]]
+        lending_topics = list(LENDING_TOPICS)
+        lending_query_specs = [
+            [lending_topics, topic],
+            [lending_topics, None, topic],
+            [lending_topics, None, None, topic],
         ]
         for _ in range(self.RPC_MAX_WINDOWS):
             start = max(0, to_block - self.RPC_WINDOW + 1)
@@ -501,8 +511,40 @@ class EVMChain(ChainAdapter):
                         vault_logs.append(log)
                     if vault_truncated:
                         break
+            if not vault_truncated:
+                for topics in dex_query_specs + lending_query_specs:
+                    try:
+                        found = await self.rpc(
+                            "eth_getLogs",
+                            [{"fromBlock": hex(start), "toBlock": hex(to_block), "topics": topics}],
+                            cache=False,
+                        )
+                    except SourceUnavailable:
+                        protocol_provider_available = False
+                        continue
+                    for log in found or []:
+                        event_topics = log.get("topics") or []
+                        if not event_topics:
+                            continue
+                        topic0 = str(event_topics[0]).lower()
+                        if topic0 not in (*dex_topics, *lending_topics):
+                            continue
+                        tx_hash = str(log.get("transactionHash") or "").lower()
+                        log_index = log.get("logIndex")
+                        if isinstance(log_index, str) and re.fullmatch(r"0x[0-9a-fA-F]+", log_index):
+                            log_index = int(log_index, 16)
+                        key = (tx_hash, log_index)
+                        if key in seen_protocol:
+                            continue
+                        seen_protocol.add(key)
+                        if len(protocol_logs) >= protocol_log_cap:
+                            protocol_truncated = True
+                            break
+                        protocol_logs.append(log)
+                    if protocol_truncated:
+                        break
             scanned_from, to_block = start, start - 1
-            if len(logs) >= limit or to_block < 0 or nft_truncated or vault_truncated:
+            if len(logs) >= limit or to_block < 0 or nft_truncated or vault_truncated or protocol_truncated:
                 break
 
         seen, items = set(), []
@@ -626,18 +668,81 @@ class EVMChain(ChainAdapter):
             })
             vault_events.append(event)
 
+        dex_result = decode_dex_swap_logs(protocol_logs, max_logs=protocol_log_cap, max_items=protocol_log_cap)
+        lending_result = decode_aave_lending_logs(protocol_logs, max_logs=protocol_log_cap, max_items=protocol_log_cap)
+        protocol_summary = {
+            "dex_swap_count": dex_result["summary"]["swap_event_count"],
+            "lending_event_count": len(lending_result["events"]),
+            "malformed_event_count": dex_result["summary"]["malformed_event_count"] + lending_result["summary"]["malformed_event_count"],
+            "scanned_log_count": min(len(protocol_logs), protocol_log_cap),
+            "log_limit": protocol_log_cap,
+            "truncated": bool(protocol_truncated or dex_result["summary"]["truncated"] or lending_result["summary"]["truncated"]),
+            "provider_available": protocol_provider_available,
+            "scanned_block_start": scanned_from,
+            "scanned_block_end": scanned_to,
+            "coverage_note": "Partial wallet protocol history: indexed Uniswap V2/V3-compatible Swap and Aave/Compound V3-compatible lending events were decoded for the scanned block range. Aave Supply/Borrow events whose wallet user is only in non-indexed data cannot be discovered by address-topic filtering; custom protocol events, unscanned blocks and provider-omitted logs are excluded. Event shape does not authenticate a protocol.",
+        }
+        if not protocol_provider_available:
+            protocol_summary["coverage_note"] += " The configured provider did not support one or more optional protocol log queries."
+        if protocol_summary["truncated"]:
+            protocol_summary["coverage_note"] += " The protocol log/item cap was reached."
+
+        protocol_by_key = {}
+        for log in protocol_logs:
+            log_index = log.get("logIndex")
+            if isinstance(log_index, str) and re.fullmatch(r"0x[0-9a-fA-F]+", log_index):
+                log_index = int(log_index, 16)
+            protocol_by_key[(str(log.get("transactionHash") or "").lower(), log_index)] = log
+
+        protocol_events = []
+        decoded_protocol_rows = [
+            ("dex_swap", row) for row in dex_result["swaps"]
+        ] + [
+            ("lending", row) for row in lending_result["events"]
+        ]
+        for event_class, row in decoded_protocol_rows:
+            log = protocol_by_key.get((str(row.get("tx_hash") or "").lower(), row.get("log_index")))
+            if not log:
+                continue
+            block_number = int(log["blockNumber"], 16) if log.get("blockNumber") else None
+            if block_number is not None and block_number not in blocks and len(blocks) < 60:
+                block = await self.rpc("eth_getBlockByNumber", [hex(block_number), False])
+                blocks[block_number] = ts_iso(int(block["timestamp"], 16)) if block else None
+            event = dict(row)
+            event.update({
+                "event_class": event_class,
+                "contract_address": row.get("pool") or row.get("pool_contract") or log.get("address"),
+                "participants": list(dict.fromkeys(
+                    value for value in (
+                        row.get("sender"), row.get("recipient"), row.get("user"), row.get("on_behalf_of"),
+                        row.get("repayer"), row.get("liquidator"), row.get("borrower"), row.get("absorber"),
+                        row.get("from_address"), row.get("to_address"), row.get("reserve_address"),
+                        row.get("asset_address"), row.get("collateral_asset_address"), row.get("debt_asset_address"),
+                        row.get("pool"), row.get("pool_contract"),
+                    ) if isinstance(value, str)
+                )),
+                "tx_hash": log.get("transactionHash"),
+                "block_number": block_number,
+                "timestamp": blocks.get(block_number),
+                "source": f"{self.name} JSON-RPC (protocol logs)",
+                "network": self.id,
+            })
+            protocol_events.append(event)
+
         items.sort(key=lambda x: (
             x.get("timestamp") or "", x.get("block") or 0,
             x.get("log_index") if isinstance(x.get("log_index"), int) else -1,
         ), reverse=True)
         note = (f"Partial history: explorer API unavailable ({'; '.join(explorer_errors)[:300]}). Showing ERC-20, ERC-721 and ERC-1155 "
-                f"receipt transfers plus ERC-4626-compatible vault events read from the public RPC for blocks {scanned_from}–{scanned_to}. "
+                f"receipt transfers, ERC-4626-compatible vault events, and indexed DEX/lending protocol events read from the public RPC for blocks {scanned_from}–{scanned_to}. "
                 "Native coin transfers and non-standard token events are NOT included. Add a free AMLPRO_BLOCKSCOUT_API_KEY or an Etherscan key whose plan covers "
                 f"{self.name} for broader history.")
         if nft_summary["truncated"] or not nft_provider_available:
             note += " NFT log coverage is limited; see nft_history_coverage."
         if vault_summary["truncated"] or not vault_provider_available:
             note += " Vault log coverage is limited; see vault_history_coverage."
+        if protocol_summary["truncated"] or not protocol_provider_available:
+            note += " Protocol log coverage is limited; see protocol_history_coverage."
         result = self.history_result(a, items[:max(limit, len(items))],
                                      next_cursor=_cursor_encode({"rpc": scanned_from - 1}) if scanned_from > 0 else None,
                                      complete=False, url=self.rpc_url, note=note)
@@ -645,6 +750,8 @@ class EVMChain(ChainAdapter):
         result["nft_history_coverage"] = nft_summary
         result["vault_events"] = vault_events
         result["vault_history_coverage"] = vault_summary
+        result["protocol_events"] = protocol_events
+        result["protocol_history_coverage"] = protocol_summary
         return result
 
     async def _blockscout_history(self, a, limit, cursor, api_base):

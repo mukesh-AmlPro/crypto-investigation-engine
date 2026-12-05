@@ -15,6 +15,10 @@ class PagedNFTAdapter:
             return {
                 "items": [{"tx_hash": "0x1", "asset": "ERC-721 #1", "amount": "1", "direction": "in"}],
                 "vault_events": [{"tx_hash": "0x1", "event_type": "Deposit", "assets_raw": "100", "shares_raw": "90"}],
+                "protocol_events": [{"tx_hash": "0x1", "event_class": "dex_swap", "event_type": "Swap", "participants": []}],
+                "protocol_history_coverage": {"dex_swap_count": 1, "lending_event_count": 0, "malformed_event_count": 0,
+                    "scanned_log_count": 3, "log_limit": 1000, "truncated": False, "provider_available": True,
+                    "scanned_block_start": 900, "scanned_block_end": 999, "coverage_note": "protocol page one"},
                 "vault_history_coverage": {"deposit_count": 1, "withdraw_count": 0, "event_count": 1,
                     "malformed_event_count": 0, "scanned_log_count": 4, "log_limit": 500,
                     "truncated": False, "provider_available": True, "scanned_block_start": 900,
@@ -31,6 +35,10 @@ class PagedNFTAdapter:
         return {
             "items": [{"tx_hash": "0x2", "asset": "ERC-1155 #2", "amount": "3", "direction": "out"}],
             "vault_events": [{"tx_hash": "0x2", "event_type": "Withdraw", "assets_raw": "200", "shares_raw": "180"}],
+            "protocol_events": [{"tx_hash": "0x2", "event_class": "lending", "event_type": "Borrow", "participants": []}],
+            "protocol_history_coverage": {"dex_swap_count": 0, "lending_event_count": 1, "malformed_event_count": 1,
+                "scanned_log_count": 5, "log_limit": 1000, "truncated": True, "provider_available": True,
+                "scanned_block_start": 800, "scanned_block_end": 899, "coverage_note": "protocol page two"},
             "vault_history_coverage": {"deposit_count": 0, "withdraw_count": 1, "event_count": 1,
                 "malformed_event_count": 1, "scanned_log_count": 5, "log_limit": 500,
                 "truncated": True, "provider_available": True, "scanned_block_start": 800,
@@ -52,6 +60,15 @@ def test_wallet_profile_aggregates_nft_history_coverage_across_pages():
 
     assert len(items) == 2
     assert len(coverage["vault_events"]) == 2
+    assert len(coverage["protocol_events"]) == 2
+    protocol = coverage["protocol_history_coverage"]
+    assert protocol["dex_swap_count"] == 1
+    assert protocol["lending_event_count"] == 1
+    assert protocol["malformed_event_count"] == 1
+    assert protocol["scanned_log_count"] == 8
+    assert protocol["truncated"] is True
+    assert protocol["scanned_block_start"] == 800
+    assert protocol["scanned_block_end"] == 999
     vault = coverage["vault_history_coverage"]
     assert vault["deposit_count"] == 1
     assert vault["withdraw_count"] == 1

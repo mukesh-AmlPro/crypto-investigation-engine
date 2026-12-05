@@ -109,6 +109,8 @@ def decode_aave_lending_logs(logs, max_logs=500, max_items=250):
             "event_shape": "Compound-V3-compatible" if is_compound else "Aave-V3-compatible",
             "pool_contract": contract.lower(),
             "log_index": _log_index(log),
+            "tx_hash": log.get("transactionHash"),
+            "block_number": int(log["blockNumber"], 16) if isinstance(log.get("blockNumber"), str) and re.fullmatch(r"0x[0-9a-fA-F]+", log["blockNumber"]) else None,
         }
         if is_compound:
             if event_type in ("CompoundSupply", "CompoundWithdraw"):

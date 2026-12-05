@@ -178,6 +178,17 @@ function renderWallet(p) {
       esc(x.assets_raw), esc(x.shares_raw), esc(x.log_index ?? '—'),
       esc(Object.entries(x.participant_screening || {}).map(([a, s]) => short(a) + ': ' + s.classification).join('; '))
     ])) : '<p class="hint">No decoded ERC-4626-compatible vault events in the returned partial RPC sample. This does not establish that no vault activity occurred.</p>');
+  const protocolEvents = p.protocol_events || [];
+  const protocolCov = cov.protocol_history_coverage;
+  $('wProtocolEvents').innerHTML = (protocolCov ? `<div class="notice"><b>Protocol history coverage:</b> ${protocolCov.dex_swap_count} DEX swap(s), ${protocolCov.lending_event_count} lending event(s), ${protocolCov.malformed_event_count} malformed event(s), ${protocolCov.scanned_log_count} log(s) across ${protocolCov.page_count} page(s). ${protocolCov.truncated ? 'Log cap reached.' : ''}<p class="hint">${esc(protocolCov.coverage_note)} Scanned blocks ${esc(protocolCov.scanned_block_start ?? '—')}–${esc(protocolCov.scanned_block_end ?? '—')}.</p></div>` : '') +
+    (protocolEvents.length ? table(['Class', 'Event', 'Contract / pool', 'Participants', 'Raw values', 'Block', 'Log', 'Participant screening'], protocolEvents.map(x => [
+      esc(x.event_class), esc(x.event_type + (x.event_shape ? ' · ' + x.event_shape : '')),
+      x.contract_address ? addrLink(p.network, x.contract_address, x.contract_address) : '—',
+      (x.participants || []).map(a => addrLink(p.network, a)).join(', '),
+      esc(Object.entries(x).filter(([k, v]) => k.endsWith('_raw') && v != null).map(([k, v]) => k + ': ' + v).join('; ') || '—'),
+      esc(x.block_number ?? '—'), esc(x.log_index ?? '—'),
+      esc(Object.entries(x.participant_screening || {}).map(([a, s]) => short(a) + ': ' + s.classification).join('; '))
+    ])) : '<p class="hint">No decoded DEX or lending events in the returned partial RPC sample. This does not establish that no protocol activity occurred.</p>');
   // Counterparties
   $('wCounterparties').innerHTML = table(['Counterparty', 'Interactions', 'In / Out', 'Assets', 'Sanctions', 'Labels', 'First / last'],
     p.counterparties.slice(0, 60).map(c => [addrLink(p.network, c.address), c.interactions, `${c.in_count} / ${c.out_count}`,
