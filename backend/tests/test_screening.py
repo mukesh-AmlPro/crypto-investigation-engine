@@ -219,7 +219,8 @@ def test_transaction_investigation_includes_top_level_parties_in_risk(monkeypatc
     assert (row["metric"], row["status"]) == ("transaction_searches", "consumed")
 
 
-def test_transaction_investigation_releases_quota_when_provider_fails():
+def test_transaction_investigation_releases_quota_when_provider_fails(monkeypatch):
+    monkeypatch.setattr("app.intel.routes.get_adapter", lambda network: Fake())
     response = TestClient(app).get(
         "/api/v1/intel/tx/bitcoin/unavailable-transaction"
     )
@@ -231,7 +232,8 @@ def test_transaction_investigation_releases_quota_when_provider_fails():
     assert (row["metric"], row["status"]) == ("transaction_searches", "released")
 
 
-def test_transaction_investigation_releases_quota_for_invalid_hash():
+def test_transaction_investigation_releases_quota_for_invalid_hash(monkeypatch):
+    monkeypatch.setattr("app.intel.routes.get_adapter", lambda network: Fake())
     response = TestClient(app).get(
         "/api/v1/intel/tx/bitcoin/malformed-transaction"
     )
