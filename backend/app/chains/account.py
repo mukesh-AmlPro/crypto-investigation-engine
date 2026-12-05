@@ -17,7 +17,7 @@ def _enc(obj) -> str | None:
 
 
 def _dec(cursor):
-    return decode_json_cursor(cursor)
+    return decode_json_cursor(cursor, object_only=False)
 
 
 # ======================================================================= TRON
@@ -79,7 +79,7 @@ class Tron(ChainAdapter):
     async def history(self, address, limit=50, cursor=None):
         a = self.validate(address)
         state = _dec(cursor)
-        if set(state) - {"n", "t"} or any(value is not False and not isinstance(value, str) for value in state.values()):
+        if not isinstance(state, dict) or set(state) - {"n", "t"} or any(value is not False and not isinstance(value, str) for value in state.values()):
             raise InvalidCursor("TRON history cursor has an invalid shape")
         lim = min(max(limit, 1), 200)
         items, nxt = [], {}
