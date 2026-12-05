@@ -668,3 +668,50 @@ def test_erc1155_batch_decoder_validates_offsets_lengths_and_cap():
     assert _decode_erc1155_batch(payload) == [(7, 3), (8, 4)]
     assert _decode_erc1155_batch(payload, max_items=1) == []
     assert _decode_erc1155_batch("0x" + word(64) + word(160)) == []
+
+
+def test_ethereum_keccak_selector_and_tuple_canonicalization():
+    from app.chains.abi import keccak256, function_signature, function_selector
+    assert keccak256(b"").hex() == "c5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470"
+    assert function_selector("transfer(address,uint256)") == "0xa9059cbb"
+    entry = {"name": "route", "inputs": [
+        {"type": "tuple", "components": [{"type": "address"}, {"type": "uint256"}]},
+        {"type": "uint256[]"},
+    ]}
+    assert function_signature(entry) == "route((address,uint256),uint256[])"
+
+
+def test_evm_contract_inspection_returns_verified_abi_with_provenance(mock):
+    abi = [
+        {"type": "function", "name": "transfer", "inputs": [{"name": "to", "type": "address"}, {"name": "amount", "type": "uint256"}], "outputs": [{"type": "bool"}], "stateMutability": "nonpayable"},
+        {"type": "event", "name": "Transfer", "inputs": [{"name": "from", "type": "address", "indexed": True}]},
+    ]
+    mock([("GET", "/smart-contracts/" + CP, None, {
+        "address_hash": CP, "is_verified": True, "name": "FixtureToken",
+        "compiler_version": "0.8.24", "optimization_enabled": True,
+        "proxy_type": "eip1967", "implementations": [{"address_hash": ETH}], "abi": abi,
+    })])
+    result = run(get_adapter("ethereum").inspect_contract(CP))
+    assert result["provider_verified"] is True and result["contract_name"] == "FixtureToken"
+    assert result["abi_entries"] == 2 and result["abi"][0]["name"] == "transfer"
+    assert result["abi"][0]["signature"] == "transfer(address,uint256)"
+    assert result["abi"][0]["selector"] == "0xa9059cbb"
+    assert result["proxy_type"] == "eip1967" and result["source"] == "Blockscout"
+    assert result["source_url"].endswith("/smart-contracts/" + CP)
+    assert "not independently audited" in result["verification_note"]
+
+
+def test_evm_contract_inspection_does_not_invent_unverified_abi(mock):
+    mock([("GET", "/smart-contracts/" + CP, None, {
+        "address_hash": CP, "is_verified": False,
+        "abi": [{"type": "function", "name": "unverifiedGuess", "inputs": [], "outputs": []}],
+    })])
+    with pytest.raises(base.NotFound, match="No verified contract ABI"):
+        run(get_adapter("ethereum").inspect_contract(CP))
+
+
+def test_evm_contract_inspection_requires_blockscout_source(monkeypatch):
+    monkeypatch.delenv("AMLPRO_BLOCKSCOUT_API_KEY", raising=False)
+    monkeypatch.delenv("AMLPRO_ETHERSCAN_API_KEY", raising=False)
+    with pytest.raises(base.NotConfigured, match="Blockscout API source"):
+        run(get_adapter("bnb-smart-chain").inspect_contract(CP))
