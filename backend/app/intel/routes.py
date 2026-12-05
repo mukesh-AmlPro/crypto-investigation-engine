@@ -55,13 +55,14 @@ async def transaction_investigation(network: str = NET, tx_hash: str = Path(...,
                                     user=Depends(get_current_user)):
     tx = await _guard(get_adapter(network).transaction(tx_hash))
     parties = sorted({p for t in tx["transfers"] for p in (t.get("from_address"), t.get("to_address")) if p} |
+                     {p for t in tx.get("nft_transfers", []) for p in (t.get("from_address"), t.get("to_address")) if p} |
                      ({tx["from"]} if tx.get("from") else set()) | ({tx["to"]} if tx.get("to") else set()))
     with connect() as db:
         screens = {p: sanctions.screen_address(db, network, p) for p in parties}
         labels = labels_for(db, network, parties, user.get("tenant_id", "default"))
         dataset = sanctions.dataset_available(db)
     tx["parties"] = [{"address": p, "sanctions": screens[p]["classification"], "labels": labels.get(p, [])} for p in parties]
-    tx["risk"] = risk.transaction_risk(tx["transfers"], screens) if dataset else {
+    tx["risk"] = risk.transaction_risk(tx["transfers"] + tx.get("nft_transfers", []), screens) if dataset else {
         "band": "Insufficient data", "explanation": "No sanctions dataset ingested yet.", "disclaimer": risk.DISCLAIMER}
     return tx
 

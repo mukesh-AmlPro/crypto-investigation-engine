@@ -204,12 +204,16 @@ class EVMChain(ChainAdapter):
             "log_limit": max_token_logs,
             "coverage_note": "Decoded standard ERC-20 Transfer receipt events only. ERC-721 and ERC-1155 events are not included in this ERC-20 flow view.",
         }
+        from app.intel.evm_nft import decode_nft_logs
+        nft_result = decode_nft_logs(token_logs)
         return self.tx_result(h, timestamp=timestamp, block=block_no, status=status, fee=fee, transfers=transfers,
                               url=self.rpc_url, extra={"from": tx.get("from"), "to": tx.get("to"),
                                                        "contract_interaction": bool(tx.get("input") and tx["input"] != "0x"),
                                                        "method_id": tx["input"][:10] if tx.get("input") and tx["input"] != "0x" else None,
                                                        "contract_created": receipt.get("contractAddress"),
-                                                       "token_flow": token_flow})
+                                                       "token_flow": token_flow,
+                                                       "nft_transfers": nft_result["transfers"],
+                                                       "nft_flow": nft_result["summary"]})
 
     # ----------------------------------------------------------- history
     def history_candidates(self) -> list[tuple[str, str]]:
