@@ -24,6 +24,30 @@ class ChainError(Exception):
     code = "source_error"
 
 
+class InvalidCursor(ChainError):
+    status_code = 400
+    code = "invalid_cursor"
+
+
+def decode_json_cursor(cursor: str | None) -> dict:
+    """Decode an opaque URL-safe JSON object cursor without silently restarting history."""
+    import base64
+    import json
+
+    if not cursor:
+        return {}
+    if not isinstance(cursor, str) or len(cursor) > 2000:
+        raise InvalidCursor("History cursor is invalid or too large")
+    try:
+        raw = base64.b64decode(cursor.encode("ascii"), altchars=b"-_", validate=True)
+        value = json.loads(raw.decode("utf-8"))
+    except Exception as exc:
+        raise InvalidCursor("History cursor is malformed") from exc
+    if not isinstance(value, dict):
+        raise InvalidCursor("History cursor must contain an object")
+    return value
+
+
 class SourceUnavailable(ChainError):
     status_code = 502
     code = "source_unavailable"
