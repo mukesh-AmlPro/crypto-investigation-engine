@@ -209,7 +209,7 @@ async def enrich_lending_events(events, rpc, block_tag, max_assets=5):
     rows = events if isinstance(events, list) else []
     assets = []
     for row in rows:
-        for key in ("reserve_address", "collateral_asset_address", "debt_asset_address"):
+        for key in ("reserve_address", "collateral_asset_address", "debt_asset_address", "asset_address"):
             address = row.get(key)
             if address and address not in assets:
                 assets.append(address)
@@ -240,7 +240,20 @@ async def enrich_lending_events(events, rpc, block_tag, max_assets=5):
                 row["asset_metadata_status"] = "available" if decimals is not None else "unavailable"
                 if decimals is not None and row.get("amount_raw") is not None:
                     row["amount_normalized"] = _format_asset_amount(row["amount_raw"], decimals)
-        else:
+        elif row.get("asset_address"):
+            asset = row["asset_address"]
+            if asset not in decimals_by_asset:
+                row["asset_metadata_status"] = "not_inspected_limit"
+            else:
+                decimals = decimals_by_asset[asset]
+                row["asset_decimals"] = decimals
+                row["asset_metadata_status"] = "available" if decimals is not None else "unavailable"
+                raw_amount = row.get("amount_raw") or row.get("collateral_absorbed_raw")
+                if decimals is not None and raw_amount is not None:
+                    row["amount_normalized"] = _format_asset_amount(raw_amount, decimals)
+                    if row.get("collateral_absorbed_raw") is not None:
+                        row["collateral_absorbed_normalized"] = row["amount_normalized"]
+        elif row.get("collateral_asset_address") and row.get("debt_asset_address"):
             collateral = row.get("collateral_asset_address")
             debt = row.get("debt_asset_address")
             collateral_inspected = collateral in decimals_by_asset
@@ -261,6 +274,8 @@ async def enrich_lending_events(events, rpc, block_tag, max_assets=5):
                 else "not_inspected_limit" if not collateral_inspected or not debt_inspected
                 else "unavailable"
             )
+        elif row.get("asset_metadata_status") is None:
+            row["asset_metadata_status"] = "not_emitted_by_event"
 
     available = sum(1 for row in rows if row.get("asset_metadata_status") == "available")
     partial = sum(1 for row in rows if row.get("asset_metadata_status") == "partial")
