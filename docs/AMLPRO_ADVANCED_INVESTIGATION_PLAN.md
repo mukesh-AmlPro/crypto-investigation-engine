@@ -188,3 +188,43 @@ The current monitor is periodic polling, not real-time streaming. Do not adverti
 5. **Release:** all CI checks green, no critical security findings, verified deployment, smoke tests, and operator documentation.
 
 A workstream is complete only when its end-to-end acceptance tests pass and supported/unsupported provider capabilities are documented.
+
+## Workstream 6 — Commercial-ready SaaS foundation (pre-monetization)
+
+### Product and launch policy
+AMLPro is being engineered as a commercial SaaS product from the beginning. The initial public access period is free and quota-limited; paid checkout and collection remain disabled until the commercial launch decision. Do not introduce a temporary architecture that must be replaced to monetize later.
+
+### Plans and entitlements
+- Define server-authoritative plans such as Free, Pro, Business, and Enterprise, with plan names, status, feature entitlements, quotas, and effective dates stored as data/configuration rather than scattered frontend constants.
+- Initial Free access must have separate configurable monthly quotas for wallet-profile searches and transaction-detail searches. The initial numeric limits are deployment configuration and must be changeable by an authorized Super Admin without a code release.
+- Count successful billable searches according to an explicit policy; validation failures, malformed identifiers, provider outages, and internal errors must not silently consume quota.
+- Define idempotent usage events and a durable usage ledger with user/tenant, feature, request reference, outcome, timestamp, and billing period. Prevent duplicate counting on retries.
+- Enforce quota and feature entitlements on the server before expensive provider calls. Frontend counters and disabled states are informative only, never security controls.
+- Return a stable quota response contract: limit, used, remaining, reset time, plan, and a machine-readable limit-reached reason. Avoid leaking other users' usage.
+- Apply per-user and per-tenant rate limits in addition to monthly quotas. Protect against parallel-request quota races and abuse.
+- Super Admin controls must be permission-checked and audited. A user must not be able to self-assign a paid plan or change their own quota.
+- Subscription records must support trial/free/active/past-due/cancelled/expired states and provider-neutral billing references. No payment provider integration or live charge is enabled in the initial free phase.
+- Paid-plan activation later must be a controlled configuration and billing integration release, not a bypass of authorization or usage accounting.
+
+### Initial free-access experience
+- Show a professional plan/usage panel with wallet searches and transaction searches tracked separately, including reset date and a clear limit-reached state.
+- Explain which capability is limited and when the quota resets; do not imply that a failed provider lookup was a successful investigation.
+- Keep basic account access and security controls available regardless of plan. Do not paywall account recovery, privacy controls, or access to a user's own stored cases/evidence.
+- Display upgrade messaging as informational only while checkout is disabled. Do not collect payment details during this phase.
+- Keep demo/sample data clearly labelled and separate from live provider-backed results.
+
+### Commercial product quality
+- Preserve a cohesive public marketing site and authenticated investigator workspace with original AMLPro branding and responsive, accessible UI.
+- Include tenant-aware authorization boundaries, secure session handling, password recovery, MFA readiness, auditability, data export controls, and evidence retention/deletion policies before accepting commercial customers.
+- Maintain privacy disclosures, terms, acceptable-use policy, provider/data-source provenance, support/contact route, and clear service-coverage limitations before paid launch.
+- Add operational visibility for provider health, quota denials, usage anomalies, latency, and error rates without exposing sensitive investigation data in logs.
+- No claim of enterprise readiness, compliance certification, guaranteed coverage, or service-level commitment without independently verified controls and evidence.
+
+### Delivery and acceptance gates
+1. Plan and entitlement schema is documented and migration-safe.
+2. Usage ledger is idempotent and concurrency-safe; monthly periods use an explicit timezone policy (UTC storage, clearly displayed user-local reset time).
+3. Wallet and transaction quotas are independent and enforced server-side before provider calls.
+4. Free limits are adjustable by authorized Super Admin and every change is audited.
+5. Tests cover quota boundary, concurrent requests, retries, provider failures, monthly reset, cross-user isolation, tenant isolation, and privilege escalation.
+6. UI accurately displays plan and remaining searches and remains usable on mobile and desktop.
+7. Billing remains disabled until a separately approved commercial launch; no live payment collection in the initial free phase.
