@@ -334,6 +334,7 @@ async def _utxo_cluster(network: str, address: str, limit: int, hops: int, max_a
     queue = [(validated, 0)]
     queued = {validated}
     errors = []
+    address_limit_reached = False
     while queue and len(histories) < max_addresses:
         current, depth = queue.pop(0)
         try:
@@ -353,13 +354,16 @@ async def _utxo_cluster(network: str, address: str, limit: int, hops: int, max_a
                 continue
             peers.update(value for value in inputs if isinstance(value, str) and value and value != current)
         for peer in sorted(peers):
-            if peer not in queued and len(queued) < max_addresses:
+            if peer not in queued:
+                if len(queued) >= max_addresses:
+                    address_limit_reached = True
+                    continue
                 queued.add(peer)
                 queue.append((peer, depth + 1))
     result = clustering.build_utxo_cluster_graph(
         network, validated, histories, max_hops=hops, max_addresses=max_addresses)
     result["errors"] = errors
-    result["truncated"] = bool(queue)
+    result["truncated"] = bool(queue) or address_limit_reached
     result["coverage_status"] = "PARTIAL" if errors or result["truncated"] or any(
         page.get("complete_history") is not True or page.get("next_cursor") for page in histories.values()
     ) else "COMPLETE"
