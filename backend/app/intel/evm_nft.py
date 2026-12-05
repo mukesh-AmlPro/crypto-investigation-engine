@@ -95,7 +95,11 @@ def decode_nft_logs(logs, max_logs=500, max_batch_items=100, max_items=500):
         decoded = []
 
         if topic0 == TRANSFER_TOPIC:
+            # Three topics is the standard ERC-20 shape; this decoder leaves it to token-flow.
+            if len(topics) == 3:
+                continue
             if len(topics) != 4 or log.get("data", "0x") not in ("0x", ""):
+                malformed += 1
                 continue
             sender, recipient = _topic_address(topics[1]), _topic_address(topics[2])
             token_word = topics[3]
