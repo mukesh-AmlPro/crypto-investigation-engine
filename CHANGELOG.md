@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-05 — Analyst incident intelligence library
+
+- Added authenticated search over Super Admin-accepted community scam reports by network, address, transaction hash and incident type.
+- Integrated reviewed incident matches into wallet profiles and transaction investigations; unverified/rejected submissions remain excluded.
+- Excluded reporter contact, free-text narrative, claimed loss amounts and private review notes from the analyst search surface; added tests, UI and documentation.
+
 ## 2026-12-05 — DEX and lending wallet protocol history
 
 - Extended bounded EVM RPC wallet history with indexed Uniswap V2/V3-compatible Swap and Aave/Compound V3-compatible lending receipt events.
