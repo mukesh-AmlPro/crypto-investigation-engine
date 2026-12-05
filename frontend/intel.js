@@ -320,6 +320,10 @@ async function investigateTx(network, hash) {
     const defiSwapFlow = t.defi_swap_flow;
     const defiSwaps = t.defi_swaps || [];
     const defiSwapMetadata = t.defi_swap_metadata;
+    const defiLiquidityFlow = t.defi_liquidity_flow;
+    const defiLiquidityEvents = t.defi_liquidity_events || [];
+    const defiPoolInitializationFlow = t.defi_pool_initialization_flow;
+    const defiPoolInitializations = t.defi_pool_initializations || [];
     const lendingFlow = t.lending_flow;
     const lendingEvents = t.lending_events || [];
     const lendingAssetMetadata = t.lending_asset_metadata;
