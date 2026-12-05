@@ -184,13 +184,14 @@ class BitcoinCash(ChainAdapter):
     sources = [{"name": "Blockchair", "url": "https://api.blockchair.com/bitcoin-cash", "type": "public explorer API",
                 "terms": "https://blockchair.com/terms",
                 "notes": "Free without key for light use; heavy use returns HTTP 430. Optional AMLPRO_BLOCKCHAIR_KEY."},
-               {"name": "Blockbook (optional)", "url": "", "type": "Trezor Blockbook REST API",
-                "terms": "", "notes": "Set AMLPRO_SOURCE_BITCOIN_CASH_BLOCKBOOK_URL to a Blockbook endpoint (free tiers: GetBlock, NowNodes)."}]
+               {"name": "Blockbook (public fallback)", "url": "https://blockbook.bch.zelcore.io", "type": "Trezor Blockbook REST API",
+                "terms": "https://blockbook.bch.zelcore.io/api-docs/",
+                "notes": "Keyless public fallback when Blockchair rate-limits; best-effort shared service. Override with AMLPRO_SOURCE_BITCOIN_CASH_BLOCKBOOK_URL."}]
 
     def __init__(self):
         super().__init__()
         import os
-        self.blockbook = os.getenv("AMLPRO_SOURCE_BITCOIN_CASH_BLOCKBOOK_URL", "").strip().rstrip("/")
+        self.blockbook = (os.getenv("AMLPRO_SOURCE_BITCOIN_CASH_BLOCKBOOK_URL") or "https://blockbook.bch.zelcore.io").strip().rstrip("/")
 
     def _p(self, extra=None):
         params = dict(extra or {})

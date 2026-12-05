@@ -1,0 +1,51 @@
+name: AMLPro Live Network Smoke Checks
+
+on:
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+  schedule:
+    - cron: "17 3 * * *"
+
+concurrency:
+  group: live-network-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify-public-sources:
+    name: Verify configured public blockchain sources
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Check all networks against public sources
+        working-directory: backend
+        env:
+          AMLPRO_CASES_DB_PATH: /tmp/amlpro-network-health.sqlite3
+          AMLPRO_CHAIN_TIMEOUT_SECONDS: "12"
+          AMLPRO_CHAIN_CACHE_SECONDS: "0"
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: PYTHONPATH=. python scripts/live_network_smoke.py
+
+      - name: Upload live network evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: amlpro-live-network-health
+          path: backend/network-health.json
+          if-no-files-found: ignore
+          retention-days: 14

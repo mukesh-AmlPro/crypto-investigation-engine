@@ -21,7 +21,7 @@ A network is never described as LIVE because an adapter exists.
 | Sonic | EVM | S | IMPLEMENTED | validate, balance, history, transaction | [Sonic JSON-RPC](https://sonic-rpc.publicnode.com); [Etherscan API V2](https://api.etherscan.io/v2/api) | history needs `AMLPRO_ETHERSCAN_API_KEY` | UNVERIFIED until `verify-networks` runs |
 | Solana | Account | SOL | IMPLEMENTED | validate, balance, history, transaction | [Solana public RPC](https://api.mainnet-beta.solana.com) | none | UNVERIFIED until `verify-networks` runs |
 | Litecoin | UTXO | LTC | IMPLEMENTED | validate, balance, history, transaction | [litecoinspace.org (mempool/Esplora API)](https://litecoinspace.org/api) | none | UNVERIFIED until `verify-networks` runs |
-| Bitcoin Cash | UTXO | BCH | IMPLEMENTED | validate, balance, history, transaction | [Blockchair](https://api.blockchair.com/bitcoin-cash) | none | UNVERIFIED until `verify-networks` runs |
+| Bitcoin Cash | UTXO | BCH | IMPLEMENTED | validate, balance, history, transaction | [Blockchair](https://api.blockchair.com/bitcoin-cash); [public Blockbook fallback](https://blockbook.bch.zelcore.io) | none (keyless fallback; optional Blockchair key) | UNVERIFIED until `verify-networks` runs |
 | Dogecoin | UTXO | DOGE | IMPLEMENTED | validate, balance, history, transaction | [BlockCypher](https://api.blockcypher.com/v1/doge/main) | none | UNVERIFIED until `verify-networks` runs |
 | XRP Ledger | Ledger | XRP | IMPLEMENTED | validate, balance, history, transaction | [XRPL Cluster public servers](https://xrplcluster.com) | none | UNVERIFIED until `verify-networks` runs |
 | Cardano | UTXO | ADA | IMPLEMENTED | validate, balance, history, transaction | [Koios](https://api.koios.rest/api/v1) | none | UNVERIFIED until `verify-networks` runs |
