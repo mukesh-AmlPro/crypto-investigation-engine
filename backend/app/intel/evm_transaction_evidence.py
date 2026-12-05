@@ -109,10 +109,11 @@ def build_transaction_evidence(tx):
                 "row_type": "protocol_event",
                 "event_type": item.get("event_type", "Swap"),
                 "event_shape": item.get("event_shape"),
-                "contract_address": item.get("pool"),
-                "participants": _unique_addresses(item.get("sender"), item.get("recipient"), item.get("pool")),
+                "contract_address": item.get("pool") or item.get("pool_manager"),
+                "participants": _unique_addresses(item.get("sender"), item.get("recipient"), item.get("pool"), item.get("pool_manager")),
                 "from_address": item.get("sender"),
-                "to_address": item.get("recipient"),
+                "to_address": item.get("recipient") or item.get("pool_manager"),
+                "pool_id": item.get("pool_id"),
                 "state": None,
                 "raw_value": None,
                 "amounts_raw": {key: value for key, value in item.items() if key.endswith("_raw") and key.startswith("amount")},
@@ -122,6 +123,28 @@ def build_transaction_evidence(tx):
                 "evidence_source": "receipt_log",
                 "source_index": index,
                 "limitations": "ABI-compatible swap event; does not prove protocol identity or provide a complete transfer ledger.",
+            })
+
+    for index, item in enumerate(tx.get("defi_liquidity_events") or []):
+        if isinstance(item, dict):
+            protocol_events.append({
+                "row_type": "protocol_event",
+                "event_type": item.get("event_type", "ModifyLiquidity"),
+                "event_shape": item.get("event_shape"),
+                "contract_address": item.get("pool_manager"),
+                "participants": _unique_addresses(item.get("sender"), item.get("pool_manager")),
+                "from_address": item.get("sender"),
+                "to_address": item.get("pool_manager"),
+                "pool_id": item.get("pool_id"),
+                "tick_lower": item.get("tick_lower"),
+                "tick_upper": item.get("tick_upper"),
+                "liquidity_delta_raw": item.get("liquidity_delta_raw"),
+                "liquidity_action": item.get("liquidity_action"),
+                "salt": item.get("salt"),
+                "event_index": item.get("log_index"),
+                "evidence_source": "receipt_log",
+                "source_index": index,
+                "limitations": "V4-compatible liquidity modification event; sender is not assumed to be the position owner and liquidity delta is not a token amount or valuation.",
             })
 
     for index, item in enumerate(tx.get("lending_events") or []):
@@ -178,6 +201,7 @@ def build_transaction_evidence(tx):
     swap_flow = tx.get("defi_swap_flow") or {}
     lending_flow = tx.get("lending_flow") or {}
     vault_flow = tx.get("vault_flow") or {}
+    liquidity_flow = tx.get("defi_liquidity_flow") or {}
 
     coverage = [
         _coverage("native_and_erc20_movements", token_flow, "transfer_count",
@@ -189,14 +213,16 @@ def build_transaction_evidence(tx):
                   sum(1 for item in protocol_events if item["row_type"] == "permission_event")),
         _coverage("dex_swaps", swap_flow, "swap_event_count",
                   sum(1 for item in protocol_events if item.get("event_type") == "Swap")),
+        _coverage("v4_liquidity_modifications", liquidity_flow, "modify_liquidity_event_count",
+                  sum(1 for item in tx.get("defi_liquidity_events") or [] if isinstance(item, dict))),
         _coverage("lending_and_liquidations", lending_flow, "event_count",
                   sum(1 for item in tx.get("lending_events") or [] if isinstance(item, dict))),
         _coverage("erc4626_vault_flows", vault_flow, "event_count",
                   sum(1 for item in tx.get("vault_events") or [] if isinstance(item, dict))),
     ]
     # Decoder summaries sometimes use multiple subtype counters rather than event_count.
-    coverage[-2]["decoded_count"] = sum(1 for item in (tx.get("lending_events") or []) if isinstance(item, dict))
-    coverage[-2]["status"] = "events_decoded" if coverage[-2]["decoded_count"] else "no_decoded_events"
+    coverage[-3]["decoded_count"] = sum(1 for item in (tx.get("lending_events") or []) if isinstance(item, dict))
+    coverage[-3]["status"] = "events_decoded" if coverage[-3]["decoded_count"] else "no_decoded_events"
     coverage[-1]["decoded_count"] = sum(1 for item in (tx.get("vault_events") or []) if isinstance(item, dict))
     coverage[-1]["status"] = "events_decoded" if coverage[-1]["decoded_count"] else "no_decoded_events"
 
@@ -224,7 +250,8 @@ def build_transaction_evidence(tx):
             "erc1155_count": sum(1 for row in movements if row["movement_type"] == "multi_token_transfer"),
             "permission_event_count": sum(1 for row in protocol_events if row["row_type"] == "permission_event"),
             "dex_event_count": sum(1 for row in protocol_events if row.get("event_type") == "Swap"),
-            "lending_event_count": sum(1 for row in protocol_events if row.get("row_type") == "protocol_event" and row.get("event_type") not in ("Swap", "VaultDeposit", "VaultWithdraw")),
+            "dex_liquidity_event_count": sum(1 for row in protocol_events if row.get("event_type") == "ModifyLiquidity"),
+            "lending_event_count": sum(1 for row in (tx.get("lending_events") or []) if isinstance(row, dict)),
             "vault_event_count": sum(1 for row in protocol_events if row.get("event_type") in ("VaultDeposit", "VaultWithdraw")),
         },
         "interpretation": "Unified index of typed evidence returned by this transaction investigation. Protocol events are not added to asset movements; rows are not a complete historical balance or ownership ledger, and amounts from different standards must not be summed.",
