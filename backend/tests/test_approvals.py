@@ -143,7 +143,11 @@ def test_approval_provider_failure_releases_wallet_quota(monkeypatch):
     async def unavailable_rpc(self, method, params, cache=True):
         raise SourceUnavailable("TEST FIXTURE RPC unavailable")
 
+    async def unavailable_history(self, address, limit=50, cursor=None):
+        raise SourceUnavailable("TEST FIXTURE history unavailable")
+
     monkeypatch.setattr(Fake, "rpc", unavailable_rpc)
+    monkeypatch.setattr(Fake, "history", unavailable_history)
     response = get()
     assert response.status_code == 503
     with connect() as db:
