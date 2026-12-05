@@ -33,7 +33,7 @@ def test_legacy_blockchain_routes_consume_success_and_release_provider_failure(m
     })
     assert success.status_code == 200
 
-    failed = client.get("/api/v1/ethereum/transaction/" + "a" * 64)
+    failed = client.get("/api/v1/ethereum/transaction/0x" + "a" * 64)
     assert failed.status_code == 503
 
     with connect() as db:
