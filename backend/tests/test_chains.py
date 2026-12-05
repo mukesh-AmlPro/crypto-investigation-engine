@@ -556,10 +556,8 @@ def test_evm_history_rpc_fallback_includes_erc20_erc721_and_erc1155_and_stays_pa
                 return {"jsonrpc": "2.0", "id": 1, "result": [erc20_out]}
             if topics[0] == transfer_topic and len(topics) == 3 and topics[2] == me:
                 return {"jsonrpc": "2.0", "id": 1, "result": [erc20_in, erc721_in]}
-            if topics[0] == erc1155_single and len(topics) == 4 and topics[3] == me:
-                return {"jsonrpc": "2.0", "id": 1, "result": [erc1155_in]}
-            if topics[0] == erc1155_batch and len(topics) == 4 and topics[3] == me:
-                return {"jsonrpc": "2.0", "id": 1, "result": [erc1155_batch_in]}
+            if topics[0] == [erc1155_single, erc1155_batch] and len(topics) == 4 and topics[3] == me:
+                return {"jsonrpc": "2.0", "id": 1, "result": [erc1155_in, erc1155_batch_in]}
             return {"jsonrpc": "2.0", "id": 1, "result": []}
         if method == "eth_call":
             data = params[0]["data"]
