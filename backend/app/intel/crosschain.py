@@ -116,6 +116,27 @@ async def correlate(source_network: str, source_tx: str, dest_network: str, dest
     } for a, ls in dst_labels.items()
       if any(l["category"] == "bridge" and l.get("classification") in verified_bridge_classes and l.get("source_url") for l in ls)]
 
+    # A transaction may contain unrelated bridge-labelled parties. For
+    # Hyperlane, only the exact contracts that emitted the matching DispatchId
+    # and ProcessId events can authenticate the message-ID evidence.
+    verified_source_bridge_addresses = {item["address"].lower() for item in bridge_src}
+    verified_destination_bridge_addresses = {item["address"].lower() for item in bridge_dst}
+    verified_hyperlane_matches = []
+    for match in hyperlane_matches:
+        source_mailbox = str(match.get("source_mailbox") or "").lower()
+        destination_mailbox = str(match.get("destination_mailbox") or "").lower()
+        mailbox_verified = (
+            source_mailbox in verified_source_bridge_addresses
+            and destination_mailbox in verified_destination_bridge_addresses
+        )
+        match["mailbox_attribution_verified"] = mailbox_verified
+        match["evidence_status"] = (
+            "exact_message_id_match_and_mailbox_labels_verified"
+            if mailbox_verified else "exact_message_id_match_unverified_mailbox"
+        )
+        if mailbox_verified:
+            verified_hyperlane_matches.append(match)
+
     checks = []
     t_src = datetime.fromisoformat(src["timestamp"]) if src.get("timestamp") else None
     t_dst = datetime.fromisoformat(dst["timestamp"]) if dst.get("timestamp") else None
@@ -154,11 +175,23 @@ async def correlate(source_network: str, source_tx: str, dest_network: str, dest
         "result": "matched" if hyperlane_matches else "mismatch" if hyperlane_pair_present else "missing",
         "detail": hyperlane_matches or "No exact source DispatchId / destination ProcessId message-ID pair was found.",
     })
+    checks.append({
+        "check": "Hyperlane mailbox attribution",
+        "result": "verified" if verified_hyperlane_matches else "unverified" if hyperlane_matches else "not applicable",
+        "detail": verified_hyperlane_matches or (
+            "An exact message ID was observed, but both event-emitting mailbox contracts do not have independently sourced verified bridge labels."
+            if hyperlane_matches else "No exact Hyperlane message-ID match is available for mailbox attribution."
+        ),
+    })
     if not bridge_src:
         confidence = "Insufficient evidence"
-    elif bridge_src and bridge_dst and hyperlane_matches and time_ok is True:
+    elif hyperlane_matches and not verified_hyperlane_matches:
+        # An exact ID from arbitrary contracts is not strong bridge evidence,
+        # even if unrelated parties in either transaction carry bridge labels.
+        confidence = "Low"
+    elif bridge_src and bridge_dst and verified_hyperlane_matches and time_ok is True:
         confidence = "High"
-    elif bridge_src and bridge_dst and hyperlane_matches:
+    elif bridge_src and bridge_dst and verified_hyperlane_matches:
         confidence = "Medium"
     elif hyperlane_pair_present and not hyperlane_matches:
         confidence = "Low"
@@ -177,5 +210,5 @@ async def correlate(source_network: str, source_tx: str, dest_network: str, dest
             "nft_candidates": nft_candidates,
             "hyperlane_message_matches": hyperlane_matches,
             "checks": checks, "correlation_confidence": confidence,
-            "rule": "Approved, independently verified bridge labels with source URLs are mandatory. Exact Hyperlane message-ID equality is strong protocol evidence only with both labelled mailboxes; amount/time similarity alone never establishes a link. NFT token-ID similarity is candidate-only.",
+            "rule": "Approved, independently verified bridge labels with source URLs are mandatory. Exact Hyperlane message-ID equality is strong protocol evidence only when both exact event-emitting mailbox contracts have independently sourced verified bridge labels; amount/time similarity alone never establishes a link. NFT token-ID similarity is candidate-only.",
             "limitations": "Correlation is an analytical assessment, not proof that the same person controls both sides or that the same asset moved. Hyperlane message IDs do not prove the underlying asset transfer. NFT token IDs are not globally unique; without a verified collection/bridge mapping, matching token IDs and quantities are not proof of the same asset."}
