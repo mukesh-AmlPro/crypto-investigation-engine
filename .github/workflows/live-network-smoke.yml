@@ -1,6 +1,9 @@
 name: AMLPro Live Network Smoke Checks
 
 on:
+  push:
+    branches:
+      - ci/live-network-smoke-checks
   workflow_dispatch:
   pull_request:
     branches:
