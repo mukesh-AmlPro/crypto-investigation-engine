@@ -95,6 +95,10 @@ The following implementation pull requests were created against `main`. All rema
 | [#76](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/76) | Manual wallet UI for pending Esplora snapshots | Frontend JavaScript syntax CI green | Depends on #75; no background polling or real-time claim |
 | [#77](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/77) | Opt-in pending mempool alerts in existing watchlist monitoring | Backend 375 passed; security, dependency audit and frontend syntax green | Depends on #75; polling only; off by default; Bitcoin/Litecoin only |
 | [#78](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/78) | Evidence-led UTXO co-spend clustering + wallet UI | Backend/security CI running at roadmap refresh | One-hop low-confidence heuristic; confirmed transactions only; browser/live provider verification pending |
+| [#79](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/79) | Bounded EVM execution call tracing | Backend, security and frontend syntax checks green | Requires provider `debug_traceTransaction`; live RPC/browser verification pending |
+| [#80](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/80) | Transaction-scoped native balance deltas via `prestateTracer` diff mode | Backend, security and dependency audit green | Depends on #79; provider support required; L2 data fees may be additional |
+| [#81](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/81) | Strict ERC-20 receipt token-flow decoding and coverage UI | Backend CI rerun in progress after correcting a legacy ABI fixture; security and dependency audit green on prior head | Depends on #80; ERC-20 only; NFT decoding and live provider/browser verification remain separate |
+
 
 
 ## Delivery sequence
