@@ -52,3 +52,5 @@
 
 - Added the transaction-screening UI to the authenticated screening workspace: network selector, transaction hash/signature input, screening action, participant results, status counts, invalid-address disclosure, and explicit participant-cap warning. It calls the new transaction screening API.
 - The address-screening quota regression exposed one additional test-only identity mismatch: the pending-label screening test overrides authentication with inv-1 but had not persisted that principal. Seeded the investigator in its isolated database rather than weakening quota foreign keys.
+
+- Verification checkpoint: the full backend suite passed on commit 0c282123 (406 passed, 1 Starlette/httpx deprecation warning). Frontend syntax and security checks also passed on that commit. The later fe6001 commit only updates this progress document. Commercial entitlement and live-network workflows are still tracked separately.
