@@ -151,4 +151,4 @@ A capability is not complete until:
 - No paid dependency is required for the free baseline.
 - No regression in MFA, role separation, case isolation, audit integrity or evidence security.
 
-| [#113](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/113) | Hyperlane exact message-ID evidence and bridge-label-gated cross-chain correlation | CI running | Depends on #112; only Hyperlane DispatchId/ProcessId; independent mailbox labels required; live RPC/browser verification pending |
+| [#113](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/113) | Hyperlane exact message-ID evidence and bridge-label-gated cross-chain correlation | Backend tests, security/dependency checks and frontend syntax green | Depends on #112; only Hyperlane DispatchId/ProcessId; independently verified sourced mailbox labels required; live RPC/browser verification pending |
