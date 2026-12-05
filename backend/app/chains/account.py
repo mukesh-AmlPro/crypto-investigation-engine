@@ -7,7 +7,7 @@ import os
 from collections import defaultdict
 from decimal import Decimal
 
-from app.chains.base import (ChainAdapter, NotConfigured, NotFound, NotSupported, SourceUnavailable,
+from app.chains.base import (ChainAdapter, InvalidCursor, NotConfigured, NotFound, NotSupported, SourceUnavailable, decode_json_cursor,
                              scaled, transfer, ts_iso)
 from app.chains.validation import InvalidAddress, ss58_decode, v_tron
 
@@ -17,12 +17,7 @@ def _enc(obj) -> str | None:
 
 
 def _dec(cursor):
-    if not cursor:
-        return {}
-    try:
-        return json.loads(base64.urlsafe_b64decode(cursor.encode()))
-    except Exception:
-        return {}
+    return decode_json_cursor(cursor)
 
 
 # ======================================================================= TRON
@@ -84,6 +79,8 @@ class Tron(ChainAdapter):
     async def history(self, address, limit=50, cursor=None):
         a = self.validate(address)
         state = _dec(cursor)
+        if set(state) - {"n", "t"} or any(value is not False and not isinstance(value, str) for value in state.values()):
+            raise InvalidCursor("TRON history cursor has an invalid shape")
         lim = min(max(limit, 1), 200)
         items, nxt = [], {}
         src = self.source_name()
