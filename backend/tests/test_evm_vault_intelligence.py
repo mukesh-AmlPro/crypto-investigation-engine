@@ -100,3 +100,74 @@ def test_vault_events_are_indexed_as_protocol_evidence_not_asset_movements():
     assert result["protocol_events"][0]["amounts_raw"] == {"assets": "1000", "shares": "900"}
     assert result["coverage"][-1]["section"] == "erc4626_vault_flows"
     assert result["coverage"][-1]["decoded_count"] == 1
+
+
+
+def test_vault_enrichment_uses_transaction_block_asset_and_share_decimals():
+    import asyncio
+    from app.intel.evm_vaults import enrich_erc4626_vault_events
+
+    asset = "0x" + "bb" * 20
+    event = {"vault_contract": VAULT, "assets_raw": "1234567", "shares_raw": "987000000000000000"}
+
+    async def rpc(method, params, cache=True):
+        assert method == "eth_call"
+        call, block_tag = params
+        assert block_tag == "0x123"
+        if call["to"] == VAULT and call["data"] == "0x38d52e0f":
+            return "0x" + "0" * 24 + asset[2:]
+        if call["data"] == "0x313ce567":
+            return "0x" + word(6 if call["to"] == asset else 18)
+        raise AssertionError(call)
+
+    result = asyncio.run(enrich_erc4626_vault_events([event], rpc, "0x123"))
+
+    assert event["asset_address"] == asset
+    assert event["asset_decimals"] == 6
+    assert event["share_decimals"] == 18
+    assert event["assets_normalized"] == "1.234567"
+    assert event["shares_normalized"] == "0.987"
+    assert event["metadata_status"] == "available"
+    assert result["available_vault_count"] == 1
+
+
+def test_vault_enrichment_keeps_raw_values_when_asset_metadata_is_unavailable():
+    import asyncio
+    from app.intel.evm_vaults import enrich_erc4626_vault_events
+
+    event = {"vault_contract": VAULT, "assets_raw": "100", "shares_raw": "200"}
+
+    async def rpc(method, params, cache=True):
+        return "0x"
+
+    result = asyncio.run(enrich_erc4626_vault_events([event], rpc, "0x456"))
+
+    assert event["assets_normalized"] is None
+    assert event["shares_normalized"] is None
+    assert event["assets_raw"] == "100"
+    assert event["shares_raw"] == "200"
+    assert event["metadata_status"] == "unavailable"
+    assert result["unavailable_vault_count"] == 1
+
+
+def test_vault_enrichment_caps_unique_vault_inspection_and_marks_uninspected_rows():
+    import asyncio
+    from app.intel.evm_vaults import enrich_erc4626_vault_events
+
+    events = [{
+        "vault_contract": "0x" + format(i, "040x"),
+        "assets_raw": "1",
+        "shares_raw": "1",
+    } for i in range(6)]
+    calls = []
+
+    async def rpc(method, params, cache=True):
+        calls.append(params[0]["to"])
+        return "0x"
+
+    result = asyncio.run(enrich_erc4626_vault_events(events, rpc, "latest", max_vaults=5))
+
+    assert result["inspected_vault_count"] == 5
+    assert result["metadata_truncated"] is True
+    assert events[5]["metadata_status"] == "not_inspected_limit"
+    assert len(calls) == 5
