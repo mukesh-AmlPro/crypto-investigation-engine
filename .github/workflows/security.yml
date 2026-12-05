@@ -36,6 +36,7 @@ on:
       - feat/evm-uniswap-v4-pool-initialization
       - feat/evm-v4-pool-history
       - feat/evm-balancer-v2-swap-intelligence
+      - feat/balancer-v2-liquidity-events
   pull_request:
     branches:
       - main
