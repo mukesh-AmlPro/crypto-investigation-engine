@@ -219,11 +219,13 @@ async def screen_transaction(payload: ScreenTransactionIn, user=Depends(get_curr
         candidates = []
         candidate_cap = 200
         candidates_truncated = False
-        for key in ("from_address", "to_address", "from", "to", "sender", "recipient"):
+        for key in ("from_address", "to_address", "from", "to", "sender", "recipient",
+                    "contract_address", "token_address", "contract"):
             value = tx.get(key)
             if isinstance(value, str):
                 candidates.append(value)
-        for key in ("transfers", "inputs", "outputs", "token_transfers", "internal_calls", "calls"):
+        for key in ("transfers", "inputs", "outputs", "token_transfers", "erc20_transfers",
+                    "trc20_transfers", "internal_calls", "calls", "logs", "events"):
             for item in tx.get(key) or []:
                 if not isinstance(item, dict):
                     continue
