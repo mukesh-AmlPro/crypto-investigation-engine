@@ -22,6 +22,7 @@ from app.chains.validation import InvalidAddress
 from app.db import connect
 from app.intel import sanctions
 from app.intel.labels import labels_for
+from app.entitlements import reserve as reserve_search, finish as finish_search
 
 router = APIRouter(prefix="/intel/screen", tags=["Address screening"])
 METHODOLOGY = "screening-0.1"
@@ -40,6 +41,12 @@ class ScreenIn(BaseModel):
     addresses: list[str] = Field(min_length=1, max_length=25)
     check_exposure: bool = True
     include_indirect: bool = False
+
+
+class ScreenTransactionIn(BaseModel):
+    model_config = {"extra": "forbid"}
+    network: str = Field(pattern=r"^[a-z0-9-]{2,40}$")
+    tx_hash: str = Field(min_length=8, max_length=160)
 
 
 def _label_view(l: dict) -> dict:
@@ -166,3 +173,67 @@ async def screen(payload: ScreenIn, user=Depends(get_current_user)):
     return {"methodology_version": METHODOLOGY, "network": payload.network, "results": results, "invalid": invalid,
             "counts": counts, "note": NOTE,
             "indirect_note": None if len(payload.addresses) == 1 else "Indirect exposure is checked only when screening one address."}
+
+
+@router.post("/transaction")
+async def screen_transaction(payload: ScreenTransactionIn, user=Depends(get_current_user)):
+    """Screen the distinct addresses directly present in one normalized blockchain transaction."""
+    if payload.network not in ORDER:
+        raise HTTPException(status_code=404, detail="Unsupported network")
+    reservation = reserve_search(user, "transaction_searches")
+    try:
+        adapter = get_adapter(payload.network)
+        tx = await adapter.transaction(payload.tx_hash)
+        candidates = []
+        for key in ("from_address", "to_address", "from", "to", "sender", "recipient"):
+            value = tx.get(key)
+            if isinstance(value, str):
+                candidates.append(value)
+        for key in ("transfers", "inputs", "outputs", "token_transfers", "internal_calls", "calls"):
+            for item in tx.get(key) or []:
+                if not isinstance(item, dict):
+                    continue
+                for field in ("from_address", "to_address", "address", "sender", "recipient",
+                              "contract", "contract_address", "token_address"):
+                    value = item.get(field)
+                    if isinstance(value, str):
+                        candidates.append(value)
+        addresses, invalid, seen = [], [], set()
+        for raw in candidates:
+            value = raw.strip()
+            if not value or value in seen:
+                continue
+            seen.add(value)
+            try:
+                normalized = adapter.validate(value)
+            except (InvalidAddress, ValueError) as exc:
+                invalid.append({"address": value, "reason": str(exc)})
+                continue
+            if normalized not in {item["address"] for item in addresses}:
+                addresses.append({"address": normalized})
+            if len(addresses) >= 25:
+                break
+        if not addresses:
+            raise HTTPException(status_code=422, detail="Transaction contained no valid screenable addresses")
+        results = []
+        for item in addresses:
+            results.append(await screen_one(payload.network, item["address"], adapter,
+                                            check_exposure=False, include_indirect=False,
+                                            tenant_id=user.get("tenant_id", "default")))
+        counts = {status: sum(item["status"] == status for item in results) for status in STATUSES}
+        audit.record_standalone("screening.transaction_run", actor=user, target_type="transaction",
+                                target_id=f"{payload.network}:{payload.tx_hash}"[:180],
+                                details={"addresses_screened": len(results),
+                                         "counts": {key: value for key, value in counts.items() if value}})
+        result = {
+            "network": payload.network, "tx_hash": tx.get("tx_hash") or payload.tx_hash,
+            "transaction": {key: tx.get(key) for key in ("timestamp", "block", "status", "fee", "fee_asset", "source", "source_url")},
+            "addresses_screened": len(results), "results": results, "invalid_addresses": invalid,
+            "counts": counts,
+            "note": "Each distinct transaction participant was screened against the currently loaded blockchain-address sanctions dataset and approved/pending intelligence labels. This does not establish ownership or intent.",
+        }
+    except BaseException:
+        finish_search(reservation, False)
+        raise
+    finish_search(reservation, True)
+    return result
