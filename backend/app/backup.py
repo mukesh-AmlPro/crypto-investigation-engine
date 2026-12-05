@@ -95,25 +95,68 @@ def create_backup(output_dir: Path) -> Path:
 
 
 def verify_backup(backup_dir: Path) -> dict:
-    backup_dir = Path(backup_dir)
-    manifest = json.loads((backup_dir / MANIFEST).read_text())
+    backup_dir = Path(backup_dir).resolve()
     problems = []
-    for rel, meta in manifest["files"].items():
-        path = backup_dir / rel
-        if not path.exists():
-            problems.append(f"missing: {rel}")
-        elif _sha256(path) != meta["sha256"]:
-            problems.append(f"hash mismatch: {rel}")
-    actual = {str(p.relative_to(backup_dir)) for p in backup_dir.rglob("*") if p.is_file() and p.name != MANIFEST}
-    for extra in sorted(actual - set(manifest["files"])):
+    try:
+        manifest_path = backup_dir / MANIFEST
+        if manifest_path.is_symlink() or not manifest_path.is_file():
+            raise ValueError("manifest is missing or is a symbolic link")
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        if not isinstance(manifest, dict) or manifest.get("format_version") != FORMAT_VERSION:
+            raise ValueError("unsupported backup manifest format")
+        files = manifest.get("files")
+        if not isinstance(files, dict) or "amlpro.sqlite3" not in files:
+            raise ValueError("manifest must list the SQLite database")
+        if not isinstance(manifest.get("created_at"), str):
+            raise ValueError("manifest creation timestamp is missing")
+    except (OSError, json.JSONDecodeError, ValueError, TypeError) as exc:
+        return {"valid": False, "problems": [f"invalid manifest: {exc}"], "files": 0,
+                "created_at": None, "audit_chain_at_backup": None}
+
+    for rel, meta in files.items():
+        # Manifest paths are untrusted input: reject absolute paths, traversal,
+        # symlinks and malformed hash/size records before reading any file.
+        candidate = Path(rel)
+        if not rel or candidate.is_absolute() or ".." in candidate.parts or candidate.as_posix() != rel:
+            problems.append(f"unsafe manifest path: {rel!r}")
+            continue
+        path = backup_dir / candidate
+        try:
+            resolved = path.resolve(strict=True)
+            if backup_dir not in resolved.parents or path.is_symlink() or not resolved.is_file():
+                problems.append(f"unsafe or missing file: {rel}")
+                continue
+            if not isinstance(meta, dict) or not isinstance(meta.get("sha256"), str) or not re.fullmatch(r"[0-9a-f]{64}", meta["sha256"]):
+                problems.append(f"invalid hash metadata: {rel}")
+                continue
+            if not isinstance(meta.get("size"), int) or meta["size"] < 0:
+                problems.append(f"invalid size metadata: {rel}")
+                continue
+            if resolved.stat().st_size != meta["size"]:
+                problems.append(f"size mismatch: {rel}")
+            if _sha256(resolved) != meta["sha256"]:
+                problems.append(f"hash mismatch: {rel}")
+        except OSError:
+            problems.append(f"missing or unreadable: {rel}")
+
+    actual = set()
+    for item in backup_dir.rglob("*"):
+        if item.is_symlink():
+            problems.append(f"unexpected symbolic link: {item.relative_to(backup_dir)}")
+        elif item.is_file() and item.name != MANIFEST:
+            actual.add(str(item.relative_to(backup_dir)))
+    for extra in sorted(actual - set(files)):
         problems.append(f"unexpected file: {extra}")
     db_file = backup_dir / "amlpro.sqlite3"
-    if db_file.exists():
-        with sqlite3.connect(str(db_file)) as db:
-            result = db.execute("PRAGMA integrity_check").fetchone()[0]
-            if result != "ok":
-                problems.append(f"sqlite integrity_check: {result}")
-    return {"valid": not problems, "problems": problems, "files": len(manifest["files"]),
+    if db_file.is_file() and not db_file.is_symlink():
+        try:
+            with sqlite3.connect(str(db_file)) as db:
+                result = db.execute("PRAGMA integrity_check").fetchone()[0]
+                if result != "ok":
+                    problems.append(f"sqlite integrity_check: {result}")
+        except sqlite3.DatabaseError as exc:
+            problems.append(f"sqlite database unreadable: {exc}")
+    return {"valid": not problems, "problems": problems, "files": len(files),
             "created_at": manifest["created_at"], "audit_chain_at_backup": manifest.get("audit_chain")}
 
 
@@ -140,10 +183,14 @@ def restore_backup(backup_dir: Path, force: bool = False) -> dict:
     else:
         target_vault.mkdir(parents=True, exist_ok=True)
     checkpoint_target = external_checkpoint_path()
-    if checkpoint_target is not None and (backup_dir / "checkpoints" / CHECKPOINT_FILE).exists() \
-            and not checkpoint_target.exists():
+    checkpoint_backup = backup_dir / "checkpoints" / CHECKPOINT_FILE
+    if checkpoint_target is not None and checkpoint_backup.exists():
         checkpoint_target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(backup_dir / "checkpoints" / CHECKPOINT_FILE, checkpoint_target)
+        if checkpoint_target.exists():
+            aside = checkpoint_target.with_name(checkpoint_target.name + f".pre-restore-{stamp}")
+            checkpoint_target.rename(aside)
+            moved.append(str(aside))
+        shutil.copy2(checkpoint_backup, checkpoint_target)
     return {"restored_from": str(backup_dir), "database": str(target_db),
             "evidence_dir": str(target_vault), "previous_data_moved_to": moved}
 
