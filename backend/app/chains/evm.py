@@ -311,10 +311,15 @@ class EVMChain(ChainAdapter):
             except SourceUnavailable:
                 gas_estimate_status = "unavailable"
 
+        from app.intel.evm_execution import trace_evm_call
+        call_trace = await trace_evm_call(self, call, block_tag, h)
+
         return {
             "network": self.id,
             "tx_hash": h,
             "status": call_status,
+            "call_trace_status": call_trace.get("status"),
+            "call_trace": call_trace,
             "state_reference": "latest block at simulation time",
             "simulation_block": int(block_tag, 16),
             "original_transaction_block": int(tx["blockNumber"], 16) if tx.get("blockNumber") else None,
