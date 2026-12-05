@@ -154,9 +154,16 @@ def decode_nft_logs(logs, max_logs=500, max_batch_items=100, max_items=500):
             if len(rows) >= max_items:
                 truncated = True
                 break
+            block_number = log.get("blockNumber")
+            if isinstance(block_number, str) and re.fullmatch(r"0x[0-9a-fA-F]+", block_number):
+                block_number = int(block_number, 16)
+            else:
+                block_number = None
             item.update({
                 "contract": contract,
                 "log_index": _log_index(log),
+                "tx_hash": log.get("transactionHash"),
+                "block_number": block_number,
                 "asset_type": "NFT" if item["token_standard"] == "ERC-721" else "MULTI_TOKEN",
             })
             rows.append(item)

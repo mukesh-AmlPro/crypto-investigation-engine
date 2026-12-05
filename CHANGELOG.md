@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-05 — EVM wallet NFT history fallback
+
+- Extended explorer-fallback wallet history to query standard ERC-721 and ERC-1155 receipt transfers over bounded recent block windows.
+- Preserved token IDs (including zero), raw quantities, transaction/block/log provenance, and aggregated partial coverage across wallet history pages.
+- Added explicit provider/log-cap coverage reporting, wallet UI disclosure, regression tests and documentation; native coin transfers remain outside the RPC log fallback.
+
 ## 2026-12-05 — Unified EVM transaction evidence index
 
 - Added a single typed evidence index for native value, ERC-20, ERC-721 and ERC-1155 movements, plus approval, DEX and lending protocol events.

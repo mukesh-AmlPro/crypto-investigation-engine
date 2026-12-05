@@ -37,3 +37,10 @@ NFT and multi-token movements are included in the existing authenticated transac
 `GET /api/v1/intel/tx/{network}/{tx_hash}`
 
 They are returned in `nft_transfers` with coverage metadata in `nft_flow`. No transaction signing or broadcast is performed.
+
+
+## Wallet history RPC fallback
+
+When an EVM explorer history source is unavailable, the bounded JSON-RPC fallback also queries indexed ERC-721 and ERC-1155 receipt transfer events for the wallet address. It scans the configured recent block windows, caps decoded NFT rows/logs, preserves token IDs (including zero), raw ERC-1155 quantities, transaction hashes, block numbers and log indices, and reports per-page coverage. Wallet profile collection aggregates those counts and truncation flags across fetched pages.
+
+This remains partial history: native coin transfers, non-standard token events, unscanned blocks, provider-omitted logs and activity beyond configured caps are not included. A zero result does not prove that a wallet has no NFT or multi-token activity.
