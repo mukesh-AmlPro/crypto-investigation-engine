@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-05 — DEX and lending wallet protocol history
+
+- Extended bounded EVM RPC wallet history with indexed Uniswap V2/V3-compatible Swap and Aave/Compound V3-compatible lending receipt events.
+- Kept protocol events separate from token transfer totals; added per-page coverage, transaction/block/log provenance and wallet participant sanctions/label screening.
+- Added profile aggregation, UI, regression tests and documentation. Aave Supply/Borrow users present only in non-indexed event data remain undiscoverable by address-topic filters.
+
 ## 2026-12-05 — ERC-4626 wallet history fallback
 
 - Added bounded RPC lookup for ERC-4626-compatible Deposit and Withdraw events in EVM wallet history when explorer history is unavailable.
