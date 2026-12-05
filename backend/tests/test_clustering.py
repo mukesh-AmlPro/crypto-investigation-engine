@@ -70,3 +70,18 @@ def test_cluster_bounds_candidates_and_evidence():
     assert result["candidate_count"] == 30
     assert len(result["candidates"]) == 30
     assert all(row["confidence"] == "low" for row in result["candidates"])
+
+
+def test_cluster_reports_total_count_when_candidate_list_is_capped():
+    rows = [
+        {"tx_hash": f"{index:064x}", "status": "confirmed",
+         "input_addresses": [SEED, f"bc1qpeer{index:03d}"]}
+        for index in range(125)
+    ]
+    result = build_utxo_cluster(
+        "bitcoin", SEED, rows, source="fixture", complete_history=False,
+        next_cursor="older", coverage_note="partial",
+    )
+    assert result["candidate_count"] == 125
+    assert len(result["candidates"]) == 100
+    assert result["candidates_truncated"] is True
