@@ -123,20 +123,27 @@ def test_bitcoin_cash(mock):
 
 def test_bitcoin_cash_falls_back_to_blockbook_when_blockchair_blocks(mock, monkeypatch):
     addr = "bitcoincash:qpm2qsznhks23z7629mms6s4cwef74vcwvy22gdx6a"
-    monkeypatch.setenv("AMLPRO_SOURCE_BITCOIN_CASH_BLOCKBOOK_URL", "https://bb.example.test")
+    monkeypatch.delenv("AMLPRO_SOURCE_BITCOIN_CASH_BLOCKBOOK_URL", raising=False)
     tx = {"txid": "ab" * 32, "blockHeight": 900000, "blockTime": 1730000000, "fees": "300", "confirmations": 9,
           "vin": [{"addresses": ["qsender111"], "value": "200000300"}], "vout": [{"addresses": [addr], "value": "200000000"}]}
     mock([("GET", "blockchair", None, Status(430)),
-          ("GET", "bb.example.test/api/v2/address/", None, {"balance": "200000000", "txs": 1, "totalReceived": "200000000",
+          ("GET", "blockbook.bch.zelcore.io/api/v2/address/", None, {"balance": "200000000", "txs": 1, "totalReceived": "200000000",
                                                             "totalSent": "0", "transactions": [tx], "page": 1, "totalPages": 1})])
     bch = get_adapter("bitcoin-cash")
     bal = run(bch.balance(addr))
+    assert bch.blockbook == "https://blockbook.bch.zelcore.io"
     assert bal["balance"] == "2" and bal["source"] == "Blockbook"
     item = run(bch.history(addr))["items"][0]
     assert item["direction"] == "in" and item["amount"] == "2" and item["from_address"] == "bitcoincash:qsender111"
-    monkeypatch.delenv("AMLPRO_SOURCE_BITCOIN_CASH_BLOCKBOOK_URL")
+
+
+def test_bitcoin_cash_rate_limit_surfaces_when_fallback_is_disabled(mock):
+    addr = "bitcoincash:qpm2qsznhks23z7629mms6s4cwef74vcwvy22gdx6a"
+    mock([("GET", "blockchair", None, Status(430))])
+    bch = get_adapter("bitcoin-cash")
+    bch.blockbook = ""
     with pytest.raises(base.RateLimited, match="430"):
-        run(get_adapter("bitcoin-cash").balance(addr))
+        run(bch.balance(addr))
 
 
 # ------------------------------------------------------------------ Cardano (Koios)
