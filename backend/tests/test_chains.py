@@ -655,3 +655,16 @@ def test_evm_rpc_history_preserves_unrelated_provider_errors(monkeypatch):
     monkeypatch.setattr(adapter, "rpc", unavailable_rpc)
     with pytest.raises(base.SourceUnavailable, match="temporary upstream timeout"):
         run(adapter._rpc_history(ETH, 5, {}, ["no explorer API configured"]))
+
+def test_erc1155_batch_decoder_validates_offsets_lengths_and_cap():
+    from app.chains.evm import _decode_erc1155_batch
+
+    word = lambda value: f"{value:064x}"
+    payload = "0x" + "".join([
+        word(64), word(160),
+        word(2), word(7), word(8),
+        word(2), word(3), word(4),
+    ])
+    assert _decode_erc1155_batch(payload) == [(7, 3), (8, 4)]
+    assert _decode_erc1155_batch(payload, max_items=1) == []
+    assert _decode_erc1155_batch("0x" + word(64) + word(160)) == []
