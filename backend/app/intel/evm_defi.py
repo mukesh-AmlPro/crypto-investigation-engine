@@ -267,10 +267,11 @@ def decode_v4_liquidity_logs(logs, max_logs=500, max_items=250):
     """
     logs = logs if isinstance(logs, list) else []
     rows, malformed = [], 0
-    scanned = min(len(logs), max_logs)
+    scanned = 0
     truncated = len(logs) > max_logs
 
     for log in logs[:max_logs]:
+        scanned += 1
         if not isinstance(log, dict):
             continue
         topics = log.get("topics")
