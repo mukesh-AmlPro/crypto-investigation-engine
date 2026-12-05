@@ -569,3 +569,32 @@ def test_health_marks_rpc_fallback_history_as_partial(monkeypatch):
     monkeypatch.setattr(health, "_sample", lambda n: "0xabc")
     r = run(health.check("polygon"))
     assert r["status"] == "PARTIAL" and r["checks"]["history"].startswith("partial:")
+
+
+def test_evm_rpc_log_provider_restriction_is_reported_as_missing_history_configuration(monkeypatch):
+    adapter = get_adapter("bnb-smart-chain")
+
+    async def restricted_rpc(method, params, cache=True):
+        if method == "eth_blockNumber":
+            return "0x100"
+        raise base.SourceUnavailable(
+            "BNB Smart Chain RPC error: Please specify an address in your request or, "
+            "to remove restrictions, order a dedicated full node."
+        )
+
+    monkeypatch.setattr(adapter, "rpc", restricted_rpc)
+    with pytest.raises(base.NotConfigured, match="restricts broad ERC-20 eth_getLogs queries"):
+        run(adapter._rpc_history(ETH, 5, {}, ["no explorer API configured"]))
+
+
+def test_evm_rpc_history_preserves_unrelated_provider_errors(monkeypatch):
+    adapter = get_adapter("bnb-smart-chain")
+
+    async def unavailable_rpc(method, params, cache=True):
+        if method == "eth_blockNumber":
+            return "0x100"
+        raise base.SourceUnavailable("temporary upstream timeout")
+
+    monkeypatch.setattr(adapter, "rpc", unavailable_rpc)
+    with pytest.raises(base.SourceUnavailable, match="temporary upstream timeout"):
+        run(adapter._rpc_history(ETH, 5, {}, ["no explorer API configured"]))
