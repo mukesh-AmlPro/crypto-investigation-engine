@@ -121,6 +121,7 @@ async function bootAuthenticatedWorkspace(){
   $('currentUser').textContent=signedInUser.display_name+' · '+(signedInUser.role_label||signedInUser.role.replaceAll('_',' '));
   $('noteAuthor').value=signedInUser.email;$('evidenceAuthor').value=signedInUser.email;
   $('noteAuthor').readOnly=true;$('evidenceAuthor').readOnly=true;
+  $('planUsageRefresh').onclick=refreshEntitlements;
   const isAdmin=signedInUser.role==='super_admin';
   $('userAdmin').style.display=isAdmin?'block':'none';$('auditAdmin').style.display=isAdmin?'block':'none';
   await Promise.all([initIntel(),refreshCases(),refreshMfaStatus(),refreshSessions(),refreshEntitlements()]);if(isAdmin){await refreshUsers();await refreshAudit();}
