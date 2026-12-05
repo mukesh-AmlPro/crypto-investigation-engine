@@ -108,6 +108,7 @@ def test_simulation_api_requires_authentication():
 
 
 def test_simulation_api_is_authenticated_and_audited(monkeypatch):
+    from unittest.mock import Mock
     from fastapi.testclient import TestClient
     from app.auth import get_current_user
     from app.chains.evm import EVMChain
@@ -120,7 +121,9 @@ def test_simulation_api_is_authenticated_and_audited(monkeypatch):
         "limitations": ["read-only"],
     }
     adapter = EVMChain("ethereum")
+    audit = Mock()
     monkeypatch.setattr(routes, "get_adapter", lambda network: adapter)
+    monkeypatch.setattr(routes.audit, "record_standalone", audit)
     monkeypatch.setattr(adapter, "simulate_transaction", AsyncMock(return_value=result))
     app.dependency_overrides[get_current_user] = lambda: {
         "id": "analyst-1", "email": "analyst@example.test", "role": "investigator",
@@ -134,6 +137,7 @@ def test_simulation_api_is_authenticated_and_audited(monkeypatch):
     assert response.status_code == 200
     assert response.json()["status"] == "success"
     adapter.simulate_transaction.assert_awaited_once_with(TX_HASH)
+    audit.assert_called_once()
 
 
 
