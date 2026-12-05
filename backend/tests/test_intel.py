@@ -313,7 +313,7 @@ def test_crosschain_nft_parties_enable_bridge_evidence_but_token_match_is_candid
                   classification="INDEPENDENTLY VERIFIED", source="test fixture", source_url="test://destination-bridge")
 
     result = asyncio.run(crosschain.correlate("ethereum", "NFT-SOURCE", "base", "NFT-DEST"))
-    assert result["correlation_confidence"] == "High"
+    assert result["correlation_confidence"] == "Medium"
     assert result["nft_candidates"][0]["token_id"] == "42"
     assert result["nft_candidates"][0]["evidence_status"] == "candidate_only_unverified_contract_mapping"
     checks = {item["check"]: item["result"] for item in result["checks"]}
