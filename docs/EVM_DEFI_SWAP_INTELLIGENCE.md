@@ -10,7 +10,7 @@ The authenticated EVM transaction response decodes canonical receipt-log ABI sha
 
 The feature preserves pool contract, event sender and recipient, log index, and raw token-side amounts. V3 additionally exposes raw `sqrtPriceX96`, raw liquidity and signed tick. V2 exposes the four raw in/out amount fields. V4 exposes the indexed pool ID, PoolManager address, sender, signed raw currency deltas, raw `sqrtPriceX96`, liquidity, tick and fee. V4's Swap event does not contain a recipient; AMLPro leaves it null rather than inferring it.
 
-The transaction response also decodes V4 `ModifyLiquidity(bytes32,address,int24,int24,int256,bytes32)` events. It preserves the opaque pool ID, manager, sender, tick range, raw signed liquidity delta and salt. Positive/negative/zero deltas are labelled as add/remove/zero-delta evidence only; they are not token amounts. For at most five unique pools, AMLPro optionally calls `token0()`, `token1()` and ERC-20 `decimals()` at the transaction's block tag. Normalized amounts are added only when both decimals values are valid.
+The transaction response and unified transaction evidence index also include V4 `ModifyLiquidity(bytes32,address,int24,int24,int256,bytes32)` events. It preserves the opaque pool ID, manager, sender, tick range, raw signed liquidity delta and salt. Positive/negative/zero deltas are labelled as add/remove/zero-delta evidence only; they are not token amounts. For at most five unique pools, AMLPro optionally calls `token0()`, `token1()` and ERC-20 `decimals()` at the transaction's block tag. Normalized amounts are added only when both decimals values are valid.
 
 ## Interpretation limits
 
