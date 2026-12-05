@@ -189,6 +189,12 @@ function renderWallet(p) {
       esc(x.block_number ?? '—'), esc(x.log_index ?? '—'),
       esc(Object.entries(x.participant_screening || {}).map(([a, s]) => short(a) + ': ' + s.classification).join('; '))
     ])) : '<p class="hint">No decoded DEX or lending events in the returned partial RPC sample. This does not establish that no protocol activity occurred.</p>');
+  const incidentMatches = p.incident_matches || [];
+  $('wIncidents').innerHTML = incidentMatches.length ? table(['Incident type', 'Network', 'Address', 'Transaction', 'Reviewed evidence'], incidentMatches.map(x => [
+    esc(x.scam_type), esc(x.network), addrLink(p.network, x.address),
+    x.tx_hash ? esc(short(x.tx_hash)) : '—',
+    (x.evidence_urls || []).map(url => '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">Source</a>').join(', ') || 'No source URL supplied'
+  ])) : '<p class="hint">No Super Admin-accepted incident reports match this wallet or its returned counterparties. Unverified and rejected submissions are excluded.</p>';
   // Counterparties
   $('wCounterparties').innerHTML = table(['Counterparty', 'Interactions', 'In / Out', 'Assets', 'Sanctions', 'Labels', 'First / last'],
     p.counterparties.slice(0, 60).map(c => [addrLink(p.network, c.address), c.interactions, `${c.in_count} / ${c.out_count}`,
@@ -364,6 +370,7 @@ async function investigateTx(network, hash) {
         esc(x.state || (x.raw_value != null ? x.raw_value : Object.keys(x.amounts_raw || {}).map(k => k + ': ' + x.amounts_raw[k]).join(', ') || '—')),
         esc(x.event_index ?? '—'), esc(x.limitations)
       ])) : '') +
+      (t.incident_matches && t.incident_matches.length ? `<section class="notice"><b>Reviewed incident intelligence matches</b><p class="hint">Only Super Admin-accepted community reports are shown. Review linked on-chain evidence; acceptance is not proof of every narrative detail.</p>${table(['Incident type', 'Match', 'Address', 'Transaction', 'Sources'], t.incident_matches.map(x => [esc(x.scam_type), esc(x.match_type), addrLink(network, x.address), x.tx_hash ? esc(short(x.tx_hash)) : '—', (x.evidence_urls || []).map(url => '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">Source</a>').join(', ') || '—']))}</section>` : '') +
       (t.inputs ? '<p class="hint">UTXO inputs: ' + t.inputs.map(i => esc(short(i.address)) + ' ' + esc(i.amount)).join(', ') + '</p>' : '');
     $('txParties').innerHTML = table(['Address', 'Sanctions', 'Labels'], t.parties.map(p => [addrLink(network, p.address, p.address), `<span class="${sancClass(p.sanctions)}">${esc(p.sanctions)}</span>`, esc(p.labels.map(l => l.label).join(', ') || '—')]));
     $('txRiskText').textContent = (t.risk.explanation || '') + ' ' + (t.risk.disclaimer || '');

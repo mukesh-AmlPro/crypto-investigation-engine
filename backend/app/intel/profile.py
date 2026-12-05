@@ -6,7 +6,7 @@ from decimal import Decimal, InvalidOperation
 from app.chains.base import ChainError, NotSupported, now_iso
 from app.chains.registry import get_adapter
 from app.db import connect
-from app.intel import assistant, behaviour, risk, sanctions
+from app.intel import assistant, behaviour, incidents, risk, sanctions
 from app.intel.labels import labels_for
 
 HIGH_RISK = set(risk.HIGH_RISK_CATEGORIES) - {"gambling"}
@@ -183,6 +183,9 @@ async def build_profile(network: str, address: str, pages: int = 2, tenant_id: s
             screen["classification"] = "Insufficient data"
             screen["note"] = "No sanctions dataset has been ingested yet. Run the OFAC update first."
         cp_screens = {cp: sanctions.screen_address(db, network, cp) for cp in cp_addrs[:500]}
+        incident_matches = incidents.accepted_for_address(db, network, a)
+        incident_matches += incidents.accepted_for_addresses(db, network, cp_addrs, limit=50)
+        incident_matches = list({item["id"]: item for item in incident_matches}.values())
     direct = [{"address": cp, "classification": s["classification"], "entities": [m["entity_name"] for m in s["confirmed"] + s["potential"]]}
               for cp, s in cp_screens.items() if s["classification"] in ("Confirmed sanctions address match", "Potential match")]
     historical = [{"address": cp} for cp, s in cp_screens.items() if s["classification"] == "Historical exposure"]
@@ -221,6 +224,7 @@ async def build_profile(network: str, address: str, pages: int = 2, tenant_id: s
         "labels": own_labels, "sanctions": screen, "exposure": exposure, "behaviour": beh, "assistant": helper,
         "vault_events": vault_events,
         "protocol_events": protocol_events,
+        "incident_matches": incident_matches,
         "risk": risk.wallet_risk(sanctions=screen, exposure=exposure, behaviour=beh, labels=own_labels, counterparty_labels=cp_labels,
                                  coverage={"transfers": len(items), "complete_history": coverage.get("complete_history")},
                                  counterparties=summary["counterparties"], last_seen=summary["last_seen_in_sample"]),

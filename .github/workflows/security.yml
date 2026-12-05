@@ -26,6 +26,7 @@ on:
       - feat/evm-vault-asset-metadata
       - feat/evm-vault-wallet-history
       - feat/evm-wallet-protocol-history
+      - feat/analyst-incident-library
   pull_request:
     branches:
       - main
