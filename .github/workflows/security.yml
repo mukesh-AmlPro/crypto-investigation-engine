@@ -28,8 +28,10 @@ on:
       - feat/evm-wallet-protocol-history
       - feat/analyst-incident-library
       - feat/evm-uniswap-v4-intelligence
+      - feat/evm-uniswap-v4-liquidity-intelligence
       - feat/evm-uniswap-v4-intelligence
       - feat/evm-uniswap-v4-liquidity-intelligence
+      - feat/evm-uniswap-v4-pool-initialization
   pull_request:
     branches:
       - main

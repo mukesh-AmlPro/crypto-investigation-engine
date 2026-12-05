@@ -78,8 +78,15 @@ async def transaction_investigation(network: str = NET, tx_hash: str = Path(...,
     parties = sorted({p for t in tx["transfers"] for p in (t.get("from_address"), t.get("to_address")) if p} |
                      {p for t in tx.get("nft_transfers", []) for p in (t.get("from_address"), t.get("to_address")) if p} |
                      {p for a in tx.get("token_approvals", []) for p in (a.get("owner"), a.get("operator")) if p} |
-                     {p for s in tx.get("defi_swaps", []) for p in (s.get("sender"), s.get("recipient"), s.get("pool"), s.get("pool_manager")) if p} |
+                     {p for s in tx.get("defi_swaps", []) for p in (
+                         s.get("sender"), s.get("recipient"), s.get("pool"), s.get("pool_manager"),
+                         s.get("token0_address") if not s.get("token0_is_native") else None,
+                         s.get("token1_address") if not s.get("token1_is_native") else None
+                     ) if p} |
                      {p for e in tx.get("defi_liquidity_events", []) for p in (e.get("sender"), e.get("pool_manager")) if p} |
+                     {p for e in tx.get("defi_pool_initializations", []) for p in (
+                         e.get("pool_manager"), e.get("currency0"), e.get("currency1"), e.get("hooks")
+                     ) if p and p != "0x0000000000000000000000000000000000000000"} |
                      {p for e in tx.get("lending_events", []) for p in (
                          e.get("pool_contract"), e.get("reserve_address"), e.get("collateral_asset_address"),
                          e.get("debt_asset_address"), e.get("asset_address"), e.get("user"), e.get("on_behalf_of"),

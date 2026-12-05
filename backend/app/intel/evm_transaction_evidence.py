@@ -110,10 +110,16 @@ def build_transaction_evidence(tx):
                 "event_type": item.get("event_type", "Swap"),
                 "event_shape": item.get("event_shape"),
                 "contract_address": item.get("pool") or item.get("pool_manager"),
-                "participants": _unique_addresses(item.get("sender"), item.get("recipient"), item.get("pool"), item.get("pool_manager")),
+                "participants": _unique_addresses(
+                    item.get("sender"), item.get("recipient"), item.get("pool"), item.get("pool_manager"),
+                    item.get("token0_address") if not item.get("token0_is_native") else None,
+                    item.get("token1_address") if not item.get("token1_is_native") else None,
+                ),
                 "from_address": item.get("sender"),
                 "to_address": item.get("recipient") or item.get("pool_manager"),
                 "pool_id": item.get("pool_id"),
+                "currency0": item.get("currency0") or item.get("token0_address"),
+                "currency1": item.get("currency1") or item.get("token1_address"),
                 "state": None,
                 "raw_value": None,
                 "amounts_raw": {key: value for key, value in item.items() if key.endswith("_raw") and key.startswith("amount")},
@@ -147,6 +153,35 @@ def build_transaction_evidence(tx):
                 "evidence_source": "receipt_log",
                 "source_index": index,
                 "limitations": "V4-compatible liquidity modification event; sender is not assumed to be the position owner and liquidity delta is not a token amount or valuation.",
+            })
+
+    for index, item in enumerate(tx.get("defi_pool_initializations") or []):
+        if isinstance(item, dict):
+            protocol_events.append({
+                "row_type": "protocol_event",
+                "event_type": item.get("event_type", "Initialize"),
+                "event_shape": item.get("event_shape"),
+                "contract_address": item.get("pool_manager"),
+                "participants": _unique_addresses(
+                    item.get("pool_manager"),
+                    item.get("currency0") if item.get("currency0") != "0x0000000000000000000000000000000000000000" else None,
+                    item.get("currency1") if item.get("currency1") != "0x0000000000000000000000000000000000000000" else None,
+                    item.get("hooks") if item.get("hooks") != "0x0000000000000000000000000000000000000000" else None,
+                ),
+                "pool_id": item.get("pool_id"),
+                "currency0": item.get("currency0"),
+                "currency1": item.get("currency1"),
+                "state": "initialized",
+                "raw_value": item.get("sqrt_price_x96_raw"),
+                "fee_raw": item.get("fee_raw"),
+                "tick_spacing": item.get("tick_spacing"),
+                "hooks": item.get("hooks"),
+                "sqrt_price_x96_raw": item.get("sqrt_price_x96_raw"),
+                "tick": item.get("tick"),
+                "event_index": item.get("log_index"),
+                "evidence_source": "receipt_log",
+                "source_index": index,
+                "limitations": "V4-compatible pool initialization event; pool ID is opaque, zero currency address denotes native currency, and initial sqrt price is not a live quote.",
             })
 
     for index, item in enumerate(tx.get("lending_events") or []):
@@ -204,6 +239,7 @@ def build_transaction_evidence(tx):
     lending_flow = tx.get("lending_flow") or {}
     vault_flow = tx.get("vault_flow") or {}
     liquidity_flow = tx.get("defi_liquidity_flow") or {}
+    initialization_flow = tx.get("defi_pool_initialization_flow") or {}
 
     coverage = [
         _coverage("native_and_erc20_movements", token_flow, "transfer_count",
@@ -217,6 +253,8 @@ def build_transaction_evidence(tx):
                   sum(1 for item in protocol_events if item.get("event_type") == "Swap")),
         _coverage("v4_liquidity_modifications", liquidity_flow, "modify_liquidity_event_count",
                   sum(1 for item in tx.get("defi_liquidity_events") or [] if isinstance(item, dict))),
+        _coverage("v4_pool_initializations", initialization_flow, "pool_initialization_count",
+                  sum(1 for item in tx.get("defi_pool_initializations") or [] if isinstance(item, dict))),
         _coverage("lending_and_liquidations", lending_flow, "event_count",
                   sum(1 for item in tx.get("lending_events") or [] if isinstance(item, dict))),
         _coverage("erc4626_vault_flows", vault_flow, "event_count",
@@ -253,6 +291,7 @@ def build_transaction_evidence(tx):
             "permission_event_count": sum(1 for row in protocol_events if row["row_type"] == "permission_event"),
             "dex_event_count": sum(1 for row in protocol_events if row.get("event_type") == "Swap"),
             "dex_liquidity_event_count": sum(1 for row in protocol_events if row.get("event_type") == "ModifyLiquidity"),
+            "dex_pool_initialization_count": sum(1 for row in protocol_events if row.get("event_type") == "Initialize"),
             "lending_event_count": sum(1 for row in (tx.get("lending_events") or []) if isinstance(row, dict)),
             "vault_event_count": sum(1 for row in protocol_events if row.get("event_type") in ("VaultDeposit", "VaultWithdraw")),
         },

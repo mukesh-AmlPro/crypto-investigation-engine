@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-05 — Uniswap V4 pool initialization evidence
+
+- Added strict decoding for PoolManager Initialize events, preserving pool ID, sorted currencies, fee, tick spacing, hook address and initial pool price/tick fields.
+- Displayed zero currency as native currency, and included nonzero currency/hook addresses in transaction screening and unified evidence records.
+- Added bounded decoder tests, UI coverage and documentation; initial sqrt price is explicitly not a live quote.
+
+
 ## 2026-12-05 — Uniswap V4 liquidity modification evidence
 
 - Added strict decoding for PoolManager ModifyLiquidity events, preserving pool ID, sender, tick range, signed raw liquidity delta and salt.

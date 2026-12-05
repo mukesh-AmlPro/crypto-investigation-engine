@@ -333,3 +333,115 @@ def decode_v4_liquidity_logs(logs, max_logs=500, max_items=250):
             "coverage_note": "Only Uniswap V4-compatible PoolManager ModifyLiquidity events are decoded. The sender is not necessarily the beneficial position owner; liquidityDelta is not a token amount, current position balance, or valuation. Pool IDs remain opaque.",
         },
     }
+
+
+V4_INITIALIZE_TOPIC = "0xdd466e674ea557f56295e2d0218a125ea4b4f0f6f3307b95f85e6110838d6438"
+
+
+def decode_v4_pool_initializations(logs, max_logs=500, max_items=250):
+    """Decode Uniswap V4 PoolManager Initialize events.
+
+    Currency addresses, fee, tick spacing and hook address are emitted by the
+    event. A zero currency address denotes native currency, not an ERC-20.
+    """
+    logs = logs if isinstance(logs, list) else []
+    rows, malformed = [], 0
+    scanned = 0
+    truncated = len(logs) > max_logs
+
+    for log in logs[:max_logs]:
+        scanned += 1
+        if not isinstance(log, dict):
+            continue
+        topics = log.get("topics")
+        if not isinstance(topics, list) or not topics or not isinstance(topics[0], str):
+            continue
+        if topics[0].lower() != V4_INITIALIZE_TOPIC:
+            continue
+        manager = log.get("address")
+        words = _words(log.get("data"), 5)
+        if not isinstance(manager, str) or not ADDRESS_RE.fullmatch(manager) or len(topics) != 4 or words is None:
+            malformed += 1
+            continue
+        pool_id = topics[1].lower() if isinstance(topics[1], str) and topics[1].startswith("0x") and WORD_RE.fullmatch(topics[1][2:]) else None
+        currency0, currency1 = _address(topics[2]), _address(topics[3])
+        hooks = _address("0x" + format(words[2], "064x"))
+        if not pool_id or not currency0 or not currency1 or not hooks:
+            malformed += 1
+            continue
+        try:
+            fee = words[0]
+            tick_spacing = _signed(words[1], 24)
+            sqrt_price_x96 = words[3]
+            tick = _signed(words[4], 24)
+            if fee >= 2 ** 24 or not 1 <= tick_spacing <= 32767 or not 0 < sqrt_price_x96 < 2 ** 160:
+                raise ValueError("pool initialization ABI value out of range")
+            if not -887272 <= tick <= 887272:
+                raise ValueError("initial tick out of range")
+            if int(currency0[2:], 16) >= int(currency1[2:], 16):
+                raise ValueError("V4 currencies must be sorted")
+        except ValueError:
+            malformed += 1
+            continue
+        if len(rows) >= max_items:
+            truncated = True
+            break
+        rows.append({
+            "event_type": "Initialize",
+            "event_shape": "Uniswap-V4-compatible",
+            "pool_manager": manager.lower(),
+            "pool_id": pool_id,
+            "currency0": currency0,
+            "currency1": currency1,
+            "fee_raw": str(fee),
+            "tick_spacing": tick_spacing,
+            "hooks": hooks,
+            "sqrt_price_x96_raw": str(sqrt_price_x96),
+            "tick": tick,
+            "log_index": _index(log),
+            "tx_hash": log.get("transactionHash"),
+            "block_number": int(log["blockNumber"], 16) if isinstance(log.get("blockNumber"), str) and re.fullmatch(r"0x[0-9a-fA-F]+", log["blockNumber"]) else None,
+        })
+
+    return {
+        "pool_initializations": rows,
+        "summary": {
+            "pool_initialization_count": len(rows),
+            "malformed_event_count": malformed,
+            "scanned_log_count": scanned,
+            "log_limit": max_logs,
+            "item_limit": max_items,
+            "truncated": truncated,
+            "coverage_note": "Only Uniswap V4-compatible PoolManager Initialize events are decoded. Currency addresses and hook address are event evidence; zero currency denotes native currency. Pool ID remains opaque; fee, initial sqrt price and tick are not a live quote or current pool state.",
+        },
+    }
+
+
+def attach_v4_pool_initializations(swaps, pool_initializations):
+    """Attach currencies only when this same receipt contains the pool Initialize event."""
+    rows = swaps if isinstance(swaps, list) else []
+    initializations = pool_initializations if isinstance(pool_initializations, list) else []
+    by_pool_id = {
+        item.get("pool_id"): item for item in initializations
+        if isinstance(item, dict) and isinstance(item.get("pool_id"), str)
+    }
+    linked = 0
+    zero = "0x0000000000000000000000000000000000000000"
+    for row in rows:
+        if not isinstance(row, dict) or row.get("event_shape") != "Uniswap-V4-compatible":
+            continue
+        initialization = by_pool_id.get(row.get("pool_id"))
+        if not initialization:
+            continue
+        currency0, currency1 = initialization.get("currency0"), initialization.get("currency1")
+        if not isinstance(currency0, str) or not isinstance(currency1, str):
+            continue
+        row["currency0"] = currency0
+        row["currency1"] = currency1
+        row["token0_address"] = currency0
+        row["token1_address"] = currency1
+        row["token0_is_native"] = currency0.lower() == zero
+        row["token1_is_native"] = currency1.lower() == zero
+        row["currency_resolution_status"] = "same_receipt_initialize_event"
+        linked += 1
+    return linked
