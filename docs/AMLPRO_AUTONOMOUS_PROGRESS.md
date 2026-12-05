@@ -110,3 +110,11 @@
 - Added transaction-investigation provider-failure and invalid-hash quota-release tests. The first test attempt exposed a fixture-isolation issue: the screening fixture patched the screening module's adapter factory but not the investigation route's separately imported adapter factory. The route tests now explicitly patch the route adapter factory and exercise deterministic fixtures.
 - Validation: CI run [47543418045](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/47543418045) passed the entitlement suite (6 passed) and full backend regression suite (432 passed, 1 upstream Starlette/httpx deprecation warning).
 - The warning is from the test-client dependency integration, not an AMLPro test failure. Frontend syntax, browser-level behavior, accessibility, and deployment smoke checks remain separate validation tasks.
+
+## 2026-12-05 — Wallet intelligence provenance and freshness
+
+- Wallet profile history collection now preserves per-page provider provenance (source, source URL, retrieval timestamp) alongside the existing history coverage metadata.
+- Wallet profile freshness now distinguishes provider retrieval time from report assembly time, includes the configured chain-cache TTL, and lists retrieval records separately for balance and history data.
+- This avoids presenting the profile generation timestamp as if it were the provider's actual retrieval timestamp. Cached provider responses retain their original retrieval timestamp.
+- Validation: CI run [47544058489](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/47544058489) passed 6 entitlement tests and the full backend regression suite (432 passed, 1 upstream Starlette/httpx deprecation warning). Frontend syntax CI run [47544058368](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/47544058368) also passed.
+- Remaining: frontend should display the separate source retrieval timestamps in the wallet intelligence view; browser-level, accessibility, and live-provider freshness checks remain open.
