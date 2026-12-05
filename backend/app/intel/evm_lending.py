@@ -4,6 +4,7 @@ Event signatures are not protocol authentication: any contract can emit the
 same topic. This module reports ABI-compatible event evidence only.
 """
 import re
+from decimal import Decimal
 
 SUPPLY_TOPIC = "0x2b627736bca15cd5381dcf80b0bf11fd197d01a037c52b927a881a10fb73ba61"
 WITHDRAW_TOPIC = "0x3115d1449a7b732c986cba18244e897a450f61e1bb8d589cd2e69e6c8924f9f7"
@@ -137,4 +138,82 @@ def decode_aave_lending_logs(logs, max_logs=500, max_items=250):
             "truncated": truncated,
             "coverage_note": "Only canonical Aave V3-compatible Supply, Withdraw, Borrow, Repay and LiquidationCall event ABI shapes are decoded. A matching signature does not authenticate the emitting contract as Aave. Amounts remain raw units; reserve decimals and USD values are not inferred.",
         },
+    }
+
+
+
+def _format_asset_amount(raw_value, decimals):
+    value = Decimal(raw_value).scaleb(-decimals)
+    return "0" if value == 0 else format(value.normalize(), "f")
+
+
+async def enrich_lending_events(events, rpc, block_tag, max_assets=5):
+    """Resolve reserve decimals at the transaction block, preserving raw units."""
+    rows = events if isinstance(events, list) else []
+    assets = []
+    for row in rows:
+        for key in ("reserve_address", "collateral_asset_address", "debt_asset_address"):
+            address = row.get(key)
+            if address and address not in assets:
+                assets.append(address)
+    selected = assets[:max_assets]
+    decimals_by_asset = {}
+
+    async def get_decimals(address):
+        value = await rpc("eth_call", [{"to": address, "data": "0x313ce567"}, block_tag], cache=True)
+        if not isinstance(value, str) or not value.startswith("0x") or len(value) != 66 or not WORD_RE.fullmatch(value[2:]):
+            return None
+        decimals = int(value, 16)
+        return decimals if decimals <= 255 else None
+
+    for asset in selected:
+        try:
+            decimals_by_asset[asset] = await get_decimals(asset)
+        except Exception:
+            decimals_by_asset[asset] = None
+
+    for row in rows:
+        reserve = row.get("reserve_address")
+        if reserve:
+            if reserve not in decimals_by_asset:
+                row["asset_metadata_status"] = "not_inspected_limit"
+            else:
+                decimals = decimals_by_asset[reserve]
+                row["reserve_decimals"] = decimals
+                row["asset_metadata_status"] = "available" if decimals is not None else "unavailable"
+                if decimals is not None and row.get("amount_raw") is not None:
+                    row["amount_normalized"] = _format_asset_amount(row["amount_raw"], decimals)
+        else:
+            collateral = row.get("collateral_asset_address")
+            debt = row.get("debt_asset_address")
+            collateral_inspected = collateral in decimals_by_asset
+            debt_inspected = debt in decimals_by_asset
+            collateral_decimals = decimals_by_asset.get(collateral)
+            debt_decimals = decimals_by_asset.get(debt)
+            row["collateral_decimals"] = collateral_decimals
+            row["debt_decimals"] = debt_decimals
+            if debt_decimals is not None:
+                row["debt_to_cover_normalized"] = _format_asset_amount(row["debt_to_cover_raw"], debt_decimals)
+            if collateral_decimals is not None:
+                row["liquidated_collateral_normalized"] = _format_asset_amount(
+                    row["liquidated_collateral_raw"], collateral_decimals
+                )
+            row["asset_metadata_status"] = (
+                "available" if collateral_decimals is not None and debt_decimals is not None
+                else "partial" if collateral_decimals is not None or debt_decimals is not None
+                else "not_inspected_limit" if not collateral_inspected or not debt_inspected
+                else "unavailable"
+            )
+
+    available = sum(1 for row in rows if row.get("asset_metadata_status") == "available")
+    partial = sum(1 for row in rows if row.get("asset_metadata_status") == "partial")
+    return {
+        "inspected_asset_count": len(selected),
+        "available_event_count": available,
+        "partial_event_count": partial,
+        "unavailable_event_count": sum(1 for row in rows if row.get("asset_metadata_status") == "unavailable"),
+        "metadata_truncated": len(assets) > max_assets,
+        "block_tag": block_tag,
+        "max_assets": max_assets,
+        "coverage_note": "Reserve token decimals were queried at the transaction block where archive RPC state is available. Raw amounts remain authoritative; normalized amounts are displayed only with valid decimals. No symbols, prices, health factor or USD values are inferred.",
     }

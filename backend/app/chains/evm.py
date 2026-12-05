@@ -207,11 +207,20 @@ class EVMChain(ChainAdapter):
         from app.intel.evm_nft import decode_nft_logs
         from app.intel.evm_approvals import decode_approval_logs
         from app.intel.evm_defi import decode_dex_swap_logs, enrich_dex_swaps
-        from app.intel.evm_lending import decode_aave_lending_logs
+        from app.intel.evm_lending import decode_aave_lending_logs, enrich_lending_events
         nft_result = decode_nft_logs(token_logs)
         approval_result = decode_approval_logs(token_logs)
         defi_result = decode_dex_swap_logs(token_logs)
         lending_result = decode_aave_lending_logs(token_logs)
+        if block_no is not None and lending_result["events"]:
+            lending_metadata = await enrich_lending_events(lending_result["events"], self.rpc, hex(int(block_no)))
+        else:
+            lending_metadata = {
+                "inspected_asset_count": 0, "available_event_count": 0, "partial_event_count": 0,
+                "unavailable_event_count": 0, "metadata_truncated": False, "block_tag": None,
+                "max_assets": 5,
+                "coverage_note": "No transaction block or lending event was available for block-scoped reserve metadata inspection.",
+            }
         if block_no is not None and defi_result["swaps"]:
             defi_metadata = await enrich_dex_swaps(defi_result["swaps"], self.rpc, hex(int(block_no)))
         else:
@@ -235,7 +244,8 @@ class EVMChain(ChainAdapter):
                                                        "defi_swap_flow": defi_result["summary"],
                                                        "defi_swap_metadata": defi_metadata,
                                                        "lending_events": lending_result["events"],
-                                                       "lending_flow": lending_result["summary"]})
+                                                       "lending_flow": lending_result["summary"],
+                                                       "lending_asset_metadata": lending_metadata})
 
     # ----------------------------------------------------------- history
     def history_candidates(self) -> list[tuple[str, str]]:
