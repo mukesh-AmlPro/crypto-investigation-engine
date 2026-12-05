@@ -345,6 +345,7 @@ def test_trace_follows_history_cursors_and_deduplicates_overlapping_pages(monkey
     assert result["data_coverage"]["status"] == "COMPLETE"
     seed_meta = result["data_coverage"]["per_address"][0]
     assert seed_meta["page_count"] == 2
+    assert seed_meta["next_page_available"] is False
     assert [page["page"] for page in seed_meta["pages"]] == [1, 2]
 
 
