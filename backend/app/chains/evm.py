@@ -4,6 +4,8 @@ Etherscan-compatible API."""
 import base64
 import json
 import os
+import re
+from decimal import Decimal, InvalidOperation
 
 from app.chains.base import ChainAdapter, NotConfigured, NotFound, SourceUnavailable, scaled, transfer, ts_iso
 from app.chains.abi import function_selector, function_signature
@@ -93,6 +95,48 @@ def _is_restricted_log_query_error(exc: Exception) -> bool:
     ))
 
 
+def _observed_asset_deltas(transfers, fee=None, fee_payer=None, native_asset=None):
+    """Aggregate decoded transfer evidence; this is not a historical balance snapshot."""
+    totals = {}
+    for item in transfers or []:
+        try:
+            amount = Decimal(str(item.get("amount", "0")))
+        except (InvalidOperation, TypeError, ValueError):
+            continue
+        if not amount.is_finite() or amount == 0:
+            continue
+        identity = (item.get("asset") or "UNKNOWN", item.get("contract"),
+                    item.get("token_standard"), item.get("token_id"), item.get("kind") or "native")
+        for field, sign in (("from_address", -1), ("to_address", 1)):
+            address = item.get(field)
+            if not address:
+                continue
+            key = (address, *identity)
+            if key not in totals:
+                totals[key] = Decimal("0")
+            totals[key] += amount * sign
+    if fee is not None and fee_payer and native_asset:
+        try:
+            fee_amount = Decimal(str(fee))
+        except (InvalidOperation, TypeError, ValueError):
+            fee_amount = Decimal("0")
+        if fee_amount > 0:
+            key = (fee_payer, native_asset, None, None, None, "network_fee")
+            totals[key] = totals.get(key, Decimal("0")) - fee_amount
+    result = []
+    for key, delta in totals.items():
+        if delta == 0:
+            continue
+        address, asset, contract, standard, token_id, kind = key
+        result.append({
+            "address": address, "asset": asset, "contract": contract,
+            "token_standard": standard, "token_id": token_id, "kind": kind,
+            "delta": str(delta.normalize()),
+            "evidence": "decoded transaction value or receipt transfer events",
+        })
+    return sorted(result, key=lambda row: (row["address"], row["asset"], row["token_id"] or ""))
+
+
 class EVMChain(ChainAdapter):
     family = "EVM"
     decimals = 18
@@ -165,6 +209,64 @@ class EVMChain(ChainAdapter):
         except Exception:
             return None, None
 
+    async def simulate_call(self, *, to: str, from_address: str | None = None, value: str = "0",
+                           data: str = "0x", gas: int | None = None, block_tag: str = "latest") -> dict:
+        """Run eth_call/eth_estimateGas only; this method never signs or broadcasts."""
+        target = self.validate(to)
+        sender = self.validate(from_address) if from_address else None
+        if not isinstance(data, str) or len(data) > 131074 or not re.fullmatch(r"0x(?:[0-9a-fA-F]{2})*", data):
+            raise ValueError("calldata must be 0x-prefixed even-length hex up to 64 KiB")
+        try:
+            wei = int(value, 16) if isinstance(value, str) and value.lower().startswith("0x") else int(str(value), 10)
+        except (TypeError, ValueError):
+            raise ValueError("value must be a non-negative integer in wei or 0x-prefixed hex")
+        if wei < 0 or wei >= 2 ** 256:
+            raise ValueError("value is outside the uint256 range")
+        if gas is not None and (isinstance(gas, bool) or not isinstance(gas, int) or not 21000 <= gas <= 15_000_000):
+            raise ValueError("gas must be between 21000 and 15000000")
+        if block_tag != "latest" and not re.fullmatch(r"0x[0-9a-fA-F]{1,16}", str(block_tag)):
+            raise ValueError("block_tag must be latest or a 0x-prefixed block number")
+        call = {"to": target, "value": hex(wei), "data": data.lower()}
+        if sender:
+            call["from"] = sender
+        if gas is not None:
+            call["gas"] = hex(gas)
+        try:
+            output = await self.rpc("eth_call", [call, block_tag], cache=False)
+        except SourceUnavailable as exc:
+            message = str(exc)
+            if "revert" not in message.lower():
+                raise
+            return {
+                "network": self.id, "success": False, "revert_reason": message[:1000],
+                "return_data": None, "gas_estimate": None, "simulation_only": True,
+                "state_changes_applied": False, "broadcast": False,
+                "limitations": ["A reverted eth_call is a provider simulation result; no transaction was broadcast."],
+                **self.provenance(self.rpc_url),
+            }
+        output = output if isinstance(output, str) else "0x"
+        return_data = output[:8194]
+        estimate, estimate_error = None, None
+        try:
+            raw_estimate = await self.rpc("eth_estimateGas", [call, block_tag], cache=False)
+            estimate = int(raw_estimate, 16) if isinstance(raw_estimate, str) else int(raw_estimate)
+        except SourceUnavailable as exc:
+            estimate_error = str(exc)[:500]
+        return {
+            "network": self.id, "success": True, "return_data": return_data,
+            "return_data_truncated": len(output) > len(return_data),
+            "gas_estimate": estimate, "gas_estimate_error": estimate_error,
+            "simulation_only": True, "state_changes_applied": False, "broadcast": False,
+            "call": {"from": sender, "to": target, "value_wei": str(wei), "data_bytes": max(0, (len(data) - 2) // 2),
+                     "gas_limit": gas, "block_tag": block_tag},
+            "limitations": [
+                "This is an eth_call/eth_estimateGas simulation against the selected provider state, not a signed or broadcast transaction.",
+                "Results can differ across providers, block states, and execution environments.",
+                "eth_call does not persist state changes; token balances, allowances, and downstream state are not modified.",
+            ],
+            **self.provenance(self.rpc_url),
+        }
+
     async def transaction(self, tx_hash):
         h = tx_hash.strip().lower()
         tx = await self.rpc("eth_getTransactionByHash", [h])
@@ -219,10 +321,16 @@ class EVMChain(ChainAdapter):
                 transfers.append(transfer(self.id, h, from_address="0x" + topics[1][-40:], to_address="0x" + topics[2][-40:],
                                           amount=scaled(raw, decimals) if decimals is not None else str(raw),
                                           asset=symbol or "TOKEN", contract=log["address"].lower(), kind="token", **common))
+        raw_input = tx.get("input") or "0x"
+        gas_limit = int(tx["gas"], 16) if tx.get("gas") else None
         return self.tx_result(h, timestamp=timestamp, block=block_no, status=status, fee=fee, transfers=transfers,
                               url=self.rpc_url, extra={"from": tx.get("from"), "to": tx.get("to"),
-                                                       "contract_interaction": bool(tx.get("input") and tx["input"] != "0x"),
-                                                       "method_id": tx["input"][:10] if tx.get("input") and tx["input"] != "0x" else None,
+                                                       "value_wei": tx.get("value", "0x0"),
+                                                       "input": raw_input[:131074], "input_truncated": len(raw_input) > 131074,
+                                                       "gas_limit": gas_limit,
+                                                       "observed_asset_deltas": _observed_asset_deltas(transfers, fee=fee, fee_payer=tx.get("from"), native_asset=self.symbol),
+                                                       "contract_interaction": bool(raw_input and raw_input != "0x"),
+                                                       "method_id": raw_input[:10] if raw_input != "0x" else None,
                                                        "contract_created": receipt.get("contractAddress")})
 
     # ----------------------------------------------------------- history
