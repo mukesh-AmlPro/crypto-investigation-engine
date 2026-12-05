@@ -377,7 +377,7 @@ async function investigateTx(network, hash) {
         esc(x.pool_id ? x.pool_id + (x.tick_lower != null ? ' · ' + x.tick_lower + '–' + x.tick_upper : '') : '—'),
         esc([x.currency0, x.currency1].filter(Boolean).map(a => a === '0x0000000000000000000000000000000000000000' ? 'Native' : a).join(' / ') || '—'),
         x.participants.map(a => addrLink(network, a)).join(', '),
-        esc(x.state || (x.raw_value != null ? x.raw_value : Object.keys(x.amounts_raw || {}).map(k => k + ': ' + x.amounts_raw[k]).join(', ') || '—')),
+        esc([x.state, x.raw_value != null ? 'raw ' + x.raw_value : null, x.fee_raw != null ? 'fee ' + x.fee_raw : null, x.tick_spacing != null ? 'spacing ' + x.tick_spacing : null, Object.keys(x.amounts_raw || {}).map(k => k + ': ' + x.amounts_raw[k]).join(', ') || null].filter(Boolean).join(' · ') || '—'),
         esc(x.event_index ?? '—'), esc(x.limitations)
       ])) : '') +
       (t.incident_matches && t.incident_matches.length ? `<section class="notice"><b>Reviewed incident intelligence matches</b><p class="hint">Only Super Admin-accepted community reports are shown. Review linked on-chain evidence; acceptance is not proof of every narrative detail.</p>${table(['Incident type', 'Match', 'Address', 'Transaction', 'Sources'], t.incident_matches.map(x => [esc(x.scam_type), esc(x.match_type), addrLink(network, x.address), x.tx_hash ? esc(short(x.tx_hash)) : '—', (x.evidence_urls || []).map(url => '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">Source</a>').join(', ') || '—']))}</section>` : '') +
