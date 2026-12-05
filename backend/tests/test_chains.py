@@ -4,6 +4,7 @@ Each fixture mirrors the documented response shape of the public source. Live
 behaviour is verified separately with `python -m app.chains.health`.
 """
 import asyncio
+import base64
 import json
 
 import httpx
