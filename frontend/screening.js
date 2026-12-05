@@ -2,7 +2,7 @@
 'use strict';
 (function () {
   const e = s => escapeHtml(s);
-  let last = null;
+  let last = null, lastTx = null;
   const cls = s => ({'Official Sanctions Match': 'b-bad', 'Verified Illicit Attribution': 'b-bad', 'High-Risk Exposure': 'b-bad',
                      'Suspicious / Under Review': 'b-warn', 'Insufficient Data': 'b-warn'}[s] || 'b-ok');
 
@@ -34,6 +34,17 @@
     download(`amlpro-screening-${last.network}.csv`, rows.map(r => r.map(q).join(',')).join('\n'), 'text/csv');
   }
 
+  function transactionCsv() {
+    if (!lastTx) return;
+    const q = v => '"' + String(v ?? '').replaceAll('"', '""') + '"';
+    const rows = [['network', 'tx_hash', 'address', 'status', 'reasons', 'sanctions', 'labels', 'screened_at']]
+      .concat(lastTx.results.map(r => [r.network, lastTx.tx_hash, r.address, r.status, r.reasons.join(' '),
+        r.sanctions.classification, r.labels.map(l => l.label + ' [' + l.classification + '; ' + l.source + ']').join(' | '),
+        r.freshness.screened_at]));
+    download('amlpro-transaction-screening-' + lastTx.network + '.csv',
+      rows.map(row => row.map(q).join(',')).join('\\n'), 'text/csv');
+  }
+
   async function goTransaction(ev) {
     ev.preventDefault();
     const network = $('scTxNet').value, txHash = $('scTxHash').value.trim();
@@ -43,6 +54,7 @@
       const d = await api('/api/v1/intel/screen/transaction', {
         method: 'POST', body: JSON.stringify({network, tx_hash: txHash})
       });
+      lastTx = d; $('scTxCsv').classList.remove('hidden');
       const counts = Object.entries(d.counts).filter(([, n]) => n)
         .map(([k, n]) => '<span class="badge ' + cls(k) + '">' + e(k) + ': ' + n + '</span>').join(' ');
       const txMeta = [d.transaction.status, d.transaction.block != null ? 'Block ' + d.transaction.block : '',
@@ -81,6 +93,7 @@
   document.addEventListener('DOMContentLoaded', () => {
     $('scForm').addEventListener('submit', go);
     $('scTxForm').addEventListener('submit', goTransaction);
+    $('scTxCsv').addEventListener('click', transactionCsv);
     $('scCsv').addEventListener('click', () => last && csv());
     const onPage = () => {
       if ((location.hash || '').slice(1) === 'screen') {
