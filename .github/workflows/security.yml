@@ -8,6 +8,7 @@ on:
       - feat/token-flow-intelligence
       - feat/evm-contract-intelligence
       - feat/evm-nft-transfer-intelligence
+      - feat/evm-token-approval-intelligence
   pull_request:
     branches:
       - main
