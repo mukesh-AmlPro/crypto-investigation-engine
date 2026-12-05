@@ -37,3 +37,4 @@ def test_wallet_and_transaction_quotas_are_independent(monkeypatch, make_user):
     assert usage["transaction_searches"]["used"] == 2
     assert usage["wallet_searches"]["remaining"] == 0
     assert usage["transaction_searches"]["remaining"] == 0
+    assert usage["wallet_searches"]["used"] + usage["wallet_searches"]["reserved"] <= usage["wallet_searches"]["limit"]
