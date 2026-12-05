@@ -190,3 +190,30 @@ def test_transaction_screening_releases_quota_for_invalid_hash():
             "SELECT metric,status FROM search_usage WHERE user_id='admin-1'"
         ).fetchone()
     assert (row["metric"], row["status"]) == ("transaction_searches", "released")
+
+
+
+def test_transaction_investigation_includes_top_level_parties_in_risk(monkeypatch):
+    load_dataset()
+
+    class TopLevelOnlyAdapter(Fake):
+        async def transaction(self, tx_hash):
+            return self.tx_result(
+                tx_hash,
+                transfers=[],
+                extra={"from": CLEAN, "to": SANCTIONED, "source": "TEST FIXTURE"},
+            )
+
+    monkeypatch.setattr("app.intel.routes.get_adapter", lambda network: TopLevelOnlyAdapter())
+    response = TestClient(app).get("/api/v1/intel/tx/bitcoin/test-transaction-hash-002")
+    assert response.status_code == 200, response.text
+    payload = response.json()
+    assert {item["address"] for item in payload["parties"]} == {CLEAN, SANCTIONED}
+    assert payload["risk"]["parties_screened"] == 2
+    assert payload["risk"]["band"] == "Critical"
+    assert [item["address"] for item in payload["risk"]["flagged_parties"]] == [SANCTIONED]
+    with connect() as db:
+        row = db.execute(
+            "SELECT metric,status FROM search_usage WHERE user_id='admin-1'"
+        ).fetchone()
+    assert (row["metric"], row["status"]) == ("transaction_searches", "consumed")
