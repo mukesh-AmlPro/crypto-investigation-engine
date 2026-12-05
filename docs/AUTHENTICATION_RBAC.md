@@ -93,13 +93,13 @@ AMLPRO_SMTP_FROM=security@example.com
 AMLPRO_SMTP_USERNAME=...
 AMLPRO_SMTP_PASSWORD=...
 AMLPRO_SMTP_STARTTLS=true
-AMLPRO_PASSWORD_RESET_URL=https://your-amlpro-domain.example/reset-password
+AMLPRO_PASSWORD_RESET_URL=https://your-amlpro-domain.example/dashboard/
 AMLPRO_PASSWORD_RESET_MINUTES=20
 AMLPRO_PASSWORD_RECOVERY_LIMIT=3
 AMLPRO_PASSWORD_RECOVERY_WINDOW_MINUTES=15
 ```
 
-If SMTP host/from or the reset-page URL is missing, recovery email delivery is unavailable. The API intentionally returns the same generic response to avoid account enumeration; that response does not mean an email was delivered. Production configuration validation warns when SMTP/reset URL settings are missing.
+The reset URL must point to the deployed dashboard login page (currently `/dashboard/`), which reads the `token` query parameter and renders the reset form. If SMTP host/from or the reset-page URL is missing, recovery email delivery is unavailable. The API intentionally returns the same generic response to avoid account enumeration; that response does not mean an email was delivered. Production configuration validation warns when SMTP/reset URL settings are missing.
 
 ## Multi-factor authentication
 
