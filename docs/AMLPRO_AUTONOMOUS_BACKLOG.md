@@ -38,6 +38,10 @@ This backlog is the execution queue for the repository's autonomous engineering 
 - Never merge to the default branch or deploy production through the autonomous workflow.
 
 
+## Master umbrella tracker
+
+- [#144 AMLPro complete competitor-alternative platform and autonomous engineering roadmap](https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/144)
+
 ## P0 — Master audit and automation (2026-12-05)
 
 - [ ] [#136](https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/136) Wallet history cursor pagination, checkpoints and completeness contract.
