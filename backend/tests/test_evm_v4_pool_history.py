@@ -5,6 +5,7 @@ import pytest
 from fastapi import HTTPException
 
 from app.intel import routes
+from app.intel.evm_defi import V4_INITIALIZE_TOPIC, V4_MODIFY_LIQUIDITY_TOPIC, V4_SWAP_TOPIC
 
 
 MANAGER = "0x" + "aa" * 20
@@ -26,21 +27,21 @@ def make_logs():
     return [
         {
             "address": MANAGER,
-            "topics": [routes.V4_INITIALIZE_TOPIC if hasattr(routes, "V4_INITIALIZE_TOPIC") else "0xdd466e674ea557f56295e2d0218a125ea4b4f0f6f3307b95f85e6110838d6438",
+            "topics": [V4_INITIALIZE_TOPIC,
                        POOL_ID, topic_address(ZERO), topic_address(TOKEN)],
             "data": "0x" + word(3000) + word(60) + word(0) + word(2**96) + word(0),
             "logIndex": "0x1", "blockNumber": "0x10",
         },
         {
             "address": MANAGER,
-            "topics": ["0xf208f4912782fd25c7f114ca3723a2d5dd6f3bcc3ac8db5af63baa85f711d5ec",
+            "topics": [V4_MODIFY_LIQUIDITY_TOPIC,
                        POOL_ID, topic_address(SENDER)],
             "data": "0x" + word(-120) + word(120) + word(500) + word(1),
             "logIndex": "0x2", "blockNumber": "0x10",
         },
         {
             "address": MANAGER,
-            "topics": ["0x40e9cecb9f5f1f1c5b9c97dec2917b7ee92e57ba5563708daca94dd84ad7112f",
+            "topics": [V4_SWAP_TOPIC,
                        POOL_ID, topic_address(SENDER)],
             "data": "0x" + word(-5) + word(7) + word(2**96) + word(123) + word(0) + word(3000),
             "logIndex": "0x3", "blockNumber": "0x10",
