@@ -574,7 +574,6 @@ def test_health_marks_rpc_fallback_history_as_partial(monkeypatch):
 
 def test_advanced_evm_health_probes_optional_rpc_capabilities_without_changing_live_status(monkeypatch):
     from app.chains import health
-    from app.chains.base import SourceUnavailable
 
     class FakeEVM:
         id = "ethereum"
