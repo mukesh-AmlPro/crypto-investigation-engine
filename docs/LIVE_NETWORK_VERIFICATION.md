@@ -1,6 +1,6 @@
 # Live Network Verification
 
-AMLPro's scheduled/manual GitHub Actions workflow checks the default public data sources for every registered network. For Bitcoin Cash only, it also configures the documented public Blockbook endpoint (`https://blockbook.bch.zelcore.io`) as a fallback when Blockchair rate-limits. It is read-only and uses no owner API keys, private RPC URLs, or production database.
+AMLPro's scheduled/manual GitHub Actions workflow checks the default public data sources for every registered network. Bitcoin Cash uses the built-in keyless Blockbook fallback (`https://blockbook.bch.zelcore.io`) when Blockchair rate-limits. It is read-only and uses no owner API keys, private RPC URLs, or production database.
 
 ## Run it
 
