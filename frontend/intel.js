@@ -370,6 +370,7 @@ async function investigateTx(network, hash) {
         esc(x.state || (x.raw_value != null ? x.raw_value : Object.keys(x.amounts_raw || {}).map(k => k + ': ' + x.amounts_raw[k]).join(', ') || '—')),
         esc(x.event_index ?? '—'), esc(x.limitations)
       ])) : '') +
+      (t.incident_matches && t.incident_matches.length ? `<section class="notice"><b>Reviewed incident intelligence matches</b><p class="hint">Only Super Admin-accepted community reports are shown. Review linked on-chain evidence; acceptance is not proof of every narrative detail.</p>${table(['Incident type', 'Match', 'Address', 'Transaction', 'Sources'], t.incident_matches.map(x => [esc(x.scam_type), esc(x.match_type), addrLink(network, x.address), x.tx_hash ? esc(short(x.tx_hash)) : '—', (x.evidence_urls || []).map(url => '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">Source</a>').join(', ') || '—']))}</section>` : '') +
       (t.inputs ? '<p class="hint">UTXO inputs: ' + t.inputs.map(i => esc(short(i.address)) + ' ' + esc(i.amount)).join(', ') + '</p>' : '');
     $('txParties').innerHTML = table(['Address', 'Sanctions', 'Labels'], t.parties.map(p => [addrLink(network, p.address, p.address), `<span class="${sancClass(p.sanctions)}">${esc(p.sanctions)}</span>`, esc(p.labels.map(l => l.label).join(', ') || '—')]));
     $('txRiskText').textContent = (t.risk.explanation || '') + ' ' + (t.risk.disclaimer || '');
