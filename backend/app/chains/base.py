@@ -29,7 +29,7 @@ class InvalidCursor(ChainError):
     code = "invalid_cursor"
 
 
-def decode_json_cursor(cursor: str | None) -> dict:
+def decode_json_cursor(cursor: str | None, *, object_only: bool = True):
     """Decode an opaque URL-safe JSON object cursor without silently restarting history."""
     import base64
     import json
@@ -43,8 +43,10 @@ def decode_json_cursor(cursor: str | None) -> dict:
         value = json.loads(raw.decode("utf-8"))
     except Exception as exc:
         raise InvalidCursor("History cursor is malformed") from exc
-    if not isinstance(value, dict):
+    if object_only and not isinstance(value, dict):
         raise InvalidCursor("History cursor must contain an object")
+    if not object_only and not isinstance(value, (dict, str, int)):
+        raise InvalidCursor("History cursor has an unsupported value type")
     return value
 
 
