@@ -17,6 +17,7 @@ from app.intel.profile import build_profile, summarise
 from app.intel.trace import trace as run_trace
 from app.intel.evm_execution import trace_evm_execution
 from app.intel.evm_balance_delta import trace_evm_balance_delta
+from app.intel.evm_contract import inspect_contract
 
 router = APIRouter(prefix="/intel", tags=["Investigation intelligence"])
 NET = Path(..., pattern=r"^[a-z0-9-]{2,40}$")
@@ -63,6 +64,24 @@ async def transaction_investigation(network: str = NET, tx_hash: str = Path(...,
     tx["risk"] = risk.transaction_risk(tx["transfers"], screens) if dataset else {
         "band": "Insufficient data", "explanation": "No sanctions dataset ingested yet.", "disclaimer": risk.DISCLAIMER}
     return tx
+
+
+@router.get("/contract/{network}/{address}")
+async def contract_intelligence(
+    network: str = NET,
+    address: str = Path(..., min_length=2, max_length=130),
+    user=Depends(get_current_user),
+):
+    """Read-only EVM bytecode, token metadata and standardized proxy evidence."""
+    result = await _guard(inspect_contract(network, address))
+    audit.record_standalone(
+        "contract.intelligence_inspected",
+        actor=user,
+        target_type="contract",
+        target_id=f"{network}:{result['address']}",
+        details={"is_contract": result["is_contract"], "proxy_detected": result.get("proxy", {}).get("detected", False)},
+    )
+    return result
 
 
 @router.get("/tx/{network}/{tx_hash}/balance-delta")
