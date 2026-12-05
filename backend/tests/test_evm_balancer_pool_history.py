@@ -35,8 +35,8 @@ def addr_word(address):
 
 def balance_changed_data():
     tokens_offset = 96
-    deltas_offset = 192
-    fees_offset = 288
+    deltas_offset = 160
+    fees_offset = 224
     return "0x" + "".join([
         word(tokens_offset), word(deltas_offset), word(fees_offset),
         word(1), addr_word(TOKEN0),
@@ -47,7 +47,7 @@ def balance_changed_data():
 
 def tokens_registered_data():
     tokens_offset = 64
-    managers_offset = 160
+    managers_offset = 128
     return "0x" + "".join([
         word(tokens_offset), word(managers_offset),
         word(1), addr_word(TOKEN0),
