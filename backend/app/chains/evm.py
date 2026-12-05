@@ -302,7 +302,8 @@ class EVMChain(ChainAdapter):
         gas_estimate_status = "not_attempted"
         if call_status == "success":
             try:
-                estimate = await self.rpc("eth_estimateGas", [call, block_tag], cache=False)
+                estimate_call = {key: value for key, value in call.items() if key != "gas"}
+                estimate = await self.rpc("eth_estimateGas", [estimate_call, block_tag], cache=False)
                 gas_estimate = int(estimate, 16) if isinstance(estimate, str) and re.fullmatch(r"0x[0-9a-fA-F]+", estimate) else None
                 gas_estimate_status = "available" if gas_estimate is not None else "unavailable"
             except SourceUnavailable:
