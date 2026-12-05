@@ -51,7 +51,7 @@ def ensure_schema(db):
       created_at TEXT NOT NULL,
       completed_at TEXT
     );
-    CREATE INDEX IF NOT EXISTS idx_search_usage_period ON search_usage(user_id,period,metric,status);
+    CREATE INDEX IF NOT EXISTS idx_search_usage_period ON search_usage(tenant_id,user_id,period,metric,status);
     """)
     now = datetime.now(timezone.utc).isoformat()
     defaults = {
@@ -84,8 +84,8 @@ def reserve(user: dict, metric: str) -> str:
         plan = assignment["plan"] if assignment else "free"
         limit_col = metric
         limit_row = db.execute(f"SELECT {limit_col} AS quota FROM plan_entitlements WHERE plan=?", (plan,)).fetchone()
-        used = db.execute("SELECT COUNT(*) FROM search_usage WHERE user_id=? AND period=? AND metric=? AND status IN ('reserved','consumed')",
-                          (user["id"],period,metric)).fetchone()[0]
+        used = db.execute("SELECT COUNT(*) FROM search_usage WHERE tenant_id=? AND user_id=? AND period=? AND metric=? AND status IN ('reserved','consumed')",
+                          (user.get("tenant_id","default"),user["id"],period,metric)).fetchone()[0]
         limit = int(limit_row["quota"])
         if used >= limit:
             raise HTTPException(status_code=429, detail={
@@ -114,10 +114,10 @@ def snapshot(user: dict):
         limits = db.execute("SELECT * FROM plan_entitlements WHERE plan=?", (plan,)).fetchone()
         usage = {}
         for metric in METRICS:
-            used = db.execute("SELECT COUNT(*) FROM search_usage WHERE user_id=? AND period=? AND metric=? AND status='consumed'",
-                              (user["id"],period,metric)).fetchone()[0]
-            reserved = db.execute("SELECT COUNT(*) FROM search_usage WHERE user_id=? AND period=? AND metric=? AND status='reserved'",
-                                  (user["id"],period,metric)).fetchone()[0]
+            used = db.execute("SELECT COUNT(*) FROM search_usage WHERE tenant_id=? AND user_id=? AND period=? AND metric=? AND status='consumed'",
+                              (user.get("tenant_id","default"),user["id"],period,metric)).fetchone()[0]
+            reserved = db.execute("SELECT COUNT(*) FROM search_usage WHERE tenant_id=? AND user_id=? AND period=? AND metric=? AND status='reserved'",
+                                  (user.get("tenant_id","default"),user["id"],period,metric)).fetchone()[0]
             limit = int(limits[metric])
             usage[metric] = {"limit":limit,"used":used,"reserved":reserved,"remaining":max(0,limit-used-reserved)}
     return {"plan":plan,"period":period,"usage":usage,"billing_enabled":False,
