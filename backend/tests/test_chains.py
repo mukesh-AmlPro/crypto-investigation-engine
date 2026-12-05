@@ -715,3 +715,27 @@ def test_evm_contract_inspection_requires_blockscout_source(monkeypatch):
     monkeypatch.delenv("AMLPRO_ETHERSCAN_API_KEY", raising=False)
     with pytest.raises(base.NotConfigured, match="Blockscout API source"):
         run(get_adapter("bnb-smart-chain").inspect_contract(CP))
+
+
+def test_evm_rpc_history_exposes_scanned_block_range_and_provider_cap(monkeypatch):
+    adapter = get_adapter("bnb-smart-chain")
+    calls = []
+
+    async def empty_rpc(method, params, cache=True):
+        calls.append((method, params))
+        if method == "eth_blockNumber":
+            return "0x100"
+        if method == "eth_getLogs":
+            return []
+        raise AssertionError(f"unexpected RPC method: {method}")
+
+    monkeypatch.setattr(adapter, "rpc", empty_rpc)
+    result = run(adapter._rpc_history(ETH, 5, {}, ["explorer unavailable"]))
+    assert result["scanned_range"] == {"from_block": 0, "to_block": 256}
+    assert result["provider_cap"] == {
+        "max_windows_per_page": adapter.RPC_MAX_WINDOWS,
+        "window_size_blocks": adapter.RPC_WINDOW,
+    }
+    assert result["complete_history"] is False
+    assert result["next_cursor"] is None
+    assert len([call for call in calls if call[0] == "eth_getLogs"]) == 6 * 6
