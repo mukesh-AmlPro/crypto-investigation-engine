@@ -107,6 +107,7 @@ The following implementation pull requests were created against `main`. All rema
 | [#88](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/88) | Aave V3-compatible supply, withdraw, borrow, repay and liquidation event evidence | Backend tests and security/dependency checks green | Depends on #87; event ABI compatibility only, raw amounts, no current debt/health-factor inference; live provider/browser verification pending |
 | [#89](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/89) | Transaction-block reserve decimals and normalized lending/liquidation amounts | Backend tests (433), dedicated frontend syntax, security checks and dependency audit green | Depends on #88; raw amounts preserved; max five reserve assets; archive RPC may be required; live provider/browser verification pending |
 | [#90](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/90) | Compound V3-compatible supply, collateral, withdraw and liquidation event evidence | Backend tests (441), dedicated frontend syntax, security checks and dependency audit green | Depends on #89; event ABI compatibility only; no base asset guessing or USD inference; live provider/browser verification pending |
+| [#91](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/91) | Compound Comet baseToken() and transaction-block decimals resolution | CI running | Depends on #90; read-only getter only; raw values preserved when historical RPC state unavailable; live provider/browser verification pending |
 
 
 
