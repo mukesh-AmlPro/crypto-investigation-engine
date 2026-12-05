@@ -112,6 +112,7 @@ The following implementation pull requests were created against `main`. All rema
 | [#93](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/93) | Authenticated latest-state read-only EVM transaction simulation and gas estimate | Backend tests (454), dedicated frontend syntax, security checks and dependency audit green | Depends on #92; not historical replay; no state persistence/signing/broadcast; live RPC/browser verification pending |
 | [#94](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/94) | Optional latest-state debug_traceCall with bounded frames and native-value movements | Backend tests (454), dedicated frontend syntax, security checks and dependency audit green | Depends on #93; provider-specific, max depth 8 / 200 frames; raw calldata/return data hidden; live RPC/browser verification pending |
 | [#95](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/95) | Opt-in advanced EVM provider capability health checks | Backend tests (456), dedicated frontend syntax, security checks and dependency audit green | Depends on #94; optional advanced RPC methods are reported separately from base LIVE status; target-environment live verification required |
+| [#96](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/96) | Unified EVM transaction evidence index for native/ERC-20/NFT movements, approvals, DEX and lending events | CI running | Depends on #95; event classes remain distinct to prevent double-counting; execution traces remain separate; live RPC/browser verification pending |
 
 
 
