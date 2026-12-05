@@ -3,7 +3,7 @@ labels, sanctions screening, behaviour and risk."""
 from collections import defaultdict
 from decimal import Decimal, InvalidOperation
 
-from app.chains.base import ChainError, NotSupported, now_iso
+from app.chains.base import CACHE, ChainError, NotSupported, now_iso
 from app.chains.registry import get_adapter
 from app.db import connect
 from app.intel import assistant, behaviour, risk, sanctions
@@ -22,6 +22,7 @@ def _d(v):
 async def collect_history(adapter, address: str, pages: int) -> tuple[list, dict]:
     items, cursor, fetched, complete, note, error = [], None, 0, None, adapter.history_note, None
     sources = set()
+    source_retrievals = []
     for _ in range(pages):
         try:
             page = await adapter.history(address, 50, cursor)
@@ -34,12 +35,17 @@ async def collect_history(adapter, address: str, pages: int) -> tuple[list, dict
         fetched += 1
         items.extend(page["items"])
         sources.add(page.get("source"))
+        retrieval = {key: page.get(key) for key in ("source", "source_url", "retrieved_at")}
+        retrieval["data_kind"] = "history"
+        if any(retrieval.get(key) for key in ("source", "source_url", "retrieved_at")):
+            source_retrievals.append(retrieval)
         complete, note = page.get("complete_history"), page.get("coverage_note") or note
         cursor = page.get("next_cursor")
         if not cursor:
             break
     return items, {"pages_fetched": fetched, "complete_history": complete if fetched else None, "more_available": bool(cursor),
-                   "next_cursor": cursor, "coverage_note": note, "history_error": error, "sources": sorted(s for s in sources if s)}
+                   "next_cursor": cursor, "coverage_note": note, "history_error": error, "sources": sorted(s for s in sources if s),
+                   "source_retrievals": source_retrievals}
 
 
 def summarise(items: list, address: str) -> dict:
