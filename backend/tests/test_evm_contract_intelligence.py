@@ -41,7 +41,7 @@ class FakeEVM:
 def test_contract_inspection_detects_eip1967_implementation_and_admin(monkeypatch):
     responses = {
         "eth_getCode": "0x6001600055",
-        EVMContractKey := ( "eth_getStorageAt", evm_contract.EIP1967_IMPLEMENTATION_SLOT): word_address(IMPLEMENTATION),
+        ("eth_getStorageAt", evm_contract.EIP1967_IMPLEMENTATION_SLOT): word_address(IMPLEMENTATION),
         ("eth_getStorageAt", evm_contract.EIP1967_ADMIN_SLOT): word_address(ADMIN),
         ("eth_getStorageAt", evm_contract.EIP1967_BEACON_SLOT): "0x" + "0" * 64,
         ("eth_getCode", IMPLEMENTATION): "0x6002600055",
