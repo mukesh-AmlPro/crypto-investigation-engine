@@ -122,7 +122,7 @@ def decode_balancer_v2_liquidity_logs(logs, max_logs=500, max_items=250, max_tok
         except ValueError:
             malformed += 1
             continue
-        if len(payload) < 96:
+        if len(payload) < 96 or len(payload) > 32768:
             malformed += 1
             continue
         offsets = [int.from_bytes(payload[i:i + 32], "big") for i in (0, 32, 64)]
