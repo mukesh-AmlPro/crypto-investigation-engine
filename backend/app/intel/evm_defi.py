@@ -133,6 +133,11 @@ def decode_dex_swap_logs(logs, max_logs=500, max_items=250):
 
 
 
+def _format_normalized(raw_value, decimals):
+    value = Decimal(raw_value).scaleb(-decimals)
+    return "0" if value == 0 else format(value.normalize(), "f")
+
+
 async def enrich_dex_swaps(swaps, rpc, block_tag, max_pools=5):
     """Resolve pool token0/token1 and token decimals at the transaction block.
 
@@ -187,13 +192,13 @@ async def enrich_dex_swaps(swaps, rpc, block_tag, max_pools=5):
         d0, d1 = entry["token0_decimals"], entry["token1_decimals"]
         if d0 is not None and d1 is not None:
             if "amount0_raw" in row and "amount1_raw" in row:
-                row["amount0_normalized"] = format(Decimal(row["amount0_raw"]).scaleb(-d0), "f")
-                row["amount1_normalized"] = format(Decimal(row["amount1_raw"]).scaleb(-d1), "f")
+                row["amount0_normalized"] = _format_normalized(row["amount0_raw"], d0)
+                row["amount1_normalized"] = _format_normalized(row["amount1_raw"], d1)
             elif all(k in row for k in ("amount0_in_raw", "amount1_in_raw", "amount0_out_raw", "amount1_out_raw")):
-                row["amount0_in_normalized"] = format(Decimal(row["amount0_in_raw"]).scaleb(-d0), "f")
-                row["amount1_in_normalized"] = format(Decimal(row["amount1_in_raw"]).scaleb(-d1), "f")
-                row["amount0_out_normalized"] = format(Decimal(row["amount0_out_raw"]).scaleb(-d0), "f")
-                row["amount1_out_normalized"] = format(Decimal(row["amount1_out_raw"]).scaleb(-d1), "f")
+                row["amount0_in_normalized"] = _format_normalized(row["amount0_in_raw"], d0)
+                row["amount1_in_normalized"] = _format_normalized(row["amount1_in_raw"], d1)
+                row["amount0_out_normalized"] = _format_normalized(row["amount0_out_raw"], d0)
+                row["amount1_out_normalized"] = _format_normalized(row["amount1_out_raw"], d1)
 
     available = sum(1 for item in metadata.values() if item["status"] == "available")
     partial = sum(1 for item in metadata.values() if item["status"] == "partial")
