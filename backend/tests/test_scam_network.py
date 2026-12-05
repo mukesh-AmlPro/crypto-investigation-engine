@@ -46,9 +46,15 @@ def run(**kw):
 
 
 def test_common_destinations_with_evidence_and_profit_sharing():
+    from app.db import connect
     r = run(max_hops=2)
     assert r.status_code == 200, r.text
     d = r.json()
+    with connect() as db:
+        rows = [tuple(x) for x in db.execute(
+            "SELECT metric,status FROM search_usage WHERE user_id='admin-1' ORDER BY id"
+        )]
+    assert rows == [("wallet_searches", "consumed")] * 3
     common = {c["address"]: c for c in d["common_destinations"]}
     assert common[C]["victims_reaching"] == 3 and common[C]["position_in_flow"].startswith("first-hop collector")
     assert common[C]["confidence"] == "Medium"
@@ -77,3 +83,23 @@ def test_validation():
     bad = client.post("/api/v1/intel/scam-network", json={"network": "bitcoin", "victims": [V1, "bad-addr"]})
     assert bad.status_code == 422 and bad.json()["detail"]["code"] == "invalid_addresses"
     assert client.post("/api/v1/intel/scam-network", json={"network": "nope", "victims": [V1, V2]}).status_code == 404
+    from app.db import connect
+    with connect() as db:
+        assert db.execute("SELECT COUNT(*) FROM search_usage WHERE user_id='admin-1'").fetchone()[0] == 0
+
+
+def test_failed_victim_traces_release_all_wallet_reservations(monkeypatch):
+    from app.chains.base import ChainError
+    from app.db import connect
+
+    async def fail_trace(*args, **kwargs):
+        raise ChainError("TEST FIXTURE trace provider unavailable")
+
+    monkeypatch.setattr(scam_network, "run_trace", fail_trace)
+    response = run(max_hops=2)
+    assert response.status_code == 200
+    with connect() as db:
+        rows = [tuple(x) for x in db.execute(
+            "SELECT metric,status FROM search_usage WHERE user_id='admin-1' ORDER BY id"
+        )]
+    assert rows == [("wallet_searches", "released")] * 3
