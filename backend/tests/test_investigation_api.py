@@ -507,3 +507,95 @@ def test_utxo_cluster_endpoint_reports_partial_provider_coverage(monkeypatch):
     assert payload["coverage_status"] == "PARTIAL"
     assert payload["errors"][0]["code"] == "source_unavailable"
     assert payload["coverage"][1]["error"] == "fixture provider unavailable"
+
+
+
+def test_execution_trace_endpoint_consumes_quota_and_audits_success(monkeypatch):
+    from app.db import connect
+    from app.intel import routes
+
+    tx_hash = "0x" + "a" * 64
+    result = {
+        "network": "ethereum", "tx_hash": tx_hash, "available": True,
+        "call_count": 2, "truncated": False, "calls": [], "internal_transfers": [],
+    }
+    audit_events = []
+    async def fake_trace(network, requested_hash):
+        assert network == "ethereum"
+        assert requested_hash == tx_hash
+        return result
+
+    monkeypatch.setattr(routes, "trace_evm_execution", fake_trace)
+    monkeypatch.setattr(routes.audit, "record_standalone", lambda *args, **kwargs: audit_events.append((args, kwargs)))
+    response = client.get(f"/api/v1/intel/tx/ethereum/{tx_hash}/execution")
+
+    assert response.status_code == 200, response.text
+    assert response.json()["call_count"] == 2
+    assert len(audit_events) == 1
+    assert audit_events[0][0][0] == "transaction.execution_trace"
+    assert audit_events[0][1]["target_id"] == f"ethereum:{tx_hash}"
+    assert audit_events[0][1]["details"] == {"call_count": 2, "truncated": False}
+    with connect() as db:
+        row = db.execute(
+            "SELECT metric,status FROM search_usage WHERE user_id='admin-1'"
+        ).fetchone()
+    assert (row["metric"], row["status"]) == ("transaction_searches", "consumed")
+
+
+def test_execution_trace_endpoint_releases_quota_for_unsupported_provider(monkeypatch):
+    from app.chains.base import NotSupported
+    from app.db import connect
+    from app.intel import routes
+
+    async def unsupported(network, tx_hash):
+        raise NotSupported("fixture provider does not expose callTracer")
+
+    monkeypatch.setattr(routes, "trace_evm_execution", unsupported)
+    response = client.get(f"/api/v1/intel/tx/ethereum/0x{'b' * 64}/execution")
+
+    assert response.status_code == 501
+    with connect() as db:
+        row = db.execute(
+            "SELECT metric,status FROM search_usage WHERE user_id='admin-1'"
+        ).fetchone()
+    assert (row["metric"], row["status"]) == ("transaction_searches", "released")
+
+
+def test_execution_trace_endpoint_releases_quota_for_provider_outage(monkeypatch):
+    from app.chains.base import SourceUnavailable
+    from app.db import connect
+    from app.intel import routes
+
+    async def unavailable(network, tx_hash):
+        raise SourceUnavailable("fixture RPC unavailable")
+
+    monkeypatch.setattr(routes, "trace_evm_execution", unavailable)
+    response = client.get(f"/api/v1/intel/tx/ethereum/0x{'c' * 64}/execution")
+
+    assert response.status_code == 502
+    with connect() as db:
+        row = db.execute(
+            "SELECT metric,status FROM search_usage WHERE user_id='admin-1'"
+        ).fetchone()
+    assert (row["metric"], row["status"]) == ("transaction_searches", "released")
+
+
+def test_execution_trace_endpoint_releases_quota_for_invalid_hash(monkeypatch):
+    from app.db import connect
+    from app.intel import routes
+
+    called = []
+    async def invalid(network, tx_hash):
+        called.append((network, tx_hash))
+        raise ValueError("Transaction hash must be a 32-byte 0x-prefixed EVM hash")
+
+    monkeypatch.setattr(routes, "trace_evm_execution", invalid)
+    response = client.get("/api/v1/intel/tx/ethereum/not-a-valid-hash/execution")
+
+    assert response.status_code == 422
+    assert called == [("ethereum", "not-a-valid-hash")]
+    with connect() as db:
+        row = db.execute(
+            "SELECT metric,status FROM search_usage WHERE user_id='admin-1'"
+        ).fetchone()
+    assert (row["metric"], row["status"]) == ("transaction_searches", "released")
