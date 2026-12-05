@@ -1,6 +1,7 @@
 """UTXO-model adapters: Bitcoin, Litecoin (Esplora), Dogecoin (BlockCypher),
 Bitcoin Cash (Blockchair) and Cardano (Koios)."""
-from collections import defaultdict
+from collections import re
+import defaultdict
 
 from app.chains.base import ChainAdapter, NotFound, scaled, transfer, ts_iso
 
@@ -81,6 +82,9 @@ class EsploraAdapter(ChainAdapter):
 
     async def history(self, address, limit=50, cursor=None):
         a = self.validate(address)
+        if cursor and (not isinstance(cursor, str) or not re.fullmatch(r"[0-9a-fA-F]{64}", cursor)):
+            from app.chains.base import InvalidCursor
+            raise InvalidCursor("Bitcoin Esplora cursor must be a 32-byte transaction id")
         url = f"{self.base_url}/address/{a}/txs" + (f"/chain/{cursor}" if cursor else "")
         txs = await self.request("GET", url)
         items = [t for tx in txs for t in self._normalise(tx, a)]
