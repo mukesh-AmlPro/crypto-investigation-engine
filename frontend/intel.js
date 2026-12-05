@@ -357,7 +357,7 @@ async function investigateTx(network, hash) {
         esc(x.shares_normalized != null ? x.shares_normalized + ' (raw ' + x.shares_raw + ')' : x.shares_raw + ' raw'),
         esc(x.metadata_status || 'not checked'), esc(x.log_index ?? '—')
       ])) : '') +
-      (evidenceIndex ? `<section class="notice"><b>Unified transaction evidence index</b><p class="hint">${esc(evidenceIndex.interpretation)}</p><p><b>${evidenceIndex.summary.asset_movement_count}</b> asset movement(s) · <b>${evidenceIndex.summary.permission_event_count}</b> permission event(s) · <b>${evidenceIndex.summary.dex_event_count}</b> DEX event(s) · <b>${evidenceIndex.summary.lending_event_count}</b> lending/liquidation event(s)</p>${table(['Evidence section', 'Decoded', 'Malformed', 'Logs scanned', 'Truncated', 'Coverage'], evidenceIndex.coverage.map(x => [esc(x.section), esc(x.decoded_count), esc(x.malformed_event_count), esc(x.scanned_log_count ?? '—'), esc(x.truncated ? 'Yes' : 'No'), esc(x.status)]))}</section>` : '') +
+      (evidenceIndex ? `<section class="notice"><b>Unified transaction evidence index</b><p class="hint">${esc(evidenceIndex.interpretation)}</p><p><b>${evidenceIndex.summary.asset_movement_count}</b> asset movement(s) · <b>${evidenceIndex.summary.permission_event_count}</b> permission event(s) · <b>${evidenceIndex.summary.dex_event_count}</b> DEX event(s) · <b>${evidenceIndex.summary.dex_liquidity_event_count || 0}</b> liquidity event(s) · <b>${evidenceIndex.summary.lending_event_count}</b> lending/liquidation event(s)</p>${table(['Evidence section', 'Decoded', 'Malformed', 'Logs scanned', 'Truncated', 'Coverage'], evidenceIndex.coverage.map(x => [esc(x.section), esc(x.decoded_count), esc(x.malformed_event_count), esc(x.scanned_log_count ?? '—'), esc(x.truncated ? 'Yes' : 'No'), esc(x.status)]))}</section>` : '') +
       (evidenceIndex && evidenceIndex.asset_movements.length ? table(['Movement', 'Standard', 'Contract', 'From', 'To', 'Asset / token ID', 'Amount / quantity', 'Log', 'Source'], evidenceIndex.asset_movements.map(x => [
         esc(x.movement_type), esc(x.asset_standard || '—'), x.contract_address ? addrLink(network, x.contract_address, x.contract_address) : '—',
         x.from_address ? addrLink(network, x.from_address) : '—', x.to_address ? addrLink(network, x.to_address) : '—',
@@ -365,9 +365,10 @@ async function investigateTx(network, hash) {
         esc(x.amount_display != null ? x.amount_display : (x.quantity_raw != null ? x.quantity_raw + ' raw' : (x.amount_raw != null ? x.amount_raw + ' raw' : '—'))),
         esc(x.event_index ?? '—'), esc(x.evidence_source)
       ])) : '') +
-      (evidenceIndex && evidenceIndex.protocol_events.length ? table(['Protocol evidence', 'Contract / pool', 'Participants', 'Observed state / raw value', 'Log', 'Limitations'], evidenceIndex.protocol_events.map(x => [
+      (evidenceIndex && evidenceIndex.protocol_events.length ? table(['Protocol evidence', 'Contract / manager', 'Pool ID / tick range', 'Participants', 'Observed state / raw value', 'Log', 'Limitations'], evidenceIndex.protocol_events.map(x => [
         esc(x.event_type + (x.event_shape ? ' · ' + x.event_shape : '')),
         x.contract_address ? addrLink(network, x.contract_address, x.contract_address) : '—',
+        esc(x.pool_id ? x.pool_id + (x.tick_lower != null ? ' · ' + x.tick_lower + '–' + x.tick_upper : '') : '—'),
         x.participants.map(a => addrLink(network, a)).join(', '),
         esc(x.state || (x.raw_value != null ? x.raw_value : Object.keys(x.amounts_raw || {}).map(k => k + ': ' + x.amounts_raw[k]).join(', ') || '—')),
         esc(x.event_index ?? '—'), esc(x.limitations)
