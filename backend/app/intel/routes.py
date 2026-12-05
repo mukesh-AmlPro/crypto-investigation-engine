@@ -8,6 +8,7 @@ from app import audit
 from app.auth import get_current_user, require_roles
 from app.roles import SUPER_ADMIN
 from app.chains.base import ChainError, now_iso
+from app.chains.evm import EVMChain
 from app.chains.registry import ORDER, UnknownNetwork, all_networks, get_adapter
 from app.chains.validation import InvalidAddress
 from app.db import connect
@@ -148,6 +149,32 @@ async def transaction_execution_trace(
         target_type="transaction",
         target_id=f"{network}:{tx_hash.lower()}",
         details={"call_count": result["call_count"], "truncated": result["truncated"]},
+    )
+    return result
+
+
+@router.post("/tx/{network}/{tx_hash}/simulate")
+async def transaction_simulation(
+    network: str = NET,
+    tx_hash: str = Path(..., min_length=66, max_length=66),
+    user=Depends(get_current_user),
+):
+    """Read-only latest-state eth_call preflight; not a historical replay or broadcast."""
+    adapter = get_adapter(network)
+    if not isinstance(adapter, EVMChain):
+        raise HTTPException(status_code=400, detail="Read-only simulation is available for EVM networks only")
+    result = await _guard(adapter.simulate_transaction(tx_hash))
+    audit.record_standalone(
+        "transaction.read_only_simulation",
+        actor=user,
+        target_type="transaction",
+        target_id=f"{network}:{tx_hash.lower()}",
+        details={
+            "status": result["status"],
+            "simulation_block": result.get("simulation_block"),
+            "gas_estimate": result.get("gas_estimate"),
+            "gas_estimate_status": result.get("gas_estimate_status"),
+        },
     )
     return result
 
