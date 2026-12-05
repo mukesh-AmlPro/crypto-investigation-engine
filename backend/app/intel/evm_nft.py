@@ -50,18 +50,24 @@ def _batch_arrays(data, max_items):
         if offset < 64 or offset % 32 or offset + 32 > len(payload):
             return None
         count = int.from_bytes(payload[offset:offset + 32], "big")
-        if count > max_items or offset + 32 + count * 32 > len(payload):
+        if offset + 32 + count * 32 > len(payload):
             return None
-        return [int.from_bytes(payload[offset + 32 + i * 32:offset + 64 + i * 32], "big")
-                for i in range(count)]
+        kept = min(count, max_items)
+        values = [int.from_bytes(payload[offset + 32 + i * 32:offset + 64 + i * 32], "big")
+                  for i in range(kept)]
+        return values, count > max_items
 
     ids_offset = int.from_bytes(payload[:32], "big")
     values_offset = int.from_bytes(payload[32:64], "big")
-    ids = read_array(ids_offset)
-    values = read_array(values_offset)
-    if ids is None or values is None or len(ids) != len(values):
+    ids_result = read_array(ids_offset)
+    values_result = read_array(values_offset)
+    if ids_result is None or values_result is None:
         return None
-    return ids, values
+    ids, ids_truncated = ids_result
+    values, values_truncated = values_result
+    if len(ids) != len(values) or ids_truncated != values_truncated:
+        return None
+    return ids, values, ids_truncated
 
 
 def decode_nft_logs(logs, max_logs=500, max_batch_items=100, max_items=500):
@@ -129,14 +135,13 @@ def decode_nft_logs(logs, max_logs=500, max_batch_items=100, max_items=500):
             if not operator or not sender or not recipient or arrays is None:
                 malformed += 1
                 continue
-            ids, quantities = arrays
+            ids, quantities, was_batch_truncated = arrays
+            batch_truncated = batch_truncated or was_batch_truncated
             decoded.extend({
                 "token_standard": "ERC-1155", "event_type": "TransferBatch",
                 "from_address": sender, "to_address": recipient, "operator": operator,
                 "token_id": str(token_id), "quantity_raw": str(quantity), "batch_index": i,
             } for i, (token_id, quantity) in enumerate(zip(ids, quantities)))
-            if len(ids) == max_batch_items:
-                batch_truncated = True
 
         else:
             continue
