@@ -32,7 +32,9 @@ async def test_read_only_simulation_success_uses_latest_block_and_hides_calldata
         "eth_getTransactionByHash", "eth_blockNumber", "eth_call", "eth_estimateGas"
     ]
     assert rpc.await_args_list[2].args[1][1] == "0x100"
+    assert rpc.await_args_list[2].args[1][0]["gas"] == "0x100000"
     assert rpc.await_args_list[3].args[1][1] == "0x100"
+    assert "gas" not in rpc.await_args_list[3].args[1][0]
 
 
 @pytest.mark.asyncio
