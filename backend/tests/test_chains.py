@@ -583,6 +583,8 @@ def test_evm_history_rpc_fallback_includes_erc20_erc721_and_erc1155_and_stays_pa
     assert hist["nft_history_coverage"]["erc721_transfer_count"] == 1
     assert hist["nft_history_coverage"]["erc1155_transfer_count"] == 3
     assert hist["nft_history_coverage"]["provider_available"] is True
+    assert hist["nft_history_coverage"]["scanned_block_start"] == 15_001
+    assert hist["nft_history_coverage"]["scanned_block_end"] == 20_000
     assert hist["next_cursor"]  # older blocks can be loaded
 
 def test_health_marks_rpc_fallback_history_as_partial(monkeypatch):
