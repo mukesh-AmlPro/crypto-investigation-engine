@@ -40,3 +40,15 @@ def test_legacy_blockchain_routes_consume_success_and_release_provider_failure(m
         rows = [tuple(r) for r in db.execute(
             "SELECT metric,status FROM search_usage WHERE user_id='admin-1' ORDER BY id")]
     assert rows == [("wallet_searches", "consumed"), ("transaction_searches", "released")]
+
+
+def test_invalid_transaction_hash_releases_quota_without_consuming(monkeypatch):
+    monkeypatch.delenv("ETHEREUM_RPC_URL", raising=False)
+    client = TestClient(app)
+    response = client.get("/api/v1/ethereum/transaction/not-a-hash")
+    assert response.status_code == 400
+    with connect() as db:
+        rows = [tuple(r) for r in db.execute(
+            "SELECT metric,status FROM search_usage WHERE user_id='admin-1'"
+        )]
+    assert rows == [("transaction_searches", "released")]
