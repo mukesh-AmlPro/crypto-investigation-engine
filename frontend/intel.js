@@ -167,6 +167,55 @@ $('v4PoolHistoryGo').addEventListener('click', async () => {
   }
 });
 
+$('balancerPoolHistoryGo').addEventListener('click', async () => {
+  const network = $('walletNetwork').value;
+  const vault = $('balancerVault').value.trim();
+  const poolId = $('balancerPoolId').value.trim();
+  const fromBlock = Number($('balancerFromBlock').value);
+  const toBlock = Number($('balancerToBlock').value);
+  if (!network) return msg($('balancerPoolHistoryMessage'), 'Select an EVM network in the wallet investigator first.', 'error');
+  if (!/^0x[0-9a-fA-F]{40}$/.test(vault)) return msg($('balancerPoolHistoryMessage'), 'Enter a valid 20-byte Vault address.', 'error');
+  if (!/^0x[0-9a-fA-F]{64}$/.test(poolId)) return msg($('balancerPoolHistoryMessage'), 'Enter a valid 32-byte pool ID.', 'error');
+  if (!Number.isSafeInteger(fromBlock) || !Number.isSafeInteger(toBlock) || fromBlock < 0 || toBlock < fromBlock || toBlock - fromBlock + 1 > 2000) {
+    return msg($('balancerPoolHistoryMessage'), 'Enter a valid block range of at most 2,000 blocks.', 'error');
+  }
+  const button = $('balancerPoolHistoryGo');
+  button.disabled = true; button.textContent = 'Inspecting…';
+  msg($('balancerPoolHistoryMessage'), 'Querying bounded Balancer Vault receipt logs…', '');
+  $('balancerPoolHistoryResult').innerHTML = '';
+  try {
+    const result = await api(`/api/v1/intel/balancer-pool-history/${encodeURIComponent(network)}/${encodeURIComponent(vault)}/${encodeURIComponent(poolId)}?from_block=${fromBlock}&to_block=${toBlock}`);
+    const swaps = result.swaps || [];
+    const liquidity = result.liquidity_events || [];
+    const registry = result.registry_events || [];
+    let html = `<div class="notice"><b>Balancer V2 pool history:</b> ${swaps.length} swap(s), ${liquidity.length} liquidity/asset-manager row(s), ${registry.length} pool registry event(s); ${result.logs_inspected} of ${result.logs_returned_by_provider} provider log(s) inspected. ${result.truncated ? 'Result is truncated by a safety limit.' : 'Within configured limits.'}<p class="hint">${esc(result.interpretation)}</p></div>`;
+    html += table(['Coverage section', 'Decoded', 'Malformed', 'Logs scanned', 'Truncated'], result.coverage.map(x => [esc(x.section), esc(x.decoded_count ?? x.pool_balance_changed_row_count ?? x.pool_registered_count ?? '—'), esc(x.malformed_event_count), esc(x.scanned_log_count), esc(x.truncated ? 'Yes' : 'No')]));
+    if (swaps.length) html += table(['Pool', 'Token in', 'Token out', 'Amount in raw', 'Amount out raw', 'Log'], swaps.map(x => [
+      esc(x.pool_id), addrLink(network, x.token0_address, x.token0_address), addrLink(network, x.token1_address, x.token1_address),
+      esc(x.amount0_raw), esc(x.amount1_raw), esc(x.log_index ?? '—')
+    ]));
+    if (liquidity.length) html += table(['Event', 'Liquidity provider / manager', 'Token', 'Delta / cash raw', 'Fee / managed raw', 'Action', 'Log'], liquidity.map(x => [
+      esc(x.event_type), addrLink(network, x.liquidity_provider || x.asset_manager),
+      x.token_address ? addrLink(network, x.token_address, x.token_address) : '—',
+      esc(x.delta_raw ?? x.cash_delta_raw), esc(x.protocol_fee_raw ?? x.managed_delta_raw),
+      esc(x.liquidity_action || 'asset-manager update'), esc(x.log_index ?? '—')
+    ]));
+    if (registry.length) html += table(['Registry event', 'Pool contract', 'Specialization', 'Tokens', 'Asset managers', 'Log'], registry.map(x => [
+      esc(x.event_type), x.pool_address ? addrLink(network, x.pool_address, x.pool_address) : '—',
+      esc(x.specialization ?? '—'), (x.tokens || []).map(a => addrLink(network, a, a)).join(', ') || '—',
+      (x.asset_managers || []).map(a => addrLink(network, a, a)).join(', ') || '—', esc(x.log_index ?? '—')
+    ]));
+    html += table(['Party / contract', 'Sanctions', 'Labels'], result.parties.map(x => [addrLink(network, x.address, x.address), esc(x.sanctions), esc((x.labels || []).map(l => l.label).join(', ') || '—')]));
+    $('balancerPoolHistoryResult').innerHTML = html;
+    msg($('balancerPoolHistoryMessage'), 'Balancer pool history retrieved.', 'success');
+  } catch (err) {
+    msg($('balancerPoolHistoryMessage'), err.message, 'error');
+  } finally {
+    button.disabled = false; button.textContent = 'Inspect Balancer pool';
+  }
+});
+
+
 async function investigateWallet(network, address) {
   location.hash = '#wallet'; $('walletAddress').value = address;
   if (!network) {
