@@ -178,7 +178,7 @@ def assign_user_plan(user_id: str, payload: UserPlan, user=Depends(require_roles
     now = datetime.now(timezone.utc).isoformat()
     with connect() as db:
         ensure_schema(db)
-        target = db.execute("SELECT email,tenant_id FROM users WHERE id=? AND tenant_id=?",
+        target = db.execute("SELECT email,tenant_id FROM users WHERE id=? AND tenant_id=? AND role='investigator'",
                              (user_id, user.get("tenant_id", "default"))).fetchone()
         if target is None:
             raise HTTPException(status_code=404, detail="User not found")
