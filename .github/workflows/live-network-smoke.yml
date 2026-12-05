@@ -8,6 +8,10 @@ on:
   schedule:
     - cron: "17 3 * * *"
 
+concurrency:
+  group: live-network-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   verify-public-sources:
     name: Verify configured public blockchain sources
