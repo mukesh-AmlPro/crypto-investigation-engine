@@ -468,13 +468,20 @@ class EVMChain(ChainAdapter):
                 block = await self.rpc("eth_getBlockByNumber", [hex(block_number), False])
                 blocks[block_number] = ts_iso(int(block["timestamp"], 16)) if block else None
             raw = int(log.get("data") or "0x0", 16) if (log.get("data") or "0x") != "0x" else 0
-            items.append(transfer(self.id, log["transactionHash"],
-                                  from_address="0x" + log["topics"][1][-40:],
-                                  to_address="0x" + log["topics"][2][-40:],
-                                  amount=scaled(raw, decimals) if decimals is not None else str(raw),
-                                  asset=symbol or "TOKEN", contract=contract, kind="token",
-                                  timestamp=blocks.get(block_number), block=block_number,
-                                  source=f"{self.name} JSON-RPC (logs)", address=a))
+            item = transfer(self.id, log["transactionHash"],
+                             from_address="0x" + log["topics"][1][-40:],
+                             to_address="0x" + log["topics"][2][-40:],
+                             amount=scaled(raw, decimals) if decimals is not None else str(raw),
+                             asset=symbol or "TOKEN", contract=contract, kind="token",
+                             timestamp=blocks.get(block_number), block=block_number,
+                             source=f"{self.name} JSON-RPC (logs)", address=a)
+            log_index = log.get("logIndex")
+            item.update({
+                "token_standard": "ERC-20", "raw_amount": str(raw),
+                "decimals": decimals, "decimals_known": isinstance(decimals, int) and 0 <= decimals <= 255,
+                "log_index": int(log_index, 16) if isinstance(log_index, str) and re.fullmatch(r"0x[0-9a-fA-F]+", log_index) else None,
+            })
+            items.append(item)
 
         nft_result = decode_nft_logs(nft_logs, max_logs=nft_log_cap, max_items=nft_log_cap)
         nft_summary = nft_result["summary"]
