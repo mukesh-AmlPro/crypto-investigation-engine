@@ -1,3 +1,5 @@
+import pytest
+
 from app.intel.evm_lending import (
     BORROW_TOPIC,
     LIQUIDATION_TOPIC,
@@ -128,3 +130,77 @@ def test_lending_event_risk_pairs_use_the_correct_actor_direction():
     assert _lending_risk_pair({"event_type": "Borrow", "user": USER, "on_behalf_of": BENEFICIARY}) == (USER, BENEFICIARY)
     assert _lending_risk_pair({"event_type": "Repay", "user": USER, "repayer": COUNTERPARTY}) == (COUNTERPARTY, USER)
     assert _lending_risk_pair({"event_type": "LiquidationCall", "user": USER, "liquidator": LIQUIDATOR}) == (LIQUIDATOR, USER)
+
+
+
+@pytest.mark.asyncio
+async def test_lending_event_amount_normalized_only_with_valid_reserve_decimals():
+    from app.intel.evm_lending import enrich_lending_events
+
+    async def rpc(method, params, cache=True):
+        assert method == "eth_call"
+        assert params[1] == "0x123"
+        return "0x" + word(6)
+
+    events = [{"event_type": "Supply", "reserve_address": RESERVE, "amount_raw": "1250000"}]
+    summary = await enrich_lending_events(events, rpc, "0x123")
+
+    assert events[0]["reserve_decimals"] == 6
+    assert events[0]["amount_normalized"] == "1.25"
+    assert events[0]["asset_metadata_status"] == "available"
+    assert summary["available_event_count"] == 1
+
+
+@pytest.mark.asyncio
+async def test_liquidation_normalizes_debt_and_collateral_with_separate_decimals():
+    from app.intel.evm_lending import enrich_lending_events
+
+    collateral = "0x" + "55" * 20
+    decimals = {RESERVE: 6, collateral: 18}
+
+    async def rpc(method, params, cache=True):
+        return "0x" + word(decimals[params[0]["to"]])
+
+    events = [{
+        "event_type": "LiquidationCall", "debt_asset_address": RESERVE,
+        "collateral_asset_address": collateral, "debt_to_cover_raw": "1500000",
+        "liquidated_collateral_raw": str(25 * 10**17),
+    }]
+    await enrich_lending_events(events, rpc, "0x123")
+
+    assert events[0]["debt_to_cover_normalized"] == "1.5"
+    assert events[0]["liquidated_collateral_normalized"] == "2.5"
+    assert events[0]["asset_metadata_status"] == "available"
+
+
+@pytest.mark.asyncio
+async def test_missing_lending_decimals_preserves_raw_amount():
+    from app.intel.evm_lending import enrich_lending_events
+
+    async def rpc(method, params, cache=True):
+        raise RuntimeError("archive state unavailable")
+
+    events = [{"event_type": "Borrow", "reserve_address": RESERVE, "amount_raw": "1000000"}]
+    await enrich_lending_events(events, rpc, "0x123")
+
+    assert events[0]["amount_raw"] == "1000000"
+    assert "amount_normalized" not in events[0]
+    assert events[0]["asset_metadata_status"] == "unavailable"
+
+
+@pytest.mark.asyncio
+async def test_lending_asset_metadata_inspection_is_bounded():
+    from app.intel.evm_lending import enrich_lending_events
+
+    async def rpc(method, params, cache=True):
+        return "0x" + word(18)
+
+    events = [
+        {"event_type": "Supply", "reserve_address": RESERVE, "amount_raw": "1"},
+        {"event_type": "Supply", "reserve_address": "0x" + "66" * 20, "amount_raw": "2"},
+    ]
+    summary = await enrich_lending_events(events, rpc, "0x123", max_assets=1)
+
+    assert summary["inspected_asset_count"] == 1
+    assert summary["metadata_truncated"] is True
+    assert events[1]["asset_metadata_status"] == "not_inspected_limit"
