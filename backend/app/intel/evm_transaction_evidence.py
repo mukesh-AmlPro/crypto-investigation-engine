@@ -217,6 +217,7 @@ def build_transaction_evidence(tx):
             "permission_event_count": sum(1 for row in protocol_events if row["row_type"] == "permission_event"),
             "dex_event_count": sum(1 for row in protocol_events if row.get("event_type") == "Swap"),
             "lending_event_count": sum(1 for row in protocol_events if row.get("row_type") == "protocol_event" and row.get("event_type") != "Swap"),
+            "bridge_message_event_count": sum(1 for row in protocol_events if row.get("row_type") == "bridge_message_event"),
         },
         "interpretation": "Unified index of typed evidence returned by this transaction investigation. Protocol and bridge-message events are not added to asset movements; rows are not a complete historical balance or ownership ledger, and amounts from different standards must not be summed.",
     }
