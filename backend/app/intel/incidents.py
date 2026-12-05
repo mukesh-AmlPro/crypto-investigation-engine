@@ -59,6 +59,22 @@ def accepted_for_address(db, network, address, limit=20):
     return [_public_record(row, "address") for row in rows]
 
 
+def accepted_for_addresses(db, network, addresses, limit=50):
+    ensure_schema(db)
+    values = sorted({value.lower() for value in addresses if isinstance(value, str) and value})
+    if not values:
+        return []
+    placeholders = ",".join("?" for _ in values)
+    rows = db.execute(
+        f"""SELECT id,network,address,tx_hash,scam_type,evidence_urls,status,created_at,reviewed_at,label_id
+            FROM public_scam_reports
+            WHERE status='accepted' AND network=? AND lower(address) IN ({placeholders})
+            ORDER BY reviewed_at DESC, created_at DESC LIMIT ?""",
+        (network, *values, limit),
+    ).fetchall()
+    return [_public_record(row, "address") for row in rows]
+
+
 def accepted_for_tx_hash(db, network, tx_hash, limit=20):
     ensure_schema(db)
     rows = db.execute(
