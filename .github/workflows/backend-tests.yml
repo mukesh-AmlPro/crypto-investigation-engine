@@ -29,9 +29,11 @@ on:
       - feat/analyst-incident-library
       - feat/evm-uniswap-v4-intelligence
       - feat/evm-uniswap-v4-liquidity-intelligence
+      - feat/evm-uniswap-v4-pool-initialization
       - feat/evm-uniswap-v4-intelligence
       - feat/evm-uniswap-v4-liquidity-intelligence
       - feat/evm-uniswap-v4-pool-initialization
+      - feat/evm-v4-pool-history
   pull_request:
     branches:
       - main
