@@ -185,6 +185,8 @@ async def screen_transaction(payload: ScreenTransactionIn, user=Depends(get_curr
         adapter = get_adapter(payload.network)
         tx = await adapter.transaction(payload.tx_hash)
         candidates = []
+        candidate_cap = 200
+        candidates_truncated = False
         for key in ("from_address", "to_address", "from", "to", "sender", "recipient"):
             value = tx.get(key)
             if isinstance(value, str):
@@ -198,8 +200,15 @@ async def screen_transaction(payload: ScreenTransactionIn, user=Depends(get_curr
                     value = item.get(field)
                     if isinstance(value, str):
                         candidates.append(value)
+                        if len(candidates) >= candidate_cap:
+                            candidates_truncated = True
+                            break
+                if candidates_truncated:
+                    break
+            if candidates_truncated:
+                break
         addresses, invalid, seen = [], [], set()
-        addresses_truncated = False
+        addresses_truncated = candidates_truncated
         normalized_seen = set()
         for raw in candidates:
             value = raw.strip()
