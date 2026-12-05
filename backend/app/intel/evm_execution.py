@@ -180,3 +180,44 @@ async def trace_evm_execution(network: str, tx_hash: str) -> dict:
         result["transaction_fee_native"] = None
         result["fee_calculation"] = "Transaction receipt gas fields unavailable"
     return result
+
+
+
+async def trace_evm_call(adapter: EVMChain, call: dict, block_tag: str, tx_hash: str) -> dict:
+    """Best-effort bounded debug_traceCall for a read-only simulation envelope."""
+    try:
+        trace = await adapter.rpc(
+            "debug_traceCall",
+            [call, block_tag, {"tracer": "callTracer", "tracerConfig": {"onlyTopCall": False}}],
+            cache=False,
+        )
+    except SourceUnavailable as exc:
+        message = str(exc).lower()
+        unsupported_markers = (
+            "method not found", "method is not available", "unsupported method",
+            "does not exist", "not supported", "tracing is disabled", "debug namespace",
+            "trace api is disabled",
+        )
+        if any(marker in message for marker in unsupported_markers):
+            return {
+                "available": False, "status": "unsupported",
+                "reason": "Configured RPC provider does not expose debug_traceCall callTracer.",
+            }
+        return {
+            "available": False, "status": "unavailable",
+            "reason": "Configured RPC provider could not return a call trace.",
+        }
+    if not isinstance(trace, dict):
+        return {
+            "available": False, "status": "unavailable",
+            "reason": "Configured RPC provider returned no valid call trace.",
+        }
+    try:
+        result = normalize_call_trace(trace, adapter.id, tx_hash.lower(), adapter.source_name())
+    except SourceUnavailable:
+        return {
+            "available": False, "status": "unavailable",
+            "reason": "Configured RPC provider returned a malformed call trace.",
+        }
+    result["status"] = "available"
+    return result
