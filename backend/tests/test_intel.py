@@ -417,3 +417,19 @@ def test_hyperlane_message_id_mismatch_prevents_amount_time_only_high_confidence
 
     assert result["correlation_confidence"] == "Low"
     assert {item["check"]: item["result"] for item in result["checks"]}["Hyperlane message ID"] == "mismatch"
+
+
+
+def test_official_hyperlane_mailbox_pack_contains_sourced_verified_addresses():
+    from app.intel import labels
+
+    mailbox = "0xc005dc82818d67AF737725bD4bf75435d065D239"
+    with connect() as db:
+        labels.load_official_packs(db)
+        records = labels.labels_for(db, "ethereum", [mailbox]) .get(mailbox, [])
+
+    match = next(x for x in records if x["label"] == "Hyperlane Mailbox (Ethereum)")
+    assert match["classification"] == "OFFICIALLY CONFIRMED"
+    assert match["category"] == "bridge"
+    assert match["source"] == "Hyperlane Registry"
+    assert match["source_url"].endswith("/chains/ethereum/addresses.yaml")
