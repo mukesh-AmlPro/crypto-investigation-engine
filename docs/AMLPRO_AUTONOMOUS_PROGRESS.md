@@ -51,3 +51,4 @@
 - Transaction screening now maps unsupported adapters to 501 and provider outages to a generic 502 response; the transaction quota reservation is released in either failure case. Added a provider-outage release test.
 
 - Added the transaction-screening UI to the authenticated screening workspace: network selector, transaction hash/signature input, screening action, participant results, status counts, invalid-address disclosure, and explicit participant-cap warning. It calls the new transaction screening API.
+- The address-screening quota regression exposed one additional test-only identity mismatch: the pending-label screening test overrides authentication with inv-1 but had not persisted that principal. Seeded the investigator in its isolated database rather than weakening quota foreign keys.
