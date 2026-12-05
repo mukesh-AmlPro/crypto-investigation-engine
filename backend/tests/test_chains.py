@@ -272,6 +272,39 @@ def test_tron(mock):
     assert trx_in["direction"] == "in" and trx_in["amount"] == "1.5" and trx_in["to_address"] == addr
 
 
+def test_tron_history_exposes_independent_cursor_page_coverage(mock):
+    import base64
+
+    addr = "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"
+    def native(request):
+        fingerprint = request.url.params.get("fingerprint")
+        return {"data": [], "meta": {"fingerprint": "native-next" if not fingerprint else None}}
+    def token(request):
+        fingerprint = request.url.params.get("fingerprint")
+        return {"data": [], "meta": {"fingerprint": "token-next" if not fingerprint else None}}
+
+    router = mock([
+        ("GET", f"/v1/accounts/{addr}/transactions/trc20", None, token),
+        ("GET", f"/v1/accounts/{addr}/transactions", None, native),
+    ])
+    adapter = get_adapter("tron")
+    first = run(adapter.history(addr, limit=40))
+    assert first["provider_requests"] == 2
+    assert first["provider_endpoints"] == ["native_trx", "trc20"]
+    assert first["provider_cap"] == {
+        "limit_per_endpoint": 40, "max_endpoints_per_page": 2,
+        "pagination_mode": "independent_fingerprints", "confirmed_only": True,
+    }
+    state = json.loads(base64.urlsafe_b64decode(first["next_cursor"].encode()))
+    assert state == {"n": "native-next", "t": "token-next"}
+
+    second = run(adapter.history(addr, limit=40, cursor=first["next_cursor"]))
+    assert second["provider_requests"] == 2
+    assert "fingerprint=native-next" in router.calls[-2][1]
+    assert "fingerprint=token-next" in router.calls[-1][1]
+    assert second["complete_history"] is True
+
+
 # ------------------------------------------------------------------ Solana
 def test_solana(mock):
     addr = "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB"
