@@ -78,6 +78,11 @@ def ensure_schema(db):
         alert_sanctions INTEGER NOT NULL DEFAULT 1,
         baseline_done INTEGER NOT NULL DEFAULT 0,
         last_checked_at TEXT, last_error TEXT, updated_at TEXT NOT NULL)""")
+    rule_columns = {row[1] for row in db.execute("PRAGMA table_info(monitor_rules)").fetchall()}
+    if "last_attempt_at" not in rule_columns:
+        db.execute("ALTER TABLE monitor_rules ADD COLUMN last_attempt_at TEXT")
+    if "last_success_at" not in rule_columns:
+        db.execute("ALTER TABLE monitor_rules ADD COLUMN last_success_at TEXT")
     db.execute("""CREATE TABLE IF NOT EXISTS monitor_seen (
         watch_id TEXT NOT NULL, tx_key TEXT NOT NULL, PRIMARY KEY (watch_id, tx_key))""")
     db.execute("""CREATE TABLE IF NOT EXISTS monitor_counterparties (
@@ -106,9 +111,9 @@ def _rules(db, watch_id: str) -> dict:
 
 def _save_rules(db, r: dict):
     db.execute("""INSERT INTO monitor_rules (watch_id,enabled,direction,large_threshold,assets,alert_activity,alert_new_counterparty,
-                  alert_high_risk,alert_sanctions,baseline_done,last_checked_at,last_error,updated_at)
+                  alert_high_risk,alert_sanctions,baseline_done,last_checked_at,last_attempt_at,last_success_at,last_error,updated_at)
                   VALUES (:watch_id,:enabled,:direction,:large_threshold,:assets,:alert_activity,:alert_new_counterparty,
-                  :alert_high_risk,:alert_sanctions,:baseline_done,:last_checked_at,:last_error,:updated_at)
+                  :alert_high_risk,:alert_sanctions,:baseline_done,:last_checked_at,:last_attempt_at,:last_success_at,:last_error,:updated_at)
                   ON CONFLICT(watch_id) DO UPDATE SET enabled=excluded.enabled, direction=excluded.direction,
                   large_threshold=excluded.large_threshold, assets=excluded.assets, alert_activity=excluded.alert_activity,
                   alert_new_counterparty=excluded.alert_new_counterparty, alert_high_risk=excluded.alert_high_risk,
