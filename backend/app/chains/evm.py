@@ -206,8 +206,10 @@ class EVMChain(ChainAdapter):
         }
         from app.intel.evm_nft import decode_nft_logs
         from app.intel.evm_approvals import decode_approval_logs
+        from app.intel.evm_defi import decode_dex_swap_logs
         nft_result = decode_nft_logs(token_logs)
         approval_result = decode_approval_logs(token_logs)
+        defi_result = decode_dex_swap_logs(token_logs)
         return self.tx_result(h, timestamp=timestamp, block=block_no, status=status, fee=fee, transfers=transfers,
                               url=self.rpc_url, extra={"from": tx.get("from"), "to": tx.get("to"),
                                                        "contract_interaction": bool(tx.get("input") and tx["input"] != "0x"),
@@ -217,7 +219,9 @@ class EVMChain(ChainAdapter):
                                                        "nft_transfers": nft_result["transfers"],
                                                        "nft_flow": nft_result["summary"],
                                                        "token_approvals": approval_result["approvals"],
-                                                       "approval_flow": approval_result["summary"]})
+                                                       "approval_flow": approval_result["summary"],
+                                                       "defi_swaps": defi_result["swaps"],
+                                                       "defi_swap_flow": defi_result["summary"]})
 
     # ----------------------------------------------------------- history
     def history_candidates(self) -> list[tuple[str, str]]:
