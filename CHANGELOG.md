@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-05 — Uniswap V4 singleton swap evidence
+
+- Added strict decoding for Uniswap V4-compatible PoolManager Swap events, preserving pool IDs, sender, signed raw currency deltas, tick, liquidity and fee.
+- Kept the V4 recipient unknown because the event does not contain it; did not treat the singleton manager as a pool or infer currency addresses, decimals, prices or USD values.
+- Added transaction sanctions/label screening for observed V4 senders and manager contract, UI coverage, ABI-bound tests and documentation.
+
+
 ## 2026-12-05 — Analyst incident intelligence library
 
 - Added authenticated search over Super Admin-accepted community scam reports by network, address, transaction hash and incident type.
