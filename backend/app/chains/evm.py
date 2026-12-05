@@ -281,19 +281,25 @@ class EVMChain(ChainAdapter):
         logs, scanned_from = [], to_block
         for _ in range(self.RPC_MAX_WINDOWS):
             start = max(0, to_block - self.RPC_WINDOW + 1)
-            for topics in ([TRANSFER_TOPIC, topic], [TRANSFER_TOPIC, None, topic]):
+            filters = (
+                [TRANSFER_TOPIC, topic], [TRANSFER_TOPIC, None, topic],
+                [ERC1155_SINGLE_TOPIC, None, topic, None], [ERC1155_SINGLE_TOPIC, None, None, topic],
+                [ERC1155_BATCH_TOPIC, None, topic, None], [ERC1155_BATCH_TOPIC, None, None, topic],
+            )
+            for topics in filters:
                 try:
                     found = await self.rpc("eth_getLogs", [{"fromBlock": hex(start), "toBlock": hex(to_block), "topics": topics}], cache=False)
                 except SourceUnavailable as exc:
                     if _is_restricted_log_query_error(exc):
                         raise NotConfigured(
-                            f"{self.name} public RPC restricts broad ERC-20 eth_getLogs queries. "
+                            f"{self.name} public RPC restricts broad ERC-20/NFT eth_getLogs queries. "
                             "Configure AMLPRO_BLOCKSCOUT_API_KEY or AMLPRO_ETHERSCAN_API_KEY, "
                             "or use a read-only RPC provider that supports topic-only eth_getLogs. "
                             f"Provider response: {str(exc)[:240]}"
                         ) from exc
                     raise
-                logs += [l for l in (found or []) if len(l.get("topics") or []) == 3]  # ERC-20 only (ERC-721 has 4 topics)
+                logs += [log for log in (found or []) if (log.get("topics") or []) and
+                         log["topics"][0].lower() in (TRANSFER_TOPIC, ERC1155_SINGLE_TOPIC, ERC1155_BATCH_TOPIC)]
             scanned_from, to_block = start, start - 1
             if len(logs) >= limit or to_block < 0:
                 break
@@ -304,17 +310,46 @@ class EVMChain(ChainAdapter):
                 continue
             seen.add(key)
             contract = l["address"].lower()
-            sym, dec = await self._token_meta(contract)
+            event = l["topics"][0].lower()
             bn = int(l["blockNumber"], 16)
             if bn not in blocks and len(blocks) < 60:
                 b = await self.rpc("eth_getBlockByNumber", [hex(bn), False])
                 blocks[bn] = ts_iso(int(b["timestamp"], 16)) if b else None
-            raw = int(l.get("data") or "0x0", 16) if (l.get("data") or "0x") != "0x" else 0
-            items.append(transfer(self.id, l["transactionHash"], from_address="0x" + l["topics"][1][-40:],
-                                  to_address="0x" + l["topics"][2][-40:], amount=scaled(raw, dec) if dec is not None else str(raw),
-                                  asset=sym or "TOKEN", contract=contract, kind="token", timestamp=blocks.get(bn), block=bn,
-                                  source=f"{self.name} JSON-RPC (logs)", address=a))
-        note = (f"Partial history: explorer API unavailable ({'; '.join(explorer_errors)[:300]}). Showing ERC-20 token transfers "
+            if event == ERC1155_SINGLE_TOPIC and len(l["topics"]) == 4:
+                decoded = _decode_erc1155_single(l.get("data"))
+                if decoded is None:
+                    continue
+                token_id, amount = decoded
+                record = transfer(self.id, l["transactionHash"], from_address="0x" + l["topics"][2][-40:],
+                                  to_address="0x" + l["topics"][3][-40:], amount=str(amount), asset="ERC-1155",
+                                  contract=contract, kind="multi_token", timestamp=blocks.get(bn), block=bn,
+                                  source=f"{self.name} JSON-RPC (logs)", address=a)
+                record["token_standard"], record["token_id"] = "ERC-1155", str(token_id)
+                items.append(record)
+            elif event == ERC1155_BATCH_TOPIC and len(l["topics"]) == 4:
+                for token_id, amount in _decode_erc1155_batch(l.get("data")):
+                    record = transfer(self.id, l["transactionHash"], from_address="0x" + l["topics"][2][-40:],
+                                      to_address="0x" + l["topics"][3][-40:], amount=str(amount), asset="ERC-1155",
+                                      contract=contract, kind="multi_token", timestamp=blocks.get(bn), block=bn,
+                                      source=f"{self.name} JSON-RPC (logs)", address=a)
+                    record["token_standard"], record["token_id"] = "ERC-1155", str(token_id)
+                    items.append(record)
+            else:
+                sym, dec = await self._token_meta(contract)
+                if len(l["topics"]) == 4 and event == TRANSFER_TOPIC:
+                    record = transfer(self.id, l["transactionHash"], from_address="0x" + l["topics"][1][-40:],
+                                      to_address="0x" + l["topics"][2][-40:], amount="1", asset=sym or "NFT",
+                                      contract=contract, kind="nft", timestamp=blocks.get(bn), block=bn,
+                                      source=f"{self.name} JSON-RPC (logs)", address=a)
+                    record["token_standard"], record["token_id"] = "ERC-721", str(int(l["topics"][3], 16))
+                    items.append(record)
+                elif len(l["topics"]) == 3 and event == TRANSFER_TOPIC:
+                    raw = int(l.get("data") or "0x0", 16) if (l.get("data") or "0x") != "0x" else 0
+                    items.append(transfer(self.id, l["transactionHash"], from_address="0x" + l["topics"][1][-40:],
+                                          to_address="0x" + l["topics"][2][-40:], amount=scaled(raw, dec) if dec is not None else str(raw),
+                                          asset=sym or "TOKEN", contract=contract, kind="token", timestamp=blocks.get(bn), block=bn,
+                                          source=f"{self.name} JSON-RPC (logs)", address=a))
+        note = (f"Partial history: explorer API unavailable ({'; '.join(explorer_errors)[:300]}). Showing ERC-20, ERC-721 and ERC-1155 token transfers "
                 f"read from the public RPC for blocks {scanned_from}–{state.get('rpc') or scanned_from + self.RPC_WINDOW * self.RPC_MAX_WINDOWS - 1} only. "
                 "Native coin transfers are NOT included. Add a free AMLPRO_BLOCKSCOUT_API_KEY or an Etherscan key whose plan covers "
                 f"{self.name} for full history.")
