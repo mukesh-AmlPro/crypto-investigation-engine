@@ -31,7 +31,12 @@ class FakeEVM:
 
     async def rpc(self, method, params, cache=True):
         self.calls.append((method, params))
-        key = (method, params[0] if method in ("eth_getStorageAt", "eth_getCode") else params[0].get("data"))
+        if method == "eth_getStorageAt":
+            key = (method, params[1])
+        elif method == "eth_getCode":
+            key = (method, params[0])
+        else:
+            key = (method, params[0].get("data"))
         return self.responses.get(key, self.responses.get(method))
 
     def provenance(self, url=None):
