@@ -302,3 +302,21 @@ def test_official_bridge_pack_loads_idempotently_with_sources():
     lab = got["0x72ce9c846789fdb6fc1f34ac4ad25dd9ef7031ef"][0]
     assert lab["category"] == "bridge" and lab["classification"] == "OFFICIALLY CONFIRMED"
     assert lab["source_url"].startswith("https://docs.arbitrum.io/")
+
+
+def test_contract_inspection_endpoint_is_explicitly_unsupported_for_non_evm():
+    from app.auth import get_current_user
+    previous = app.dependency_overrides.get(get_current_user)
+    app.dependency_overrides[get_current_user] = lambda: {
+        "id": "contract-test", "email": "contract@example.test", "role": "investigator",
+        "tenant_id": "default", "is_active": True,
+    }
+    try:
+        response = TestClient(app).get(f"/api/v1/intel/contract/bitcoin/{SEED}")
+        assert response.status_code == 501
+        assert response.json()["detail"]["code"] == "not_supported"
+    finally:
+        if previous is None:
+            app.dependency_overrides.pop(get_current_user, None)
+        else:
+            app.dependency_overrides[get_current_user] = previous
