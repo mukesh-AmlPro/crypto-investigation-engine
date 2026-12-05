@@ -142,6 +142,7 @@ class EVMChain(ChainAdapter):
         token_logs = receipt.get("logs", []) or []
         max_token_logs = 500
         skipped_token_logs = 0
+        excluded_erc721_logs = 0
         token_truncated = len(token_logs) > max_token_logs
         for log in token_logs[:max_token_logs]:
             topics = log.get("topics") or []
@@ -150,6 +151,11 @@ class EVMChain(ChainAdapter):
             # ERC-20 Transfer has exactly three topics and one 32-byte uint256 data word.
             # ERC-721 uses four topics and is intentionally not misclassified as ERC-20.
             contract = str(log.get("address") or "").lower()
+            if len(topics) == 4:
+                # ERC-721 shares the Transfer signature but indexes tokenId as topic 4.
+                # Keep it out of ERC-20 counts rather than labelling it malformed.
+                excluded_erc721_logs += 1
+                continue
             if (len(topics) != 3 or not re.fullmatch(r"0x[0-9a-f]{40}", contract)
                     or any(not isinstance(topic, str) or not re.fullmatch(r"0x[0-9a-fA-F]{64}", topic) for topic in topics)
                     or topics[1][2:26] != "0" * 24 or topics[2][2:26] != "0" * 24
@@ -185,6 +191,7 @@ class EVMChain(ChainAdapter):
             "contracts": token_contracts,
             "metadata_unknown_count": sum(1 for item in token_transfers if not item.get("decimals_known")),
             "skipped_malformed_log_count": skipped_token_logs,
+            "excluded_erc721_event_count": excluded_erc721_logs,
             "truncated": token_truncated,
             "log_limit": max_token_logs,
             "coverage_note": "Decoded standard ERC-20 Transfer receipt events only. ERC-721 and ERC-1155 events are not included in this ERC-20 flow view.",
