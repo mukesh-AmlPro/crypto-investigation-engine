@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-05 — Balancer V2 wallet protocol history
+
+- Extended bounded EVM RPC wallet-history queries to find Balancer V2-compatible swaps and indexed PoolBalanceChanged / PoolBalanceManaged events.
+- Added per-page and aggregated protocol-history coverage for Balancer swap, liquidity-provider, asset-manager and token-index matches.
+- Documented that PoolBalanceChanged token arrays are non-indexed, so token-only wallet matches cannot be discovered by address-topic filtering.
+- Preserved partial-history status, provider availability, log caps, block ranges and event-shape limitations.
+
+
 ## 2026-12-05 — Balancer V2 Vault liquidity evidence
 
 - Added strict PoolBalanceChanged and PoolBalanceManaged receipt decoding, including ABI dynamic-array validation, signed raw token deltas, protocol fees and asset-manager accounting deltas.
