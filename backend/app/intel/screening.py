@@ -153,20 +153,46 @@ async def screen(payload: ScreenIn, user=Depends(get_current_user)):
     if payload.network not in ORDER:
         raise HTTPException(status_code=404, detail="Unsupported network")
     adapter = get_adapter(payload.network)
-    results, invalid, seen = [], [], set()
+    valid_addresses, invalid, seen = [], [], set()
     for raw in payload.addresses:
-        a = raw.strip()
+        address = raw.strip()
         try:
-            norm = adapter.validate(a)
+            normalized = adapter.validate(address)
         except (InvalidAddress, ValueError) as exc:
-            invalid.append({"address": a, "status": "Invalid address", "reason": str(exc)})
+            invalid.append({"address": address, "status": "Invalid address", "reason": str(exc)})
             continue
-        if norm in seen:
-            continue
-        seen.add(norm)
-        results.append(await screen_one(payload.network, norm, adapter, check_exposure=payload.check_exposure,
-                                        include_indirect=payload.include_indirect and len(payload.addresses) == 1,
-                                        tenant_id=user.get("tenant_id", "default")))
+        if normalized not in seen:
+            seen.add(normalized)
+            valid_addresses.append(normalized)
+
+    # Reserve one wallet search per distinct valid address before doing any
+    # provider work. If a batch exceeds the allowance, roll back all reservations.
+    reservations = []
+    try:
+        for _ in valid_addresses:
+            reservations.append(reserve_search(user, "wallet_searches"))
+    except BaseException:
+        for reservation in reservations:
+            finish_search(reservation, False)
+        raise
+
+    results = []
+    for index, (address, reservation) in enumerate(zip(valid_addresses, reservations)):
+        try:
+            result = await screen_one(payload.network, address, adapter, check_exposure=payload.check_exposure,
+                                      include_indirect=payload.include_indirect and len(payload.addresses) == 1,
+                                      tenant_id=user.get("tenant_id", "default"))
+        except BaseException:
+            finish_search(reservation, False)
+            for pending in reservations[index + 1:]:
+                finish_search(pending, False)
+            raise
+        # A provider-history outage returns an explicit Insufficient Data result;
+        # release that address's quota rather than charging for a failed lookup.
+        succeeded = not payload.check_exposure or result["freshness"]["transactions_retrieved_at"] is not None
+        finish_search(reservation, succeeded)
+        results.append(result)
+
     counts = {s: sum(r["status"] == s for r in results) for s in STATUSES}
     audit.record_standalone("screening.run", actor=user, target_type="network", target_id=payload.network,
                             details={"addresses": len(results), "counts": {k: v for k, v in counts.items() if v}})
