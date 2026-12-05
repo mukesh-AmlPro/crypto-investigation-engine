@@ -43,3 +43,4 @@
 
 - Added persistent password-recovery throttling keyed by hashed account identifier and client IP. Throttled requests keep the same generic response as eligible requests, no additional reset token/email is generated, and the throttle event is visible in the Super Admin security overview. Added a regression test for the non-enumerating behavior.
 - Password-recovery throttle storage now prunes keys older than two configured windows, preventing unbounded accumulation of hashed email/IP entries.
+- The first legacy-route metering regression run reached 402 passing tests; its only failure was a malformed Ethereum transaction-hash fixture (missing the required 0x prefix), which caused address/hash validation to return 400 before the provider-unavailable branch. Corrected the fixture to use a valid EVM hash so the test exercises quota release on provider failure.
