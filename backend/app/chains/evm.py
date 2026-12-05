@@ -208,7 +208,7 @@ class EVMChain(ChainAdapter):
         from app.intel.evm_approvals import decode_approval_logs
         nft_result = decode_nft_logs(token_logs)
         approval_result = decode_approval_logs(token_logs)
-        return self.tx_result(h, timestamp=timestamp, block=block_no, status=status, fee=fee,
+        return self.tx_result(h, timestamp=timestamp, block=block_no, status=status, fee=fee, transfers=transfers,
                               url=self.rpc_url, extra={"from": tx.get("from"), "to": tx.get("to"),
                                                        "contract_interaction": bool(tx.get("input") and tx["input"] != "0x"),
                                                        "method_id": tx["input"][:10] if tx.get("input") and tx["input"] != "0x" else None,
