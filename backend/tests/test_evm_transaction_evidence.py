@@ -220,4 +220,5 @@ def test_unified_index_includes_balancer_v2_pool_liquidity_and_asset_manager_eve
     assert managed["from_address"] == manager
     assert managed["cash_delta_raw"] == "-10"
     assert result["summary"]["balancer_v2_liquidity_event_count"] == 2
-    assert result["coverage"][-1]["decoded_count"] == 2
+    balancer_coverage = next(x for x in result["coverage"] if x["section"] == "balancer_v2_liquidity")
+    assert balancer_coverage["decoded_count"] == 2
