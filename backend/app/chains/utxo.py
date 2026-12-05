@@ -43,6 +43,9 @@ def utxo_transfers(adapter: ChainAdapter, tx_hash: str, inputs: list, outputs: l
     # Retain bounded full input set on sender and receiver rows alike.
     for item in items:
         item["input_addresses"] = sorted(set(in_addrs))[:25]
+    # Retain bounded full input set on sender and receiver rows alike.
+    for item in items:
+        item["input_addresses"] = sorted(set(in_addrs))[:25]
     return items
 
 
