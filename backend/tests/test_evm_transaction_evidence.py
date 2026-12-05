@@ -56,8 +56,10 @@ def test_unified_index_keeps_asset_movements_separate_from_protocol_events():
     assert result["summary"]["dex_event_count"] == 1
     assert result["summary"]["lending_event_count"] == 1
     assert len(result["protocol_events"]) == 3
-    assert result["asset_movements"][1]["amount_raw"] == "5000000"
-    assert result["asset_movements"][2]["token_id"] == "0"
+    erc20 = next(row for row in result["asset_movements"] if row["movement_type"] == "erc20_transfer")
+    erc721 = next(row for row in result["asset_movements"] if row["movement_type"] == "nft_transfer")
+    assert erc20["amount_raw"] == "5000000"
+    assert erc721["token_id"] == "0"
     assert result["coverage"][0]["decoded_count"] == 2
     assert result["coverage"][0]["malformed_event_count"] == 2
     assert result["coverage"][1]["decoded_count"] == 2
