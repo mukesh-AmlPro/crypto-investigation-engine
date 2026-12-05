@@ -17,6 +17,7 @@ on:
       - feat/evm-compound-lending-intelligence
       - feat/evm-compound-base-token-resolution
       - feat/crosschain-nft-evidence
+      - feat/evm-readonly-simulation
   pull_request:
     branches:
       - main

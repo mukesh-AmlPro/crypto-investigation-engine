@@ -271,6 +271,7 @@ async function investigateTx(network, hash) {
   try {
     const t = await api(`/api/v1/intel/tx/${encodeURIComponent(network)}/${encodeURIComponent(hash)}`); TX = t;
     $('txExecutionBtn').classList.toggle('hidden', NET_BY[network]?.family !== 'EVM');
+    $('txSimulateBtn').classList.toggle('hidden', NET_BY[network]?.family !== 'EVM');
     $('txBalanceDeltaBtn').classList.toggle('hidden', NET_BY[network]?.family !== 'EVM');
     $('txContractBtn').classList.toggle('hidden', NET_BY[network]?.family !== 'EVM' || !(t.contract_created || t.to));
     $('txContract').innerHTML = '<p class="hint">Inspect the transaction target or newly deployed contract using latest-state RPC evidence.</p>';
@@ -558,6 +559,36 @@ function loadGraph(network, graph) {
   G.seed = (graph.nodes.find(n => n.role === 'seed') || graph.nodes[0]).address; G.highlight = new Set();
   location.hash = '#graph'; setTimeout(() => { renderGraph(true); renderTraceTables({network, seed: G.seed, direction: G.direction, exposures: [], summary: {addresses: G.nodes.size, transfers: G.edges.length, expanded: '-', truncated: '-', sanctions_dataset: true}, errors: [], limitations: ['Loaded from a saved investigation snapshot.'], generated_at: null}); }, 50);
 }
+
+$('txSimulateBtn').addEventListener('click', async () => {
+  if (!TX) return;
+  const button = $('txSimulateBtn'), panel = $('txSimulation');
+  button.disabled = true; button.textContent = 'Simulating…';
+  panel.innerHTML = '<p class="hint">Running read-only eth_call and optional gas estimation against the latest state…</p>';
+  try {
+    const d = await api(`/api/v1/intel/tx/${encodeURIComponent(TX.network)}/${encodeURIComponent(TX.tx_hash)}/simulate`, {method: 'POST'});
+    const statusClass = d.status === 'success' ? 'b-ok' : d.status === 'reverted' ? 'b-bad' : 'b-warn';
+    panel.innerHTML = `<p><b>Simulation status:</b> <span class="badge ${statusClass}">${esc(d.status)}</span></p>` +
+      table(['Field', 'Value'], [
+        ['State reference', d.state_reference || '—'],
+        ['Simulation block', d.simulation_block == null ? '—' : Number(d.simulation_block).toLocaleString()],
+        ['Original transaction block', d.original_transaction_block == null ? '—' : Number(d.original_transaction_block).toLocaleString()],
+        ['From', d.from_address ? addrLink(TX.network, d.from_address) : '—'],
+        ['To', d.to_address ? addrLink(TX.network, d.to_address) : '—'],
+        ['Value', d.value_native == null ? '—' : esc(d.value_native) + ' ' + esc(NET_BY[TX.network]?.symbol || '')],
+        ['Input size', d.input_bytes == null ? '—' : d.input_bytes + ' bytes (not displayed)'],
+        ['Call output size', d.call_output_bytes == null ? 'Unavailable' : d.call_output_bytes + ' bytes (not displayed)'],
+        ['Gas estimate', d.gas_estimate == null ? 'Unavailable' : Number(d.gas_estimate).toLocaleString()],
+        ['Gas estimate status', d.gas_estimate_status || '—'],
+      ]) +
+      (d.reason ? `<p class="hint">${esc(d.reason)}</p>` : '') +
+      d.limitations.map(x => `<p class="hint">• ${esc(x)}</p>`).join('');
+  } catch (err) {
+    panel.innerHTML = `<div class="message error">${esc(err.message)}</div>`;
+  } finally {
+    button.disabled = false; button.textContent = 'Simulate at latest state';
+  }
+});
 
 // ------------------------------------------------------------------ cross-chain
 $('ccForm').addEventListener('submit', async e => {
