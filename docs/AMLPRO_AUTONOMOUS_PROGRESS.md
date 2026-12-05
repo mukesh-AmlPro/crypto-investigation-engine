@@ -64,3 +64,5 @@
 - Transaction screening now maps malformed transaction identifiers to 422 and releases their reservation; provider outages remain generic 502 and unsupported adapters 501. Added a regression test for invalid-hash quota release.
 
 - Expanded entitlement regression coverage for concurrent reservation races (12 parallel requests against a 3-search allowance), tenant isolation of usage records, and monthly period rollover. These tests are now part of the current backend CI run.
+
+- Verification checkpoint: commit f248c3bc passed the full backend suite (410 passed, 1 Starlette/httpx deprecation warning), frontend syntax, security/dependency checks, and live-network smoke checks. The newer 8639a52 commit adds concurrency/tenant/month-boundary entitlement tests; its CI is still running.
