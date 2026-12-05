@@ -49,7 +49,13 @@ async def wallet_intelligence(network: str = NET, address: str = Path(..., min_l
 @router.get("/wallet/{network}/{address}/transfers.csv")
 async def wallet_csv(network: str = NET, address: str = Path(..., min_length=2, max_length=130),
                      pages: int = Query(default=2, ge=1, le=6), user=Depends(get_current_user)):
-    profile = await _guard(build_profile(network, address, pages, user.get("tenant_id", "default")))
+    reservation = reserve_search(user, "wallet_searches")
+    try:
+        profile = await _guard(build_profile(network, address, pages, user.get("tenant_id", "default")))
+    except Exception:
+        finish_search(reservation, False)
+        raise
+    finish_search(reservation, True)
     body = reports.transfers_csv(profile)
     return Response(body, media_type="text/csv", headers={
         "Content-Disposition": f'attachment; filename="amlpro-{network}-transfers.csv"',
@@ -232,7 +238,13 @@ class ReportIn(BaseModel):
 @router.post("/reports/wallet")
 async def wallet_report(payload: ReportIn, user=Depends(get_current_user)):
     tenant = user.get("tenant_id", "default")
-    profile = await _guard(build_profile(payload.network, payload.address, payload.pages, tenant))
+    reservation = reserve_search(user, "wallet_searches")
+    try:
+        profile = await _guard(build_profile(payload.network, payload.address, payload.pages, tenant))
+    except Exception:
+        finish_search(reservation, False)
+        raise
+    finish_search(reservation, True)
     tr = None
     if payload.include_trace:
         tr = await _guard(run_trace(payload.network, payload.address, direction=payload.trace_direction,
