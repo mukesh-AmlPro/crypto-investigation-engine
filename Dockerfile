@@ -6,7 +6,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1 \
     ENVIRONMENT=production \
     AMLPRO_CASES_DB_PATH=/var/lib/amlpro/amlpro_cases.sqlite3 \
-    AMLPRO_EVIDENCE_DIR=/var/lib/amlpro/evidence_vault
+    AMLPRO_EVIDENCE_DIR=/var/lib/amlpro/evidence_vault \
+    AMLPRO_AUDIT_CHECKPOINT_DIR=/var/lib/amlpro/audit-checkpoints
 
 WORKDIR /app
 COPY backend/requirements.txt backend/requirements.txt
@@ -17,17 +18,17 @@ COPY frontend frontend
 
 # Run as an unprivileged user; data lives on a mounted persistent volume.
 RUN useradd --system --uid 10001 --home /var/lib/amlpro amlpro \
-    && mkdir -p /var/lib/amlpro /var/lib/amlpro-checkpoints \
-    && chown -R amlpro:amlpro /var/lib/amlpro /var/lib/amlpro-checkpoints
+    && mkdir -p /var/lib/amlpro/evidence_vault /var/lib/amlpro/audit-checkpoints \
+    && chown -R amlpro:amlpro /var/lib/amlpro
 USER amlpro
 VOLUME ["/var/lib/amlpro"]
 WORKDIR /app/backend
 EXPOSE 8000
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-  CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=4).status==200 else 1)"
+  CMD-SHELL python -c "import os,urllib.request,sys; url='http://127.0.0.1:'+os.getenv('PORT','8000')+'/ready'; sys.exit(0 if urllib.request.urlopen(url, timeout=4).status==200 else 1)"
 
 # --proxy-headers + FORWARDED_ALLOW_IPS make request.client the real client IP
 # behind your load balancer, which login throttling and audit records rely on.
 # A single worker is required: SQLite + in-process rate limiting.
-CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1 --proxy-headers --forwarded-allow-ips=\"${FORWARDED_ALLOW_IPS:-127.0.0.1}\""]
+CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port \"${PORT:-8000}\" --workers 1 --proxy-headers --forwarded-allow-ips=\"${FORWARDED_ALLOW_IPS:-127.0.0.1}\""]
