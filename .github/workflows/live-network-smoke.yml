@@ -38,7 +38,7 @@ jobs:
           AMLPRO_CHAIN_TIMEOUT_SECONDS: "12"
           AMLPRO_CHAIN_CACHE_SECONDS: "0"
           PYTHONDONTWRITEBYTECODE: "1"
-        run: python scripts/live_network_smoke.py
+        run: PYTHONPATH=. python scripts/live_network_smoke.py
 
       - name: Upload live network evidence
         if: always()
