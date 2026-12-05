@@ -206,13 +206,14 @@ class EVMChain(ChainAdapter):
         }
         from app.intel.evm_nft import decode_nft_logs
         from app.intel.evm_approvals import decode_approval_logs
-        from app.intel.evm_defi import decode_dex_swap_logs, decode_v4_liquidity_logs, enrich_dex_swaps
+        from app.intel.evm_defi import decode_dex_swap_logs, decode_v4_liquidity_logs, decode_v4_pool_initializations, enrich_dex_swaps
         from app.intel.evm_lending import decode_aave_lending_logs, enrich_lending_events
         from app.intel.evm_vaults import decode_erc4626_vault_logs, enrich_erc4626_vault_events
         nft_result = decode_nft_logs(token_logs)
         approval_result = decode_approval_logs(token_logs)
         defi_result = decode_dex_swap_logs(token_logs)
         defi_liquidity_result = decode_v4_liquidity_logs(token_logs)
+        defi_initialization_result = decode_v4_pool_initializations(token_logs)
         lending_result = decode_aave_lending_logs(token_logs)
         vault_result = decode_erc4626_vault_logs(token_logs)
         if block_no is not None and vault_result["events"]:
@@ -256,6 +257,8 @@ class EVMChain(ChainAdapter):
                                                        "defi_swap_flow": defi_result["summary"],
                                                        "defi_liquidity_events": defi_liquidity_result["liquidity_events"],
                                                        "defi_liquidity_flow": defi_liquidity_result["summary"],
+                                                       "defi_pool_initializations": defi_initialization_result["pool_initializations"],
+                                                       "defi_pool_initialization_flow": defi_initialization_result["summary"],
                                                        "defi_swap_metadata": defi_metadata,
                                                        "lending_events": lending_result["events"],
                                                        "lending_flow": lending_result["summary"],
