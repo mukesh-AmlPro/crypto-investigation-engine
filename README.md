@@ -3,7 +3,7 @@
 
 AMLPro Trace helps investigators follow funds across **23 blockchains**, screen addresses against official sanctions data and evidence-backed intelligence, and turn findings into documented cases and reports. It never holds funds, signs transactions, or asks for private keys or seed phrases.
 
-> **Status (December 2026):** every feature area of the master development plan has working code with automated tests (**367 tests**, run on every pull request). On the owner's live verification, **18 of 23 networks are LIVE**; the others are PARTIAL (need a provider key, or are limited by design) or temporarily rate-limited. See [PROJECT_STATUS.md](PROJECT_STATUS.md) and [TEST_RESULTS.md](TEST_RESULTS.md). Unless a feature is marked otherwise there, it has been tested with test fixtures but not yet against live data.
+> **Status (December 2026):** AMLPro Trace has a broad implemented baseline across wallet and transaction investigation, fund-flow tracing, graph analysis, address/transaction screening, cases, monitoring and enterprise controls. Some areas remain PARTIAL or UNVERIFIED; see [PROJECT_STATUS.md](PROJECT_STATUS.md) and [TEST_RESULTS.md](TEST_RESULTS.md) for the authoritative status and evidence. Automated fixture tests run in CI, but they do not prove live provider behavior. New BlockSec/MetaSleuth-parity capabilities are delivered as draft pull requests and are not part of `main` until reviewed and merged. Network `LIVE` status is determined per installation by `py start_amlpro.py verify-networks`, never by adapter existence alone.
 
 ---
 
