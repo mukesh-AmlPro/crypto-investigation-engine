@@ -21,7 +21,7 @@ def _d(v):
 
 async def collect_history(adapter, address: str, pages: int) -> tuple[list, dict]:
     items, cursor, fetched, complete, note, error = [], None, 0, None, adapter.history_note, None
-    sources = set()
+    sources, nft_coverage_pages = set(), []
     for _ in range(pages):
         try:
             page = await adapter.history(address, 50, cursor)
@@ -34,12 +34,31 @@ async def collect_history(adapter, address: str, pages: int) -> tuple[list, dict
         fetched += 1
         items.extend(page["items"])
         sources.add(page.get("source"))
+        if isinstance(page.get("nft_history_coverage"), dict):
+            nft_coverage_pages.append(page["nft_history_coverage"])
         complete, note = page.get("complete_history"), page.get("coverage_note") or note
         cursor = page.get("next_cursor")
         if not cursor:
             break
-    return items, {"pages_fetched": fetched, "complete_history": complete if fetched else None, "more_available": bool(cursor),
-                   "next_cursor": cursor, "coverage_note": note, "history_error": error, "sources": sorted(s for s in sources if s)}
+    coverage = {"pages_fetched": fetched, "complete_history": complete if fetched else None, "more_available": bool(cursor),
+                "next_cursor": cursor, "coverage_note": note, "history_error": error, "sources": sorted(s for s in sources if s)}
+    if nft_coverage_pages:
+        starts = [p.get("scanned_block_start") for p in nft_coverage_pages if isinstance(p.get("scanned_block_start"), int)]
+        ends = [p.get("scanned_block_end") for p in nft_coverage_pages if isinstance(p.get("scanned_block_end"), int)]
+        coverage["nft_history_coverage"] = {
+            "page_count": len(nft_coverage_pages),
+            "provider_available": all(p.get("provider_available", False) for p in nft_coverage_pages),
+            "erc721_transfer_count": sum(p.get("erc721_transfer_count", 0) for p in nft_coverage_pages),
+            "erc1155_transfer_count": sum(p.get("erc1155_transfer_count", 0) for p in nft_coverage_pages),
+            "malformed_event_count": sum(p.get("malformed_event_count", 0) for p in nft_coverage_pages),
+            "scanned_log_count": sum(p.get("scanned_log_count", 0) for p in nft_coverage_pages),
+            "log_limit_per_page": max((p.get("log_limit", 0) for p in nft_coverage_pages), default=0),
+            "truncated": any(p.get("truncated", False) for p in nft_coverage_pages),
+            "scanned_block_start": min(starts) if starts else None,
+            "scanned_block_end": max(ends) if ends else None,
+            "coverage_note": next((p.get("coverage_note") for p in nft_coverage_pages if p.get("coverage_note")), ""),
+        }
+    return items, coverage
 
 
 def summarise(items: list, address: str) -> dict:
