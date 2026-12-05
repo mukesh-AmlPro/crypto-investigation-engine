@@ -46,7 +46,11 @@ def _nft_candidates(src: dict, dst: dict) -> list[dict]:
     """Return similarity candidates only; token IDs are not globally unique."""
     matches = []
     for source in src.get("nft_transfers", []):
+        if source.get("token_id") is None or source.get("quantity_raw") is None or not source.get("token_standard"):
+            continue
         for destination in dst.get("nft_transfers", []):
+            if destination.get("token_id") is None or destination.get("quantity_raw") is None or not destination.get("token_standard"):
+                continue
             if (
                 source.get("token_standard") == destination.get("token_standard")
                 and str(source.get("token_id")) == str(destination.get("token_id"))
