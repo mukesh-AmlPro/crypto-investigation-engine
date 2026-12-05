@@ -16,6 +16,12 @@ Every node and edge comes from retrieved transfers. Nothing is inferred or inven
 | Save / reopen | Saved investigations (layout, notes, colours and collapsed branches are kept) |
 | Export | PNG, **PDF** (the drawing, plus every address and every transfer with its transaction hash and content SHA-256), JSON |
 
+## Auto-trace graph coverage and provenance
+
+The wallet auto-trace graph displays the trace-level retrieved-page coverage state and a per-address provider provenance table. The table includes the address, page coverage state, returned transfer count, whether another history page is available, source URL and retrieval time. The transfer table also carries source and retrieval time, and the edge tooltip repeats these details. A saved graph created before this metadata was introduced is explicitly marked as having no captured provider coverage metadata.
+
+The COMPLETE label is scoped to the provider's returned address-history page and must not be read as complete blockchain history or a complete investigation. Partial, unknown, failed, and paginated history remain visible for analyst review.
+
 ## Path ranking and relationship types
 Ranking: directed flows first, then fewer hops, then paths whose weakest step has more transfers. Each step lists its transactions (hash, amount, time), and the intermediate wallets are named. Types:
 - **Direct transfer**: one directed hop.
