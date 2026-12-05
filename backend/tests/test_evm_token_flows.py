@@ -70,6 +70,7 @@ async def test_transaction_decodes_erc20_transfer_and_exposes_flow_coverage(monk
     assert result["token_flow"]["transfer_count"] == 1
     assert result["token_flow"]["unique_contract_count"] == 1
     assert result["token_flow"]["skipped_malformed_log_count"] == 1
+    assert result["token_flow"]["excluded_erc721_event_count"] == 1
     assert result["token_flow"]["metadata_unknown_count"] == 0
     chain._token_meta.assert_awaited_once_with(CONTRACT)
 
