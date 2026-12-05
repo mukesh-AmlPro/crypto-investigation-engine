@@ -12,7 +12,7 @@ from app.chains.evm import EVMChain
 from app.chains.registry import ORDER, UnknownNetwork, all_networks, get_adapter
 from app.chains.validation import InvalidAddress
 from app.db import connect
-from app.intel import crosschain, reports, risk, sanctions
+from app.intel import crosschain, incidents, reports, risk, sanctions
 from app.intel.labels import labels_for
 from app.intel.profile import build_profile, summarise
 from app.intel.trace import trace as run_trace
@@ -22,6 +22,7 @@ from app.intel.evm_balance_delta import trace_evm_balance_delta
 from app.intel.evm_contract import inspect_contract
 
 router = APIRouter(prefix="/intel", tags=["Investigation intelligence"])
+router.include_router(incidents.router)
 NET = Path(..., pattern=r"^[a-z0-9-]{2,40}$")
 
 
@@ -90,6 +91,10 @@ async def transaction_investigation(network: str = NET, tx_hash: str = Path(...,
         screens = {p: sanctions.screen_address(db, network, p) for p in parties}
         labels = labels_for(db, network, parties, user.get("tenant_id", "default"))
         dataset = sanctions.dataset_available(db)
+        incident_matches = incidents.accepted_for_tx_hash(db, network, tx_hash)
+        incident_matches += incidents.accepted_for_addresses(db, network, parties)
+    incident_by_id = {item["id"]: item for item in incident_matches}
+    tx["incident_matches"] = list(incident_by_id.values())
     tx["parties"] = [{"address": p, "sanctions": screens[p]["classification"], "labels": labels.get(p, [])} for p in parties]
     tx["risk"] = risk.transaction_risk(tx["transfers"] + tx.get("nft_transfers", []) + [
         {"from_address": a.get("owner"), "to_address": a.get("operator")} for a in tx.get("token_approvals", [])
