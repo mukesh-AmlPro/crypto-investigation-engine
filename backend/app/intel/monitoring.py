@@ -12,6 +12,7 @@ How it works (disclosed to users in the dashboard and at /monitoring/status):
 Alerts can be acknowledged, assigned, resolved and turned into cases.
 """
 import asyncio
+import base64
 import json
 import logging
 import os
@@ -347,21 +348,49 @@ def _alert_scope(user):
     return "(owner_user_id=? OR assigned_user_id=?)", [user["id"], user["id"]]
 
 
+def _encode_alert_cursor(created_at: str, alert_id: str) -> str:
+    raw = json.dumps([created_at, alert_id], separators=(",", ":")).encode()
+    return base64.urlsafe_b64encode(raw).decode().rstrip("=")
+
+
+def _decode_alert_cursor(cursor: str) -> tuple[str, str]:
+    try:
+        raw = base64.urlsafe_b64decode(cursor + "=" * (-len(cursor) % 4))
+        value = json.loads(raw)
+        if (not isinstance(value, list) or len(value) != 2
+                or not all(isinstance(part, str) and part for part in value)):
+            raise ValueError("invalid cursor shape")
+        return value[0], value[1]
+    except (ValueError, TypeError, json.JSONDecodeError) as exc:
+        raise HTTPException(status_code=400, detail="Invalid alert pagination cursor") from exc
+
+
 @router.get("/alerts")
 def list_alerts(status: str | None = Query(default=None, pattern="^(open|acknowledged|resolved)$"),
                 network: str | None = Query(default=None, max_length=40),
-                limit: int = Query(default=100, ge=1, le=500), user=Depends(get_current_user)):
+                limit: int = Query(default=100, ge=1, le=500),
+                cursor: str | None = Query(default=None, max_length=512), user=Depends(get_current_user)):
     where, params = _alert_scope(user)
     if status:
         where += " AND status=?"; params.append(status)
     if network:
         where += " AND network=?"; params.append(network)
+    if cursor:
+        created_at, alert_id = _decode_alert_cursor(cursor)
+        where += " AND (created_at < ? OR (created_at = ? AND id < ?))"
+        params.extend((created_at, created_at, alert_id))
     with connect() as db:
         ensure_schema(db)
-        rows = db.execute(f"SELECT * FROM monitor_alerts WHERE {where} ORDER BY created_at DESC LIMIT ?", (*params, limit)).fetchall()
-        counts = dict(db.execute(f"SELECT status, COUNT(*) FROM monitor_alerts WHERE {_alert_scope(user)[0]} GROUP BY status",
-                                 _alert_scope(user)[1]).fetchall())
-    return {"items": [{**dict(r), "details": json.loads(r["details_json"])} for r in rows], "counts": counts,
+        rows = db.execute(f"SELECT * FROM monitor_alerts WHERE {where} ORDER BY created_at DESC, id DESC LIMIT ?",
+                          (*params, limit + 1)).fetchall()
+        counts_where, counts_params = _alert_scope(user)
+        counts = dict(db.execute(f"SELECT status, COUNT(*) FROM monitor_alerts WHERE {counts_where} GROUP BY status",
+                                 counts_params).fetchall())
+    has_more = len(rows) > limit
+    page = rows[:limit]
+    next_cursor = _encode_alert_cursor(page[-1]["created_at"], page[-1]["id"]) if has_more and page else None
+    return {"items": [{**dict(r), "details": json.loads(r["details_json"])} for r in page],
+            "counts": counts, "next_cursor": next_cursor, "has_more": has_more,
             "coverage": coverage_statement()}
 
 
