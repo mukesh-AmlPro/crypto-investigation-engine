@@ -53,6 +53,16 @@
 <div class="card"><div class="sectionhead"><h2>Volume by asset (sample)</h2></div><div id="wVolumes"></div></div></div>
 <div class="card mt"><div class="sectionhead"><div><h2>ERC-4626 vault activity</h2><small>Partial receipt-event history; raw assets and shares are separate units</small></div></div><div id="wVaultEvents"></div></div>
 <div class="card mt"><div class="sectionhead"><div><h2>DEX &amp; lending protocol activity</h2><small>Indexed protocol receipt events; ABI-compatible shapes are not protocol authentication</small></div></div><div id="wProtocolEvents"></div></div>
+<div class="card mt"><div class="sectionhead"><div><h2>Uniswap V4 pool history</h2><small>Read-only PoolManager event history; one pool ID, maximum 2,000 blocks and 500 returned logs</small></div></div>
+<div class="formrow">
+<input class="field" id="v4PoolManager" placeholder="PoolManager contract address (0x…)" maxlength="42">
+<input class="field" id="v4PoolId" placeholder="Pool ID (bytes32, 0x…)" maxlength="66">
+<input class="field" id="v4FromBlock" type="number" min="0" placeholder="From block">
+<input class="field" id="v4ToBlock" type="number" min="0" placeholder="To block">
+<button class="btn" id="v4PoolHistoryGo" type="button">Inspect pool history</button>
+</div>
+<div id="v4PoolHistoryMessage" class="message hidden"></div>
+<div id="v4PoolHistoryResult"></div></div>
 <div class="card mt"><div class="sectionhead"><div><h2>Reviewed incident intelligence</h2><small>Only Super Admin-accepted community reports; source evidence must be reviewed independently</small></div></div><div id="wIncidents"></div></div>
 <div class="card mt"><div class="sectionhead"><div><h2>Counterparties</h2><small>Click an address to investigate it</small></div></div><div class="tablewrap" id="wCounterparties"></div></div>
 <div class="card mt"><div class="sectionhead"><div><h2>Behavioural indicators</h2><small>Rule-based patterns with evidence. Not proof of wrongdoing.</small></div><span class="badge" id="wBehBadge">—</span></div><div id="wBehaviour"></div></div>
