@@ -45,6 +45,17 @@ def _abi_string(hex_data: str) -> str | None:
     return None
 
 
+def _is_restricted_log_query_error(exc: Exception) -> bool:
+    """Recognise provider policy refusals for broad, topic-only eth_getLogs calls."""
+    message = str(exc).lower()
+    return any(marker in message for marker in (
+        "please specify an address in your request",
+        "eth_getlogs is disabled",
+        "eth_getlogs disabled",
+        "dedicated full node",
+    ))
+
+
 class EVMChain(ChainAdapter):
     family = "EVM"
     decimals = 18
@@ -209,7 +220,17 @@ class EVMChain(ChainAdapter):
         for _ in range(self.RPC_MAX_WINDOWS):
             start = max(0, to_block - self.RPC_WINDOW + 1)
             for topics in ([TRANSFER_TOPIC, topic], [TRANSFER_TOPIC, None, topic]):
-                found = await self.rpc("eth_getLogs", [{"fromBlock": hex(start), "toBlock": hex(to_block), "topics": topics}], cache=False)
+                try:
+                    found = await self.rpc("eth_getLogs", [{"fromBlock": hex(start), "toBlock": hex(to_block), "topics": topics}], cache=False)
+                except SourceUnavailable as exc:
+                    if _is_restricted_log_query_error(exc):
+                        raise NotConfigured(
+                            f"{self.name} public RPC restricts broad ERC-20 eth_getLogs queries. "
+                            "Configure AMLPRO_BLOCKSCOUT_API_KEY or AMLPRO_ETHERSCAN_API_KEY, "
+                            "or use a read-only RPC provider that supports topic-only eth_getLogs. "
+                            f"Provider response: {str(exc)[:240]}"
+                        ) from exc
+                    raise
                 logs += [l for l in (found or []) if len(l.get("topics") or []) == 3]  # ERC-20 only (ERC-721 has 4 topics)
             scanned_from, to_block = start, start - 1
             if len(logs) >= limit or to_block < 0:
