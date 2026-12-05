@@ -295,6 +295,7 @@ async function investigateTx(network, hash) {
     const lendingFlow = t.lending_flow;
     const lendingEvents = t.lending_events || [];
     const lendingAssetMetadata = t.lending_asset_metadata;
+    const evidenceIndex = t.evidence_index;
     $('txTransfers').innerHTML = table(['From', 'To', 'Asset', 'Amount', 'Type'], t.transfers.map(x => [addrLink(network, x.from_address), addrLink(network, x.to_address), esc(x.asset), esc(x.amount), esc(x.kind)])) +
       (tokenFlow ? `<div class="notice"><b>ERC-20 flow coverage:</b> ${tokenFlow.transfer_count} decoded transfer event(s) across ${tokenFlow.unique_contract_count} contract(s). ${tokenFlow.metadata_unknown_count} event(s) have unknown token decimals; ${tokenFlow.skipped_malformed_log_count} malformed event(s) skipped; ${tokenFlow.excluded_erc721_event_count || 0} ERC-721 event(s) excluded from this ERC-20 view. ${tokenFlow.truncated ? 'Receipt log scan reached its safety limit.' : ''}<p class="hint">${esc(tokenFlow.coverage_note)}</p>${tokenFlow.contracts.length ? '<p class="hint">Contracts: ' + tokenFlow.contracts.map(a => addrLink(network, a, a)).join(', ') + '</p>' : ''}</div>` : '') +
       (nftFlow ? `<div class="notice"><b>ERC-721 / ERC-1155 evidence:</b> ${nftFlow.erc721_transfer_count} ERC-721 movement(s), ${nftFlow.erc1155_transfer_count} ERC-1155 item movement(s), across ${nftFlow.unique_contract_count} contract(s). ${nftFlow.malformed_event_count} malformed event(s) skipped. ${nftFlow.truncated ? 'A receipt log or decoded-item safety limit was reached.' : ''}<p class="hint">${esc(nftFlow.coverage_note)}</p></div>` : '') +
@@ -313,6 +314,21 @@ async function investigateTx(network, hash) {
         const amount = x.amount_normalized != null ? x.amount_normalized + ' (raw ' + (x.amount_raw || x.collateral_absorbed_raw) + ')' : x.amount_raw != null ? x.amount_raw + ' raw' : x.collateral_absorbed_raw != null ? x.collateral_absorbed_raw + ' raw' : x.debt_to_cover_raw != null ? 'Debt ' + (x.debt_to_cover_normalized != null ? x.debt_to_cover_normalized + ' (raw ' + x.debt_to_cover_raw + ')' : x.debt_to_cover_raw + ' raw') + ' / collateral ' + (x.liquidated_collateral_normalized != null ? x.liquidated_collateral_normalized + ' (raw ' + x.liquidated_collateral_raw + ')' : x.liquidated_collateral_raw + ' raw') : x.base_paid_out_normalized != null ? x.base_paid_out_normalized + ' (raw ' + x.base_paid_out_raw + ')' : x.base_paid_out_raw != null ? x.base_paid_out_raw + ' raw' : '—';
         return [esc(x.event_type + ' · ' + x.event_shape), addrLink(network, x.pool_contract, x.pool_contract), asset, user, counterparty, esc(amount), x.reported_value_raw != null ? esc(x.reported_value_raw) : '—'];
       })) : '') +
+      (evidenceIndex ? `<section class="notice"><b>Unified transaction evidence index</b><p class="hint">${esc(evidenceIndex.interpretation)}</p><p><b>${evidenceIndex.summary.asset_movement_count}</b> asset movement(s) · <b>${evidenceIndex.summary.permission_event_count}</b> permission event(s) · <b>${evidenceIndex.summary.dex_event_count}</b> DEX event(s) · <b>${evidenceIndex.summary.lending_event_count}</b> lending/liquidation event(s)</p>${table(['Evidence section', 'Decoded', 'Malformed', 'Logs scanned', 'Truncated', 'Coverage'], evidenceIndex.coverage.map(x => [esc(x.section), esc(x.decoded_count), esc(x.malformed_event_count), esc(x.scanned_log_count ?? '—'), esc(x.truncated ? 'Yes' : 'No'), esc(x.status)]))}</section>` : '') +
+      (evidenceIndex && evidenceIndex.asset_movements.length ? table(['Movement', 'Standard', 'Contract', 'From', 'To', 'Asset / token ID', 'Amount / quantity', 'Log', 'Source'], evidenceIndex.asset_movements.map(x => [
+        esc(x.movement_type), esc(x.asset_standard || '—'), x.contract_address ? addrLink(network, x.contract_address, x.contract_address) : '—',
+        x.from_address ? addrLink(network, x.from_address) : '—', x.to_address ? addrLink(network, x.to_address) : '—',
+        esc(x.token_id != null ? 'Token #' + x.token_id : (x.asset || '—')),
+        esc(x.amount_display != null ? x.amount_display : (x.quantity_raw != null ? x.quantity_raw + ' raw' : (x.amount_raw != null ? x.amount_raw + ' raw' : '—'))),
+        esc(x.event_index ?? '—'), esc(x.evidence_source)
+      ])) : '') +
+      (evidenceIndex && evidenceIndex.protocol_events.length ? table(['Protocol evidence', 'Contract / pool', 'Participants', 'Observed state / raw value', 'Log', 'Limitations'], evidenceIndex.protocol_events.map(x => [
+        esc(x.event_type + (x.event_shape ? ' · ' + x.event_shape : '')),
+        x.contract_address ? addrLink(network, x.contract_address, x.contract_address) : '—',
+        x.participants.map(a => addrLink(network, a)).join(', '),
+        esc(x.state || (x.raw_value != null ? x.raw_value : Object.keys(x.amounts_raw || {}).map(k => k + ': ' + x.amounts_raw[k]).join(', ') || '—')),
+        esc(x.event_index ?? '—'), esc(x.limitations)
+      ])) : '') +
       (t.inputs ? '<p class="hint">UTXO inputs: ' + t.inputs.map(i => esc(short(i.address)) + ' ' + esc(i.amount)).join(', ') + '</p>' : '');
     $('txParties').innerHTML = table(['Address', 'Sanctions', 'Labels'], t.parties.map(p => [addrLink(network, p.address, p.address), `<span class="${sancClass(p.sanctions)}">${esc(p.sanctions)}</span>`, esc(p.labels.map(l => l.label).join(', ') || '—')]));
     $('txRiskText').textContent = (t.risk.explanation || '') + ' ' + (t.risk.disclaimer || '');

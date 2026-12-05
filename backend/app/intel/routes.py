@@ -17,6 +17,7 @@ from app.intel.labels import labels_for
 from app.intel.profile import build_profile, summarise
 from app.intel.trace import trace as run_trace
 from app.intel.evm_execution import trace_evm_execution
+from app.intel.evm_transaction_evidence import build_transaction_evidence
 from app.intel.evm_balance_delta import trace_evm_balance_delta
 from app.intel.evm_contract import inspect_contract
 
@@ -71,7 +72,8 @@ async def wallet_csv(network: str = NET, address: str = Path(..., min_length=2, 
 @router.get("/tx/{network}/{tx_hash}")
 async def transaction_investigation(network: str = NET, tx_hash: str = Path(..., min_length=8, max_length=160),
                                     user=Depends(get_current_user)):
-    tx = await _guard(get_adapter(network).transaction(tx_hash))
+    adapter = get_adapter(network)
+    tx = await _guard(adapter.transaction(tx_hash))
     parties = sorted({p for t in tx["transfers"] for p in (t.get("from_address"), t.get("to_address")) if p} |
                      {p for t in tx.get("nft_transfers", []) for p in (t.get("from_address"), t.get("to_address")) if p} |
                      {p for a in tx.get("token_approvals", []) for p in (a.get("owner"), a.get("operator")) if p} |
@@ -96,6 +98,8 @@ async def transaction_investigation(network: str = NET, tx_hash: str = Path(...,
         for e in tx.get("lending_events", [])
     ], screens) if dataset else {
         "band": "Insufficient data", "explanation": "No sanctions dataset ingested yet.", "disclaimer": risk.DISCLAIMER}
+    if isinstance(adapter, EVMChain):
+        tx["evidence_index"] = build_transaction_evidence(tx)
     return tx
 
 

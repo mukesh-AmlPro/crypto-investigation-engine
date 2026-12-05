@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-05 — Unified EVM transaction evidence index
+
+- Added a single typed evidence index for native value, ERC-20, ERC-721 and ERC-1155 movements, plus approval, DEX and lending protocol events.
+- Kept permission/protocol events separate from asset movements to prevent accidental double-counting; raw values, event indices, coverage, malformed counts and truncation remain visible.
+- Added authenticated transaction API integration, analyst UI tables, tests and interpretation documentation. Optional execution traces remain separate provider-dependent evidence.
+
 ## 2026-12-04 — Cinematic public home page
 
 - New hero, "See Beyond Transactions. Uncover the Hidden Flow.", with a lightweight rotating 3D dotted globe (canvas, no library). It is labelled as an illustration and respects reduced motion.
