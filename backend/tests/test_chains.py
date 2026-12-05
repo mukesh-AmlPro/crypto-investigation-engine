@@ -640,7 +640,7 @@ def test_evm_rpc_log_provider_restriction_is_reported_as_missing_history_configu
         )
 
     monkeypatch.setattr(adapter, "rpc", restricted_rpc)
-    with pytest.raises(base.NotConfigured, match="restricts broad ERC-20 eth_getLogs queries"):
+    with pytest.raises(base.NotConfigured, match="restricts broad ERC-20/NFT eth_getLogs queries"):
         run(adapter._rpc_history(ETH, 5, {}, ["no explorer API configured"]))
 
 
