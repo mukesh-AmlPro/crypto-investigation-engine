@@ -325,19 +325,45 @@ def data_sources(user=Depends(get_current_user)):
             "statement": "AMLPro shows no user counts, uptime or usage statistics. All results come from the sources listed here."}
 
 # ------------------------------------------------------------------ UTXO co-spend clustering
-async def _utxo_cluster(network: str, address: str, limit: int) -> dict:
+async def _utxo_cluster(network: str, address: str, limit: int, hops: int, max_addresses: int) -> dict:
     adapter = get_adapter(network)
     if adapter.family != "UTXO":
         raise HTTPException(status_code=501, detail="Co-spend clustering is supported only for UTXO networks")
     validated = adapter.validate(address)
-    page = await adapter.history(validated, limit)
-    return clustering.build_utxo_cluster(
-        network, validated, page.get("items", []),
-        source=page.get("source") or adapter.source_name(),
-        complete_history=page.get("complete_history"),
-        next_cursor=page.get("next_cursor"),
-        coverage_note=page.get("coverage_note") or adapter.history_note,
-    )
+    histories = {}
+    queue = [(validated, 0)]
+    queued = {validated}
+    errors = []
+    while queue and len(histories) < max_addresses:
+        current, depth = queue.pop(0)
+        try:
+            page = await adapter.history(current, limit)
+            histories[current] = page
+        except ChainError as exc:
+            histories[current] = {"items": [], "source": adapter.source_name(),
+                                  "complete_history": False, "error": str(exc)}
+            errors.append({"address": current, "error": str(exc), "code": exc.code})
+            continue
+        if depth >= hops:
+            continue
+        peers = set()
+        for item in page.get("items", []):
+            inputs = item.get("input_addresses")
+            if item.get("status") != "confirmed" or not isinstance(inputs, list) or current not in inputs:
+                continue
+            peers.update(value for value in inputs if isinstance(value, str) and value and value != current)
+        for peer in sorted(peers):
+            if peer not in queued and len(queued) < max_addresses:
+                queued.add(peer)
+                queue.append((peer, depth + 1))
+    result = clustering.build_utxo_cluster_graph(
+        network, validated, histories, max_hops=hops, max_addresses=max_addresses)
+    result["errors"] = errors
+    result["truncated"] = bool(queue)
+    result["coverage_status"] = "PARTIAL" if errors or result["truncated"] or any(
+        page.get("complete_history") is not True or page.get("next_cursor") for page in histories.values()
+    ) else "COMPLETE"
+    return result
 
 
 @router.get("/clusters/{network}/{address}")
@@ -345,12 +371,14 @@ async def utxo_address_cluster(
     network: str = NET,
     address: str = Path(..., min_length=2, max_length=130),
     limit: int = Query(default=50, ge=1, le=50),
+    hops: int = Query(default=1, ge=1, le=3),
+    max_addresses: int = Query(default=10, ge=2, le=25),
     user=Depends(get_current_user),
 ):
-    """Return evidence-backed, one-hop UTXO co-spend candidates (never ownership claims)."""
+    """Return bounded, evidence-backed UTXO co-spend links; never infer ownership."""
     reservation = reserve_search(user, "wallet_searches")
     try:
-        result = await _guard(_utxo_cluster(network, address, limit))
+        result = await _guard(_utxo_cluster(network, address, limit, hops, max_addresses))
     except BaseException:
         finish_search(reservation, False)
         raise
