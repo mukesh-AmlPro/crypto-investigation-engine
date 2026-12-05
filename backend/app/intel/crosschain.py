@@ -177,5 +177,5 @@ async def correlate(source_network: str, source_tx: str, dest_network: str, dest
             "nft_candidates": nft_candidates,
             "hyperlane_message_matches": hyperlane_matches,
             "checks": checks, "correlation_confidence": confidence,
-            "rule": "Bridge evidence is mandatory; similar amounts alone never establish a link. NFT token-ID similarity is candidate-only and does not raise confidence.",
-            "limitations": "Correlation is an analytical assessment, not proof that the same person controls both sides. NFT token IDs are not globally unique; without a verified collection/bridge mapping or message identifier, matching token IDs and quantities are not proof of the same asset."}
+            "rule": "Approved, independently verified bridge labels with source URLs are mandatory. Exact Hyperlane message-ID equality is strong protocol evidence only with both labelled mailboxes; amount/time similarity alone never establishes a link. NFT token-ID similarity is candidate-only.",
+            "limitations": "Correlation is an analytical assessment, not proof that the same person controls both sides or that the same asset moved. Hyperlane message IDs do not prove the underlying asset transfer. NFT token IDs are not globally unique; without a verified collection/bridge mapping, matching token IDs and quantities are not proof of the same asset."}
