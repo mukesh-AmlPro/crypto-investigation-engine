@@ -1,5 +1,6 @@
 """Monthly SaaS search quota tests."""
 import pytest
+from concurrent.futures import ThreadPoolExecutor
 from fastapi import HTTPException
 
 from app.entitlements import (PlanLimits, UserPlan, assign_user_plan, finish, reserve, snapshot, update_plan)
@@ -70,3 +71,50 @@ def test_admin_plan_changes_are_tenant_scoped_and_audited(make_user):
             "SELECT action FROM audit_log WHERE action IN "
             "('entitlements.user_plan_assigned','entitlements.plan_updated') ORDER BY seq")]
     assert events == ["entitlements.user_plan_assigned", "entitlements.plan_updated"]
+
+
+def test_quota_reservations_are_atomic_under_concurrency(monkeypatch, make_user):
+    monkeypatch.setenv("AMLPRO_FREE_WALLET_SEARCHES", "3")
+    user = make_user("concurrent-quota-user", "concurrent@example.test", "StrongPassword123!")
+
+    def attempt():
+        try:
+            return reserve(user, "wallet_searches")
+        except HTTPException as exc:
+            assert exc.status_code == 429
+            return None
+
+    with ThreadPoolExecutor(max_workers=12) as pool:
+        results = list(pool.map(lambda _: attempt(), range(12)))
+    reservations = [value for value in results if value]
+    assert len(reservations) == 3
+    assert snapshot(user)["usage"]["wallet_searches"]["reserved"] == 3
+    for reservation in reservations:
+        finish(reservation, False)
+    assert snapshot(user)["usage"]["wallet_searches"]["remaining"] == 3
+
+
+def test_quota_usage_is_isolated_by_tenant(make_user):
+    user = make_user("tenant-quota-user", "tenant-quota@example.test", "StrongPassword123!")
+    with connect() as db:
+        from app.entitlements import ensure_schema, period_key
+        ensure_schema(db)
+        db.execute(
+            "INSERT INTO search_usage(user_id,tenant_id,period,metric,reservation_id,status,created_at) "
+            "VALUES(?,?,?,?,?,'consumed','2026-01-01')",
+            (user["id"], "tenant-other", period_key(), "wallet_searches", "other-tenant-reservation"),
+        )
+    assert snapshot(user)["usage"]["wallet_searches"]["used"] == 0
+
+
+def test_quota_period_rollover_starts_a_fresh_allowance(monkeypatch, make_user):
+    user = make_user("period-quota-user", "period-quota@example.test", "StrongPassword123!")
+    monkeypatch.setattr("app.entitlements.period_key", lambda: "2026-12")
+    december = reserve(user, "wallet_searches")
+    finish(december, True)
+    assert snapshot(user)["usage"]["wallet_searches"]["used"] == 1
+
+    monkeypatch.setattr("app.entitlements.period_key", lambda: "2027-01")
+    january = snapshot(user)["usage"]["wallet_searches"]
+    assert january["used"] == 0
+    assert january["remaining"] == january["limit"]
