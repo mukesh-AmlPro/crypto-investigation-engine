@@ -5,7 +5,7 @@ Last updated: 2026-12-05. Labels: [COMPLETE] tested and verified · [PARTIAL] so
 | # | Master-plan module | Status | Evidence / gap |
 |---|---|---|---|
 | 1 | Wallet intelligence | [COMPLETE] in code, [UNVERIFIED] live | Balances, tokens, first/last seen, counts, volumes, counterparties, labels, coverage, freshness, filters, pagination, export (tests: `test_intel.py`, `test_chains.py`, browser run) |
-| 2 | Transaction investigation | [COMPLETE] in code | Parties, transfers, fees, token movements, contract interaction, sanctions, tx risk, open related wallets |
+| 2 | Transaction investigation | [COMPLETE] in code | Parties, transfers, fees, token movements, contract interaction, sanctions, tx risk, open related wallets; bounded provider-dependent EVM callTracer execution trace added in PR #79 |
 | 3 | Fund-flow tracing | [COMPLETE] in code | Forward / backward / bidirectional, 1–5 hops, amount/asset/date/counterparty filters, path finding, direct/indirect/historical exposure |
 | 4 | Interactive graph | [COMPLETE] in code | Fund flow canvas (MetaSleuth-style: left-to-right flow, per-address transfer picker, expand in/out, drag, undo, filters, notes/colours, save/import/export, PNG) plus Auto trace graph (expand, collapse, path highlight) |
 | 5 | Address intelligence | [COMPLETE] (review workflow + §16 fields added 2026-12-04) | 7 classifications, provenance fields, permissions, CSV/JSON import; no pre-filled database (by design) |
@@ -35,8 +35,8 @@ Last updated: 2026-12-05. Labels: [COMPLETE] tested and verified · [PARTIAL] so
 ## Production deployment — 2026-12-05
 
 - Railway production service `amlpro-trace-api` is Online with one running replica and no active warning/critical notifications.
-- Latest successful code deployment is commit `53127548ba12b7887398dd4efeee792a5f88520a`; the later `main` commit `338e10e6bd38184ef015fa6ba3a8984d487d3d41` contains documentation updates only.
-- Railway recorded zero inbound HTTP requests in the preceding 24 hours. External `/health` and `/ready` checks could not be independently completed in this verification. Deployment success must not be represented as verified public customer access.
+- Latest successful code deployment is commit `2a29c3ed4d0dff7d2437563af60fa4de4e3aaff4` (PR #79: bounded EVM execution call tracing). Deployment `d6ee4b58-69bd-4630-a7b8-5364ad71d0ee` completed successfully on 2026-12-05.
+- Production acceptance spot-check on 2026-12-05: the dashboard document and its JavaScript assets returned HTTP 200; the unauthenticated `/api/v1/auth/me` returned the expected HTTP 401. Railway recorded 18 2xx, 2 4xx and 0 5xx responses in the latest one-hour window. The web verification client could not independently fetch `/health` or `/ready`; broader authenticated browser and real-investigation acceptance remains outstanding.
 - Super Admin bootstrap is pending the owner setting `AMLPRO_BOOTSTRAP_ADMIN_PASSWORD` directly in Railway; never send the password in chat.
 - Password-recovery email is not operational until SMTP and the public reset URL are configured.
 - Evidence upload scanning is configured fail-closed with ClamAV required, but a reachable ClamAV daemon has not yet been provisioned and tested. Evidence uploads may therefore be rejected.
