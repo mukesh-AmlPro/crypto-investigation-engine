@@ -734,13 +734,15 @@ class EVMChain(ChainAdapter):
             x.get("log_index") if isinstance(x.get("log_index"), int) else -1,
         ), reverse=True)
         note = (f"Partial history: explorer API unavailable ({'; '.join(explorer_errors)[:300]}). Showing ERC-20, ERC-721 and ERC-1155 "
-                f"receipt transfers plus ERC-4626-compatible vault events read from the public RPC for blocks {scanned_from}–{scanned_to}. "
+                f"receipt transfers, ERC-4626-compatible vault events, and indexed DEX/lending protocol events read from the public RPC for blocks {scanned_from}–{scanned_to}. "
                 "Native coin transfers and non-standard token events are NOT included. Add a free AMLPRO_BLOCKSCOUT_API_KEY or an Etherscan key whose plan covers "
                 f"{self.name} for broader history.")
         if nft_summary["truncated"] or not nft_provider_available:
             note += " NFT log coverage is limited; see nft_history_coverage."
         if vault_summary["truncated"] or not vault_provider_available:
             note += " Vault log coverage is limited; see vault_history_coverage."
+        if protocol_summary["truncated"] or not protocol_provider_available:
+            note += " Protocol log coverage is limited; see protocol_history_coverage."
         result = self.history_result(a, items[:max(limit, len(items))],
                                      next_cursor=_cursor_encode({"rpc": scanned_from - 1}) if scanned_from > 0 else None,
                                      complete=False, url=self.rpc_url, note=note)
@@ -748,6 +750,8 @@ class EVMChain(ChainAdapter):
         result["nft_history_coverage"] = nft_summary
         result["vault_events"] = vault_events
         result["vault_history_coverage"] = vault_summary
+        result["protocol_events"] = protocol_events
+        result["protocol_history_coverage"] = protocol_summary
         return result
 
     async def _blockscout_history(self, a, limit, cursor, api_base):
