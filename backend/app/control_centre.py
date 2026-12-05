@@ -22,7 +22,7 @@ router = APIRouter(prefix="/api/v1/admin", tags=["Super Admin control centre"])
 
 SECURITY_ACTIONS = ("auth.login", "auth.mfa_verify", "authz.denied", "security.csrf_rejected", "share.view_denied",
                     "auth.step_up", "mfa.disabled", "mfa.reset_by_admin", "user.super_admin_recovered_offline",
-                    "auth.password_recovery_requested", "case.access_denied")
+                    "auth.password_recovery_requested", "auth.password_recovery_throttled", "case.access_denied")
 USAGE_PATHS = {"wallet_lookups": "/api/v1/intel/wallet/", "transaction_lookups": "/api/v1/intel/tx/",
                "traces": "/api/v1/intel/trace", "canvas_expansions": "/api/v1/intel/flow/",
                "cross_chain_checks": "/api/v1/intel/crosschain"}
