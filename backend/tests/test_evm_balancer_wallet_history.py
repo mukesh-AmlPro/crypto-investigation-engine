@@ -96,3 +96,52 @@ def test_rpc_wallet_history_includes_indexed_balancer_v2_liquidity_events():
     assert coverage["balancer_v2_pool_balance_managed_event_count"] == 1
     assert coverage["balancer_v2_liquidity_row_count"] == 2
     assert result["complete_history"] is False
+
+
+
+def test_wallet_profile_aggregates_balancer_liquidity_counts_across_pages():
+    from app.intel.profile import collect_history
+
+    class PagedAdapter:
+        history_note = "partial protocol history"
+
+        def __init__(self):
+            self.calls = 0
+
+        async def history(self, address, limit, cursor):
+            self.calls += 1
+            return {
+                "items": [],
+                "protocol_events": [],
+                "protocol_history_coverage": {
+                    "dex_swap_count": 0,
+                    "balancer_v2_swap_count": 1 if self.calls == 1 else 2,
+                    "balancer_v2_liquidity_row_count": 2,
+                    "balancer_v2_pool_balance_changed_event_count": 1,
+                    "balancer_v2_pool_balance_managed_event_count": 1,
+                    "lending_event_count": 0,
+                    "malformed_event_count": 0,
+                    "scanned_log_count": 5,
+                    "log_limit": 1000,
+                    "truncated": False,
+                    "provider_available": True,
+                    "scanned_block_start": 100 if self.calls == 1 else 50,
+                    "scanned_block_end": 149 if self.calls == 1 else 99,
+                    "coverage_note": "Balancer partial history",
+                },
+                "source": "RPC",
+                "complete_history": False,
+                "coverage_note": "partial",
+                "next_cursor": "older" if self.calls == 1 else None,
+            }
+
+    _, coverage = asyncio.run(collect_history(PagedAdapter(), WALLET, 2))
+    protocol = coverage["protocol_history_coverage"]
+    assert protocol["page_count"] == 2
+    assert protocol["balancer_v2_swap_count"] == 3
+    assert protocol["balancer_v2_liquidity_row_count"] == 4
+    assert protocol["balancer_v2_pool_balance_changed_event_count"] == 2
+    assert protocol["balancer_v2_pool_balance_managed_event_count"] == 2
+    assert protocol["scanned_log_count"] == 10
+    assert protocol["scanned_block_start"] == 50
+    assert protocol["scanned_block_end"] == 149
