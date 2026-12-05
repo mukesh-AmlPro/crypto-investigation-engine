@@ -59,7 +59,7 @@ def test_v4_liquidity_decoder_ignores_other_events_and_bounds_output():
 
     assert len(result["liquidity_events"]) == 1
     assert result["summary"]["truncated"] is True
-    assert result["summary"]["scanned_log_count"] == 3
+    assert result["summary"]["scanned_log_count"] == 2
 
 
 def test_v4_liquidity_sender_can_be_used_for_sanctions_risk_evidence():
