@@ -86,3 +86,16 @@ def test_restore_replaces_external_checkpoint_from_backup(populated, tmp_path, m
     checkpoint.write_text('{"stale": true}\\n')
     restore_backup(backup, force=True)
     assert checkpoint.read_text() == backed_up
+
+
+def test_restore_does_not_keep_target_only_stale_checkpoint(populated, tmp_path, monkeypatch):
+    monkeypatch.delenv("AMLPRO_AUDIT_CHECKPOINT_DIR", raising=False)
+    backup = create_backup(tmp_path / "backups")
+    checkpoint_dir = tmp_path / "target-checkpoints"
+    checkpoint_dir.mkdir()
+    checkpoint = checkpoint_dir / audit.CHECKPOINT_FILE
+    checkpoint.write_text('{"stale": true}\\n')
+    monkeypatch.setenv("AMLPRO_AUDIT_CHECKPOINT_DIR", str(checkpoint_dir))
+    restored = restore_backup(backup, force=True)
+    assert not checkpoint.exists()
+    assert any(audit.CHECKPOINT_FILE + ".pre-restore-" in item for item in restored["previous_data_moved_to"])
