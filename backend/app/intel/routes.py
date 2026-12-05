@@ -1,5 +1,7 @@
 """Investigation intelligence API: wallet profile, transaction investigation,
 tracing, cross-chain correlation, sanctions, reports and data transparency."""
+import re
+
 from fastapi import APIRouter, Depends, File, HTTPException, Path, Query, UploadFile
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
@@ -140,6 +142,117 @@ async def contract_intelligence(
         details={"is_contract": result["is_contract"], "proxy_detected": result.get("proxy", {}).get("detected", False)},
     )
     return result
+
+
+@router.get("/pool-history/{network}/{pool_manager}/{pool_id}")
+async def evm_v4_pool_history(
+    network: str = NET,
+    pool_manager: str = Path(..., min_length=42, max_length=42),
+    pool_id: str = Path(..., min_length=66, max_length=66),
+    from_block: int = Query(..., ge=0),
+    to_block: int = Query(..., ge=0),
+    user=Depends(get_current_user),
+):
+    """Bounded read-only V4 pool history by PoolManager address and opaque pool ID."""
+    if not re.fullmatch(r"0x[0-9a-fA-F]{40}", pool_manager):
+        raise HTTPException(status_code=422, detail="Invalid PoolManager address")
+    if not re.fullmatch(r"0x[0-9a-fA-F]{64}", pool_id):
+        raise HTTPException(status_code=422, detail="Pool ID must be a 32-byte hex value")
+    if to_block < from_block or to_block - from_block + 1 > 2000:
+        raise HTTPException(status_code=422, detail="Block range must be ordered and no wider than 2,000 blocks")
+
+    try:
+        adapter = get_adapter(network)
+    except UnknownNetwork:
+        raise HTTPException(status_code=404, detail="Unsupported network")
+    if not isinstance(adapter, EVMChain):
+        raise HTTPException(status_code=400, detail="V4 pool history is available for EVM networks only")
+
+    from app.intel.evm_defi import (
+        V4_SWAP_TOPIC, V4_MODIFY_LIQUIDITY_TOPIC, V4_INITIALIZE_TOPIC,
+        decode_dex_swap_logs, decode_v4_liquidity_logs, decode_v4_pool_initializations,
+        attach_v4_pool_initializations,
+    )
+
+    raw_logs = await _guard(adapter.rpc(
+        "eth_getLogs",
+        [{
+            "address": pool_manager.lower(),
+            "fromBlock": hex(from_block),
+            "toBlock": hex(to_block),
+            "topics": [[V4_SWAP_TOPIC, V4_MODIFY_LIQUIDITY_TOPIC, V4_INITIALIZE_TOPIC], pool_id.lower()],
+        }],
+        cache=False,
+    ))
+    if not isinstance(raw_logs, list):
+        raise HTTPException(status_code=502, detail="RPC provider returned an invalid logs response")
+
+    max_logs = 500
+    logs = raw_logs[:max_logs]
+    provider_truncated = len(raw_logs) > max_logs
+    swaps = decode_dex_swap_logs(logs, max_logs=max_logs, max_items=250)
+    liquidity = decode_v4_liquidity_logs(logs, max_logs=max_logs, max_items=250)
+    initializations = decode_v4_pool_initializations(logs, max_logs=max_logs, max_items=250)
+    linked = attach_v4_pool_initializations(
+        swaps["swaps"], initializations["pool_initializations"],
+        resolution_status="pool_history_initialize_event",
+    )
+
+    zero = "0x0000000000000000000000000000000000000000"
+    parties = {pool_manager.lower()}
+    for row in swaps["swaps"]:
+        parties.update(p for p in (
+            row.get("sender"), row.get("recipient"), row.get("token0_address"), row.get("token1_address")
+        ) if p and p.lower() != zero)
+    for row in liquidity["liquidity_events"]:
+        if row.get("sender"):
+            parties.add(row["sender"])
+    for row in initializations["pool_initializations"]:
+        parties.update(p for p in (row.get("currency0"), row.get("currency1"), row.get("hooks")) if p and p.lower() != zero)
+
+    with connect() as db:
+        screens = {address: sanctions.screen_address(db, network, address) for address in parties}
+        labels = labels_for(db, network, parties, user.get("tenant_id", "default"))
+
+    truncated = provider_truncated or swaps["summary"]["truncated"] or liquidity["summary"]["truncated"] or initializations["summary"]["truncated"]
+    audit.record_standalone(
+        "defi.v4_pool_history_inspected",
+        actor=user,
+        target_type="defi_pool",
+        target_id=f"{network}:{pool_manager.lower()}:{pool_id.lower()}",
+        details={
+            "from_block": from_block, "to_block": to_block,
+            "logs_returned": len(raw_logs), "logs_inspected": len(logs),
+            "swap_count": len(swaps["swaps"]),
+            "liquidity_event_count": len(liquidity["liquidity_events"]),
+            "initialization_count": len(initializations["pool_initializations"]),
+            "v4_currency_links": linked, "truncated": truncated,
+        },
+    )
+    return {
+        "network": network,
+        "pool_manager": pool_manager.lower(),
+        "pool_id": pool_id.lower(),
+        "from_block": from_block,
+        "to_block": to_block,
+        "logs_inspected": len(logs),
+        "logs_returned_by_provider": len(raw_logs),
+        "truncated": truncated,
+        "swaps": swaps["swaps"],
+        "liquidity_events": liquidity["liquidity_events"],
+        "pool_initializations": initializations["pool_initializations"],
+        "currency_links_from_initialization_events": linked,
+        "coverage": [
+            {"section": "swaps", **swaps["summary"]},
+            {"section": "liquidity_modifications", **liquidity["summary"]},
+            {"section": "pool_initializations", **initializations["summary"]},
+        ],
+        "parties": [
+            {"address": address, "sanctions": screens[address]["classification"], "labels": labels.get(address, [])}
+            for address in sorted(parties)
+        ],
+        "interpretation": "Bounded PoolManager receipt-log history for one pool ID. Event ABI compatibility does not authenticate the contract. This is not a complete pool state, LP ownership ledger, token balance history, price feed or USD valuation.",
+    }
 
 
 @router.get("/tx/{network}/{tx_hash}/balance-delta")

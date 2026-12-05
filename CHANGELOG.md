@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-05 — Bounded Uniswap V4 pool history
+
+- Added an authenticated read-only pool history endpoint filtered by PoolManager and indexed pool ID, decoding Swap, ModifyLiquidity and Initialize events across a maximum 2,000-block range.
+- Capped returned logs and decoded rows, reported truncation, screened observed nonzero addresses, and audited each inspection.
+- Added a wallet investigation UI for analyst-entered PoolManager, pool ID and block range; no current LP ownership, token balance or USD valuation is inferred.
+
+
 ## 2026-12-05 — Uniswap V4 pool initialization evidence
 
 - Added strict decoding for PoolManager Initialize events, preserving pool ID, sorted currencies, fee, tick spacing, hook address and initial pool price/tick fields.

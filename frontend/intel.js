@@ -117,6 +117,56 @@ $('quickForm').addEventListener('submit', async e => {
 
 // ------------------------------------------------------------------ wallet intelligence
 $('walletForm').addEventListener('submit', e => { e.preventDefault(); investigateWallet($('walletNetwork').value, $('walletAddress').value.trim()); });
+
+$('v4PoolHistoryGo').addEventListener('click', async () => {
+  const network = $('walletNetwork').value;
+  const manager = $('v4PoolManager').value.trim();
+  const poolId = $('v4PoolId').value.trim();
+  const fromBlock = Number($('v4FromBlock').value);
+  const toBlock = Number($('v4ToBlock').value);
+  if (!network) return msg($('v4PoolHistoryMessage'), 'Select an EVM network in the wallet investigator first.', 'error');
+  if (!/^0x[0-9a-fA-F]{40}$/.test(manager)) return msg($('v4PoolHistoryMessage'), 'Enter a valid 20-byte PoolManager address.', 'error');
+  if (!/^0x[0-9a-fA-F]{64}$/.test(poolId)) return msg($('v4PoolHistoryMessage'), 'Enter a valid 32-byte pool ID.', 'error');
+  if (!Number.isSafeInteger(fromBlock) || !Number.isSafeInteger(toBlock) || fromBlock < 0 || toBlock < fromBlock || toBlock - fromBlock + 1 > 2000) {
+    return msg($('v4PoolHistoryMessage'), 'Enter a valid block range of at most 2,000 blocks.', 'error');
+  }
+  const button = $('v4PoolHistoryGo');
+  button.disabled = true; button.textContent = 'Inspecting…';
+  msg($('v4PoolHistoryMessage'), 'Querying bounded PoolManager receipt logs…', '');
+  $('v4PoolHistoryResult').innerHTML = '';
+  try {
+    const result = await api(`/api/v1/intel/pool-history/${encodeURIComponent(network)}/${encodeURIComponent(manager)}/${encodeURIComponent(poolId)}?from_block=${fromBlock}&to_block=${toBlock}`);
+    const swaps = result.swaps || [];
+    const liquidity = result.liquidity_events || [];
+    const initializations = result.pool_initializations || [];
+    let html = `<div class="notice"><b>Pool history coverage:</b> ${swaps.length} swap(s), ${liquidity.length} liquidity modification(s), ${initializations.length} initialization event(s); ${result.logs_inspected} of ${result.logs_returned_by_provider} provider log(s) inspected. ${result.truncated ? 'Result is truncated by a safety limit.' : 'Within configured limits.'}<p class="hint">${esc(result.interpretation)}</p></div>`;
+    html += table(['Coverage section', 'Decoded', 'Malformed', 'Logs scanned', 'Truncated'], result.coverage.map(x => [esc(x.section), esc(x.decoded_count), esc(x.malformed_event_count), esc(x.scanned_log_count), esc(x.truncated ? 'Yes' : 'No')]));
+    if (initializations.length) html += table(['Initialize', 'Currency 0', 'Currency 1', 'Fee raw', 'Tick spacing', 'Hooks', 'Initial tick', 'Log'], initializations.map(x => [
+      esc(x.pool_id), x.currency0 === '0x' + '0'.repeat(40) ? 'Native' : addrLink(network, x.currency0, x.currency0),
+      x.currency1 === '0x' + '0'.repeat(40) ? 'Native' : addrLink(network, x.currency1, x.currency1),
+      esc(x.fee_raw), esc(x.tick_spacing), x.hooks === '0x' + '0'.repeat(40) ? 'None' : addrLink(network, x.hooks, x.hooks),
+      esc(x.tick), esc(x.log_index ?? '—')
+    ]));
+    if (swaps.length) html += table(['Swap', 'Sender', 'Currency 0', 'Currency 1', 'Amount 0 raw', 'Amount 1 raw', 'Tick', 'Block / log'], swaps.map(x => [
+      esc(x.event_shape), addrLink(network, x.sender),
+      x.token0_is_native ? 'Native' : (x.currency0 ? addrLink(network, x.currency0, x.currency0) : 'Unknown'),
+      x.token1_is_native ? 'Native' : (x.currency1 ? addrLink(network, x.currency1, x.currency1) : 'Unknown'),
+      esc(x.amount0_raw), esc(x.amount1_raw), esc(x.tick), esc((x.block_number ?? '—') + ' / ' + (x.log_index ?? '—'))
+    ]));
+    if (liquidity.length) html += table(['Liquidity modification', 'Sender', 'Tick range', 'Delta raw', 'Action', 'Salt', 'Block / log'], liquidity.map(x => [
+      esc(x.pool_id), addrLink(network, x.sender), esc(x.tick_lower + '–' + x.tick_upper),
+      esc(x.liquidity_delta_raw), esc(x.liquidity_action), esc(x.salt), esc((x.block_number ?? '—') + ' / ' + (x.log_index ?? '—'))
+    ]));
+    html += table(['Party', 'Sanctions', 'Labels'], result.parties.map(x => [addrLink(network, x.address), esc(x.sanctions), esc((x.labels || []).map(l => l.label).join(', ') || '—')]));
+    $('v4PoolHistoryResult').innerHTML = html;
+    msg($('v4PoolHistoryMessage'), 'Pool history retrieved.', 'success');
+  } catch (err) {
+    msg($('v4PoolHistoryMessage'), err.message, 'error');
+  } finally {
+    button.disabled = false; button.textContent = 'Inspect pool history';
+  }
+});
+
 async function investigateWallet(network, address) {
   location.hash = '#wallet'; $('walletAddress').value = address;
   if (!network) {
