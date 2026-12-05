@@ -407,13 +407,12 @@ class EVMChain(ChainAdapter):
         nft_log_cap = 1000
         nft_provider_available = True
         nft_truncated = False
+        erc1155_topics = [ERC1155_SINGLE_TOPIC, ERC1155_BATCH_TOPIC]
         nft_query_specs = [
             [TRANSFER_TOPIC, topic],
             [TRANSFER_TOPIC, None, topic],
-            [ERC1155_SINGLE_TOPIC, None, topic],
-            [ERC1155_SINGLE_TOPIC, None, None, topic],
-            [ERC1155_BATCH_TOPIC, None, topic],
-            [ERC1155_BATCH_TOPIC, None, None, topic],
+            [erc1155_topics, None, topic],
+            [erc1155_topics, None, None, topic],
         ]
         for _ in range(self.RPC_MAX_WINDOWS):
             start = max(0, to_block - self.RPC_WINDOW + 1)
