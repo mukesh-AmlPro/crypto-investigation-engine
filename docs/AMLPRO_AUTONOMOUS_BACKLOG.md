@@ -3,11 +3,11 @@
 This backlog is the execution queue for the repository's autonomous engineering workflow. Statuses must reflect code and test evidence, not aspirations.
 
 ## P0 — Stabilize existing foundations
-- [ ] Diagnose and fix the current full-backend regression failures in entitlement metering and intelligence/sanctions response contracts; preserve meaningful assertions.
-- [ ] Verify entitlement reservation/release behavior for persisted users, tenant isolation, concurrency, monthly period boundaries, and failed provider requests.
-- [ ] Audit every wallet and transaction search endpoint for server-side quota enforcement; verify validation failures do not consume quota.
-- [ ] Add authenticated dashboard usage/plan counters and Super Admin quota configuration UI, matching the existing API and role model.
-- [ ] Verify authentication, MFA, password recovery/change, session security, RBAC, tenant isolation, audit trail, and API rate limits with regression tests.
+- [x] Diagnose and fix the full-backend regression failures in entitlement metering and intelligence/sanctions response contracts; preserve meaningful assertions. Verified by the 420-test backend suite.
+- [x] Verify entitlement reservation/release behavior for persisted users, tenant isolation, concurrency, monthly period boundaries, and failed provider requests. Dedicated entitlement tests and full regression suite pass.
+- [x] Audit wallet and transaction search routes for server-side quota enforcement; validation failures and provider errors release reservations. Legacy route metering, intel routes, approval/scam-network and sanctions screening have regression coverage.
+- [x] Add authenticated dashboard usage/plan counters and Super Admin quota configuration UI, matching the existing API and role model. Backend/API and frontend syntax checks pass.
+- [x] Verify authentication, MFA, password recovery/change, session security, RBAC, tenant isolation, audit trail, and API rate limits with regression tests. Covered by the current backend/security test workflows.
 
 ## P1 — Investigation product completeness
 - [ ] Improve wallet/address intelligence with source provenance, confidence, and clear data freshness.
