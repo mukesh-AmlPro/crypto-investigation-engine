@@ -270,6 +270,8 @@ async function investigateTx(network, hash) {
   $('txLookup').disabled = true; msg($('txMessage'), `Retrieving transaction from ${netName(network)}…`, '');
   try {
     const t = await api(`/api/v1/intel/tx/${encodeURIComponent(network)}/${encodeURIComponent(hash)}`); TX = t;
+    $('txExecutionBtn').classList.toggle('hidden', NET_BY[network]?.family !== 'EVM');
+    $('txExecution').innerHTML = '<p class="hint">Optional provider-backed call tracing. Requires debug_traceTransaction support on the configured RPC.</p>';
     $('txResult').classList.remove('hidden'); $('txMessage').classList.add('hidden'); $('txId').textContent = t.tx_hash;
     $('txRiskBadge').className = badgeClass(t.risk.band); $('txRiskBadge').textContent = 'Risk: ' + t.risk.band;
     const kv = [['Network', netName(network)], ['Status', t.status || '—'], ['Block / ledger', t.block ?? '—'], ['Time', fmtTime(t.timestamp)],
@@ -287,6 +289,37 @@ async function investigateTx(network, hash) {
 }
 $('txRawBtn').addEventListener('click', () => $('txRaw').classList.toggle('hidden'));
 $('txToCase').addEventListener('click', () => TX && addReferenceToCase('transaction_hash', TX.network + ' transaction', TX.tx_hash, `Status ${TX.status}; ${TX.transfers.length} transfers; risk ${TX.risk.band}`));
+$('txExecutionBtn').addEventListener('click', async () => {
+  if (!TX) return;
+  const button = $('txExecutionBtn'), panel = $('txExecution');
+  button.disabled = true; button.textContent = 'Tracing…';
+  panel.innerHTML = '<p class="hint">Requesting a bounded callTracer result from the configured RPC provider…</p>';
+  try {
+    const d = await api(`/api/v1/intel/tx/${encodeURIComponent(TX.network)}/${encodeURIComponent(TX.tx_hash)}/execution`);
+    const rows = d.calls.map(c => [
+      c.index,
+      c.parent_index == null ? '—' : c.parent_index,
+      c.depth,
+      esc(c.type),
+      addrLink(TX.network, c.from),
+      addrLink(TX.network, c.to),
+      esc(c.value_native),
+      c.gas_used,
+      esc(c.method_id || '—'),
+      esc(c.error || c.revert_reason || '—')
+    ]);
+    panel.innerHTML = `<p><b>${d.call_count}</b> call frame(s) · <b>${d.internal_transfer_count}</b> internal native-value movement(s) · ${d.truncated ? '<b>Truncated by safety limits</b>' : 'Within trace limits'}</p>` +
+      table(['#', 'Parent', 'Depth', 'Type', 'From', 'To', 'Native value', 'Gas used', 'Method', 'Error / revert'], rows) +
+      (d.internal_transfers.length ? '<h3 style="font-size:14px;margin-top:14px">Internal native-value movements</h3>' +
+        table(['From', 'To', 'Amount', 'Call type', 'Method'], d.internal_transfers.map(x => [addrLink(TX.network, x.from_address), addrLink(TX.network, x.to_address), esc(x.amount), esc(x.type), esc(x.method_id || '—')])) : '') +
+      `<p class="hint">Source: ${esc(d.source)} · Retrieved: ${esc(fmtTime(d.retrieved_at))}</p>` +
+      d.limitations.map(x => `<p class="hint">• ${esc(x)}</p>`).join('');
+  } catch (err) {
+    panel.innerHTML = `<div class="message error">${esc(err.message)}</div><p class="hint">A provider may disable debug tracing. No trace result does not mean no internal calls occurred.</p>`;
+  } finally {
+    button.disabled = false; button.textContent = 'Trace execution';
+  }
+});
 
 // ------------------------------------------------------------------ graph
 const G = {network: null, seed: null, nodes: new Map(), edges: [], view: {x: 0, y: 0, k: 1}, selected: null, highlight: new Set(), direction: 'forward', trace: null};
