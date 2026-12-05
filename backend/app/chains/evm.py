@@ -387,47 +387,154 @@ class EVMChain(ChainAdapter):
     RPC_MAX_WINDOWS = 6                                                # windows scanned per history page
 
     async def _rpc_history(self, a, limit, state, explorer_errors):
-        """Fallback when no explorer API works: ERC-20 Transfer events to/from the address, read from the
-        public RPC over recent blocks, newest first. Native coin transfers cannot be found this way and are
-        not included; the result is always marked partial and says why."""
+        """Bounded partial EVM history from RPC receipt logs.
+
+        Covers ERC-20, ERC-721 and ERC-1155 transfer events over recent blocks.
+        Native transfers and complete wallet history still require an explorer
+        or indexer; this fallback never claims completeness.
+        """
         if os.getenv("AMLPRO_EVM_RPC_HISTORY", "on").lower() == "off":
             raise NotConfigured(f"{self.name} address history unavailable ({'; '.join(explorer_errors)}). Add a free "
                                 "AMLPRO_BLOCKSCOUT_API_KEY (dev.blockscout.com) or AMLPRO_ETHERSCAN_API_KEY.")
+        from app.intel.evm_nft import (
+            ERC1155_BATCH_TOPIC, ERC1155_SINGLE_TOPIC, decode_nft_logs,
+        )
+
         topic = "0x" + a.lower().replace("0x", "").rjust(64, "0")
         to_block = state.get("rpc") or int(await self.rpc("eth_blockNumber", [], cache=False), 16)
-        logs, scanned_from = [], to_block
+        logs, nft_logs, scanned_from, blocks = [], [], to_block, {}
+        seen_nft = set()
+        nft_log_cap = 1000
+        nft_provider_available = True
+        nft_truncated = False
+        nft_query_specs = [
+            [TRANSFER_TOPIC, topic],
+            [TRANSFER_TOPIC, None, topic],
+            [ERC1155_SINGLE_TOPIC, None, topic],
+            [ERC1155_SINGLE_TOPIC, None, None, topic],
+            [ERC1155_BATCH_TOPIC, None, topic],
+            [ERC1155_BATCH_TOPIC, None, None, topic],
+        ]
         for _ in range(self.RPC_MAX_WINDOWS):
             start = max(0, to_block - self.RPC_WINDOW + 1)
-            for topics in ([TRANSFER_TOPIC, topic], [TRANSFER_TOPIC, None, topic]):
-                found = await self.rpc("eth_getLogs", [{"fromBlock": hex(start), "toBlock": hex(to_block), "topics": topics}], cache=False)
-                logs += [l for l in (found or []) if len(l.get("topics") or []) == 3]  # ERC-20 only (ERC-721 has 4 topics)
+            for query_index, topics in enumerate(nft_query_specs):
+                try:
+                    found = await self.rpc(
+                        "eth_getLogs",
+                        [{"fromBlock": hex(start), "toBlock": hex(to_block), "topics": topics}],
+                        cache=False,
+                    )
+                except SourceUnavailable:
+                    if query_index < 2:
+                        raise
+                    nft_provider_available = False
+                    continue
+                for log in found or []:
+                    event_topics = log.get("topics") or []
+                    if not event_topics:
+                        continue
+                    topic0 = str(event_topics[0]).lower()
+                    if topic0 == TRANSFER_TOPIC and len(event_topics) == 3:
+                        logs.append(log)
+                    elif topic0 in (TRANSFER_TOPIC, ERC1155_SINGLE_TOPIC, ERC1155_BATCH_TOPIC):
+                        tx_hash = str(log.get("transactionHash") or "").lower()
+                        log_index = log.get("logIndex")
+                        if isinstance(log_index, str) and re.fullmatch(r"0x[0-9a-fA-F]+", log_index):
+                            log_index = int(log_index, 16)
+                        key = (tx_hash, log_index)
+                        if key in seen_nft:
+                            continue
+                        seen_nft.add(key)
+                        if len(nft_logs) >= nft_log_cap:
+                            nft_truncated = True
+                            break
+                        nft_logs.append(log)
+                if nft_truncated:
+                    break
             scanned_from, to_block = start, start - 1
-            if len(logs) >= limit or to_block < 0:
+            if len(logs) >= limit or to_block < 0 or nft_truncated:
                 break
-        seen, items, blocks = set(), [], {}
-        for l in sorted(logs, key=lambda x: (int(x["blockNumber"], 16), int(x.get("logIndex", "0x0"), 16)), reverse=True):
-            key = (l["transactionHash"], l.get("logIndex"))
+
+        seen, items = set(), []
+        for log in sorted(logs, key=lambda x: (int(x["blockNumber"], 16), int(x.get("logIndex", "0x0"), 16)), reverse=True):
+            key = (log["transactionHash"], log.get("logIndex"))
             if key in seen:
                 continue
             seen.add(key)
-            contract = l["address"].lower()
-            sym, dec = await self._token_meta(contract)
-            bn = int(l["blockNumber"], 16)
-            if bn not in blocks and len(blocks) < 60:
-                b = await self.rpc("eth_getBlockByNumber", [hex(bn), False])
-                blocks[bn] = ts_iso(int(b["timestamp"], 16)) if b else None
-            raw = int(l.get("data") or "0x0", 16) if (l.get("data") or "0x") != "0x" else 0
-            items.append(transfer(self.id, l["transactionHash"], from_address="0x" + l["topics"][1][-40:],
-                                  to_address="0x" + l["topics"][2][-40:], amount=scaled(raw, dec) if dec is not None else str(raw),
-                                  asset=sym or "TOKEN", contract=contract, kind="token", timestamp=blocks.get(bn), block=bn,
+            contract = log["address"].lower()
+            symbol, decimals = await self._token_meta(contract)
+            block_number = int(log["blockNumber"], 16)
+            if block_number not in blocks and len(blocks) < 60:
+                block = await self.rpc("eth_getBlockByNumber", [hex(block_number), False])
+                blocks[block_number] = ts_iso(int(block["timestamp"], 16)) if block else None
+            raw = int(log.get("data") or "0x0", 16) if (log.get("data") or "0x") != "0x" else 0
+            items.append(transfer(self.id, log["transactionHash"],
+                                  from_address="0x" + log["topics"][1][-40:],
+                                  to_address="0x" + log["topics"][2][-40:],
+                                  amount=scaled(raw, decimals) if decimals is not None else str(raw),
+                                  asset=symbol or "TOKEN", contract=contract, kind="token",
+                                  timestamp=blocks.get(block_number), block=block_number,
                                   source=f"{self.name} JSON-RPC (logs)", address=a))
-        note = (f"Partial history: explorer API unavailable ({'; '.join(explorer_errors)[:300]}). Showing ERC-20 token transfers "
-                f"read from the public RPC for blocks {scanned_from}–{state.get('rpc') or scanned_from + self.RPC_WINDOW * self.RPC_MAX_WINDOWS - 1} only. "
-                "Native coin transfers are NOT included. Add a free AMLPRO_BLOCKSCOUT_API_KEY or an Etherscan key whose plan covers "
-                f"{self.name} for full history.")
-        result = self.history_result(a, items[:max(limit, len(items))], next_cursor=_cursor_encode({"rpc": scanned_from - 1}) if scanned_from > 0 else None,
+
+        nft_result = decode_nft_logs(nft_logs, max_logs=nft_log_cap, max_items=nft_log_cap)
+        nft_summary = nft_result["summary"]
+        nft_summary["truncated"] = bool(nft_summary.get("truncated") or nft_truncated)
+        nft_summary["provider_available"] = nft_provider_available
+        nft_summary["log_limit"] = nft_log_cap
+        nft_summary["scanned_block_start"] = scanned_from
+        nft_summary["scanned_block_end"] = state.get("rpc") or (scanned_from + self.RPC_WINDOW * self.RPC_MAX_WINDOWS - 1)
+        nft_summary["coverage_note"] = (
+            "Partial RPC fallback: standard ERC-721 and ERC-1155 receipt transfer events were decoded for the scanned block range. "
+            "This is not complete wallet history; native transfers, non-standard token events, unscanned blocks and provider-omitted logs are excluded."
+            + ("" if nft_provider_available else " The configured provider did not support one or more optional ERC-1155 log queries.")
+            + (" The NFT log cap was reached." if nft_truncated else "")
+        )
+        nft_by_key = {}
+        for log in nft_logs:
+            log_index = log.get("logIndex")
+            if isinstance(log_index, str) and re.fullmatch(r"0x[0-9a-fA-F]+", log_index):
+                log_index = int(log_index, 16)
+            nft_by_key[(str(log.get("transactionHash") or "").lower(), log_index)] = log
+
+        for row in nft_result["transfers"]:
+            log = nft_by_key.get((str(row.get("tx_hash") or "").lower(), row.get("log_index")))
+            if not log:
+                continue
+            block_number = int(log["blockNumber"], 16) if log.get("blockNumber") else None
+            if block_number is not None and block_number not in blocks and len(blocks) < 60:
+                block = await self.rpc("eth_getBlockByNumber", [hex(block_number), False])
+                blocks[block_number] = ts_iso(int(block["timestamp"], 16)) if block else None
+            token_standard = row["token_standard"]
+            token_id = row["token_id"]
+            quantity = row["quantity_raw"]
+            item = transfer(
+                self.id, row["tx_hash"],
+                from_address=row["from_address"], to_address=row["to_address"],
+                amount=quantity, asset=f"{token_standard} #{token_id}",
+                contract=row["contract"], kind="nft",
+                timestamp=blocks.get(block_number), block=block_number,
+                source=f"{self.name} JSON-RPC (NFT logs)", address=a,
+            )
+            item.update({
+                "token_standard": token_standard, "token_id": token_id,
+                "quantity_raw": quantity, "asset_type": row.get("asset_type"),
+                "event_type": row.get("event_type"), "operator": row.get("operator"),
+                "log_index": row.get("log_index"), "batch_index": row.get("batch_index"),
+            })
+            items.append(item)
+
+        items.sort(key=lambda x: (x.get("timestamp") or "", x.get("block") or 0), reverse=True)
+        note = (f"Partial history: explorer API unavailable ({'; '.join(explorer_errors)[:300]}). Showing ERC-20, ERC-721 and ERC-1155 "
+                f"receipt transfers read from the public RPC for blocks {scanned_from}–{state.get('rpc') or scanned_from + self.RPC_WINDOW * self.RPC_MAX_WINDOWS - 1}. "
+                "Native coin transfers and non-standard token events are NOT included. Add a free AMLPRO_BLOCKSCOUT_API_KEY or an Etherscan key whose plan covers "
+                f"{self.name} for broader history.")
+        if nft_summary["truncated"] or not nft_provider_available:
+            note += " NFT log coverage is limited; see nft_history_coverage."
+        result = self.history_result(a, items[:max(limit, len(items))],
+                                     next_cursor=_cursor_encode({"rpc": scanned_from - 1}) if scanned_from > 0 else None,
                                      complete=False, url=self.rpc_url, note=note)
         result["partial_source"] = "rpc_logs"
+        result["nft_history_coverage"] = nft_summary
         return result
 
     async def _blockscout_history(self, a, limit, cursor, api_base):
