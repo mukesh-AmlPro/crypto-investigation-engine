@@ -32,6 +32,8 @@ class Fake(ChainAdapter):
                                              for h, f, t, a in rows], complete=True)
 
     async def transaction(self, tx_hash):
+        if tx_hash == "unavailable-transaction":
+            raise ChainError("TEST FIXTURE provider outage")
         return self.tx_result(tx_hash, transfers=[
             transfer("bitcoin", tx_hash, from_address=CLEAN, to_address=SANCTIONED,
                      amount="1", asset="BTC", source="TEST FIXTURE"),
@@ -134,3 +136,15 @@ def test_address_screening_charges_each_unique_wallet_and_releases_provider_fail
         ("wallet_searches", "consumed"),
         ("wallet_searches", "released"),
     ]
+
+
+def test_transaction_screening_releases_quota_when_provider_fails():
+    response = TestClient(app).post("/api/v1/intel/screen/transaction", json={
+        "network": "bitcoin", "tx_hash": "unavailable-transaction"
+    })
+    assert response.status_code == 502
+    with connect() as db:
+        row = db.execute(
+            "SELECT metric,status FROM search_usage WHERE user_id='admin-1'"
+        ).fetchone()
+    assert (row["metric"], row["status"]) == ("transaction_searches", "released")
