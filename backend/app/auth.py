@@ -355,6 +355,8 @@ def _clear_login_failures(db: sqlite3.Connection, keys: list[str]):
 def _allow_password_recovery(db: sqlite3.Connection, email: str, ip: str) -> bool:
     """Rate-limit recovery by hashed account and client IP without revealing account existence."""
     timestamp = now()
+    cutoff = (timestamp - timedelta(minutes=PASSWORD_RECOVERY_WINDOW_MINUTES * 2)).isoformat()
+    db.execute("DELETE FROM password_recovery_limits WHERE window_started_at < ?", (cutoff,))
     keys = [
         hashlib.sha256(("recovery-email:" + email.lower()).encode()).hexdigest(),
         hashlib.sha256(("recovery-ip:" + ip).encode()).hexdigest(),
