@@ -189,6 +189,12 @@ function renderWallet(p) {
       esc(x.block_number ?? '—'), esc(x.log_index ?? '—'),
       esc(Object.entries(x.participant_screening || {}).map(([a, s]) => short(a) + ': ' + s.classification).join('; '))
     ])) : '<p class="hint">No decoded DEX or lending events in the returned partial RPC sample. This does not establish that no protocol activity occurred.</p>');
+  const incidentMatches = p.incident_matches || [];
+  $('wIncidents').innerHTML = incidentMatches.length ? table(['Incident type', 'Network', 'Address', 'Transaction', 'Reviewed evidence'], incidentMatches.map(x => [
+    esc(x.scam_type), esc(x.network), addrLink(p.network, x.address),
+    x.tx_hash ? esc(short(x.tx_hash)) : '—',
+    (x.evidence_urls || []).map(url => '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">Source</a>').join(', ') || 'No source URL supplied'
+  ])) : '<p class="hint">No Super Admin-accepted incident reports match this wallet or its returned counterparties. Unverified and rejected submissions are excluded.</p>';
   // Counterparties
   $('wCounterparties').innerHTML = table(['Counterparty', 'Interactions', 'In / Out', 'Assets', 'Sanctions', 'Labels', 'First / last'],
     p.counterparties.slice(0, 60).map(c => [addrLink(p.network, c.address), c.interactions, `${c.in_count} / ${c.out_count}`,
