@@ -7,6 +7,7 @@ on:
       - feat/evm-transaction-balance-deltas
       - feat/token-flow-intelligence
       - feat/evm-contract-intelligence
+      - feat/evm-nft-transfer-intelligence
   pull_request:
     branches:
       - main
