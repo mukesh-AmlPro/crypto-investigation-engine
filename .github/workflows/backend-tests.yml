@@ -37,6 +37,7 @@ on:
       - feat/evm-v4-pool-history
       - feat/evm-balancer-v2-swap-intelligence
       - feat/balancer-v2-liquidity-events
+      - feat/balancer-v2-wallet-history
   pull_request:
     branches:
       - main

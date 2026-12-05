@@ -38,3 +38,13 @@ Fields are returned by the existing authenticated endpoint:
 - `balancer_liquidity_events`
 - `balancer_liquidity_flow`
 - Unified `evidence_index.protocol_events` and coverage summary
+
+
+## Wallet-history fallback
+
+When explorer history is unavailable, the bounded EVM RPC wallet-history fallback can discover:
+- PoolBalanceChanged events where the wallet is the indexed liquidityProvider.
+- PoolBalanceManaged events where the wallet is the indexed assetManager or indexed token.
+- Balancer V2-compatible Swap events where the wallet is indexed as tokenIn or tokenOut.
+
+PoolBalanceChanged token arrays are non-indexed. The fallback therefore cannot discover a wallet solely because it appears as a token address in that event; it must be the indexed liquidityProvider. This limitation is surfaced in protocol-history coverage. Wallet history remains partial, block-window bounded and subject to provider log limits.
