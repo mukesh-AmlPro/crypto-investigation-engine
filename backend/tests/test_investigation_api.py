@@ -430,3 +430,80 @@ def test_indexed_tron_token_fund_flow_rejects_invalid_address():
         },
     )
     assert response.status_code == 400
+
+
+def test_utxo_cluster_endpoint_expands_bounded_transitive_history(monkeypatch):
+    from app.chains.base import SourceUnavailable
+
+    seed, peer_a, peer_b = "bc1qseed", "bc1qpeer-a", "bc1qpeer-b"
+
+    class FakeUTXOAdapter:
+        family = "UTXO"
+        history_note = "fixture provider history"
+
+        def validate(self, address):
+            if address not in {seed, peer_a, peer_b}:
+                from app.chains.validation import InvalidAddress
+                raise InvalidAddress("invalid fixture address")
+            return address
+
+        def source_name(self):
+            return "fixture"
+
+        async def history(self, address, limit):
+            assert limit == 20
+            pages = {
+                seed: {"items": [{"tx_hash": "a" * 64, "status": "confirmed",
+                                  "input_addresses": [seed, peer_a]}],
+                       "source": "fixture", "complete_history": True, "next_cursor": None},
+                peer_a: {"items": [{"tx_hash": "b" * 64, "status": "confirmed",
+                                    "input_addresses": [peer_a, peer_b]}],
+                         "source": "fixture", "complete_history": True, "next_cursor": None},
+                peer_b: {"items": [], "source": "fixture", "complete_history": True,
+                         "next_cursor": None},
+            }
+            return pages[address]
+
+    monkeypatch.setattr("app.intel.routes.get_adapter", lambda network: FakeUTXOAdapter())
+    response = client.get(
+        f"/api/v1/intel/clusters/bitcoin/{seed}?limit=20&hops=2&max_addresses=10"
+    )
+    assert response.status_code == 200, response.text
+    payload = response.json()
+    candidates = {item["address"]: item for item in payload["candidates"]}
+    assert candidates[peer_a]["hop"] == 1
+    assert candidates[peer_b]["hop"] == 2
+    assert payload["coverage_status"] == "COMPLETE"
+    assert payload["truncated"] is False
+    assert payload["invalid_peer_addresses"] == 0
+
+
+def test_utxo_cluster_endpoint_reports_partial_provider_coverage(monkeypatch):
+    from app.chains.base import SourceUnavailable
+
+    seed, peer_a = "bc1qseed", "bc1qpeer-a"
+
+    class FakeUTXOAdapter:
+        family = "UTXO"
+        history_note = "fixture provider history"
+
+        def validate(self, address):
+            return address
+
+        def source_name(self):
+            return "fixture"
+
+        async def history(self, address, limit):
+            if address == peer_a:
+                raise SourceUnavailable("fixture provider unavailable")
+            return {"items": [{"tx_hash": "a" * 64, "status": "confirmed",
+                               "input_addresses": [seed, peer_a]}],
+                    "source": "fixture", "complete_history": True, "next_cursor": None}
+
+    monkeypatch.setattr("app.intel.routes.get_adapter", lambda network: FakeUTXOAdapter())
+    response = client.get(f"/api/v1/intel/clusters/bitcoin/{seed}?hops=2")
+    assert response.status_code == 200, response.text
+    payload = response.json()
+    assert payload["coverage_status"] == "PARTIAL"
+    assert payload["errors"][0]["code"] == "source_unavailable"
+    assert payload["coverage"][1]["error"] == "fixture provider unavailable"
