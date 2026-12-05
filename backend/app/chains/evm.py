@@ -206,7 +206,7 @@ class EVMChain(ChainAdapter):
         }
         from app.intel.evm_nft import decode_nft_logs
         from app.intel.evm_approvals import decode_approval_logs
-        from app.intel.evm_defi import decode_dex_swap_logs, decode_v4_liquidity_logs, decode_v4_pool_initializations, enrich_dex_swaps
+        from app.intel.evm_defi import decode_dex_swap_logs, decode_v4_liquidity_logs, decode_v4_pool_initializations, enrich_dex_swaps, attach_v4_pool_initializations
         from app.intel.evm_lending import decode_aave_lending_logs, enrich_lending_events
         from app.intel.evm_vaults import decode_erc4626_vault_logs, enrich_erc4626_vault_events
         nft_result = decode_nft_logs(token_logs)
@@ -243,6 +243,10 @@ class EVMChain(ChainAdapter):
                 "max_pools": 5,
                 "coverage_note": "No transaction block or DEX swap event was available for block-scoped pool metadata inspection.",
             }
+        v4_currency_link_count = attach_v4_pool_initializations(
+            defi_result["swaps"], defi_initialization_result["pool_initializations"]
+        )
+        defi_metadata["v4_currency_resolved_from_same_receipt_count"] = v4_currency_link_count
         return self.tx_result(h, timestamp=timestamp, block=block_no, status=status, fee=fee, transfers=transfers,
                               url=self.rpc_url, extra={"from": tx.get("from"), "to": tx.get("to"),
                                                        "contract_interaction": bool(tx.get("input") and tx["input"] != "0x"),
