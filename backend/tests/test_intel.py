@@ -426,7 +426,7 @@ def test_official_hyperlane_mailbox_pack_contains_sourced_verified_addresses():
     mailbox = "0xc005dc82818d67AF737725bD4bf75435d065D239"
     with connect() as db:
         labels.load_official_packs(db)
-        records = labels.labels_for(db, "ethereum", [mailbox]) .get(mailbox, [])
+        records = labels.labels_for(db, "ethereum", [mailbox]).get(mailbox, [])
 
     match = next(x for x in records if x["label"] == "Hyperlane Mailbox (Ethereum)")
     assert match["classification"] == "OFFICIALLY CONFIRMED"
