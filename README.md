@@ -19,6 +19,8 @@ py start_amlpro.py verify-networks # checks all 23 networks against their real d
 py start_amlpro.py backup          # verified backup into ./backups (encryption keys are NOT included)
 ```
 
+For optional EVM provider capability checks (contract code, storage, logs, `eth_call`, gas estimation and debug tracing), a super-admin can call `POST /api/v1/chains/health/check?network=ethereum&advanced=true`. See [NETWORK_PROVIDER_CAPABILITY_CHECKS.md](docs/NETWORK_PROVIDER_CAPABILITY_CHECKS.md). These probes do not change base `LIVE` status.
+
 - Public website: `http://localhost:8000/`. Investigator app: `http://localhost:8000/dashboard/`. A free HTTPS link is printed by the launcher (`py start_amlpro.py url`).
 - Optional API keys raise coverage. Set them in **Control centre → Data providers and API keys**, or with `py start_amlpro.py set-key NAME VALUE`.
 - If the Super Admin loses MFA or the password, run `py start_amlpro.py recover-admin` on the server.
