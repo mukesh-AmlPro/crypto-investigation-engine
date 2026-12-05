@@ -577,9 +577,11 @@ def test_evm_history_rpc_fallback_includes_erc20_erc721_and_erc1155_and_stays_pa
         ("out", "USDT"), ("in", "USDT"), ("in", "ERC-721 #7"),
         ("in", "ERC-1155 #5"), ("in", "ERC-1155 #0"), ("in", "ERC-1155 #9"),
     }
-    assert hist["items"][2]["token_id"] == "7"
-    assert hist["items"][3]["quantity_raw"] == "6"
-    assert hist["items"][4]["token_id"] == "0" and hist["items"][5]["token_id"] == "9"
+    erc721 = next(item for item in hist["items"] if item.get("token_standard") == "ERC-721")
+    erc1155 = [item for item in hist["items"] if item.get("token_standard") == "ERC-1155"]
+    assert erc721["token_id"] == "7"
+    assert next(item for item in erc1155 if item["event_type"] == "TransferSingle")["quantity_raw"] == "6"
+    assert {item["token_id"] for item in erc1155} == {"5", "0", "9"}
     assert hist["nft_history_coverage"]["erc721_transfer_count"] == 1
     assert hist["nft_history_coverage"]["erc1155_transfer_count"] == 3
     assert hist["nft_history_coverage"]["provider_available"] is True
