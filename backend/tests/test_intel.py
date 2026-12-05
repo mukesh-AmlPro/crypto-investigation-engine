@@ -392,7 +392,7 @@ def test_hyperlane_message_id_without_independent_bridge_labels_is_insufficient(
     result = asyncio.run(crosschain.correlate("ethereum", "HL-NOLABEL-S", "base", "HL-NOLABEL-D"))
 
     assert result["correlation_confidence"] == "Insufficient evidence"
-    assert result["hyperlane_message_matches"][0]["evidence_status"] == "exact_message_id_match"
+    assert result["hyperlane_message_matches"][0]["evidence_status"] == "exact_message_id_match_unverified_mailbox"
 
 
 def test_hyperlane_message_id_mismatch_prevents_amount_time_only_high_confidence(monkeypatch):
