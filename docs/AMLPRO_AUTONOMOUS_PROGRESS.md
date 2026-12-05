@@ -79,3 +79,5 @@
 - The first approval/scam-network quota test run exposed test-only assumptions: the validation tests queried a quota table before creating its schema, and a partial approval response was incorrectly expected to be a provider failure. The tests now initialize the ledger for zero-usage assertions and simulate an explicit ChainError for the release case; partial-but-valid coverage remains a successful charged investigation.
 
 - Verification checkpoint: commit 6242858b passed the full backend suite (415 passed, 1 warning), frontend syntax, security controls, and dependency audit. The run includes EVM approval-investigation and multi-victim scam-network quota tests. Latest live-network smoke success remains the preceding commit 31824023; the 624 run's smoke workflow was superseded by a subsequent push.
+
+- Corrected product-scope and README/status documentation: sanctions screening is explicitly in scope only for blockchain addresses and transaction participants; PEP/adverse-media/customer due diligence and the learning academy remain out of scope. Updated the competitor matrix and API/screening docs to match implemented capabilities and remaining gaps.
