@@ -44,6 +44,7 @@ on:
       - feat/evm-transaction-balance-deltas
       - feat/token-flow-intelligence
       - feat/analyst-incident-library
+      - feat/evm-balancer-v2-swap-intelligence
 
 jobs:
   test:
