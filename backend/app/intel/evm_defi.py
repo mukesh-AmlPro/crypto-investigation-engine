@@ -9,6 +9,7 @@ from decimal import Decimal
 
 V2_SWAP_TOPIC = "0xd78ad95fa46c994b6551d0da85fc275fe613ce37657fb8d5e3d130840159d822"
 V3_SWAP_TOPIC = "0xc42079f94a6350d7e6235f29174924f928cc2ac818eb64fed8004e115fbcca67"
+V4_SWAP_TOPIC = "0x40e9cecb9f5f1f1c5b9c97dec2917b7ee92e57ba5563708daca94dd84ad7112f"
 WORD_RE = re.compile(r"^[0-9a-fA-F]{64}$")
 ADDRESS_RE = re.compile(r"^0x[0-9a-fA-F]{40}$")
 
@@ -61,18 +62,51 @@ def decode_dex_swap_logs(logs, max_logs=500, max_items=250):
         if not isinstance(topics, list) or not topics or not isinstance(topics[0], str):
             continue
         topic0 = topics[0].lower()
-        if topic0 not in (V2_SWAP_TOPIC, V3_SWAP_TOPIC):
+        if topic0 not in (V2_SWAP_TOPIC, V3_SWAP_TOPIC, V4_SWAP_TOPIC):
             continue
         pool = log.get("address")
-        word_count = 4 if topic0 == V2_SWAP_TOPIC else 5
+        word_count = 4 if topic0 == V2_SWAP_TOPIC else (5 if topic0 == V3_SWAP_TOPIC else 6)
         words = _words(log.get("data"), word_count)
         if not isinstance(pool, str) or not ADDRESS_RE.fullmatch(pool) or len(topics) != 3 or words is None:
             malformed += 1
             continue
-        sender, recipient = _address(topics[1]), _address(topics[2])
-        if not sender or not recipient:
-            malformed += 1
-            continue
+
+        if topic0 == V4_SWAP_TOPIC:
+            # Uniswap V4 emits poolId and sender as indexed fields. It has no
+            # recipient in this event; do not invent one from transaction calldata.
+            sender = _address(topics[2])
+            pool_id = topics[1].lower() if isinstance(topics[1], str) and topics[1].startswith("0x") and WORD_RE.fullmatch(topics[1][2:]) else None
+            if not sender or not pool_id:
+                malformed += 1
+                continue
+            try:
+                amount0 = _signed(words[0], 128)
+                amount1 = _signed(words[1], 128)
+                if words[2] >= 2 ** 160 or words[3] >= 2 ** 128 or words[5] >= 2 ** 24:
+                    raise ValueError("uint field out of range")
+                tick = _signed(words[4], 24)
+            except ValueError:
+                malformed += 1
+                continue
+            row = {
+                "event_type": "Swap",
+                "event_shape": "Uniswap-V4-compatible",
+                "pool_manager": pool.lower(),
+                "pool_id": pool_id,
+                "sender": sender,
+                "recipient": None,
+                "amount0_raw": str(amount0),
+                "amount1_raw": str(amount1),
+                "sqrt_price_x96_raw": str(words[2]),
+                "liquidity_raw": str(words[3]),
+                "tick": tick,
+                "fee_raw": str(words[5]),
+            }
+        else:
+            sender, recipient = _address(topics[1]), _address(topics[2])
+            if not sender or not recipient:
+                malformed += 1
+                continue
 
         if topic0 == V2_SWAP_TOPIC:
             amounts = words
@@ -124,12 +158,13 @@ def decode_dex_swap_logs(logs, max_logs=500, max_items=250):
             "swap_event_count": len(rows),
             "v2_compatible_event_count": sum(1 for x in rows if x["event_shape"] == "Uniswap-V2-compatible"),
             "v3_compatible_event_count": sum(1 for x in rows if x["event_shape"] == "Uniswap-V3-compatible"),
+            "v4_compatible_event_count": sum(1 for x in rows if x["event_shape"] == "Uniswap-V4-compatible"),
             "malformed_event_count": malformed,
             "scanned_log_count": scanned,
             "log_limit": max_logs,
             "item_limit": max_items,
             "truncated": truncated,
-            "coverage_note": "Canonical Uniswap V2 and V3 Swap ABI event shapes are decoded. Event shape does not prove protocol identity; token addresses/decimals, prices and USD values are not inferred.",
+            "coverage_note": "Canonical Uniswap V2, V3 and V4 Swap ABI event shapes are decoded. V4 has no recipient in its event. Event shape does not prove protocol identity; token addresses/decimals, prices and USD values are not inferred.",
         },
     }
 
