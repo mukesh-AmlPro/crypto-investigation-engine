@@ -55,7 +55,7 @@ def _batch_arrays(data, max_items):
         kept = min(count, max_items)
         values = [int.from_bytes(payload[offset + 32 + i * 32:offset + 64 + i * 32], "big")
                   for i in range(kept)]
-        return values, count > max_items
+        return values, count > max_items, count
 
     ids_offset = int.from_bytes(payload[:32], "big")
     values_offset = int.from_bytes(payload[32:64], "big")
@@ -63,9 +63,9 @@ def _batch_arrays(data, max_items):
     values_result = read_array(values_offset)
     if ids_result is None or values_result is None:
         return None
-    ids, ids_truncated = ids_result
-    values, values_truncated = values_result
-    if len(ids) != len(values) or ids_truncated != values_truncated:
+    ids, ids_truncated, ids_count = ids_result
+    values, values_truncated, values_count = values_result
+    if ids_count != values_count or ids_truncated != values_truncated:
         return None
     return ids, values, ids_truncated
 
