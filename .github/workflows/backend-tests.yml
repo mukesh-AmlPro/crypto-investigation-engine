@@ -13,7 +13,8 @@ on:
       - feat/evm-execution-call-tracing
       - feat/evm-transaction-balance-deltas
       - feat/token-flow-intelligence
-  jobs:
+
+jobs:
   test:
     runs-on: ubuntu-latest
 
