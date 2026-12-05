@@ -298,6 +298,9 @@ def decode_v4_liquidity_logs(logs, max_logs=500, max_items=250):
             malformed += 1
             continue
         salt = "0x" + format(words[3], "064x")
+        if len(rows) >= max_items:
+            truncated = True
+            break
         rows.append({
             "event_type": "ModifyLiquidity",
             "event_shape": "Uniswap-V4-compatible",
@@ -313,9 +316,6 @@ def decode_v4_liquidity_logs(logs, max_logs=500, max_items=250):
             "tx_hash": log.get("transactionHash"),
             "block_number": int(log["blockNumber"], 16) if isinstance(log.get("blockNumber"), str) and re.fullmatch(r"0x[0-9a-fA-F]+", log["blockNumber"]) else None,
         })
-        if len(rows) >= max_items:
-            truncated = truncated or len(rows) > max_items
-            break
 
     return {
         "liquidity_events": rows,
