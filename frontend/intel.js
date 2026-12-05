@@ -388,6 +388,8 @@ $('txExecutionBtn').addEventListener('click', async () => {
       esc(c.error || c.revert_reason || '—')
     ]);
     panel.innerHTML = `<p><b>${d.call_count}</b> call frame(s) · <b>${d.internal_transfer_count}</b> internal native-value movement(s) · ${d.truncated ? '<b>Truncated by safety limits</b>' : 'Within trace limits'}</p>` +
+      `<div class="kv"><div><small>Receipt gas used</small><b>${d.receipt_gas_used == null ? 'Unavailable' : Number(d.receipt_gas_used).toLocaleString()}</b></div><div><small>Transaction fee</small><b>${d.transaction_fee_native == null ? 'Unavailable' : esc(d.transaction_fee_native) + ' ' + esc(TX.fee_asset || '')}</b></div></div>` +
+      (d.gas_profile?.length ? '<h3 style="font-size:14px;margin-top:14px">Highest gas-reported call frames</h3>' + table(['Frame', 'Parent', 'Depth', 'Type', 'Contract', 'Method', 'Gas used'], d.gas_profile.map(x => [x.index, x.parent_index == null ? '—' : x.parent_index, x.depth, esc(x.type), addrLink(TX.network, x.to), esc(x.method_id || '—'), Number(x.gas_used).toLocaleString()])) + `<p class="hint">${esc(d.gas_profile_note)}</p>` : '') +
       table(['#', 'Parent', 'Depth', 'Type', 'From', 'To', 'Native value', 'Gas used', 'Method', 'Error / revert'], rows) +
       (d.internal_transfers.length ? '<h3 style="font-size:14px;margin-top:14px">Internal native-value movements</h3>' +
         table(['From', 'To', 'Amount', 'Call type', 'Method'], d.internal_transfers.map(x => [addrLink(TX.network, x.from_address), addrLink(TX.network, x.to_address), esc(x.amount), esc(x.type), esc(x.method_id || '—')])) : '') +
