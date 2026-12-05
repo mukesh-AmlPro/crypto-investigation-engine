@@ -66,11 +66,18 @@ async def wallet_csv(network: str = NET, address: str = Path(..., min_length=2, 
 async def contract_inspection(network: str = NET, address: str = Path(..., min_length=2, max_length=130),
                               user=Depends(get_current_user)):
     """Read-only verified ABI metadata from the configured EVM explorer."""
-    adapter = get_adapter(network)
-    if getattr(adapter, "family", None) != "EVM" or not callable(getattr(adapter, "inspect_contract", None)):
-        raise HTTPException(status_code=501, detail={"code": "not_supported",
-                            "message": "Verified contract ABI inspection is currently supported only on EVM adapters."})
-    return await _guard(adapter.inspect_contract(address))
+    reservation = reserve_search(user, "wallet_searches")
+    try:
+        adapter = get_adapter(network)
+        if getattr(adapter, "family", None) != "EVM" or not callable(getattr(adapter, "inspect_contract", None)):
+            raise HTTPException(status_code=501, detail={"code": "not_supported",
+                                "message": "Verified contract ABI inspection is currently supported only on EVM adapters."})
+        result = await _guard(adapter.inspect_contract(address))
+    except BaseException:
+        finish_search(reservation, False)
+        raise
+    finish_search(reservation, True)
+    return result
 
 
 @router.get("/tx/{network}/{tx_hash}")
@@ -196,8 +203,15 @@ class CrossChainIn(BaseModel):
 
 @router.post("/crosschain")
 async def cross_chain(payload: CrossChainIn, user=Depends(get_current_user)):
-    return await _guard(crosschain.correlate(payload.source_network, payload.source_tx, payload.dest_network, payload.dest_tx,
-                                             user.get("tenant_id", "default")))
+    reservation = reserve_search(user, "transaction_searches")
+    try:
+        result = await _guard(crosschain.correlate(payload.source_network, payload.source_tx, payload.dest_network, payload.dest_tx,
+                                                   user.get("tenant_id", "default")))
+    except BaseException:
+        finish_search(reservation, False)
+        raise
+    finish_search(reservation, True)
+    return result
 
 
 # ------------------------------------------------------------------ sanctions
@@ -267,8 +281,14 @@ async def wallet_report(payload: ReportIn, user=Depends(get_current_user)):
     finish_search(reservation, True)
     tr = None
     if payload.include_trace:
-        tr = await _guard(run_trace(payload.network, payload.address, direction=payload.trace_direction,
-                                    max_hops=payload.trace_hops, max_addresses=15, tenant_id=tenant))
+        trace_reservation = reserve_search(user, "wallet_searches")
+        try:
+            tr = await _guard(run_trace(payload.network, payload.address, direction=payload.trace_direction,
+                                        max_hops=payload.trace_hops, max_addresses=15, tenant_id=tenant))
+        except BaseException:
+            finish_search(trace_reservation, False)
+            raise
+        finish_search(trace_reservation, True)
     pdf, meta = reports.build_pdf(profile, trace=tr, notes=payload.notes, analyst=user["email"])
     audit.record_standalone("report.generated", actor=user, target_type="address", target_id=f"{payload.network}:{profile['address']}",
                             details=meta)
@@ -328,4 +348,11 @@ async def utxo_address_cluster(
     user=Depends(get_current_user),
 ):
     """Return evidence-backed, one-hop UTXO co-spend candidates (never ownership claims)."""
-    return await _guard(_utxo_cluster(network, address, limit))
+    reservation = reserve_search(user, "wallet_searches")
+    try:
+        result = await _guard(_utxo_cluster(network, address, limit))
+    except BaseException:
+        finish_search(reservation, False)
+        raise
+    finish_search(reservation, True)
+    return result
