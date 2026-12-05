@@ -102,3 +102,11 @@
 - Validation on commit `d0e7f092`: backend regression `420 passed, 1 warning`; commercial entitlement tests `6 passed` plus complete backend regression `420 passed, 1 warning`; frontend syntax passed; security controls and dependency audit passed; configured public blockchain live-network smoke passed. GitHub Actions PR runs: `47528933428`, `47528933470`, `47528933478`, `47528933420`, `47528933461` — all completed successfully.
 - Remaining warnings: upstream Starlette/httpx TestClient deprecation and GitHub Action Node.js 20 deprecation notices; neither failed the workflows.
 - The CI run verifies the restore staging cleanup and rollback tests on the current development PR branch. The PR remains Draft/unmerged and production remains unchanged.
+
+## 2026-12-05 — Transaction investigation route verification
+
+- Added route-level coverage for transaction investigation when the transaction has no decoded transfers but does include top-level sender and recipient fields. Both participants are screened and included in risk calculation.
+- Added execution-trace route tests for successful provider responses, unsupported providers, provider outages, invalid hashes, audit-event recording, and transaction quota consume/release behavior.
+- Added transaction-investigation provider-failure and invalid-hash quota-release tests. The first test attempt exposed a fixture-isolation issue: the screening fixture patched the screening module's adapter factory but not the investigation route's separately imported adapter factory. The route tests now explicitly patch the route adapter factory and exercise deterministic fixtures.
+- Validation: CI run [47543418045](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/47543418045) passed the entitlement suite (6 passed) and full backend regression suite (432 passed, 1 upstream Starlette/httpx deprecation warning).
+- The warning is from the test-client dependency integration, not an AMLPro test failure. Frontend syntax, browser-level behavior, accessibility, and deployment smoke checks remain separate validation tasks.
