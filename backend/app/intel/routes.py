@@ -15,6 +15,7 @@ from app.intel import crosschain, reports, risk, sanctions
 from app.intel.labels import labels_for
 from app.intel.profile import build_profile, summarise
 from app.intel.trace import trace as run_trace
+from app.intel.evm_execution import trace_evm_execution
 
 router = APIRouter(prefix="/intel", tags=["Investigation intelligence"])
 NET = Path(..., pattern=r"^[a-z0-9-]{2,40}$")
@@ -61,6 +62,24 @@ async def transaction_investigation(network: str = NET, tx_hash: str = Path(...,
     tx["risk"] = risk.transaction_risk(tx["transfers"], screens) if dataset else {
         "band": "Insufficient data", "explanation": "No sanctions dataset ingested yet.", "disclaimer": risk.DISCLAIMER}
     return tx
+
+
+@router.get("/tx/{network}/{tx_hash}/execution")
+async def transaction_execution_trace(
+    network: str = NET,
+    tx_hash: str = Path(..., min_length=8, max_length=160),
+    user=Depends(get_current_user),
+):
+    """Optional bounded EVM callTracer output; requires a provider that supports debug_traceTransaction."""
+    result = await _guard(trace_evm_execution(network, tx_hash))
+    audit.record_standalone(
+        "transaction.execution_trace",
+        actor=user,
+        target_type="transaction",
+        target_id=f"{network}:{tx_hash.lower()}",
+        details={"call_count": result["call_count"], "truncated": result["truncated"]},
+    )
+    return result
 
 
 @router.get("/flow/{network}/{address}")
