@@ -272,6 +272,29 @@ def test_tron(mock):
     assert trx_in["direction"] == "in" and trx_in["amount"] == "1.5" and trx_in["to_address"] == addr
 
 
+def test_history_cursor_decoders_reject_malformed_or_wrong_shape():
+    from app.chains.base import InvalidCursor
+    from app.chains.evm import _cursor_decode
+    from app.chains.account import _dec
+
+    for decoder in (_cursor_decode, _dec):
+        with pytest.raises(InvalidCursor):
+            decoder("not-base64!")
+        with pytest.raises(InvalidCursor):
+            decoder("W10=")
+
+    with pytest.raises(InvalidCursor):
+        _cursor_decode(base64.urlsafe_b64encode(json.dumps({"rpc": "latest"}).encode()).decode())
+    with pytest.raises(InvalidCursor):
+        _cursor_decode(base64.urlsafe_b64encode(json.dumps({"src": -1}).encode()).decode())
+
+
+def test_esplora_rejects_malformed_transaction_cursor(mock):
+    from app.chains.base import InvalidCursor
+    with pytest.raises(InvalidCursor):
+        run(get_adapter("bitcoin").history(BTC_ADDR, cursor="../not-a-txid"))
+
+
 def test_tron_history_exposes_independent_cursor_page_coverage(mock):
     import base64
 
