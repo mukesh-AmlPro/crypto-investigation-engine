@@ -738,4 +738,4 @@ def test_evm_rpc_history_exposes_scanned_block_range_and_provider_cap(monkeypatc
     }
     assert result["complete_history"] is False
     assert result["next_cursor"] is None
-    assert len([call for call in calls if call[0] == "eth_getLogs"]) == 6 * 6
+    assert len([call for call in calls if call[0] == "eth_getLogs"]) == 6  # six event/topic filters in one bounded block window
