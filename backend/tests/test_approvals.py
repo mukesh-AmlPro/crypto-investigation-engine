@@ -133,21 +133,19 @@ def test_rpc_fallback_is_disclosed_as_partial():
 def test_non_evm_and_invalid_address():
     assert get("bitcoin", "bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq").status_code == 422
     assert get("ethereum", "0x123").status_code == 422
+    from app.entitlements import ensure_schema
     with connect() as db:
+        ensure_schema(db)
         assert db.execute("SELECT COUNT(*) FROM search_usage WHERE user_id='admin-1'").fetchone()[0] == 0
 
 
 def test_approval_provider_failure_releases_wallet_quota(monkeypatch):
-    Fake.explorer_up = False
+    from app.chains.base import ChainError
 
-    async def unavailable_rpc(self, method, params, cache=True):
-        raise SourceUnavailable("TEST FIXTURE RPC unavailable")
+    async def fail_investigation(*args, **kwargs):
+        raise ChainError("TEST FIXTURE provider outage")
 
-    async def unavailable_history(self, address, limit=50, cursor=None):
-        raise SourceUnavailable("TEST FIXTURE history unavailable")
-
-    monkeypatch.setattr(Fake, "rpc", unavailable_rpc)
-    monkeypatch.setattr(Fake, "history", unavailable_history)
+    monkeypatch.setattr(approvals, "investigate", fail_investigation)
     response = get()
     assert response.status_code == 503
     with connect() as db:
