@@ -34,6 +34,31 @@
     download(`amlpro-screening-${last.network}.csv`, rows.map(r => r.map(q).join(',')).join('\n'), 'text/csv');
   }
 
+  async function goTransaction(ev) {
+    ev.preventDefault();
+    const network = $('scTxNet').value, txHash = $('scTxHash').value.trim();
+    const button = $('scTxGo'); button.disabled = true; button.textContent = 'Screening…';
+    $('scTxResult').innerHTML = '<p class="hint">Retrieving transaction and screening participants…</p>';
+    try {
+      const d = await api('/api/v1/intel/screen/transaction', {
+        method: 'POST', body: JSON.stringify({network, tx_hash: txHash})
+      });
+      const counts = Object.entries(d.counts).filter(([, n]) => n)
+        .map(([k, n]) => '<span class="badge ' + cls(k) + '">' + e(k) + ': ' + n + '</span>').join(' ');
+      $('scTxResult').innerHTML = '<p>' + txLink(network, d.tx_hash) + ' · ' + d.addresses_screened +
+        ' participants screened' + (d.addresses_truncated ? ' · <span class="badge b-warn">Participant cap reached</span>' : '') + '</p>' +
+        '<p>' + (counts || 'No screening results') + '</p>' +
+        (d.results.length ? table(['Address', 'Screening result', 'Reason'], d.results.map(r => [
+          addrLink(network, r.address, r.address), '<span class="badge ' + cls(r.status) + '">' + e(r.status) + '</span>',
+          e(r.reasons.join(' '))
+        ])) : '') +
+        (d.invalid_addresses.length ? '<p class="hint">Skipped invalid participant addresses: ' +
+          e(d.invalid_addresses.map(x => x.address).join(', ')) + '</p>' : '') +
+        '<p class="hint">' + e(d.note) + '</p>';
+    } catch (err) { $('scTxResult').innerHTML = '<div class="message error">' + e(err.message) + '</div>'; }
+    finally { button.disabled = false; button.textContent = 'Screen transaction'; }
+  }
+
   async function go(ev) {
     ev.preventDefault();
     const addresses = $('scAddrs').value.split(/[\s,;]+/).map(x => x.trim()).filter(Boolean);
@@ -48,8 +73,14 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     $('scForm').addEventListener('submit', go);
+    $('scTxForm').addEventListener('submit', goTransaction);
     $('scCsv').addEventListener('click', () => last && csv());
-    const onPage = () => { if ((location.hash || '').slice(1) === 'screen' && !$('scNet').options.length) fillNetworkSelect('scNet', false); };
+    const onPage = () => {
+      if ((location.hash || '').slice(1) === 'screen') {
+        if (!$('scNet').options.length) fillNetworkSelect('scNet', false);
+        if (!$('scTxNet').options.length) fillNetworkSelect('scTxNet', false);
+      }
+    };
     window.addEventListener('hashchange', onPage);
     const wait = setInterval(() => { if (typeof NETS !== 'undefined' && NETS.length) { clearInterval(wait); onPage(); } }, 500);
   });
