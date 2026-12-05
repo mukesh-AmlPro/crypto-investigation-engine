@@ -85,3 +85,12 @@
 - Latest PR-head verification: commit 2188c077 passed the full backend suite (415 passed, 1 warning), frontend JavaScript syntax, security controls/dependency audit, and the dedicated commercial entitlement workflow. Live-network smoke checks are still running.
 
 - Live-network smoke checks also passed on commit 2188c077 for all configured public blockchain sources. Together with the backend, frontend, security, dependency, and entitlement checks above, all current CI workflows for the PR head completed successfully; the subsequent be63a33 documentation-only commit does not change executable code.
+
+## 2026-12-05 — Backup restore failure safety
+
+- Reworked `restore_backup()` to stage the database, evidence directory, and included external audit checkpoint beside their destinations before replacing existing data.
+- Restore now moves current data aside, installs staged paths, and on an installation error removes partial replacements and attempts to rename the previous data back. Temporary staged paths are cleaned up in the install/rollback path.
+- Added a fault-injection regression test that forces evidence installation to fail after the database has been installed, then verifies the original database and encrypted evidence are restored.
+- Updated the security operations runbook to describe staging, rollback attempts, and operator actions after a restore error.
+- Validation on commit `0ffeef06`: dedicated commercial entitlement tests passed (6 passed); complete backend regression suite passed (419 passed, 1 upstream Starlette/httpx deprecation warning). Workflow run `47528544235` completed successfully. The later `69a6a7d2` commit changes only this progress/runbook documentation.
+- Scope/limitation: rollback is best-effort across multiple filesystem paths, not a single cross-path atomic transaction. Keep the application stopped during restore and inspect the outcome after any error. No claim of cryptographic manifest authentication or immutable backup storage is made.
