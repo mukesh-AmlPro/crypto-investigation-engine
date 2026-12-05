@@ -23,6 +23,7 @@ on:
       - feat/unified-transaction-evidence
       - feat/evm-wallet-nft-history
       - feat/evm-erc4626-vault-intelligence
+      - feat/evm-vault-asset-metadata
   pull_request:
     branches:
       - main
