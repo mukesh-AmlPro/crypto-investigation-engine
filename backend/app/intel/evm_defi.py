@@ -479,3 +479,117 @@ def attach_v4_pool_initializations(swaps, pool_initializations, resolution_statu
         row["currency_resolution_status"] = resolution_status
         linked += 1
     return linked
+
+
+BALANCER_V2_POOL_BALANCE_CHANGED_TOPIC = "0xe5ce249087ce04f05a957192435400fd97868dba0e6a4b4c049abf8af80dae78"
+
+
+def _decode_three_dynamic_arrays(data):
+    if not isinstance(data, str) or not data.startswith("0x"):
+        return None
+    raw = data[2:]
+    if len(raw) % 64 or not re.fullmatch(r"[0-9a-fA-F]*", raw):
+        return None
+    data_bytes = len(raw) // 2
+    if data_bytes < 96:
+        return None
+    head = [int(raw[i * 64:(i + 1) * 64], 16) for i in range(3)]
+    ranges, arrays = [], []
+    for offset in head:
+        if offset < 96 or offset % 32 or offset + 32 > data_bytes:
+            return None
+        length = int(raw[offset * 2:(offset + 32) * 2], 16)
+        end = offset + 32 + length * 32
+        if end > data_bytes:
+            return None
+        ranges.append((offset, end))
+        start_word = (offset + 32) // 32
+        arrays.append([
+            int(raw[(start_word + i) * 64:(start_word + i + 1) * 64], 16)
+            for i in range(length)
+        ])
+    ordered = sorted(ranges)
+    if any(ordered[i][1] > ordered[i + 1][0] for i in range(len(ordered) - 1)):
+        return None
+    if len({len(values) for values in arrays}) != 1:
+        return None
+    return arrays
+
+
+def decode_balancer_v2_pool_balance_changed_logs(logs, max_logs=500, max_items=500, max_items_per_event=100):
+    """Decode Balancer V2 Vault PoolBalanceChanged dynamic-array event evidence."""
+    logs = logs if isinstance(logs, list) else []
+    rows, malformed, event_count = [], 0, 0
+    scanned = 0
+    truncated = len(logs) > max_logs
+    zero = "0x0000000000000000000000000000000000000000"
+
+    for log in logs[:max_logs]:
+        scanned += 1
+        if not isinstance(log, dict):
+            continue
+        topics = log.get("topics")
+        if not isinstance(topics, list) or not topics or not isinstance(topics[0], str):
+            continue
+        if topics[0].lower() != BALANCER_V2_POOL_BALANCE_CHANGED_TOPIC:
+            continue
+        vault = log.get("address")
+        pool_id = topics[1].lower() if len(topics) == 3 and isinstance(topics[1], str) and topics[1].startswith("0x") and WORD_RE.fullmatch(topics[1][2:]) else None
+        liquidity_provider = _address(topics[2]) if len(topics) == 3 else None
+        arrays = _decode_three_dynamic_arrays(log.get("data"))
+        if not isinstance(vault, str) or not ADDRESS_RE.fullmatch(vault) or not pool_id or not liquidity_provider or arrays is None:
+            malformed += 1
+            continue
+        token_words, delta_words, fee_words = arrays
+        if any(value >= 2 ** 160 for value in token_words):
+            malformed += 1
+            continue
+        event_count += 1
+        count = len(token_words)
+        emit_count = min(count, max_items_per_event)
+        if count > max_items_per_event:
+            truncated = True
+        for index in range(emit_count):
+            if len(rows) >= max_items:
+                truncated = True
+                break
+            token = "0x" + format(token_words[index], "040x")
+            delta = _signed(delta_words[index], 256)
+            rows.append({
+                "event_type": "PoolBalanceChanged",
+                "event_shape": "Balancer-V2-compatible",
+                "vault": vault.lower(),
+                "pool_id": pool_id,
+                "liquidity_provider": liquidity_provider,
+                "token_address": token,
+                "token_is_native": token == zero,
+                "delta_raw": str(delta),
+                "protocol_fee_raw": str(fee_words[index]),
+                "delta_direction": "positive_delta" if delta > 0 else ("negative_delta" if delta < 0 else "zero_delta"),
+                "vault_flow": "into_vault" if delta > 0 else ("out_of_vault" if delta < 0 else "no_delta"),
+                "token_index": index,
+                "log_index": _index(log),
+                "tx_hash": log.get("transactionHash"),
+                "block_number": int(log["blockNumber"], 16) if isinstance(log.get("blockNumber"), str) and re.fullmatch(r"0x[0-9a-fA-F]+", log["blockNumber"]) else None,
+            })
+        if len(rows) >= max_items:
+            truncated = truncated or count > emit_count
+            break
+
+    return {
+        "liquidity_events": rows,
+        "summary": {
+            "pool_balance_changed_event_count": event_count,
+            "decoded_token_delta_count": len(rows),
+            "positive_delta_count": sum(1 for row in rows if row["delta_direction"] == "positive_delta"),
+            "negative_delta_count": sum(1 for row in rows if row["delta_direction"] == "negative_delta"),
+            "zero_delta_count": sum(1 for row in rows if row["delta_direction"] == "zero_delta"),
+            "malformed_event_count": malformed,
+            "scanned_log_count": scanned,
+            "log_limit": max_logs,
+            "item_limit": max_items,
+            "per_event_item_limit": max_items_per_event,
+            "truncated": truncated,
+            "coverage_note": "Balancer V2 Vault PoolBalanceChanged events expose the liquidityProvider, token addresses, signed Vault balance deltas and protocol fee amounts. Positive deltas are tokens moving into the Vault; negative deltas move out. The liquidityProvider field is not proof of beneficial ownership; amounts are raw token units, not valuation.",
+        },
+    }
