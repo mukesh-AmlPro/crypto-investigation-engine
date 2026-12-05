@@ -37,6 +37,6 @@ This candidate does not raise correlation confidence. Token IDs are not globally
 
 For EVM receipt logs, AMLPro decodes the Hyperlane Mailbox `DispatchId(bytes32)` and `ProcessId(bytes32)` events. An exact source `DispatchId` and destination `ProcessId` message-ID match is included as cross-chain evidence.
 
-The match strengthens confidence only when the source and destination mailbox contracts have independently sourced bridge labels. Event signatures are public and can be emitted by arbitrary contracts; a matching topic/message ID without verified contract attribution is insufficient.
+The match strengthens confidence only when the source and destination mailbox contracts have approved bridge labels classified OFFICIALLY CONFIRMED or INDEPENDENTLY VERIFIED and carrying a source URL. User notes, unverified labels, and labels without source URLs do not satisfy this gate. Event signatures are public and can be emitted by arbitrary contracts; a matching topic/message ID without verified contract attribution is insufficient.
 
 Official interface reference: https://github.com/hyperlane-xyz/hyperlane-monorepo/blob/main/solidity/contracts/Mailbox.sol
