@@ -81,3 +81,5 @@
 - Verification checkpoint: commit 6242858b passed the full backend suite (415 passed, 1 warning), frontend syntax, security controls, and dependency audit. The run includes EVM approval-investigation and multi-victim scam-network quota tests. Latest live-network smoke success remains the preceding commit 31824023; the 624 run's smoke workflow was superseded by a subsequent push.
 
 - Corrected product-scope and README/status documentation: sanctions screening is explicitly in scope only for blockchain addresses and transaction participants; PEP/adverse-media/customer due diligence and the learning academy remain out of scope. Updated the competitor matrix and API/screening docs to match implemented capabilities and remaining gaps.
+
+- Latest PR-head verification: commit 2188c077 passed the full backend suite (415 passed, 1 warning), frontend JavaScript syntax, security controls/dependency audit, and the dedicated commercial entitlement workflow. Live-network smoke checks are still running.
