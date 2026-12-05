@@ -195,7 +195,7 @@ def decode_dex_swap_logs(logs, max_logs=500, max_items=250):
             "log_limit": max_logs,
             "item_limit": max_items,
             "truncated": truncated,
-            "coverage_note": "Canonical Uniswap V2, V3, V4 and Balancer V2 Swap ABI event shapes are decoded. V4 and Balancer V2 events do not expose a recipient; AMLPro leaves sender/recipient unknown when absent. Event shape does not prove protocol identity; token decimals, prices and USD values are not inferred.",
+            "coverage_note": "Canonical Uniswap V2, V3, V4 and Balancer V2 Swap ABI event shapes are decoded. V4 and Balancer V2 events do not expose a recipient; AMLPro leaves sender/recipient unknown when absent. Event shape does not prove protocol identity. Token addresses are used only when emitted or resolved from supported pool metadata; token decimals are optional and no prices or USD values are inferred.",
         },
     }
 
@@ -286,7 +286,7 @@ async def enrich_dex_swaps(swaps, rpc, block_tag, max_pools=5):
         "block_tag": block_tag,
         "max_pools": max_pools,
         "v4_singleton_event_count": sum(1 for row in rows if row.get("event_shape") == "Uniswap-V4-compatible"),
-        "coverage_note": "V2/V3 pool token addresses and ERC-20 decimals were queried at the transaction block where supported. V4 singleton PoolManager events expose an opaque pool ID; currency resolution is not implemented in this decoder. Metadata is optional and may be unavailable for non-standard pools or non-archive RPC providers. Normalized amounts are shown only when both token decimals are valid; raw amounts remain authoritative. No token symbols, prices or USD values are inferred.",
+        "coverage_note": "V2/V3 pool token addresses and ERC-20 decimals were queried at the transaction block where supported. Balancer V2 emits tokenIn/tokenOut directly from the Vault event; no Vault pool getters or token decimals are queried. V4 singleton PoolManager events expose an opaque pool ID; currency resolution is not implemented in this decoder. Metadata is optional and may be unavailable for non-standard pools or non-archive RPC providers. Normalized amounts are shown only when both token decimals are valid; raw amounts remain authoritative. No token symbols, prices or USD values are inferred.",
     }
 
 
