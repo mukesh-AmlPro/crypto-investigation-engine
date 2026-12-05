@@ -1,6 +1,6 @@
-# Project Status — AMLPro Crypto Investigator
+# Project Status — AMLPro Trace
 
-Last updated: 2026-12-04. Labels: [COMPLETE] tested and verified · [PARTIAL] some implementation · [UNVERIFIED] no live evidence yet · [NOT STARTED].
+Last updated: 2026-12-05. Labels: [COMPLETE] tested and verified · [PARTIAL] some implementation · [UNVERIFIED] no live evidence yet · [NOT STARTED].
 
 | # | Master-plan module | Status | Evidence / gap |
 |---|---|---|---|
@@ -18,7 +18,7 @@ Last updated: 2026-12-04. Labels: [COMPLETE] tested and verified · [PARTIAL] so
 | 12 | Network centre | [COMPLETE] | 23 networks, live checks, latest block, latency, capability results |
 | 13 | Data transparency centre | [COMPLETE] | All sources, terms, coverage, update frequency, status; no fake statistics |
 | 14 | AI assistant (optional) | [NOT STARTED] | Optional; core works without paid AI |
-| — | Networks | 16/23 LIVE in the latest public-source CI smoke (2026-12-05); the 19/23 owner run on 2026-12-04 is a separate earlier result | Base history needs a paid explorer plan; Bitcoin Cash needs a Blockchair key or Blockbook URL; Polkadot history needs a free Subscan key; Monero limited by design |
+| — | Networks | 16/23 LIVE in the latest public-source CI smoke (2026-12-05); the 19/23 owner run on 2026-12-04 is a separate earlier result | BNB Smart Chain, Polygon, Base and Sonic have native checks but public RPC token-history limits (DEGRADED); Arbitrum and Polkadot history need provider keys (PARTIAL); Monero is partial by design; Base history needs a paid explorer plan; Bitcoin Cash needs a Blockchair key or Blockbook URL; Polkadot history needs a free Subscan key |
 | — | Public website (§6) | [COMPLETE] in code | Minimal public site, honest network status, public scam reports with Super Admin review |
 | — | Address screening (§15) | [COMPLETE] in code | Six statuses, batch of 25, exact network-aware matching, exposure, provenance. [UNVERIFIED] on live data |
 | — | Token approval investigation (§19) | [COMPLETE] in code | ERC-20/NFT/Permit2 approvals, revocation state, current allowance, transferFrom linking. Full history needs a free Etherscan key or Blockscout; RPC fallback = last 50k blocks. [UNVERIFIED] on live data |
@@ -30,7 +30,19 @@ Last updated: 2026-12-04. Labels: [COMPLETE] tested and verified · [PARTIAL] so
 | — | Investigation assistant (§20, §21, payout part of §23) | [COMPLETE] in code | 10 rule-based checks with evidence/confidence/alternatives/data gaps. [UNVERIFIED] on live data |
 | — | Wallet history download | [COMPLETE] in code | Multi-wallet CSV/XLSX/PDF with filters, preview, coverage flags, backend quotas (Super Admin configurable). [UNVERIFIED] against live sources |
 | — | Roles | [COMPLETE] in code | Exactly two roles (Super Admin ×1, Investigator); single Super Admin enforced in the database; automatic migration from old roles; mandatory Super Admin MFA; offline recovery. verified on the owner's real database 2026-12-04 (admin migrated to Super Admin) |
-| — | Security | [COMPLETE] | MFA, RBAC, tenant isolation, step-up, audit chain, CSRF, hardening |
+| — | Security | [COMPLETE] in code | MFA, RBAC, tenant isolation, step-up, audit chain, CSRF, hardening. External security review remains outstanding |
+
+## Production deployment — 2026-12-05
+
+- Railway production service `amlpro-trace-api` is Online with one running replica and no active warning/critical notifications.
+- Latest successful code deployment is commit `53127548ba12b7887398dd4efeee792a5f88520a`; the later `main` commit `338e10e6bd38184ef015fa6ba3a8984d487d3d41` contains documentation updates only.
+- Railway recorded zero inbound HTTP requests in the preceding 24 hours. External `/health` and `/ready` checks could not be independently completed in this verification. Deployment success must not be represented as verified public customer access.
+- Super Admin bootstrap is pending the owner setting `AMLPRO_BOOTSTRAP_ADMIN_PASSWORD` directly in Railway; never send the password in chat.
+- Password-recovery email is not operational until SMTP and the public reset URL are configured.
+- Evidence upload scanning is configured fail-closed with ClamAV required, but a reachable ClamAV daemon has not yet been provisioned and tested. Evidence uploads may therefore be rejected.
+- Backup/restore has not been tested. Do not claim disaster-recovery readiness.
+- Branch protection is not enabled; owner action remains tracked in issue #117.
 
 ## Acceptance criteria (Section 21)
-Items 1–3, 8–17, 19–20 met in code with automated tests. **Open:** 4–7 (Bitcoin/Ethereum/TRON and token transfers must pass *real* tests — run `py start_amlpro.py verify-networks` and real investigations, record in TEST_RESULTS.md), 18 (external security review). Risk weights need validation before production.
+
+Items 1–3, 8–17, 19–20 met in code with automated tests. **Open:** 4–7 (Bitcoin/Ethereum/TRON and token transfers must pass *real* tests — run `py start_amlpro.py verify-networks` and real investigations, record in `TEST_RESULTS.md`), 18 (external security review). Risk weights need validation before production.
