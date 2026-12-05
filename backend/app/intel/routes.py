@@ -16,6 +16,7 @@ from app.intel.labels import labels_for
 from app.intel.profile import build_profile, summarise
 from app.intel.trace import trace as run_trace
 from app.intel.evm_execution import trace_evm_execution
+from app.intel.evm_balance_delta import trace_evm_balance_delta
 
 router = APIRouter(prefix="/intel", tags=["Investigation intelligence"])
 NET = Path(..., pattern=r"^[a-z0-9-]{2,40}$")
@@ -62,6 +63,24 @@ async def transaction_investigation(network: str = NET, tx_hash: str = Path(...,
     tx["risk"] = risk.transaction_risk(tx["transfers"], screens) if dataset else {
         "band": "Insufficient data", "explanation": "No sanctions dataset ingested yet.", "disclaimer": risk.DISCLAIMER}
     return tx
+
+
+@router.get("/tx/{network}/{tx_hash}/balance-delta")
+async def transaction_balance_delta(
+    network: str = NET,
+    tx_hash: str = Path(..., min_length=8, max_length=160),
+    user=Depends(get_current_user),
+):
+    """Transaction-scoped native balance changes from a provider state-diff trace."""
+    result = await _guard(trace_evm_balance_delta(network, tx_hash))
+    audit.record_standalone(
+        "transaction.balance_delta_trace",
+        actor=user,
+        target_type="transaction",
+        target_id=f"{network}:{tx_hash.lower()}",
+        details={"account_count": result["account_count"], "truncated": result["truncated"]},
+    )
+    return result
 
 
 @router.get("/tx/{network}/{tx_hash}/execution")
