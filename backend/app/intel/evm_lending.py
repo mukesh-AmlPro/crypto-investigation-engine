@@ -186,24 +186,24 @@ async def enrich_lending_events(events, rpc, block_tag, max_assets=5):
         else:
             collateral = row.get("collateral_asset_address")
             debt = row.get("debt_asset_address")
-            if collateral not in decimals_by_asset or debt not in decimals_by_asset:
-                row["asset_metadata_status"] = "not_inspected_limit"
-            else:
-                collateral_decimals = decimals_by_asset[collateral]
-                debt_decimals = decimals_by_asset[debt]
-                row["collateral_decimals"] = collateral_decimals
-                row["debt_decimals"] = debt_decimals
-                row["asset_metadata_status"] = (
-                    "available" if collateral_decimals is not None and debt_decimals is not None
-                    else "partial" if collateral_decimals is not None or debt_decimals is not None
-                    else "unavailable"
+            collateral_inspected = collateral in decimals_by_asset
+            debt_inspected = debt in decimals_by_asset
+            collateral_decimals = decimals_by_asset.get(collateral)
+            debt_decimals = decimals_by_asset.get(debt)
+            row["collateral_decimals"] = collateral_decimals
+            row["debt_decimals"] = debt_decimals
+            if debt_decimals is not None:
+                row["debt_to_cover_normalized"] = _format_asset_amount(row["debt_to_cover_raw"], debt_decimals)
+            if collateral_decimals is not None:
+                row["liquidated_collateral_normalized"] = _format_asset_amount(
+                    row["liquidated_collateral_raw"], collateral_decimals
                 )
-                if debt_decimals is not None:
-                    row["debt_to_cover_normalized"] = _format_asset_amount(row["debt_to_cover_raw"], debt_decimals)
-                if collateral_decimals is not None:
-                    row["liquidated_collateral_normalized"] = _format_asset_amount(
-                        row["liquidated_collateral_raw"], collateral_decimals
-                    )
+            row["asset_metadata_status"] = (
+                "available" if collateral_decimals is not None and debt_decimals is not None
+                else "partial" if collateral_decimals is not None or debt_decimals is not None
+                else "not_inspected_limit" if not collateral_inspected or not debt_inspected
+                else "unavailable"
+            )
 
     available = sum(1 for row in rows if row.get("asset_metadata_status") == "available")
     partial = sum(1 for row in rows if row.get("asset_metadata_status") == "partial")
