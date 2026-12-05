@@ -28,6 +28,19 @@ This candidate does not raise correlation confidence. Token IDs are not globally
 
 ## Limitations
 
-- No cross-chain message ID decoding is claimed by this feature.
-- No automatic token/collection mapping is inferred.
+- Only Hyperlane `DispatchId` / `ProcessId` message IDs are decoded. Other bridge protocols and message formats are not covered by this decoder.
+- No automatic token/collection mapping is inferred. Hyperlane message IDs do not independently prove the underlying asset movement or beneficial ownership.
 - The result is an analytical correlation, not proof of common beneficial ownership or the same underlying asset.
+
+
+## Hyperlane message-ID evidence
+
+For EVM receipt logs, AMLPro decodes the Hyperlane Mailbox `DispatchId(bytes32)` and `ProcessId(bytes32)` events. An exact source `DispatchId` and destination `ProcessId` message-ID match is included as cross-chain evidence.
+
+The match strengthens confidence only when the source and destination mailbox contracts have approved bridge labels classified OFFICIALLY CONFIRMED or INDEPENDENTLY VERIFIED and carrying a source URL. User notes, unverified labels, and labels without source URLs do not satisfy this gate. Event signatures are public and can be emitted by arbitrary contracts; a matching topic/message ID without verified contract attribution is insufficient.
+
+Official interface reference: https://github.com/hyperlane-xyz/hyperlane-monorepo/blob/main/solidity/contracts/Mailbox.sol
+
+The bundled official bridge label pack now includes the Hyperlane Mailbox deployments for Ethereum, Base, Arbitrum One, OP Mainnet and Polygon PoS, sourced from the corresponding official Hyperlane Registry `addresses.yaml` files. Loading the bundled pack creates OFFICIALLY CONFIRMED, source-linked bridge labels for these mailbox contracts.
+
+The bundled official bridge pack also includes Circle CCTP V2 MessageTransmitter and TokenMessenger contracts on Ethereum, Avalanche C-Chain, OP Mainnet, Arbitrum One, Base and Polygon PoS, sourced from Circle's contract-address registry. These labels support attribution and candidate filtering only: this release does not decode an exact CCTP source/destination message identifier. Amount/time similarity remains Medium at most without an exact message-ID match.

@@ -79,6 +79,7 @@ async def transaction_investigation(network: str = NET, tx_hash: str = Path(...,
     tx = await _guard(adapter.transaction(tx_hash))
     parties = sorted({p for t in tx["transfers"] for p in (t.get("from_address"), t.get("to_address")) if p} |
                      {p for t in tx.get("nft_transfers", []) for p in (t.get("from_address"), t.get("to_address")) if p} |
+                     {e.get("mailbox_contract") for e in tx.get("bridge_messages", []) if e.get("mailbox_contract")} |
                      {p for a in tx.get("token_approvals", []) for p in (a.get("owner"), a.get("operator")) if p} |
                      {p for s in tx.get("defi_swaps", []) for p in (
                          s.get("sender"), s.get("recipient"), s.get("pool"), s.get("pool_manager"),
