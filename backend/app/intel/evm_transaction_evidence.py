@@ -3,13 +3,14 @@
 This is a presentation/index layer over the underlying typed records. It does
 not add amounts together or treat protocol events as token transfers.
 """
+import re
 
 
 def _unique_addresses(*values):
     result = []
     seen = set()
     for value in values:
-        if isinstance(value, str) and value.startswith("0x") and len(value) == 42:
+        if isinstance(value, str) and re.fullmatch(r"0x[0-9a-fA-F]{40}", value):
             normalized = value.lower()
             if normalized not in seen:
                 seen.add(normalized)
@@ -165,11 +166,7 @@ def build_transaction_evidence(tx):
                   sum(1 for item in tx.get("lending_events") or [] if isinstance(item, dict))),
     ]
     # Decoder summaries sometimes use multiple subtype counters rather than event_count.
-    coverage[-1]["decoded_count"] = sum(
-        value for key, value in lending_flow.items()
-        if key.endswith("_count") and key not in ("malformed_event_count", "scanned_log_count")
-        and isinstance(value, int)
-    ) or len(tx.get("lending_events") or [])
+    coverage[-1]["decoded_count"] = sum(1 for item in (tx.get("lending_events") or []) if isinstance(item, dict))
     coverage[-1]["status"] = "events_decoded" if coverage[-1]["decoded_count"] else "no_decoded_events"
 
     movements.sort(key=lambda row: (row["event_index"] is None, row["event_index"] if row["event_index"] is not None else row["source_index"]))
