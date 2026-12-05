@@ -18,7 +18,7 @@ def _unique_addresses(*values):
     return result
 
 
-def _coverage(name, summary, count_key, event_count=None):
+def _coverage(name, summary, count_key, event_count=None, source="transaction_receipt_logs"):
     summary = summary if isinstance(summary, dict) else {}
     count = event_count if event_count is not None else summary.get(count_key, 0)
     return {
@@ -30,7 +30,7 @@ def _coverage(name, summary, count_key, event_count=None):
         "log_limit": summary.get("log_limit"),
         "truncated": bool(summary.get("truncated", False)),
         "coverage_note": summary.get("coverage_note") or "No decoder-specific coverage note was supplied.",
-        "source": "transaction_receipt_logs",
+        "source": source,
     }
 
 
@@ -155,7 +155,8 @@ def build_transaction_evidence(tx):
 
     coverage = [
         _coverage("native_and_erc20_movements", token_flow, "transfer_count",
-                  sum(1 for item in movements if item["movement_type"] in ("native_value", "erc20_transfer"))),
+                  sum(1 for item in movements if item["movement_type"] in ("native_value", "erc20_transfer")),
+                  source="transaction_value_and_receipt_logs"),
         _coverage("erc721_and_erc1155_movements", nft_flow, "erc721_transfer_count",
                   sum(1 for item in movements if item["movement_type"] in ("nft_transfer", "multi_token_transfer"))),
         _coverage("token_approvals", approval_flow, "approval_event_count",
@@ -171,6 +172,16 @@ def build_transaction_evidence(tx):
 
     movements.sort(key=lambda row: (row["event_index"] is None, row["event_index"] if row["event_index"] is not None else row["source_index"]))
     protocol_events.sort(key=lambda row: (row["event_index"] is None, row["event_index"] if row["event_index"] is not None else row["source_index"]))
+
+    context = {
+        "network": tx.get("network"),
+        "tx_hash": tx.get("tx_hash"),
+        "block": tx.get("block"),
+        "timestamp": tx.get("timestamp"),
+        "provider_source": tx.get("source"),
+    }
+    for row in movements + protocol_events:
+        row.update(context)
 
     return {
         "asset_movements": movements,
