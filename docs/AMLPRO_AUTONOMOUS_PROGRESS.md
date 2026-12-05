@@ -62,3 +62,5 @@
 
 - Added CSV export for transaction sanctions screening, including participant address, status, reasons, sanctions classification, intelligence labels/source, and screening timestamp. Stale export is hidden while a new transaction screen is running.
 - Transaction screening now maps malformed transaction identifiers to 422 and releases their reservation; provider outages remain generic 502 and unsupported adapters 501. Added a regression test for invalid-hash quota release.
+
+- Expanded entitlement regression coverage for concurrent reservation races (12 parallel requests against a 3-search allowance), tenant isolation of usage records, and monthly period rollover. These tests are now part of the current backend CI run.
