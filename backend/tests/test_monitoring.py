@@ -189,7 +189,10 @@ def test_source_errors_are_recorded_not_alerted(monkeypatch):
     monkeypatch.setattr(monitoring, "get_adapter", lambda n: Broken())
     r = client.post("/api/v1/monitoring/run").json()
     assert r["errors"] == 1 and r["results"][0]["error"] == "TEST FIXTURE outage"
-    assert client.get(f"/api/v1/monitoring/rules/{wid}").json()["last_error"] == "TEST FIXTURE outage"
+    failed_rules = client.get(f"/api/v1/monitoring/rules/{wid}").json()
+    assert failed_rules["last_error"] == "TEST FIXTURE outage"
+    assert failed_rules["last_attempt_at"] and failed_rules["last_success_at"] is None
+    assert failed_rules["last_checked_at"] is None
 
 
 def test_background_run_covers_all_users():
