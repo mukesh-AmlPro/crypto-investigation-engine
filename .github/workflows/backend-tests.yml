@@ -40,6 +40,7 @@ on:
       - feat/balancer-v2-wallet-history
       - feat/balancer-v2-pool-history
       - feat/hyperlane-bridge-correlation
+      - fix/history-provenance-aggregation
   pull_request:
     branches:
       - main
@@ -49,6 +50,7 @@ on:
       - feat/analyst-incident-library
       - feat/evm-balancer-v2-swap-intelligence
       - feat/balancer-v2-pool-history
+      - feat/hyperlane-bridge-correlation
 
 jobs:
   test:
