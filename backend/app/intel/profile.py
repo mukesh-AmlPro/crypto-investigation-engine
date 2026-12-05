@@ -20,8 +20,10 @@ def _d(v):
 
 
 async def collect_history(adapter, address: str, pages: int) -> tuple[list, dict]:
-    items, cursor, fetched, complete, note, error = [], None, 0, None, adapter.history_note, None
-    sources, nft_coverage_pages, vault_coverage_pages, protocol_coverage_pages = set(), [], [], []
+    items, cursor, fetched, error = [], None, 0, None
+    sources, notes, page_provenance = set(), [], []
+    completeness_flags = []
+    nft_coverage_pages, vault_coverage_pages, protocol_coverage_pages = [], [], []
     vault_events, protocol_events = [], []
     for _ in range(pages):
         try:
@@ -34,7 +36,23 @@ async def collect_history(adapter, address: str, pages: int) -> tuple[list, dict
             break
         fetched += 1
         items.extend(page["items"])
-        sources.add(page.get("source"))
+        source = page.get("source")
+        if source:
+            sources.add(source)
+        page_complete = page.get("complete_history")
+        completeness_flags.append(page_complete)
+        page_note = page.get("coverage_note")
+        if page_note and page_note not in notes:
+            notes.append(page_note)
+        page_provenance.append({
+            "page": fetched,
+            "source": source,
+            "complete_history": page_complete,
+            "coverage_note": page_note or "",
+            "nft_history_coverage": page.get("nft_history_coverage") if isinstance(page.get("nft_history_coverage"), dict) else None,
+            "vault_history_coverage": page.get("vault_history_coverage") if isinstance(page.get("vault_history_coverage"), dict) else None,
+            "protocol_history_coverage": page.get("protocol_history_coverage") if isinstance(page.get("protocol_history_coverage"), dict) else None,
+        })
         if isinstance(page.get("nft_history_coverage"), dict):
             nft_coverage_pages.append(page["nft_history_coverage"])
         if isinstance(page.get("vault_history_coverage"), dict):
@@ -43,12 +61,27 @@ async def collect_history(adapter, address: str, pages: int) -> tuple[list, dict
             protocol_coverage_pages.append(page["protocol_history_coverage"])
         vault_events.extend(item for item in page.get("vault_events", []) if isinstance(item, dict))
         protocol_events.extend(item for item in page.get("protocol_events", []) if isinstance(item, dict))
-        complete, note = page.get("complete_history"), page.get("coverage_note") or note
         cursor = page.get("next_cursor")
         if not cursor:
             break
-    coverage = {"pages_fetched": fetched, "complete_history": complete if fetched else None, "more_available": bool(cursor),
-                "next_cursor": cursor, "coverage_note": note, "history_error": error, "sources": sorted(s for s in sources if s)}
+    if not fetched or any(value is False for value in completeness_flags):
+        complete = False if fetched and any(value is False for value in completeness_flags) else None
+    elif all(value is True for value in completeness_flags):
+        complete = True
+    else:
+        complete = None
+    note = " | ".join(notes) if notes else adapter.history_note
+    coverage = {
+        "pages_fetched": fetched,
+        "complete_history": complete,
+        "more_available": bool(cursor),
+        "next_cursor": cursor,
+        "coverage_note": note,
+        "coverage_notes": notes,
+        "history_error": error,
+        "sources": sorted(sources),
+        "page_provenance": page_provenance,
+    }
     if nft_coverage_pages:
         starts = [p.get("scanned_block_start") for p in nft_coverage_pages if isinstance(p.get("scanned_block_start"), int)]
         ends = [p.get("scanned_block_end") for p in nft_coverage_pages if isinstance(p.get("scanned_block_end"), int)]
