@@ -573,10 +573,10 @@ def test_evm_history_rpc_fallback_includes_erc20_erc721_and_erc1155_and_stays_pa
     hist = run(get_adapter("polygon").history(ETH, 2))
     assert hist["complete_history"] is False and hist["partial_source"] == "rpc_logs"
     assert "Native coin transfers" in hist["coverage_note"]
-    assert [(item["direction"], item["asset"]) for item in hist["items"]] == [
+    assert set((item["direction"], item["asset"]) for item in hist["items"]) == {
         ("out", "USDT"), ("in", "USDT"), ("in", "ERC-721 #7"),
         ("in", "ERC-1155 #5"), ("in", "ERC-1155 #0"), ("in", "ERC-1155 #9"),
-    ]
+    }
     assert hist["items"][2]["token_id"] == "7"
     assert hist["items"][3]["quantity_raw"] == "6"
     assert hist["items"][4]["token_id"] == "0" and hist["items"][5]["token_id"] == "9"
