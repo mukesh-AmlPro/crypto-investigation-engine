@@ -39,8 +39,9 @@ def _index(log):
 
 
 def _signed(value, bits):
-    if value >= 2 ** (bits - 1):
-        value -= 2 ** bits
+    # ABI encodes signed integers as 256-bit sign-extended words, even for int24.
+    if value >= 2 ** 255:
+        value -= 2 ** 256
     if not -(2 ** (bits - 1)) <= value < 2 ** (bits - 1):
         raise ValueError("signed ABI value out of range")
     return value
