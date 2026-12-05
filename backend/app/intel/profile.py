@@ -21,7 +21,8 @@ def _d(v):
 
 async def collect_history(adapter, address: str, pages: int) -> tuple[list, dict]:
     items, cursor, fetched, complete, note, error = [], None, 0, None, adapter.history_note, None
-    sources, nft_coverage_pages, vault_coverage_pages, vault_events = set(), [], [], []
+    sources, nft_coverage_pages, vault_coverage_pages, protocol_coverage_pages = set(), [], [], []
+    vault_events, protocol_events = [], []
     for _ in range(pages):
         try:
             page = await adapter.history(address, 50, cursor)
@@ -38,7 +39,10 @@ async def collect_history(adapter, address: str, pages: int) -> tuple[list, dict
             nft_coverage_pages.append(page["nft_history_coverage"])
         if isinstance(page.get("vault_history_coverage"), dict):
             vault_coverage_pages.append(page["vault_history_coverage"])
+        if isinstance(page.get("protocol_history_coverage"), dict):
+            protocol_coverage_pages.append(page["protocol_history_coverage"])
         vault_events.extend(item for item in page.get("vault_events", []) if isinstance(item, dict))
+        protocol_events.extend(item for item in page.get("protocol_events", []) if isinstance(item, dict))
         complete, note = page.get("complete_history"), page.get("coverage_note") or note
         cursor = page.get("next_cursor")
         if not cursor:
@@ -80,6 +84,24 @@ async def collect_history(adapter, address: str, pages: int) -> tuple[list, dict
         }
     if vault_events:
         coverage["vault_events"] = vault_events
+    if protocol_coverage_pages:
+        starts = [p.get("scanned_block_start") for p in protocol_coverage_pages if isinstance(p.get("scanned_block_start"), int)]
+        ends = [p.get("scanned_block_end") for p in protocol_coverage_pages if isinstance(p.get("scanned_block_end"), int)]
+        coverage["protocol_history_coverage"] = {
+            "page_count": len(protocol_coverage_pages),
+            "provider_available": all(p.get("provider_available", False) for p in protocol_coverage_pages),
+            "dex_swap_count": sum(p.get("dex_swap_count", 0) for p in protocol_coverage_pages),
+            "lending_event_count": sum(p.get("lending_event_count", 0) for p in protocol_coverage_pages),
+            "malformed_event_count": sum(p.get("malformed_event_count", 0) for p in protocol_coverage_pages),
+            "scanned_log_count": sum(p.get("scanned_log_count", 0) for p in protocol_coverage_pages),
+            "log_limit_per_page": max((p.get("log_limit", 0) for p in protocol_coverage_pages), default=0),
+            "truncated": any(p.get("truncated", False) for p in protocol_coverage_pages),
+            "scanned_block_start": min(starts) if starts else None,
+            "scanned_block_end": max(ends) if ends else None,
+            "coverage_note": next((p.get("coverage_note") for p in protocol_coverage_pages if p.get("coverage_note")), ""),
+        }
+    if protocol_events:
+        coverage["protocol_events"] = protocol_events
     return items, coverage
 
 
@@ -134,6 +156,7 @@ async def build_profile(network: str, address: str, pages: int = 2, tenant_id: s
         result["balance"] = {"error": str(exc), "code": exc.code}
     items, coverage = await collect_history(adapter, a, pages)
     vault_events = coverage.pop("vault_events", [])
+    protocol_events = coverage.pop("protocol_events", [])
     summary = summarise(items, a)
     coverage["transfers"] = len(items)
     result.update(summary)
@@ -146,7 +169,12 @@ async def build_profile(network: str, address: str, pages: int = 2, tenant_id: s
             for address in (event.get("vault_contract"), event.get("sender"), event.get("owner"), event.get("receiver"))
             if isinstance(address, str) and address.lower() != a.lower()
         }
-        cp_addrs = sorted({c["address"] for c in summary["counterparties"]} | vault_cp_addrs)[:500]
+        protocol_cp_addrs = {
+            address for event in protocol_events
+            for address in (event.get("contract_address"), *(event.get("participants") or []))
+            if isinstance(address, str) and address.lower() != a.lower()
+        }
+        cp_addrs = sorted({c["address"] for c in summary["counterparties"]} | vault_cp_addrs | protocol_cp_addrs)[:500]
         cp_labels = labels_for(db, network, cp_addrs, tenant_id)
         dataset = sanctions.dataset_available(db)
         screen = sanctions.screen_address(db, network, a)
@@ -160,8 +188,9 @@ async def build_profile(network: str, address: str, pages: int = 2, tenant_id: s
     historical = [{"address": cp} for cp, s in cp_screens.items() if s["classification"] == "Historical exposure"]
     high_risk = [{"address": cp, "labels": [l["label"] for l in ls]} for cp, ls in cp_labels.items()
                  if any(l.get("category") in HIGH_RISK and l.get("category") != "sanctioned" for l in ls)]
-    for event in vault_events:
-        participants = [event.get("vault_contract"), event.get("sender"), event.get("owner"), event.get("receiver")]
+    for event in vault_events + protocol_events:
+        participants = [event.get("vault_contract"), event.get("sender"), event.get("owner"), event.get("receiver"),
+                        event.get("contract_address"), *(event.get("participants") or [])]
         event["participant_screening"] = {
             address: {
                 "classification": cp_screens.get(address, {}).get("classification", "Not screened"),
@@ -169,6 +198,11 @@ async def build_profile(network: str, address: str, pages: int = 2, tenant_id: s
             }
             for address in participants if isinstance(address, str)
         }
+    result["protocol_counterparties"] = [
+        {"address": address, "classification": cp_screens.get(address, {}).get("classification", "Not screened"),
+         "labels": cp_labels.get(address, [])}
+        for address in sorted(protocol_cp_addrs)
+    ]
     result["vault_counterparties"] = [
         {"address": address, "classification": cp_screens.get(address, {}).get("classification", "Not screened"),
          "labels": cp_labels.get(address, [])}
@@ -186,6 +220,7 @@ async def build_profile(network: str, address: str, pages: int = 2, tenant_id: s
     result.update({
         "labels": own_labels, "sanctions": screen, "exposure": exposure, "behaviour": beh, "assistant": helper,
         "vault_events": vault_events,
+        "protocol_events": protocol_events,
         "risk": risk.wallet_risk(sanctions=screen, exposure=exposure, behaviour=beh, labels=own_labels, counterparty_labels=cp_labels,
                                  coverage={"transfers": len(items), "complete_history": coverage.get("complete_history")},
                                  counterparties=summary["counterparties"], last_seen=summary["last_seen_in_sample"]),
