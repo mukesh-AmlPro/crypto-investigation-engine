@@ -12,6 +12,7 @@ on:
       - feat/evm-defi-swap-intelligence
       - feat/evm-gas-profiler
       - feat/evm-dex-token-metadata
+      - feat/evm-aave-lending-intelligence
   pull_request:
     branches:
       - main
