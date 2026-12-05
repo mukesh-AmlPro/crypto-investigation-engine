@@ -229,8 +229,9 @@ async def screen_transaction(payload: ScreenTransactionIn, user=Depends(get_curr
             for item in tx.get(key) or []:
                 if not isinstance(item, dict):
                     continue
-                for field in ("from_address", "to_address", "address", "sender", "recipient",
-                              "contract", "contract_address", "token_address"):
+                for field in ("from_address", "to_address", "from", "to", "address", "sender",
+                              "recipient", "owner", "spender", "operator", "contract",
+                              "contract_address", "token_address"):
                     value = item.get(field)
                     if isinstance(value, str):
                         if len(candidates) >= candidate_cap:
