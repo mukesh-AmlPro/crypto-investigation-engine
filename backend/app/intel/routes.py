@@ -102,7 +102,13 @@ async def transaction_execution_trace(
     user=Depends(get_current_user),
 ):
     """Optional bounded EVM callTracer output; requires a provider that supports debug_traceTransaction."""
-    result = await _guard(trace_evm_execution(network, tx_hash))
+    reservation = reserve_search(user, "transaction_searches")
+    try:
+        result = await _guard(trace_evm_execution(network, tx_hash))
+    except Exception:
+        finish_search(reservation, False)
+        raise
+    finish_search(reservation, True)
     audit.record_standalone(
         "transaction.execution_trace",
         actor=user,
@@ -118,7 +124,14 @@ async def flow_node(network: str = NET, address: str = Path(..., min_length=2, m
                     cursor: str | None = Query(default=None, max_length=2000), user=Depends(get_current_user)):
     """One page of an address's transfers plus labels and sanctions screening for every
     counterparty: the building block of the interactive fund-flow canvas."""
-    return await _guard(_flow_node(network, address, cursor, user.get("tenant_id", "default")))
+    reservation = reserve_search(user, "wallet_searches")
+    try:
+        result = await _guard(_flow_node(network, address, cursor, user.get("tenant_id", "default")))
+    except Exception:
+        finish_search(reservation, False)
+        raise
+    finish_search(reservation, True)
+    return result
 
 
 async def _flow_node(network: str, address: str, cursor: str | None, tenant_id: str) -> dict:
@@ -161,10 +174,17 @@ class TraceIn(BaseModel):
 
 @router.post("/trace")
 async def trace_funds(payload: TraceIn, user=Depends(get_current_user)):
-    return await _guard(run_trace(payload.network, payload.seed, direction=payload.direction, max_hops=payload.max_hops,
-                                  max_addresses=payload.max_addresses, asset=payload.asset, min_amount=payload.min_amount,
-                                  date_from=payload.date_from, date_to=payload.date_to, exclude=payload.exclude,
-                                  target=payload.target, tenant_id=user.get("tenant_id", "default")))
+    reservation = reserve_search(user, "wallet_searches")
+    try:
+        result = await _guard(run_trace(payload.network, payload.seed, direction=payload.direction, max_hops=payload.max_hops,
+                                        max_addresses=payload.max_addresses, asset=payload.asset, min_amount=payload.min_amount,
+                                        date_from=payload.date_from, date_to=payload.date_to, exclude=payload.exclude,
+                                        target=payload.target, tenant_id=user.get("tenant_id", "default")))
+    except Exception:
+        finish_search(reservation, False)
+        raise
+    finish_search(reservation, True)
+    return result
 
 
 class CrossChainIn(BaseModel):
