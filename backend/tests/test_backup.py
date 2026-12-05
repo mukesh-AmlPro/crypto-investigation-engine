@@ -1,6 +1,7 @@
 import json
 import os
 import sqlite3
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -99,3 +100,27 @@ def test_restore_does_not_keep_target_only_stale_checkpoint(populated, tmp_path,
     restored = restore_backup(backup, force=True)
     assert not checkpoint.exists()
     assert any(audit.CHECKPOINT_FILE + ".pre-restore-" in item for item in restored["previous_data_moved_to"])
+
+
+def test_restore_rolls_back_previous_data_when_install_fails(populated, tmp_path, monkeypatch):
+    backup = create_backup(tmp_path / "backups")
+    target_db = database_path()
+    target_vault = vault_root()
+    original_db = target_db.read_bytes()
+    evidence_file = next(target_vault.rglob("*.enc"))
+    original_evidence = evidence_file.read_bytes()
+
+    original_rename = Path.rename
+
+    def fail_vault_install(source, target):
+        if ".restore-stage-" in source.name and target == target_vault:
+            raise OSError("simulated evidence install failure")
+        return original_rename(source, target)
+
+    monkeypatch.setattr(Path, "rename", fail_vault_install)
+    with pytest.raises(RuntimeError, match="previous data rollback attempted"):
+        restore_backup(backup, force=True)
+
+    assert target_db.read_bytes() == original_db
+    assert evidence_file.exists()
+    assert evidence_file.read_bytes() == original_evidence
