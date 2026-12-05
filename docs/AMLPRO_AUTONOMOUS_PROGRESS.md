@@ -33,3 +33,4 @@
 - Validation remains pending on these newest commits. The latest completed CI snapshot predates these changes; do not infer a pass from the earlier run.
 
 - Added a Super Admin control-centre panel to edit monthly wallet and transaction search limits for each plan. The UI validates integer bounds, calls the existing server-enforced API, and requires fresh authentication; checkout remains disabled.
+- Extended the Super Admin search-plan panel with tenant-scoped Investigator plan assignment controls. It reads only the current tenant's users/assignments and uses the existing step-up-protected, audited assignment API.
