@@ -169,6 +169,15 @@ function renderWallet(p) {
   $('wBalances').innerHTML = bal.error ? `<div class="message error">${esc(bal.error)}</div>` :
     table(['Asset', 'Contract / issuer', 'Balance'], [[`<b>${esc(bal.asset)}</b>`, 'native', esc(bal.balance)]].concat((bal.tokens || []).map(t => [esc(t.asset), `<span class="mono">${esc(short(t.contract))}</span>`, esc(t.balance) + (t.decimals_known === false ? ' <span class="hint">(raw units)</span>' : '')])));
   $('wVolumes').innerHTML = table(['Asset', 'Incoming', 'Outgoing', 'In #', 'Out #'], p.volumes.map(v => [esc(v.asset), esc(v.incoming), esc(v.outgoing), v.in_count, v.out_count]));
+  const vaultEvents = p.vault_events || [];
+  const vaultCov = cov.vault_history_coverage;
+  $('wVaultEvents').innerHTML = (vaultCov ? `<div class="notice"><b>Vault history coverage:</b> ${vaultCov.deposit_count} deposit(s), ${vaultCov.withdraw_count} withdrawal(s), ${vaultCov.malformed_event_count} malformed event(s), ${vaultCov.scanned_log_count} vault log(s) across ${vaultCov.page_count} page(s). ${vaultCov.truncated ? 'Log cap reached.' : ''}<p class="hint">${esc(vaultCov.coverage_note)} Scanned blocks ${esc(vaultCov.scanned_block_start ?? '—')}–${esc(vaultCov.scanned_block_end ?? '—')}.</p></div>` : '') +
+    (vaultEvents.length ? table(['Event', 'Direction', 'Vault', 'Sender', 'Owner', 'Receiver', 'Assets (raw)', 'Shares (raw)', 'Log', 'Participant screening'], vaultEvents.map(x => [
+      esc(x.event_type), esc(x.direction), addrLink(p.network, x.vault_contract, x.vault_contract),
+      addrLink(p.network, x.sender), addrLink(p.network, x.owner), addrLink(p.network, x.receiver),
+      esc(x.assets_raw), esc(x.shares_raw), esc(x.log_index ?? '—'),
+      esc(Object.entries(x.participant_screening || {}).map(([a, s]) => short(a) + ': ' + s.classification).join('; '))
+    ])) : '<p class="hint">No decoded ERC-4626-compatible vault events in the returned partial RPC sample. This does not establish that no vault activity occurred.</p>');
   // Counterparties
   $('wCounterparties').innerHTML = table(['Counterparty', 'Interactions', 'In / Out', 'Assets', 'Sanctions', 'Labels', 'First / last'],
     p.counterparties.slice(0, 60).map(c => [addrLink(p.network, c.address), c.interactions, `${c.in_count} / ${c.out_count}`,
