@@ -110,7 +110,11 @@ def build_transaction_evidence(tx):
                 "event_type": item.get("event_type", "Swap"),
                 "event_shape": item.get("event_shape"),
                 "contract_address": item.get("pool") or item.get("pool_manager"),
-                "participants": _unique_addresses(item.get("sender"), item.get("recipient"), item.get("pool"), item.get("pool_manager")),
+                "participants": _unique_addresses(
+                    item.get("sender"), item.get("recipient"), item.get("pool"), item.get("pool_manager"),
+                    item.get("token0_address") if not item.get("token0_is_native") else None,
+                    item.get("token1_address") if not item.get("token1_is_native") else None,
+                ),
                 "from_address": item.get("sender"),
                 "to_address": item.get("recipient") or item.get("pool_manager"),
                 "pool_id": item.get("pool_id"),
