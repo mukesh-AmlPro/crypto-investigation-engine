@@ -41,7 +41,6 @@ on:
       - feat/balancer-v2-pool-history
       - feat/hyperlane-bridge-correlation
       - fix/history-provenance-aggregation
-      - fix/history-provenance-aggregation
       - fix/hyperlane-mailbox-label-binding
   pull_request:
     branches:
@@ -55,6 +54,7 @@ on:
       - feat/balancer-v2-wallet-history
       - feat/balancer-v2-pool-history
       - feat/hyperlane-bridge-correlation
+      - fix/history-provenance-aggregation
   schedule:
     - cron: "17 3 * * 1"
 
