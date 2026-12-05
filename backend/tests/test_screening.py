@@ -217,3 +217,27 @@ def test_transaction_investigation_includes_top_level_parties_in_risk(monkeypatc
             "SELECT metric,status FROM search_usage WHERE user_id='admin-1'"
         ).fetchone()
     assert (row["metric"], row["status"]) == ("transaction_searches", "consumed")
+
+
+def test_transaction_investigation_releases_quota_when_provider_fails():
+    response = TestClient(app).get(
+        "/api/v1/intel/tx/bitcoin/unavailable-transaction"
+    )
+    assert response.status_code == 502
+    with connect() as db:
+        row = db.execute(
+            "SELECT metric,status FROM search_usage WHERE user_id='admin-1'"
+        ).fetchone()
+    assert (row["metric"], row["status"]) == ("transaction_searches", "released")
+
+
+def test_transaction_investigation_releases_quota_for_invalid_hash():
+    response = TestClient(app).get(
+        "/api/v1/intel/tx/bitcoin/malformed-transaction"
+    )
+    assert response.status_code == 422
+    with connect() as db:
+        row = db.execute(
+            "SELECT metric,status FROM search_usage WHERE user_id='admin-1'"
+        ).fetchone()
+    assert (row["metric"], row["status"]) == ("transaction_searches", "released")
