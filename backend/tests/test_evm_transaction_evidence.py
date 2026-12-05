@@ -88,3 +88,29 @@ def test_unified_index_preserves_truncation_and_protocol_event_classification():
     assert result["summary"]["dex_event_count"] == 1
     assert result["coverage"][3]["truncated"] is True
     assert result["coverage"][3]["malformed_event_count"] == 3
+
+
+
+def test_unified_index_keeps_hyperlane_message_ids_as_protocol_evidence():
+    message_id = "0x" + "ab" * 32
+    result = build_transaction_evidence({
+        "bridge_messages": [{
+            "protocol": "Hyperlane", "event_type": "DispatchId",
+            "message_id": message_id, "mailbox_contract": "0x" + "11" * 20,
+            "log_index": 9,
+        }],
+        "bridge_flow": {
+            "message_event_count": 1, "dispatch_id_count": 1, "process_id_count": 0,
+            "malformed_event_count": 0, "scanned_log_count": 10, "log_limit": 500,
+            "truncated": False, "coverage_note": "Hyperlane fixture",
+        },
+    })
+
+    assert result["asset_movements"] == []
+    assert result["summary"]["bridge_message_event_count"] == 1
+    row = result["protocol_events"][0]
+    assert row["row_type"] == "bridge_message_event"
+    assert row["message_id"] == message_id
+    assert row["state"] == "dispatched"
+    assert result["coverage"][-1]["section"] == "hyperlane_bridge_messages"
+    assert result["coverage"][-1]["decoded_count"] == 1

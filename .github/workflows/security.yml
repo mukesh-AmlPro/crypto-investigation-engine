@@ -21,6 +21,7 @@ on:
       - feat/evm-readonly-simulation
       - feat/evm-simulation-call-trace
       - feat/unified-transaction-evidence
+      - feat/hyperlane-message-correlation
   pull_request:
     branches:
       - main

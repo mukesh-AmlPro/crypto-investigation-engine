@@ -21,12 +21,14 @@ on:
       - feat/evm-readonly-simulation
       - feat/evm-simulation-call-trace
       - feat/unified-transaction-evidence
+      - feat/hyperlane-message-correlation
   pull_request:
     branches:
       - main
       - feat/evm-execution-call-tracing
       - feat/evm-transaction-balance-deltas
       - feat/token-flow-intelligence
+      - feat/unified-transaction-evidence
 
 jobs:
   test:

@@ -147,11 +147,31 @@ def build_transaction_evidence(tx):
                 "limitations": "Protocol-compatible event evidence; no current debt, collateral balance or health factor inferred.",
             })
 
+    for index, item in enumerate(tx.get("bridge_messages") or []):
+        if isinstance(item, dict):
+            protocol_events.append({
+                "row_type": "bridge_message_event",
+                "event_type": "Hyperlane" + item.get("event_type", "Message"),
+                "event_shape": "Hyperlane Mailbox message-ID event",
+                "contract_address": item.get("mailbox_contract"),
+                "participants": _unique_addresses(item.get("mailbox_contract")),
+                "from_address": None,
+                "to_address": None,
+                "state": "dispatched" if item.get("event_type") == "DispatchId" else "processed",
+                "message_id": item.get("message_id"),
+                "raw_value": None,
+                "event_index": item.get("log_index"),
+                "evidence_source": "receipt_log",
+                "source_index": index,
+                "limitations": "Exact Hyperlane message-ID event; emitting contract identity still requires independently sourced bridge labels.",
+            })
+
     token_flow = tx.get("token_flow") or {}
     nft_flow = tx.get("nft_flow") or {}
     approval_flow = tx.get("approval_flow") or {}
     swap_flow = tx.get("defi_swap_flow") or {}
     lending_flow = tx.get("lending_flow") or {}
+    bridge_flow = tx.get("bridge_flow") or {}
 
     coverage = [
         _coverage("native_and_erc20_movements", token_flow, "transfer_count",
@@ -165,9 +185,13 @@ def build_transaction_evidence(tx):
                   sum(1 for item in protocol_events if item.get("event_type") == "Swap")),
         _coverage("lending_and_liquidations", lending_flow, "event_count",
                   sum(1 for item in tx.get("lending_events") or [] if isinstance(item, dict))),
+        _coverage("hyperlane_bridge_messages", bridge_flow, "message_event_count",
+                  sum(1 for item in tx.get("bridge_messages") or [] if isinstance(item, dict))),
     ]
     # Decoder summaries sometimes use multiple subtype counters rather than event_count.
-    coverage[-1]["decoded_count"] = sum(1 for item in (tx.get("lending_events") or []) if isinstance(item, dict))
+    coverage[-2]["decoded_count"] = sum(1 for item in (tx.get("lending_events") or []) if isinstance(item, dict))
+    coverage[-2]["status"] = "events_decoded" if coverage[-2]["decoded_count"] else "no_decoded_events"
+    coverage[-1]["decoded_count"] = sum(1 for item in (tx.get("bridge_messages") or []) if isinstance(item, dict))
     coverage[-1]["status"] = "events_decoded" if coverage[-1]["decoded_count"] else "no_decoded_events"
 
     movements.sort(key=lambda row: (row["event_index"] is None, row["event_index"] if row["event_index"] is not None else row["source_index"]))
@@ -195,6 +219,7 @@ def build_transaction_evidence(tx):
             "permission_event_count": sum(1 for row in protocol_events if row["row_type"] == "permission_event"),
             "dex_event_count": sum(1 for row in protocol_events if row.get("event_type") == "Swap"),
             "lending_event_count": sum(1 for row in protocol_events if row.get("row_type") == "protocol_event" and row.get("event_type") != "Swap"),
+            "bridge_message_event_count": sum(1 for row in protocol_events if row.get("row_type") == "bridge_message_event"),
         },
-        "interpretation": "Unified index of typed evidence returned by this transaction investigation. Protocol events are not added to asset movements; rows are not a complete historical balance or ownership ledger, and amounts from different standards must not be summed.",
+        "interpretation": "Unified index of typed evidence returned by this transaction investigation. Protocol and bridge-message events are not added to asset movements; rows are not a complete historical balance or ownership ledger, and amounts from different standards must not be summed.",
     }

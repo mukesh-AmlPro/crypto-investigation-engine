@@ -13,6 +13,15 @@ The cross-chain correlation workflow now builds bridge-label lookup parties from
 
 This prevents bridge evidence from being missed when a bridge contract appears in NFT or protocol-event data rather than the ordinary transfer list.
 
+
+## Hyperlane message-ID evidence
+
+For EVM receipt logs, AMLPro decodes the Hyperlane Mailbox `DispatchId(bytes32)` and `ProcessId(bytes32)` events. An exact source `DispatchId` and destination `ProcessId` message-ID match is included as cross-chain evidence.
+
+The match strengthens confidence only when both emitting mailbox contracts also have independently sourced bridge labels. Event signatures are public and can be emitted by arbitrary contracts; a matching topic/message ID without verified contract attribution is insufficient.
+
+Official interface reference: https://github.com/hyperlane-xyz/hyperlane-monorepo/blob/main/solidity/contracts/Mailbox.sol
+
 ## NFT movement candidates
 
 When both transactions contain an NFT movement with the same token standard, token ID and raw quantity, AMLPro emits an **NFT movement similarity candidate** with the source and destination collection contracts.
@@ -28,6 +37,6 @@ This candidate does not raise correlation confidence. Token IDs are not globally
 
 ## Limitations
 
-- No cross-chain message ID decoding is claimed by this feature.
-- No automatic token/collection mapping is inferred.
+- Only Hyperlane `DispatchId` / `ProcessId` message IDs are decoded. Other bridge protocols and message formats are not covered by this decoder.
+- No automatic token/collection mapping is inferred. Hyperlane message IDs do not independently prove the underlying asset movement or beneficial ownership.
 - The result is an analytical correlation, not proof of common beneficial ownership or the same underlying asset.

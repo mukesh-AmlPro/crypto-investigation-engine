@@ -21,6 +21,7 @@ on:
       - feat/evm-readonly-simulation
       - feat/evm-simulation-call-trace
       - feat/unified-transaction-evidence
+      - feat/hyperlane-message-correlation
   pull_request:
     branches:
       - main
@@ -39,6 +40,7 @@ on:
       - feat/evm-compound-base-token-resolution
       - feat/crosschain-nft-evidence
       - feat/evm-readonly-simulation
+      - feat/unified-transaction-evidence
 
 jobs:
   syntax:
