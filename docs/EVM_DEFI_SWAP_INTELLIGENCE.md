@@ -8,7 +8,9 @@ The authenticated EVM transaction response decodes canonical receipt-log ABI sha
 - Uniswap V3-compatible `Swap(address,address,int256,int256,uint160,uint128,int24)` events.
 - Uniswap V4-compatible singleton PoolManager `Swap(bytes32,address,int128,int128,uint160,uint128,int24,uint24)` events.
 
-The feature preserves pool contract, event sender and recipient, log index, and raw token-side amounts. V3 additionally exposes raw `sqrtPriceX96`, raw liquidity and signed tick. V2 exposes the four raw in/out amount fields. V4 exposes the indexed pool ID, PoolManager address, sender, signed raw currency deltas, raw `sqrtPriceX96`, liquidity, tick and fee. V4's Swap event does not contain a recipient; AMLPro leaves it null rather than inferring it. For at most five unique pools, AMLPro optionally calls `token0()`, `token1()` and ERC-20 `decimals()` at the transaction's block tag. Normalized amounts are added only when both decimals values are valid.
+The feature preserves pool contract, event sender and recipient, log index, and raw token-side amounts. V3 additionally exposes raw `sqrtPriceX96`, raw liquidity and signed tick. V2 exposes the four raw in/out amount fields. V4 exposes the indexed pool ID, PoolManager address, sender, signed raw currency deltas, raw `sqrtPriceX96`, liquidity, tick and fee. V4's Swap event does not contain a recipient; AMLPro leaves it null rather than inferring it.
+
+The transaction response also decodes V4 `ModifyLiquidity(bytes32,address,int24,int24,int256,bytes32)` events. It preserves the opaque pool ID, manager, sender, tick range, raw signed liquidity delta and salt. Positive/negative/zero deltas are labelled as add/remove/zero-delta evidence only; they are not token amounts. For at most five unique pools, AMLPro optionally calls `token0()`, `token1()` and ERC-20 `decimals()` at the transaction's block tag. Normalized amounts are added only when both decimals values are valid.
 
 ## Interpretation limits
 
@@ -37,3 +39,7 @@ The V4 event field layout follows the official Uniswap v4-core `IPoolManager` in
 https://github.com/Uniswap/v4-core/blob/main/src/interfaces/IPoolManager.sol
 
 The event topic is the Keccak-256 signature for `Swap(bytes32,address,int128,int128,uint160,uint128,int24,uint24)`. The decoder validates the indexed pool ID/sender and ABI word widths before returning evidence.
+
+
+The V4 liquidity event layout follows the official Uniswap v4-core `IPoolManager` interface:
+https://github.com/Uniswap/v4-core/blob/main/src/interfaces/IPoolManager.sol
