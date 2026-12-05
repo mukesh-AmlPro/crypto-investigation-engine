@@ -44,4 +44,4 @@ async def meter_blockchain_search(
         finish(reservation, False)
         raise
     else:
-        finish(reservation, response.status_code < 400)
+        finish(reservation, response.status_code is None or response.status_code < 400)
