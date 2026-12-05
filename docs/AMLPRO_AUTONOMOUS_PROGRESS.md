@@ -77,3 +77,5 @@
 
 - Extended quota coverage to the multi-victim scam-network graph investigation. Each distinct valid victim wallet reserves one wallet search; invalid/duplicate victims do not reserve; only successfully traced victims consume quota, and failed victim traces release their reservations. Added success, validation, and provider-failure tests.
 - The first approval/scam-network quota test run exposed test-only assumptions: the validation tests queried a quota table before creating its schema, and a partial approval response was incorrectly expected to be a provider failure. The tests now initialize the ledger for zero-usage assertions and simulate an explicit ChainError for the release case; partial-but-valid coverage remains a successful charged investigation.
+
+- Verification checkpoint: commit 6242858b passed the full backend suite (415 passed, 1 warning), frontend syntax, security controls, and dependency audit. The run includes EVM approval-investigation and multi-victim scam-network quota tests. Latest live-network smoke success remains the preceding commit 31824023; the 624 run's smoke workflow was superseded by a subsequent push.
