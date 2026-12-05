@@ -135,6 +135,8 @@ def build_transaction_evidence(tx):
                 "participants": _unique_addresses(item.get("sender"), item.get("pool_manager")),
                 "from_address": item.get("sender"),
                 "to_address": item.get("pool_manager"),
+                "state": item.get("liquidity_action"),
+                "raw_value": item.get("liquidity_delta_raw"),
                 "pool_id": item.get("pool_id"),
                 "tick_lower": item.get("tick_lower"),
                 "tick_upper": item.get("tick_upper"),
