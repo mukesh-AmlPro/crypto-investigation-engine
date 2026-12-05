@@ -76,11 +76,13 @@ async def _collect_history_pages(adapter, address, *, page_budget, deadline):
             "returned_transfers": len(page_items),
             "complete_history": page.get("complete_history"),
             "next_page_available": bool(next_cursor),
+            "coverage_note": page.get("coverage_note") or adapter.history_note or None,
         })
         items.extend(item for item in page_items if isinstance(item, dict))
         complete_history = page.get("complete_history")
 
         if next_cursor in (None, ""):
+            cursor = None
             break
         if not isinstance(next_cursor, str):
             truncation_reasons.append("invalid_cursor")
@@ -111,7 +113,7 @@ async def _collect_history_pages(adapter, address, *, page_budget, deadline):
         "source": last.get("source") or adapter.source_name(),
         "source_url": last.get("source_url"),
         "retrieved_at": last.get("retrieved_at"),
-        "coverage_note": adapter.history_note or None,
+        "coverage_note": (pages[-1].get("coverage_note") if pages else None) or adapter.history_note or None,
     }
 
 
