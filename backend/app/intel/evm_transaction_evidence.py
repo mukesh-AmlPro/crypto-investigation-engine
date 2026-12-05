@@ -189,7 +189,9 @@ def build_transaction_evidence(tx):
                   sum(1 for item in tx.get("bridge_messages") or [] if isinstance(item, dict))),
     ]
     # Decoder summaries sometimes use multiple subtype counters rather than event_count.
-    coverage[-1]["decoded_count"] = sum(1 for item in (tx.get("lending_events") or []) if isinstance(item, dict))
+    coverage[-2]["decoded_count"] = sum(1 for item in (tx.get("lending_events") or []) if isinstance(item, dict))
+    coverage[-2]["status"] = "events_decoded" if coverage[-2]["decoded_count"] else "no_decoded_events"
+    coverage[-1]["decoded_count"] = sum(1 for item in (tx.get("bridge_messages") or []) if isinstance(item, dict))
     coverage[-1]["status"] = "events_decoded" if coverage[-1]["decoded_count"] else "no_decoded_events"
 
     movements.sort(key=lambda row: (row["event_index"] is None, row["event_index"] if row["event_index"] is not None else row["source_index"]))
