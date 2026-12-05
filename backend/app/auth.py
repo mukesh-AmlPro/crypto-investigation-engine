@@ -765,8 +765,8 @@ def request_password_recovery(payload: PasswordRecoveryRequest, request: Request
     email = payload.email.lower()
     with db_connect() as db:
         if not _allow_password_recovery(db, email, _client_ip(request)):
-            audit.record_standalone(
-                "auth.password_recovery_throttled", actor={"email": "system"}, outcome="denied",
+            audit.record(
+                db, "auth.password_recovery_throttled", actor={"email": "system"}, outcome="denied",
                 target_type="account", target_id=hashlib.sha256(email.encode()).hexdigest()[:16],
                 details={"limit": PASSWORD_RECOVERY_LIMIT, "window_minutes": PASSWORD_RECOVERY_WINDOW_MINUTES},
             )
