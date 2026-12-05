@@ -415,3 +415,33 @@ def decode_v4_pool_initializations(logs, max_logs=500, max_items=250):
             "coverage_note": "Only Uniswap V4-compatible PoolManager Initialize events are decoded. Currency addresses and hook address are event evidence; zero currency denotes native currency. Pool ID remains opaque; fee, initial sqrt price and tick are not a live quote or current pool state.",
         },
     }
+
+
+def attach_v4_pool_initializations(swaps, pool_initializations):
+    """Attach currencies only when this same receipt contains the pool Initialize event."""
+    rows = swaps if isinstance(swaps, list) else []
+    initializations = pool_initializations if isinstance(pool_initializations, list) else []
+    by_pool_id = {
+        item.get("pool_id"): item for item in initializations
+        if isinstance(item, dict) and isinstance(item.get("pool_id"), str)
+    }
+    linked = 0
+    zero = "0x0000000000000000000000000000000000000000"
+    for row in rows:
+        if not isinstance(row, dict) or row.get("event_shape") != "Uniswap-V4-compatible":
+            continue
+        initialization = by_pool_id.get(row.get("pool_id"))
+        if not initialization:
+            continue
+        currency0, currency1 = initialization.get("currency0"), initialization.get("currency1")
+        if not isinstance(currency0, str) or not isinstance(currency1, str):
+            continue
+        row["currency0"] = currency0
+        row["currency1"] = currency1
+        row["token0_address"] = currency0
+        row["token1_address"] = currency1
+        row["token0_is_native"] = currency0.lower() == zero
+        row["token1_is_native"] = currency1.lower() == zero
+        row["currency_resolution_status"] = "same_receipt_initialize_event"
+        linked += 1
+    return linked
