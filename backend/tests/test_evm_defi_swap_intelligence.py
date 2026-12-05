@@ -153,3 +153,41 @@ async def test_pool_metadata_inspection_is_bounded():
     assert summary["inspected_pool_count"] == 2
     assert summary["metadata_truncated"] is True
     assert swaps[-1]["token_metadata_status"] == "not_inspected_limit"
+
+
+
+def test_decodes_uniswap_v4_singleton_swap_without_inventing_recipient():
+    from app.intel.evm_defi import V4_SWAP_TOPIC
+
+    pool_id = "0x" + "ab" * 32
+    result = decode_dex_swap_logs([{
+        "address": POOL,
+        "topics": [V4_SWAP_TOPIC, pool_id, topic_address(SENDER)],
+        "data": "0x" + word(-7) + word(9) + word(2**96) + word(123) + word(-12) + word(3000),
+        "logIndex": "0x2b",
+    }])
+
+    row = result["swaps"][0]
+    assert row["event_shape"] == "Uniswap-V4-compatible"
+    assert row["pool_manager"] == POOL
+    assert row["pool_id"] == pool_id
+    assert row["sender"] == SENDER
+    assert row["recipient"] is None
+    assert row["amount0_raw"] == "-7"
+    assert row["amount1_raw"] == "9"
+    assert row["tick"] == -12
+    assert row["fee_raw"] == "3000"
+    assert result["summary"]["v4_compatible_event_count"] == 1
+
+
+def test_rejects_uniswap_v4_signed_int128_overflow():
+    from app.intel.evm_defi import V4_SWAP_TOPIC
+
+    result = decode_dex_swap_logs([{
+        "address": POOL,
+        "topics": [V4_SWAP_TOPIC, "0x" + "ab" * 32, topic_address(SENDER)],
+        "data": "0x" + word(2**127) + word(1) + word(2**96) + word(123) + word(1) + word(3000),
+    }])
+
+    assert result["swaps"] == []
+    assert result["summary"]["malformed_event_count"] == 1
