@@ -34,3 +34,7 @@
 
 - Added a Super Admin control-centre panel to edit monthly wallet and transaction search limits for each plan. The UI validates integer bounds, calls the existing server-enforced API, and requires fresh authentication; checkout remains disabled.
 - Extended the Super Admin search-plan panel with tenant-scoped Investigator plan assignment controls. It reads only the current tenant's users/assignments and uses the existing step-up-protected, audited assignment API.
+
+- Audited the older /api/v1/bitcoin, /ethereum, /evm, /tron, /solana, /chains, and /investigations route families. Added a shared path classifier and yield dependency so provider-backed balance/history/profile/fund-flow lookups reserve wallet quota, transaction lookups/index operations reserve transaction quota, and metadata/address validation endpoints do not consume search allowance.
+- The shared dependency releases reservations for raised errors and cancellations, and consumes them after successful responses. Added mapping and integration tests for a successful legacy fund-flow request and a provider-unavailable transaction request.
+- Latest CI for the new legacy-route metering test commit is running; no pass claim until its completion.
