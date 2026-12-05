@@ -402,7 +402,7 @@ class EVMChain(ChainAdapter):
 
         topic = "0x" + a.lower().replace("0x", "").rjust(64, "0")
         to_block = state.get("rpc") or int(await self.rpc("eth_blockNumber", [], cache=False), 16)
-        logs, nft_logs, scanned_from, blocks = [], [], to_block, {}
+        logs, nft_logs, scanned_from, scanned_to, blocks = [], [], to_block, to_block, {}
         seen_nft = set()
         nft_log_cap = 1000
         nft_provider_available = True
@@ -417,6 +417,7 @@ class EVMChain(ChainAdapter):
         ]
         for _ in range(self.RPC_MAX_WINDOWS):
             start = max(0, to_block - self.RPC_WINDOW + 1)
+            scanned_to = to_block
             for query_index, topics in enumerate(nft_query_specs):
                 try:
                     found = await self.rpc(
@@ -489,7 +490,7 @@ class EVMChain(ChainAdapter):
         nft_summary["provider_available"] = nft_provider_available
         nft_summary["log_limit"] = nft_log_cap
         nft_summary["scanned_block_start"] = scanned_from
-        nft_summary["scanned_block_end"] = state.get("rpc") or (scanned_from + self.RPC_WINDOW * self.RPC_MAX_WINDOWS - 1)
+        nft_summary["scanned_block_end"] = scanned_to
         nft_summary["coverage_note"] = (
             "Partial RPC fallback: standard ERC-721 and ERC-1155 receipt transfer events were decoded for the scanned block range. "
             "This is not complete wallet history; native transfers, non-standard token events, unscanned blocks and provider-omitted logs are excluded."
@@ -535,7 +536,7 @@ class EVMChain(ChainAdapter):
             x.get("log_index") if isinstance(x.get("log_index"), int) else -1,
         ), reverse=True)
         note = (f"Partial history: explorer API unavailable ({'; '.join(explorer_errors)[:300]}). Showing ERC-20, ERC-721 and ERC-1155 "
-                f"receipt transfers read from the public RPC for blocks {scanned_from}–{state.get('rpc') or scanned_from + self.RPC_WINDOW * self.RPC_MAX_WINDOWS - 1}. "
+                f"receipt transfers read from the public RPC for blocks {scanned_from}–{scanned_to}. "
                 "Native coin transfers and non-standard token events are NOT included. Add a free AMLPRO_BLOCKSCOUT_API_KEY or an Etherscan key whose plan covers "
                 f"{self.name} for broader history.")
         if nft_summary["truncated"] or not nft_provider_available:
