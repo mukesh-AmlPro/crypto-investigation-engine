@@ -523,7 +523,10 @@ class EVMChain(ChainAdapter):
             })
             items.append(item)
 
-        items.sort(key=lambda x: (x.get("timestamp") or "", x.get("block") or 0), reverse=True)
+        items.sort(key=lambda x: (
+            x.get("timestamp") or "", x.get("block") or 0,
+            x.get("log_index") if isinstance(x.get("log_index"), int) else -1,
+        ), reverse=True)
         note = (f"Partial history: explorer API unavailable ({'; '.join(explorer_errors)[:300]}). Showing ERC-20, ERC-721 and ERC-1155 "
                 f"receipt transfers read from the public RPC for blocks {scanned_from}–{state.get('rpc') or scanned_from + self.RPC_WINDOW * self.RPC_MAX_WINDOWS - 1}. "
                 "Native coin transfers and non-standard token events are NOT included. Add a free AMLPRO_BLOCKSCOUT_API_KEY or an Etherscan key whose plan covers "
