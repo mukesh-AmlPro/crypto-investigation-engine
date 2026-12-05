@@ -48,6 +48,8 @@ def test_decodes_erc721_transfer_and_preserves_token_id():
         "operator": None,
         "contract": CONTRACT,
         "log_index": 42,
+        "tx_hash": None,
+        "block_number": None,
         "asset_type": "NFT",
     }]
 
