@@ -55,13 +55,24 @@
 
   async function loadPlans() {
     try {
-      const d = await api('/api/v1/admin/entitlements');
-      $('ccPlans').innerHTML = '<p class="hint">Billing enabled: no. All users remain on Free unless a Super Admin assigns another plan.</p>' +
+      const [d, users] = await Promise.all([
+        api('/api/v1/admin/entitlements'), api('/api/v1/auth/users')
+      ]);
+      $('ccPlans').innerHTML = '<p class="hint">Billing enabled: no. Free is the default. Plan changes are audited and take effect immediately; do not assign a paid tier unless your organisation has approved it.</p>' +
         table(['Plan', 'Wallet searches / month', 'Transaction searches / month', 'Action'],
           d.plans.map(p => [e(p.plan.toUpperCase()),
             '<input class="field" type="number" min="0" max="10000000" step="1" data-plan-wallet="' + e(p.plan) + '" value="' + e(p.wallet_searches) + '">',
             '<input class="field" type="number" min="0" max="10000000" step="1" data-plan-tx="' + e(p.plan) + '" value="' + e(p.transaction_searches) + '">',
-            '<button class="btn secondary" type="button" data-plan-save="' + e(p.plan) + '">Save limits</button>']));
+            '<button class="btn secondary" type="button" data-plan-save="' + e(p.plan) + '">Save limits</button>'])) +
+        '<h3>Investigator plan assignments</h3>' +
+        table(['Investigator', 'Current plan / assign', 'Action'],
+          users.items.filter(u => u.role === 'investigator').map(u => {
+            const assigned = d.assignments.find(a => a.user_id === u.id);
+            const current = assigned ? assigned.plan : 'free';
+            return [e(u.email), '<select class="field" data-user-plan="' + e(u.id) + '">' +
+              d.plans.map(p => '<option value="' + e(p.plan) + '"' + (p.plan === current ? ' selected' : '') + '>' + e(p.plan.toUpperCase()) + '</option>').join('') +
+              '</select>', '<button class="btn secondary" type="button" data-user-plan-save="' + e(u.id) + '">Assign plan</button>'];
+          }));
     } catch (err) { $('ccPlans').innerHTML = '<div class="message error">' + e(err.message) + '</div>'; }
   }
 
@@ -116,9 +127,26 @@
     } catch (err) { notify(err.message, 'error'); }
   }
 
+  async function saveUserPlan(ev) {
+    const button = ev.target.closest('[data-user-plan-save]');
+    if (!button) return;
+    const userId = button.dataset.userPlanSave;
+    const select = document.querySelector('[data-user-plan="' + CSS.escape(userId) + '"]');
+    button.disabled = true;
+    try {
+      await api('/api/v1/admin/entitlements/users/' + encodeURIComponent(userId), {
+        method: 'PUT', body: JSON.stringify({plan: select.value})
+      });
+      notify('Investigator plan assignment saved and audited.', 'success');
+      await loadPlans();
+    } catch (err) { notify(err.message, 'error'); }
+    finally { button.disabled = false; }
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     $('pvTable').addEventListener('click', providerAction);
     $('ccPlans').addEventListener('click', savePlan);
+    $('ccPlans').addEventListener('click', saveUserPlan);
     $('ccPlansRefresh').addEventListener('click', loadPlans);
     $('ccRefresh').addEventListener('click', load);
     const onPage = () => { if ((location.hash || '').slice(1) === 'control') { load(); if (signedInUser && signedInUser.role === 'super_admin') { loadProviders(); loadPlans(); } } };
