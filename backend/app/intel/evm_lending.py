@@ -22,6 +22,7 @@ COMPOUND_TOPICS = {
     "0x9850ab1af75177e4a9201c65a2cf7976d5d28e40ef63494b44366f86b2f9412e": "CompoundAbsorbCollateral",
 }
 TOPICS = {**AAVE_TOPICS, **COMPOUND_TOPICS}
+COMPOUND_BASE_TOKEN_SELECTOR = "0xc55dae63"  # keccak256("baseToken()")[:4]
 WORD_RE = re.compile(r"^[0-9a-fA-F]{64}$")
 ADDRESS_RE = re.compile(r"^0x[0-9a-fA-F]{40}$")
 
@@ -221,7 +222,7 @@ async def enrich_lending_events(events, rpc, block_tag, max_assets=5):
 
     for pool in base_pools[:max_assets]:
         try:
-            base_word = await call_word(pool, "0xc55dae63")
+            base_word = await call_word(pool, COMPOUND_BASE_TOKEN_SELECTOR)
             base_token_by_pool[pool] = (
                 "0x" + format(base_word, "040x")
                 if base_word is not None and 0 < base_word < 2 ** 160 else None
