@@ -417,7 +417,7 @@ def decode_v4_pool_initializations(logs, max_logs=500, max_items=250):
     }
 
 
-def attach_v4_pool_initializations(swaps, pool_initializations):
+def attach_v4_pool_initializations(swaps, pool_initializations, resolution_status="same_receipt_initialize_event"):
     """Attach currencies only when this same receipt contains the pool Initialize event."""
     rows = swaps if isinstance(swaps, list) else []
     initializations = pool_initializations if isinstance(pool_initializations, list) else []
@@ -442,6 +442,6 @@ def attach_v4_pool_initializations(swaps, pool_initializations):
         row["token1_address"] = currency1
         row["token0_is_native"] = currency0.lower() == zero
         row["token1_is_native"] = currency1.lower() == zero
-        row["currency_resolution_status"] = "same_receipt_initialize_event"
+        row["currency_resolution_status"] = resolution_status
         linked += 1
     return linked
