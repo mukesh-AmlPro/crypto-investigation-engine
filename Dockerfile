@@ -30,4 +30,4 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
 # --proxy-headers + FORWARDED_ALLOW_IPS make request.client the real client IP
 # behind your load balancer, which login throttling and audit records rely on.
 # A single worker is required: SQLite + in-process rate limiting.
-CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port \"\u0024{PORT:-8000}\" --workers 1 --proxy-headers --forwarded-allow-ips=\"\u0024{FORWARDED_ALLOW_IPS:-127.0.0.1}\""]
+CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port \"${PORT:-8000}\" --workers 1 --proxy-headers --forwarded-allow-ips=\"${FORWARDED_ALLOW_IPS:-127.0.0.1}\""]
