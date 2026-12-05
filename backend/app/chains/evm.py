@@ -153,8 +153,16 @@ class EVMChain(ChainAdapter):
             contract = str(log.get("address") or "").lower()
             if len(topics) == 4:
                 # ERC-721 shares the Transfer signature but indexes tokenId as topic 4.
-                # Keep it out of ERC-20 counts rather than labelling it malformed.
-                excluded_erc721_logs += 1
+                # Count it as an excluded NFT event only when its indexed fields are canonical.
+                valid_nft = (
+                    re.fullmatch(r"0x[0-9a-f]{40}", contract)
+                    and all(isinstance(topic, str) and re.fullmatch(r"0x[0-9a-fA-F]{64}", topic) for topic in topics)
+                    and topics[1][2:26] == "0" * 24 and topics[2][2:26] == "0" * 24
+                )
+                if valid_nft:
+                    excluded_erc721_logs += 1
+                else:
+                    skipped_token_logs += 1
                 continue
             if (len(topics) != 3 or not re.fullmatch(r"0x[0-9a-f]{40}", contract)
                     or any(not isinstance(topic, str) or not re.fullmatch(r"0x[0-9a-fA-F]{64}", topic) for topic in topics)
