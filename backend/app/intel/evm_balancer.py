@@ -129,10 +129,14 @@ def decode_balancer_v2_liquidity_logs(logs, max_logs=500, max_items=250, max_tok
         tokens = _decode_dynamic_array(payload, offsets[0], "address", max_tokens_per_event)
         deltas = _decode_dynamic_array(payload, offsets[1], "signed", max_tokens_per_event)
         fees = _decode_dynamic_array(payload, offsets[2], "uint", max_tokens_per_event)
+        ranges = [(offsets[0], tokens["end"]) if tokens else (0, 0),
+                  (offsets[1], deltas["end"]) if deltas else (0, 0),
+                  (offsets[2], fees["end"]) if fees else (0, 0)]
+        ordered_ranges = sorted(ranges)
+        overlap = any(ordered_ranges[i][1] > ordered_ranges[i + 1][0] for i in range(2))
         if (tokens is None or deltas is None or fees is None
                 or tokens["count"] != deltas["count"] or tokens["count"] != fees["count"]
-                or len(set(offsets)) != 3
-                or len({(offsets[0], tokens["end"]), (offsets[1], deltas["end"]), (offsets[2], fees["end"])}) != 3):
+                or len(set(offsets)) != 3 or overlap):
             malformed += 1
             continue
         if tokens["count"] > max_tokens_per_event:
