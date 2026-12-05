@@ -523,6 +523,8 @@ def test_evm_history_rpc_fallback_includes_erc20_erc721_and_erc1155_and_stays_pa
     erc1155_single = "0xc3d58168c5ae7397731d063d5bbf3d657854427343f4c083240f7aacaa2d0f62"
     erc1155_batch = "0x4a39dc06d4c0dbc64b70af90fd698a233a518aa5d07e595d983b8c0526c8f7fb"
     from app.intel.evm_vaults import DEPOSIT_TOPIC, WITHDRAW_TOPIC
+    from app.intel.evm_defi import V2_SWAP_TOPIC, V3_SWAP_TOPIC
+    from app.intel.evm_lending import TOPICS as LENDING_TOPICS, WITHDRAW_TOPIC as AAVE_WITHDRAW_TOPIC
     block_no = hex(19_990)
     tx_hashes = ["0x" + f"{i:02x}" * 32 for i in range(1, 7)]
     word = lambda value: format(value, "064x")
@@ -548,6 +550,12 @@ def test_evm_history_rpc_fallback_includes_erc20_erc721_and_erc1155_and_stays_pa
     vault_withdraw = {"address": "0x" + "e" * 40, "topics": [WITHDRAW_TOPIC, other, other, me],
                       "data": "0x" + word(700) + word(600), "blockNumber": block_no,
                       "transactionHash": "0x" + "07" * 32, "logIndex": "0x7"}
+    dex_swap = {"address": "0x" + "f" * 40, "topics": [V2_SWAP_TOPIC, other, me],
+                "data": "0x" + word(10) + word(0) + word(0) + word(9), "blockNumber": block_no,
+                "transactionHash": "0x" + "08" * 32, "logIndex": "0x8"}
+    lending_withdraw = {"address": "0x" + "9" * 40, "topics": [AAVE_WITHDRAW_TOPIC, operator, me, other],
+                        "data": "0x" + word(200), "blockNumber": block_no,
+                        "transactionHash": "0x" + "09" * 32, "logIndex": "0x9"}
 
     def rpc(request):
         body = json.loads(request.content)
@@ -569,6 +577,10 @@ def test_evm_history_rpc_fallback_includes_erc20_erc721_and_erc1155_and_stays_pa
                 return {"jsonrpc": "2.0", "id": 1, "result": [vault_deposit]}
             if topics[0] == WITHDRAW_TOPIC and len(topics) == 4 and topics[3] == me:
                 return {"jsonrpc": "2.0", "id": 1, "result": [vault_withdraw]}
+            if topics[0] == [V2_SWAP_TOPIC, V3_SWAP_TOPIC] and len(topics) == 3 and topics[2] == me:
+                return {"jsonrpc": "2.0", "id": 1, "result": [dex_swap]}
+            if topics[0] == list(LENDING_TOPICS) and len(topics) == 3 and topics[2] == me:
+                return {"jsonrpc": "2.0", "id": 1, "result": [lending_withdraw]}
             return {"jsonrpc": "2.0", "id": 1, "result": []}
         if method == "eth_call":
             data = params[0]["data"]
@@ -604,6 +616,13 @@ def test_evm_history_rpc_fallback_includes_erc20_erc721_and_erc1155_and_stays_pa
     assert hist["vault_history_coverage"]["provider_available"] is True
     assert hist["vault_history_coverage"]["scanned_block_start"] == 15_001
     assert hist["vault_history_coverage"]["scanned_block_end"] == 20_000
+    assert len(hist["protocol_events"]) == 2
+    assert {event["event_class"] for event in hist["protocol_events"]} == {"dex_swap", "lending"}
+    assert hist["protocol_history_coverage"]["dex_swap_count"] == 1
+    assert hist["protocol_history_coverage"]["lending_event_count"] == 1
+    assert hist["protocol_history_coverage"]["provider_available"] is True
+    assert hist["protocol_history_coverage"]["scanned_block_start"] == 15_001
+    assert hist["protocol_history_coverage"]["scanned_block_end"] == 20_000
     assert hist["next_cursor"]  # older blocks can be loaded
 
 def test_health_marks_rpc_fallback_history_as_partial(monkeypatch):
