@@ -120,6 +120,7 @@ The following implementation pull requests were created against `main`. All rema
 | [#101](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/101) | ERC-4626 deposit/withdraw events in EVM wallet RPC history with participant screening | Backend tests, security/dependency checks and frontend syntax green | Depends on #100; recent-block partial history only; raw assets/shares separate; custom vault events excluded; live RPC/browser verification pending |
 | [#102](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/102) | DEX Swap and Aave/Compound lending event history in EVM wallet profiles | Backend tests, security/dependency checks and frontend syntax green | Depends on #101; indexed parties only; Aave Supply/Borrow non-indexed user limitation documented; raw units separate; live RPC/browser verification pending |
 | [#103](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/103) | Searchable analyst-reviewed incident intelligence from accepted community reports | Backend, security/dependency and frontend syntax checks green | Depends on #102; only Super Admin-accepted reports; no reporter PII/narrative/claimed loss exposed; evidence links require analyst review |
+| [#104](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/104) | Uniswap V4 singleton PoolManager swap evidence with opaque pool IDs and signed raw deltas | CI running | Depends on #103; event-shape compatibility only; no inferred recipient/currencies/valuation; live RPC/browser verification pending |
 
 
 
