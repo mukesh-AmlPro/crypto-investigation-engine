@@ -24,6 +24,7 @@ from app.intel.playbooks import router as playbooks_router
 from app.intel.monitoring import router as monitoring_router
 from app.intel.scam_network import router as scam_router
 from app.intel.approvals import router as approvals_router
+from app.intel.safe_monitor import router as safe_router
 from app.intel.screening import router as screening_router
 from app.intel.canvas_export import router as canvas_router
 from app.sharing import public_router as share_public_router, router as share_router
@@ -112,6 +113,7 @@ app.include_router(playbooks_router, prefix=settings.API_PREFIX, dependencies=in
 app.include_router(monitoring_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(scam_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(approvals_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
+app.include_router(safe_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(screening_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(canvas_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(settings_router)

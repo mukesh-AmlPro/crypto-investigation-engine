@@ -40,6 +40,9 @@ SEVERITY = {"low": 1, "medium": 2, "high": 3, "critical": 4}
 ALERT_TYPES = {
     "sanctions_match": "critical", "high_risk_counterparty": "high", "large_transaction": "medium",
     "new_counterparty": "low", "activity": "low",
+    # Safe multisig monitoring (app.intel.safe_monitor) reuses this alert lifecycle.
+    "safe_pending_high_risk": "high", "safe_pending_transaction": "medium", "safe_executed": "low",
+    "safe_execution_failed": "medium", "safe_config_changed": "high", "safe_sanctions_counterparty": "critical",
 }
 STATE = {"last_run_at": None, "last_run_summary": None}
 
@@ -261,6 +264,12 @@ async def run_monitoring(owner_user_id: str | None = None) -> dict:
         except Exception as exc:  # one bad address must not stop the others
             log.warning("monitoring check failed for %s: %s", r[0], type(exc).__name__)
             results.append({"watch_id": r[0], "status": "error", "error": type(exc).__name__})
+    from app.intel import safe_monitor
+    try:
+        safe = await safe_monitor.run_safe_monitoring(owner_user_id)
+        results.extend(safe["results"])
+    except Exception as exc:
+        log.warning("safe monitoring run failed: %s", type(exc).__name__)
     summary = {"checked": len(results), "alerts": sum(x.get("alerts", 0) for x in results),
                "errors": sum(x.get("status") == "error" for x in results), "finished_at": now_iso()}
     if owner_user_id is None:
