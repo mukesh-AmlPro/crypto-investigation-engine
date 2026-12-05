@@ -115,3 +115,22 @@ def test_compound_base_asset_not_guessed_when_event_omits_asset_address():
 
     assert events[0]["asset_metadata_status"] == "not_emitted_by_event"
     assert "amount_normalized" not in events[0]
+
+
+
+def test_compound_collateral_amount_uses_asset_decimals_when_available():
+    import asyncio
+    from app.intel.evm_lending import enrich_lending_events
+
+    async def rpc(method, params, cache=True):
+        assert params[0]["to"] == ASSET
+        return "0x" + word(6)
+
+    events = decode_aave_lending_logs([
+        log(SUPPLY_COLLATERAL, [topic_address(FROM), topic_address(TO), topic_address(ASSET)], word(2500000))
+    ])["events"]
+    summary = asyncio.run(enrich_lending_events(events, rpc, "0x123"))
+
+    assert events[0]["amount_normalized"] == "2.5"
+    assert events[0]["asset_metadata_status"] == "available"
+    assert summary["available_event_count"] == 1
