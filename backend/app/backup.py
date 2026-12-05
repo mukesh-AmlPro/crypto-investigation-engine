@@ -183,21 +183,36 @@ def restore_backup(backup_dir: Path, force: bool = False) -> dict:
     for path in targets:
         path.parent.mkdir(parents=True, exist_ok=True)
     staged = {}
-    staged_db = target_db.with_name(target_db.name + f".restore-stage-{stamp}")
-    shutil.copy2(backup_dir / "amlpro.sqlite3", staged_db)
-    staged[target_db] = staged_db
+    staged_paths = []
+    try:
+        staged_db = target_db.with_name(target_db.name + f".restore-stage-{stamp}")
+        staged_paths.append(staged_db)
+        shutil.copy2(backup_dir / "amlpro.sqlite3", staged_db)
+        staged[target_db] = staged_db
 
-    staged_vault = target_vault.with_name(target_vault.name + f".restore-stage-{stamp}")
-    if (backup_dir / "evidence").exists():
-        shutil.copytree(backup_dir / "evidence", staged_vault)
-    else:
-        staged_vault.mkdir(parents=True, exist_ok=False)
-    staged[target_vault] = staged_vault
+        staged_vault = target_vault.with_name(target_vault.name + f".restore-stage-{stamp}")
+        staged_paths.append(staged_vault)
+        if (backup_dir / "evidence").exists():
+            shutil.copytree(backup_dir / "evidence", staged_vault)
+        else:
+            staged_vault.mkdir(parents=True, exist_ok=False)
+        staged[target_vault] = staged_vault
 
-    if checkpoint_target is not None and checkpoint_backup.is_file():
-        staged_checkpoint = checkpoint_target.with_name(checkpoint_target.name + f".restore-stage-{stamp}")
-        shutil.copy2(checkpoint_backup, staged_checkpoint)
-        staged[checkpoint_target] = staged_checkpoint
+        if checkpoint_target is not None and checkpoint_backup.is_file():
+            staged_checkpoint = checkpoint_target.with_name(checkpoint_target.name + f".restore-stage-{stamp}")
+            staged_paths.append(staged_checkpoint)
+            shutil.copy2(checkpoint_backup, staged_checkpoint)
+            staged[checkpoint_target] = staged_checkpoint
+    except Exception:
+        for staged_path in reversed(staged_paths):
+            try:
+                if staged_path.is_dir() and not staged_path.is_symlink():
+                    shutil.rmtree(staged_path)
+                elif staged_path.exists() or staged_path.is_symlink():
+                    staged_path.unlink()
+            except OSError:
+                pass
+        raise
 
     moved = {}
     installed = []
@@ -229,7 +244,7 @@ def restore_backup(backup_dir: Path, force: bool = False) -> dict:
         detail = f"; rollback errors: {'; '.join(rollback_errors)}" if rollback_errors else ""
         raise RuntimeError(f"Restore failed; previous data rollback attempted: {exc}{detail}") from exc
     finally:
-        for staged_path in staged.values():
+        for staged_path in staged_paths:
             try:
                 if staged_path.is_dir() and not staged_path.is_symlink():
                     shutil.rmtree(staged_path)
