@@ -11,7 +11,7 @@ from app.chains.base import ChainError, now_iso
 from app.chains.registry import ORDER, UnknownNetwork, all_networks, get_adapter
 from app.chains.validation import InvalidAddress
 from app.db import connect
-from app.intel import crosschain, reports, risk, sanctions
+from app.intel import clustering, crosschain, reports, risk, sanctions
 from app.intel.labels import labels_for
 from app.intel.profile import build_profile, summarise
 from app.intel.trace import trace as run_trace
@@ -246,3 +246,30 @@ def data_sources(user=Depends(get_current_user)):
     return {"items": items, "methodology": {"risk": risk.METHODOLOGY_VERSION, "behaviour": "behaviour-0.1", "assistant": "assistant-0.1",
                                             "documents": ["docs/RISK_METHODOLOGY.md", "docs/DATA_SOURCES.md", "docs/NETWORK_COVERAGE.md"]},
             "statement": "AMLPro shows no user counts, uptime or usage statistics. All results come from the sources listed here."}
+
+
+# ------------------------------------------------------------------ UTXO co-spend clustering
+async def _utxo_cluster(network: str, address: str, limit: int) -> dict:
+    adapter = get_adapter(network)
+    if adapter.family != "UTXO":
+        raise HTTPException(status_code=501, detail="Co-spend clustering is supported only for UTXO networks")
+    validated = adapter.validate(address)
+    page = await adapter.history(validated, limit)
+    return clustering.build_utxo_cluster(
+        network, validated, page.get("items", []),
+        source=page.get("source") or adapter.source_name(),
+        complete_history=page.get("complete_history"),
+        next_cursor=page.get("next_cursor"),
+        coverage_note=page.get("coverage_note") or adapter.history_note,
+    )
+
+
+@router.get("/clusters/{network}/{address}")
+async def utxo_address_cluster(
+    network: str = NET,
+    address: str = Path(..., min_length=2, max_length=130),
+    limit: int = Query(default=50, ge=1, le=50),
+    user=Depends(get_current_user),
+):
+    """Return evidence-backed, one-hop UTXO co-spend candidates (never ownership claims)."""
+    return await _guard(_utxo_cluster(network, address, limit))
