@@ -320,3 +320,21 @@ def test_contract_inspection_endpoint_is_explicitly_unsupported_for_non_evm():
             app.dependency_overrides.pop(get_current_user, None)
         else:
             app.dependency_overrides[get_current_user] = previous
+
+
+def test_read_only_simulation_endpoint_is_explicitly_unsupported_for_non_evm():
+    from app.auth import get_current_user
+    previous = app.dependency_overrides.get(get_current_user)
+    app.dependency_overrides[get_current_user] = lambda: {
+        "id": "simulation-test", "email": "simulation@example.test", "role": "investigator",
+        "tenant_id": "default", "is_active": True,
+    }
+    try:
+        response = TestClient(app).post("/api/v1/intel/simulate/bitcoin", json={"to": "0x" + "11" * 20})
+        assert response.status_code == 501
+        assert response.json()["detail"]["code"] == "not_supported"
+    finally:
+        if previous is None:
+            app.dependency_overrides.pop(get_current_user, None)
+        else:
+            app.dependency_overrides[get_current_user] = previous
