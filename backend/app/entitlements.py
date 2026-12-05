@@ -121,8 +121,10 @@ def snapshot(user: dict):
                                   (user.get("tenant_id","default"),user["id"],period,metric)).fetchone()[0]
             limit = int(limits[metric])
             usage[metric] = {"limit":limit,"used":used,"reserved":reserved,"remaining":max(0,limit-used-reserved)}
+    message = ("Free access is active." if plan == "free" else
+               f"{plan.capitalize()} plan assigned by your administrator.")
     return {"plan":plan,"period":period,"usage":usage,"billing_enabled":False,
-            "message":"Free access is active. Paid plan checkout is not enabled."}
+            "message":message + " Paid plan checkout is not enabled."}
 
 
 class PlanLimits(BaseModel):
