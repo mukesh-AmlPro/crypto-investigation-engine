@@ -74,3 +74,5 @@
 - Verification checkpoint: commit 31824023 passed the full backend suite (413 passed, 1 warning), frontend JavaScript syntax, and security/dependency checks. The live-network smoke workflow for this commit is still in progress.
 
 - Audited the EVM token/NFT/Permit2 approval investigation route, which performs provider-backed wallet history and log lookups. It now consumes one wallet-search quota per valid investigation, does not reserve for unsupported networks/invalid addresses, and releases on provider failure. Added success, validation-no-charge, and provider-failure-release tests.
+
+- Extended quota coverage to the multi-victim scam-network graph investigation. Each distinct valid victim wallet reserves one wallet search; invalid/duplicate victims do not reserve; only successfully traced victims consume quota, and failed victim traces release their reservations. Added success, validation, and provider-failure tests.
