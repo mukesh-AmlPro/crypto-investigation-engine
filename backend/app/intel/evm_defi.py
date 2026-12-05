@@ -111,6 +111,8 @@ def decode_dex_swap_logs(logs, max_logs=500, max_items=250):
             }
 
         row["log_index"] = _index(log)
+        row["tx_hash"] = log.get("transactionHash")
+        row["block_number"] = int(log["blockNumber"], 16) if isinstance(log.get("blockNumber"), str) and re.fullmatch(r"0x[0-9a-fA-F]+", log["blockNumber"]) else None
         if len(rows) >= max_items:
             truncated = True
             break
