@@ -1,3 +1,5 @@
+import pytest
+
 from app.intel.evm_defi import V2_SWAP_TOPIC, V3_SWAP_TOPIC, decode_dex_swap_logs
 
 POOL = "0x" + "aa" * 20
