@@ -77,6 +77,7 @@ def reserve(user: dict, metric: str) -> str:
     period = period_key()
     with connect() as db:
         ensure_schema(db)
+        db.commit()  # schema seeding may open a transaction; close it before the atomic reservation
         db.execute("BEGIN IMMEDIATE")
         assignment = db.execute("SELECT plan FROM user_plan_assignments WHERE user_id=?", (user["id"],)).fetchone()
         plan = assignment["plan"] if assignment else "free"
