@@ -407,9 +407,11 @@ def test_hyperlane_message_id_mismatch_prevents_amount_time_only_high_confidence
     monkeypatch.setattr(crosschain, "get_adapter", lambda n: FakeEVM({"HL-MISMATCH-S": src, "HL-MISMATCH-D": dst}))
     with connect() as db:
         add_label(db, network="ethereum", address=source_mailbox, label="Hyperlane source mailbox",
-                  category="bridge", classification="INDEPENDENTLY VERIFIED", source="Hyperlane docs")
+                  category="bridge", classification="INDEPENDENTLY VERIFIED", source="Hyperlane docs",
+                  source_url="https://docs.hyperlane.xyz/")
         add_label(db, network="base", address=destination_mailbox, label="Hyperlane destination mailbox",
-                  category="bridge", classification="INDEPENDENTLY VERIFIED", source="Hyperlane docs")
+                  category="bridge", classification="INDEPENDENTLY VERIFIED", source="Hyperlane docs",
+                  source_url="https://docs.hyperlane.xyz/")
 
     result = asyncio.run(crosschain.correlate("ethereum", "HL-MISMATCH-S", "base", "HL-MISMATCH-D"))
 
