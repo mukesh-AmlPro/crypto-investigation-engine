@@ -374,8 +374,10 @@ def decode_v4_pool_initializations(logs, max_logs=500, max_items=250):
             tick_spacing = _signed(words[1], 24)
             sqrt_price_x96 = words[3]
             tick = _signed(words[4], 24)
-            if fee >= 2 ** 24 or tick_spacing <= 0 or sqrt_price_x96 >= 2 ** 160:
+            if fee >= 2 ** 24 or not 1 <= tick_spacing <= 32767 or not 0 < sqrt_price_x96 < 2 ** 160:
                 raise ValueError("pool initialization ABI value out of range")
+            if not -887272 <= tick <= 887272:
+                raise ValueError("initial tick out of range")
             if int(currency0[2:], 16) >= int(currency1[2:], 16):
                 raise ValueError("V4 currencies must be sorted")
         except ValueError:
