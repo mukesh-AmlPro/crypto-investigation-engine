@@ -23,6 +23,19 @@ router = APIRouter(prefix="/intel", tags=["Investigation intelligence"])
 NET = Path(..., pattern=r"^[a-z0-9-]{2,40}$")
 
 
+def _lending_risk_pair(event: dict) -> tuple[str | None, str | None]:
+    kind = event.get("event_type")
+    if kind in ("Supply", "Borrow"):
+        return event.get("user"), event.get("on_behalf_of")
+    if kind == "Withdraw":
+        return event.get("user"), event.get("recipient")
+    if kind == "Repay":
+        return event.get("repayer"), event.get("user")
+    if kind == "LiquidationCall":
+        return event.get("liquidator"), event.get("user")
+    return None, None
+
+
 async def _guard(coro):
     try:
         return await coro
@@ -73,8 +86,7 @@ async def transaction_investigation(network: str = NET, tx_hash: str = Path(...,
     ] + [
         {"from_address": s.get("sender"), "to_address": s.get("recipient")} for s in tx.get("defi_swaps", [])
     ] + [
-        {"from_address": e.get("user") or e.get("repayer") or e.get("liquidator"),
-         "to_address": e.get("on_behalf_of") or e.get("recipient") or e.get("user")}
+        {"from_address": _lending_risk_pair(e)[0], "to_address": _lending_risk_pair(e)[1]}
         for e in tx.get("lending_events", [])
     ], screens) if dataset else {
         "band": "Insufficient data", "explanation": "No sanctions dataset ingested yet.", "disclaimer": risk.DISCLAIMER}
