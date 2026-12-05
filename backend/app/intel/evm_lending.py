@@ -287,5 +287,5 @@ async def enrich_lending_events(events, rpc, block_tag, max_assets=5):
         "metadata_truncated": len(assets) > max_assets,
         "block_tag": block_tag,
         "max_assets": max_assets,
-        "coverage_note": "Reserve token decimals were queried at the transaction block where archive RPC state is available. Raw amounts remain authoritative; normalized amounts are displayed only with valid decimals. No symbols, prices, health factor or USD values are inferred.",
+        "coverage_note": "Reserve and collateral token decimals were queried at the transaction block where archive RPC state is available. Raw amounts remain authoritative; normalized amounts are displayed only with valid decimals. No symbols, prices, health factor or USD values are inferred.",
     }
