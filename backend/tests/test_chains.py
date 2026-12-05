@@ -511,46 +511,79 @@ def test_health_reports_rate_limited_separately(mock):
     assert r["status"] == "RATE_LIMITED"
 
 
-def test_evm_history_falls_back_to_rpc_token_logs_and_says_it_is_partial(mock, monkeypatch):
-    """TEST FIXTURE JSON-RPC responses in the documented eth_getLogs / eth_getBlockByNumber formats."""
+def test_evm_history_rpc_fallback_includes_erc20_erc721_and_erc1155_and_stays_partial(mock, monkeypatch):
+    """Fixture provider returns indexed ERC-20, ERC-721 and ERC-1155 receipt logs."""
     monkeypatch.delenv("AMLPRO_BLOCKSCOUT_API_KEY", raising=False)
     monkeypatch.delenv("AMLPRO_ETHERSCAN_API_KEY", raising=False)
     token = "0x" + "c" * 40
     me = "0x" + ETH.lower()[2:].rjust(64, "0")
     other = "0x" + CP.lower()[2:].rjust(64, "0")
+    operator = "0x" + token[2:].rjust(64, "0")
     transfer_topic = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
+    erc1155_single = "0xc3d58168c5ae7397731d063d5bbf3d657854427343f4c083240f7aacaa2d0f62"
+    erc1155_batch = "0x4a39dc06d4c0dbc64b70af90fd698a233a518aa5d07e595d983b8c0526c8f7fb"
+    block_no = hex(19_990)
+    tx_hashes = ["0x" + f"{i:02x}" * 32 for i in range(1, 7)]
+    word = lambda value: format(value, "064x")
+    batch_data = "0x" + word(64) + word(160) + word(2) + word(0) + word(9) + word(2) + word(3) + word(4)
+    erc20_out = {"address": token, "topics": [transfer_topic, me, other],
+                 "data": "0x" + word(2_500_000), "blockNumber": block_no,
+                 "transactionHash": tx_hashes[0], "logIndex": "0x1"}
+    erc20_in = {"address": token, "topics": [transfer_topic, other, me],
+                "data": "0x" + word(1_000_000), "blockNumber": block_no,
+                "transactionHash": tx_hashes[1], "logIndex": "0x2"}
+    erc721_in = {"address": token, "topics": [transfer_topic, other, me, "0x" + word(7)],
+                 "data": "0x", "blockNumber": block_no,
+                 "transactionHash": tx_hashes[2], "logIndex": "0x3"}
+    erc1155_in = {"address": token, "topics": [erc1155_single, operator, other, me],
+                  "data": "0x" + word(5) + word(6), "blockNumber": block_no,
+                  "transactionHash": tx_hashes[3], "logIndex": "0x4"}
+    erc1155_batch_in = {"address": token, "topics": [erc1155_batch, operator, other, me],
+                        "data": batch_data, "blockNumber": block_no,
+                        "transactionHash": tx_hashes[4], "logIndex": "0x5"}
 
     def rpc(request):
         body = json.loads(request.content)
-        m, params = body["method"], body.get("params") or []
-        if m == "eth_blockNumber":
+        method, params = body["method"], body.get("params") or []
+        if method == "eth_blockNumber":
             return {"jsonrpc": "2.0", "id": 1, "result": hex(20_000)}
-        if m == "eth_getLogs":
-            f = params[0]
-            if f["topics"][1] == me:  # outgoing
-                return {"jsonrpc": "2.0", "id": 1, "result": [{"address": token, "topics": [transfer_topic, me, other],
-                        "data": hex(2_500_000), "blockNumber": hex(19_990), "transactionHash": "0x" + "a1" * 32, "logIndex": "0x1"}]}
-            if int(f["fromBlock"], 16) <= 19_000 <= int(f["toBlock"], 16):  # incoming in an older window
-                return {"jsonrpc": "2.0", "id": 1, "result": [{"address": token, "topics": [transfer_topic, other, me],
-                        "data": hex(1_000_000), "blockNumber": hex(19_000), "transactionHash": "0x" + "b2" * 32, "logIndex": "0x0"},
-                        {"address": token, "topics": [transfer_topic, other, me, "0x" + "0" * 63 + "7"],  # ERC-721: ignored
-                         "data": "0x", "blockNumber": hex(19_000), "transactionHash": "0x" + "c3" * 32, "logIndex": "0x1"}]}
+        if method == "eth_getLogs":
+            filt = params[0]
+            topics = filt["topics"]
+            if not int(filt["fromBlock"], 16) <= 19_990 <= int(filt["toBlock"], 16):
+                return {"jsonrpc": "2.0", "id": 1, "result": []}
+            if topics[0] == transfer_topic and len(topics) == 2 and topics[1] == me:
+                return {"jsonrpc": "2.0", "id": 1, "result": [erc20_out]}
+            if topics[0] == transfer_topic and len(topics) == 3 and topics[2] == me:
+                return {"jsonrpc": "2.0", "id": 1, "result": [erc20_in, erc721_in]}
+            if topics[0] == erc1155_single and len(topics) == 4 and topics[3] == me:
+                return {"jsonrpc": "2.0", "id": 1, "result": [erc1155_in]}
+            if topics[0] == erc1155_batch and len(topics) == 4 and topics[3] == me:
+                return {"jsonrpc": "2.0", "id": 1, "result": [erc1155_batch_in]}
             return {"jsonrpc": "2.0", "id": 1, "result": []}
-        if m == "eth_call":
+        if method == "eth_call":
             data = params[0]["data"]
-            return {"jsonrpc": "2.0", "id": 1, "result": "0x" + "6".rjust(64, "0") if data == "0x313ce567" else
-                    "0x" + "20".rjust(64, "0") + "4".rjust(64, "0") + "55534454".ljust(64, "0")}
-        if m == "eth_getBlockByNumber":
+            return {"jsonrpc": "2.0", "id": 1, "result": "0x" + word(6) if data == "0x313ce567" else
+                    "0x" + word(32) + word(4) + "55534454".ljust(64, "0")}
+        if method == "eth_getBlockByNumber":
             return {"jsonrpc": "2.0", "id": 1, "result": {"timestamp": hex(1_767_225_600)}}
-        raise AssertionError(m)
+        raise AssertionError(method)
 
     mock([("GET", "polygon.blockscout.com", None, Status(403)), ("POST", "publicnode", None, rpc)])
     hist = run(get_adapter("polygon").history(ETH, 2))
     assert hist["complete_history"] is False and hist["partial_source"] == "rpc_logs"
-    assert "Native coin transfers are NOT included" in hist["coverage_note"]
-    assert [(t["direction"], t["amount"], t["asset"]) for t in hist["items"]] == [("out", "2.5", "USDT"), ("in", "1", "USDT")]
+    assert "Native coin transfers" in hist["coverage_note"]
+    assert [(item["direction"], item["asset"]) for item in hist["items"]] == [
+        ("out", "USDT"), ("in", "USDT"), ("in", "ERC-721 #7"),
+        ("in", "ERC-1155 #5"), ("in", "ERC-1155 #0"), ("in", "ERC-1155 #9"),
+    ]
+    assert hist["items"][2]["token_id"] == "7"
+    assert hist["items"][3]["quantity_raw"] == "6"
+    assert hist["items"][4]["token_id"] == "0" and hist["items"][5]["token_id"] == "9"
+    assert hist["nft_history_coverage"]["erc721_transfer_count"] == 1
+    assert hist["nft_history_coverage"]["erc1155_transfer_count"] == 3
+    assert hist["nft_history_coverage"]["provider_available"] is True
     assert hist["next_cursor"]  # older blocks can be loaded
-
 
 def test_health_marks_rpc_fallback_history_as_partial(monkeypatch):
     from app.chains import health
