@@ -2,7 +2,7 @@
 
 ## Scope
 
-The authenticated EVM transaction response decodes bounded receipt evidence for Aave V3-compatible event ABI shapes:
+The authenticated EVM transaction response decodes bounded receipt evidence for Aave V3-compatible and Compound V3-compatible event ABI shapes:
 
 - `Supply(address,address,address,uint256,uint16)`
 - `Withdraw(address,address,address,uint256)`
@@ -20,10 +20,27 @@ https://github.com/aave/aave-v3-core/blob/master/contracts/interfaces/IPool.sol
 Aave's documentation describes Pool supply, withdraw, borrow, repay and liquidation operations:
 https://aave.com/docs/aave-v3/smart-contracts/pool
 
+
+## Compound V3-compatible events
+
+The decoder also supports these Comet event shapes:
+
+- `Supply(address,address,uint256)`
+- `Withdraw(address,address,uint256)`
+- `SupplyCollateral(address,address,address,uint256)`
+- `WithdrawCollateral(address,address,address,uint256)`
+- `AbsorbDebt(address,address,uint256,uint256)`
+- `AbsorbCollateral(address,address,address,uint256,uint256)`
+
+The decoded evidence includes source/destination or absorber/borrower, collateral asset where emitted, raw amounts and the contract-reported value field (preserved as `reported_value_raw`). Compound base Supply/Withdraw/AbsorbDebt events do not emit the base asset address; AMLPro does not guess it. Collateral events do emit an asset address, and its decimals may be queried at the transaction block.
+
+The event declarations are based on Compound's public Comet interface and repository:
+https://github.com/compound-finance/comet
+
 ## Interpretation limits
 
 - A matching event topic and ABI shape do not authenticate the emitting contract as an official Aave deployment. Any contract can emit the same event signature.
-- The UI labels these as **Aave V3-compatible**, not confirmed Aave.
+- The UI labels these as **Aave V3-compatible** or **Compound V3-compatible**, not confirmed Aave or Compound.
 - Raw amounts remain authoritative. Reserve token decimals are queried at the transaction block where archive RPC state is available; normalized amounts are shown only with valid decimals. If metadata is unavailable, only raw units are shown.
 - Token symbols, prices, health factor, current debt and USD values are not inferred.
 - The event is transaction receipt evidence, not a current debt, collateral, health-factor or account-state calculation.
