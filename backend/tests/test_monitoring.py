@@ -161,7 +161,7 @@ def test_alerts_keyset_pagination_is_stable_and_validates_cursor():
                     tx_hash,status,created_at,updated_at)
                    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (f"page-{i}", "default", INV["id"], "watch-page", "bitcoin", W, "activity", "low",
-                 f"Alert {i}", "{}", "", "open", f"2026-01-01T00:00:0{i}+00:00", "2026-01-01T00:00:00+00:00"),
+                 f"Alert {i}", "{}", f"tx-page-{i}", "open", f"2026-01-01T00:00:0{i}+00:00", "2026-01-01T00:00:00+00:00"),
             )
     first = client.get("/api/v1/monitoring/alerts", params={"limit": 2}).json()
     assert [item["id"] for item in first["items"]] == ["page-4", "page-3"]
