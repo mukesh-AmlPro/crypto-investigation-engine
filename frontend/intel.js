@@ -271,6 +271,8 @@ async function investigateTx(network, hash) {
   try {
     const t = await api(`/api/v1/intel/tx/${encodeURIComponent(network)}/${encodeURIComponent(hash)}`); TX = t;
     $('txExecutionBtn').classList.toggle('hidden', NET_BY[network]?.family !== 'EVM');
+    $('txBalanceDeltaBtn').classList.toggle('hidden', NET_BY[network]?.family !== 'EVM');
+    $('txBalanceDelta').innerHTML = '<p class="hint">Transaction-scoped native balance changes require provider prestateTracer diffMode support.</p>';
     $('txExecution').innerHTML = '<p class="hint">Optional provider-backed call tracing. Requires debug_traceTransaction support on the configured RPC.</p>';
     $('txResult').classList.remove('hidden'); $('txMessage').classList.add('hidden'); $('txId').textContent = t.tx_hash;
     $('txRiskBadge').className = badgeClass(t.risk.band); $('txRiskBadge').textContent = 'Risk: ' + t.risk.band;
@@ -289,6 +291,30 @@ async function investigateTx(network, hash) {
 }
 $('txRawBtn').addEventListener('click', () => $('txRaw').classList.toggle('hidden'));
 $('txToCase').addEventListener('click', () => TX && addReferenceToCase('transaction_hash', TX.network + ' transaction', TX.tx_hash, `Status ${TX.status}; ${TX.transfers.length} transfers; risk ${TX.risk.band}`));
+$('txBalanceDeltaBtn').addEventListener('click', async () => {
+  if (!TX) return;
+  const button = $('txBalanceDeltaBtn'), panel = $('txBalanceDelta');
+  button.disabled = true; button.textContent = 'Calculating…';
+  panel.innerHTML = '<p class="hint">Requesting transaction-scoped pre/post state diff from the configured RPC provider…</p>';
+  try {
+    const d = await api(`/api/v1/intel/tx/${encodeURIComponent(TX.network)}/${encodeURIComponent(TX.tx_hash)}/balance-delta`);
+    const rows = d.accounts.map(a => [
+      addrLink(TX.network, a.address, a.address),
+      a.role ? esc(a.role) : '—',
+      a.pre_balance_native == null ? 'Unknown' : esc(a.pre_balance_native),
+      a.post_balance_native == null ? 'Unknown' : esc(a.post_balance_native),
+      a.balance_delta_native == null ? '<span class="hint">Unknown (field not supplied)</span>' : esc(a.balance_delta_native)
+    ]);
+    panel.innerHTML = `<div class="kv"><div><small>Accounts with reported changes</small><b>${d.account_count}</b></div><div><small>Execution fee</small><b>${d.execution_fee_native == null ? 'Unavailable' : esc(d.execution_fee_native) + ' ' + esc(TX.fee_asset || '')}</b></div><div><small>Sender delta excluding execution fee</small><b>${d.sender_balance_delta_excluding_execution_fee_native == null ? 'Unavailable' : esc(d.sender_balance_delta_excluding_execution_fee_native)}</b></div><div><small>Coverage</small><b>${d.truncated ? 'Truncated' : 'Within account limit'}</b></div></div>` +
+      table(['Address', 'Role', 'Pre-balance', 'Post-balance', 'Balance delta'], rows) +
+      `<p class="hint">Source: ${esc(d.source)} · Retrieved: ${esc(fmtTime(d.retrieved_at))}</p><p class="hint">${esc(d.fee_note)}</p>` +
+      d.limitations.map(x => `<p class="hint">• ${esc(x)}</p>`).join('');
+  } catch (err) {
+    panel.innerHTML = `<div class="message error">${esc(err.message)}</div><p class="hint">Provider support for prestateTracer diffMode is required. A missing trace is not evidence of zero balance change.</p>`;
+  } finally {
+    button.disabled = false; button.textContent = 'Calculate balance deltas';
+  }
+});
 $('txExecutionBtn').addEventListener('click', async () => {
   if (!TX) return;
   const button = $('txExecutionBtn'), panel = $('txExecution');
