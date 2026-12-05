@@ -20,11 +20,11 @@ def _address(topic):
     return "0x" + topic[-40:].lower()
 
 
-def _words(data):
+def _words(data, count):
     if not isinstance(data, str) or not data.startswith("0x"):
         return None
     raw = data[2:]
-    if len(raw) != 5 * 64 or not re.fullmatch(r"[0-9a-fA-F]+", raw):
+    if len(raw) != count * 64 or not re.fullmatch(r"[0-9a-fA-F]+", raw):
         return None
     return [int(raw[i:i + 64], 16) for i in range(0, len(raw), 64)]
 
@@ -62,7 +62,8 @@ def decode_dex_swap_logs(logs, max_logs=500, max_items=250):
         if topic0 not in (V2_SWAP_TOPIC, V3_SWAP_TOPIC):
             continue
         pool = log.get("address")
-        words = _words(log.get("data"))
+        word_count = 4 if topic0 == V2_SWAP_TOPIC else 5
+        words = _words(log.get("data"), word_count)
         if not isinstance(pool, str) or not ADDRESS_RE.fullmatch(pool) or len(topics) != 3 or words is None:
             malformed += 1
             continue
@@ -83,12 +84,7 @@ def decode_dex_swap_logs(logs, max_logs=500, max_items=250):
                 "amount1_in_raw": str(amounts[1]),
                 "amount0_out_raw": str(amounts[2]),
                 "amount1_out_raw": str(amounts[3]),
-                "protocol_fee_field_raw": str(amounts[4]),
             }
-            # The fifth ABI word is absent from the canonical V2 Swap event.
-            # Reject rather than silently interpreting a non-standard 5-word payload.
-            malformed += 1
-            continue
         else:
             try:
                 amount0 = _signed(words[0], 256)
@@ -129,6 +125,6 @@ def decode_dex_swap_logs(logs, max_logs=500, max_items=250):
             "log_limit": max_logs,
             "item_limit": max_items,
             "truncated": truncated,
-            "coverage_note": "Only canonical Uniswap V3 Swap ABI events are decoded here. V2-compatible Swap events are recognized but excluded pending exact 4-word ABI validation. Event shape does not prove protocol identity; token addresses/decimals, prices and USD values are not inferred.",
+            "coverage_note": "Canonical Uniswap V2 and V3 Swap ABI event shapes are decoded. Event shape does not prove protocol identity; token addresses/decimals, prices and USD values are not inferred.",
         },
     }
