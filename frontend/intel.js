@@ -299,6 +299,7 @@ async function investigateTx(network, hash) {
     const lendingAssetMetadata = t.lending_asset_metadata;
     const vaultFlow = t.vault_flow;
     const vaultEvents = t.vault_events || [];
+    const vaultAssetMetadata = t.vault_asset_metadata;
     const evidenceIndex = t.evidence_index;
     $('txTransfers').innerHTML = table(['From', 'To', 'Asset', 'Amount', 'Type'], t.transfers.map(x => [addrLink(network, x.from_address), addrLink(network, x.to_address), esc(x.asset), esc(x.amount), esc(x.kind)])) +
       (tokenFlow ? `<div class="notice"><b>ERC-20 flow coverage:</b> ${tokenFlow.transfer_count} decoded transfer event(s) across ${tokenFlow.unique_contract_count} contract(s). ${tokenFlow.metadata_unknown_count} event(s) have unknown token decimals; ${tokenFlow.skipped_malformed_log_count} malformed event(s) skipped; ${tokenFlow.excluded_erc721_event_count || 0} ERC-721 event(s) excluded from this ERC-20 view. ${tokenFlow.truncated ? 'Receipt log scan reached its safety limit.' : ''}<p class="hint">${esc(tokenFlow.coverage_note)}</p>${tokenFlow.contracts.length ? '<p class="hint">Contracts: ' + tokenFlow.contracts.map(a => addrLink(network, a, a)).join(', ') + '</p>' : ''}</div>` : '') +
@@ -319,10 +320,14 @@ async function investigateTx(network, hash) {
         return [esc(x.event_type + ' · ' + x.event_shape), addrLink(network, x.pool_contract, x.pool_contract), asset, user, counterparty, esc(amount), x.reported_value_raw != null ? esc(x.reported_value_raw) : '—'];
       })) : '') +
       (vaultFlow ? `<div class="notice"><b>ERC-4626-compatible vault evidence:</b> ${vaultFlow.deposit_count} deposit event(s), ${vaultFlow.withdraw_count} withdrawal event(s), ${vaultFlow.malformed_event_count} malformed event(s) skipped. ${vaultFlow.truncated ? 'Receipt log/output safety limit reached.' : ''}<p class="hint">${esc(vaultFlow.coverage_note)}</p></div>` : '') +
-      (vaultEvents.length ? table(['Event', 'Vault contract', 'Sender', 'Owner', 'Receiver', 'Assets (raw)', 'Shares (raw)', 'Log'], vaultEvents.map(x => [
+      (vaultAssetMetadata ? `<p class="hint">Vault metadata at transaction block: ${vaultAssetMetadata.available_vault_count} complete, ${vaultAssetMetadata.partial_vault_count} partial, ${vaultAssetMetadata.unavailable_vault_count} unavailable; ${vaultAssetMetadata.metadata_truncated ? 'vault inspection limit reached' : 'within vault limit'}. ${esc(vaultAssetMetadata.coverage_note)}</p>` : '') +
+      (vaultEvents.length ? table(['Event', 'Vault contract', 'Underlying asset', 'Sender', 'Owner', 'Receiver', 'Assets', 'Shares', 'Metadata', 'Log'], vaultEvents.map(x => [
         esc(x.event_type + ' · ' + x.event_shape), addrLink(network, x.vault_contract, x.vault_contract),
+        x.asset_address ? addrLink(network, x.asset_address, x.asset_address) : 'Unknown',
         addrLink(network, x.sender), addrLink(network, x.owner), addrLink(network, x.receiver),
-        esc(x.assets_raw), esc(x.shares_raw), esc(x.log_index ?? '—')
+        esc(x.assets_normalized != null ? x.assets_normalized + ' (raw ' + x.assets_raw + ')' : x.assets_raw + ' raw'),
+        esc(x.shares_normalized != null ? x.shares_normalized + ' (raw ' + x.shares_raw + ')' : x.shares_raw + ' raw'),
+        esc(x.metadata_status || 'not checked'), esc(x.log_index ?? '—')
       ])) : '') +
       (evidenceIndex ? `<section class="notice"><b>Unified transaction evidence index</b><p class="hint">${esc(evidenceIndex.interpretation)}</p><p><b>${evidenceIndex.summary.asset_movement_count}</b> asset movement(s) · <b>${evidenceIndex.summary.permission_event_count}</b> permission event(s) · <b>${evidenceIndex.summary.dex_event_count}</b> DEX event(s) · <b>${evidenceIndex.summary.lending_event_count}</b> lending/liquidation event(s)</p>${table(['Evidence section', 'Decoded', 'Malformed', 'Logs scanned', 'Truncated', 'Coverage'], evidenceIndex.coverage.map(x => [esc(x.section), esc(x.decoded_count), esc(x.malformed_event_count), esc(x.scanned_log_count ?? '—'), esc(x.truncated ? 'Yes' : 'No'), esc(x.status)]))}</section>` : '') +
       (evidenceIndex && evidenceIndex.asset_movements.length ? table(['Movement', 'Standard', 'Contract', 'From', 'To', 'Asset / token ID', 'Amount / quantity', 'Log', 'Source'], evidenceIndex.asset_movements.map(x => [
