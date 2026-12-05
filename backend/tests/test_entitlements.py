@@ -2,7 +2,8 @@
 import pytest
 from fastapi import HTTPException
 
-from app.entitlements import finish, reserve, snapshot
+from app.entitlements import (PlanLimits, UserPlan, assign_user_plan, finish, reserve, snapshot, update_plan)
+from app.db import connect
 
 
 def test_wallet_quota_is_enforced_and_failed_provider_call_is_released(monkeypatch, make_user):
@@ -38,3 +39,27 @@ def test_wallet_and_transaction_quotas_are_independent(monkeypatch, make_user):
     assert usage["wallet_searches"]["remaining"] == 0
     assert usage["transaction_searches"]["remaining"] == 0
     assert usage["wallet_searches"]["used"] + usage["wallet_searches"]["reserved"] <= usage["wallet_searches"]["limit"]
+
+
+def test_admin_plan_changes_are_tenant_scoped_and_audited(make_user):
+    other_tenant_user = make_user("other-tenant-user", "other@example.test",
+                                  "StrongPassword123!", tenant_id="tenant-b")
+    same_tenant_user = make_user("same-tenant-user", "same@example.test",
+                                 "StrongPassword123!", tenant_id="default")
+    admin = {"id": "admin-1", "email": "admin@example.test", "role": "super_admin",
+             "tenant_id": "default", "is_active": True}
+
+    with pytest.raises(HTTPException) as exc:
+        assign_user_plan(other_tenant_user["id"], UserPlan(plan="pro"), admin, True)
+    assert exc.value.status_code == 404
+
+    assigned = assign_user_plan(same_tenant_user["id"], UserPlan(plan="business"), admin, True)
+    assert assigned["plan"] == "business"
+
+    changed = update_plan("pro", PlanLimits(wallet_searches=750, transaction_searches=1500), admin, True)
+    assert changed["wallet_searches"] == 750
+    with connect() as db:
+        events = [r["action"] for r in db.execute(
+            "SELECT action FROM audit_log WHERE action IN "
+            "('entitlements.user_plan_assigned','entitlements.plan_updated') ORDER BY seq")]
+    assert events == ["entitlements.user_plan_assigned", "entitlements.plan_updated"]
