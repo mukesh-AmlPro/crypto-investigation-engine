@@ -163,9 +163,9 @@ async def correlate(source_network: str, source_tx: str, dest_network: str, dest
     elif hyperlane_pair_present and not hyperlane_matches:
         confidence = "Low"
     elif amount_ok and time_ok and bridge_dst:
-        confidence = "High"
-    elif amount_ok and time_ok:
         confidence = "Medium"
+    elif amount_ok and time_ok:
+        confidence = "Low"
     else:
         confidence = "Low"
     return {"source": {"network": source_network, "tx": src["tx_hash"], "timestamp": src.get("timestamp"),
