@@ -580,6 +580,52 @@ class EVMChain(ChainAdapter):
             })
             items.append(item)
 
+        vault_result = decode_erc4626_vault_logs(vault_logs, max_logs=vault_log_cap, max_items=vault_log_cap)
+        vault_summary = vault_result["summary"]
+        vault_summary["truncated"] = bool(vault_summary.get("truncated") or vault_truncated)
+        vault_summary["provider_available"] = vault_provider_available
+        vault_summary["log_limit"] = vault_log_cap
+        vault_summary["scanned_block_start"] = scanned_from
+        vault_summary["scanned_block_end"] = scanned_to
+        vault_summary["coverage_note"] = (
+            "Partial RPC fallback: canonical ERC-4626-compatible Deposit and Withdraw receipt events were decoded for the scanned block range. "
+            "This is not complete vault history; custom vault events, unscanned blocks and provider-omitted logs are excluded. "
+            "Event ABI compatibility does not verify vault identity or current holdings."
+            + ("" if vault_provider_available else " The configured provider did not support one or more optional vault log queries.")
+            + (" The vault log cap was reached." if vault_truncated else "")
+        )
+        vault_by_key = {}
+        for log in vault_logs:
+            log_index = log.get("logIndex")
+            if isinstance(log_index, str) and re.fullmatch(r"0x[0-9a-fA-F]+", log_index):
+                log_index = int(log_index, 16)
+            vault_by_key[(str(log.get("transactionHash") or "").lower(), log_index)] = log
+
+        vault_events = []
+        for row in vault_result["events"]:
+            log = vault_by_key.get((str(row.get("tx_hash") or "").lower(), row.get("log_index")))
+            if not log:
+                continue
+            block_number = row.get("block_number")
+            if block_number is not None and block_number not in blocks and len(blocks) < 60:
+                block = await self.rpc("eth_getBlockByNumber", [hex(block_number), False])
+                blocks[block_number] = ts_iso(int(block["timestamp"], 16)) if block else None
+            wallet = a.lower()
+            if row["event_type"] == "Deposit":
+                direction = "self" if wallet == row["sender"] == row["owner"] else (
+                    "in" if wallet == row["owner"] else "out" if wallet == row["sender"] else "related")
+            else:
+                direction = "self" if wallet == row["owner"] == row["receiver"] else (
+                    "out" if wallet == row["owner"] else "in" if wallet == row["receiver"] else "related")
+            event = dict(row)
+            event.update({
+                "direction": direction,
+                "timestamp": blocks.get(block_number),
+                "source": f"{self.name} JSON-RPC (vault logs)",
+                "network": self.id,
+            })
+            vault_events.append(event)
+
         items.sort(key=lambda x: (
             x.get("timestamp") or "", x.get("block") or 0,
             x.get("log_index") if isinstance(x.get("log_index"), int) else -1,
