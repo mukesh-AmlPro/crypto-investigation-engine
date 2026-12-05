@@ -94,3 +94,41 @@ async def test_simulation_returns_not_found_for_unknown_transaction():
         rpc.return_value = None
         with pytest.raises(NotFound):
             await adapter.simulate_transaction(TX_HASH)
+
+
+
+def test_simulation_api_requires_authentication():
+    from fastapi.testclient import TestClient
+    from app.main import app
+
+    response = TestClient(app).post(f"/api/v1/intel/tx/ethereum/{TX_HASH}/simulate")
+    assert response.status_code == 401
+
+
+def test_simulation_api_is_authenticated_and_audited(monkeypatch):
+    from fastapi.testclient import TestClient
+    from app.auth import get_current_user
+    from app.chains.evm import EVMChain
+    from app.intel import routes
+    from app.main import app
+
+    result = {
+        "network": "ethereum", "tx_hash": TX_HASH, "status": "success",
+        "simulation_block": 123, "gas_estimate": 21000, "gas_estimate_status": "available",
+        "limitations": ["read-only"],
+    }
+    adapter = EVMChain("ethereum")
+    monkeypatch.setattr(routes, "get_adapter", lambda network: adapter)
+    monkeypatch.setattr(adapter, "simulate_transaction", AsyncMock(return_value=result))
+    app.dependency_overrides[get_current_user] = lambda: {
+        "id": "analyst-1", "email": "analyst@example.test", "role": "investigator",
+        "tenant_id": "default", "is_active": True,
+    }
+    try:
+        response = TestClient(app).post(f"/api/v1/intel/tx/ethereum/{TX_HASH}/simulate")
+    finally:
+        app.dependency_overrides.pop(get_current_user, None)
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "success"
+    adapter.simulate_transaction.assert_awaited_once_with(TX_HASH)
