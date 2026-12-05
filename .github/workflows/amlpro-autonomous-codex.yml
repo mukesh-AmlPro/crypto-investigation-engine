@@ -1,0 +1,99 @@
+name: AMLPro Autonomous Codex (Manual, Guarded)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: amlpro-autonomous-codex
+  cancel-in-progress: false
+
+jobs:
+  codex:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout development branch without write credentials
+        uses: actions/checkout@v5
+        with:
+          ref: amlpro/modern-investigation-workspace
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Run Codex in restricted workspace
+        uses: openai/codex-action@v1
+        with:
+          openai-api-key: ${{ secrets.OPENAI_API_KEY }}
+          prompt-file: .github/codex/AMLPRO_AUTONOMOUS_TASK.md
+          output-file: codex-autonomous-report.md
+          safety-strategy: drop-sudo
+          permission-profile: ":workspace"
+
+      - name: Export a review-only patch
+        run: |
+          set -euo pipefail
+          git add -N .
+          git diff --binary HEAD -- . ':!.github/workflows/amlpro-autonomous-codex.yml' ':!.github/codex/AMLPRO_AUTONOMOUS_TASK.md' > "$RUNNER_TEMP/amlpro-agent.patch"
+          test -s "$RUNNER_TEMP/amlpro-agent.patch" || {
+            echo "Codex produced no repository changes; no PR will be created."
+            exit 1
+          }
+
+      - name: Upload proposed patch
+        uses: actions/upload-artifact@v4
+        with:
+          name: amlpro-codex-proposal
+          path: ${{ runner.temp }}/amlpro-agent.patch
+          if-no-files-found: error
+          retention-days: 3
+
+  publish:
+    needs: codex
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: read
+    steps:
+      - name: Checkout development branch with publisher-only credentials
+        uses: actions/checkout@v5
+        with:
+          ref: amlpro/modern-investigation-workspace
+          fetch-depth: 0
+
+      - name: Download Codex proposal
+        uses: actions/download-artifact@v4
+        with:
+          name: amlpro-codex-proposal
+          path: ${{ runner.temp }}/amlpro-codex-proposal
+
+      - name: Apply proposed patch
+        run: |
+          set -euo pipefail
+          git apply --check "$RUNNER_TEMP/amlpro-codex-proposal/amlpro-agent.patch"
+          git apply "$RUNNER_TEMP/amlpro-codex-proposal/amlpro-agent.patch"
+
+      - name: Open or update a review-only pull request
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ github.token }}
+          base: amlpro/modern-investigation-workspace
+          branch: codex/autonomous-development
+          delete-branch: false
+          title: "AMLPro: autonomous Codex proposal"
+          commit-message: "chore(amlpro): autonomous Codex proposal"
+          body: |
+            Automated Codex proposal from a manually dispatched run.
+
+            The Codex job had read-only GitHub permissions and no persisted checkout credentials.
+            Repository write permission was isolated to this publishing job, which only applies
+            the generated patch and opens this reviewable PR. No merge or deployment is performed.
+          add-paths: |
+            **
+            !.github/workflows/amlpro-autonomous-codex.yml
+            !.github/codex/AMLPRO_AUTONOMOUS_TASK.md
