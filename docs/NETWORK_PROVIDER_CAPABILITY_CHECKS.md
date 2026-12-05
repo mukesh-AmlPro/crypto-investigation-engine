@@ -10,7 +10,7 @@ Super-admin only:
 
 `POST /api/v1/chains/health/check?network=ethereum&advanced=true`
 
-Omit `network` to probe every configured network. Set `advanced=true` to run EVM-only read probes. The default remains `false` to avoid extra RPC load.
+Omit `network` to probe every configured network. Set `advanced=true` to run EVM-only read probes. The default remains `false` to avoid extra RPC load. Super-admins can also select an EVM network and run **Probe EVM capabilities** from the Network Centre UI.
 
 ## EVM capability probes
 
