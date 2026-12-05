@@ -53,6 +53,40 @@
     } catch (err) { $('ccStats').innerHTML = `<div class="message error">${e(err.message)}</div>`; }
   }
 
+  async function loadPlans() {
+    try {
+      const d = await api('/api/v1/admin/entitlements');
+      $('ccPlans').innerHTML = '<p class="hint">Billing enabled: no. All users remain on Free unless a Super Admin assigns another plan.</p>' +
+        table(['Plan', 'Wallet searches / month', 'Transaction searches / month', 'Action'],
+          d.plans.map(p => [e(p.plan.toUpperCase()),
+            '<input class="field" type="number" min="0" max="10000000" step="1" data-plan-wallet="' + e(p.plan) + '" value="' + e(p.wallet_searches) + '">',
+            '<input class="field" type="number" min="0" max="10000000" step="1" data-plan-tx="' + e(p.plan) + '" value="' + e(p.transaction_searches) + '">',
+            '<button class="btn secondary" type="button" data-plan-save="' + e(p.plan) + '">Save limits</button>']));
+    } catch (err) { $('ccPlans').innerHTML = '<div class="message error">' + e(err.message) + '</div>'; }
+  }
+
+  async function savePlan(ev) {
+    const button = ev.target.closest('[data-plan-save]');
+    if (!button) return;
+    const plan = button.dataset.planSave;
+    const wallet = document.querySelector('[data-plan-wallet="' + CSS.escape(plan) + '"]');
+    const tx = document.querySelector('[data-plan-tx="' + CSS.escape(plan) + '"]');
+    const walletValue = Number(wallet.value), txValue = Number(tx.value);
+    if (!Number.isInteger(walletValue) || !Number.isInteger(txValue) ||
+        walletValue < 0 || txValue < 0 || walletValue > 10000000 || txValue > 10000000) {
+      return notify('Enter whole-number limits between 0 and 10,000,000.', 'error');
+    }
+    button.disabled = true;
+    try {
+      await api('/api/v1/admin/entitlements/' + encodeURIComponent(plan), {
+        method: 'PUT', body: JSON.stringify({wallet_searches: walletValue, transaction_searches: txValue})
+      });
+      notify(plan.toUpperCase() + ' monthly search limits saved and audited.', 'success');
+      await loadPlans();
+    } catch (err) { notify(err.message, 'error'); }
+    finally { button.disabled = false; }
+  }
+
   async function loadProviders() {
     try {
       const d = await api('/api/v1/admin/providers');
@@ -84,8 +118,10 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     $('pvTable').addEventListener('click', providerAction);
+    $('ccPlans').addEventListener('click', savePlan);
+    $('ccPlansRefresh').addEventListener('click', loadPlans);
     $('ccRefresh').addEventListener('click', load);
-    const onPage = () => { if ((location.hash || '').slice(1) === 'control') { load(); if (signedInUser && signedInUser.role === 'super_admin') loadProviders(); } };
+    const onPage = () => { if ((location.hash || '').slice(1) === 'control') { load(); if (signedInUser && signedInUser.role === 'super_admin') { loadProviders(); loadPlans(); } } };
     window.addEventListener('hashchange', onPage);
     const wait = setInterval(() => { if (signedInUser) { clearInterval(wait); onPage(); } }, 500);
   });
