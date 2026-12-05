@@ -77,6 +77,8 @@ async def _collect_history_pages(adapter, address, *, page_budget, deadline):
             "complete_history": page.get("complete_history"),
             "next_page_available": bool(next_cursor),
             "coverage_note": page.get("coverage_note") or adapter.history_note or None,
+            "scanned_range": page.get("scanned_range"),
+            "provider_cap": page.get("provider_cap"),
         })
         items.extend(item for item in page_items if isinstance(item, dict))
         complete_history = page.get("complete_history")
