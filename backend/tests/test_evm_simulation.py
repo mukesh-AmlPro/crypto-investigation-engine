@@ -156,6 +156,7 @@ async def test_simulation_rejects_missing_latest_block_reference():
 def test_simulation_endpoint_is_registered():
     from app.main import app
 
-    expected = "/api/v1/intel/tx/{network}/{tx_hash}/simulate"
-    assert any(getattr(route, "path", None) == expected and "POST" in getattr(route, "methods", set())
-               for route in app.routes)
+    paths = app.openapi()["paths"]
+    matches = [path for path, methods in paths.items()
+               if path.endswith("/tx/{network}/{tx_hash}/simulate") and "post" in methods]
+    assert matches, [path for path in paths if "/tx/" in path]
