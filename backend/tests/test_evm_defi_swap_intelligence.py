@@ -1,6 +1,6 @@
 import pytest
 
-from app.intel.evm_defi import V2_SWAP_TOPIC, V3_SWAP_TOPIC, decode_dex_swap_logs, enrich_dex_swaps
+from app.intel.evm_defi import V2_SWAP_TOPIC, V3_SWAP_TOPIC, decode_dex_swap_logs, enrich_dex_swaps, attach_v4_pool_initializations
 
 POOL = "0x" + "aa" * 20
 SENDER = "0x" + "11" * 20
@@ -216,3 +216,27 @@ def test_v4_singleton_manager_is_not_queried_as_a_v2_v3_pool():
     assert calls == []
     assert result["inspected_pool_count"] == 0
     assert result["v4_singleton_event_count"] == 1
+
+
+
+def test_v4_swap_currencies_attach_only_from_same_receipt_pool_initialization():
+    zero = "0x" + "00" * 20
+    token = "0x" + "22" * 20
+    pool_id = "0x" + "ab" * 32
+    swaps = [
+        {"event_shape": "Uniswap-V4-compatible", "pool_id": pool_id, "recipient": None},
+        {"event_shape": "Uniswap-V4-compatible", "pool_id": "0x" + "cd" * 32, "recipient": None},
+    ]
+    initializations = [{
+        "pool_id": pool_id, "currency0": zero, "currency1": token,
+    }]
+
+    linked = attach_v4_pool_initializations(swaps, initializations)
+
+    assert linked == 1
+    assert swaps[0]["token0_address"] == zero
+    assert swaps[0]["token0_is_native"] is True
+    assert swaps[0]["token1_address"] == token
+    assert swaps[0]["currency_resolution_status"] == "same_receipt_initialize_event"
+    assert swaps[0]["recipient"] is None
+    assert "token0_address" not in swaps[1]
