@@ -29,3 +29,11 @@ Included in the existing authenticated endpoint:
 `GET /api/v1/intel/tx/{network}/{tx_hash}`
 
 Fields: `defi_swaps`, `defi_swap_flow` and `defi_swap_metadata`. This feature is read-only and does not sign, route, simulate, or broadcast transactions.
+
+
+## Protocol reference
+
+The V4 event field layout follows the official Uniswap v4-core `IPoolManager` interface:
+https://github.com/Uniswap/v4-core/blob/main/src/interfaces/IPoolManager.sol
+
+The event topic is the Keccak-256 signature for `Swap(bytes32,address,int128,int128,uint160,uint128,int24,uint24)`. The decoder validates the indexed pool ID/sender and ABI word widths before returning evidence.
