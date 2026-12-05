@@ -78,7 +78,7 @@ async def transaction_investigation(network: str = NET, tx_hash: str = Path(...,
     parties = sorted({p for t in tx["transfers"] for p in (t.get("from_address"), t.get("to_address")) if p} |
                      {p for t in tx.get("nft_transfers", []) for p in (t.get("from_address"), t.get("to_address")) if p} |
                      {p for a in tx.get("token_approvals", []) for p in (a.get("owner"), a.get("operator")) if p} |
-                     {p for s in tx.get("defi_swaps", []) for p in (s.get("sender"), s.get("recipient"), s.get("pool")) if p} |
+                     {p for s in tx.get("defi_swaps", []) for p in (s.get("sender"), s.get("recipient"), s.get("pool"), s.get("pool_manager")) if p} |
                      {p for e in tx.get("lending_events", []) for p in (
                          e.get("pool_contract"), e.get("reserve_address"), e.get("collateral_asset_address"),
                          e.get("debt_asset_address"), e.get("asset_address"), e.get("user"), e.get("on_behalf_of"),
@@ -99,7 +99,7 @@ async def transaction_investigation(network: str = NET, tx_hash: str = Path(...,
     tx["risk"] = risk.transaction_risk(tx["transfers"] + tx.get("nft_transfers", []) + [
         {"from_address": a.get("owner"), "to_address": a.get("operator")} for a in tx.get("token_approvals", [])
     ] + [
-        {"from_address": s.get("sender"), "to_address": s.get("recipient")} for s in tx.get("defi_swaps", [])
+        {"from_address": s.get("sender"), "to_address": s.get("recipient") or s.get("pool_manager")} for s in tx.get("defi_swaps", [])
     ] + [
         {"from_address": _lending_risk_pair(e)[0], "to_address": _lending_risk_pair(e)[1]}
         for e in tx.get("lending_events", [])
