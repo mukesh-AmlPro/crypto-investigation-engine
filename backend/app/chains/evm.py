@@ -6,7 +6,7 @@ import json
 import os
 import re
 
-from app.chains.base import ChainAdapter, NotConfigured, NotFound, NotSupported, SourceUnavailable, scaled, transfer, ts_iso
+from app.chains.base import ChainAdapter, NotConfigured, NotFound, SourceUnavailable, scaled, transfer, ts_iso
 
 TRANSFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
 
@@ -323,7 +323,6 @@ class EVMChain(ChainAdapter):
             "call_output_bytes": call_output_bytes,
             "gas_estimate": gas_estimate,
             "gas_estimate_status": gas_estimate_status,
-            "fee_estimate": None,
             "source": self.sources[0]["name"],
             "limitations": [
                 "Read-only eth_call at the latest block; it does not recreate the original transaction's historical state.",
