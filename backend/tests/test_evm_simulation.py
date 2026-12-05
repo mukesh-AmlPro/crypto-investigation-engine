@@ -32,6 +32,8 @@ async def test_read_only_simulation_success_uses_latest_block_and_hides_calldata
     assert result["gas_estimate"] == 21000
     assert result["call_trace_status"] == "available"
     assert result["call_trace"]["call_count"] == 1
+    assert "input" not in result["call_trace"]["calls"][0]
+    assert "output" not in result["call_trace"]["calls"][0]
     assert "input" not in result and "output" not in result
     assert [call.args[0] for call in rpc.await_args_list] == [
         "eth_getTransactionByHash", "eth_blockNumber", "eth_call", "eth_estimateGas", "debug_traceCall"
@@ -52,6 +54,7 @@ async def test_read_only_simulation_reports_revert_without_returning_raw_error()
         result = await adapter.simulate_transaction(TX_HASH)
 
     assert result["status"] == "reverted"
+    assert result["call_trace_status"] == "unsupported"
     assert result["gas_estimate"] is None
     assert "sensitive revert payload" not in str(result)
 
@@ -66,6 +69,7 @@ async def test_read_only_simulation_keeps_call_success_when_gas_estimation_unsup
         result = await adapter.simulate_transaction(TX_HASH)
 
     assert result["status"] == "success"
+    assert result["call_trace_status"] == "unsupported"
     assert result["gas_estimate_status"] == "unavailable"
     assert result["call_output_bytes"] == 0
 
