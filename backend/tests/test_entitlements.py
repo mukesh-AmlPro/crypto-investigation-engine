@@ -59,6 +59,9 @@ def test_admin_plan_changes_are_tenant_scoped_and_audited(make_user):
 
     assigned = assign_user_plan(same_tenant_user["id"], UserPlan(plan="business"), admin, True)
     assert assigned["plan"] == "business"
+    user_snapshot = snapshot(same_tenant_user)
+    assert user_snapshot["plan"] == "business"
+    assert "Business plan assigned" in user_snapshot["message"]
 
     changed = update_plan("pro", PlanLimits(wallet_searches=750, transaction_searches=1500), admin, True)
     assert changed["wallet_searches"] == 750
