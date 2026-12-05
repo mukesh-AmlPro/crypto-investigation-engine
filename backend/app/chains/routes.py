@@ -43,8 +43,8 @@ def list_networks():
         items.append(info)
     return {"count": len(items), "networks": items,
             "status_legend": {"LIVE": "real source check succeeded", "PARTIAL": "works with limitations (key or by design)",
-                              "DEGRADED": "source reachable but a capability failed", "UNAVAILABLE": "source unreachable",
-                              "RATE_LIMITED": "free source limit reached during the check; retry later or add a key",
+                              "DEGRADED": "source rate-limited or one or more capabilities failed",
+                              "OFFLINE": "source unreachable during the latest check",
                               "UNVERIFIED": "not yet checked against a real source"}}
 
 
