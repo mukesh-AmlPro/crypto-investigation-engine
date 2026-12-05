@@ -72,3 +72,5 @@
 - Verification checkpoint: commit 8639a52 passed the full backend suite (413 passed, 1 Starlette/httpx deprecation warning), frontend syntax, security control tests, and dependency audit. The run includes the concurrent quota reservation, tenant-isolation, and monthly-rollover tests. Live-network smoke checks were superseded/cancelled by the next push; a prior commit f248c3bc passed those smoke checks.
 
 - Verification checkpoint: commit 31824023 passed the full backend suite (413 passed, 1 warning), frontend JavaScript syntax, and security/dependency checks. The live-network smoke workflow for this commit is still in progress.
+
+- Audited the EVM token/NFT/Permit2 approval investigation route, which performs provider-backed wallet history and log lookups. It now consumes one wallet-search quota per valid investigation, does not reserve for unsupported networks/invalid addresses, and releases on provider failure. Added success, validation-no-charge, and provider-failure-release tests.
