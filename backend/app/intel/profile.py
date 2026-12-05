@@ -141,7 +141,12 @@ async def build_profile(network: str, address: str, pages: int = 2, tenant_id: s
     result["transfers"] = items[:300]
     with connect() as db:
         own_labels = labels_for(db, network, [a], tenant_id).get(a, [])
-        cp_addrs = [c["address"] for c in summary["counterparties"]]
+        vault_cp_addrs = {
+            address for event in vault_events
+            for address in (event.get("vault_contract"), event.get("sender"), event.get("owner"), event.get("receiver"))
+            if isinstance(address, str) and address.lower() != a.lower()
+        }
+        cp_addrs = sorted({c["address"] for c in summary["counterparties"]} | vault_cp_addrs)[:500]
         cp_labels = labels_for(db, network, cp_addrs, tenant_id)
         dataset = sanctions.dataset_available(db)
         screen = sanctions.screen_address(db, network, a)
@@ -155,6 +160,20 @@ async def build_profile(network: str, address: str, pages: int = 2, tenant_id: s
     historical = [{"address": cp} for cp, s in cp_screens.items() if s["classification"] == "Historical exposure"]
     high_risk = [{"address": cp, "labels": [l["label"] for l in ls]} for cp, ls in cp_labels.items()
                  if any(l.get("category") in HIGH_RISK and l.get("category") != "sanctioned" for l in ls)]
+    for event in vault_events:
+        participants = [event.get("vault_contract"), event.get("sender"), event.get("owner"), event.get("receiver")]
+        event["participant_screening"] = {
+            address: {
+                "classification": cp_screens.get(address, {}).get("classification", "Not screened"),
+                "labels": cp_labels.get(address, []),
+            }
+            for address in participants if isinstance(address, str)
+        }
+    result["vault_counterparties"] = [
+        {"address": address, "classification": cp_screens.get(address, {}).get("classification", "Not screened"),
+         "labels": cp_labels.get(address, [])}
+        for address in sorted(vault_cp_addrs)
+    ]
     for c in result["counterparties"]:
         c["labels"] = cp_labels.get(c["address"], [])
         c["sanctions"] = cp_screens.get(c["address"], {}).get("classification")
