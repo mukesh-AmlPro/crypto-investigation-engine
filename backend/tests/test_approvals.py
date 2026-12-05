@@ -147,7 +147,7 @@ def test_approval_provider_failure_releases_wallet_quota(monkeypatch):
 
     monkeypatch.setattr(approvals, "investigate", fail_investigation)
     response = get()
-    assert response.status_code == 503
+    assert response.status_code == 502
     with connect() as db:
         usage = db.execute(
             "SELECT metric,status FROM search_usage WHERE user_id='admin-1'"
