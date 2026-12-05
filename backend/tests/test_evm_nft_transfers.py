@@ -98,7 +98,7 @@ def test_rejects_malformed_erc721_and_erc1155_logs_without_crashing():
         {"address": CONTRACT, "topics": [TRANSFER_TOPIC, "0x1234"], "data": "0x"},
         {"address": CONTRACT, "topics": [ERC1155_SINGLE_TOPIC], "data": "0x"},
         {"address": CONTRACT, "topics": [ERC1155_BATCH_TOPIC, topic_address(OPERATOR), topic_address(SENDER), topic_address(RECIPIENT)],
-         "data": "0x" + word(64) + word(64) + word(0)},
+         "data": "0x" + word(64) + word(128) + word(1) + word(7) + word(0)},
     ])
 
     assert result["transfers"] == []
