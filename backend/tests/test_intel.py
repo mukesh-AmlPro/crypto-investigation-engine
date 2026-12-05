@@ -320,3 +320,46 @@ def test_contract_inspection_endpoint_is_explicitly_unsupported_for_non_evm():
             app.dependency_overrides.pop(get_current_user, None)
         else:
             app.dependency_overrides[get_current_user] = previous
+
+
+def test_trace_follows_history_cursors_and_deduplicates_overlapping_pages(monkeypatch):
+    class PagedBTC(FakeBTC):
+        async def history(self, address, limit=50, cursor=None):
+            from app.chains.base import transfer
+            first = transfer("bitcoin", "page-tx-1", from_address=SEED, to_address=HOP1,
+                             amount="0.5", asset="BTC", source="TEST", address=address)
+            second = transfer("bitcoin", "page-tx-2", from_address=SEED, to_address=HOP2,
+                              amount="0.25", asset="BTC", source="TEST", address=address)
+            if cursor is None:
+                return self.history_result(address, [first], next_cursor="page-2", complete=False,
+                                           url="https://explorer.example/address")
+            return self.history_result(address, [first, second], complete=True,
+                                       url="https://explorer.example/address")
+
+    monkeypatch.setattr(trace, "get_adapter", lambda n: PagedBTC())
+    result = asyncio.run(trace.trace("bitcoin", SEED, direction="forward", max_hops=1))
+    assert {edge["tx_hash"] for edge in result["edges"]} == {"page-tx-1", "page-tx-2"}
+    assert result["data_coverage"]["history_requests"] == 2
+    assert result["data_coverage"]["successful_history_requests"] == 2
+    assert result["data_coverage"]["complete_histories"] == 1
+    assert result["data_coverage"]["status"] == "COMPLETE"
+    seed_meta = result["data_coverage"]["per_address"][0]
+    assert seed_meta["page_count"] == 2
+    assert [page["page"] for page in seed_meta["pages"]] == [1, 2]
+
+
+def test_trace_stops_on_repeated_history_cursor_and_marks_partial(monkeypatch):
+    class RepeatingBTC(FakeBTC):
+        async def history(self, address, limit=50, cursor=None):
+            from app.chains.base import transfer
+            item = transfer("bitcoin", "repeat-tx", from_address=SEED, to_address=HOP1,
+                            amount="0.5", asset="BTC", source="TEST", address=address)
+            return self.history_result(address, [item], next_cursor="same-cursor", complete=False)
+
+    monkeypatch.setattr(trace, "get_adapter", lambda n: RepeatingBTC())
+    result = asyncio.run(trace.trace("bitcoin", SEED, direction="forward", max_hops=1))
+    assert result["data_coverage"]["history_requests"] == 2
+    assert result["data_coverage"]["status"] == "PARTIAL"
+    seed_meta = result["data_coverage"]["per_address"][0]
+    assert seed_meta["next_page_available"] is True
+    assert "repeated_cursor" in seed_meta["truncation_reasons"]
