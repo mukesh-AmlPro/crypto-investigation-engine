@@ -57,3 +57,5 @@
 
 - Added regression coverage that invalid transaction hashes release rather than consume transaction quota, invalid/duplicate addresses do not overcharge, and a batch that exceeds the wallet allowance releases all pre-reserved entries instead of partially charging.
 - Transaction screening now also extracts nested from/to, owner/spender/operator, contract and token addresses from event/log records, with a hard candidate cap. The UI displays transaction block/time/fee and links to provider provenance.
+
+- Verification checkpoint: the full backend suite passed on commit 66c105a7 (409 passed, 1 Starlette/httpx deprecation warning). This includes the new quota edge-case tests and password-recovery throttling tests. Frontend syntax and security/dependency checks also passed on adjacent commits in this sequence. Newer plan-label UI changes are under a separate current CI run.
