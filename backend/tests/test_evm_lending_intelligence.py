@@ -117,3 +117,14 @@ def test_lending_actor_can_drive_transaction_sanctions_risk():
 
     assert result["band"] == "Critical"
     assert result["parties_screened"] == 2
+
+
+
+def test_lending_event_risk_pairs_use_the_correct_actor_direction():
+    from app.intel.routes import _lending_risk_pair
+
+    assert _lending_risk_pair({"event_type": "Supply", "user": USER, "on_behalf_of": BENEFICIARY}) == (USER, BENEFICIARY)
+    assert _lending_risk_pair({"event_type": "Withdraw", "user": USER, "recipient": COUNTERPARTY}) == (USER, COUNTERPARTY)
+    assert _lending_risk_pair({"event_type": "Borrow", "user": USER, "on_behalf_of": BENEFICIARY}) == (USER, BENEFICIARY)
+    assert _lending_risk_pair({"event_type": "Repay", "user": USER, "repayer": COUNTERPARTY}) == (COUNTERPARTY, USER)
+    assert _lending_risk_pair({"event_type": "LiquidationCall", "user": USER, "liquidator": LIQUIDATOR}) == (LIQUIDATOR, USER)
