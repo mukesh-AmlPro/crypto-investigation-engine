@@ -49,3 +49,5 @@
 
 - Extended wallet-search metering to batch address screening: each distinct valid address reserves one wallet search before provider work; failed provider-history lookups release their individual reservation; invalid/duplicate addresses do not consume quota. Batch reservations are rolled back if the allowance cannot cover the complete batch. Added a regression test for consumed/released counts.
 - Transaction screening now maps unsupported adapters to 501 and provider outages to a generic 502 response; the transaction quota reservation is released in either failure case. Added a provider-outage release test.
+
+- Added the transaction-screening UI to the authenticated screening workspace: network selector, transaction hash/signature input, screening action, participant results, status counts, invalid-address disclosure, and explicit participant-cap warning. It calls the new transaction screening API.
