@@ -39,3 +39,12 @@ When a transaction block is available, AMLPro optionally calls the vault's stand
 Normalized asset/share amounts are shown only when the corresponding decimals value is returned as a valid integer from 0 through 255. The raw integer values are always retained. Unsupported historical state, malformed responses, or the vault cap leave the corresponding normalized amount unavailable and expose a metadata status.
 
 No symbol, price, USD value, yield, or current vault balance is inferred.
+
+
+## Wallet history RPC fallback
+
+When explorer history is unavailable, the bounded EVM RPC fallback also queries indexed ERC-4626-compatible Deposit and Withdraw events for the wallet address. Deposit owner/sender and Withdraw receiver/owner indexed fields are used to identify related activity. Wallet profile results expose these events separately from token transfer volumes and aggregate their partial coverage across pages.
+
+Vault event participants (vault contract, sender, owner and receiver) are included in wallet counterparty sanctions/label screening. Raw assets and shares are displayed independently; they are not inserted into ordinary token volume totals.
+
+This remains partial recent-block history. Custom vault events, unscanned blocks and provider-omitted logs are excluded. A matching event ABI does not verify the emitting contract or establish current vault holdings.
