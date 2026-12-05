@@ -42,6 +42,21 @@ def authenticated_api_test_context(request, isolated_storage):
         yield
         return
 
+    # Metered investigation endpoints persist reservations with a foreign key
+    # to users. The test-only dependency override must therefore have a matching
+    # persisted principal, just like a real authenticated session.
+    from app.auth import initialize_auth_store
+    from app.db import connect
+    initialize_auth_store()
+    with connect() as db:
+        db.execute(
+            "INSERT OR IGNORE INTO users "
+            "(id,email,display_name,password_salt,password_hash,role,is_active,created_at,updated_at,tenant_id) "
+            "VALUES (?,?,?,?,?,?,1,?,?,?)",
+            ("admin-1", "admin@example.test", "Test Admin", "test-only-salt", "test-only-hash",
+             "super_admin", "2026-01-01", "2026-01-01", "default"),
+        )
+
     app.dependency_overrides[get_current_user] = lambda: {
         "id": "admin-1",
         "email": "admin@example.test",
