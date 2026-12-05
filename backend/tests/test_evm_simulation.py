@@ -149,3 +149,12 @@ async def test_simulation_rejects_missing_latest_block_reference():
         rpc.side_effect = [tx, None]
         with pytest.raises(SourceUnavailable, match="latest block reference"):
             await adapter.simulate_transaction(TX_HASH)
+
+
+
+def test_simulation_endpoint_is_registered():
+    from app.main import app
+
+    expected = "/api/v1/intel/tx/{network}/{tx_hash}/simulate"
+    assert any(getattr(route, "path", None) == expected and "POST" in getattr(route, "methods", set())
+               for route in app.routes)
