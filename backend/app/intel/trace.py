@@ -284,7 +284,7 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
         "errors": errors, "source": adapter.source_name(), "data_coverage": coverage,
         "limitations": [
             "Address-level tracing follows provider cursors for up to 5 pages per address and 60 pages per trace.",
-            "Provider retention, pruning, indexing gaps and unsupported history sources can still make coverage partial or unknown.
+            "Provider retention, pruning, indexing gaps and unsupported history sources can still make coverage partial or unknown.",
             "Edges show value movement only; they do not establish ownership or control.",
             "Potential and unverified relationships require analyst review. Truncated traces may miss paths.",
         ],
