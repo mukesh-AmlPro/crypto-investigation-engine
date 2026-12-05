@@ -83,3 +83,5 @@
 - Corrected product-scope and README/status documentation: sanctions screening is explicitly in scope only for blockchain addresses and transaction participants; PEP/adverse-media/customer due diligence and the learning academy remain out of scope. Updated the competitor matrix and API/screening docs to match implemented capabilities and remaining gaps.
 
 - Latest PR-head verification: commit 2188c077 passed the full backend suite (415 passed, 1 warning), frontend JavaScript syntax, security controls/dependency audit, and the dedicated commercial entitlement workflow. Live-network smoke checks are still running.
+
+- Live-network smoke checks also passed on commit 2188c077 for all configured public blockchain sources. Together with the backend, frontend, security, dependency, and entitlement checks above, all current CI workflows for the PR head completed successfully; the subsequent be63a33 documentation-only commit does not change executable code.
