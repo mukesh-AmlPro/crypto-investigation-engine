@@ -92,3 +92,27 @@ def test_wallet_profile_aggregates_nft_history_coverage_across_pages():
     assert nft["truncated"] is True
     assert nft["scanned_block_start"] == 800
     assert nft["scanned_block_end"] == 999
+
+
+
+def test_wallet_history_is_not_complete_when_page_limit_leaves_cursor():
+    class CursorAdapter:
+        history_note = "partial"
+
+        async def history(self, address, limit, cursor):
+            return {
+                "items": [{"tx_hash": "0x1"}],
+                "source": "RPC",
+                "complete_history": True,
+                "coverage_note": "provider page complete",
+                "next_cursor": "older-page",
+            }
+
+    items, coverage = asyncio.run(collect_history(CursorAdapter(), "0x" + "11" * 20, 1))
+
+    assert len(items) == 1
+    assert coverage["more_available"] is True
+    assert coverage["complete_history"] is False
+    assert coverage["next_cursor"] == "older-page"
+    assert coverage["sources"] == ["RPC"]
+    assert coverage["page_provenance"][0]["page"] == 1
