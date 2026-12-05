@@ -275,3 +275,71 @@ def test_official_bridge_pack_loads_idempotently_with_sources():
     lab = got["0x72ce9c846789fdb6fc1f34ac4ad25dd9ef7031ef"][0]
     assert lab["category"] == "bridge" and lab["classification"] == "OFFICIALLY CONFIRMED"
     assert lab["source_url"].startswith("https://docs.arbitrum.io/")
+
+
+
+def test_crosschain_nft_parties_enable_bridge_evidence_but_token_match_is_candidate_only(monkeypatch):
+    from app.chains.base import transfer
+
+    source_bridge = "0x" + "a1" * 20
+    destination_bridge = "0x" + "b2" * 20
+    source_collection = "0x" + "c3" * 20
+    destination_collection = "0x" + "d4" * 20
+    user = "0x" + "11" * 20
+    recipient = "0x" + "22" * 20
+    src = {
+        "tx_hash": "NFT-SOURCE", "timestamp": "2026-01-01T00:00:00+00:00",
+        "from": user, "to": "0x" + "ee" * 20,
+        "transfers": [transfer("ethereum", "NFT-SOURCE", from_address=user, to_address=recipient, amount="100", asset="USDC")],
+        "nft_transfers": [{
+            "token_standard": "ERC-721", "token_id": "42", "quantity_raw": "1",
+            "contract": source_collection, "from_address": user, "to_address": source_bridge,
+        }],
+    }
+    dst = {
+        "tx_hash": "NFT-DEST", "timestamp": "2026-01-01T00:15:00+00:00",
+        "from": "0x" + "33" * 20, "to": destination_bridge,
+        "transfers": [transfer("base", "NFT-DEST", from_address=user, to_address=recipient, amount="99.9", asset="USDC")],
+        "nft_transfers": [{
+            "token_standard": "ERC-721", "token_id": "42", "quantity_raw": "1",
+            "contract": destination_collection, "from_address": destination_bridge, "to_address": user,
+        }],
+    }
+    monkeypatch.setattr(crosschain, "get_adapter", lambda n: FakeEVM({"NFT-SOURCE": src, "NFT-DEST": dst}))
+    with connect() as db:
+        add_label(db, network="ethereum", address=source_bridge, label="Source bridge", category="bridge",
+                  classification="INDEPENDENTLY VERIFIED", source="test fixture", source_url="test://source-bridge")
+        add_label(db, network="base", address=destination_bridge, label="Destination bridge", category="bridge",
+                  classification="INDEPENDENTLY VERIFIED", source="test fixture", source_url="test://destination-bridge")
+
+    result = asyncio.run(crosschain.correlate("ethereum", "NFT-SOURCE", "base", "NFT-DEST"))
+    assert result["correlation_confidence"] == "High"
+    assert result["nft_candidates"][0]["token_id"] == "42"
+    assert result["nft_candidates"][0]["evidence_status"] == "candidate_only_unverified_contract_mapping"
+    checks = {item["check"]: item["result"] for item in result["checks"]}
+    assert checks["bridge contract evidence (source)"] == "present"
+    assert checks["bridge evidence (destination)"] == "present"
+    assert checks["NFT movement similarity (candidate only)"] == "candidate only"
+
+
+def test_nft_token_id_similarity_never_replaces_bridge_evidence(monkeypatch):
+    from app.chains.base import transfer
+
+    src = {
+        "tx_hash": "NO-BRIDGE-S", "timestamp": "2026-01-01T00:00:00+00:00",
+        "transfers": [transfer("ethereum", "NO-BRIDGE-S", from_address="0x" + "11" * 20, to_address="0x" + "22" * 20, amount="1", asset="ETH")],
+        "nft_transfers": [{"token_standard": "ERC-721", "token_id": "7", "quantity_raw": "1",
+                           "contract": "0x" + "33" * 20, "from_address": "0x" + "11" * 20, "to_address": "0x" + "22" * 20}],
+    }
+    dst = {
+        "tx_hash": "NO-BRIDGE-D", "timestamp": "2026-01-01T00:10:00+00:00",
+        "transfers": [transfer("base", "NO-BRIDGE-D", from_address="0x" + "11" * 20, to_address="0x" + "22" * 20, amount="0.99", asset="ETH")],
+        "nft_transfers": [{"token_standard": "ERC-721", "token_id": "7", "quantity_raw": "1",
+                           "contract": "0x" + "44" * 20, "from_address": "0x" + "11" * 20, "to_address": "0x" + "22" * 20}],
+    }
+    monkeypatch.setattr(crosschain, "get_adapter", lambda n: FakeEVM({"NO-BRIDGE-S": src, "NO-BRIDGE-D": dst}))
+    result = asyncio.run(crosschain.correlate("ethereum", "NO-BRIDGE-S", "base", "NO-BRIDGE-D"))
+
+    assert result["correlation_confidence"] == "Insufficient evidence"
+    assert len(result["nft_candidates"]) == 1
+    assert {item["check"]: item["result"] for item in result["checks"]}["NFT movement similarity (candidate only)"] == "candidate only"

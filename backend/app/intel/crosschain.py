@@ -20,21 +20,66 @@ def _d(v):
         return None
 
 
+def _transaction_parties(tx: dict) -> set[str]:
+    parties = set()
+    for transfer in tx.get("transfers", []):
+        parties.update(p for p in (transfer.get("from_address"), transfer.get("to_address")) if p)
+    for movement in tx.get("nft_transfers", []):
+        parties.update(p for p in (movement.get("from_address"), movement.get("to_address"), movement.get("contract")) if p)
+    for swap in tx.get("defi_swaps", []):
+        parties.update(p for p in (swap.get("sender"), swap.get("recipient"), swap.get("pool")) if p)
+    for approval in tx.get("token_approvals", []):
+        parties.update(p for p in (approval.get("owner"), approval.get("operator"), approval.get("contract")) if p)
+    for event in tx.get("lending_events", []):
+        parties.update(p for p in (
+            event.get("pool_contract"), event.get("reserve_address"), event.get("collateral_asset_address"),
+            event.get("debt_asset_address"), event.get("asset_address"), event.get("base_asset_address"),
+            event.get("user"), event.get("on_behalf_of"), event.get("recipient"), event.get("repayer"),
+            event.get("liquidator"), event.get("from_address"), event.get("to_address"),
+            event.get("absorber"), event.get("borrower"),
+        ) if p)
+    parties.update(p for p in (tx.get("from"), tx.get("to")) if p)
+    return parties
+
+
+def _nft_candidates(src: dict, dst: dict) -> list[dict]:
+    """Return similarity candidates only; token IDs are not globally unique."""
+    matches = []
+    for source in src.get("nft_transfers", []):
+        if source.get("token_id") is None or source.get("quantity_raw") is None or not source.get("token_standard"):
+            continue
+        for destination in dst.get("nft_transfers", []):
+            if destination.get("token_id") is None or destination.get("quantity_raw") is None or not destination.get("token_standard"):
+                continue
+            if (
+                source.get("token_standard") == destination.get("token_standard")
+                and str(source.get("token_id")) == str(destination.get("token_id"))
+                and str(source.get("quantity_raw")) == str(destination.get("quantity_raw"))
+            ):
+                matches.append({
+                    "token_standard": source.get("token_standard"),
+                    "token_id": str(source.get("token_id")),
+                    "quantity_raw": str(source.get("quantity_raw")),
+                    "source_contract": source.get("contract"),
+                    "destination_contract": destination.get("contract"),
+                    "evidence_status": "candidate_only_unverified_contract_mapping",
+                })
+    return matches
+
+
 async def correlate(source_network: str, source_tx: str, dest_network: str, dest_tx: str, tenant_id: str = "default") -> dict:
     src = await get_adapter(source_network).transaction(source_tx)
     dst = await get_adapter(dest_network).transaction(dest_tx)
-    src_parties = {p for t in src["transfers"] for p in (t.get("from_address"), t.get("to_address")) if p}
-    if src.get("to"):
-        src_parties.add(src["to"])
-    dst_parties = {p for t in dst["transfers"] for p in (t.get("from_address"), t.get("to_address")) if p}
-    if dst.get("from"):
-        dst_parties.add(dst["from"])
+    src_parties = _transaction_parties(src)
+    dst_parties = _transaction_parties(dst)
+    nft_candidates = _nft_candidates(src, dst)
     with connect() as db:
         src_labels = labels_for(db, source_network, list(src_parties), tenant_id)
         dst_labels = labels_for(db, dest_network, list(dst_parties), tenant_id)
     bridge_src = [{"address": a, "labels": [l["label"] for l in ls], "sources": [l["source_url"] or l["source"] for l in ls]}
                   for a, ls in src_labels.items() if any(l["category"] == "bridge" for l in ls)]
-    bridge_dst = [{"address": a, "labels": [l["label"] for l in ls]} for a, ls in dst_labels.items() if any(l["category"] == "bridge" for l in ls)]
+    bridge_dst = [{"address": a, "labels": [l["label"] for l in ls], "sources": [l["source_url"] or l["source"] for l in ls]}
+                  for a, ls in dst_labels.items() if any(l["category"] == "bridge" for l in ls)]
 
     checks = []
     t_src = datetime.fromisoformat(src["timestamp"]) if src.get("timestamp") else None
@@ -64,6 +109,11 @@ async def correlate(source_network: str, source_tx: str, dest_network: str, dest
                    "detail": bridge_src or "No party of the source transaction is labelled as a bridge. Import documented bridge "
                                            "contract labels (category 'bridge') to enable correlation."})
     checks.append({"check": "bridge evidence (destination)", "result": "present" if bridge_dst else "absent", "detail": bridge_dst or None})
+    checks.append({
+        "check": "NFT movement similarity (candidate only)",
+        "result": "candidate only" if nft_candidates else "none",
+        "detail": nft_candidates or "No matching standard, token ID and raw quantity were observed on both transactions.",
+    })
     if not bridge_src:
         confidence = "Insufficient evidence"
     elif amount_ok and time_ok and bridge_dst:
@@ -72,8 +122,11 @@ async def correlate(source_network: str, source_tx: str, dest_network: str, dest
         confidence = "Medium"
     else:
         confidence = "Low"
-    return {"source": {"network": source_network, "tx": src["tx_hash"], "timestamp": src.get("timestamp"), "transfers": src["transfers"]},
-            "destination": {"network": dest_network, "tx": dst["tx_hash"], "timestamp": dst.get("timestamp"), "transfers": dst["transfers"]},
+    return {"source": {"network": source_network, "tx": src["tx_hash"], "timestamp": src.get("timestamp"),
+                        "transfers": src.get("transfers", []), "nft_transfers": src.get("nft_transfers", [])},
+            "destination": {"network": dest_network, "tx": dst["tx_hash"], "timestamp": dst.get("timestamp"),
+                            "transfers": dst.get("transfers", []), "nft_transfers": dst.get("nft_transfers", [])},
+            "nft_candidates": nft_candidates,
             "checks": checks, "correlation_confidence": confidence,
-            "rule": "Bridge evidence is mandatory; similar amounts alone never establish a link.",
-            "limitations": "Correlation is an analytical assessment, not proof that the same person controls both sides."}
+            "rule": "Bridge evidence is mandatory; similar amounts alone never establish a link. NFT token-ID similarity is candidate-only and does not raise confidence.",
+            "limitations": "Correlation is an analytical assessment, not proof that the same person controls both sides. NFT token IDs are not globally unique; without a verified collection/bridge mapping or message identifier, matching token IDs and quantities are not proof of the same asset."}
