@@ -30,3 +30,12 @@ Vault contract, sender, owner and receiver addresses are included in transaction
 `GET /api/v1/intel/tx/{network}/{tx_hash}`
 
 Fields: `vault_events`, `vault_flow`, and unified `evidence_index.protocol_events[]`.
+
+
+## Transaction-block metadata
+
+When a transaction block is available, AMLPro optionally calls the vault's standard `asset()` getter and reads `decimals()` from both the underlying asset and the vault share token at that same block. Inspection is capped at five unique vaults per transaction.
+
+Normalized asset/share amounts are shown only when the corresponding decimals value is returned as a valid integer from 0 through 255. The raw integer values are always retained. Unsupported historical state, malformed responses, or the vault cap leave the corresponding normalized amount unavailable and expose a metadata status.
+
+No symbol, price, USD value, yield, or current vault balance is inferred.
