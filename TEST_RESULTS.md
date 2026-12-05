@@ -67,3 +67,13 @@ Dashboard after upgrade (owner, 2026-12-04 21:43 IST): existing admin account mi
 | monero | PARTIAL | By design: addresses and amounts are private on-chain. |
 
 The per-host pacing fix resolved the earlier 429s on TronGrid, Solana public RPC and toncenter (all LIVE in this run).
+
+## Public-source smoke verification — 2026-12-05 (CI, keyless baseline)
+
+**16 / 23 LIVE**, **4 DEGRADED**, **3 PARTIAL**. This is the latest bounded public-source smoke baseline after the network verification and provider-classification changes were merged to `main`. It is not a replacement for owner-specific checks with configured API keys.
+
+- **LIVE (16):** Bitcoin, Ethereum, TRON, Optimism, Avalanche C-Chain, Solana, Litecoin, Bitcoin Cash, Dogecoin, XRP Ledger, Cardano, TON, Cosmos Hub, NEAR, Stellar, Algorand.
+- **DEGRADED (4):** BNB Smart Chain, Polygon, Base, Sonic. Native balance/block checks work, but the shared public RPC provider refuses broad ERC-20 `eth_getLogs` history queries; use a compatible explorer/API provider for complete token history.
+- **PARTIAL (3):** Arbitrum One and Polkadot history need API keys; Monero is partial by design because on-chain amounts and destinations are private.
+
+A provider policy refusal is reported as a configuration limitation, not misrepresented as a general network outage. Re-run `py start_amlpro.py verify-networks` on the actual production environment after provider variables are configured, and record the exact result separately.
