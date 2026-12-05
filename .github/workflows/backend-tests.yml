@@ -41,6 +41,7 @@ on:
       - feat/balancer-v2-pool-history
       - feat/hyperlane-bridge-correlation
       - fix/history-provenance-aggregation
+      - fix/hyperlane-mailbox-label-binding
   pull_request:
     branches:
       - main
@@ -51,6 +52,7 @@ on:
       - feat/evm-balancer-v2-swap-intelligence
       - feat/balancer-v2-pool-history
       - feat/hyperlane-bridge-correlation
+      - fix/history-provenance-aggregation
 
 jobs:
   test:
