@@ -26,3 +26,8 @@
 - Added authoritative monthly quota-ledger totals (consumed and active reservations, excluding released reservations) to the Super Admin overview and dashboard.
 - Added focused assertions for consumed/reserved/released quota states.
 - Validation: run 29 is an earlier snapshot (398 passed, 1 failed); the final test-fixture and quota-dashboard commits are newer and have not yet received a CI run. Do not treat them as verified. The entitlement test step passed in run 29.
+
+- Continued work while regression fixes were pending: Super Admin plan assignments are now tenant-scoped, and plan-limit/assignment changes require recent authentication and emit audit events.
+- Added regression coverage for cross-tenant assignment denial and the two audit events.
+- Added an authenticated account-security usage panel showing the user's active plan, UTC monthly period, consumed/reserved searches, remaining allowance, and the fact that checkout is disabled.
+- Validation remains pending on these newest commits. The latest completed CI snapshot predates these changes; do not infer a pass from the earlier run.
