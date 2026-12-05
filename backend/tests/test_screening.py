@@ -34,6 +34,8 @@ class Fake(ChainAdapter):
     async def transaction(self, tx_hash):
         if tx_hash == "unavailable-transaction":
             raise ChainError("TEST FIXTURE provider outage")
+        if tx_hash == "malformed-transaction":
+            raise ValueError("TEST FIXTURE invalid transaction hash")
         return self.tx_result(tx_hash, transfers=[
             transfer("bitcoin", tx_hash, from_address=CLEAN, to_address=SANCTIONED,
                      amount="1", asset="BTC", source="TEST FIXTURE"),
@@ -176,3 +178,15 @@ def test_address_screening_batch_rolls_back_reservations_when_quota_is_insuffici
             "SELECT metric,status FROM search_usage WHERE user_id='admin-1'"
         )]
     assert rows == [("wallet_searches", "released")]
+
+
+def test_transaction_screening_releases_quota_for_invalid_hash():
+    response = TestClient(app).post("/api/v1/intel/screen/transaction", json={
+        "network": "bitcoin", "tx_hash": "malformed-transaction"
+    })
+    assert response.status_code == 422
+    with connect() as db:
+        row = db.execute(
+            "SELECT metric,status FROM search_usage WHERE user_id='admin-1'"
+        ).fetchone()
+    assert (row["metric"], row["status"]) == ("transaction_searches", "released")
