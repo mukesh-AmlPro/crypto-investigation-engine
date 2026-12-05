@@ -134,3 +134,14 @@ def test_simulation_api_is_authenticated_and_audited(monkeypatch):
     assert response.status_code == 200
     assert response.json()["status"] == "success"
     adapter.simulate_transaction.assert_awaited_once_with(TX_HASH)
+
+
+
+@pytest.mark.asyncio
+async def test_simulation_rejects_missing_latest_block_reference():
+    adapter = EVMChain("ethereum")
+    tx = {"from": SENDER, "to": RECIPIENT, "value": "0x0", "input": "0x"}
+    with patch.object(adapter, "rpc", new_callable=AsyncMock) as rpc:
+        rpc.side_effect = [tx, None]
+        with pytest.raises(SourceUnavailable, match="latest block reference"):
+            await adapter.simulate_transaction(TX_HASH)
