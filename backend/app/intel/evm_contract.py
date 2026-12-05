@@ -31,6 +31,16 @@ def _uint(value):
     return int(value, 16)
 
 
+def _safe_abi_string(value):
+    if not isinstance(value, str) or not re.fullmatch(r"0x(?:[0-9a-fA-F]{2})*", value):
+        return None
+    try:
+        from app.chains.evm import _abi_string
+        return _abi_string(value)
+    except (ValueError, UnicodeError):
+        return None
+
+
 async def _optional_call(adapter, to, data):
     try:
         return await adapter.rpc("eth_call", [{"to": to, "data": data}, "latest"])
@@ -97,9 +107,8 @@ async def inspect_contract(network: str, address: str) -> dict:
     symbol_raw = await _optional_call(adapter, contract, "0x95d89b41")
     decimals_raw = await _optional_call(adapter, contract, "0x313ce567")
     supply_raw = await _optional_call(adapter, contract, "0x18160ddd")
-    from app.chains.evm import _abi_string
-    name = _abi_string(name_raw) if isinstance(name_raw, str) else None
-    symbol = _abi_string(symbol_raw) if isinstance(symbol_raw, str) else None
+    name = _safe_abi_string(name_raw)
+    symbol = _safe_abi_string(symbol_raw)
     decimals = _uint(decimals_raw)
     if decimals is not None and decimals > 255:
         decimals = None
@@ -113,6 +122,11 @@ async def inspect_contract(network: str, address: str) -> dict:
             "implementation": implementation, "admin": admin, "beacon": beacon,
             "implementation_code_bytes": implementation_code_bytes,
             "implementation_code_sha256": implementation_code_sha256,
+            "slot_reads": {
+                "implementation": "available" if isinstance(impl_slot, str) and re.fullmatch(r"0x[0-9a-fA-F]{64}", impl_slot) else "unavailable",
+                "admin": "available" if isinstance(admin_slot, str) and re.fullmatch(r"0x[0-9a-fA-F]{64}", admin_slot) else "unavailable",
+                "beacon": "available" if isinstance(beacon_slot, str) and re.fullmatch(r"0x[0-9a-fA-F]{64}", beacon_slot) else "unavailable",
+            },
         },
         "metadata": {"name": name, "symbol": symbol, "decimals": decimals,
                      "total_supply_raw": str(total_supply) if total_supply is not None else None},
