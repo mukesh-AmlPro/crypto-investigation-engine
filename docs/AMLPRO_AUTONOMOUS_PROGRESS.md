@@ -42,3 +42,4 @@
 - Verification checkpoint: CI run 47 on commit 996398d passed the dedicated entitlement tests and the complete backend regression suite (400 passed, 1 upstream Starlette/httpx deprecation warning). Frontend syntax, security tests/dependency audit, live-network smoke, and trace backend workflows also passed on that same commit. This evidence does not cover later Super Admin plan-editor or legacy-route metering commits; their newer CI is tracked separately.
 
 - Added persistent password-recovery throttling keyed by hashed account identifier and client IP. Throttled requests keep the same generic response as eligible requests, no additional reset token/email is generated, and the throttle event is visible in the Super Admin security overview. Added a regression test for the non-enumerating behavior.
+- Password-recovery throttle storage now prunes keys older than two configured windows, preventing unbounded accumulation of hashed email/IP entries.
