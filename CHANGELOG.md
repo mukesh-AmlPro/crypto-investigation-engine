@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-05 — Wallet-history provenance aggregation
+
+- Aggregate completeness conservatively across every fetched history page; an earlier incomplete page, provider error or remaining cursor keeps the combined history partial.
+- Preserve distinct coverage notes, provider/source names and per-page provenance instead of allowing the last page to overwrite earlier limitations.
+- Add regression tests for mixed page completeness and pagination-limit behavior.
+
+
 ## 2026-12-05 — Hyperlane message-ID cross-chain correlation
 
 - Decode Hyperlane Mailbox DispatchId and ProcessId receipt events into typed bridge-message evidence.
