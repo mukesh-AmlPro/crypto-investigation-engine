@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-05 — ERC-4626 wallet history fallback
+
+- Added bounded RPC lookup for ERC-4626-compatible Deposit and Withdraw events in EVM wallet history when explorer history is unavailable.
+- Kept vault events separate from fungible-token volume totals; exposed raw assets/shares, wallet-relative direction, event coverage and participant sanctions/label screening.
+- Aggregated coverage across wallet pages and added regression tests and documentation. Custom vault events and unscanned blocks remain outside coverage.
+
 ## 2026-12-05 — Transaction-block ERC-4626 vault metadata
 
 - Resolve ERC-4626 `asset()` and asset/share `decimals()` at the transaction block for up to five unique vaults.

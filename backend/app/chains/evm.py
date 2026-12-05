@@ -413,20 +413,27 @@ class EVMChain(ChainAdapter):
         from app.intel.evm_nft import (
             ERC1155_BATCH_TOPIC, ERC1155_SINGLE_TOPIC, decode_nft_logs,
         )
+        from app.intel.evm_vaults import DEPOSIT_TOPIC, WITHDRAW_TOPIC, decode_erc4626_vault_logs
 
         topic = "0x" + a.lower().replace("0x", "").rjust(64, "0")
         to_block = state.get("rpc") or int(await self.rpc("eth_blockNumber", [], cache=False), 16)
-        logs, nft_logs, scanned_from, scanned_to, blocks = [], [], to_block, to_block, {}
-        seen_nft = set()
-        nft_log_cap = 1000
-        nft_provider_available = True
-        nft_truncated = False
+        logs, nft_logs, vault_logs, scanned_from, scanned_to, blocks = [], [], [], to_block, to_block, {}
+        seen_nft, seen_vault = set(), set()
+        nft_log_cap, vault_log_cap = 1000, 500
+        nft_provider_available, vault_provider_available = True, True
+        nft_truncated, vault_truncated = False, False
         erc1155_topics = [ERC1155_SINGLE_TOPIC, ERC1155_BATCH_TOPIC]
         nft_query_specs = [
             [TRANSFER_TOPIC, topic],
             [TRANSFER_TOPIC, None, topic],
             [erc1155_topics, None, topic],
             [erc1155_topics, None, None, topic],
+        ]
+        vault_topics = [DEPOSIT_TOPIC, WITHDRAW_TOPIC]
+        vault_query_specs = [
+            [vault_topics, topic],
+            [vault_topics, None, topic],
+            [WITHDRAW_TOPIC, None, None, topic],
         ]
         for _ in range(self.RPC_MAX_WINDOWS):
             start = max(0, to_block - self.RPC_WINDOW + 1)
@@ -465,8 +472,37 @@ class EVMChain(ChainAdapter):
                         nft_logs.append(log)
                 if nft_truncated:
                     break
+            if not nft_truncated:
+                for topics in vault_query_specs:
+                    try:
+                        found = await self.rpc(
+                            "eth_getLogs",
+                            [{"fromBlock": hex(start), "toBlock": hex(to_block), "topics": topics}],
+                            cache=False,
+                        )
+                    except SourceUnavailable:
+                        vault_provider_available = False
+                        continue
+                    for log in found or []:
+                        event_topics = log.get("topics") or []
+                        if not event_topics or str(event_topics[0]).lower() not in (DEPOSIT_TOPIC, WITHDRAW_TOPIC):
+                            continue
+                        tx_hash = str(log.get("transactionHash") or "").lower()
+                        log_index = log.get("logIndex")
+                        if isinstance(log_index, str) and re.fullmatch(r"0x[0-9a-fA-F]+", log_index):
+                            log_index = int(log_index, 16)
+                        key = (tx_hash, log_index)
+                        if key in seen_vault:
+                            continue
+                        seen_vault.add(key)
+                        if len(vault_logs) >= vault_log_cap:
+                            vault_truncated = True
+                            break
+                        vault_logs.append(log)
+                    if vault_truncated:
+                        break
             scanned_from, to_block = start, start - 1
-            if len(logs) >= limit or to_block < 0 or nft_truncated:
+            if len(logs) >= limit or to_block < 0 or nft_truncated or vault_truncated:
                 break
 
         seen, items = set(), []
@@ -544,21 +580,71 @@ class EVMChain(ChainAdapter):
             })
             items.append(item)
 
+        vault_result = decode_erc4626_vault_logs(vault_logs, max_logs=vault_log_cap, max_items=vault_log_cap)
+        vault_summary = vault_result["summary"]
+        vault_summary["truncated"] = bool(vault_summary.get("truncated") or vault_truncated)
+        vault_summary["provider_available"] = vault_provider_available
+        vault_summary["log_limit"] = vault_log_cap
+        vault_summary["scanned_block_start"] = scanned_from
+        vault_summary["scanned_block_end"] = scanned_to
+        vault_summary["coverage_note"] = (
+            "Partial RPC fallback: canonical ERC-4626-compatible Deposit and Withdraw receipt events were decoded for the scanned block range. "
+            "This is not complete vault history; custom vault events, unscanned blocks and provider-omitted logs are excluded. "
+            "Event ABI compatibility does not verify vault identity or current holdings."
+            + ("" if vault_provider_available else " The configured provider did not support one or more optional vault log queries.")
+            + (" The vault log cap was reached." if vault_truncated else "")
+        )
+        vault_by_key = {}
+        for log in vault_logs:
+            log_index = log.get("logIndex")
+            if isinstance(log_index, str) and re.fullmatch(r"0x[0-9a-fA-F]+", log_index):
+                log_index = int(log_index, 16)
+            vault_by_key[(str(log.get("transactionHash") or "").lower(), log_index)] = log
+
+        vault_events = []
+        for row in vault_result["events"]:
+            log = vault_by_key.get((str(row.get("tx_hash") or "").lower(), row.get("log_index")))
+            if not log:
+                continue
+            block_number = row.get("block_number")
+            if block_number is not None and block_number not in blocks and len(blocks) < 60:
+                block = await self.rpc("eth_getBlockByNumber", [hex(block_number), False])
+                blocks[block_number] = ts_iso(int(block["timestamp"], 16)) if block else None
+            wallet = a.lower()
+            if row["event_type"] == "Deposit":
+                direction = "self" if wallet == row["sender"] == row["owner"] else (
+                    "in" if wallet == row["owner"] else "out" if wallet == row["sender"] else "related")
+            else:
+                direction = "self" if wallet == row["owner"] == row["receiver"] else (
+                    "out" if wallet == row["owner"] else "in" if wallet == row["receiver"] else "related")
+            event = dict(row)
+            event.update({
+                "direction": direction,
+                "timestamp": blocks.get(block_number),
+                "source": f"{self.name} JSON-RPC (vault logs)",
+                "network": self.id,
+            })
+            vault_events.append(event)
+
         items.sort(key=lambda x: (
             x.get("timestamp") or "", x.get("block") or 0,
             x.get("log_index") if isinstance(x.get("log_index"), int) else -1,
         ), reverse=True)
         note = (f"Partial history: explorer API unavailable ({'; '.join(explorer_errors)[:300]}). Showing ERC-20, ERC-721 and ERC-1155 "
-                f"receipt transfers read from the public RPC for blocks {scanned_from}–{scanned_to}. "
+                f"receipt transfers plus ERC-4626-compatible vault events read from the public RPC for blocks {scanned_from}–{scanned_to}. "
                 "Native coin transfers and non-standard token events are NOT included. Add a free AMLPRO_BLOCKSCOUT_API_KEY or an Etherscan key whose plan covers "
                 f"{self.name} for broader history.")
         if nft_summary["truncated"] or not nft_provider_available:
             note += " NFT log coverage is limited; see nft_history_coverage."
+        if vault_summary["truncated"] or not vault_provider_available:
+            note += " Vault log coverage is limited; see vault_history_coverage."
         result = self.history_result(a, items[:max(limit, len(items))],
                                      next_cursor=_cursor_encode({"rpc": scanned_from - 1}) if scanned_from > 0 else None,
                                      complete=False, url=self.rpc_url, note=note)
         result["partial_source"] = "rpc_logs"
         result["nft_history_coverage"] = nft_summary
+        result["vault_events"] = vault_events
+        result["vault_history_coverage"] = vault_summary
         return result
 
     async def _blockscout_history(self, a, limit, cursor, api_base):

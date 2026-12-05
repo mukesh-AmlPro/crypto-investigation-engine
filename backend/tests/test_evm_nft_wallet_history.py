@@ -14,6 +14,11 @@ class PagedNFTAdapter:
         if self.calls == 1:
             return {
                 "items": [{"tx_hash": "0x1", "asset": "ERC-721 #1", "amount": "1", "direction": "in"}],
+                "vault_events": [{"tx_hash": "0x1", "event_type": "Deposit", "assets_raw": "100", "shares_raw": "90"}],
+                "vault_history_coverage": {"deposit_count": 1, "withdraw_count": 0, "event_count": 1,
+                    "malformed_event_count": 0, "scanned_log_count": 4, "log_limit": 500,
+                    "truncated": False, "provider_available": True, "scanned_block_start": 900,
+                    "scanned_block_end": 999, "coverage_note": "vault page one"},
                 "source": "RPC", "complete_history": False, "coverage_note": "NFT partial",
                 "next_cursor": "older",
                 "nft_history_coverage": {
@@ -25,6 +30,11 @@ class PagedNFTAdapter:
             }
         return {
             "items": [{"tx_hash": "0x2", "asset": "ERC-1155 #2", "amount": "3", "direction": "out"}],
+            "vault_events": [{"tx_hash": "0x2", "event_type": "Withdraw", "assets_raw": "200", "shares_raw": "180"}],
+            "vault_history_coverage": {"deposit_count": 0, "withdraw_count": 1, "event_count": 1,
+                "malformed_event_count": 1, "scanned_log_count": 5, "log_limit": 500,
+                "truncated": True, "provider_available": True, "scanned_block_start": 800,
+                "scanned_block_end": 899, "coverage_note": "vault page two"},
             "source": "RPC", "complete_history": False, "coverage_note": "NFT partial",
             "next_cursor": None,
             "nft_history_coverage": {
@@ -41,6 +51,16 @@ def test_wallet_profile_aggregates_nft_history_coverage_across_pages():
     items, coverage = asyncio.run(collect_history(adapter, "0x" + "11" * 20, 2))
 
     assert len(items) == 2
+    assert len(coverage["vault_events"]) == 2
+    vault = coverage["vault_history_coverage"]
+    assert vault["deposit_count"] == 1
+    assert vault["withdraw_count"] == 1
+    assert vault["event_count"] == 2
+    assert vault["malformed_event_count"] == 1
+    assert vault["scanned_log_count"] == 9
+    assert vault["truncated"] is True
+    assert vault["scanned_block_start"] == 800
+    assert vault["scanned_block_end"] == 999
     nft = coverage["nft_history_coverage"]
     assert nft["page_count"] == 2
     assert nft["erc721_transfer_count"] == 1
