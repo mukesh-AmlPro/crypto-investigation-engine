@@ -1,0 +1,192 @@
+"""Unified, non-lossy index of EVM transaction evidence.
+
+This is a presentation/index layer over the underlying typed records. It does
+not add amounts together or treat protocol events as token transfers.
+"""
+
+
+def _unique_addresses(*values):
+    result = []
+    seen = set()
+    for value in values:
+        if isinstance(value, str) and value.startswith("0x") and len(value) == 42:
+            normalized = value.lower()
+            if normalized not in seen:
+                seen.add(normalized)
+                result.append(normalized)
+    return result
+
+
+def _coverage(name, summary, count_key, event_count=None):
+    summary = summary if isinstance(summary, dict) else {}
+    count = summary.get(count_key, event_count if event_count is not None else 0)
+    return {
+        "section": name,
+        "status": "events_decoded" if count else "no_decoded_events",
+        "decoded_count": count,
+        "malformed_event_count": summary.get("malformed_event_count", 0),
+        "scanned_log_count": summary.get("scanned_log_count"),
+        "log_limit": summary.get("log_limit"),
+        "truncated": bool(summary.get("truncated", False)),
+        "coverage_note": summary.get("coverage_note") or "No decoder-specific coverage note was supplied.",
+        "source": "transaction_receipt_logs",
+    }
+
+
+def build_transaction_evidence(tx):
+    """Build typed movement/protocol rows while preserving source distinctions."""
+    tx = tx if isinstance(tx, dict) else {}
+    movements = []
+    protocol_events = []
+
+    for index, item in enumerate(tx.get("transfers") or []):
+        if not isinstance(item, dict):
+            continue
+        is_native = item.get("kind") != "token"
+        movements.append({
+            "row_type": "asset_movement",
+            "movement_type": "native_value" if is_native else "erc20_transfer",
+            "asset_standard": "native" if is_native else item.get("token_standard") or "ERC-20",
+            "asset": item.get("asset"),
+            "contract_address": item.get("contract"),
+            "from_address": item.get("from_address"),
+            "to_address": item.get("to_address"),
+            "amount_display": item.get("amount"),
+            "amount_raw": item.get("raw_amount"),
+            "decimals": item.get("decimals"),
+            "token_id": None,
+            "quantity_raw": None,
+            "event_index": item.get("log_index"),
+            "evidence_source": "transaction_value" if is_native else "receipt_log",
+            "source_index": index,
+            "limitations": "Observed transaction value field." if is_native else "Decoded ERC-20 Transfer receipt event; token decimals may be unavailable.",
+        })
+
+    for index, item in enumerate(tx.get("nft_transfers") or []):
+        if not isinstance(item, dict):
+            continue
+        movements.append({
+            "row_type": "asset_movement",
+            "movement_type": "nft_transfer" if item.get("token_standard") == "ERC-721" else "multi_token_transfer",
+            "asset_standard": item.get("token_standard"),
+            "asset": item.get("asset_type") or item.get("token_standard"),
+            "contract_address": item.get("contract"),
+            "from_address": item.get("from_address"),
+            "to_address": item.get("to_address"),
+            "amount_display": None,
+            "amount_raw": None,
+            "decimals": None,
+            "token_id": item.get("token_id"),
+            "quantity_raw": item.get("quantity_raw"),
+            "event_index": item.get("log_index"),
+            "evidence_source": "receipt_log",
+            "source_index": index,
+            "limitations": "Contract-emitted receipt event; not proof of beneficial ownership, authenticity or value.",
+        })
+
+    for index, item in enumerate(tx.get("token_approvals") or []):
+        if isinstance(item, dict):
+            protocol_events.append({
+                "row_type": "permission_event",
+                "event_type": item.get("event_type"),
+                "event_shape": item.get("standard"),
+                "contract_address": item.get("contract"),
+                "participants": _unique_addresses(item.get("owner"), item.get("operator")),
+                "from_address": item.get("owner"),
+                "to_address": item.get("operator"),
+                "state": item.get("state"),
+                "raw_value": item.get("approved_value_raw"),
+                "event_index": item.get("log_index"),
+                "evidence_source": "receipt_log",
+                "source_index": index,
+                "limitations": item.get("interpretation") or "Historical approval event, not current allowance/operator state.",
+            })
+
+    for index, item in enumerate(tx.get("defi_swaps") or []):
+        if isinstance(item, dict):
+            protocol_events.append({
+                "row_type": "protocol_event",
+                "event_type": item.get("event_type", "Swap"),
+                "event_shape": item.get("event_shape"),
+                "contract_address": item.get("pool"),
+                "participants": _unique_addresses(item.get("sender"), item.get("recipient"), item.get("pool")),
+                "from_address": item.get("sender"),
+                "to_address": item.get("recipient"),
+                "state": None,
+                "raw_value": None,
+                "amounts_raw": {key: value for key, value in item.items() if key.endswith("_raw") and key.startswith("amount")},
+                "token0_address": item.get("token0_address"),
+                "token1_address": item.get("token1_address"),
+                "event_index": item.get("log_index"),
+                "evidence_source": "receipt_log",
+                "source_index": index,
+                "limitations": "ABI-compatible swap event; does not prove protocol identity or provide a complete transfer ledger.",
+            })
+
+    for index, item in enumerate(tx.get("lending_events") or []):
+        if isinstance(item, dict):
+            participants = _unique_addresses(
+                item.get("user"), item.get("on_behalf_of"), item.get("recipient"), item.get("repayer"),
+                item.get("liquidator"), item.get("borrower"), item.get("absorber"),
+                item.get("from_address"), item.get("to_address"), item.get("pool_contract"),
+            )
+            protocol_events.append({
+                "row_type": "protocol_event",
+                "event_type": item.get("event_type"),
+                "event_shape": item.get("event_shape"),
+                "contract_address": item.get("pool_contract"),
+                "participants": participants,
+                "from_address": item.get("from_address") or item.get("user") or item.get("borrower"),
+                "to_address": item.get("to_address") or item.get("recipient") or item.get("on_behalf_of"),
+                "state": None,
+                "raw_value": item.get("amount_raw") or item.get("collateral_absorbed_raw") or item.get("base_paid_out_raw"),
+                "event_index": item.get("log_index"),
+                "evidence_source": "receipt_log",
+                "source_index": index,
+                "limitations": "Protocol-compatible event evidence; no current debt, collateral balance or health factor inferred.",
+            })
+
+    token_flow = tx.get("token_flow") or {}
+    nft_flow = tx.get("nft_flow") or {}
+    approval_flow = tx.get("approval_flow") or {}
+    swap_flow = tx.get("defi_swap_flow") or {}
+    lending_flow = tx.get("lending_flow") or {}
+
+    coverage = [
+        _coverage("native_and_erc20_movements", token_flow, "transfer_count",
+                  sum(1 for item in movements if item["movement_type"] in ("native_value", "erc20_transfer"))),
+        _coverage("erc721_and_erc1155_movements", nft_flow, "erc721_transfer_count",
+                  sum(1 for item in movements if item["movement_type"] in ("nft_transfer", "multi_token_transfer"))),
+        _coverage("token_approvals", approval_flow, "approval_event_count",
+                  sum(1 for item in protocol_events if item["row_type"] == "permission_event")),
+        _coverage("dex_swaps", swap_flow, "swap_event_count",
+                  sum(1 for item in protocol_events if item.get("event_type") == "Swap")),
+        _coverage("lending_and_liquidations", lending_flow, "event_count",
+                  sum(1 for item in tx.get("lending_events") or [] if isinstance(item, dict))),
+    ]
+    # Decoder summaries sometimes use multiple subtype counters rather than event_count.
+    coverage[-1]["decoded_count"] = sum(
+        value for key, value in lending_flow.items()
+        if key.endswith("_count") and key not in ("malformed_event_count", "scanned_log_count")
+        and isinstance(value, int)
+    ) or len(tx.get("lending_events") or [])
+    coverage[-1]["status"] = "events_decoded" if coverage[-1]["decoded_count"] else "no_decoded_events"
+
+    movements.sort(key=lambda row: (row["event_index"] is None, row["event_index"] if row["event_index"] is not None else row["source_index"]))
+    protocol_events.sort(key=lambda row: (row["event_index"] is None, row["event_index"] if row["event_index"] is not None else row["source_index"]))
+
+    return {
+        "asset_movements": movements,
+        "protocol_events": protocol_events,
+        "coverage": coverage,
+        "summary": {
+            "asset_movement_count": len(movements),
+            "native_and_erc20_count": sum(1 for row in movements if row["movement_type"] in ("native_value", "erc20_transfer")),
+            "erc721_count": sum(1 for row in movements if row["movement_type"] == "nft_transfer"),
+            "erc1155_count": sum(1 for row in movements if row["movement_type"] == "multi_token_transfer"),
+            "permission_event_count": sum(1 for row in protocol_events if row["row_type"] == "permission_event"),
+            "dex_event_count": sum(1 for row in protocol_events if row.get("event_type") == "Swap"),
+            "lending_event_count": sum(1 for row in protocol_events if row.get("row_type") == "protocol_event" and row.get("event_type") != "Swap"),
+        },
+        "interpretation": "Unified index of typed evidence returned by this transaction investigation. Protocol events are not added to asset movements; rows are not a complete historical balance or ownership ledger, and amounts from different standards must not be summed.",
+    }
