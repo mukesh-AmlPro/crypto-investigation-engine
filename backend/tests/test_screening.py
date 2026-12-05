@@ -31,6 +31,14 @@ class Fake(ChainAdapter):
                                                       timestamp="2026-01-01T00:00:00+00:00", source="TEST FIXTURE", address=address)
                                              for h, f, t, a in rows], complete=True)
 
+    async def transaction(self, tx_hash):
+        return self.tx_result(tx_hash, transfers=[
+            transfer("bitcoin", tx_hash, from_address=CLEAN, to_address=SANCTIONED,
+                     amount="1", asset="BTC", source="TEST FIXTURE"),
+            transfer("bitcoin", tx_hash, from_address=SCAMMER, to_address=REPORTED,
+                     amount="0.5", asset="BTC", source="TEST FIXTURE"),
+        ], extra={"from_address": CLEAN, "to_address": SANCTIONED, "source": "TEST FIXTURE"})
+
 
 def load_dataset(with_data=True):
     with connect() as db:
@@ -91,3 +99,23 @@ def test_labels_show_provenance():
     load_dataset()
     lab = screen([SCAMMER], check_exposure=False)["results"][0]["labels"][0]
     assert lab["source"] == "TEST FIXTURE" and lab["classification"] == "INDEPENDENTLY VERIFIED" and lab["source_url"]
+
+
+def test_transaction_screening_checks_all_distinct_participants():
+    load_dataset()
+    response = TestClient(app).post("/api/v1/intel/screen/transaction", json={
+        "network": "bitcoin", "tx_hash": "test-transaction-hash-001"
+    })
+    assert response.status_code == 200, response.text
+    data = response.json()
+    assert data["addresses_screened"] == 4
+    status = {item["address"]: item["status"] for item in data["results"]}
+    assert status[SANCTIONED] == "Official Sanctions Match"
+    assert status[SCAMMER] == "Verified Illicit Attribution"
+    assert status[REPORTED] == "Suspicious / Under Review"
+    assert status[CLEAN] == "No Direct Match Found"
+    with connect() as db:
+        usage = db.execute(
+            "SELECT metric,status FROM search_usage WHERE user_id='admin-1' ORDER BY id"
+        ).fetchall()
+    assert [(row["metric"], row["status"]) for row in usage] == [("transaction_searches", "consumed")]
