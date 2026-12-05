@@ -6,6 +6,7 @@ on:
       - main
       - feat/evm-transaction-balance-deltas
       - feat/token-flow-intelligence
+      - feat/evm-simulation-call-trace
       - feat/evm-contract-intelligence
       - feat/evm-nft-transfer-intelligence
       - feat/evm-token-approval-intelligence
@@ -19,6 +20,7 @@ on:
       - feat/crosschain-nft-evidence
       - feat/evm-readonly-simulation
       - feat/evm-simulation-call-trace
+      - feat/unified-transaction-evidence
   pull_request:
     branches:
       - main
