@@ -41,7 +41,17 @@ def test_overview_counts_real_records_only():
         audit.record(db, "auth.login", outcome="failure", target_type="account", target_id="x@example.test")
         audit.record(db, "authz.denied", actor=INV, outcome="denied")
     record_error("req-1", "GET", "/api/v1/intel/wallet/x", "RuntimeError")
-    d = TestClient(app).get("/api/v1/admin/overview").json()
+    from app.auth import get_current_user
+    app.dependency_overrides[get_current_user] = lambda: {
+        "id": "root-test", "email": "root@example.test", "role": "super_admin",
+        "tenant_id": "default", "is_active": True,
+    }
+    try:
+        response = TestClient(app).get("/api/v1/admin/overview")
+    finally:
+        app.dependency_overrides.pop(get_current_user, None)
+    assert response.status_code == 200, response.text
+    d = response.json()
     assert d["accounts"]["users"] == 2 and d["accounts"]["suspended"] == 1 and d["accounts"]["single_super_admin_enforced"]
     assert d["usage_last_30_days"]["wallet_lookups"] == 1 and d["usage_last_30_days"]["traces"] == 1
     assert d["usage_last_30_days"]["history_downloads"] == 1
