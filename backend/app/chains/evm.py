@@ -6,7 +6,7 @@ import json
 import os
 import re
 
-from app.chains.base import ChainAdapter, NotConfigured, NotFound, SourceUnavailable, scaled, transfer, ts_iso
+from app.chains.base import ChainAdapter, NotConfigured, NotFound, NotSupported, SourceUnavailable, scaled, transfer, ts_iso
 
 TRANSFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
 
@@ -246,6 +246,93 @@ class EVMChain(ChainAdapter):
                                                        "lending_events": lending_result["events"],
                                                        "lending_flow": lending_result["summary"],
                                                        "lending_asset_metadata": lending_metadata})
+
+    async def simulate_transaction(self, tx_hash: str) -> dict:
+        """Read-only latest-state eth_call/eth_estimateGas preflight for an existing EVM transaction."""
+        h = tx_hash.strip().lower()
+        if not re.fullmatch(r"0x[0-9a-f]{64}", h):
+            raise ValueError("Transaction hash must be a 32-byte EVM hash")
+        tx = await self.rpc("eth_getTransactionByHash", [h], cache=False)
+        if not tx:
+            raise NotFound("Transaction not found")
+        if not tx.get("to"):
+            return {
+                "network": self.id, "tx_hash": h, "status": "unsupported",
+                "reason": "Contract-creation transactions are not supported by this call preflight.",
+                "limitations": ["This is not a historical transaction replay.", "No transaction is signed or broadcast."],
+            }
+
+        sender = self.validate(tx.get("from")) if tx.get("from") else None
+        recipient = self.validate(tx["to"])
+        call_data = tx.get("input") or tx.get("data") or "0x"
+        if not isinstance(call_data, str) or not re.fullmatch(r"0x(?:[0-9a-fA-F]{2})*", call_data):
+            raise ValueError("Transaction input is not valid hex data")
+        input_bytes = (len(call_data) - 2) // 2
+        if input_bytes > 131072:
+            raise ValueError("Transaction input exceeds the 128 KiB simulation limit")
+        value_hex = tx.get("value") or "0x0"
+        if not isinstance(value_hex, str) or not re.fullmatch(r"0x[0-9a-fA-F]+", value_hex):
+            raise ValueError("Transaction value is not valid hex")
+        value_wei = int(value_hex, 16)
+        call = {"to": recipient, "value": hex(value_wei), "data": call_data}
+        if sender:
+            call["from"] = sender
+        gas_limit = None
+        if isinstance(tx.get("gas"), str) and re.fullmatch(r"0x[0-9a-fA-F]+", tx["gas"]):
+            candidate_gas = int(tx["gas"], 16)
+            if 0 < candidate_gas <= 30_000_000:
+                call["gas"] = hex(candidate_gas)
+                gas_limit = candidate_gas
+
+        block_tag = await self.rpc("eth_blockNumber", [], cache=False)
+        call_status = "success"
+        call_output_bytes = None
+        try:
+            output = await self.rpc("eth_call", [call, block_tag], cache=False)
+            if isinstance(output, str) and output.startswith("0x") and len(output) % 2 == 0:
+                call_output_bytes = (len(output) - 2) // 2
+        except SourceUnavailable as exc:
+            message = str(exc).lower()
+            if "revert" in message or "invalid opcode" in message:
+                call_status = "reverted"
+            else:
+                call_status = "unavailable"
+
+        gas_estimate = None
+        gas_estimate_status = "not_attempted"
+        if call_status == "success":
+            try:
+                estimate = await self.rpc("eth_estimateGas", [call, block_tag], cache=False)
+                gas_estimate = int(estimate, 16) if isinstance(estimate, str) and re.fullmatch(r"0x[0-9a-fA-F]+", estimate) else None
+                gas_estimate_status = "available" if gas_estimate is not None else "unavailable"
+            except SourceUnavailable:
+                gas_estimate_status = "unavailable"
+
+        return {
+            "network": self.id,
+            "tx_hash": h,
+            "status": call_status,
+            "state_reference": "latest block at simulation time",
+            "simulation_block": int(block_tag, 16),
+            "original_transaction_block": int(tx["blockNumber"], 16) if tx.get("blockNumber") else None,
+            "from_address": sender,
+            "to_address": recipient,
+            "value_native": scaled(value_wei, 18),
+            "input_bytes": input_bytes,
+            "original_gas_limit": gas_limit,
+            "call_output_bytes": call_output_bytes,
+            "gas_estimate": gas_estimate,
+            "gas_estimate_status": gas_estimate_status,
+            "fee_estimate": None,
+            "source": self.sources[0]["name"],
+            "limitations": [
+                "Read-only eth_call at the latest block; it does not recreate the original transaction's historical state.",
+                "Current contract storage and balances may differ from the original transaction block.",
+                "Gas estimate depends on provider state and estimation rules; no fee or USD estimate is inferred.",
+                "Return data and calldata are not exposed in this response.",
+                "No state changes are persisted, and no transaction is signed or broadcast.",
+            ],
+        }
 
     # ----------------------------------------------------------- history
     def history_candidates(self) -> list[tuple[str, str]]:
