@@ -186,6 +186,29 @@ def normalize_call_trace(trace: dict, network: str, tx_hash: str, source: str,
         "reverted_call_count": sum(c["reverted"] for c in calls),
         "internal_transfers": effective_internal,
         "internal_transfer_count": len(effective_internal),
+        # Rank provider-reported frame values; nested parent and child gas may overlap.
+        "gas_profile": [
+            {
+                "index": item["index"],
+                "parent_index": item["parent_index"],
+                "depth": item["depth"],
+                "type": item["type"],
+                "to": item["to"],
+                "method_id": item["method_id"],
+                "gas_used": item["gas_used"],
+                "gas_limit": item["gas"],
+                "error": item["error"],
+            }
+            for item in sorted(
+                (row for row in calls if row["gas_used"] is not None),
+                key=lambda row: row["gas_used"],
+                reverse=True,
+            )[:10]
+        ],
+        "gas_profile_note": (
+            "Top frames ranked by provider-reported gasUsed. Parent and child frame values may overlap; "
+            "do not sum them. Receipt-level transaction gas is reported separately when available."
+        ),
         "reverted_internal_transfers": [t for t in internal_transfers if t["reverted"]],
         "token_transfers": [t for t in token_transfers if not t["reverted"]],
         "logs": logs_out,
@@ -236,7 +259,35 @@ async def trace_evm_execution(network: str, tx_hash: str) -> dict:
         raise
     if trace is None:
         raise SourceUnavailable("RPC provider returned no execution trace")
-    return normalize_call_trace(trace, network, tx_hash.lower(), adapter.source_name())
+    result = normalize_call_trace(trace, network, tx_hash.lower(), adapter.source_name())
+    try:
+        receipt = await adapter.rpc("eth_getTransactionReceipt", [tx_hash.lower()], cache=False)
+    except ChainError as exc:
+        receipt = None
+        result["receipt_error"] = exc.code
+    result["receipt_gas_used"] = None
+    result["effective_gas_price_wei"] = None
+    result["transaction_fee_native"] = None
+    result["fee_asset"] = adapter.symbol
+    result["fee_calculation"] = "Transaction receipt gas fields unavailable"
+    if isinstance(receipt, dict):
+        try:
+            gas_used = _hex_int(receipt.get("gasUsed"), "receipt gas used")
+            result["receipt_gas_used"] = gas_used
+            effective_price = receipt.get("effectiveGasPrice")
+            if effective_price is None:
+                result["fee_calculation"] = "Effective gas price not supplied by receipt"
+            else:
+                price_wei = _hex_int(effective_price, "effective gas price")
+                result["effective_gas_price_wei"] = str(price_wei)
+                result["transaction_fee_native"] = scaled(gas_used * price_wei, 18)
+                result["fee_calculation"] = "receipt.gasUsed × receipt.effectiveGasPrice"
+        except SourceUnavailable:
+            result["receipt_gas_used"] = None
+            result["effective_gas_price_wei"] = None
+            result["transaction_fee_native"] = None
+            result["fee_calculation"] = "Receipt gas fields were malformed"
+    return result
 
 
 def normalize_state_diff(diff: dict, network: str, tx_hash: str, source: str, max_accounts: int = MAX_ACCOUNTS) -> dict:
