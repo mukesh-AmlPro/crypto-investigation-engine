@@ -212,3 +212,56 @@ def test_password_recovery_is_rate_limited_without_account_disclosure(setup_auth
         assert db.execute("SELECT COUNT(*) FROM password_reset_tokens").fetchone()[0] == 3
         assert db.execute("SELECT COUNT(*) FROM password_recovery_limits WHERE blocked_until IS NOT NULL").fetchone()[0] == 2
         assert db.execute("SELECT COUNT(*) FROM audit_log WHERE action='auth.password_recovery_throttled'").fetchone()[0] == 1
+
+
+def _code_capture(monkeypatch):
+    sent = {}
+    monkeypatch.setattr(auth_module, "smtp_configured", lambda: True)
+    monkeypatch.setattr(auth_module, "send_login_code_email", lambda email, code: sent.update(email=email, code=code))
+    return sent
+
+
+def test_email_code_sign_in_works_once_and_reveals_nothing(setup_auth, monkeypatch):
+    sent = _code_capture(monkeypatch)
+    client = TestClient(app)
+    assert client.get("/api/v1/auth/options").json()["email_code"] is True
+    known = client.post("/api/v1/auth/login/code/request", json={"email": "admin@example.test"})
+    unknown = client.post("/api/v1/auth/login/code/request", json={"email": "missing@example.test"})
+    assert known.json() == unknown.json() and known.json()["status"] == "accepted"
+    assert sent["email"] == "admin@example.test" and len(sent["code"]) == 6
+    ok = client.post("/api/v1/auth/login/code/verify", json={"email": "admin@example.test", "code": sent["code"]})
+    assert ok.status_code == 200
+    assert client.get("/api/v1/auth/me").status_code == 200
+    reused = TestClient(app).post("/api/v1/auth/login/code/verify", json={"email": "admin@example.test", "code": sent["code"]})
+    assert reused.status_code == 401
+
+
+def test_email_code_wrong_guesses_count_towards_lockout_and_burn_the_code(setup_auth, monkeypatch):
+    sent = _code_capture(monkeypatch)
+    client = TestClient(app)
+    client.post("/api/v1/auth/login/code/request", json={"email": "admin@example.test"})
+    wrong = "000000" if sent["code"] != "000000" else "111111"
+    for _ in range(5):
+        assert client.post("/api/v1/auth/login/code/verify",
+                           json={"email": "admin@example.test", "code": wrong}).status_code == 401
+    locked = client.post("/api/v1/auth/login/code/verify", json={"email": "admin@example.test", "code": sent["code"]})
+    assert locked.status_code == 429
+
+
+def test_email_code_unavailable_without_smtp(setup_auth, monkeypatch):
+    for name in ("AMLPRO_SMTP_HOST", "AMLPRO_SMTP_FROM"):
+        monkeypatch.delenv(name, raising=False)
+    client = TestClient(app)
+    assert client.get("/api/v1/auth/options").json() == {"password": True, "email_code": False, "password_reset_email": False}
+    r = client.post("/api/v1/auth/login/code/request", json={"email": "admin@example.test"})
+    assert r.json()["status"] == "unavailable"
+
+
+def test_email_code_still_requires_mfa_when_enrolled(setup_auth, monkeypatch):
+    sent = _code_capture(monkeypatch)
+    monkeypatch.setattr(auth_module.mfa, "is_enabled", lambda db, user_id: True)
+    client = TestClient(app)
+    client.post("/api/v1/auth/login/code/request", json={"email": "admin@example.test"})
+    r = client.post("/api/v1/auth/login/code/verify", json={"email": "admin@example.test", "code": sent["code"]})
+    assert r.status_code == 200 and r.json()["mfa_required"] is True
+    assert client.get("/api/v1/auth/me").status_code == 401
