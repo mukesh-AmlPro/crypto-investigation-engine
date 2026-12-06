@@ -33,6 +33,7 @@ from app.intel.screening import router as screening_router
 from app.intel.evm_execution import router as execution_router
 from app.intel.defi import router as defi_router
 from app.intel.balance_changes import router as balance_changes_router
+from app.intel.mev_proxy import router as mev_proxy_router
 from app.intel.canvas_export import router as canvas_router
 from app.intel.utilities import router as utilities_router
 from app.sharing import public_router as share_public_router, router as share_router
@@ -135,6 +136,7 @@ app.include_router(screening_router, prefix=settings.API_PREFIX, dependencies=in
 app.include_router(execution_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(defi_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(balance_changes_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
+app.include_router(mev_proxy_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(canvas_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(utilities_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(settings_router)

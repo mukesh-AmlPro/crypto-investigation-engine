@@ -288,6 +288,8 @@ async function investigateTx(network, hash) {
     $('txExecutionBtn').classList.toggle('hidden', NET_BY[network]?.family !== 'EVM');
     $('txDefiBtn').classList.toggle('hidden', NET_BY[network]?.family !== 'EVM');
     $('txBalBtn').classList.toggle('hidden', NET_BY[network]?.family !== 'EVM');
+    $('txMevBtn').classList.toggle('hidden', NET_BY[network]?.family !== 'EVM');
+    $('txMev').innerHTML = '<p class="hint">Compares this swap with the transactions just before and after it in the same block.</p>';
     $('txBal').innerHTML = '<p class="hint">Per-address token and native-coin changes computed from the receipt. Works on any standard RPC.</p>';
     $('txDefi').innerHTML = '<p class="hint">Decodes standard DeFi events from the transaction receipt. Protocols are named only for official or factory-verified contracts.</p>';
     $('txExecution').innerHTML = '<p class="hint">Optional provider-backed call tracing. Requires debug_traceTransaction support on the configured RPC.</p>';
@@ -342,6 +344,23 @@ $('txBalBtn').addEventListener('click', async () => {
   } catch (err) {
     panel.innerHTML = `<div class="message error">${esc(err.message)}</div>`;
   } finally { button.disabled = false; button.textContent = 'Show balance changes'; }
+});
+$('txMevBtn').addEventListener('click', async () => {
+  if (!TX) return;
+  const button = $('txMevBtn'), panel = $('txMev'), net = TX.network;
+  button.disabled = true; button.textContent = 'Checking…';
+  try {
+    const d = await api(`/api/v1/intel/sandwich/${encodeURIComponent(net)}/${encodeURIComponent(TX.tx_hash)}`);
+    const cls = d.verdict === 'SANDWICH PATTERN' ? 'badge b-bad' : 'badge';
+    panel.innerHTML = `<p><span class="${cls}">${esc(d.verdict)}</span> · block ${esc(d.block)}${d.position_in_block != null ? ' · position ' + esc(d.position_in_block) : ''} · ${d.target_swaps.length} swap(s) in this transaction</p>` +
+      (d.note ? `<p class="hint">${esc(d.note)}</p>` : '') +
+      (d.candidates.length ? '<div class="tablewrap">' + table(['Pool', 'Front-run', 'Back-run', 'Matched on', 'Attacker'], d.candidates.map(c => [
+        addrLink(net, c.pool) + `<br><span class="hint">${esc(c.pool_kind)}</span>`, txLink(net, c.front_run), txLink(net, c.back_run), esc(c.matched_on),
+        addrLink(net, c.attacker_sender || c.attacker_recipient)])) + '</div>' : '') +
+      `<p class="hint">Source: ${esc(d.source)} · ${esc(d.method)} · window ±${esc(d.window)} · Retrieved: ${esc(fmtTime(d.retrieved_at))}</p>` + d.limitations.map(x => `<p class="hint">• ${esc(x)}</p>`).join('');
+  } catch (err) {
+    panel.innerHTML = `<div class="message error">${esc(err.message)}</div>`;
+  } finally { button.disabled = false; button.textContent = 'Check for sandwich'; }
 });
 $('txDefiBtn').addEventListener('click', async () => {
   if (!TX) return;
