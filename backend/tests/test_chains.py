@@ -424,7 +424,7 @@ def test_polkadot_storage_key_and_decoding(mock, monkeypatch):
 def test_monero_is_honest_about_privacy(mock):
     xmr = get_adapter("monero")
     with pytest.raises(base.NotSupported, match="hides senders"):
-        run(xmr.balance("4" + "A" * 94))
+        run(xmr.balance(VALID["monero"][0]))
     mock([("GET", "/transaction/", None, {"status": "success", "data": {"tx_hash": "x" * 64, "block_height": 3000000,
                                                                         "timestamp": 1700000000, "tx_fee": 30000000, "confirmations": 10}})])
     tx = run(xmr.transaction("x" * 64))
@@ -715,3 +715,24 @@ def test_evm_contract_inspection_requires_blockscout_source(monkeypatch):
     monkeypatch.delenv("AMLPRO_ETHERSCAN_API_KEY", raising=False)
     with pytest.raises(base.NotConfigured, match="Blockscout API source"):
         run(get_adapter("bnb-smart-chain").inspect_contract(CP))
+
+
+def test_evm_validation_enforces_eip55_checksum_on_mixed_case():
+    from app.chains.validation import InvalidAddress, validate
+    # EIP-55 specification vectors.
+    for address in ("0x52908400098527886E0F7030069857D2E4169EE7", "0x8617E340B3D01FA5F11F306F4090FD50E238070D",
+                    "0xde709f2102306220921060314715629080e2fb77", "0x27b1fdb04752bbc536007a920d24acb045561c26",
+                    "0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed", "0xfB6916095ca1df60bB79Ce92cE3Ea74c37c5d359"):
+        assert validate("polygon", address) == address.lower()
+    for bad in ("0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAeD", "0xfb6916095ca1df60bB79Ce92cE3Ea74c37c5d359"):
+        with pytest.raises(InvalidAddress, match="EIP-55"):
+            validate("ethereum", bad)
+
+
+def test_monero_validation_verifies_keccak_checksum():
+    from app.chains.validation import InvalidAddress, validate
+    real = "888tNkZrPN6JsEgekjMnABU4TBzc2Dt29EPAvkRxbANsAnjyPbb3iQ1YBRk1UXcdRsiKc9dhwMVgN5S9cQUiyoogDavup3H"
+    assert validate("monero", real) == real
+    for bad in (real[:40] + "c" + real[41:], "4" + "A" * 94):  # real[40] is "b"
+        with pytest.raises(InvalidAddress):
+            validate("monero", bad)

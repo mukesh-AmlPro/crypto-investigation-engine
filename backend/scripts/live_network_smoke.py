@@ -8,11 +8,9 @@ from app.chains.base import ChainError
 from app.chains.evm import EVM_CONFIG
 from app.chains.health import _sample, check_all
 
-# The 12 networks in AMLPro's core target architecture (master execution plan).
-CORE_NETWORKS = (
-    "ethereum", "bitcoin", "tron", "bnb-smart-chain", "polygon", "solana",
-    "arbitrum-one", "base", "optimism", "avalanche-c", "xrp-ledger", "litecoin",
-)
+# AMLPro's required scope is every registered network (23). All of them are reported and
+# none is excluded; "core" is kept as a name so the log format stays stable.
+from app.chains.registry import ORDER as CORE_NETWORKS  # noqa: E402
 
 
 def _detail(item: dict) -> str:
@@ -90,13 +88,13 @@ def main() -> None:
         print(f"{item['network']:<20} {core:<5} {item['status']:<12} {str(item.get('latest_block') or '-'):<15} "
               f"{latency:<8} {_detail(item) or '-'}")
     core_live = [n for n in CORE_NETWORKS if (by_network.get(n) or {}).get("status") == "LIVE"]
-    print(f"{len(core_live)}/{len(CORE_NETWORKS)} core target networks reported LIVE: {', '.join(core_live) or 'none'}.")
+    print(f"{len(core_live)}/{len(CORE_NETWORKS)} required networks reported LIVE: {', '.join(core_live) or 'none'}.")
     not_live = [f"{n}={(by_network.get(n) or {}).get('status', 'NOT CHECKED')}" for n in CORE_NETWORKS if n not in core_live]
     if not_live:
-        print("Core networks not LIVE: " + ", ".join(not_live))
+        print("Networks not LIVE: " + ", ".join(not_live))
         evm = [n for n in CORE_NETWORKS if n in EVM_CONFIG and (by_network.get(n) or {}).get("status") != "LIVE"]
         if evm:
-            print("History source diagnosis for EVM core networks that are not LIVE (each source tried alone):")
+            print("History source diagnosis for EVM networks that are not LIVE (each source tried alone):")
             print("\n".join(asyncio.run(explain_evm_history(evm))))
 
     live = sum(item["status"] == "LIVE" for item in results)

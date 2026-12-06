@@ -2,7 +2,7 @@
 
 Each validator returns the normalised address or raises InvalidAddress.
 Checksums are verified wherever the address format defines one; formats
-without a checksum we can compute locally are reported as ``format_only``.
+without a checksum (Solana keys, NEAR names, raw TON) are validated by format and length.
 """
 import base64
 import hashlib
@@ -182,6 +182,15 @@ def v_bitcoin_cash(a: str) -> str:
 def v_evm(a: str) -> str:
     if not re.fullmatch(r"0x[0-9a-fA-F]{40}", a):
         raise InvalidAddress("EVM addresses are 0x followed by 40 hex characters")
+    body = a[2:]
+    # EIP-55: a mixed-case address carries a checksum and must match it; all-lower/all-upper carry none.
+    if body != body.lower() and body != body.upper():
+        from app.chains.abi import keccak256
+        digest = keccak256(body.lower().encode("ascii")).hex()
+        expected = "".join(ch.upper() if ch.isalpha() and int(digest[i], 16) >= 8 else ch.lower()
+                           for i, ch in enumerate(body.lower()))
+        if body != expected:
+            raise InvalidAddress("EVM address checksum (EIP-55) mismatch: check the mixed-case address for typos")
     return a.lower()
 
 
@@ -295,10 +304,53 @@ def v_algorand(a: str) -> str:
     return a
 
 
+MONERO_BLOCK_BYTES = {0: 0, 2: 1, 3: 2, 5: 3, 6: 4, 7: 5, 9: 6, 10: 7, 11: 8}
+MONERO_PREFIXES = {18: "standard", 19: "integrated", 42: "subaddress"}  # mainnet network bytes
+
+
+def monero_b58decode(a: str) -> bytes:
+    """Monero base58: 11-character blocks encode 8 bytes, big-endian, last block shorter."""
+    out = b""
+    for i in range(0, len(a), 11):
+        block = a[i:i + 11]
+        size = MONERO_BLOCK_BYTES.get(len(block))
+        if size is None:
+            raise InvalidAddress("Monero address has an invalid base58 block length")
+        n = 0
+        for ch in block:
+            idx = BASE58.find(ch)
+            if idx < 0:
+                raise InvalidAddress("Monero address contains a non-base58 character")
+            n = n * 58 + idx
+        if n >= 256 ** size:
+            raise InvalidAddress("Monero address block overflows")
+        out += n.to_bytes(size, "big")
+    return out
+
+
+def monero_b58encode(data: bytes) -> str:
+    sizes = {v: k for k, v in MONERO_BLOCK_BYTES.items()}
+    out = ""
+    for i in range(0, len(data), 8):
+        chunk = data[i:i + 8]
+        n, chars = int.from_bytes(chunk, "big"), ""
+        for _ in range(sizes[len(chunk)]):
+            n, r = divmod(n, 58)
+            chars = BASE58[r] + chars
+        out += chars
+    return out
+
+
 def v_monero(a: str) -> str:
     if not re.fullmatch(r"[48][1-9A-HJ-NP-Za-km-z]{94}|4[1-9A-HJ-NP-Za-km-z]{105}", a):
         raise InvalidAddress("Monero addresses start with 4 or 8 and have 95 (or 106 integrated) characters")
-    return a  # Keccak checksum not verified locally: format validated only
+    raw = monero_b58decode(a)
+    if raw[0] not in MONERO_PREFIXES:
+        raise InvalidAddress("Monero address is not a mainnet standard, integrated or subaddress")
+    from app.chains.abi import keccak256
+    if keccak256(raw[:-4])[:4] != raw[-4:]:
+        raise InvalidAddress("Monero address checksum mismatch")
+    return a
 
 
 VALIDATORS = {
@@ -311,7 +363,7 @@ VALIDATORS = {
 for _evm in ("ethereum", "bnb-smart-chain", "polygon", "arbitrum-one", "optimism", "avalanche-c", "base", "sonic"):
     VALIDATORS[_evm] = v_evm
 
-FORMAT_ONLY = {"monero"}
+FORMAT_ONLY: set[str] = set()  # every validator now verifies a checksum or a checksum-free format
 
 
 def validate(network: str, address: str) -> str:

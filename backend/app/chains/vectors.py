@@ -54,6 +54,15 @@ def algorand(pub: bytes) -> str:
 
 KEY = bytes(range(32))
 H20 = bytes(range(20))
+def _monero_standard() -> str:
+    from app.chains.abi import keccak256
+    from app.chains.validation import monero_b58encode
+    body = bytes([18]) + KEY + KEY[::-1]
+    return monero_b58encode(body + keccak256(body)[:4])
+
+
+MONERO_STANDARD = _monero_standard()
+
 VALID = {
     "bitcoin": ["1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa", "bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq"],
     "litecoin": [base58check(0x30, H20), bech32("ltc", [0] + to5(H20))],
@@ -70,5 +79,6 @@ VALID = {
     "near": ["alice.near", KEY.hex()],
     "stellar": [stellar(KEY)],
     "algorand": [algorand(KEY)],
-    "monero": ["4" + "A" * 94],
+    # Checksum-valid generated standard address, and the public Monero General Fund subaddress.
+    "monero": [MONERO_STANDARD, "888tNkZrPN6JsEgekjMnABU4TBzc2Dt29EPAvkRxbANsAnjyPbb3iQ1YBRk1UXcdRsiKc9dhwMVgN5S9cQUiyoogDavup3H"],
 }

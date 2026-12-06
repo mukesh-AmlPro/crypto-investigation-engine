@@ -41,11 +41,22 @@ jobs:
           PYTHONDONTWRITEBYTECODE: "1"
         run: PYTHONPATH=. python scripts/live_network_smoke.py
 
+      - name: Verify the 23-network capability matrix
+        working-directory: backend
+        env:
+          AMLPRO_CASES_DB_PATH: /tmp/amlpro-network-matrix.sqlite3
+          AMLPRO_CHAIN_TIMEOUT_SECONDS: "15"
+          AMLPRO_CHAIN_CACHE_SECONDS: "0"
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: PYTHONPATH=. python scripts/network_matrix.py
+
       - name: Upload live network evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: amlpro-live-network-health
-          path: backend/network-health.json
+          path: |
+            backend/network-health.json
+            backend/network-matrix.json
           if-no-files-found: ignore
           retention-days: 14
