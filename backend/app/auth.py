@@ -189,6 +189,13 @@ def initialize_auth_store():
             used_at TEXT
         );
         CREATE INDEX IF NOT EXISTS idx_reset_user ON password_reset_tokens(user_id, expires_at);
+        CREATE TABLE IF NOT EXISTS login_codes (
+            user_id TEXT PRIMARY KEY REFERENCES users(id),
+            code_hash TEXT NOT NULL,
+            expires_at TEXT NOT NULL,
+            attempts INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL
+        );
         CREATE TABLE IF NOT EXISTS password_recovery_limits (
             key_hash TEXT PRIMARY KEY,
             request_count INTEGER NOT NULL,
@@ -286,6 +293,15 @@ class PasswordChange(BaseModel):
 
 class PasswordRecoveryRequest(BaseModel):
     email: str = Field(pattern=r"^[^\s@]+@[^\s@]+\.[^\s@]+$", max_length=254)
+
+
+class LoginCodeRequest(BaseModel):
+    email: str = Field(pattern=r"^[^\s@]+@[^\s@]+\.[^\s@]+$", max_length=254)
+
+
+class LoginCodeVerify(BaseModel):
+    email: str = Field(pattern=r"^[^\s@]+@[^\s@]+\.[^\s@]+$", max_length=254)
+    code: str = Field(pattern=r"^\d{6}$")
 
 
 class PasswordRecoveryComplete(BaseModel):
@@ -404,6 +420,39 @@ def _allow_password_recovery(db: sqlite3.Connection, email: str, ip: str) -> boo
     return allowed
 
 
+def smtp_configured() -> bool:
+    return all(os.getenv(name, "").strip() for name in ("AMLPRO_SMTP_HOST", "AMLPRO_SMTP_FROM"))
+
+
+def _send_email(to: str, subject: str, body: str) -> None:
+    if not smtp_configured():
+        raise RuntimeError("Email delivery is not configured")
+    message = EmailMessage()
+    message["Subject"], message["From"], message["To"] = subject, os.getenv("AMLPRO_SMTP_FROM").strip(), to
+    message.set_content(body)
+    username, password = os.getenv("AMLPRO_SMTP_USERNAME", ""), os.getenv("AMLPRO_SMTP_PASSWORD", "")
+    with smtplib.SMTP(os.getenv("AMLPRO_SMTP_HOST").strip(), int(os.getenv("AMLPRO_SMTP_PORT", "587")), timeout=10) as smtp:
+        if os.getenv("AMLPRO_SMTP_STARTTLS", "true").lower() == "true":
+            smtp.starttls()
+        if username:
+            smtp.login(username, password)
+        smtp.send_message(message)
+
+
+LOGIN_CODE_MINUTES = 10
+LOGIN_CODE_MAX_ATTEMPTS = 5
+
+
+def send_login_code_email(email: str, code: str):
+    _send_email(email, "Your AMLPro sign-in code",
+                f"Your AMLPro sign-in code is {code}\n\nIt expires in {LOGIN_CODE_MINUTES} minutes and works once. "
+                "If you did not try to sign in, ignore this email; your password is unchanged.")
+
+
+def _code_hash(user_id: str, code: str) -> str:
+    return hashlib.sha256(f"{user_id}:{code}".encode()).hexdigest()
+
+
 def email_delivery_configured() -> bool:
     """Server-wide setting (says nothing about any account): can this deployment send reset emails?"""
     return all(os.getenv(name, "").strip() for name in ("AMLPRO_SMTP_HOST", "AMLPRO_SMTP_FROM", "AMLPRO_PASSWORD_RESET_URL"))
@@ -414,31 +463,14 @@ EMAIL_NOT_CONFIGURED = ("Password reset by email is not set up on this AMLPro se
 
 
 def send_password_reset_email(email: str, token: str):
-    host = os.getenv("AMLPRO_SMTP_HOST", "").strip()
-    sender = os.getenv("AMLPRO_SMTP_FROM", "").strip()
-    if not host or not sender:
-        raise RuntimeError("Password recovery email is not configured")
-    port = int(os.getenv("AMLPRO_SMTP_PORT", "587"))
-    message = EmailMessage()
-    message["Subject"] = "AMLPro password reset"
-    message["From"] = sender
-    message["To"] = email
     frontend_url = os.getenv("AMLPRO_PASSWORD_RESET_URL", "").strip()
     if not frontend_url:
         raise RuntimeError("AMLPRO_PASSWORD_RESET_URL is not configured")
-    message.set_content(
-        "A password reset was requested for your AMLPro account. "
-        f"Use this one-time link within {RESET_TOKEN_MINUTES} minutes:\n"
-        f"{frontend_url}?token={token}\n\n"
-        "If you did not request this, you can ignore this email."
-    )
-    username, password = os.getenv("AMLPRO_SMTP_USERNAME", ""), os.getenv("AMLPRO_SMTP_PASSWORD", "")
-    with smtplib.SMTP(host, port, timeout=10) as smtp:
-        if os.getenv("AMLPRO_SMTP_STARTTLS", "true").lower() == "true":
-            smtp.starttls()
-        if username:
-            smtp.login(username, password)
-        smtp.send_message(message)
+    _send_email(email, "AMLPro password reset",
+                "A password reset was requested for your AMLPro account. "
+                f"Use this one-time link within {RESET_TOKEN_MINUTES} minutes:\n"
+                f"{frontend_url}?token={token}\n\n"
+                "If you did not request this, you can ignore this email.")
 
 
 # ---------------------------------------------------------------- sessions
@@ -596,23 +628,87 @@ def login(payload: LoginRequest, request: Request, response: Response):
                          tenant_id=row["tenant_id"] if row else None, details={"reason": "invalid_credentials"})
             db.commit()
             raise HTTPException(status_code=401, detail="Invalid email or password")
-        actor = public_user(row)
-        if mfa.is_enabled(db, row["id"]):
-            challenge = secrets.token_urlsafe(48)
+        return _after_first_factor(db, row, keys, request, response, "password")
+
+
+def _after_first_factor(db, row, keys, request: Request, response: Response, method: str):
+    """Shared by password and email-code sign-in: MFA, when enrolled, is still required afterwards."""
+    actor = public_user(row)
+    if mfa.is_enabled(db, row["id"]):
+        challenge = secrets.token_urlsafe(48)
+        timestamp = now()
+        db.execute("DELETE FROM mfa_challenges WHERE user_id=? OR expires_at<?", (row["id"], timestamp.isoformat()))
+        db.execute("INSERT INTO mfa_challenges (token_hash,user_id,expires_at,attempts,created_at) VALUES (?,?,?,0,?)",
+                   (hashlib.sha256(challenge.encode()).hexdigest(), row["id"],
+                    (timestamp + timedelta(minutes=MFA_CHALLENGE_MINUTES)).isoformat(), timestamp.isoformat()))
+        audit.record(db, "auth.password_verified" if method == "password" else "auth.email_code_verified",
+                     actor=actor, target_type="user", target_id=row["id"], details={"next_step": "mfa_challenge"})
+        return {"mfa_required": True, "mfa_token": challenge,
+                "methods": ["totp", "recovery_code"], "expires_in_seconds": MFA_CHALLENGE_MINUTES * 60}
+    _clear_login_failures(db, keys)
+    scope = SCOPE_MFA_ENROLLMENT if row["role"] in mfa.required_roles() else SCOPE_FULL
+    audit.record(db, "auth.login", actor=actor, target_type="user", target_id=row["id"],
+                 details={"session_scope": scope, "mfa": "not_enrolled", "first_factor": method})
+    return _session_response(db, row, request, response, scope)
+
+
+GENERIC_CODE_MESSAGE = "If the account exists, a sign-in code has been emailed. It expires in 10 minutes."
+
+
+@router.get("/options")
+def sign_in_options():
+    """Public: which sign-in methods this deployment offers (server settings only, nothing about accounts)."""
+    return {"password": True, "email_code": smtp_configured(), "password_reset_email": email_delivery_configured()}
+
+
+@router.post("/login/code/request")
+def request_login_code(payload: LoginCodeRequest, request: Request):
+    if not smtp_configured():
+        return {"status": "unavailable", "message": "Sign-in by email code is not set up on this AMLPro server. Use your password."}
+    email = payload.email.lower()
+    with db_connect() as db:
+        if not _allow_password_recovery(db, "code:" + email, _client_ip(request)):
+            return {"status": "accepted", "message": GENERIC_CODE_MESSAGE}
+        row = db.execute("SELECT * FROM users WHERE email=? AND is_active=1", (email,)).fetchone()
+        if row:
+            code = f"{secrets.randbelow(1_000_000):06d}"
             timestamp = now()
-            db.execute("DELETE FROM mfa_challenges WHERE user_id=? OR expires_at<?", (row["id"], timestamp.isoformat()))
-            db.execute("INSERT INTO mfa_challenges (token_hash,user_id,expires_at,attempts,created_at) VALUES (?,?,?,0,?)",
-                       (hashlib.sha256(challenge.encode()).hexdigest(), row["id"],
-                        (timestamp + timedelta(minutes=MFA_CHALLENGE_MINUTES)).isoformat(), timestamp.isoformat()))
-            audit.record(db, "auth.password_verified", actor=actor, target_type="user", target_id=row["id"],
-                         details={"next_step": "mfa_challenge"})
-            return {"mfa_required": True, "mfa_token": challenge,
-                    "methods": ["totp", "recovery_code"], "expires_in_seconds": MFA_CHALLENGE_MINUTES * 60}
-        _clear_login_failures(db, keys)
-        scope = SCOPE_MFA_ENROLLMENT if row["role"] in mfa.required_roles() else SCOPE_FULL
-        audit.record(db, "auth.login", actor=actor, target_type="user", target_id=row["id"],
-                     details={"session_scope": scope, "mfa": "not_enrolled"})
-        return _session_response(db, row, request, response, scope)
+            db.execute("""INSERT INTO login_codes (user_id,code_hash,expires_at,attempts,created_at) VALUES (?,?,?,0,?)
+                          ON CONFLICT(user_id) DO UPDATE SET code_hash=excluded.code_hash, expires_at=excluded.expires_at,
+                          attempts=0, created_at=excluded.created_at""",
+                       (row["id"], _code_hash(row["id"], code),
+                        (timestamp + timedelta(minutes=LOGIN_CODE_MINUTES)).isoformat(), timestamp.isoformat()))
+            delivered = True
+            try:
+                send_login_code_email(row["email"], code)
+            except Exception:
+                delivered = False
+            audit.record(db, "auth.email_code_requested", actor=public_user(row), outcome="success" if delivered else "failure",
+                         target_type="user", target_id=row["id"], details={"email_delivered": delivered})
+    return {"status": "accepted", "message": GENERIC_CODE_MESSAGE}
+
+
+@router.post("/login/code/verify")
+def verify_login_code(payload: LoginCodeVerify, request: Request, response: Response):
+    email = payload.email.lower()
+    keys = _rate_limit_keys(email, _client_ip(request))
+    with db_connect() as db:
+        _assert_not_throttled(db, keys)
+        row = db.execute("SELECT * FROM users WHERE email=? AND is_active=1", (email,)).fetchone()
+        stored = db.execute("SELECT * FROM login_codes WHERE user_id=?", (row["id"],)).fetchone() if row else None
+        valid = (stored is not None and stored["expires_at"] > now().isoformat()
+                 and stored["attempts"] < LOGIN_CODE_MAX_ATTEMPTS
+                 and hmac.compare_digest(stored["code_hash"], _code_hash(row["id"], payload.code)))
+        if not valid:
+            if stored is not None:
+                db.execute("UPDATE login_codes SET attempts=attempts+1 WHERE user_id=?", (row["id"],))
+            _record_failed_login(db, keys)
+            audit.record(db, "auth.login", outcome="failure", target_type="account", target_id=email,
+                         tenant_id=row["tenant_id"] if row else None, details={"reason": "invalid_email_code"})
+            db.commit()
+            raise HTTPException(status_code=401, detail="Invalid or expired code")
+        db.execute("DELETE FROM login_codes WHERE user_id=?", (row["id"],))
+        return _after_first_factor(db, row, keys, request, response, "email_code")
 
 
 @router.post("/mfa/verify")

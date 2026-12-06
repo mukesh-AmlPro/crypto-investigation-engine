@@ -108,8 +108,8 @@ $('addCaseEvidence').addEventListener('click',async()=>{if(!selectedCaseId)retur
 let signedInUser=null, pendingMfaToken=null, enrollReturnsToApp=false;
 function showAuth(mode){
  $('appShell').classList.add('hidden');$('authScreen').classList.remove('hidden');
- $('loginForm').classList.toggle('hidden',mode!=='login');$('mfaForm').classList.toggle('hidden',mode!=='mfa');$('forgotForm').classList.add('hidden');if(mode!=='none')$('resetForm').classList.add('hidden');$('enrollPanel').classList.toggle('hidden',mode!=='enroll');
- if(mode==='enroll'){['enrollStep2','enrollStep3'].forEach(id=>$(id).classList.add('hidden'));$('enrollStep1').classList.remove('hidden');$('enrollPassword').value='';$('enrollCode').value='';$('enrollCancel').classList.toggle('hidden',!enrollReturnsToApp);
+ $('loginForm').classList.toggle('hidden',mode!=='login');$('codeForm').classList.add('hidden');$('codeLinkRow').classList.toggle('hidden',mode!=='login'||!signInOptions.email_code);$('mfaForm').classList.toggle('hidden',mode!=='mfa');$('forgotForm').classList.add('hidden');if(mode!=='none')$('resetForm').classList.add('hidden');$('enrollPanel').classList.toggle('hidden',mode!=='enroll');
+ if(mode==='enroll'){$('loginMessage').classList.add('hidden');['enrollStep2','enrollStep3'].forEach(id=>$(id).classList.add('hidden'));$('enrollStep1').classList.remove('hidden');$('enrollPassword').value='';$('enrollCode').value='';$('enrollCancel').classList.toggle('hidden',!enrollReturnsToApp);
   $('enrollIntro').textContent=enrollReturnsToApp?'Add a second factor to your account. You will need it at every sign-in.':'Your role requires multi-factor authentication. Set it up now to continue.';}
  if(mode==='mfa')$('mfaCode').focus();
 }
@@ -224,6 +224,25 @@ $('userForm').addEventListener('submit',async e=>{
  e.preventDefault();try{const u=await api('/api/v1/auth/users',{method:'POST',body:JSON.stringify({email:$('newUserEmail').value,display_name:$('newUserName').value,password:$('newUserPassword').value,role:$('newUserRole').value})});msg($('userMessage'),'Created '+u.email+' as '+(u.role_label||u.role),'success');$('userForm').reset();await refreshUsers();}
  catch(err){msg($('userMessage'),err.message,'error');}
 });
+// Sign-in with an emailed one-time code (offered only when the server can send email)
+var signInOptions={};
+api('/api/v1/auth/options').then(o=>{signInOptions=o||{};$('codeLinkRow').classList.toggle('hidden',!signInOptions.email_code||$('loginForm').classList.contains('hidden'));}).catch(()=>{});
+$('codeLink').addEventListener('click',e=>{e.preventDefault();$('loginForm').classList.add('hidden');$('codeLinkRow').classList.add('hidden');$('codeForm').classList.remove('hidden');
+ $('codeEmail').value=$('loginEmail').value;['codeValue','codeVerify'].forEach(id=>$(id).classList.add('hidden'));$('codeEmail').focus();});
+$('codeBack').addEventListener('click',()=>{$('loginMessage').classList.add('hidden');showAuth('login');});
+$('codeSend').addEventListener('click',async()=>{
+ if(!$('codeEmail').reportValidity())return;$('codeSend').disabled=true;
+ try{const r=await api('/api/v1/auth/login/code/request',{method:'POST',body:JSON.stringify({email:$('codeEmail').value.trim()})});
+  msg($('loginMessage'),r.message,r.status==='unavailable'?'error':'success');
+  if(r.status!=='unavailable'){['codeValue','codeVerify'].forEach(id=>$(id).classList.remove('hidden'));$('codeSend').textContent='Send a new code';$('codeValue').focus();}}
+ catch(err){msg($('loginMessage'),err.message,'error');}
+ finally{$('codeSend').disabled=false;}});
+$('codeForm').addEventListener('submit',async e=>{e.preventDefault();$('codeVerify').disabled=true;
+ try{const r=await api('/api/v1/auth/login/code/verify',{method:'POST',body:JSON.stringify({email:$('codeEmail').value.trim(),code:$('codeValue').value.trim()})});$('codeValue').value='';
+  if(r.mfa_required){pendingMfaToken=r.mfa_token;$('mfaCode').value='';msg($('loginMessage'),'Code accepted. Second factor required.','success');showAuth('mfa');return;}
+  msg($('loginMessage'),'Signed in successfully. Loading workspace…','success');await bootAuthenticatedWorkspace();}
+ catch(err){msg($('loginMessage'),err.message,'error');}
+ finally{$('codeVerify').disabled=false;}});
 // Password recovery
 $('forgotLink').addEventListener('click',e=>{e.preventDefault();$('loginForm').classList.add('hidden');$('forgotForm').classList.remove('hidden');$('forgotEmail').value=$('loginEmail').value;});
 $('forgotBack').addEventListener('click',()=>{$('forgotForm').classList.add('hidden');showAuth('login');});
