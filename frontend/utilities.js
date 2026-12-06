@@ -42,7 +42,7 @@
 
   function argValue(v) {
     if (Array.isArray(v)) return v.length ? v.map(argValue).join('<br>') : '[]';
-    return `<code style="word-break:break-all">${e(String(v))}</code>`;
+    return `<code style="word-break:break-all;overflow-wrap:anywhere">${e(String(v))}</code>`;
   }
 
   $('utDecodeForm').addEventListener('submit', async ev => {
@@ -61,9 +61,10 @@
         out.innerHTML = `<div class="message">${d.selector ? `Selector <code>${e(d.selector)}</code>${d.signature ? ` · ${e(d.signature)}` : ''} — ` : ''}${e(d.explanation)}</div>`;
         return;
       }
-      const rows = d.arguments.map(a => [e(a.name), e(a.type), argValue(a.value)]);
+      const rows = d.arguments.map(a => `<div style="padding:8px 0;border-top:1px solid var(--line);min-width:0">` +
+        `<div><strong>${e(a.name)}</strong> <span class="hint">${e(a.type)}</span></div><div style="overflow-wrap:anywhere">${argValue(a.value)}</div></div>`).join('');
       out.innerHTML = `<p><strong>${e(d.function)}</strong> <span class="tag">${e(d.standard || d.source)}</span> <code>${e(d.selector)}</code><br><span class="hint">${e(d.signature)}</span></p>` +
-        table(['Argument', 'Type', 'Value'], rows) +
+        (rows || '<p class="hint">No arguments.</p>') +
         (d.notes || []).map(n => `<p class="hint">• ${e(n)}</p>`).join('');
     } catch (err) { out.innerHTML = `<div class="message error">${e(err.message)}</div>`; }
     finally { btn.disabled = false; }
@@ -75,7 +76,7 @@
     const out = $('utLinkOut');
     try {
       const d = await api(`/api/v1/intel/utilities/explorer-links/${encodeURIComponent($('utNet').value)}/${encodeURIComponent($('utKind').value)}/${encodeURIComponent($('utValue').value.trim())}`);
-      out.innerHTML = (d.links.length ? d.links.map(l => `<p><a href="${e(l.url)}" target="_blank" rel="noopener noreferrer nofollow">${e(l.url)}</a></p>`).join('') : '') +
+      out.innerHTML = (d.links.length ? d.links.map(l => `<p style="overflow-wrap:anywhere"><a href="${e(l.url)}" target="_blank" rel="noopener noreferrer nofollow">${e(l.url)}</a></p>`).join('') : '') +
         `<p class="hint">${e(d.note)}</p>`;
     } catch (err) { out.innerHTML = `<div class="message error">${e(err.message)}</div>`; }
   });
