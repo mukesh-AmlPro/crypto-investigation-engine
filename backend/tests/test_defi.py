@@ -174,3 +174,44 @@ def test_catalogue_lists_events_and_pack_coverage():
     body = TestClient(app).get("/api/v1/intel/defi/catalogue").json()
     assert any(e["action"] == "liquidation" for e in body["events"])
     assert "ethereum" in body["label_pack"]["protocols"]["Aave"]
+
+
+TORNADO_ETH_01 = "0x12d66f87a04a9e220743712ce6d9bb1b5616b8fc"  # tornado-cli config.js, netId1 eth 0.1
+
+
+def tornado_withdrawal(contract=TORNADO_ETH_01):
+    relayer = "0x" + "55" * 20
+    return {"address": contract, "logIndex": "0x9",
+            "topics": [defi.topic("Withdrawal(address,bytes32,address,uint256)"), addr_topic(relayer)],
+            "data": "0x" + word(int(USER, 16)) + "cd" * 32 + word(10**15)}
+
+
+@pytest.mark.asyncio
+async def test_mixer_withdrawal_is_attributed_from_the_official_pack_with_caveats(packs):
+    out = await defi.decode_receipt("ethereum", receipt(tornado_withdrawal()), FakeAdapter())
+    ev = out["events"][0]
+    assert ev["action"] == "mixer_withdrawal"
+    assert ev["fields"]["to"] == USER and ev["fields"]["nullifier_hash"] == "0x" + "cd" * 32
+    assert ev["attribution"]["level"] == "OFFICIAL CONTRACT" and ev["attribution"]["category"] == "mixer"
+    assert ev["attribution"]["protocol"] == "Tornado Cash"
+    assert out["mixer_interaction"]["detected"] and out["mixer_interaction"]["attributed"]
+    assert "not a sanctions designation" in out["mixer_interaction"]["note"]
+
+
+@pytest.mark.asyncio
+async def test_mixer_lookalike_contract_is_detected_but_not_attributed(packs):
+    out = await defi.decode_receipt("ethereum", receipt(tornado_withdrawal("0x" + "77" * 20)), FakeAdapter())
+    assert out["mixer_interaction"] == {**out["mixer_interaction"], "detected": True, "attributed": False}
+    assert out["events"][0]["attribution"]["level"] == "SIGNATURE ONLY"
+
+
+def test_mixer_pack_is_sourced_pinned_and_labels_carry_the_sanctions_caveat(packs):
+    pack = json.loads((PACK_DIR / "official_mixers.json").read_text())
+    assert len(pack["entries"]) >= 40
+    for e in pack["entries"]:
+        assert e["category"] == "mixer" and e["entity"] == "Tornado Cash"
+        assert e["source_url"].startswith("https://github.com/tornadocash/tornado-cli/blob/")
+    from app.intel.labels import labels_for
+    with connect() as db:
+        row = labels_for(db, "ethereum", [TORNADO_ETH_01])[TORNADO_ETH_01][0]
+    assert row["category"] == "mixer" and "not a sanctions designation" in row["analyst_notes"]

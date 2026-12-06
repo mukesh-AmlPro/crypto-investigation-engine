@@ -141,6 +141,7 @@ def load_official_packs(db) -> dict:
                       entity=e.get("entity", ""),
                       classification="OFFICIALLY CONFIRMED", source=e["source"], source_url=e["source_url"],
                       publication_date=pack.get("version"), confidence="high", origin=origin,
+                      analyst_notes=pack.get("analyst_notes", ""),
                       evidence_reference=f"Listed on the operator's documentation page; bundled pack {pack['pack']} {pack.get('version', '')}")
             loaded += 1
     return {"loaded": loaded, "already_present": skipped}
