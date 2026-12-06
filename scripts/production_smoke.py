@@ -19,9 +19,9 @@ def q(query, label):
         return {}
 
 
-d = q("{ transactions(last: 1) { nodes { digest sender { address } } } }", "recent")
-addr = d["data"]["transactions"]["nodes"][0]["sender"]["address"]
-dig = d["data"]["transactions"]["nodes"][0]["digest"]
+d = q("{ transactions(last: 20) { nodes { digest sender { address } } } }", "recent")
+node = next(n for n in d["data"]["transactions"]["nodes"] if n["sender"])
+addr, dig = node["sender"]["address"], node["digest"]
 q('{ address(address: "%s") { balances(first: 5) { nodes { coinType { repr } totalBalance } } } }' % addr, "balances")
 q('{ transactions(last: 2, filter: { affectedAddress: "%s" }) { pageInfo { hasPreviousPage startCursor } nodes { digest sender { address } '
   'effects { status timestamp checkpoint { sequenceNumber } gasEffects { gasSummary { computationCost storageCost storageRebate } } '
