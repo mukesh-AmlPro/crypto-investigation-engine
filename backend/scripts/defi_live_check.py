@@ -64,6 +64,19 @@ async def main() -> int:
         except (ChainError, ValueError, KeyError) as exc:
             results[net] = {"network": net, "error": f"{type(exc).__name__}: {exc}"}
         print(json.dumps(results[net]))
+    # Mixer decoding (informational: mixer activity is sporadic, so an empty window is not a failure)
+    try:
+        adapter = EVMChain("ethereum")
+        head = int(await adapter.rpc("eth_blockNumber", [], cache=False), 16) - 2
+        pack = json.loads((PACK_DIR / "official_mixers.json").read_text())
+        pools = [e["address"] for e in pack["entries"] if e["network"] == "ethereum" and "pool" in e["label"]]
+        logs = await adapter.rpc("eth_getLogs", [{"fromBlock": hex(head - 2000), "toBlock": hex(head), "address": pools}],
+                                 cache=False) or []
+        hashes = list(dict.fromkeys(l["transactionHash"] for l in logs))[:2]
+        mixer = [(await defi.defi_activity("ethereum", h))["mixer_interaction"] for h in hashes]
+        print(json.dumps({"mixer_check": "ethereum", "logs": len(logs), "decoded": mixer}))
+    except (ChainError, ValueError, KeyError) as exc:
+        print(json.dumps({"mixer_check": "ethereum", "error": f"{type(exc).__name__}: {exc}"}))
     eth = results["ethereum"].get("levels", {})
     attributed = eth.get("OFFICIAL CONTRACT", 0) + eth.get("FACTORY VERIFIED", 0)
     print(f"DEFI LIVE CHECK: ethereum events attributed by evidence = {attributed}")

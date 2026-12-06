@@ -1,4 +1,4 @@
-"""DeFi protocol interaction intelligence for EVM transactions (feature matrix #9).
+"""DeFi protocol and mixer interaction intelligence for EVM transactions (feature matrix #9 and #10).
 
 Decodes the standard events a transaction's receipt emitted (swaps, lending, liquidations, flash loans,
 vault deposits and wrapping) and attributes each one to a protocol only on evidence:
@@ -108,11 +108,18 @@ EVENTS = [
      ["sender", "receiver", "owner"], ["assets", "shares"]),
     ("Deposit(address,uint256)", "Wrapped native token", "wrap", ["dst"], ["amount"]),
     ("Withdrawal(address,uint256)", "Wrapped native token", "unwrap", ["src"], ["amount"]),
+    # Mixer pools: a deposit stores a commitment; a withdrawal pays out to a fresh address, often via a relayer.
+    ("Deposit(bytes32,uint32,uint256)", "Tornado Cash-style mixer pool", "mixer_deposit",
+     ["commitment"], ["leaf_index", "timestamp"]),
+    ("Withdrawal(address,bytes32,address,uint256)", "Tornado Cash-style mixer pool", "mixer_withdrawal",
+     ["relayer"], ["to", "nullifier_hash", "fee"]),
 ]
 SIGNED = {"amount0", "amount1", "tick", "sold_id", "bought_id"}
 ADDRESS_FIELDS = {"sender", "to", "recipient", "token_in", "token_out", "reserve", "on_behalf_of", "user",
                   "repayer", "collateral_asset", "debt_asset", "liquidator", "target", "asset", "initiator",
-                  "token", "owner", "receiver", "buyer", "dst", "src"}
+                  "token", "owner", "receiver", "buyer", "dst", "src", "relayer"}
+HEX_FIELDS = {"pool_id", "commitment", "nullifier_hash"}
+ATTRIBUTED_CATEGORIES = {"defi", "mixer"}
 BY_TOPIC: dict[tuple[str, int], tuple] = {}
 for _sig, _family, _action, _indexed, _data in EVENTS:
     BY_TOPIC[(topic(_sig), len(_indexed) + 1)] = (_sig, _family, _action, _indexed, _data)
@@ -126,7 +133,7 @@ def _word(hexdata: str, i: int) -> str | None:
 def _value(name: str, word: str):
     if name in ADDRESS_FIELDS:
         return "0x" + word[-40:]
-    if name in {"pool_id"}:
+    if name in HEX_FIELDS:
         return "0x" + word
     if name in {"use_atokens", "receive_atoken"}:
         return int(word, 16) != 0
@@ -177,8 +184,9 @@ def _defi_labels(network: str, addresses: list[str]) -> dict[str, dict]:
     out = {}
     for addr, rows in found.items():
         for r in rows:
-            if r["category"] == "defi":
-                out[addr.lower()] = {"label": r["label"], "entity": r.get("entity") or "", "source": r["source"],
+            if r["category"] in ATTRIBUTED_CATEGORIES:
+                out[addr.lower()] = {"label": r["label"], "entity": r.get("entity") or "", "category": r["category"],
+                                     "source": r["source"],
                                      "source_url": r["source_url"], "classification": r["classification"]}
                 break
     return out
@@ -227,6 +235,7 @@ async def decode_receipt(network: str, receipt: dict, adapter: EVMChain | None =
         f, c = e["fields"], e["contract"]
         if c in labels:
             e["attribution"] = {"level": "OFFICIAL CONTRACT", "protocol": labels[c]["entity"] or labels[c]["label"],
+                                "category": labels[c]["category"],
                                 "contract_label": labels[c]["label"], "source": labels[c]["source"],
                                 "source_url": labels[c]["source_url"]}
         elif c in pool_info:
@@ -244,11 +253,18 @@ async def decode_receipt(network: str, receipt: dict, adapter: EVMChain | None =
     for e in events:
         summary[e["action"]] = summary.get(e["action"], 0) + 1
     protocols = sorted({e["attribution"]["protocol"] for e in events if e["attribution"]["protocol"]})
+    mixer = [e for e in events if e["action"].startswith("mixer_")]
     return {"network": network, "tx_hash": receipt.get("transactionHash"),
             "status": "success" if receipt.get("status") in ("0x1", 1) else "reverted",
             "from": receipt.get("from"), "to": receipt.get("to"),
             "log_count": len(logs), "decoded_count": len(events), "truncated": truncated,
             "actions": summary, "protocols": protocols, "events": events, "tokens": token_meta,
+            "mixer_interaction": {
+                "detected": bool(mixer),
+                "attributed": any(e["attribution"]["level"] == "OFFICIAL CONTRACT" for e in mixer),
+                "note": ("Mixer interaction is an obfuscation indicator, not proof of wrongdoing and not a sanctions "
+                         "designation. Withdrawals cannot be linked to deposits from chain data alone.") if mixer else None,
+            },
             "retrieved_at": now_iso(), "source": adapter.source_name() if adapter else "receipt",
             "limitations": [
                 "Only the standard events listed in the catalogue are decoded; other protocol activity is not shown.",

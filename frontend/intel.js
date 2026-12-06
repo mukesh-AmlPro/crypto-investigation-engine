@@ -325,6 +325,7 @@ $('txDefiBtn').addEventListener('click', async () => {
     const d = await api(`/api/v1/intel/defi/${encodeURIComponent(TX.network)}/tx/${encodeURIComponent(TX.tx_hash)}`);
     const acts = Object.entries(d.actions).map(([k, v]) => `${esc(k.replace('_', ' '))} × ${v}`).join(' · ') || 'none';
     panel.innerHTML = `<p><b>${d.decoded_count}</b> DeFi event(s) of ${d.log_count} log(s) · ${acts}${d.protocols.length ? ' · Protocols: <b>' + d.protocols.map(esc).join(', ') + '</b>' : ''}${d.truncated ? ' · <b>Truncated by safety limits</b>' : ''}</p>` +
+      (d.mixer_interaction && d.mixer_interaction.detected ? `<div class="message ${d.mixer_interaction.attributed ? 'error' : ''}"><b>Mixer interaction${d.mixer_interaction.attributed ? ' (official mixer contract)' : ' (mixer-style event, contract not attributed)'}.</b> ${esc(d.mixer_interaction.note)}</div>` : '') +
       (d.events.length ? '<div class="tablewrap">' + table(['Log', 'Action', 'Contract', 'Attribution', 'Parties', 'Amounts'], d.events.map(e => [
         e.log_index ?? '—', esc(e.action.replace('_', ' ')) + `<br><span class="hint">${esc(e.event)}</span>`, addrLink(TX.network, e.contract),
         `<span class="${DEFI_LEVEL[e.attribution.level] || 'badge'}">${esc(e.attribution.level)}</span><br>` +

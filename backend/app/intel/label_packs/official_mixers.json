@@ -1,0 +1,404 @@
+{
+ "pack": "official-mixer-contracts",
+ "version": "2026-12-06",
+ "description": "Mixer contracts listed in the mixer protocol's own published configuration, pinned to a commit.",
+ "analyst_notes": "Mixer identification only. This label is not a sanctions designation: OFAC removed Tornado Cash from the SDN list in March 2025. Sanctions status comes only from official sanctions lists.",
+ "entries": [
+  {
+   "network": "arbitrum-one",
+   "address": "0x84443CFd09A48AF6eF360C6976C5392aC5023a1F",
+   "label": "Tornado Cash 0.1 ETH pool",
+   "category": "mixer",
+   "entity": "Tornado Cash",
+   "source": "Tornado Cash CLI configuration",
+   "source_url": "https://github.com/tornadocash/tornado-cli/blob/378ddf8b8b92a4924037d7b64a94dbfd5a7dd6e8/config.js"
+  },
+  {
+   "network": "arbitrum-one",
+   "address": "0xd47438C816c9E7f2E2888E060936a499Af9582b3",
+   "label": "Tornado Cash 1 ETH pool",
+   "category": "mixer",
+   "entity": "Tornado Cash",
+   "source": "Tornado Cash CLI configuration",
+   "source_url": "https://github.com/tornadocash/tornado-cli/blob/378ddf8b8b92a4924037d7b64a94dbfd5a7dd6e8/config.js"
+  },
+  {
+   "network": "arbitrum-one",
+   "address": "0x330bdFADE01eE9bF63C209Ee33102DD334618e0a",
+   "label": "Tornado Cash 10 ETH pool",
+   "category": "mixer",
+   "entity": "Tornado Cash",
+   "source": "Tornado Cash CLI configuration",
+   "source_url": "https://github.com/tornadocash/tornado-cli/blob/378ddf8b8b92a4924037d7b64a94dbfd5a7dd6e8/config.js"
+  },
+  {
+   "network": "arbitrum-one",
+   "address": "0x1E34A77868E19A6647b1f2F47B51ed72dEDE95DD",
+   "label": "Tornado Cash 100 ETH pool",
+   "category": "mixer",
+   "entity": "Tornado Cash",
+   "source": "Tornado Cash CLI configuration",
+   "source_url": "https://github.com/tornadocash/tornado-cli/blob/378ddf8b8b92a4924037d7b64a94dbfd5a7dd6e8/config.js"
+  },
+  {
+   "network": "arbitrum-one",
+   "address": "0x0D5550d52428E7e3175bfc9550207e4ad3859b17",
+   "label": "Tornado Cash router (proxy)",
+   "category": "mixer",
+   "entity": "Tornado Cash",
+   "source": "Tornado Cash CLI configuration",
+   "source_url": "https://github.com/tornadocash/tornado-cli/blob/378ddf8b8b92a4924037d7b64a94dbfd5a7dd6e8/config.js"
+  },
+  {
+   "network": "avalanche-c",
+   "address": "0x330bdFADE01eE9bF63C209Ee33102DD334618e0a",
+   "label": "Tornado Cash 10 AVAX pool",
+   "category": "mixer",
+   "entity": "Tornado Cash",
+   "source": "Tornado Cash CLI configuration",
+   "source_url": "https://github.com/tornadocash/tornado-cli/blob/378ddf8b8b92a4924037d7b64a94dbfd5a7dd6e8/config.js"
+  },
+  {
+   "network": "avalanche-c",
+   "address": "0x1E34A77868E19A6647b1f2F47B51ed72dEDE95DD",
+   "label": "Tornado Cash 100 AVAX pool",
+   "category": "mixer",
+   "entity": "Tornado Cash",
+   "source": "Tornado Cash CLI configuration",
+   "source_url": "https://github.com/tornadocash/tornado-cli/blob/378ddf8b8b92a4924037d7b64a94dbfd5a7dd6e8/config.js"
+  },
+  {
+   "network": "avalanche-c",
+   "address": "0xaf8d1839c3c67cf571aa74B5c12398d4901147B3",
+   "label": "Tornado Cash 500 AVAX pool",
+   "category": "mixer",
+   "entity": "Tornado Cash",
+   "source": "Tornado Cash CLI configuration",
+   "source_url": "https://github.com/tornadocash/tornado-cli/blob/378ddf8b8b92a4924037d7b64a94dbfd5a7dd6e8/config.js"
+  },
+  {
+   "network": "avalanche-c",
+   "address": "0x0D5550d52428E7e3175bfc9550207e4ad3859b17",
+   "label": "Tornado Cash router (proxy)",
+   "category": "mixer",
+   "entity": "Tornado Cash",
+   "source": "Tornado Cash CLI configuration",
+   "source_url": "https://github.com/tornadocash/tornado-cli/blob/378ddf8b8b92a4924037d7b64a94dbfd5a7dd6e8/config.js"
+  },
+  {
+   "network": "bnb-smart-chain",
+   "address": "0x84443CFd09A48AF6eF360C6976C5392aC5023a1F",
+   "label": "Tornado Cash 0.1 BNB pool",
+   "category": "mixer",
+   "entity": "Tornado Cash",
+   "source": "Tornado Cash CLI configuration",
+   "source_url": "https://github.com/tornadocash/tornado-cli/blob/378ddf8b8b92a4924037d7b64a94dbfd5a7dd6e8/config.js"
+  },
+  {
+   "network": "bnb-smart-chain",
+   "address": "0xd47438C816c9E7f2E2888E060936a499Af9582b3",
+   "label": "Tornado Cash 1 BNB pool",
+   "category": "mixer",
+   "entity": "Tornado Cash",
+   "source": "Tornado Cash CLI configuration",
+   "source_url": "https://github.com/tornadocash/tornado-cli/blob/378ddf8b8b92a4924037d7b64a94dbfd5a7dd6e8/config.js"
+  },
+  {
+   "network": "bnb-smart-chain",
+   "address": "0x330bdFADE01eE9bF63C209Ee33102DD334618e0a",
+   "label": "Tornado Cash 10 BNB pool",
+   "category": "mixer",
+   "entity": "Tornado Cash",
+   "source": "Tornado Cash CLI configuration",
+   "source_url": "https://github.com/tornadocash/tornado-cli/blob/378ddf8b8b92a4924037d7b64a94dbfd5a7dd6e8/config.js"
+  },
+  {
+   "network": "bnb-smart-chain",
+   "address": "0x1E34A77868E19A6647b1f2F47B51ed72dEDE95DD",
+   "label": "Tornado Cash 100 BNB pool",
+   "category": "mixer",
+   "entity": "Tornado Cash",
+   "source": "Tornado Cash CLI configuration",
+   "source_url": "https://github.com/tornadocash/tornado-cli/blob/378ddf8b8b92a4924037d7b64a94dbfd5a7dd6e8/config.js"
+  },
+  {
+   "network": "bnb-smart-chain",
+   "address": "0x0D5550d52428E7e3175bfc9550207e4ad3859b17",
+   "label": "Tornado Cash router (proxy)",
+   "category": "mixer",
+   "entity": "Tornado Cash",
+   "source": "Tornado Cash CLI configuration",
+   "source_url": "https://github.com/tornadocash/tornado-cli/blob/378ddf8b8b92a4924037d7b64a94dbfd5a7dd6e8/config.js"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x12D66f87A04A9E220743712cE6d9bB1B5616B8Fc",
+   "label": "Tornado Cash 0.1 ETH pool",
+   "category": "mixer",
+   "entity": "Tornado Cash",
+   "source": "Tornado Cash CLI configuration",
+   "source_url": "https://github.com/tornadocash/tornado-cli/blob/378ddf8b8b92a4924037d7b64a94dbfd5a7dd6e8/config.js"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x178169B423a011fff22B9e3F3abeA13414dDD0F1",
+   "label": "Tornado Cash 0.1 WBTC pool",
+   "category": "mixer",
+   "entity": "Tornado Cash",
+   "source": "Tornado Cash CLI configuration",
+   "source_url": "https://github.com/tornadocash/tornado-cli/blob/378ddf8b8b92a4924037d7b64a94dbfd5a7dd6e8/config.js"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x47CE0C6eD5B0Ce3d3A51fdb1C52DC66a7c3c2936",
+   "label": "Tornado Cash 1 ETH pool",
+   "category": "mixer",
+   "entity": "Tornado Cash",
+   "source": "Tornado Cash CLI configuration",
+   "source_url": "https://github.com/tornadocash/tornado-cli/blob/378ddf8b8b92a4924037d7b64a94dbfd5a7dd6e8/config.js"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x610B717796ad172B316836AC95a2ffad065CeaB4",
+   "label": "Tornado Cash 1 WBTC pool",
+   "category": "mixer",
+   "entity": "Tornado Cash",
+   "source": "Tornado Cash CLI configuration",
+   "source_url": "https://github.com/tornadocash/tornado-cli/blob/378ddf8b8b92a4924037d7b64a94dbfd5a7dd6e8/config.js"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x910Cbd523D972eb0a6f4cAe4618aD62622b39DbF",
+   "label": "Tornado Cash 10 ETH pool",
+   "category": "mixer",
+   "entity": "Tornado Cash",
+   "source": "Tornado Cash CLI configuration",
+   "source_url": "https://github.com/tornadocash/tornado-cli/blob/378ddf8b8b92a4924037d7b64a94dbfd5a7dd6e8/config.js"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xbB93e510BbCD0B7beb5A853875f9eC60275CF498",
+   "label": "Tornado Cash 10 WBTC pool",
+   "category": "mixer",
+   "entity": "Tornado Cash",
+   "source": "Tornado Cash CLI configuration",
+   "source_url": "https://github.com/tornadocash/tornado-cli/blob/378ddf8b8b92a4924037d7b64a94dbfd5a7dd6e8/config.js"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xD4B88Df4D29F5CedD6857912842cff3b20C8Cfa3",
+   "label": "Tornado Cash 100 DAI pool",
+   "category": "mixer",
+   "entity": "Tornado Cash",
+   "source": "Tornado Cash CLI configuration",
+   "source_url": "https://github.com/tornadocash/tornado-cli/blob/378ddf8b8b92a4924037d7b64a94dbfd5a7dd6e8/config.js"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xA160cdAB225685dA1d56aa342Ad8841c3b53f291",
+   "label": "Tornado Cash 100 ETH pool",
+   "category": "mixer",
+   "entity": "Tornado Cash",
+   "source": "Tornado Cash CLI configuration",
+   "source_url": "https://github.com/tornadocash/tornado-cli/blob/378ddf8b8b92a4924037d7b64a94dbfd5a7dd6e8/config.js"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xd96f2B1c14Db8458374d9Aca76E26c3D18364307",
+   "label": "Tornado Cash 100 USDC pool",
+   "category": "mixer",
+   "entity": "Tornado Cash",
+   "source": "Tornado Cash CLI configuration",
+   "source_url": "https://github.com/tornadocash/tornado-cli/blob/378ddf8b8b92a4924037d7b64a94dbfd5a7dd6e8/config.js"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x169AD27A470D064DEDE56a2D3ff727986b15D52B",
+   "label": "Tornado Cash 100 USDT pool",
+   "category": "mixer",
+   "entity": "Tornado Cash",
+   "source": "Tornado Cash CLI configuration",
+   "source_url": "https://github.com/tornadocash/tornado-cli/blob/378ddf8b8b92a4924037d7b64a94dbfd5a7dd6e8/config.js"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xFD8610d20aA15b7B2E3Be39B396a1bC3516c7144",
+   "label": "Tornado Cash 1000 DAI pool",
+   "category": "mixer",
+   "entity": "Tornado Cash",
+   "source": "Tornado Cash CLI configuration",
+   "source_url": "https://github.com/tornadocash/tornado-cli/blob/378ddf8b8b92a4924037d7b64a94dbfd5a7dd6e8/config.js"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x4736dCf1b7A3d580672CcE6E7c65cd5cc9cFBa9D",
+   "label": "Tornado Cash 1000 USDC pool",
+   "category": "mixer",
+   "entity": "Tornado Cash",
+   "source": "Tornado Cash CLI configuration",
+   "source_url": "https://github.com/tornadocash/tornado-cli/blob/378ddf8b8b92a4924037d7b64a94dbfd5a7dd6e8/config.js"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x0836222F2B2B24A3F36f98668Ed8F0B38D1a872f",
+   "label": "Tornado Cash 1000 USDT pool",
+   "category": "mixer",
+   "entity": "Tornado Cash",
+   "source": "Tornado Cash CLI configuration",
+   "source_url": "https://github.com/tornadocash/tornado-cli/blob/378ddf8b8b92a4924037d7b64a94dbfd5a7dd6e8/config.js"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x07687e702b410Fa43f4cB4Af7FA097918ffD2730",
+   "label": "Tornado Cash 10000 DAI pool",
+   "category": "mixer",
+   "entity": "Tornado Cash",
+   "source": "Tornado Cash CLI configuration",
+   "source_url": "https://github.com/tornadocash/tornado-cli/blob/378ddf8b8b92a4924037d7b64a94dbfd5a7dd6e8/config.js"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x23773E65ed146A459791799d01336DB287f25334",
+   "label": "Tornado Cash 100000 DAI pool",
+   "category": "mixer",
+   "entity": "Tornado Cash",
+   "source": "Tornado Cash CLI configuration",
+   "source_url": "https://github.com/tornadocash/tornado-cli/blob/378ddf8b8b92a4924037d7b64a94dbfd5a7dd6e8/config.js"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x22aaA7720ddd5388A3c0A3333430953C68f1849b",
+   "label": "Tornado Cash 5000 cDAI pool",
+   "category": "mixer",
+   "entity": "Tornado Cash",
+   "source": "Tornado Cash CLI configuration",
+   "source_url": "https://github.com/tornadocash/tornado-cli/blob/378ddf8b8b92a4924037d7b64a94dbfd5a7dd6e8/config.js"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x03893a7c7463AE47D46bc7f091665f1893656003",
+   "label": "Tornado Cash 50000 cDAI pool",
+   "category": "mixer",
+   "entity": "Tornado Cash",
+   "source": "Tornado Cash CLI configuration",
+   "source_url": "https://github.com/tornadocash/tornado-cli/blob/378ddf8b8b92a4924037d7b64a94dbfd5a7dd6e8/config.js"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x2717c5e28cf931547B621a5dddb772Ab6A35B701",
+   "label": "Tornado Cash 500000 cDAI pool",
+   "category": "mixer",
+   "entity": "Tornado Cash",
+   "source": "Tornado Cash CLI configuration",
+   "source_url": "https://github.com/tornadocash/tornado-cli/blob/378ddf8b8b92a4924037d7b64a94dbfd5a7dd6e8/config.js"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xD21be7248e0197Ee08E0c20D4a96DEBdaC3D20Af",
+   "label": "Tornado Cash 5000000 cDAI pool",
+   "category": "mixer",
+   "entity": "Tornado Cash",
+   "source": "Tornado Cash CLI configuration",
+   "source_url": "https://github.com/tornadocash/tornado-cli/blob/378ddf8b8b92a4924037d7b64a94dbfd5a7dd6e8/config.js"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xd90e2f925DA726b50C4Ed8D0Fb90Ad053324F31b",
+   "label": "Tornado Cash router (proxy)",
+   "category": "mixer",
+   "entity": "Tornado Cash",
+   "source": "Tornado Cash CLI configuration",
+   "source_url": "https://github.com/tornadocash/tornado-cli/blob/378ddf8b8b92a4924037d7b64a94dbfd5a7dd6e8/config.js"
+  },
+  {
+   "network": "optimism",
+   "address": "0x84443CFd09A48AF6eF360C6976C5392aC5023a1F",
+   "label": "Tornado Cash 0.1 ETH pool",
+   "category": "mixer",
+   "entity": "Tornado Cash",
+   "source": "Tornado Cash CLI configuration",
+   "source_url": "https://github.com/tornadocash/tornado-cli/blob/378ddf8b8b92a4924037d7b64a94dbfd5a7dd6e8/config.js"
+  },
+  {
+   "network": "optimism",
+   "address": "0xd47438C816c9E7f2E2888E060936a499Af9582b3",
+   "label": "Tornado Cash 1 ETH pool",
+   "category": "mixer",
+   "entity": "Tornado Cash",
+   "source": "Tornado Cash CLI configuration",
+   "source_url": "https://github.com/tornadocash/tornado-cli/blob/378ddf8b8b92a4924037d7b64a94dbfd5a7dd6e8/config.js"
+  },
+  {
+   "network": "optimism",
+   "address": "0x330bdFADE01eE9bF63C209Ee33102DD334618e0a",
+   "label": "Tornado Cash 10 ETH pool",
+   "category": "mixer",
+   "entity": "Tornado Cash",
+   "source": "Tornado Cash CLI configuration",
+   "source_url": "https://github.com/tornadocash/tornado-cli/blob/378ddf8b8b92a4924037d7b64a94dbfd5a7dd6e8/config.js"
+  },
+  {
+   "network": "optimism",
+   "address": "0x1E34A77868E19A6647b1f2F47B51ed72dEDE95DD",
+   "label": "Tornado Cash 100 ETH pool",
+   "category": "mixer",
+   "entity": "Tornado Cash",
+   "source": "Tornado Cash CLI configuration",
+   "source_url": "https://github.com/tornadocash/tornado-cli/blob/378ddf8b8b92a4924037d7b64a94dbfd5a7dd6e8/config.js"
+  },
+  {
+   "network": "optimism",
+   "address": "0x0D5550d52428E7e3175bfc9550207e4ad3859b17",
+   "label": "Tornado Cash router (proxy)",
+   "category": "mixer",
+   "entity": "Tornado Cash",
+   "source": "Tornado Cash CLI configuration",
+   "source_url": "https://github.com/tornadocash/tornado-cli/blob/378ddf8b8b92a4924037d7b64a94dbfd5a7dd6e8/config.js"
+  },
+  {
+   "network": "polygon",
+   "address": "0x1E34A77868E19A6647b1f2F47B51ed72dEDE95DD",
+   "label": "Tornado Cash 100 MATIC pool",
+   "category": "mixer",
+   "entity": "Tornado Cash",
+   "source": "Tornado Cash CLI configuration",
+   "source_url": "https://github.com/tornadocash/tornado-cli/blob/378ddf8b8b92a4924037d7b64a94dbfd5a7dd6e8/config.js"
+  },
+  {
+   "network": "polygon",
+   "address": "0xdf231d99Ff8b6c6CBF4E9B9a945CBAcEF9339178",
+   "label": "Tornado Cash 1000 MATIC pool",
+   "category": "mixer",
+   "entity": "Tornado Cash",
+   "source": "Tornado Cash CLI configuration",
+   "source_url": "https://github.com/tornadocash/tornado-cli/blob/378ddf8b8b92a4924037d7b64a94dbfd5a7dd6e8/config.js"
+  },
+  {
+   "network": "polygon",
+   "address": "0xaf4c0B70B2Ea9FB7487C7CbB37aDa259579fe040",
+   "label": "Tornado Cash 10000 MATIC pool",
+   "category": "mixer",
+   "entity": "Tornado Cash",
+   "source": "Tornado Cash CLI configuration",
+   "source_url": "https://github.com/tornadocash/tornado-cli/blob/378ddf8b8b92a4924037d7b64a94dbfd5a7dd6e8/config.js"
+  },
+  {
+   "network": "polygon",
+   "address": "0xa5C2254e4253490C54cef0a4347fddb8f75A4998",
+   "label": "Tornado Cash 100000 MATIC pool",
+   "category": "mixer",
+   "entity": "Tornado Cash",
+   "source": "Tornado Cash CLI configuration",
+   "source_url": "https://github.com/tornadocash/tornado-cli/blob/378ddf8b8b92a4924037d7b64a94dbfd5a7dd6e8/config.js"
+  },
+  {
+   "network": "polygon",
+   "address": "0x0D5550d52428E7e3175bfc9550207e4ad3859b17",
+   "label": "Tornado Cash router (proxy)",
+   "category": "mixer",
+   "entity": "Tornado Cash",
+   "source": "Tornado Cash CLI configuration",
+   "source_url": "https://github.com/tornadocash/tornado-cli/blob/378ddf8b8b92a4924037d7b64a94dbfd5a7dd6e8/config.js"
+  }
+ ]
+}
