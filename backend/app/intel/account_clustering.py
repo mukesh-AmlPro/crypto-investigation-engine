@@ -12,9 +12,12 @@ MAX_CANDIDATES = 100
 MAX_EVIDENCE_PER_CANDIDATE = 10
 
 
+CONFIRMED_STATUSES = ("success", "confirmed")  # EVM adapters report "success"; failed transfers moved nothing
+
+
 def _native_confirmed(item: dict, symbol: str) -> bool:
     return (
-        item.get("status") == "confirmed"
+        item.get("status") in CONFIRMED_STATUSES
         and not item.get("contract")
         and item.get("asset") == symbol
         and item.get("kind") in (None, "native")

@@ -337,7 +337,7 @@ async def _evm_account_cluster(network: str, address: str, limit: int) -> dict:
     seed_key = validated.lower()
     funders: dict[str, dict] = {}
     for item in seed_page.get("items", []):
-        if (not isinstance(item, dict) or item.get("status") != "confirmed"
+        if (not isinstance(item, dict) or item.get("status") not in account_clustering.CONFIRMED_STATUSES
                 or item.get("contract") or item.get("kind") not in (None, "native")
                 or item.get("asset") != adapter.symbol
                 or str(item.get("to_address") or "").lower() != seed_key):
@@ -437,7 +437,7 @@ async def _utxo_cluster(network: str, address: str, limit: int, hops: int, max_a
         peers = set()
         for item in page.get("items", []):
             inputs = item.get("input_addresses")
-            if item.get("status") != "confirmed" or not isinstance(inputs, list) or current not in inputs:
+            if item.get("status") not in account_clustering.CONFIRMED_STATUSES or not isinstance(inputs, list) or current not in inputs:
                 continue
             peers.update(value for value in inputs if isinstance(value, str) and value and value != current)
         for peer in sorted(peers):
