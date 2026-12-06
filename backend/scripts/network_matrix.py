@@ -97,12 +97,12 @@ async def discover(network: str, adapter) -> dict:
     """Find a real active address and/or transaction hash from the provider's recent data."""
     base, req = adapter.base_url, adapter.request
     if network == "sui":
-        d = await adapter.gql("{ transactions(last: 40) { nodes { digest sender { address } "
+        d = await adapter.gql("{ transactions(last: 50) { nodes { digest sender { address } "
                               "effects { balanceChanges(first: 5) { nodes { amount } } } } } }", cache=False)
         for tx in reversed((d.get("transactions") or {}).get("nodes") or []):
             sender = (tx.get("sender") or {}).get("address")
             changes = ((tx.get("effects") or {}).get("balanceChanges") or {}).get("nodes") or []
-            if sender and len(changes) >= 2 and int(sender, 16) > 0xFFFF:
+            if sender and changes and int(sender, 16) > 0xFFFF:
                 return {"address": validate(network, sender), "tx": tx["digest"], "how": "latest GraphQL transactions"}
         return {}
     if network == "aptos":
