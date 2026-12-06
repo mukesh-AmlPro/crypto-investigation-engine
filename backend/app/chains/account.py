@@ -559,6 +559,18 @@ class Algorand(ChainAdapter):
                               url=url, extra={"tx_type": tx.get("tx-type")})
 
 
+import re  # noqa: E402  (kept beside its users to avoid touching the shared import block)
+
+try:  # shared typed 400 error from the wallet-history pagination work (#136)
+    from app.chains.base import InvalidCursor  # noqa: E402
+except ImportError:  # pragma: no cover - until that branch lands on main
+    from app.chains.base import ChainError  # noqa: E402
+
+    class InvalidCursor(ChainError):
+        status_code = 400
+        code = "invalid_cursor"
+
+
 # ===================================================================== COSMOS
 class Cosmos(ChainAdapter):
     id, name, symbol, decimals, family = "cosmos", "Cosmos Hub", "ATOM", 6, "Cosmos"
@@ -609,22 +621,38 @@ class Cosmos(ChainAdapter):
             legacy = {"events": query, "pagination.limit": limit, "pagination.offset": (page - 1) * limit, "order_by": "ORDER_BY_DESC"}
             return await self.request("GET", url, params=legacy)
 
+    COSMOS_QUERIES = {"s": "message.sender='{a}'", "r": "transfer.recipient='{a}'"}
+
+    @staticmethod
+    def _cosmos_cursor(cursor):
+        """'<page>:<queries>' (queries still open, e.g. 's', 'r', 'sr'). A bare page number means both."""
+        if not cursor:
+            return 1, "sr"
+        match = re.fullmatch(r"([1-9][0-9]{0,5})(?::([sr]{1,2}))?", str(cursor))
+        if not match:
+            raise InvalidCursor("Cosmos history cursor is malformed")
+        return int(match.group(1)), match.group(2) or "sr"
+
     async def history(self, address, limit=25, cursor=None):
         a = self.validate(address)
-        page = int(cursor or 1)
+        page, open_queries = self._cosmos_cursor(cursor)
         lim = min(max(limit, 1), 50)
-        seen, items, more = set(), [], False
-        for q in (f"message.sender='{a}'", f"transfer.recipient='{a}'"):
-            d = await self._search(q, page, lim)
+        seen, items, still_open = set(), [], ""
+        # Query only searches that still had results: Cosmos SDK answers an out-of-range page with a
+        # server error, which must not be mistaken for an unreachable source.
+        for key in open_queries:
+            d = await self._search(self.COSMOS_QUERIES[key].format(a=a), page, lim)
             rows = d.get("tx_responses", []) or []
-            more = more or len(rows) >= lim
+            if len(rows) >= lim:
+                still_open += key
             for r in rows:
                 if r.get("txhash") in seen:
                     continue
                 seen.add(r.get("txhash"))
                 items.extend(self._normalise(r, a))
         items.sort(key=lambda x: x["timestamp"] or "", reverse=True)
-        return self.history_result(a, items, next_cursor=str(page + 1) if more else None, complete=not more,
+        nxt = f"{page + 1}:{still_open}" if still_open else None
+        return self.history_result(a, items, next_cursor=nxt, complete=nxt is None,
                                    url=f"{self.base_url}/cosmos/tx/v1beta1/txs")
 
     async def transaction(self, tx_hash):
@@ -693,19 +721,43 @@ class Near(ChainAdapter):
         return out
 
     async def history(self, address, limit=25, cursor=None):
+        """NearBlocks: the provider's own cursor ('c<digits>') is preferred; page numbers ('<n>', max 200)
+        are the fallback when the response carries no cursor."""
         a = self.validate(address)
-        page = int(cursor or 1)
         lim = min(max(limit, 1), 25)
+        params = {"per_page": lim, "order": "desc"}
+        page = 1
+        if cursor:
+            m = re.fullmatch(r"c([0-9]{1,40})|([1-9][0-9]{0,2})", str(cursor))
+            if not m or (m.group(2) and int(m.group(2)) > 200):
+                raise InvalidCursor("NEAR history cursor is malformed")
+            if m.group(1):
+                params["cursor"] = m.group(1)
+            else:
+                page = int(m.group(2))
+        if "cursor" not in params:
+            params["page"] = page
         url = f"{self.explorer}/v1/account/{a}/txns"
-        d = await self.request("GET", url, params={"page": page, "per_page": lim, "order": "desc"})
+        d = await self.request("GET", url, params=params, source="NearBlocks API")
         rows = d.get("txns", [])
         items = [i for t in rows for i in self._normalise(t, a)]
-        nxt = str(page + 1) if len(rows) >= lim else None
-        return self.history_result(a, items, next_cursor=nxt, complete=nxt is None, url=url)
+        nxt = None
+        if len(rows) >= lim:
+            provider_cursor = str(d.get("cursor") or "")
+            if provider_cursor.isdigit():
+                nxt = "c" + provider_cursor
+            elif "cursor" not in params and page < 200:
+                nxt = str(page + 1)
+        result = self.history_result(a, items, next_cursor=nxt, complete=nxt is None, url=url)
+        result["source"] = "NearBlocks API"
+        if rows and not items:
+            result["coverage_note"] = (f"{len(rows)} transactions on this page carried no NEAR or token transfer "
+                                       "(contract calls only); continue to the next page for value movements.")
+        return result
 
     async def transaction(self, tx_hash):
         url = f"{self.explorer}/v1/txns/{tx_hash.strip()}"
-        d = await self.request("GET", url)
+        d = await self.request("GET", url, source="NearBlocks API")
         rows = d.get("txns") or []
         if not rows:
             raise NotFound("Transaction not found on NearBlocks")
