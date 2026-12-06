@@ -57,6 +57,10 @@ PUBLIC_OPERATIONS = {
     "POST /api/v1/auth/login", "POST /api/v1/auth/mfa/verify",
     "POST /api/v1/auth/password/recovery/request", "POST /api/v1/auth/password/recovery/complete",
     "POST /api/v1/public/share/view", "POST /api/v1/public/scam-reports",
+    # Public legal/contact page reads operator contact details that the owner configures for publication.
+    "GET /api/v1/public/site-info",
+    # Sign-in page: which sign-in methods are offered, and the emailed one-time-code login flow.
+    "GET /api/v1/auth/options", "POST /api/v1/auth/login/code/request", "POST /api/v1/auth/login/code/verify",
 }
 
 
