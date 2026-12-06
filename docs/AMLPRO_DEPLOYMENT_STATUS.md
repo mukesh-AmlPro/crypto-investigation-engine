@@ -8,11 +8,15 @@
 
 Previous production record: `2a29c3e` (Railway deployment `d6ee4b58`), owner spot-check 200 / 401.
 
-Update 2026-12-06: PR #156 (website network count and docs) was merged as `29063a2`. CI on `main` passed (backend tests, security, frontend syntax). The owner deployed it manually with "Deploy Latest Commit", and the owner's Railway screenshot shows it ACTIVE with "Deployment successful". **Production now runs `29063a2`.** Railway auto-deploy did not start for #147 or #156, so a manual deploy is needed after each merge until the Source settings are checked.
+Update 2026-12-06: PR #156 (website network count and docs) was merged as `29063a2`. CI on `main` passed (backend tests, security, frontend syntax). The owner deployed it manually with "Deploy Latest Commit", and the owner's Railway screenshot shows it ACTIVE with "Deployment successful". **Production now runs `29063a2`.** Railway auto-deploy did not start for #147 or #156 (the service was not connected to the repository); fixed on 2026-12-06, see below.
 
 Production incident and fix (2026-12-06): after the subdomain was renamed, the app returned "Invalid host header". The cause was `AMLPRO_ALLOWED_HOSTS` still listing the old hostname. The owner set it to `amlpro-intelligence.up.railway.app` and redeployed, and the API then responded.
 
 Update 2026-12-06 (later): `main` advanced to `6a940f3` (PRs #151, #133, #148, #152, #153, #154, #150, #146, #155 merged by the agent on the owner's instruction). CI green. **Not yet deployed**: production still runs `29063a2` until the owner runs "Deploy Latest Commit".
+
+Update 2026-12-06 11:09 UTC: the owner connected the Railway service to GitHub (Railway App installed on `mukesh-AmlPro/crypto-investigation-engine` only; branch `main`). **Auto deploy is ON** and **Wait for CI is ON** (owner screenshots), so every merge to `main` deploys only after its GitHub Actions pass. Railway's GitHub deployment record 8324957875 shows `35e7ef2` (PR #160: DeFi + mixer intelligence) as **success**, and `29063a2` is now inactive. Owner check of the live site (the "DeFi & mixer activity" card) is pending.
+
+Cost note: the Railway workspace shows a trial credit ("29 days or $4.98 left"). The service stops when the credit ends unless the owner chooses a plan. The agent does not change billing.
 
 ## Rules
 
