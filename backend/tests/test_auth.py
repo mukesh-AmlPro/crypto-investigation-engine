@@ -142,6 +142,7 @@ def test_password_change_revokes_existing_sessions(setup_auth):
 
 def test_password_recovery_is_generic_single_use_and_revokes_sessions(setup_auth, monkeypatch):
     sent = {}
+    monkeypatch.setattr(auth_module, "email_delivery_configured", lambda: True)
     monkeypatch.setattr(auth_module, "send_password_reset_email",
                         lambda email, token: sent.update(email=email, token=token))
     client = TestClient(app)
@@ -180,11 +181,23 @@ def test_login_attempts_are_throttled_persistently(setup_auth):
         "email": "admin@example.test", "password": "Admin-Password-2026!"
     })
     assert locked.status_code == 429
-    assert locked.json()["detail"] == "Too many login attempts. Try again later."
+    assert locked.json()["detail"] in ("Too many sign-in attempts. Try again in 15 minutes.",
+                                       "Too many sign-in attempts. Try again in 14 minutes.")
+
+
+def test_recovery_says_plainly_when_email_is_not_configured(setup_auth, monkeypatch):
+    for name in ("AMLPRO_SMTP_HOST", "AMLPRO_SMTP_FROM", "AMLPRO_PASSWORD_RESET_URL"):
+        monkeypatch.delenv(name, raising=False)
+    client = TestClient(app)
+    known = client.post("/api/v1/auth/password/recovery/request", json={"email": "admin@example.test"})
+    unknown = client.post("/api/v1/auth/password/recovery/request", json={"email": "missing@example.test"})
+    assert known.json() == unknown.json()  # still no account disclosure
+    assert known.json()["status"] == "unavailable" and "Super Admin" in known.json()["message"]
 
 
 def test_password_recovery_is_rate_limited_without_account_disclosure(setup_auth, monkeypatch):
     sent = []
+    monkeypatch.setattr(auth_module, "email_delivery_configured", lambda: True)
     monkeypatch.setattr(auth_module, "send_password_reset_email",
                         lambda email, token: sent.append((email, token)))
     client = TestClient(app)
