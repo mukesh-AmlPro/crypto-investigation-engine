@@ -6,7 +6,7 @@ from app.blockchain.networks import get_network_catalog
 
 def test_catalog_lists_enabled_networks_all_with_adapters():
     catalog = get_network_catalog()
-    assert len(catalog) == 37  # base, polkadot, monero disabled by default (code kept)
+    assert len(catalog) == 36  # base, polkadot, monero disabled by default (code kept)
     assert all(item["adapter_implemented"] for item in catalog)
     assert not {"base", "polkadot", "monero"} & {item["id"] for item in catalog}
 

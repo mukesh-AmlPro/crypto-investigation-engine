@@ -9,7 +9,7 @@ import json
 import os
 from decimal import Decimal
 
-from app.chains.base import ChainAdapter, NotFound, SourceUnavailable, scaled, transfer, ts_iso
+from app.chains.base import ChainAdapter, ChainError, NotFound, SourceUnavailable, scaled, transfer, ts_iso
 
 
 def _cursor_encode(state: dict | None) -> str | None:
@@ -179,8 +179,8 @@ class Aptos(ChainAdapter):
                 m = r.get("metadata") or {}
                 tokens.append({"asset": m.get("symbol") or r["asset_type"].split("::")[-1], "contract": r["asset_type"],
                                "balance": scaled(int(r["amount"]), m["decimals"]) if m.get("decimals") is not None else str(r["amount"])})
-        except SourceUnavailable:
-            pass  # native balance is still authoritative from the node
+        except ChainError:
+            pass  # indexer unavailable or rate limited: the native balance from the node still stands
         return self.balance_result(a, native, tokens=tokens, url=f"{self.base_url}/view")
 
     def _changes(self, rows):
@@ -218,6 +218,41 @@ class Aptos(ChainAdapter):
         return out
 
     async def history(self, address, limit=50, cursor=None):
+        try:
+            return await self._indexer_history(address, limit, cursor)
+        except ChainError as exc:
+            if cursor and not cursor.startswith("node:") and not cursor.isdigit():
+                raise
+            return await self._node_history(address, limit, cursor, exc)
+
+    async def _node_history(self, address, limit, cursor, reason):
+        """Fallback when the indexer is unavailable: transactions SENT by the account, from the node API.
+        Incoming transfers cannot be listed this way, so the page is always marked incomplete."""
+        a = self.validate(address)
+        start = int(cursor[5:]) if cursor and cursor.startswith("node:") else None
+        url = f"{self.base_url}/accounts/{a}/transactions"
+        page = max(1, min(limit, 100))
+        if start is None:
+            info = await self.request("GET", f"{self.base_url}/accounts/{a}", not_found_ok=True) or {}
+            seq = int(info.get("sequence_number") or 0)
+            start = max(0, seq - page)
+        rows = await self.request("GET", url, params={"start": start, "limit": page}, not_found_ok=True) or []
+        items = []
+        for tx in sorted(rows, key=lambda t: int(t.get("version") or 0), reverse=True):
+            args = (tx.get("payload") or {}).get("arguments") or []
+            fn = str((tx.get("payload") or {}).get("function") or "")
+            if fn in ("0x1::aptos_account::transfer", "0x1::coin::transfer", "0x1::aptos_account::transfer_coins") and len(args) >= 2:
+                items.append(transfer(self.id, str(tx["version"]), from_address=a, to_address=self.validate(args[0]),
+                                      amount=scaled(int(args[1]), 8), asset="APT", timestamp=ts_iso(int(tx["timestamp"]) / 1_000_000),
+                                      block=int(tx["version"]), status="success" if tx.get("success") else "failed",
+                                      fee=scaled(int(tx.get("gas_used") or 0) * int(tx.get("gas_unit_price") or 0), 8),
+                                      source="Aptos node API", address=a))
+        nxt = f"node:{max(0, start - page)}" if start > 0 else None
+        return self.history_result(a, items, next_cursor=nxt, complete=False, url=url,
+                                   note=(f"Indexer unavailable ({reason}). Fallback lists only direct APT transfers SENT by this "
+                                         "account from the node API; incoming transfers and tokens are not included."))
+
+    async def _indexer_history(self, address, limit=50, cursor=None):
         a = self.validate(address)
         before = int(cursor) if cursor and cursor.isdigit() else None
         page = max(1, min(limit, 100))
@@ -246,13 +281,15 @@ class Aptos(ChainAdapter):
         if not tx or not tx.get("version"):
             raise NotFound("Transaction not found on Aptos")
         q = f"query($v:bigint){{fungible_asset_activities(where:{{transaction_version:{{_eq:$v}}}},limit:200){{{self.FIELDS}}}}}"
+        note = None
         try:
             rows = (await self.gql(q, {"v": int(tx["version"])})).get("fungible_asset_activities") or []
             transfers = self._transfers(self._changes(rows), None)
-        except SourceUnavailable:
-            transfers = []
+        except ChainError as exc:
+            transfers, note = [], f"token movements unavailable: {exc}"
         fee = scaled(int(tx.get("gas_used") or 0) * int(tx.get("gas_unit_price") or 0), 8)
         return self.tx_result(tx.get("hash"), timestamp=ts_iso(int(tx["timestamp"]) / 1_000_000) if tx.get("timestamp") else None,
                               block=int(tx["version"]), status="success" if tx.get("success") else "failed", fee=fee,
                               transfers=transfers, url=f"{self.base_url}/transactions/{path}",
-                              extra={"from": tx.get("sender"), "version": int(tx["version"]), "vm_status": tx.get("vm_status")})
+                              extra={"from": tx.get("sender"), "version": int(tx["version"]), "vm_status": tx.get("vm_status"),
+                                     **({"limitation": note} if note else {})})

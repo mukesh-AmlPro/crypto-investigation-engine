@@ -1,0 +1,32 @@
+# AMLPro — test results log
+
+Newest first. Only actual runs are recorded. Live checks are read-only and run against public sources from GitHub-hosted runners.
+
+| Date | Commit | What ran | Result | Run / evidence |
+|---|---|---|---|---|
+| 2026-12-06 | M10 commit (Sui disabled, Aptos fallback, docs) | Local `pytest` (backend) | **421 passed** | local |
+| 2026-12-06 | `0a17168` | CI: Backend Tests / Security / Frontend Syntax | success / success / success | runs 47630639619, 47630639673, 47630639605 |
+| 2026-12-06 | `0a17168` | Live matrix, keyless | LIVE 30, PARTIAL 4, DEGRADED 1 (Cardano), OFFLINE 1 (Sui), RATE_LIMITED 1 (Aptos), of 37 | run 47630639608 |
+| 2026-12-06 | `0a17168` | Live matrix, owner free keys | LIVE 32, PARTIAL 2 (BSC, Sonic), DEGRADED 1 (Cosmos), OFFLINE 1 (Sui), RATE_LIMITED 1 (Aptos), of 37 | run 47630639608 |
+| 2026-12-06 | `0a17168` | Local `pytest` | 420 passed | local |
+| 2026-12-06 | `b4da30f` | Local `pytest` | 415 passed | local; CI run superseded by the next push (concurrency) |
+| 2026-12-06 | `d18307a` | CI: 4 workflows | all success | run 47629865736 (smoke) and siblings |
+| 2026-12-06 | `d18307a` | Live matrix, keyless | LIVE 27, PARTIAL 5, DEGRADED 3, of 35 | run 47629865736 |
+| 2026-12-06 | `d18307a` | Live matrix, owner free keys | LIVE 26, PARTIAL 6, DEGRADED 3, of 35 | run 47629865736 |
+| 2026-12-06 | `fed90ee` | Candidate probe, 38 EVM chains | KEYLESS 15, FREE KEY ONLY 4 | run 47629287274 |
+| 2026-12-06 | `b50354e` | Live matrix, keyless / keyed (20 enabled) | 16/20 LIVE keyless; 19/20 LIVE keyed (BSC honestly PARTIAL) | run 47628331456 |
+| 2026-12-06 | `b50354e` | Candidate probe v1, 16 chains | 5 addable (first, less strict probe) | run 47628331456 |
+| 2026-12-06 | `e1718ee` | Live matrix, keyed (23) | 18 LIVE; BSC LIVE found **false** (0 transfers for an active sender), fixed in `b50354e` | run 47627538016 |
+| 2026-12-06 | `ca75c6c` | Live matrix, keyed (23) | 19 LIVE / 4 PARTIAL | run 47627288529 |
+
+## Regression guards added this cycle
+
+| Test | Guards |
+|---|---|
+| `test_blockscout_pro_is_not_used_for_chains_it_does_not_index` | Prevents BSC/Sonic false-empty history |
+| `test_disabled_networks_are_hidden_but_code_is_kept`, `test_disabled_networks_are_listed_as_disabled` | DISABLED networks stay hidden but are listed honestly |
+| `test_keyless_evm_networks_need_no_api_key` | The 15 added networks need no key |
+| `test_evm_rpc_fails_over_to_next_free_endpoint` | Free RPC failover |
+| `test_circuit_breaker_skips_a_failing_host` | Circuit breaker |
+| `test_pruned_rpc_transaction_falls_back_to_keyless_explorer`, `test_pruned_rpc_transaction_uses_routescan_proxy` | No false "not found" |
+| `tests/test_move_chains.py` (6 tests) | Sui/Aptos parsing, counterparty pairing never guessed, Aptos node fallback |

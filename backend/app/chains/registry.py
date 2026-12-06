@@ -23,7 +23,9 @@ ALL_NETWORKS = ["bitcoin", "ethereum", "tron", "bnb-smart-chain", "polygon", "ar
 #   base     - full address history needs a paid explorer plan (Blockscout PRO 402, Etherscan paid tier)
 #   polkadot - history and transactions need a Subscan API key
 #   monero   - private ledger; address history cannot be verified by design
-DEFAULT_DISABLED = "base,polkadot,monero"
+#   sui      - Mysten's public full nodes removed JSON-RPC (CI run 47630639608); the adapter needs a
+#              GraphQL/gRPC migration before it can be re-enabled
+DEFAULT_DISABLED = "base,polkadot,monero,sui"
 
 
 def disabled_networks() -> set[str]:

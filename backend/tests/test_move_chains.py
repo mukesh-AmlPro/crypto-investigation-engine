@@ -58,7 +58,7 @@ def test_sui_history_pairs_counterparty_only_when_unambiguous(transport):
                 "data": data, "nextCursor": "c1" if side == "from" else None, "hasNextPage": side == "from"}})
         return httpx.Response(200, json={"jsonrpc": "2.0", "id": 1, "result": None})
     transport(handler)
-    page = run(get_adapter("sui").history(A))
+    page = run(get_adapter("sui", include_disabled=True).history(A))
     one, two = page["items"]
     assert one["tx_hash"] == "DigestOne" and one["to_address"] == B and one["amount"] == "2.001"
     assert one["direction"] == "out" and one["fee"] == "0.001" and one["block"] == 1000
@@ -75,9 +75,9 @@ def test_sui_balance_and_status(transport):
                   "sui_getLatestCheckpointSequenceNumber": "12345"}[method]
         return httpx.Response(200, json={"jsonrpc": "2.0", "id": 1, "result": result})
     transport(handler)
-    bal = run(get_adapter("sui").balance(A))
+    bal = run(get_adapter("sui", include_disabled=True).balance(A))
     assert bal["balance"] == "1.5" and bal["tokens"] == [{"asset": "USDC", "contract": "0xdba::usdc::USDC", "balance": "2.5"}]
-    assert run(get_adapter("sui").status())["latest_block"] == 12345
+    assert run(get_adapter("sui", include_disabled=True).status())["latest_block"] == 12345
 
 
 def _apt_row(version, owner, amount, kind, gas=False):
@@ -118,3 +118,21 @@ def test_aptos_transaction_and_not_found(transport):
     assert [(t["from_address"], t["to_address"], t["amount"]) for t in tx["transfers"]] == [(A, B, "1")]
     with pytest.raises(base.NotFound):
         run(get_adapter("aptos").transaction("0xdef"))
+
+
+def test_aptos_history_falls_back_to_node_when_indexer_is_rate_limited(transport):
+    def handler(request):
+        url = str(request.url)
+        if url.endswith("/graphql"):
+            return httpx.Response(429, json={})
+        if url.endswith(f"/accounts/{A}"):
+            return httpx.Response(200, json={"sequence_number": "3"})
+        if f"/accounts/{A}/transactions" in url:
+            return httpx.Response(200, json=[{"version": "77", "timestamp": "1767225600000000", "success": True,
+                                              "gas_used": "10", "gas_unit_price": "100",
+                                              "payload": {"function": "0x1::aptos_account::transfer", "arguments": [B, "150000000"]}}])
+        return httpx.Response(404, json={})
+    transport(handler)
+    page = run(get_adapter("aptos").history(A))
+    assert page["complete_history"] is False and "SENT" in page["coverage_note"]
+    assert [(t["from_address"], t["to_address"], t["amount"]) for t in page["items"]] == [(A, B, "1.5")]

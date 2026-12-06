@@ -1,4 +1,4 @@
-# AMLPro — investigation capability parity matrix
+# AMLPro — feature and capability parity matrix
 
 Reference: capabilities that blockchain investigation products such as BlockSec Phalcon and
 MetaSleuth publicly document (product pages and public docs only). AMLPro implements its own
@@ -35,20 +35,37 @@ workflow. It runs read-only checks against public sources.
 | 17 | Case management and evidence exports | `case_management.py`, `case_report.py`, `evidence_vault.py`, `intel/reports.py` (PDF/CSV/JSON + SHA-256) | COMPLETE | `test_case_management.py`, `test_case_report.py`, `test_evidence_vault.py` | — |
 | 18 | Historical analysis and timeline | Paginated history per network, `history_export.py`, completeness checks (`completeness.py`) | COMPLETE | `test_history_export.py`, `test_completeness_playbooks.py`, `test_account_pagination.py` | Full history depth depends on the free source of each network |
 
-## Network coverage under the free-by-default policy
+## Network coverage (free-by-default)
 
-There are 38 adapters in code:
+Live evidence comes from CI run 47630639608 at commit `0a17168`, "AMLPro Live Network Smoke Checks", matrix step. The **keyless** column has no API key at all. The **with free keys** column uses the owner's free Blockscout and Etherscan keys from GitHub secrets.
 
-- **Enabled by default: 35.** `AMLPRO_DISABLED_NETWORKS` defaults to `base,polkadot,monero`, and those three are listed with status DISABLED.
-- **Added keyless EVM networks: 15.** Scroll, Celo, Mantle, zkSync Era, Unichain, Ink, Soneium, World Chain, Rootstock, Fuse, Metis, Flare, Manta Pacific, Boba and Shape. They were chosen by `scripts/candidate_networks_probe.py`. Each answered on a public RPC with the right chain id and returned real address history from a source that needs **no API key**: a public Blockscout instance or Routescan.
-- **Probed but not added:**
-  - Linea, opBNB, Cronos, Taiko, Berachain, Zora, Mode, Kava, Immutable zkEVM and Core have no keyless history source. They would be RPC-only.
-  - Moonbeam, Blast, Lisk and Ethereum Classic had public RPCs that did not answer from CI.
-  - Sei EVM and Aurora had no sample activity found.
-  - Gnosis, Fraxtal and ApeChain worked only with a free key.
-- **Existing networks that need a free key for full history:**
-  - Polygon and Arbitrum One need a free Blockscout PRO key, because their public Blockscout hosts refuse CI IPs with 403.
-  - BNB Smart Chain has no free history source. The Etherscan free tier excludes chain 56, and Blockscout and Routescan do not index it. BSC therefore stays PARTIAL: RPC, balance and transaction detail work, address history does not.
+| Network | Family | Keyless | With free keys | Default | Notes |
+|---|---|---|---|---|---|
+| Bitcoin, Litecoin, Dogecoin, Bitcoin Cash | UTXO | LIVE | LIVE | enabled | Esplora / Blockchair-style public APIs |
+| Ethereum, Optimism, Avalanche C-Chain | EVM | LIVE | LIVE | enabled | Public Blockscout / Routescan |
+| Scroll, Celo, zkSync Era, Unichain, Ink, Soneium, World Chain, Rootstock, Fuse, Metis, Flare, Manta Pacific, Boba, Shape | EVM | LIVE | LIVE | enabled | Added this cycle. Keyless public Blockscout or Routescan |
+| Mantle | EVM | LIVE | LIVE (page 2 not verified in keyed run) | enabled | Routescan keyless; pruned-RPC transactions read through Routescan's proxy |
+| Polygon, Arbitrum One | EVM | PARTIAL | LIVE | enabled | Public Blockscout hosts return 403 to CI IPs; a free Blockscout PRO key makes them LIVE |
+| Sonic | EVM | PARTIAL | LIVE (run at b50354e) / PARTIAL (run at 0a17168, Etherscan 3 req/s limit) | enabled | History needs the free Etherscan key |
+| BNB Smart Chain | EVM | PARTIAL | PARTIAL | enabled | No free indexed history: the Etherscan free tier excludes chain 56. RPC, balance and transaction detail work |
+| TRON, Solana, TON, NEAR, Algorand | Account | LIVE | LIVE | enabled | |
+| XRP Ledger, Stellar | Ledger | LIVE | LIVE | enabled | |
+| Cardano | UTXO | DEGRADED (latest) / LIVE (earlier) | LIVE | enabled | Koios occasionally misses a transaction |
+| Cosmos Hub | Cosmos | LIVE | DEGRADED (latest) / LIVE (earlier) | enabled | Public REST intermittently unreachable |
+| Aptos | Move | RATE_LIMITED | RATE_LIMITED | enabled | Anonymous indexer returns 429 to CI IPs. Falls back to node API (sent APT transfers only, marked incomplete) |
+| Sui | Move | OFFLINE | OFFLINE | **DISABLED** | Public full nodes removed JSON-RPC; GraphQL/gRPC migration pending |
+| Base | EVM | PARTIAL | PARTIAL | **DISABLED** (owner request) | Free history unavailable (Blockscout PRO 402, Etherscan paid tier) |
+| Polkadot | Substrate | PARTIAL | PARTIAL | **DISABLED** (owner request) | Needs a Subscan key |
+| Monero | Privacy | PARTIAL by design | — | **DISABLED** (owner request) | Address history impossible by design |
+
+There are 40 adapters in code and 36 are enabled by default. The latest keyless matrix shows 30 of 37 LIVE, and the keyed matrix 32 of 37 LIVE; both runs predate disabling Sui. Results vary between runs because public providers rate-limit. Every run is kept as evidence and none is relabelled.
+
+The candidate probe (`scripts/candidate_networks_probe.py`) tested 38 EVM chains. Networks not added:
+
+- **No keyless history:** Linea, opBNB, Cronos, Taiko, Berachain, Zora, Mode, Kava, Immutable zkEVM, Core.
+- **Unreachable RPC:** Moonbeam, Blast, Lisk, Ethereum Classic.
+- **No sample found:** Sei EVM, Aurora.
+- **Free key only:** Gnosis, Fraxtal, ApeChain.
 
 ## Resilience implemented
 

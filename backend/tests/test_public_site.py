@@ -20,7 +20,7 @@ def anon():
 def test_public_networks_lists_enabled_networks_honestly():
     anon()
     d = TestClient(app).get("/api/v1/public/networks").json()
-    assert len(d["items"]) == 37
+    assert len(d["items"]) == 36
     assert not {"base", "polkadot", "monero"} & {n["id"] for n in d["items"]}  # disabled by default
     assert all(n["live_status"] == "NOT CHECKED" for n in d["items"])  # nothing claimed without a real check
 
