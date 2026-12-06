@@ -538,7 +538,22 @@ class EVMChain(ChainAdapter):
         return result
 
     async def _blockscout_history(self, a, limit, cursor, api_base):
-        state = _cursor_decode(cursor)
+        # Blockscout has its own nested cursor schema, distinct from the
+        # outer EVM provider selector. Validate it without accepting arbitrary
+        # nested query parameters or allowing overrides of credentials.
+        state = decode_json_cursor(cursor)
+        if set(state) - {"tx", "tok"}:
+            raise InvalidCursor("Blockscout history cursor contains unsupported fields")
+        for value in state.values():
+            if value is False:
+                continue
+            if not isinstance(value, dict) or len(value) > 32:
+                raise InvalidCursor("Blockscout history cursor has invalid pagination state")
+            for key, param in value.items():
+                if key.lower() in {"apikey", "api_key", "type", "address", "url"}:
+                    raise InvalidCursor("Blockscout history cursor overrides reserved parameters")
+                if not isinstance(param, (str, int, float, bool, type(None))):
+                    raise InvalidCursor("Blockscout history cursor has invalid parameter value")
         url_tx = f"{api_base}/addresses/{a}/transactions"
         url_tok = f"{api_base}/addresses/{a}/token-transfers"
         key = {"apikey": self.blockscout_key} if "api.blockscout.com" in api_base else {}
