@@ -327,3 +327,155 @@ def test_contract_inspection_endpoint_is_explicitly_unsupported_for_non_evm():
             app.dependency_overrides.pop(get_current_user, None)
         else:
             app.dependency_overrides[get_current_user] = previous
+
+
+def test_trace_follows_history_cursors_and_deduplicates_overlapping_pages(monkeypatch):
+    class PagedBTC(FakeBTC):
+        async def history(self, address, limit=50, cursor=None):
+            from app.chains.base import transfer
+            first = transfer("bitcoin", "page-tx-1", from_address=SEED, to_address=HOP1,
+                             amount="0.5", asset="BTC", source="TEST", address=address)
+            second = transfer("bitcoin", "page-tx-2", from_address=SEED, to_address=HOP2,
+                              amount="0.25", asset="BTC", source="TEST", address=address)
+            if cursor is None:
+                return self.history_result(address, [first], next_cursor="page-2", complete=False,
+                                           url="https://explorer.example/address")
+            return self.history_result(address, [first, second], complete=True,
+                                       url="https://explorer.example/address")
+
+    monkeypatch.setattr(trace, "get_adapter", lambda n: PagedBTC())
+    result = asyncio.run(trace.trace("bitcoin", SEED, direction="forward", max_hops=1))
+    assert {edge["tx_hash"] for edge in result["edges"]} == {"page-tx-1", "page-tx-2"}
+    assert result["data_coverage"]["history_requests"] == 2
+    assert result["data_coverage"]["successful_history_requests"] == 2
+    assert result["data_coverage"]["complete_histories"] == 1
+    assert result["data_coverage"]["status"] == "COMPLETE"
+    seed_meta = result["data_coverage"]["per_address"][0]
+    assert seed_meta["page_count"] == 2
+    assert seed_meta["next_page_available"] is False
+    assert [page["page"] for page in seed_meta["pages"]] == [1, 2]
+
+
+def test_trace_stops_on_repeated_history_cursor_and_marks_partial(monkeypatch):
+    class RepeatingBTC(FakeBTC):
+        async def history(self, address, limit=50, cursor=None):
+            from app.chains.base import transfer
+            item = transfer("bitcoin", "repeat-tx", from_address=SEED, to_address=HOP1,
+                            amount="0.5", asset="BTC", source="TEST", address=address)
+            return self.history_result(address, [item], next_cursor="same-cursor", complete=False)
+
+    monkeypatch.setattr(trace, "get_adapter", lambda n: RepeatingBTC())
+    result = asyncio.run(trace.trace("bitcoin", SEED, direction="forward", max_hops=1))
+    assert result["data_coverage"]["history_requests"] == 2
+    assert result["data_coverage"]["status"] == "PARTIAL"
+    seed_meta = result["data_coverage"]["per_address"][0]
+    assert seed_meta["next_page_available"] is True
+    assert "repeated_cursor" in seed_meta["truncation_reasons"]
+
+
+def test_trace_reports_error_when_provider_returns_no_history_pages(monkeypatch):
+    class UnavailableBTC(FakeBTC):
+        async def history(self, address, limit=50, cursor=None):
+            raise NotSupported("history endpoint is unavailable")
+
+    monkeypatch.setattr(trace, "get_adapter", lambda n: UnavailableBTC())
+    result = asyncio.run(trace.trace("bitcoin", SEED, direction="forward", max_hops=1))
+    assert result["data_coverage"]["status"] == "ERROR"
+    assert result["data_coverage"]["history_requests"] == 1
+    assert result["data_coverage"]["successful_history_requests"] == 0
+    assert result["data_coverage"]["failed_histories"] == 1
+    seed_meta = result["data_coverage"]["per_address"][0]
+    assert seed_meta["page_count"] == 0
+    assert result["nodes"][0]["history_coverage"] == "ERROR"
+
+
+def test_trace_reports_partial_when_a_later_history_page_fails(monkeypatch):
+    class InterruptedBTC(FakeBTC):
+        async def history(self, address, limit=50, cursor=None):
+            if cursor is not None:
+                raise NotSupported("provider stopped pagination")
+            return self.history_result(address, [], next_cursor="next-page", complete=False)
+
+    monkeypatch.setattr(trace, "get_adapter", lambda n: InterruptedBTC())
+    result = asyncio.run(trace.trace("bitcoin", SEED, direction="forward", max_hops=1))
+    assert result["data_coverage"]["status"] == "PARTIAL"
+    assert result["data_coverage"]["history_requests"] == 2
+    assert result["data_coverage"]["successful_history_requests"] == 1
+    assert result["data_coverage"]["failed_histories"] == 1
+
+
+def test_trace_history_collector_enforces_address_and_global_page_budgets():
+    class EndlessBTC(FakeBTC):
+        def __init__(self):
+            self.calls = 0
+            self.base_url = "https://test.example"
+
+        async def history(self, address, limit=50, cursor=None):
+            self.calls += 1
+            next_cursor = f"cursor-{self.calls}"
+            return self.history_result(address, [], next_cursor=next_cursor, complete=False)
+
+    adapter = EndlessBTC()
+    per_address = asyncio.run(trace._collect_history_pages(
+        adapter, SEED, page_budget={"remaining": 10}, deadline=trace.time.monotonic() + 10
+    ))
+    assert adapter.calls == trace.MAX_HISTORY_PAGES_PER_ADDRESS
+    assert per_address["truncation_reasons"] == ["per_address_page_cap_exhausted"]
+    assert per_address["next_page_available"] is True
+
+    adapter = EndlessBTC()
+    global_cap = asyncio.run(trace._collect_history_pages(
+        adapter, SEED, page_budget={"remaining": 1}, deadline=trace.time.monotonic() + 10
+    ))
+    assert adapter.calls == 1
+    assert global_cap["truncation_reasons"] == ["trace_page_budget_exhausted"]
+    assert global_cap["next_page_available"] is True
+
+
+def test_trace_history_collector_honors_expired_time_budget_without_request():
+    class NeverCalledBTC(FakeBTC):
+        async def history(self, address, limit=50, cursor=None):
+            raise AssertionError("history request must not start after the deadline")
+
+    result = asyncio.run(trace._collect_history_pages(
+        NeverCalledBTC(), SEED, page_budget={"remaining": 10}, deadline=trace.time.monotonic() - 1
+    ))
+    assert result["requests"] == 0
+    assert result["truncation_reasons"] == ["trace_time_budget_exhausted"]
+    assert result["next_page_available"] is False
+
+
+def test_trace_marks_rate_limited_later_page_as_retryable_partial(monkeypatch):
+    from app.chains.base import RateLimited
+
+    class ThrottledBTC(FakeBTC):
+        async def history(self, address, limit=50, cursor=None):
+            if cursor is not None:
+                raise RateLimited("provider rate limit (test fixture)")
+            return self.history_result(address, [], next_cursor="next-page", complete=False)
+
+    adapter = ThrottledBTC()
+    collected = asyncio.run(trace._collect_history_pages(
+        adapter, SEED, page_budget={"remaining": 10}, deadline=trace.time.monotonic() + 10
+    ))
+    assert len(collected["pages"]) == 1
+    assert collected["errors"][0]["code"] == "rate_limited" and collected["errors"][0]["page"] == 2
+    assert collected["truncation_reasons"] == ["provider_rate_limited"]
+    # The cursor for page 2 was never served, so more history is known to exist.
+    assert collected["next_page_available"] is True
+
+    monkeypatch.setattr(trace, "get_adapter", lambda n: ThrottledBTC())
+    result = asyncio.run(trace.trace("bitcoin", SEED, direction="forward", max_hops=1))
+    assert result["data_coverage"]["status"] == "PARTIAL"
+
+
+def test_trace_first_page_provider_error_does_not_claim_more_pages():
+    class DownBTC(FakeBTC):
+        async def history(self, address, limit=50, cursor=None):
+            raise NotSupported("provider down (test fixture)")
+
+    collected = asyncio.run(trace._collect_history_pages(
+        DownBTC(), SEED, page_budget={"remaining": 10}, deadline=trace.time.monotonic() + 10
+    ))
+    assert collected["pages"] == [] and collected["truncation_reasons"] == ["provider_error"]
+    assert collected["next_page_available"] is False
