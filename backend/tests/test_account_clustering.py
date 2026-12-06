@@ -97,3 +97,12 @@ def test_endpoint_rejects_non_evm_network(monkeypatch):
     monkeypatch.setattr("app.intel.routes.get_adapter", lambda network: UTXO())
     response = TestClient(app).get("/api/v1/intel/clusters/bitcoin/bc1qseed/account-model")
     assert response.status_code == 501 and response.json()["detail"]["code"] == "not_supported"
+
+
+def test_wallet_page_offers_related_wallets_card():
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[2] / "frontend"
+    html = (root / "index.html").read_text()
+    js = (root / "clusters.js").read_text()
+    assert 'id="wCluster"' in html and '<script src="clusters.js" defer></script>' in html
+    assert "/account-model" in js and "not proof" in html
