@@ -48,6 +48,8 @@ def main() -> int:
                     counts[n.get("live_status")] = counts.get(n.get("live_status"), 0) + 1
                 report["networks"] = len(items)
                 report["network_status"] = counts
+                report["not_live"] = [{"id": n.get("id"), "status": n.get("live_status"), "checked_at": n.get("checked_at"),
+                                       "limitations": n.get("limitations")} for n in items if n.get("live_status") != "LIVE"]
                 if len(items) < 30:
                     failures.append(f"/api/v1/public/networks: only {len(items)} networks")
         except Exception as exc:

@@ -135,7 +135,8 @@ def load() -> dict:
                            "checks": json.loads(r["checks_json"] or "{}")} for r in rows}
 
 
-async def check_all(networks: list[str] | None = None, deep: bool = True) -> list[dict]:
+async def check_all(networks: list[str] | None = None, deep: bool = True, retry_offline: bool = False,
+                    retry_delay: float = 30) -> list[dict]:
     targets = networks or ORDER
     semaphore = asyncio.Semaphore(6)
 
@@ -144,6 +145,16 @@ async def check_all(networks: list[str] | None = None, deep: bool = True) -> lis
             return await check(n, deep)
 
     results = await asyncio.gather(*(guarded(n) for n in targets))
+    if retry_offline:
+        # A single failed request (a blip at the source, a restart) should not leave a network OFFLINE until the next
+        # scheduled run: check those once more after a pause and keep the second result.
+        offline = [i for i, r in enumerate(results) if r["status"] == "OFFLINE"]
+        if offline:
+            await asyncio.sleep(retry_delay)
+            again = await asyncio.gather(*(guarded(results[i]["network"]) for i in offline))
+            for i, r in zip(offline, again):
+                r.setdefault("checks", {})["retried"] = "rechecked after an OFFLINE result"
+                results[i] = r
     store(results)
     return results
 
@@ -178,7 +189,7 @@ async def background_loop(first_delay: float = 90) -> None:
         age = _latest_check_age_hours()
         if age is None or age >= hours:
             try:
-                await check_all()
+                await check_all(retry_offline=True)
             except Exception as exc:  # keep the loop alive; the next run tries again
                 log.warning("scheduled network check failed: %s", type(exc).__name__)
         await asyncio.sleep(hours * 3600)

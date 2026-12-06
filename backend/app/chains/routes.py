@@ -71,7 +71,7 @@ async def run_health_check(network: str | None = Query(default=None, pattern=r"^
                            user=Depends(require_roles(SUPER_ADMIN))):
     if network and network not in ORDER:
         raise HTTPException(status_code=404, detail="Unsupported network")
-    results = await health.check_all([network] if network else None)
+    results = await health.check_all([network] if network else None, retry_offline=True, retry_delay=5)
     audit.record_standalone("network.health_check", actor=user, details={"networks": len(results),
                                                                           "live": sum(r["status"] == "LIVE" for r in results)})
     return {"items": results}
