@@ -88,6 +88,7 @@ The owner has committed publicly to this launch. A scheduled task (`trig_015Ejk3
 | L7 | Railway trial credit ($4.98 / 29 days). The service stops when it ends | Owner decision | PENDING |
 | L8 | Production smoke after deploy: `/ready`, `/api/v1/public/networks`, sign-in, one wallet profile, one trace, DeFi decode on a real transaction | Owner runs with agent's checklist; agent records | PENDING |
 | L4b | Home page did not list recent capabilities (call trace, DeFi and mixer decoding, approval risk) | Agent | DONE: PR #170 |
+| L4c | Owner asked for a MetaSleuth/BlockSec-style homepage with a product video and module pages (original design, not copied) | Agent | IN PROGRESS: PR #172 adds an auto-playing product tour (6 animated scenes: Trace, Explorer, DeFi & mixers, Monitor, Risk, Cases; labelled illustrative demo data; pause button; reduced-motion respected) and an 8-module grid linking into the dashboard. Next: dashboard visual refresh |
 | L9 | Payment collection stays disabled; no person/PEP screening; sanctions scope is blockchain only | Agent verifies | PENDING |
 
 ## Next actionable tasks (in order)
