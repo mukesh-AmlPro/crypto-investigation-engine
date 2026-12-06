@@ -32,6 +32,13 @@ const SECTIONS = ['overview','wallet','transaction','graph','flow','history','cr
     await p.waitForTimeout(800); await p.click('#enrollDone'); await p.waitForTimeout(4000);
   }
   console.log('signed in:', await p.isVisible('#appShell'));
+  // Phone menu: the sidebar slides in from the hamburger and closes after picking a section.
+  await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(300); cur = 'mobile-menu';
+  await p.click('#sideToggle'); await p.waitForTimeout(400);
+  if (!await p.evaluate(() => document.body.classList.contains('mobile-nav-open'))) add('MENU', 'hamburger did not open the menu');
+  await p.screenshot({ path: `${S}/sweep-menu.png` });
+  await p.click('.side a[href="#wallet"]'); await p.waitForTimeout(400);
+  if (await p.evaluate(() => document.body.classList.contains('mobile-nav-open'))) add('MENU', 'menu stayed open after choosing a section');
   for (const w of [1366, 390]) {
     await p.setViewportSize({ width: w, height: w > 500 ? 860 : 844 });
     for (const s of SECTIONS) {
