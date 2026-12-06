@@ -409,7 +409,7 @@ $('txExecutionBtn').addEventListener('click', async () => {
       addrLink(TX.network, c.from),
       addrLink(TX.network, c.to),
       esc(c.value_native),
-      c.gas_used,
+      c.gas_used ?? '—',
       esc(c.method_id || '—'),
       esc([c.error, c.revert_reason].filter(Boolean).join(': ') || '—') + (c.reverted && !c.error ? ' <span class="hint">(inside reverted frame)</span>' : '')
     ]);
