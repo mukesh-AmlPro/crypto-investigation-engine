@@ -104,6 +104,9 @@ app.add_middleware(SecurityHeadersMiddleware)
 if allowed_hosts():
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=allowed_hosts())
 app.add_middleware(RequestContextMiddleware)
+# Compress text responses (the 3D home-page bundle is ~600 kB raw, ~150 kB gzipped).
+from starlette.middleware.gzip import GZipMiddleware  # noqa: E402
+app.add_middleware(GZipMiddleware, minimum_size=1024)
 
 investigation_guard = [Depends(audit_investigation_access)]
 blockchain_investigation_guard = [Depends(audit_investigation_access), Depends(meter_blockchain_search)]
