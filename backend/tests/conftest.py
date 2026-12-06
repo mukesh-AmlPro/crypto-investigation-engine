@@ -16,6 +16,7 @@ def isolated_storage(tmp_path, monkeypatch):
     from app.chains import base as chain_base
     monkeypatch.setattr(chain_base, "PACING", False)
     monkeypatch.setattr(chain_base, "RETRY_DELAY_SCALE", 0.0)
+    chain_base._BREAKER.clear()
     monkeypatch.setenv("AMLPRO_CASES_DB_PATH", str(tmp_path / "isolated.sqlite3"))
     monkeypatch.setenv("ENVIRONMENT", "development")
     for name in ("AMLPRO_EVIDENCE_DIR", "AMLPRO_AUDIT_CHECKPOINT_DIR", "AMLPRO_ENCRYPTION_KEY",

@@ -1,0 +1,84 @@
+# AMLPro — master progress (persistent, resumable)
+
+This file, together with the four files below, is the source of truth for project progress. Chat history is not.
+
+- `AMLPRO_FEATURE_MATRIX.md`
+- `AMLPRO_TEST_RESULTS.md`
+- `AMLPRO_DEPLOYMENT_STATUS.md`
+- `AMLPRO_ARCHITECTURE.md`
+
+A task counts as **saved** only after it is committed and pushed to `amlpro/master-execution-status` (PR #147).
+
+## Resume procedure (every new session)
+
+1. Read these five documents, `AMLPRO_COMPLETION_SCORECARD.md` and `AMLPRO_MASTER_EXECUTION_STATUS.md`.
+2. Run `git fetch origin && git log --oneline -15 origin/amlpro/master-execution-status` to see the latest commits.
+3. Check the CI status of the head commit:
+   `gh api "repos/mukesh-AmlPro/crypto-investigation-engine/actions/runs?head_sha=<sha>"`
+4. Get the live matrix from the "AMLPro Live Network Smoke Checks" job log:
+   `gh api repos/.../actions/jobs/<id>/logs`
+5. Resume from the first item in **Next actionable tasks** below. Do not redo DONE items.
+
+Status vocabulary:
+
+| Status | Meaning |
+|---|---|
+| DONE | Committed, pushed and tested; real-data evidence where applicable |
+| TESTING | Pushed; waiting for CI or the live matrix |
+| IN PROGRESS | Being worked on |
+| PENDING | Not started |
+| BLOCKED | Needs an owner action or an external change |
+
+"Production verified" is never claimed without a deployment check (see `AMLPRO_DEPLOYMENT_STATUS.md`).
+
+## Owner directives in force
+
+These directives define scope and limits for all work:
+
+- **Free by default.** No paid API key or subscription is mandatory for core investigation. Free keys are optional enhancements.
+- **Disabled networks.** Base, Polkadot and Monero are disabled by default and their code is kept. Sui is also disabled by default, for a technical reason (see below).
+- **Honest status.** Network states are LIVE, PARTIAL, DEGRADED, OFFLINE and DISABLED. A responding RPC alone is never LIVE.
+- **Sanctions scope.** Screening covers blockchain addresses and transactions only. AMLPro Academy is out of scope.
+- **Hard prohibitions:**
+  - no merge to `main`;
+  - no production deploy;
+  - no change to production Railway variables or secrets;
+  - no paid services;
+  - no blockchain signing or transfers.
+
+## Milestone history (this branch)
+
+| # | Milestone | Commit(s) | Evidence | Status |
+|---|---|---|---|---|
+| M1 | Evidence-based completion scorecard | `937000a`, `4841171` | `AMLPRO_COMPLETION_SCORECARD.md` | DONE |
+| M2 | Keyed matrix in CI using the owner's GitHub secrets (values never printed) | `6f3f6ac` | run 47627288529 | DONE |
+| M3 | EVM sample discovery and per-source history diagnosis | `ca75c6c`, `e1718ee` | run 47627538016 exposed a false BSC LIVE | DONE |
+| M4 | Fix the false-empty BSC/Sonic history (Blockscout PRO only for chains it indexes) | `b50354e` | run 47628331456: Sonic LIVE with 7 real transfers; BSC honestly PARTIAL | DONE |
+| M5 | `AMLPRO_DISABLED_NETWORKS` (default `base,polkadot,monero`), code kept, DISABLED status in APIs | `b50354e`, `d18307a` | `test_disabled_networks_*` | DONE |
+| M6 | Keyless probe of 38 EVM chains | `b50354e`, `fed90ee` | run 47629287274: 15 KEYLESS, 4 free-key-only | DONE |
+| M7 | 15 keyless EVM networks, free RPC failover, per-host circuit breaker | `d18307a` | run 47629865736: keyless 27/35 LIVE | DONE |
+| M8 | Pruned-RPC transaction fallback (Blockscout / Routescan proxy), head margin, wider discovery | `b4da30f` | run 47630639608: Mantle, Fuse, Rootstock, Boba, Metis, Flare and Manta LIVE | DONE |
+| M9 | Sui and Aptos adapters (keyless) | `0a17168` | run 47630639608: Sui OFFLINE (JSON-RPC removed upstream), Aptos RATE_LIMITED (anonymous indexer 429) | DONE (code) / see M10 |
+| M10 | Sui disabled by default; Aptos node-API history fallback; persistent progress docs | `2746714` | run 47631467540: keyless 30/36 LIVE, keyed 34/36 LIVE; Aptos PARTIAL (not RATE_LIMITED) | DONE |
+| M11 | Feature parity matrix (18 capabilities, evidence, gaps) | `b4da30f`, `2746714` | `AMLPRO_FEATURE_MATRIX.md` | DONE |
+
+Earlier cycles (1–18: #136–#142 slices, PRs #146–#154, scorecard) are recorded in `AMLPRO_MASTER_EXECUTION_STATUS.md`.
+
+## Next actionable tasks (in order)
+
+1. **Aptos LIVE.** Matrix discovery for Aptos was widened (any successful user transaction). Confirm in the next CI matrix that a real Aptos transaction and history are verified.
+2. **Migrate Sui to GraphQL.** Move the adapter to the public Sui GraphQL endpoint, verify it in the CI matrix, then remove `sui` from `DEFAULT_DISABLED`.
+3. **Find a keyless BSC history source.** Candidates are a self-hosted indexer and public BSC archive RPC log scans with a bounded range. Until then, keep BSC PARTIAL.
+4. **Fill the DeFi and mixer intelligence gaps (feature matrix #9 and #10).** Ship label packs sourced only from official or documented contract lists, with provenance.
+5. **Sui/Aptos UI check.** Confirm the dashboard's network selector and address detection show the Move networks correctly, and take Playwright screenshots at 1366 and 390 px.
+6. **Update the scorecard** (`AMLPRO_COMPLETION_SCORECARD.md`) with the new network coverage.
+
+## Blocked: needs owner action
+
+| Item | Why | Owner action |
+|---|---|---|
+| Merge to `main` and production deploy | Explicitly not authorized | Review and merge PR #147 (and the stacked/feature PRs) when ready; deploy from Railway |
+| Production verification | No deployment of this branch exists | After deploy, share the public URL so health checks can be run against it |
+| Polygon and Arbitrum full history on Railway without keys | Public Blockscout hosts may refuse cloud IPs with 403 | Optional: set a free `AMLPRO_BLOCKSCOUT_API_KEY` in Railway (free; already set in GitHub secrets) |
+| Aptos indexer volume | The anonymous tier is rate limited | Optional: a free Aptos Build key (not required; the fallback works) |
+| Polkadot | Disabled by owner request; needs a free Subscan key | Optional: provide a key and remove `polkadot` from `AMLPRO_DISABLED_NETWORKS` |

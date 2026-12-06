@@ -4,17 +4,18 @@ from app.blockchain.address_detection import detect_address_networks
 from app.blockchain.networks import get_network_catalog
 
 
-def test_catalog_has_23_networks_all_with_adapters():
+def test_catalog_lists_enabled_networks_all_with_adapters():
     catalog = get_network_catalog()
-    assert len(catalog) == 23
+    assert len(catalog) == 36  # base, polkadot, monero disabled by default (code kept)
     assert all(item["adapter_implemented"] for item in catalog)
-    assert {item["id"]: item["implementation_status"] for item in catalog}["monero"] == "partial"
+    assert not {"base", "polkadot", "monero"} & {item["id"] for item in catalog}
 
 
 def test_evm_address_returns_all_possible_evm_candidates_without_guessing_chain():
     result = detect_address_networks("0x" + "a" * 40)
     assert result["match_type"] == "evm_address"
-    assert result["candidate_count"] == 8
+    assert result["candidate_count"] == 22  # 23 EVM networks, Base disabled by default
+    assert "base" not in {c["id"] for c in result["candidates"]}
     assert result["requires_network_selection"] is True
     assert result["investigation_ready"] is False
     assert all(candidate["implemented"] for candidate in result["candidates"])
