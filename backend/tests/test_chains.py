@@ -909,7 +909,7 @@ def test_evm_rpc_fails_over_to_next_free_endpoint(transport):
     transport(handler)
     adapter = get_adapter("scroll")
     assert run(adapter.rpc("eth_blockNumber", [], cache=False)) == "0x10"
-    assert adapter.served_rpc == "https://rpc.scroll.io" and "rpc.scroll.io" in calls
+    assert adapter.rpc_url == "https://rpc.scroll.io" and "rpc.scroll.io" in calls
 
 
 def test_circuit_breaker_skips_a_failing_host(transport, monkeypatch):

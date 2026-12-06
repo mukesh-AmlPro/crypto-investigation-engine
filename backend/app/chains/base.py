@@ -227,7 +227,8 @@ class ChainAdapter:
 
     async def request(self, method: str, url: str, *, params: dict | None = None,
                       json: Any = None, headers: dict | None = None, cache: bool = True,
-                      not_found_ok: bool = False, source: str | None = None) -> Any:
+                      not_found_ok: bool = False, source: str | None = None,
+                      timeout: float | None = None, attempts: int = 3) -> Any:
         name = source or self.source_name()
         key = (method, url, repr(sorted((params or {}).items())), repr(json))
         if cache and (hit := CACHE.get(key)) is not None:
@@ -238,7 +239,8 @@ class ChainAdapter:
         if _breaker_open(host):
             raise SourceUnavailable(f"{name} is temporarily skipped after repeated failures (circuit open); retry later")
         try:
-            data = await self._send(method, url, params, json, merged, host, interval, name, not_found_ok)
+            data = await self._send(method, url, params, json, merged, host, interval, name, not_found_ok,
+                                    timeout, max(1, min(int(attempts), 3)))
         except (SourceUnavailable, RateLimited):
             _breaker_record(host, False)
             raise
@@ -247,19 +249,20 @@ class ChainAdapter:
             CACHE.put(key, data)
         return data
 
-    async def _send(self, method, url, params, json, merged, host, interval, name, not_found_ok):
+    async def _send(self, method, url, params, json, merged, host, interval, name, not_found_ok,
+                    timeout=None, attempts=3):
         last_error = None
-        for attempt in range(3):
+        for attempt in range(attempts):
             await _pace(host, interval)
             try:
-                async with httpx.AsyncClient(timeout=self.timeout, transport=TRANSPORT,
+                async with httpx.AsyncClient(timeout=timeout or self.timeout, transport=TRANSPORT,
                                              follow_redirects=True) as client:
                     response = await client.request(method, url, params=params, json=json, headers=merged)
             except httpx.HTTPError as exc:
                 last_error = exc
                 await asyncio.sleep(0.5 * (attempt + 1) * RETRY_DELAY_SCALE)
                 continue
-            if response.status_code == 429 and attempt < 2:
+            if response.status_code == 429 and attempt < attempts - 1:
                 retry_after = response.headers.get("retry-after", "")
                 delay = float(retry_after) if retry_after.replace(".", "", 1).isdigit() else 1.5 * (attempt + 1)
                 await asyncio.sleep(min(delay, 8) * RETRY_DELAY_SCALE)

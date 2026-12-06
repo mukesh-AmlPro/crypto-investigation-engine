@@ -19,6 +19,7 @@ AMLPro uses only publicly accessible sources, never PublicAML or commercial AML 
 | Routescan | explorer API | https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api | https://etherscan.io/terms | Address history. |
 | Base JSON-RPC | public RPC node | https://base-rpc.publicnode.com | https://publicnode.com | Balances, blocks, receipts. Override with BASE_RPC_URL. |
 | Sonic JSON-RPC | public RPC node | https://sonic-rpc.publicnode.com | https://publicnode.com | Balances, blocks, receipts. Override with SONIC_RPC_URL. |
+| ChainGate hosted JSON-RPC (optional) | hosted RPC proxy | https://api.chaingate.dev/rpc/{bnb,polygon,arbitrum,base,sonic} | https://chaingate.dev | RPC only (no indexed history). Used before the public node when AMLPRO_CHAINGATE_API_KEY is set; key sent as api_key query parameter. See CHAINGATE.md. |
 | Solana public RPC | public RPC node | https://api.mainnet-beta.solana.com | https://solana.com/rpc | Heavily rate limited; set SOLANA_RPC_URL to a dedicated endpoint for volume. |
 | litecoinspace.org (mempool/Esplora API) | public explorer API | https://litecoinspace.org/api | https://litecoinspace.org | Free, rate limited. |
 | Blockchair | public explorer API | https://api.blockchair.com/bitcoin-cash | https://blockchair.com/terms | Free without key for light personal use (daily request limit). Optional AMLPRO_BLOCKCHAIR_KEY. |

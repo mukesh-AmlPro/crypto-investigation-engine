@@ -7,6 +7,7 @@ import os
 
 import httpx
 
+from app.chains import chaingate
 from app.chains.base import (ChainAdapter, InvalidCursor, NotConfigured, NotFound, RateLimited, SourceUnavailable,
                              decode_json_cursor, scaled, transfer, ts_iso)
 from app.chains.abi import function_selector, function_signature
@@ -100,10 +101,27 @@ class EVMChain(ChainAdapter):
         name, symbol, chain_id, prefix, rpc, kind, hist = EVM_CONFIG[network_id]
         self.id, self.name, self.symbol, self.chain_id = network_id, name, symbol, chain_id
         super().__init__()
-        self.rpc_url = (os.getenv(f"{prefix}_RPC_URL") or os.getenv(f"AMLPRO_SOURCE_{prefix}_RPC_URL") or rpc).strip()
-        self.rpc_urls = [self.rpc_url] + [u for u in EVM_FALLBACK_RPCS.get(network_id, []) if u != self.rpc_url]
-        self.served_rpc = self.rpc_url
+        override = (os.getenv(f"{prefix}_RPC_URL") or os.getenv(f"AMLPRO_SOURCE_{prefix}_RPC_URL") or "").strip()
+        # Ordered RPC endpoints: an operator-configured URL keeps priority; ChainGate (when its key is set and it
+        # documents the network) comes next; the default public node is the last resort unless overridden.
+        self.rpc_endpoints = []
+        if override:
+            self.rpc_endpoints.append({"name": f"{name} JSON-RPC", "url": override, "params": None, "timeout": None,
+                                       "kind": "configured"})
+        cg = chaingate.endpoint(network_id)
+        if cg:
+            self.rpc_endpoints.append(cg)
+        if not override:
+            self.rpc_endpoints.append({"name": f"{name} JSON-RPC", "url": rpc, "params": None, "timeout": None,
+                                       "kind": "public"})
+        # Free keyless public endpoints tried after the above (EVM_FALLBACK_RPCS), never a paid service.
+        for extra in EVM_FALLBACK_RPCS.get(network_id, []):
+            if extra not in {e["url"] for e in self.rpc_endpoints}:
+                self.rpc_endpoints.append({"name": f"{name} JSON-RPC ({httpx.URL(extra).host})", "url": extra,
+                                           "params": None, "timeout": None, "kind": "public-fallback"})
+        self.rpc_fallbacks: list[dict] = []
         self._proxy = None
+        self.rpc_url = self.rpc_endpoints[0]["url"]  # endpoint that served the latest call (no credentials)
         self.history_kind = os.getenv(f"AMLPRO_SOURCE_{prefix}_HISTORY_KIND", kind)
         self.history_url = os.getenv(f"AMLPRO_SOURCE_{prefix}_HISTORY_URL", hist).rstrip("/")
         self.etherscan_key = os.getenv("AMLPRO_ETHERSCAN_API_KEY", "").strip()
@@ -112,9 +130,14 @@ class EVMChain(ChainAdapter):
         self.history_note = (f"History from {'Blockscout' if self.history_kind == 'blockscout' else 'an Etherscan-compatible API'}: "
                              "native transfers and ERC-20 token transfers, newest first. Internal (contract-initiated) "
                              "native transfers are not included.")
+        rpc_sources = [
+            chaingate.source_entry(network_id) if e["kind"] == "chaingate" else
+            {"name": e["name"], "url": e["url"], "type": "public RPC node" if e["kind"] == "public" else "configured RPC node",
+             "terms": "https://publicnode.com" if "publicnode" in e["url"] else "",
+             "notes": f"Balances, blocks, receipts. Override with {prefix}_RPC_URL."}
+            for e in self.rpc_endpoints]
         self.sources = [
-            {"name": f"{name} JSON-RPC", "url": self.rpc_url, "type": "public RPC node",
-             "terms": "https://publicnode.com" if "publicnode" in self.rpc_url else "", "notes": f"Balances, blocks, receipts. Override with {prefix}_RPC_URL."},
+            *rpc_sources,
             {"name": "Blockscout PRO API (free key)", "url": "https://api.blockscout.com", "type": "open-source explorer API",
              "terms": "https://dev.blockscout.com", "notes": "Preferred history source when AMLPRO_BLOCKSCOUT_API_KEY is set (free: 5 req/s, 100K credits/day)."},
             {"name": "Blockscout" if self.history_kind == "blockscout" else ("Routescan" if "routescan" in self.history_url else "Etherscan API V2"),
@@ -126,24 +149,43 @@ class EVMChain(ChainAdapter):
 
     # ----------------------------------------------------------- RPC
     async def rpc(self, method: str, params: list, cache: bool = True):
-        """JSON-RPC with automatic failover across free public endpoints. A JSON-RPC error is a
-        real answer and is not retried elsewhere; transport failures, 5xx, 403 and 429 are."""
+        """JSON-RPC call with ordered endpoint failover. Transport failures, timeouts, HTTP errors, rate limits and
+        rejected keys move to the next endpoint; a JSON-RPC error object is the node's answer and is not retried
+        elsewhere. The endpoint that answered is recorded for provenance; credentials never appear in messages."""
         if getattr(self, "_proxy", None):
             return await self._proxy_rpc(method, params)
         body = {"jsonrpc": "2.0", "id": 1, "method": method, "params": params}
-        data, first = None, None
-        for url in self.rpc_urls:
+        last_exc = None
+        for i, ep in enumerate(self.rpc_endpoints):
+            final = i == len(self.rpc_endpoints) - 1
             try:
-                data = await self.request("POST", url, json=body, cache=cache, source=f"{self.name} JSON-RPC ({httpx.URL(url).host})")
-                self.served_rpc = url
-                break
+                data = await self.request("POST", ep["url"], params=ep["params"], json=body, cache=cache, source=ep["name"],
+                                          timeout=ep["timeout"], attempts=3 if final else 2)
             except (SourceUnavailable, RateLimited, NotConfigured, NotFound) as exc:
-                first = first or exc  # the primary endpoint's error is reported if every endpoint fails
-        if data is None:
-            raise first or SourceUnavailable(f"{self.name} RPC unavailable")
-        if data.get("error"):
-            raise SourceUnavailable(f"{self.name} RPC error: {data['error'].get('message', 'unknown')}")
-        return data.get("result")
+                last_exc = exc
+                if not final:
+                    self.rpc_fallbacks.append({"from": ep["name"], "method": method,
+                                               "reason": chaingate.redact(str(exc))[:200], "error": type(exc).__name__})
+                continue
+            if not isinstance(data, dict):
+                last_exc = SourceUnavailable(f"{ep['name']} returned a malformed JSON-RPC response")
+                continue
+            self.rpc_url = self.base_url = ep["url"]
+            self.served_rpc = ep["name"]
+            if data.get("error"):
+                raise SourceUnavailable(f"{self.name} RPC error: {chaingate.redact(data['error'].get('message', 'unknown'))}")
+            return data.get("result")
+        if isinstance(last_exc, NotFound):
+            raise SourceUnavailable(f"{self.name} RPC endpoint not found ({chaingate.redact(str(last_exc))})")
+        raise last_exc if last_exc else SourceUnavailable(f"{self.name}: no RPC endpoint configured")
+
+    def source_name(self) -> str:
+        return getattr(self, "served_rpc", None) or (self.sources[0]["name"] if self.sources else self.base_url)
+
+    def rpc_provenance(self) -> dict:
+        return {"rpc_provider": getattr(self, "served_rpc", None) or self.rpc_endpoints[0]["name"],
+                "rpc_endpoints": [e["name"] for e in self.rpc_endpoints],
+                "rpc_fallbacks": list(self.rpc_fallbacks)}
 
     PROXY_PARAMS = {
         "eth_getTransactionByHash": lambda p: {"txhash": p[0]},
@@ -168,7 +210,7 @@ class EVMChain(ChainAdapter):
         chain = await self.rpc("eth_chainId", [], cache=False)
         if int(chain, 16) != self.chain_id:
             raise SourceUnavailable(f"RPC chain id {int(chain, 16)} does not match {self.name} ({self.chain_id})")
-        return {"latest_block": int(block, 16), "chain_id": self.chain_id}
+        return {"latest_block": int(block, 16), "chain_id": self.chain_id, **self.rpc_provenance()}
 
     async def balance(self, address):
         a = self.validate(address)
@@ -296,7 +338,7 @@ class EVMChain(ChainAdapter):
         fee = None
         if receipt.get("gasUsed") and (receipt.get("effectiveGasPrice") or tx.get("gasPrice")):
             fee = scaled(int(receipt["gasUsed"], 16) * int(receipt.get("effectiveGasPrice") or tx["gasPrice"], 16), 18)
-        common = dict(timestamp=timestamp, block=block_no, status=status, source=self.sources[0]["name"])
+        common = dict(timestamp=timestamp, block=block_no, status=status, source=self.source_name())
         transfers = []
         if int(tx.get("value", "0x0"), 16):
             transfers.append(transfer(self.id, h, from_address=tx.get("from"), to_address=tx.get("to"),
@@ -360,6 +402,15 @@ class EVMChain(ChainAdapter):
         return out
 
     async def history(self, address, limit=50, cursor=None):
+        result = await self._history(address, limit, cursor)
+        if isinstance(result, dict):
+            rpc_derived = result.get("source_url") in {e["url"] for e in self.rpc_endpoints}
+            result["data_basis"] = "rpc_log_scan" if rpc_derived else "indexed_explorer_api"
+            if rpc_derived:
+                result.update(self.rpc_provenance())
+        return result
+
+    async def _history(self, address, limit=50, cursor=None):
         a = self.validate(address)
         state = _cursor_decode(cursor)
         candidates = self.history_candidates()
