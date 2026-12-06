@@ -156,6 +156,15 @@ body{background:var(--bg)}h1,h2,h3,.brand{font-family:"Space Grotesk",Inter,ui-s
 @media(max-width:900px){.netglobe{grid-template-columns:1fr}.ff-hops{display:none}.ff-dock{display:none}.ff-case{display:none}.ff-badges{top:auto;bottom:66px;right:10px}}
 @media(max-width:600px){.ff{height:76vh;min-height:500px;border-radius:14px}.ff-export{display:none}.ff-speed{display:none}.ff-node small{display:none}.ff-node{padding:4px 8px;font-size:11px}
 .ff-drawer{top:auto;left:0;width:100%;height:72%;border-left:0;border-top:1px solid var(--gline);border-radius:16px 16px 0 0;transform:translateY(105%)}.ff-drawer.open{transform:none}.omni .btn{padding:10px 12px}}
+/* bento: 3D tilt glass cards with spotlight border */
+.mods{perspective:1000px}
+.mod,.tilt{transform-style:preserve-3d;transform:perspective(1000px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .18s ease-out,border-color .25s,box-shadow .25s;background:linear-gradient(160deg,rgba(13,19,33,.85),rgba(8,12,22,.72));backdrop-filter:blur(18px)}
+.mod:hover,.tilt:hover{transform:perspective(1000px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateZ(6px)}
+.mod>*,.tilt>*{position:relative;z-index:1}
+.mod .glow,.tilt .glow{position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:0;opacity:0;transition:opacity .25s;background:radial-gradient(420px circle at var(--mx,50%) var(--my,50%),color-mix(in srgb,var(--acc,#00f0ff) 22%,transparent),transparent 45%)}
+.mod:hover .glow,.tilt:hover .glow{opacity:1}
+.mods .mod:nth-child(1),.mods .mod:nth-child(5),.mods .mod:nth-child(7),.mods .mod:nth-child(8){grid-column:span 2}
+@media(max-width:1060px){.mods .mod:nth-child(n){grid-column:auto}}
 /* product tour */
 .tour{display:grid;grid-template-columns:270px 1fr;gap:22px;margin-top:40px;align-items:stretch}
 .ttabs{display:flex;flex-direction:column;gap:8px}
@@ -329,14 +338,14 @@ body{background:var(--bg)}h1,h2,h3,.brand{font-family:"Space Grotesk",Inter,ui-s
 
 <section id="modules" class="reveal"><div class="wrap"><div class="center"><span class="kicker">Modules</span><h2>Eight modules, one workspace</h2><p class="sub">Each module has its own page: what it does today, its limits, and a direct link into the workspace.</p></div>
 <div class="mods">
-<a class="mod" href="/products/trace" style="--acc:#39c6d8"><b>AMLPro Trace</b><span>Multi-hop tracing, fund-flow canvas, path to target, cross-chain hops</span></a>
-<a class="mod" href="/products/explorer" style="--acc:#4f8cff"><b>AMLPro Explorer</b><span>Transaction details, balance changes, event decoding, call trace</span></a>
-<a class="mod" href="/products/defi" style="--acc:#9b7bff"><b>AMLPro DeFi</b><span>Swaps, liquidity, lending and mixer events with attribution evidence</span></a>
-<a class="mod" href="/products/monitor" style="--acc:#f5b942"><b>AMLPro Monitor</b><span>Watchlists, alert rules, Safe multisig monitoring, cases from alerts</span></a>
-<a class="mod" href="/products/ai" style="--acc:#3dd598"><b>AMLPro Assistant</b><span>Evidence-based investigation leads and step-by-step playbooks</span></a>
-<a class="mod" href="/products/suite" style="--acc:#4f8cff"><b>AMLPro Suite</b><span>Call-data decoder, token approvals, contract inspection, explorer links</span></a>
-<a class="mod" href="/products/risk" style="--acc:#fa7185"><b>AMLPro Risk</b><span>OFAC address screening, explainable risk factors, sourced labels</span></a>
-<a class="mod" href="/products/cases" style="--acc:#9b7bff"><b>AMLPro Cases</b><span>Findings, evidence vault, hashed reports and audit trail</span></a>
+<a class="mod" href="/products/trace" style="--acc:#39c6d8"><i class="glow" aria-hidden="true"></i><b>AMLPro Trace</b><span>Multi-hop tracing, fund-flow canvas, path to target, cross-chain hops</span></a>
+<a class="mod" href="/products/explorer" style="--acc:#4f8cff"><i class="glow" aria-hidden="true"></i><b>AMLPro Explorer</b><span>Transaction details, balance changes, event decoding, call trace</span></a>
+<a class="mod" href="/products/defi" style="--acc:#9b7bff"><i class="glow" aria-hidden="true"></i><b>AMLPro DeFi</b><span>Swaps, liquidity, lending and mixer events with attribution evidence</span></a>
+<a class="mod" href="/products/monitor" style="--acc:#f5b942"><i class="glow" aria-hidden="true"></i><b>AMLPro Monitor</b><span>Watchlists, alert rules, Safe multisig monitoring, cases from alerts</span></a>
+<a class="mod" href="/products/ai" style="--acc:#3dd598"><i class="glow" aria-hidden="true"></i><b>AMLPro Assistant</b><span>Evidence-based investigation leads and step-by-step playbooks</span></a>
+<a class="mod" href="/products/suite" style="--acc:#4f8cff"><i class="glow" aria-hidden="true"></i><b>AMLPro Suite</b><span>Call-data decoder, token approvals, contract inspection, explorer links</span></a>
+<a class="mod" href="/products/risk" style="--acc:#fa7185"><i class="glow" aria-hidden="true"></i><b>AMLPro Risk</b><span>OFAC address screening, explainable risk factors, sourced labels</span></a>
+<a class="mod" href="/products/cases" style="--acc:#9b7bff"><i class="glow" aria-hidden="true"></i><b>AMLPro Cases</b><span>Findings, evidence vault, hashed reports and audit trail</span></a>
 </div></div></section>
 
 <span id="investigate"></span>
@@ -373,10 +382,10 @@ body{background:var(--bg)}h1,h2,h3,.brand{font-family:"Space Grotesk",Inter,ui-s
 
 <section id="solutions" class="reveal"><div class="wrap"><div class="center"><span class="kicker">Solutions</span><h2>Built for the people who follow the money</h2></div>
 <div class="sols">
-<div class="panel sol"><span class="ic">01 / RECOVERY</span><h3>Stolen-fund tracing</h3><p>Follow a victim's funds hop by hop to exchanges, bridges and mixers, and see exactly where the trail goes cold.</p></div>
-<div class="panel sol"><span class="ic">02 / COMPLIANCE</span><h3>Screening and monitoring</h3><p>Screen addresses against sanctions data and reviewed intelligence, then watch them on a schedule.</p></div>
-<div class="panel sol"><span class="ic">03 / FORENSICS</span><h3>Case building</h3><p>Link wallets, transactions and graphs to a case, record findings and evidence, and issue a hashed report.</p></div>
-<div class="panel sol"><span class="ic">04 / NETWORKS</span><h3>Scam-network analysis</h3><p>Find common destinations across many victims, and check token approvals on EVM networks.</p></div>
+<div class="panel sol tilt"><i class="glow" aria-hidden="true"></i><span class="ic">01 / RECOVERY</span><h3>Stolen-fund tracing</h3><p>Follow a victim's funds hop by hop to exchanges, bridges and mixers, and see exactly where the trail goes cold.</p></div>
+<div class="panel sol tilt"><i class="glow" aria-hidden="true"></i><span class="ic">02 / COMPLIANCE</span><h3>Screening and monitoring</h3><p>Screen addresses against sanctions data and reviewed intelligence, then watch them on a schedule.</p></div>
+<div class="panel sol tilt"><i class="glow" aria-hidden="true"></i><span class="ic">03 / FORENSICS</span><h3>Case building</h3><p>Link wallets, transactions and graphs to a case, record findings and evidence, and issue a hashed report.</p></div>
+<div class="panel sol tilt"><i class="glow" aria-hidden="true"></i><span class="ic">04 / NETWORKS</span><h3>Scam-network analysis</h3><p>Find common destinations across many victims, and check token approvals on EVM networks.</p></div>
 </div></div></section>
 
 <section id="networks" class="reveal"><div class="wrap"><div class="center"><span class="kicker">Live network coverage</span><h2>Networks</h2><p class="sub">Every figure here comes from AMLPro's own network registry and the last real check against each network's data source. Nothing is estimated.</p></div>

@@ -37,3 +37,7 @@ Newest first. Only actual runs are recorded. Live checks are read-only and run a
 | `test_circuit_breaker_skips_a_failing_host` | Circuit breaker |
 | `test_pruned_rpc_transaction_falls_back_to_keyless_explorer`, `test_pruned_rpc_transaction_uses_routescan_proxy` | No false "not found" |
 | `tests/test_move_chains.py` (6 tests) | Sui/Aptos parsing, counterparty pairing never guessed, Aptos node fallback |
+
+## 2026-12-06 15:30 UTC — UI sweep after the 3D home page (PRs #175–#178)
+
+`scripts/ui_sweep.js` on a fresh local database: signed in with MFA, all dashboard sections at 1366 and 390 px. Findings: 1 (the expected pre-login `GET /auth/me` 401). Home page Playwright (SwiftShader WebGL) at 1440 and 390 px: fund-flow canvas mounts, inspector opens, format pills detect TRON, no console errors, no horizontal overflow. Backend: full pytest suite passes.
