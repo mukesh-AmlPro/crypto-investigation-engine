@@ -166,6 +166,70 @@ class EVMChain(ChainAdapter):
             return None, None
 
     async def transaction(self, tx_hash):
+        from app.chains.base import ChainError, RateLimited  # local: keeps the shared import line untouched
+        try:
+            return await self._rpc_transaction(tx_hash)
+        except (NotConfigured, SourceUnavailable, RateLimited) as rpc_error:
+            # Some public RPC nodes refuse transaction lookups from shared cloud IPs while still answering
+            # balance calls. Blockscout's transaction API is an independent public record of the same data.
+            bases = [c for c in self.history_candidates() if c[0] == "blockscout"]
+            if not bases:
+                raise
+            try:
+                return await self._blockscout_transaction(tx_hash, bases[0][1], rpc_error)
+            except NotFound:
+                raise
+            except ChainError:
+                raise rpc_error from None
+
+    async def _blockscout_transaction(self, tx_hash, api_base, rpc_error):
+        h = tx_hash.strip().lower()
+        key = {"apikey": self.blockscout_key} if "api.blockscout.com" in api_base else None
+        url = f"{api_base}/transactions/{h}"
+        tx = await self.request("GET", url, params=key, not_found_ok=True, source="Blockscout")
+        if not tx or not tx.get("hash"):
+            raise NotFound("Transaction not found")
+        block_no = tx.get("block_number", tx.get("block"))
+        status = {"ok": "success", "error": "failed"}.get(tx.get("status"))
+        fee_raw = (tx.get("fee") or {}).get("value")
+        fee = scaled(int(fee_raw), 18) if fee_raw not in (None, "") else None
+        common = dict(timestamp=tx.get("timestamp"), block=int(block_no) if block_no is not None else None,
+                      status=status, source="Blockscout")
+        sender, receiver = (tx.get("from") or {}).get("hash"), (tx.get("to") or {}).get("hash")
+        transfers = []
+        if int(tx.get("value") or 0):
+            transfers.append(transfer(self.id, h, from_address=sender, to_address=receiver,
+                                      amount=scaled(int(tx["value"]), 18), asset=self.symbol, fee=fee, **common))
+        for row in tx.get("token_transfers") or []:
+            token, total = row.get("token") or {}, row.get("total") or {}
+            contract = (token.get("address_hash") or token.get("address") or "").lower() or None
+            kind_name = token.get("type") or ""
+            frm, to = (row.get("from") or {}).get("hash"), (row.get("to") or {}).get("hash")
+            if kind_name == "ERC-20" and total.get("value") is not None:
+                dec = total.get("decimals") or token.get("decimals")
+                transfers.append(transfer(self.id, h, from_address=frm, to_address=to,
+                                          amount=scaled(int(total["value"]), int(dec)) if dec is not None else str(total["value"]),
+                                          asset=token.get("symbol") or "TOKEN", contract=contract, kind="token", **common))
+            elif kind_name in ("ERC-721", "ERC-1155"):
+                record = transfer(self.id, h, from_address=frm, to_address=to,
+                                  amount=str(total.get("value") or 1) if kind_name == "ERC-1155" else "1",
+                                  asset=token.get("symbol") or kind_name, contract=contract,
+                                  kind="nft" if kind_name == "ERC-721" else "multi_token", **common)
+                record["token_standard"], record["token_id"] = kind_name, str(total.get("token_id") or "")
+                transfers.append(record)
+        raw_input = tx.get("raw_input") or "0x"
+        result = self.tx_result(h, timestamp=common["timestamp"], block=common["block"], status=status, fee=fee,
+                                transfers=transfers, url=url,
+                                extra={"from": sender, "to": receiver, "contract_interaction": raw_input != "0x",
+                                       "method_id": raw_input[:10] if raw_input != "0x" else None,
+                                       "contract_created": (tx.get("created_contract") or {}).get("hash")})
+        result["source"] = "Blockscout"
+        result["fallback_reason"] = f"{self.name} JSON-RPC refused the lookup: {rpc_error}"
+        if tx.get("token_transfers_overflow"):
+            result["coverage_note"] = "Blockscout returned only the first token transfers of this transaction."
+        return result
+
+    async def _rpc_transaction(self, tx_hash):
         h = tx_hash.strip().lower()
         tx = await self.rpc("eth_getTransactionByHash", [h])
         if not tx:

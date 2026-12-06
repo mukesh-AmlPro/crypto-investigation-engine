@@ -107,6 +107,50 @@ def test_near_page_fallback_and_invalid_cursor(transport):
     near = get_adapter("near")
     res = run(near.history("wrap.near", limit=2, cursor="3"))
     assert res["next_cursor"] == "4" and res["items"] == [] and "contract calls only" in res["coverage_note"]
-    for bad in ("0", "201", "cabc", "x"):
+    for bad in ("0", "201", "c", "c$$", "x"):
         with pytest.raises(InvalidCursor):
             run(near.history("wrap.near", cursor=bad))
+
+
+def test_near_accepts_opaque_provider_cursor(transport):
+    def handler(request):
+        q = parse_qs(urlparse(str(request.url)).query)
+        if "cursor" in q:
+            assert q["cursor"] == ["eyJ0IjoxfQ=="]
+            return httpx.Response(200, json={"txns": []})
+        return httpx.Response(200, json={"txns": [_near_row("N1"), _near_row("N2")], "cursor": "eyJ0IjoxfQ=="})
+    transport(handler)
+    near = get_adapter("near")
+    first = run(near.history("wrap.near", limit=2))
+    assert first["next_cursor"] == "ceyJ0IjoxfQ=="
+    assert run(near.history("wrap.near", limit=2, cursor=first["next_cursor"]))["next_cursor"] is None
+
+
+def test_evm_transaction_falls_back_to_blockscout_when_rpc_refuses(transport):
+    h = "0x" + "ab" * 32
+    sender, receiver, token = "0x" + "11" * 20, "0x" + "22" * 20, "0x" + "33" * 20
+
+    def handler(request):
+        url = str(request.url)
+        if "optimism-rpc" in url:
+            return httpx.Response(403, json={})
+        if url.endswith(f"/api/v2/transactions/{h}"):
+            return httpx.Response(200, json={
+                "hash": h, "block_number": 123, "timestamp": "2026-01-01T00:00:00Z", "status": "ok",
+                "fee": {"type": "actual", "value": "21000000000000"}, "value": "1000000000000000000",
+                "from": {"hash": sender}, "to": {"hash": receiver}, "raw_input": "0xa9059cbb00",
+                "token_transfers": [{"from": {"hash": sender}, "to": {"hash": receiver},
+                                     "token": {"address_hash": token, "symbol": "USDC", "decimals": "6", "type": "ERC-20"},
+                                     "total": {"value": "2500000", "decimals": "6"}}]})
+        return httpx.Response(404, json={})
+    transport(handler)
+    tx = run(get_adapter("optimism").transaction(h))
+    assert tx["source"] == "Blockscout" and "JSON-RPC refused" in tx["fallback_reason"]
+    assert tx["status"] == "success" and tx["block"] == 123 and tx["method_id"] == "0xa9059cbb"
+    assert [(t["asset"], t["amount"]) for t in tx["transfers"]] == [("ETH", "1"), ("USDC", "2.5")]
+
+
+def test_evm_transaction_without_blockscout_reports_rpc_refusal(transport):
+    transport(lambda request: httpx.Response(403, json={}))
+    with pytest.raises(base.NotConfigured):
+        run(get_adapter("bnb-smart-chain").transaction("0x" + "ab" * 32))

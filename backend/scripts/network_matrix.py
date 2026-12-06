@@ -130,13 +130,38 @@ async def discover(network: str, adapter) -> dict:
         return {}
     if network == "cosmos":
         latest = await req("GET", f"{base}/cosmos/base/tendermint/v1beta1/blocks/latest", cache=False)
-        raw = (latest.get("block") or {}).get("data", {}).get("txs") or []
-        if not raw:
-            return {}
-        txhash = hashlib.sha256(base64.b64decode(raw[0])).hexdigest().upper()
-        tx = await req("GET", f"{base}/cosmos/tx/v1beta1/txs/{txhash}", cache=False)
-        addrs = [a for a in _valid_candidates(network, tx) if a.startswith("cosmos1")]
-        return {"address": addrs[0] if addrs else None, "tx": txhash, "how": "latest block"}
+        height = int(((latest.get("block") or {}).get("header") or {}).get("height") or 0)
+        for back in range(0, 8):  # Cosmos Hub blocks are often empty; look back a few blocks
+            block = latest if back == 0 else await req("GET", f"{base}/cosmos/base/tendermint/v1beta1/blocks/{height - back}", cache=False)
+            for raw in (block.get("block") or {}).get("data", {}).get("txs") or []:
+                txhash = hashlib.sha256(base64.b64decode(raw)).hexdigest().upper()
+                tx = await req("GET", f"{base}/cosmos/tx/v1beta1/txs/{txhash}", cache=False)
+                msgs = (((tx.get("tx") or {}).get("body") or {}).get("messages") or [])
+                senders = [m.get("from_address") for m in msgs if m.get("@type") == "/cosmos.bank.v1beta1.MsgSend"]
+                addrs = [a for a in senders + _valid_candidates(network, tx) if a and a.startswith("cosmos1")]
+                if addrs:
+                    return {"address": addrs[0], "tx": txhash, "how": f"block {height - back}"}
+        return {}
+    if network == "solana":
+        slot = (await req("POST", base, json={"jsonrpc": "2.0", "id": 1, "method": "getSlot",
+                                              "params": [{"commitment": "finalized"}]}, cache=False)).get("result")
+        block = (await req("POST", base, json={"jsonrpc": "2.0", "id": 1, "method": "getBlock", "params": [
+            slot, {"transactionDetails": "accounts", "rewards": False, "maxSupportedTransactionVersion": 0}]}, cache=False)).get("result") or {}
+        for t in block.get("transactions") or []:
+            meta, keys = t.get("meta") or {}, ((t.get("transaction") or {}).get("accountKeys") or [])
+            signer = next((k.get("pubkey") for k in keys if k.get("signer")), None)
+            moved = any(a != b for a, b in zip(meta.get("preBalances") or [], meta.get("postBalances") or []))
+            if not meta.get("err") and signer and moved and t["transaction"].get("signatures"):
+                return {"address": signer, "tx": t["transaction"]["signatures"][0], "how": f"finalized slot {slot}"}
+        return {}
+    if network == "near":
+        d = await req("GET", f"{adapter.explorer}/v1/account/wrap.near/txns", params={"per_page": 25, "order": "desc"},
+                      cache=False, source="NearBlocks API")
+        rows = d.get("txns") or []
+        for t in rows:
+            if any(a.get("action") == "TRANSFER" for a in t.get("actions") or []) and t.get("predecessor_account_id"):
+                return {"address": t["predecessor_account_id"], "tx": t.get("transaction_hash"), "how": "recent NearBlocks transactions"}
+        return {"tx": rows[0].get("transaction_hash"), "how": "recent NearBlocks transactions"} if rows else {}
     if network == "stellar":
         d = await req("GET", f"{base}/payments", params={"order": "desc", "limit": 10}, cache=False)
         for r in d["_embedded"]["records"]:
@@ -197,7 +222,7 @@ async def verify(network: str) -> dict:
     if c["status"] == "ok":
         found = {}
         if network not in ("bitcoin", "ethereum", "tron", "bnb-smart-chain", "polygon", "arbitrum-one", "optimism",
-                           "avalanche-c", "base", "sonic", "solana", "xrp-ledger", "near", "bitcoin-cash"):
+                           "avalanche-c", "base", "sonic", "xrp-ledger", "bitcoin-cash"):
             try:
                 found = await discover(network, adapter)
                 ev["discovery"] = found.get("how", "no recent activity found")

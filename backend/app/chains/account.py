@@ -721,14 +721,14 @@ class Near(ChainAdapter):
         return out
 
     async def history(self, address, limit=25, cursor=None):
-        """NearBlocks: the provider's own cursor ('c<digits>') is preferred; page numbers ('<n>', max 200)
+        """NearBlocks: the provider's own opaque cursor ('c<token>') is preferred; page numbers ('<n>', max 200)
         are the fallback when the response carries no cursor."""
         a = self.validate(address)
         lim = min(max(limit, 1), 25)
         params = {"per_page": lim, "order": "desc"}
         page = 1
         if cursor:
-            m = re.fullmatch(r"c([0-9]{1,40})|([1-9][0-9]{0,2})", str(cursor))
+            m = re.fullmatch(r"c([A-Za-z0-9_=-]{1,200})|([1-9][0-9]{0,2})", str(cursor))
             if not m or (m.group(2) and int(m.group(2)) > 200):
                 raise InvalidCursor("NEAR history cursor is malformed")
             if m.group(1):
@@ -744,7 +744,7 @@ class Near(ChainAdapter):
         nxt = None
         if len(rows) >= lim:
             provider_cursor = str(d.get("cursor") or "")
-            if provider_cursor.isdigit():
+            if re.fullmatch(r"[A-Za-z0-9_=-]{1,200}", provider_cursor):
                 nxt = "c" + provider_cursor
             elif "cursor" not in params and page < 200:
                 nxt = str(page + 1)
