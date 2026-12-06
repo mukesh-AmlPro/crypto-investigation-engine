@@ -18,6 +18,18 @@ function badgeClass(band) { return 'badge b-' + String(band || 'Insufficient').s
 function sancClass(c) { return 'badge ' + (/Confirmed|Potential/.test(c || '') ? 'b-bad' : /Historical|Insufficient/.test(c || '') ? 'b-warn' : 'b-ok'); }
 function fmtTime(v) { if (!v) return '—'; try { return new Date(v).toLocaleString(); } catch { return v; } }
 function netName(id) { return (NET_BY[id] || {}).name || id; }
+// Plain-language reasons a trace stopped reading an address history (from the backend's truncation_reasons).
+const STOP_REASON = {
+  per_address_page_cap_exhausted: 'page limit per address reached', trace_page_budget_exhausted: 'page limit for this trace reached',
+  trace_time_budget_exhausted: 'time limit for this trace reached', repeated_cursor: 'provider repeated a page',
+  invalid_cursor: 'provider returned an invalid page pointer', provider_rate_limited: 'provider rate limit (retry later)',
+  provider_error: 'provider error', provider_record_limit: 'provider record limit (older activity not listed)',
+};
+function stopReasons(p) {
+  const parts = (p.truncation_reasons || []).map(r => STOP_REASON[r] || r.replace(/_/g, ' '));
+  if (p.duplicates_removed) parts.push(`${p.duplicates_removed} repeated transfer(s) removed`);
+  return parts.join('; ') || '—';
+}
 function addrLink(net, a, label) { return a ? `<span class="link mono" data-investigate="${esc(a)}" data-net="${esc(net)}" title="${esc(a)}">${esc(label || short(a))}</span>` : '—'; }
 function txLink(net, h) { return h ? `<span class="link mono" data-tx="${esc(h)}" data-net="${esc(net)}" title="${esc(h)}">${esc(short(h))}</span>` : '—'; }
 function table(headers, rows) {
@@ -478,12 +490,12 @@ function renderTraceTables(t) {
         <div>${coverage.addresses_with_more_history} address(es) have another history page available.</div>
         <small>COMPLETE applies only to returned address-history pages; it does not mean full-chain coverage or a complete investigation.</small></div>` +
       (coverage.per_address?.length ? `<details><summary>Provider provenance (${coverage.per_address.length} address histories)</summary>` +
-        table(['Address', 'Coverage', 'Transfers', 'More pages', 'Source', 'Retrieved'], coverage.per_address.map(p => {
+        table(['Address', 'Coverage', 'Transfers', 'More pages', 'Why it stopped', 'Source', 'Retrieved'], coverage.per_address.map(p => {
           const source = p.source_url && /^https?:\/\//i.test(p.source_url)
             ? `<a href="${esc(p.source_url)}" target="_blank" rel="noopener noreferrer">${esc(p.source || 'Source')}</a>`
             : esc(p.source || 'Unknown');
           return [addrLink(G.network, p.address), esc(p.complete_history === true && !p.next_page_available ? 'COMPLETE' : p.complete_history === false || p.next_page_available ? 'PARTIAL' : 'UNKNOWN'),
-            p.returned_transfers, p.next_page_available ? 'Yes' : 'No', source, esc(fmtTime(p.retrieved_at))];
+            p.returned_transfers, p.next_page_available ? 'Yes' : 'No', esc(stopReasons(p)), source, esc(fmtTime(p.retrieved_at))];
         })) + '</details>' : '')
     : '<p class="hint">Provider coverage metadata is not present in this saved graph snapshot.</p>';
   $('gSummary').innerHTML = `<div class="kv" style="grid-template-columns:repeat(2,1fr)"><div><small>Addresses</small><b>${s.addresses}</b></div><div><small>Transfers</small><b>${s.transfers}</b></div><div><small>Expanded</small><b>${s.expanded}</b></div><div><small>Truncated</small><b>${s.truncated ? 'Yes' : 'No'}</b></div></div>` + coverageHtml +
