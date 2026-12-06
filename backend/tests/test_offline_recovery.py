@@ -77,4 +77,5 @@ def test_offline_due_uses_stored_age(monkeypatch):
     rows = {"xrp-ledger": {"status": "OFFLINE", "checked_at": "2020-01-01T00:00:00+00:00"},
             "bitcoin": {"status": "LIVE", "checked_at": "2020-01-01T00:00:00+00:00"}}
     monkeypatch.setattr(health, "load", lambda: rows)
-    assert health._offline_due() == ["xrp-ledger"]
+    monkeypatch.setattr(health, "ORDER", ["bitcoin", "xrp-ledger", "sui"])
+    assert health._offline_due() == ["sui", "xrp-ledger"]  # never checked first, then stale OFFLINE
