@@ -228,7 +228,7 @@ $('userForm').addEventListener('submit',async e=>{
 $('forgotLink').addEventListener('click',e=>{e.preventDefault();$('loginForm').classList.add('hidden');$('forgotForm').classList.remove('hidden');$('forgotEmail').value=$('loginEmail').value;});
 $('forgotBack').addEventListener('click',()=>{$('forgotForm').classList.add('hidden');showAuth('login');});
 $('forgotForm').addEventListener('submit',async e=>{e.preventDefault();
- try{const r=await api('/api/v1/auth/password/recovery/request',{method:'POST',body:JSON.stringify({email:$('forgotEmail').value.trim()})});msg($('loginMessage'),r.message,'success');}
+ try{const r=await api('/api/v1/auth/password/recovery/request',{method:'POST',body:JSON.stringify({email:$('forgotEmail').value.trim()})});msg($('loginMessage'),r.message,r.status==='unavailable'?'error':'success');}
  catch(err){msg($('loginMessage'),err.message,'error');}});
 const resetToken=new URLSearchParams(location.search).get('token');
 $('resetForm').addEventListener('submit',async e=>{e.preventDefault();

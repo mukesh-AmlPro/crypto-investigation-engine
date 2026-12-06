@@ -325,9 +325,26 @@ def _is_throttled(db: sqlite3.Connection, keys: list[str]) -> bool:
     return any(row["locked_until"] and row["locked_until"] > timestamp for row in rows)
 
 
+def _lock_detail(db: sqlite3.Connection, keys: list[str]) -> str:
+    """Tell the user how long to wait, so they stop retrying (each failure would extend nothing, but
+    repeated tries while locked are the usual reason people think sign-in is broken)."""
+    rows = db.execute(
+        f"SELECT locked_until FROM auth_rate_limits WHERE key_hash IN ({','.join('?' for _ in keys)})", keys,
+    ).fetchall()
+    until = max((r["locked_until"] for r in rows if r["locked_until"]), default=None)
+    try:
+        seconds = (datetime.fromisoformat(until) - now()).total_seconds() if until else 0
+    except ValueError:
+        seconds = 0
+    if seconds <= 0:
+        return "Too many sign-in attempts. Try again later."
+    minutes = max(1, int((seconds + 59) // 60))
+    return f"Too many sign-in attempts. Try again in {minutes} minute{'s' if minutes != 1 else ''}."
+
+
 def _assert_not_throttled(db: sqlite3.Connection, keys: list[str]):
     if _is_throttled(db, keys):
-        raise HTTPException(status_code=429, detail="Too many login attempts. Try again later.")
+        raise HTTPException(status_code=429, detail=_lock_detail(db, keys))
 
 
 def _record_failed_login(db: sqlite3.Connection, keys: list[str]):
@@ -385,6 +402,15 @@ def _allow_password_recovery(db: sqlite3.Connection, email: str, ip: str) -> boo
             (key, count, started.isoformat(), blocked_until),
         )
     return allowed
+
+
+def email_delivery_configured() -> bool:
+    """Server-wide setting (says nothing about any account): can this deployment send reset emails?"""
+    return all(os.getenv(name, "").strip() for name in ("AMLPRO_SMTP_HOST", "AMLPRO_SMTP_FROM", "AMLPRO_PASSWORD_RESET_URL"))
+
+
+EMAIL_NOT_CONFIGURED = ("Password reset by email is not set up on this AMLPro server. "
+                        "Ask your AMLPro Super Admin to reset your password.")
 
 
 def send_password_reset_email(email: str, token: str):
@@ -561,7 +587,7 @@ def login(payload: LoginRequest, request: Request, response: Response):
             audit.record(db, "auth.login", outcome="denied", target_type="account", target_id=email,
                          details={"reason": "temporarily_locked"})
             db.commit()
-            raise HTTPException(status_code=429, detail="Too many login attempts. Try again later.")
+            raise HTTPException(status_code=429, detail=_lock_detail(db, keys))
         row = db.execute("SELECT * FROM users WHERE email=? AND is_active=1", (email,)).fetchone()
         valid = row is not None and verify_password(payload.password, row["password_salt"], row["password_hash"])
         if not valid:
@@ -609,7 +635,7 @@ def verify_mfa(payload: MfaVerifyRequest, request: Request, response: Response):
             audit.record(db, "auth.mfa_verify", actor=actor, outcome="denied", target_type="user",
                          target_id=row["id"], details={"reason": "too_many_attempts"})
             db.commit()
-            raise HTTPException(status_code=429, detail="Too many login attempts. Try again later.")
+            raise HTTPException(status_code=429, detail=_lock_detail(db, keys))
         method = mfa.verify_second_factor(db, row["id"], payload.code, timestamp.isoformat())
         if method is None:
             db.execute("UPDATE mfa_challenges SET attempts=attempts+1 WHERE token_hash=?", (token_hash,))
@@ -765,6 +791,9 @@ def change_password(payload: PasswordChange, request: Request, response: Respons
 
 @router.post("/password/recovery/request")
 def request_password_recovery(payload: PasswordRecoveryRequest, request: Request):
+    if not email_delivery_configured():
+        # The same answer for every address, so it discloses nothing about accounts.
+        return {"status": "unavailable", "message": EMAIL_NOT_CONFIGURED}
     email = payload.email.lower()
     with db_connect() as db:
         if not _allow_password_recovery(db, email, _client_ip(request)):
