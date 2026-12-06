@@ -2,7 +2,7 @@
 // 1366 px and 390 px, and reports JS errors, console errors, failed API calls and horizontal page overflow.
 // Local use only (never against production):
 //   cd backend && AMLPRO_CASES_DB_PATH=/tmp/sweep.sqlite3 ENVIRONMENT=development \
-//     AMLPRO_BOOTSTRAP_ADMIN_EMAIL=owner@example.test AMLPRO_BOOTSTRAP_ADMIN_PASSWORD='Local-Test-Pass-2026!' \
+//     AMLPRO_BOOTSTRAP_ADMIN_EMAIL=owner@example.test AMLPRO_BOOTSTRAP_ADMIN_PASSWORD='Test-Local-Pass-2026!' \
 //     python -m uvicorn app.main:app --port 8765 &
 //   node ../scripts/ui_sweep.js /tmp      # screenshots of each section at 390 px go to /tmp
 const { chromium } = require('playwright'); const crypto = require('crypto');
@@ -15,7 +15,7 @@ function totp(b32) {
   return String(((h.readUInt32BE(o) & 0x7fffffff) % 1e6)).padStart(6, '0');
 }
 let SECRET = '';
-const EMAIL = process.env.SWEEP_EMAIL || 'owner@example.test', PASSWORD = process.env.SWEEP_PASSWORD || 'Local-Test-Pass-2026!';
+const EMAIL = process.env.SWEEP_EMAIL || 'owner@example.test', PASSWORD = process.env.SWEEP_PASSWORD || 'Test-Local-Pass-2026!';
 const SECTIONS = ['overview','wallet','transaction','graph','flow','history','crosschain','screen','sanctions','labels','scam','watchlist','safe','investigations','cases','playbooks','networks','data','control'];
 (async () => {
   const S = process.argv[2] || '.', BASE = process.env.SWEEP_BASE || 'http://127.0.0.1:8765'; const b = await chromium.launch(); const report = [];
