@@ -122,3 +122,21 @@ Merge authority: on 2026-12-06 the owner granted standing permission for the age
 - Network cards no longer say "Data source not checked yet"; unchecked networks show SUPPORTED.
 - `app.chains.health.background_loop` re-checks every network 90 s after start and then every
   `AMLPRO_HEALTH_INTERVAL_HOURS` (default 6; 0 disables), skipping when a recent result exists. Read-only.
+
+## Open PR triage (2026-12-06, checked against `main`)
+
+**Superseded: the feature is already on `main`. Recommended action: close. The agent was not permitted to close them; owner action needed.**
+
+| PR | Feature | Where it is on main |
+|---|---|---|
+| #14 | XRP Ledger adapter | `app/chains/account.py` `XRPLedger`, LIVE in production |
+| #78, #124 | UTXO co-spend clustering | PR #127, `app/intel/clustering.py` |
+| #69 | EVM execution trace | PR #79, `app/intel/evm_execution.py` |
+| #72 | Contract ABI inspector | PR #130, `EVMChain.inspect_contract` |
+| #71 | ERC-721/1155 in RPC history fallback | `app/chains/evm.py` RPC history |
+| #66 | Trace coverage and provenance | `app/intel/trace.py` `data_coverage`; issue #136 closed |
+| #67 | Evidence-led cross-chain correlation | PR #154, `app/intel/crosschain.py` |
+
+**Unique work not on main yet (keep; port as fresh PRs against main, one at a time):** Hyperlane message-ID evidence (#98, #113), Compound V3 (#90, #91), call-frame gas profiler (#86), mempool alerts and wallet UI (#75–#77), analyst incident library (#103), Uniswap V4 pool history and Balancer pool history (#104–#112; `app/intel/defi.py` already decodes V4 and Balancer swaps), unified transaction evidence (#96), advanced provider health (#95), history provenance aggregation (#114; check against #192).
+
+**Owner decision:** read-only EVM simulation (#74, #93, #94, #131) conflicts with the execution-forensics "simulation not_supported" contract. The docs-only PRs #63, #64 and #145 are superseded by this tracker. Still to review: #65 (health labels) and #68 (graph coverage UI). PR #149 (security test matrix) is the agent's own draft, still to finish.
