@@ -61,3 +61,23 @@ async def test_receipt_provider_failure_preserves_valid_trace_with_unknown_fee()
     assert result["available"] is True
     assert result["receipt_error"] == "source_unavailable"
     assert result["transaction_fee_native"] is None
+
+
+def test_missing_frame_gas_remains_unknown_and_is_omitted_from_profile():
+    result = normalize_call_trace({
+        "type": "CALL", "from": FROM, "to": TO,
+        "calls": [{"type": "CALL", "from": TO, "to": FROM}],
+    }, "ethereum", TX_HASH, "fixture")
+    assert result["calls"][0]["gas_used"] is None
+    assert result["gas_profile"] == []
+
+
+@pytest.mark.asyncio
+async def test_missing_receipt_gas_used_does_not_become_a_zero_fee():
+    trace = {"type": "CALL", "from": FROM, "to": TO, "gas": "0x10000", "gasUsed": "0x5208"}
+    with patch("app.intel.evm_execution.EVMChain.rpc", new_callable=AsyncMock) as rpc:
+        rpc.side_effect = [trace, {"effectiveGasPrice": "0x3b9aca00"}]
+        result = await trace_evm_execution("ethereum", TX_HASH)
+    assert result["receipt_gas_used"] is None
+    assert result["transaction_fee_native"] is None
+    assert result["fee_calculation"] == "Receipt gasUsed not supplied"
