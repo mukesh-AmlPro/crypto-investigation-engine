@@ -20,7 +20,7 @@ Status: **TESTED** (automated test asserts the behaviour) · **PARTIAL** (some p
 | MFA (TOTP + recovery codes) | TESTED | `test_mfa.py` (RFC 6238 vector, replay, single-use recovery, encrypted secret, mandatory Super Admin MFA, offline recovery) | |
 | Session management | TESTED | `test_sessions_stepup.py` (idle expiry, listing, revocation, admin revoke), `test_hardening.py::test_deactivation_revokes_sessions` | |
 | Step-up for sensitive actions | TESTED | `test_sessions_stepup.py::test_sensitive_admin_action_requires_recent_step_up_with_password`, `...requires_mfa_code_when_enrolled` | |
-| RBAC (exactly one Super Admin + Investigators) | TESTED | `test_auth.py` (single Super Admin DB constraint, role immutability, investigator cannot create users), `test_role_migration.py`, `test_audit.py::test_audit_api_is_admin_only` | Admin-only routes are tested per module, not by one exhaustive test |
+| RBAC (exactly one Super Admin + Investigators) | TESTED | `test_auth.py` (single Super Admin DB constraint, role immutability, investigator cannot create users), `test_role_migration.py`, `test_audit.py::test_audit_api_is_admin_only` | Exhaustive: `test_rbac_matrix.py` calls every operation as an Investigator; the 403 set must equal a pinned list of 24 Super-Admin-only operations |
 | Case-level permissions / analyst ownership | TESTED | `test_case_management.py::test_analyst_case_ownership_and_tenant_isolation`, `test_evidence_vault.py::test_other_analyst_cannot_access_evidence` | |
 | Tenant isolation | TESTED | `test_case_management.py`, `test_audit.py::test_cross_tenant_case_access_denial_is_audited`, tenant cases in `test_history_export.py`, `test_screening.py`, `test_scam_network.py`, `test_control_centre.py` | |
 | Monitoring/Safe watch ownership | TESTED | `test_monitoring.py` (other investigator cannot see alerts), `test_safe_monitor.py::test_investigators_cannot_see_or_check_each_others_safe_watches` (PR #148) | |
@@ -46,4 +46,3 @@ Status: **TESTED** (automated test asserts the behaviour) · **PARTIAL** (some p
 
 ## Next security work (in order)
 1. Browser XSS check: render a label/note containing `<img onerror>` and assert no script execution.
-2. Exhaustive admin-route RBAC test (investigator gets 403 on every Super Admin operation).
