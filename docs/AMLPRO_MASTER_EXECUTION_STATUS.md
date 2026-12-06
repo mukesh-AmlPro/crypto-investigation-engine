@@ -27,6 +27,7 @@ Labels: **DONE** (merged + tests pass) · **READY** (on a PR branch, CI green, a
 | 7 | #150 | `amlpro/issue-141-explorer-utilities` | `d2c43f0` | main | 5/5 green | #141 |
 | 8 | #152 | `amlpro/issue-140-evidence-register` | `b3a318c` | main | 5/5 green | #140 |
 | 9 | #153 | `amlpro/issue-137-execution-forensics` | `d0b45f4` | main | 5/5 green | #137 |
+| 10 | #154 | `amlpro/issue-138-bridge-evidence` | `749baf6` | main | 5/5 green | #138 (bridge evidence slice) |
 
 After #133 merges, retarget #151 to `main` so its full CI runs.
 
@@ -223,6 +224,7 @@ Trend on the same matrix:
 - Run on `1cb26d4`: 11 LIVE, 10 PARTIAL, 2 DEGRADED.
 - Run on `c4e471a`: 15 LIVE, 8 PARTIAL.
 - Run on `d48a04e`: 16 LIVE, 7 PARTIAL.
+- Run on `1397a28` (run 47616613699, after the Cardano harness fix): 16 LIVE, 7 PARTIAL, 0 failing. The run on `6b8652a` (47590382396) had shown Cardano PARTIAL from a harness IndexError.
 
 PARTIAL networks and their exact remedy (status, balance and validation work on all of them):
 
@@ -328,4 +330,6 @@ Combined trial merge of all eight branches on `main` `4a68912`, in this order:
 | 13 | Evidence register for the assistant (#140) | `amlpro/issue-140-evidence-register`, PR #152 | `b3a318c` | 402 pass (5 new); eight-branch trial merge 502 pass; XSS check clean; 8 pages fit at 390px |
 | 14 | Persistent resume checkpoint (this section at top) | PR #147 | this commit | all 8 PR heads CI-green; no uncommitted work |
 | 15 | Execution forensics (#137): 23-network capability matrix, revert-aware trace, per-call logs, ERC-20 events, state diff, simulate 501 | `amlpro/issue-137-execution-forensics`, PR #153 | `d0b45f4` | 406 pass (9 new); CI 5/5; Playwright 1366/390 px fit, no console errors |
-| 16 | Evidence-based completion audit | `docs/AMLPRO_COMPLETION_SCORECARD.md` (PR #147) | this commit | Development 82.0/100 (main only 67.3), production readiness 6.2/100; latest matrix 15 LIVE / 8 PARTIAL (Cardano harness IndexError) |
+| 16 | Evidence-based completion audit | `docs/AMLPRO_COMPLETION_SCORECARD.md` (PR #147) | `937000a` | Development 82.0/100 (main only 67.3), production readiness 6.2/100; latest matrix 15 LIVE / 8 PARTIAL (Cardano harness IndexError) |
+| 17 | Cardano matrix harness: empty tip block no longer crashes discovery | PR #147 | `1397a28` | run 47616613699: Cardano LIVE (pagination + real tx ok); matrix **16 LIVE / 7 PARTIAL / 0 failing** |
+| 18 | #138 bridge evidence, counter-evidence, same-bridge rule | `amlpro/issue-138-bridge-evidence`, PR #154 | `0c0de30`, `0a07722`, `749baf6` | 426 pass (29 new); negative control fails 4; trial merge with #133 461 pass; Playwright 1366/390 fit, XSS inert; CI 5/5. Scorecard → dev 82.7, prod 6.2 |

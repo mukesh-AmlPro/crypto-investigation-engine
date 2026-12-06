@@ -6,8 +6,8 @@ Audit date: 2026-12-06 · Audited `main` = `4a68912` · Recorded production depl
 
 | Measure | Score | Meaning |
 |---|---|---|
-| **Development completion** (code + tests, merged or in CI-green PRs) | **82.0 / 100** | What is built and tested, wherever it lives |
-| Development completion counting **`main` only** | 67.3 / 100 | What a deploy of `main` today would contain |
+| **Development completion** (code + tests, merged or in CI-green PRs) | **82.7 / 100** | What is built and tested, wherever it lives |
+| Development completion counting **`main` only** | 67.4 / 100 | What a deploy of `main` today would contain |
 | **Production readiness** (deployment evidence only) | **6.2 / 100** | What is verified working in production |
 
 Production readiness is low on purpose. The only production evidence is an owner-recorded Railway deployment of `2a29c3e` (10 commits behind `main`). Its spot-check showed the dashboard and JS returning 200 and an unauthenticated `/api/v1/auth/me` returning 401. **No feature has been accepted in production, and no staging environment exists.** Nothing in this audit is STAGING VERIFIED or PRODUCTION VERIFIED.
@@ -29,25 +29,25 @@ Points are only awarded for code, tests or deployment evidence. Documentation-on
 
 | Category | Weight | Development | Main only | Production |
 |---|---|---|---|---|
-| 1. Blockchain network integrations (23) | 25 | 22.55 | 22.55 | 2.50 |
-| 2. Investigation engine, fund-flow graph & execution forensics | 20 | 17.32 | 13.50 | 1.15 |
+| 1. Blockchain network integrations (23) | 25 | 22.66 | 22.66 | 2.50 |
+| 2. Investigation engine, fund-flow graph & execution forensics | 20 | 17.88 | 13.50 | 1.15 |
 | 3. Security, authentication, RBAC & Super Admin | 15 | 13.40 | 11.00 | 0.70 |
 | 4. Monitoring, alerts & ingestion | 10 | 7.40 | 4.75 | 0.40 |
 | 5. Cases, evidence & investigation assistant | 10 | 9.60 | 8.00 | 0.80 |
 | 6. Frontend & investigator workspace | 10 | 6.85 | 3.25 | 0.55 |
 | 7. CI/CD, QA & production deployment | 10 | 4.88 | 4.25 | 0.15 |
-| **Total** | **100** | **82.0** | **67.3** | **6.2** |
+| **Total** | **100** | **82.7** | **67.4** | **6.2** |
 
 ## 1. Blockchain network integrations — 25 points (23 × 1.087)
 
 Every network was checked separately by `backend/scripts/network_matrix.py` against real mainnet public sources on GitHub Actions. The sandbox cannot reach providers. Evidence comes from:
-- run **47590382396** (`6b8652a`, PR #147, 2026-12-06): 15 LIVE / 8 PARTIAL / 0 DEGRADED / 0 OFFLINE / 0 RATE_LIMITED;
-- run 47588010543: 16 LIVE / 7 PARTIAL;
+- run **47616613699** (`1397a28`, PR #147, 2026-12-06): **16 LIVE / 7 PARTIAL / 0 DEGRADED / 0 OFFLINE / 0 RATE_LIMITED**;
+- earlier runs 47590382396 (15 LIVE, before the Cardano harness fix) and 47588010543 (16 LIVE);
 - the `main`-based health smoke in run 47616166961: 16/23 LIVE.
 
 All 23 adapters are on `main` (#29, `cf1e474`); none is removed or excluded. No network is production verified.
 
-| # | Network | Family | Live matrix status | Dev credit | Points | Note |
+| # | Network | Family | Live matrix status (run 47616613699) | Dev credit | Points | Note |
 |---|---|---|---|---|---|---|
 | 1 | bitcoin | UTXO | **LIVE** | 1.0 | 1.09 |  |
 | 2 | ethereum | EVM | **LIVE** | 1.0 | 1.09 |  |
@@ -64,7 +64,7 @@ All 23 adapters are on `main` (#29, `cf1e474`); none is removed or excluded. No 
 | 13 | bitcoin-cash | UTXO | **LIVE** | 1.0 | 1.09 |  |
 | 14 | dogecoin | UTXO | **LIVE** | 1.0 | 1.09 | single history page (pagination not exercised) |
 | 15 | xrp-ledger | Ledger | **LIVE** | 1.0 | 1.09 |  |
-| 16 | cardano | UTXO | **PARTIAL** | 0.9 | 0.98 | LIVE in run 47588010543; PARTIAL in 47590382396 because the harness sample discovery raised IndexError (harness bug, not adapter) |
+| 16 | cardano | UTXO | **LIVE** | 1.0 | 1.09 | harness empty-tip-block bug fixed in #147 `1397a28`; run 47616613699 LIVE with pagination and real tx ok |
 | 17 | ton | Account | **LIVE** | 1.0 | 1.09 |  |
 | 18 | polkadot | Substrate | **PARTIAL** | 0.7 | 0.76 | history needs free Subscan key |
 | 19 | cosmos | Cosmos | **LIVE** | 1.0 | 1.09 | cursor fix only on PR #147 |
@@ -72,7 +72,7 @@ All 23 adapters are on `main` (#29, `cf1e474`); none is removed or excluded. No 
 | 21 | stellar | Ledger | **LIVE** | 0.95 | 1.03 | 0 value transfers on sampled page |
 | 22 | algorand | Account | **LIVE** | 1.0 | 1.09 |  |
 | 23 | monero | Privacy | **PARTIAL** | 0.8 | 0.87 | partial by design (no history without view key); declared capabilities need a real-tx check |
-| | **Total** | | 15 LIVE / 8 PARTIAL | | **22.55 / 25** | |
+| | **Total** | | 16 LIVE / 7 PARTIAL | | **22.66 / 25** | |
 
 A PARTIAL scores 0.7 when the adapter is implemented and tested, balance and transactions are LIVE, and only history depends on a key the owner must supply. Monero scores 0.8 because it is partial by design. No PARTIAL is presented as LIVE.
 
@@ -84,7 +84,8 @@ A PARTIAL scores 0.7 when the adapter is implemented and tested, balance and tra
 | History cursor pagination & completeness contract | 2 | TESTED (open PR, CI green) | 1.60 | not deployed | #136 | #146 (+#147 Cosmos/NEAR cursors) | `ac6853a / 6b8652a` | PR CI 5/5; test_account_pagination (8) |
 | Fund-flow canvas / graph explorer backend | 3 | TESTED (on main) | 3.00 | in deployed SHA 2a29c3e, no feature acceptance | - | #34 #35 #37 #56 #128 | `3d99f85` | test_fund_flow, test_canvas_export |
 | Cross-chain bridge correlation (evidence-required baseline) | 1 | TESTED (on main) | 1.00 | in deployed SHA 2a29c3e, no feature acceptance | #138 | #35 #67(open dup) | `4a68912` | test_intel::test_crosschain_requires_bridge_evidence |
-| #138 counter-evidence, multi-hop expansion, Hyperlane message-ID | 2 | IN PROGRESS | 0.50 | not deployed | #138 | #98 #113 (stacked, unmerged); #115 merged into stack only | `f7c77b4` | Hyperlane code not on main |
+| #138 bridge evidence, counter-evidence & same-bridge rule | 1 | TESTED (open PR, CI green) | 0.80 | not deployed | #138 | #154 | `749baf6` | PR CI 5/5; 29 tests incl. exhaustive no-High property; negative control; Playwright 1366/390 |
+| #138 multi-hop budgets, per-hop coverage, Hyperlane message-ID | 1 | IN PROGRESS | 0.25 | not deployed | #138 | #98 #113 (stacked, unmerged); #115 merged into stack only | `f7c77b4` | Hyperlane code not on main |
 | UTXO co-spend clustering | 1.5 | TESTED (on main) | 1.50 | not deployed | - | #127 (dups #78 #124 open) | `e5f7f75` | test_clustering |
 | Address risk scoring & sanctions-address screening | 2 | TESTED (on main) | 2.00 | in deployed SHA 2a29c3e, no feature acceptance | - | #49 | `4a68912` | test_screening, test_intel_review; risk weights not yet validated |
 | Token flow & approvals (ERC-20/NFT/Permit2) | 1 | TESTED (on main) | 1.00 | in deployed SHA 2a29c3e, no feature acceptance | - | #46 #70 | `4a68912` | test_token_flow, test_approvals |
@@ -179,7 +180,7 @@ A PARTIAL scores 0.7 when the adapter is implemented and tested, balance and tra
 - #149 vs #133: #149's RBAC matrix pins #133's three entitlement admin operations, and tolerates their absence.
 - #145, #63 and #64 are roadmap/audit documents only, with 0 credit.
 
-**Recommended merge order** (owner): #147 → #146 → #133 → #151 (retarget to `main` after #133) → #149 → #148 → #150 → #152 → #153. The 8-branch trial merge passed 502 tests; #153 still has to join it.
+**Recommended merge order** (owner): #147 → #146 → #133 → #151 (retarget to `main` after #133) → #149 → #148 → #150 → #152 → #153 → #154. The 8-branch trial merge passed 502 tests; #153 still has to join it.
 
 ## Failed tests, defects and blockers
 
@@ -188,7 +189,7 @@ A PARTIAL scores 0.7 when the adapter is implemented and tested, balance and tra
 | No failing tests on `main` | 397 passed locally; main CI 5/5 green on `4a68912` | — |
 | #153 CI | 5/5 green on `d0b45f4` (confirmed during this audit) | TESTED (open PR) |
 | #151 not exercised by `main` CI | stacked base; only entitlement/syntax jobs ran; 440 local pass | scored TESTED (local) |
-| Cardano matrix regression | run 47590382396: `~discovery failed: IndexError` in the harness, so no tx sample (LIVE one hour earlier) | harness defect to fix (next task) |
+| Cardano matrix regression (FIXED) | run 47590382396 failed in harness discovery with IndexError on an empty tip block; fixed in #147 `1397a28`; run 47616613699 LIVE | resolved |
 | Solana / NEAR / Stellar: 0 value transfers on the sampled page | run 47588010543 | transfer parsing not exercised live |
 | 5 EVM networks + Polkadot PARTIAL | history needs Blockscout/Etherscan/Subscan keys | owner must add free keys |
 | Branch protection | GitHub API: `Branch not protected` | #117 owner action |
@@ -199,15 +200,15 @@ A PARTIAL scores 0.7 when the adapter is implemented and tested, balance and tra
 
 ## Exact remaining work to reach 100%
 
-### Development (currently 82.0)
+### Development (currently 82.7)
 
 | Work | Points gained | Who |
 |---|---|---|
-| Merge CI-green PRs #146 #133 #149 #148 #150 #152 #153 (credit 0.8 → 1.0) | +2.8 | owner approves merge |
+| Merge CI-green PRs #146 #133 #149 #148 #150 #152 #153 #154 (credit 0.8 → 1.0) | +3.0 | owner approves merge |
 | Retarget #151 to `main` after #133, run full CI, merge (0.6 → 1.0) | +0.8 | Claude (CI) + owner merge |
 | Supply free history keys: BSC, Polygon, Arbitrum, Base, Sonic, Polkadot, and re-run matrix to LIVE | +1.96 | owner keys, then Claude verifies |
-| Fix Cardano harness discovery; sample real transfers for Solana/NEAR/Stellar; verify Monero declared capabilities with a real tx | +0.48 | Claude |
-| #138 bridge counter-evidence, multi-hop expansion, Hyperlane message-ID on `main` (amount/time-only never high confidence) | +1.5 | Claude |
+| Sample real transfers for Solana/NEAR/Stellar; verify Monero declared capabilities with a real tx | +0.38 | Claude |
+| #138 remainder: multi-hop budgets, per-hop coverage, Hyperlane message-ID on `main` (merging #154 adds +0.2) | +0.75 | Claude |
 | Decide on simulation (#131 vs #153) and finish the chosen path | +0.38 | owner decision, then Claude |
 | Real-browser tests for core dashboard pages and the graph explorer | +2.25 | Claude |
 | Rebase/merge mempool alerts (#75–#77) and test SMTP delivery against a local SMTP sink | +1.5 | Claude |
@@ -232,3 +233,4 @@ Until then no feature can be marked STAGING VERIFIED or PRODUCTION VERIFIED.
 | Date | Change | Development | Production |
 |---|---|---|---|
 | 2026-12-06 | Initial evidence-based audit (#153 CI confirmed green) | 82.0 | 6.2 |
+| 2026-12-06 | Cardano harness fix (`1397a28`, run 47616613699: 16 LIVE / 7 PARTIAL); #138 bridge evidence PR #154 CI green | 82.7 | 6.2 |
