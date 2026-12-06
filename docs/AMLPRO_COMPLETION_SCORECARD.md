@@ -12,6 +12,19 @@ Audit date: 2026-12-06 · Audited `main` = `4a68912` · Recorded production depl
 
 Production readiness is low on purpose. The only production evidence is an owner-recorded Railway deployment of `2a29c3e` (10 commits behind `main`). Its spot-check showed the dashboard and JS returning 200 and an unauthenticated `/api/v1/auth/me` returning 401. **No feature has been accepted in production, and no staging environment exists.** Nothing in this audit is STAGING VERIFIED or PRODUCTION VERIFIED.
 
+## Update 2026-12-06 (evening) — evidence since the audit above
+
+The scores above are the audit snapshot of `4a68912` and are not recomputed here. Changes since then, each with evidence:
+
+| Feature | Status now | Evidence |
+|---|---|---|
+| History cursor pagination & completeness contract (#136) | TESTED (on main), deployed | PR #190 (EVM nested Blockscout cursor, `rpc:0`, no silent restart, Etherscan page validation, 10,000-record limit marked bounded) and PR #192 (cross-page duplicate suppression, `provider_record_limit`). Live CI matrix on #190: EVM page 2 working with 0 overlap. Issue #136 closed |
+| EVM common-funder clustering (PQ3) | TESTED (on main) | PR #191 (Codex; test file repaired and the `success` status bug fixed before merge), PR #193 adds the dashboard "Related wallets" card for UTXO and EVM. 8 feature tests |
+| Network coverage | PRODUCTION VERIFIED (public smoke) | Production smoke run 47682922888 after deploy: 37 networks, 36 LIVE, 1 PARTIAL (bnb-smart-chain history), `persistent_storage: true` |
+| Production deployment | Deployed from `main` by Railway after CI | GitHub deployment statuses `success`; production smoke runs after each deployment and every 6 h |
+
+Signed-in feature acceptance in production (wallet profile, trace, DeFi decode) is still an owner step.
+
 ## Scoring rules
 
 Points are only awarded for code, tests or deployment evidence. Documentation-only PRs (#122, #123, #121, #145, #63, #64 and the status-doc part of #147) score 0. A green, unrelated test suite is not counted as proof of a feature; each feature cites its own tests.

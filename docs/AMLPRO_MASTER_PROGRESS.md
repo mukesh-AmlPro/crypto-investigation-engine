@@ -78,7 +78,7 @@ The owner has committed publicly to this launch. A scheduled task (`trig_015Ejk3
 | L1 | Login lockout and "Rate limit exceeded" hit every visitor behind Railway's proxy | Agent | DONE: PR #162 (`85acec0`); auto-deploys after CI |
 | L2 | Owner can sign in to production after L1 deploys (wait 15 min after the last failed attempt; if the password is forgotten, run `python -m app.recover_super_admin --password` in the Railway Console) | Owner | PENDING |
 | L3 | End-to-end sweep of every page (home, dashboard sections, share) with Playwright: console errors, failed API calls, 1366 px and 390 px layouts; fix every finding | Agent | DONE (PR #167): `scripts/ui_sweep.js` covers 19 dashboard sections and 2 public pages at 1366 and 390 px. First run: 0 JS errors, 0 failed API calls, 4 overflows (flow header, control-centre tables, sanctions header). Fixed; re-run: 0 findings except the expected pre-login `/auth/me` 401. Limit: blockchain lookups are not exercised (the sandbox cannot reach chain RPCs; the CI live matrix covers them) |
-| L3c | EVM history pagination defect (issue #136; PRs #159/#166 proposed partial fixes). Confirmed still present on main: a Blockscout page 2 failed with "unsupported fields", an `rpc:0` cursor restarted at the head, and a failed continuation page silently restarted the history. Fixed in PR #190: a dedicated Blockscout cursor validator, `rpc:0` honoured, a retryable error instead of a silent restart, Etherscan page validation, and the 10,000-record limit marked "bounded". The #166 tests are included, plus 21 new ones | Agent | IMPLEMENTED, awaiting owner merge. Evidence: full suite 680 passed; live matrix on PR #190 shows EVM page 2 working (ethereum 100 transfers, optimism 50, zksync-era 50, fuse 50, avalanche-c 17), 0 overlap, no cursor errors. The ChainGate check failed with a keyless-tier HTTP 429 (third-party rate limit, unrelated). Owner: merge #190, then close #159/#166 as superseded |
+| L3c | EVM history pagination defect (issue #136; PRs #159/#166 proposed partial fixes). Confirmed still present on main: a Blockscout page 2 failed with "unsupported fields", an `rpc:0` cursor restarted at the head, and a failed continuation page silently restarted the history. Fixed in PR #190: a dedicated Blockscout cursor validator, `rpc:0` honoured, a retryable error instead of a silent restart, Etherscan page validation, and the 10,000-record limit marked "bounded". The #166 tests are included, plus 21 new ones | Agent | DONE (owner-authorized merge): #190 and #192 merged, #159/#166 closed as superseded, issue #136 closed. Evidence: full suite 680 passed; live matrix on PR #190 shows EVM page 2 working (ethereum 100 transfers, optimism 50, zksync-era 50, fuse 50, avalanche-c 17), 0 overlap, no cursor errors. The ChainGate check failed with a keyless-tier HTTP 429 (third-party rate limit, unrelated). |
 | L3b | Mobile: the navigation takes three rows and the top bar about 270 px, so content starts low on phones. Collapse it behind the menu button on narrow screens | Agent | DONE: PR #184 (slide-in menu behind ☰ on ≤950 px; UI sweep asserts it opens and closes) |
 | L4 | Public pages: Privacy Policy, Terms of Use, Contact, and the investigation disclaimer. The agent drafts factual pages from what the code does, marked "pending owner/legal review" | Agent drafts → Owner approves | DRAFT DONE (PR #169): `/legal` (+ `/privacy`, `/terms`, `/contact`), linked from the home footer and sign-in card. Owner: set `AMLPRO_CONTACT_EMAIL` (and optionally `AMLPRO_OPERATOR_NAME`) in Railway; after reviewing the text set `AMLPRO_LEGAL_APPROVED=true` to remove the draft notice. Governing law and company details are not stated: owner to supply |
 | L2b | Production had **no Super Admin account** (console: "No Super Admin account exists yet"), so no sign-in could succeed | Owner runs the one-time create command in the Railway Console (password typed, not stored in variables) | DONE: owner reports sign-in works (2026-12-06) |
@@ -94,12 +94,13 @@ The owner has committed publicly to this launch. A scheduled task (`trig_015Ejk3
 
 ## Next actionable tasks (in order)
 
-1. **Aptos LIVE.** Matrix discovery for Aptos was widened (any successful user transaction). Confirm in the next CI matrix that a real Aptos transaction and history are verified.
-2. **Migrate Sui to GraphQL.** Move the adapter to the public Sui GraphQL endpoint, verify it in the CI matrix, then remove `sui` from `DEFAULT_DISABLED`.
+1. ~~Aptos LIVE~~ and 2. ~~Sui GraphQL~~: DONE (production smoke: both LIVE).
 3. **Find a keyless BSC history source.** Candidates are a self-hosted indexer and public BSC archive RPC log scans with a bounded range. Until then, keep BSC PARTIAL.
 4. **Fill the mixer intelligence gap (feature matrix #10).** DeFi (#9) is done (M16). Mixer labels need official or documented sources only (for example, OFAC-listed Tornado Cash contracts are already covered by sanctions).
 5. **Sui/Aptos UI check.** Confirm the dashboard's network selector and address detection show the Move networks correctly, and take Playwright screenshots at 1366 and 390 px.
 6. **Update the scorecard** (`AMLPRO_COMPLETION_SCORECARD.md`) with the new network coverage.
+
+Merge authority: on 2026-12-06 the owner granted standing permission for the agent to merge CI-green PRs ("GIVING U FUTURE MERGE ACCESS OR CONTROL").
 
 ## Blocked: needs owner action
 
@@ -121,3 +122,21 @@ The owner has committed publicly to this launch. A scheduled task (`trig_015Ejk3
 - Network cards no longer say "Data source not checked yet"; unchecked networks show SUPPORTED.
 - `app.chains.health.background_loop` re-checks every network 90 s after start and then every
   `AMLPRO_HEALTH_INTERVAL_HOURS` (default 6; 0 disables), skipping when a recent result exists. Read-only.
+
+## Open PR triage (2026-12-06, checked against `main`)
+
+**Superseded: the feature is already on `main`. Recommended action: close. The agent was not permitted to close them; owner action needed.**
+
+| PR | Feature | Where it is on main |
+|---|---|---|
+| #14 | XRP Ledger adapter | `app/chains/account.py` `XRPLedger`, LIVE in production |
+| #78, #124 | UTXO co-spend clustering | PR #127, `app/intel/clustering.py` |
+| #69 | EVM execution trace | PR #79, `app/intel/evm_execution.py` |
+| #72 | Contract ABI inspector | PR #130, `EVMChain.inspect_contract` |
+| #71 | ERC-721/1155 in RPC history fallback | `app/chains/evm.py` RPC history |
+| #66 | Trace coverage and provenance | `app/intel/trace.py` `data_coverage`; issue #136 closed |
+| #67 | Evidence-led cross-chain correlation | PR #154, `app/intel/crosschain.py` |
+
+**Unique work not on main yet (keep; port as fresh PRs against main, one at a time):** Hyperlane message-ID evidence (#98, #113), Compound V3 (#90, #91), call-frame gas profiler (#86), mempool alerts and wallet UI (#75–#77), analyst incident library (#103), Uniswap V4 pool history and Balancer pool history (#104–#112; `app/intel/defi.py` already decodes V4 and Balancer swaps), unified transaction evidence (#96), advanced provider health (#95), history provenance aggregation (#114; check against #192).
+
+**Owner decision:** read-only EVM simulation (#74, #93, #94, #131) conflicts with the execution-forensics "simulation not_supported" contract. The docs-only PRs #63, #64 and #145 are superseded by this tracker. Still to review: #65 (health labels) and #68 (graph coverage UI). PR #149 (security test matrix) is the agent's own draft, still to finish.
