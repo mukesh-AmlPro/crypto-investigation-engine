@@ -96,6 +96,7 @@ class EVMChain(ChainAdapter):
         self.rpc_url = (os.getenv(f"{prefix}_RPC_URL") or os.getenv(f"AMLPRO_SOURCE_{prefix}_RPC_URL") or rpc).strip()
         self.rpc_urls = [self.rpc_url] + [u for u in EVM_FALLBACK_RPCS.get(network_id, []) if u != self.rpc_url]
         self.served_rpc = self.rpc_url
+        self._proxy = None
         self.history_kind = os.getenv(f"AMLPRO_SOURCE_{prefix}_HISTORY_KIND", kind)
         self.history_url = os.getenv(f"AMLPRO_SOURCE_{prefix}_HISTORY_URL", hist).rstrip("/")
         self.etherscan_key = os.getenv("AMLPRO_ETHERSCAN_API_KEY", "").strip()
@@ -120,6 +121,8 @@ class EVMChain(ChainAdapter):
     async def rpc(self, method: str, params: list, cache: bool = True):
         """JSON-RPC with automatic failover across free public endpoints. A JSON-RPC error is a
         real answer and is not retried elsewhere; transport failures, 5xx, 403 and 429 are."""
+        if getattr(self, "_proxy", None):
+            return await self._proxy_rpc(method, params)
         body = {"jsonrpc": "2.0", "id": 1, "method": method, "params": params}
         data, first = None, None
         for url in self.rpc_urls:
@@ -134,6 +137,24 @@ class EVMChain(ChainAdapter):
         if data.get("error"):
             raise SourceUnavailable(f"{self.name} RPC error: {data['error'].get('message', 'unknown')}")
         return data.get("result")
+
+    PROXY_PARAMS = {
+        "eth_getTransactionByHash": lambda p: {"txhash": p[0]},
+        "eth_getTransactionReceipt": lambda p: {"txhash": p[0]},
+        "eth_getBlockByNumber": lambda p: {"tag": p[0], "boolean": str(bool(p[1])).lower()},
+        "eth_blockNumber": lambda p: {},
+        "eth_call": lambda p: {"to": p[0].get("to"), "data": p[0].get("data"), "tag": p[1] if len(p) > 1 else "latest"},
+    }
+
+    async def _proxy_rpc(self, method: str, params: list):
+        """Etherscan-compatible 'proxy' module (keyless on Routescan) for the few read methods it offers."""
+        if method not in self.PROXY_PARAMS:
+            raise SourceUnavailable(f"{method} is not available through the explorer RPC proxy")
+        data = await self.request("GET", self._proxy, params={"module": "proxy", "action": method, **self.PROXY_PARAMS[method](params)},
+                                  source="Routescan RPC proxy")
+        if not isinstance(data, dict) or "result" not in data or data.get("error"):
+            raise SourceUnavailable("Routescan RPC proxy returned an unexpected response")
+        return data["result"]
 
     async def status(self):
         block = await self.rpc("eth_blockNumber", [], cache=False)
@@ -175,6 +196,24 @@ class EVMChain(ChainAdapter):
         from app.chains.base import ChainError, RateLimited  # local: keeps the shared import line untouched
         try:
             return await self._rpc_transaction(tx_hash)
+        except NotFound as missing:
+            # Public RPC nodes are often pruned and drop the index of old transactions. An explorer
+            # is an independent record of the same chain, so ask it before reporting "not found".
+            for kind, base_url in self.history_candidates():
+                try:
+                    if kind == "blockscout":
+                        return await self._blockscout_transaction(tx_hash, base_url, missing)
+                    if "routescan" in base_url:
+                        self._proxy = base_url
+                        try:
+                            result = await self._rpc_transaction(tx_hash)
+                        finally:
+                            self._proxy = None
+                        result["fallback_reason"] = "public RPC node did not index this transaction; read through Routescan's RPC proxy"
+                        return result
+                except ChainError:
+                    continue
+            raise
         except (NotConfigured, SourceUnavailable, RateLimited) as rpc_error:
             # Some public RPC nodes refuse transaction lookups from shared cloud IPs while still answering
             # balance calls. Blockscout's transaction API is an independent public record of the same data.
@@ -341,6 +380,7 @@ class EVMChain(ChainAdapter):
         return await self._rpc_history(a, limit, {}, errors)
 
     RPC_WINDOW = int(os.getenv("AMLPRO_EVM_RPC_LOG_WINDOW", "5000"))   # blocks per eth_getLogs call (public RPC limits)
+    HEAD_MARGIN = 32
     RPC_MAX_WINDOWS = 6                                                # windows scanned per history page
 
     async def _rpc_history(self, a, limit, state, explorer_errors):
@@ -351,7 +391,9 @@ class EVMChain(ChainAdapter):
             raise NotConfigured(f"{self.name} address history unavailable ({'; '.join(explorer_errors)}). Add a free "
                                 "AMLPRO_BLOCKSCOUT_API_KEY (dev.blockscout.com) or AMLPRO_ETHERSCAN_API_KEY.")
         topic = "0x" + a.lower().replace("0x", "").rjust(64, "0")
-        to_block = state.get("rpc") or int(await self.rpc("eth_blockNumber", [], cache=False), 16)
+        # Stay a few blocks behind the reported head: load-balanced public RPCs can answer
+        # eth_blockNumber from a node that is ahead of the one serving eth_getLogs.
+        to_block = state.get("rpc") or max(0, int(await self.rpc("eth_blockNumber", [], cache=False), 16) - self.HEAD_MARGIN)
         logs, scanned_from = [], to_block
         for _ in range(self.RPC_MAX_WINDOWS):
             start = max(0, to_block - self.RPC_WINDOW + 1)

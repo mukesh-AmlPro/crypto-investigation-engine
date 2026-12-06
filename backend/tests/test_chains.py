@@ -803,3 +803,47 @@ def transport(monkeypatch):
         base.CACHE.items.clear()
     yield install
     base.CACHE.items.clear()
+
+
+def test_pruned_rpc_transaction_falls_back_to_keyless_explorer(transport):
+    h = "0x" + "cd" * 32
+
+    def handler(request):
+        url = str(request.url)
+        if request.method == "POST":  # every public RPC answers "unknown transaction" (pruned index)
+            return httpx.Response(200, json={"jsonrpc": "2.0", "id": 1, "result": None})
+        if url.endswith(f"/api/v2/transactions/{h}") and "scroll.blockscout.com" in url:
+            return httpx.Response(200, json={"hash": h, "block_number": 7, "timestamp": "2026-01-01T00:00:00Z",
+                                             "status": "ok", "value": "1000000000000000000", "fee": {"value": "0"},
+                                             "from": {"hash": "0x" + "11" * 20}, "to": {"hash": "0x" + "22" * 20}})
+        return httpx.Response(404, json={})
+    transport(handler)
+    tx = run(get_adapter("scroll").transaction(h))
+    assert tx["source"] == "Blockscout" and tx["block"] == 7
+
+
+def test_pruned_rpc_transaction_uses_routescan_proxy(transport):
+    h = "0x" + "ef" * 32
+    seen = []
+
+    def handler(request):
+        if request.method == "POST":
+            return httpx.Response(200, json={"jsonrpc": "2.0", "id": 1, "result": None})
+        action = request.url.params.get("action")
+        seen.append(action)
+        if action == "eth_getTransactionByHash":
+            return httpx.Response(200, json={"jsonrpc": "2.0", "id": 1, "result": {
+                "hash": h, "blockNumber": "0x10", "from": "0x" + "11" * 20, "to": "0x" + "22" * 20,
+                "value": "0x0", "input": "0x"}})
+        if action == "eth_getTransactionReceipt":
+            return httpx.Response(200, json={"jsonrpc": "2.0", "id": 1, "result": {"status": "0x1", "gasUsed": "0x5208",
+                                                                                 "effectiveGasPrice": "0x1", "logs": []}})
+        if action == "eth_getBlockByNumber":
+            return httpx.Response(200, json={"jsonrpc": "2.0", "id": 1, "result": {"timestamp": "0x6553f100"}})
+        return httpx.Response(404, json={})
+    transport(handler)
+    tx = run(get_adapter("mantle").transaction(h))
+    assert tx["block"] == 16 and "Routescan" in tx["fallback_reason"] and "eth_getTransactionByHash" in seen
+    with pytest.raises(base.NotFound):
+        transport(lambda request: httpx.Response(200, json={"jsonrpc": "2.0", "id": 1, "result": None}))
+        run(get_adapter("mantle").transaction("0x" + "aa" * 32))

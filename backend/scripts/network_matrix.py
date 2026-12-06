@@ -96,14 +96,22 @@ async def discover(network: str, adapter) -> dict:
     if getattr(adapter, "family", "") == "EVM":
         # Sender of an ordinary transaction in a recent block (system senders such as 0x...0a4b05 are skipped).
         # Sample a block ~300 blocks back so explorer indexers have caught up with it.
+        # Low-activity chains have many empty blocks: look further back, prefer a value transfer,
+        # otherwise take any ordinary sender.
         start = int(await adapter.rpc("eth_blockNumber", [], cache=False), 16) - 300
-        for back in range(0, 6):
+        fallback = {}
+        for back in range(0, 60, 3):
             block = await adapter.rpc("eth_getBlockByNumber", [hex(start - back), True], cache=False) or {}
             for t in block.get("transactions") or []:
-                if (isinstance(t, dict) and t.get("from") and int(t["from"], 16) > 0xFFFFFF and t.get("to")
-                        and int(t.get("value") or "0x0", 16) > 0):
-                    return {"address": validate(network, t["from"]), "tx": t["hash"], "how": f"block {start - back}"}
-        return {}
+                if not (isinstance(t, dict) and t.get("from") and int(t["from"], 16) > 0xFFFFFF and t.get("to")):
+                    continue
+                found = {"address": validate(network, t["from"]), "tx": t["hash"], "how": f"block {start - back}"}
+                if int(t.get("value") or "0x0", 16) > 0:
+                    return found
+                fallback = fallback or found
+            if fallback and back >= 15:
+                break
+        return fallback
     if network == "litecoin":
         blocks = await req("GET", f"{base}/blocks", cache=False)
         txs = await req("GET", f"{base}/block/{blocks[0]['id']}/txs", cache=False)
