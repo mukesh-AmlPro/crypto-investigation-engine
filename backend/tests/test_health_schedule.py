@@ -20,7 +20,7 @@ def test_disabled_loop_returns_immediately(monkeypatch):
 def _run_one_pass(monkeypatch, age):
     calls = []
 
-    async def fake_check_all():
+    async def fake_check_all(**kwargs):
         calls.append(1)
 
     async def fake_sleep(seconds):

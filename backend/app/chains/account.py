@@ -7,7 +7,9 @@ import os
 from collections import defaultdict
 from decimal import Decimal
 
-from app.chains.base import (ChainAdapter, InvalidCursor, NotConfigured, NotFound, NotSupported, SourceUnavailable, decode_json_cursor,
+import httpx
+
+from app.chains.base import (ChainAdapter, InvalidCursor, NotConfigured, NotFound, NotSupported, RateLimited, SourceUnavailable, decode_json_cursor,
                              scaled, transfer, ts_iso)
 from app.chains.validation import InvalidAddress, ss58_decode, v_tron
 
@@ -277,14 +279,32 @@ class XRPLedger(ChainAdapter):
     sources = [{"name": "XRPL Cluster public servers", "url": "https://xrplcluster.com", "type": "public rippled cluster",
                 "terms": "https://xrplcluster.com", "notes": "Free community full-history servers; alternative https://s1.ripple.com:51234."}]
 
+    # Public full-history fallbacks, tried in order when the configured server fails (operator-set URL: no fallback).
+    FALLBACK_URLS = ("https://s2.ripple.com:51234", "https://xrpl.ws")
+
+    def _urls(self):
+        if os.getenv(self.env_url, "").strip():
+            return [self.base_url]
+        return [self.base_url] + [u for u in self.FALLBACK_URLS if u != self.base_url]
+
     async def rpc(self, method, params, cache=True):
-        d = await self.request("POST", self.base_url, json={"method": method, "params": [params]}, cache=cache)
-        r = d.get("result") or {}
-        if r.get("status") == "error":
-            if r.get("error") in ("actNotFound", "txnNotFound"):
-                raise NotFound(r.get("error_message") or r["error"])
-            raise SourceUnavailable(f"XRPL error: {r.get('error')}")
-        return r
+        last = None
+        for url in self._urls():
+            try:
+                d = await self.request("POST", url, json={"method": method, "params": [params]}, cache=cache,
+                                       source=f"XRPL ({httpx.URL(url).host})")
+            except (SourceUnavailable, RateLimited, NotConfigured) as exc:
+                last = exc
+                continue
+            r = d.get("result") or {}
+            if r.get("status") == "error":
+                if r.get("error") in ("actNotFound", "txnNotFound"):
+                    raise NotFound(r.get("error_message") or r["error"])
+                last = SourceUnavailable(f"XRPL error: {r.get('error')}")
+                continue
+            self.served_url = url
+            return r
+        raise last or SourceUnavailable("No XRPL server answered")
 
     async def status(self):
         r = await self.rpc("server_info", {}, cache=False)
