@@ -6,7 +6,7 @@ let NETS = [], NET_BY = {}, CLASSIFICATIONS = [], CATEGORIES = [];
 let W = {profile: null, rows: [], page: 0, cursor: null};
 const PAGE_SIZE = 25;
 const PAGE_TITLES = {overview: 'Crypto Investigator', wallet: 'Wallet intelligence', transaction: 'Transaction investigation',
-  graph: 'Auto trace', flow: 'Fund flow canvas', crosschain: 'Cross-chain correlation', history: 'Wallet history download', screen: 'Address screening', scam: 'Scam network analysis', playbooks: 'Investigation playbooks', control: 'Control centre', watchlist: 'Watchlist', investigations: 'Saved investigations',
+  graph: 'Auto trace', flow: 'Fund flow canvas', crosschain: 'Cross-chain correlation', history: 'Wallet history download', screen: 'Address screening', scam: 'Scam network analysis', playbooks: 'Investigation playbooks', control: 'Control centre', watchlist: 'Watchlist', safe: 'Safe multisig monitor', investigations: 'Saved investigations',
   cases: 'Cases', labels: 'Address labels', networks: 'Network centre', sanctions: 'Sanctions data', data: 'Data transparency',
   accountSecurity: 'Account security', auditAdmin: 'Audit trail', userAdmin: 'Users'};
 
@@ -181,21 +181,36 @@ function renderWallet(p) {
   const ast = p.assistant || {findings: [], checked: [], notice: ''};
   $('wAsstBadge').textContent = `${ast.findings.length} lead(s)`; $('wAsstBadge').className = 'badge ' + (ast.findings.length ? 'b-warn' : 'b-ok');
   const confClass = c => c === 'High' ? 'b-bad' : c === 'Medium' ? 'b-warn' : 'b-ok';
-  $('wAssistant').innerHTML = `<p class="hint">${esc(ast.notice)} · ${esc(ast.methodology_version || '')}</p>` +
+  const engine = ast.engine && ast.engine.type === 'rules' ? 'Rules-based (not generative AI)' : '';
+  $('wAssistant').innerHTML = `<p class="hint">${esc(ast.notice)} · ${esc(engine)} · ${esc(ast.methodology_version || '')}</p>` +
+    (ast.status && ast.status !== 'ok' ? `<div class="message error">${esc(ast.status_note)}</div>` : '') +
     (ast.findings.length ? ast.findings.map(f => `<details class="ind on"><summary>${esc(f.title)} <span class="badge ${confClass(f.confidence)}">${esc(f.confidence)} confidence</span></summary>` +
       `<p><b>Why flagged:</b> ${esc(f.why)}</p><p><b>Rule:</b> ${esc(f.rule)}</p><p><b>Confidence basis:</b> ${esc(f.confidence_basis)}</p>` +
       `<p><b>Supporting transactions:</b> ${f.supporting_transactions.map(h => txLink(p.network, h)).join(', ') || '—'}</p>` +
+      (f.provenance ? `<p class="hint"><b>Evidence:</b> ${esc((f.evidence_ids || []).join(', '))} · ${esc(f.provenance.network)} · ` +
+        `${esc(f.provenance.sources.join(', '))} · retrieved ${esc(fmtTime(f.provenance.retrieved_at))} · ` +
+        `${esc(f.provenance.coverage.transfers_analysed)} transfers analysed${f.provenance.coverage.complete_history ? ' (full history)' : ' (partial history)'}</p>` : '') +
       `<p><b>Alternative explanations:</b> ${esc(f.alternative_explanations.join(' '))}</p>` +
       (f.data_gaps.length ? `<p><b>Data gaps:</b> ${esc(f.data_gaps.join(' '))}</p>` : '') +
       `<details><summary class="hint">Evidence (${f.evidence.length})</summary><pre class="message" style="max-height:220px;overflow:auto">${esc(JSON.stringify(f.evidence, null, 2))}</pre></details></details>`).join('')
       : '<div class="empty">No leads in the retrieved sample.</div>') +
+    ((ast.withheld || []).length ? `<p class="hint">Withheld (no supporting data): ${esc(ast.withheld.map(w => w.title).join(', '))}</p>` : '') +
     `<p class="hint">Checks run: ${esc(ast.checked.join(', '))}</p>`;
   if ($('wApprovalsOut')) $('wApprovalsOut').textContent = 'Press Check approvals (EVM networks only).';
   // Labels & coverage
   $('wLabels').innerHTML = p.labels.length ? table(['Label', 'Classification', 'Source', 'Confidence'], p.labels.map(l => [esc(l.label), esc(l.classification), l.source_url ? `<a class="link" href="${esc(l.source_url)}" target="_blank" rel="noopener">${esc(l.source)}</a>` : esc(l.source), esc(l.confidence)])) : '<p class="hint">No labels. Absence of a label is not evidence of low risk.</p>';
+  const freshness = p.data_freshness || {};
+  const retrievalRows = (freshness.source_retrievals || []).map(x => [
+    esc(x.data_kind || '—'),
+    x.source_url ? `<a class="link" href="${esc(x.source_url)}" target="_blank" rel="noopener">${esc(x.source || x.source_url)}</a>` : esc(x.source || '—'),
+    esc(fmtTime(x.retrieved_at))
+  ]);
   $('wCoverage').innerHTML = `<p><b>History:</b> ${cov.complete_history ? 'complete' : 'partial'} · ${cov.pages_fetched} page(s) · ${cov.transfers} transfers${cov.more_available ? ' · more available' : ''}</p>` +
     (cov.history_error ? `<div class="message error">${esc(cov.history_error)}</div>` : '') + `<p class="hint">${esc(cov.coverage_note)}</p>` +
-    `<p><b>Retrieved:</b> ${esc(fmtTime(p.generated_at))}</p>` + table(['Source', 'Type', 'Notes'], p.sources.map(x => [x.url ? `<a class="link" href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.name)}</a>` : esc(x.name), esc(x.type), esc(x.notes)])) +
+    `<p><b>Report assembled:</b> ${esc(fmtTime(freshness.assembled_at || p.generated_at))}</p>` +
+    `<p><b>Latest provider retrieval:</b> ${esc(fmtTime(freshness.retrieved_at))} · Cache TTL: ${esc(freshness.cache_ttl_seconds ?? '—')}s</p>` +
+    table(['Data', 'Provider / source', 'Retrieved at'], retrievalRows) +
+    table(['Source', 'Type', 'Notes'], p.sources.map(x => [x.url ? `<a class="link" href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.name)}</a>` : esc(x.name), esc(x.type), esc(x.notes)])) +
     p.limitations.map(l => `<p class="hint">• ${esc(l)}</p>`).join('');
   const assets = [...new Set(W.rows.map(t => t.asset))];
   $('fAsset').innerHTML = '<option value="">All assets</option>' + assets.map(a => `<option>${esc(a)}</option>`).join('');
@@ -306,14 +321,33 @@ $('txExecutionBtn').addEventListener('click', async () => {
       esc(c.value_native),
       c.gas_used,
       esc(c.method_id || '—'),
-      esc(c.error || c.revert_reason || '—')
+      esc([c.error, c.revert_reason].filter(Boolean).join(': ') || '—') + (c.reverted && !c.error ? ' <span class="hint">(inside reverted frame)</span>' : '')
     ]);
-    panel.innerHTML = `<p><b>${d.call_count}</b> call frame(s) · <b>${d.internal_transfer_count}</b> internal native-value movement(s) · ${d.truncated ? '<b>Truncated by safety limits</b>' : 'Within trace limits'}</p>` +
-      table(['#', 'Parent', 'Depth', 'Type', 'From', 'To', 'Native value', 'Gas used', 'Method', 'Error / revert'], rows) +
+    const net = TX.network;
+    panel.innerHTML = (d.status === 'reverted' ? `<div class="message error">Transaction reverted${d.revert_reason ? ': ' + esc(d.revert_reason) : ''}. No value movement in it took effect.</div>` : '') +
+      `<p><b>${d.call_count}</b> call frame(s) (${d.reverted_call_count || 0} reverted) · <b>${d.internal_transfer_count}</b> effective internal native-value movement(s) · ${d.truncated ? '<b>Truncated by safety limits</b>' : 'Within trace limits'}${d.malformed_nodes ? ` · ${d.malformed_nodes} malformed provider item(s) skipped` : ''}</p>` +
+      '<div class="tablewrap">' + table(['#', 'Parent', 'Depth', 'Type', 'From', 'To', 'Native value', 'Gas used', 'Method', 'Error / revert'], rows) + '</div>' +
       (d.internal_transfers.length ? '<h3 style="font-size:14px;margin-top:14px">Internal native-value movements</h3>' +
-        table(['From', 'To', 'Amount', 'Call type', 'Method'], d.internal_transfers.map(x => [addrLink(TX.network, x.from_address), addrLink(TX.network, x.to_address), esc(x.amount), esc(x.type), esc(x.method_id || '—')])) : '') +
+        '<div class="tablewrap">' + table(['From', 'To', 'Amount', 'Call type', 'Method'], d.internal_transfers.map(x => [addrLink(TX.network, x.from_address), addrLink(TX.network, x.to_address), esc(x.amount), esc(x.type), esc(x.method_id || '—')])) + '</div>' : '') +
+      ((d.reverted_internal_transfers || []).length ? `<p class="hint">${d.reverted_internal_transfers.length} native-value movement(s) inside reverted frames did not take effect and are excluded.</p>` : '') +
+      ((d.token_transfers || []).length ? '<h3 style="font-size:14px;margin-top:14px">Token Transfer events by call frame</h3>' +
+        '<div class="tablewrap">' + table(['Call #', 'Token contract', 'From', 'To', 'Raw amount'], d.token_transfers.map(x => [x.call_index, addrLink(net, x.contract), addrLink(net, x.from_address), addrLink(net, x.to_address), esc(x.raw_amount)])) + '</div>' : '') +
+      `<p class="hint">Event logs: ${esc(d.log_correlation || '—')}</p>` +
+      '<p><button class="btn secondary" type="button" id="txStateDiffBtn">Balance changes (state diff)</button></p><div id="txStateDiff"></div>' +
       `<p class="hint">Source: ${esc(d.source)} · Retrieved: ${esc(fmtTime(d.retrieved_at))}</p>` +
       d.limitations.map(x => `<p class="hint">• ${esc(x)}</p>`).join('');
+    $('txStateDiffBtn').addEventListener('click', async ev => {
+      const out = $('txStateDiff'); ev.target.disabled = true; out.innerHTML = '<p class="hint">Requesting prestateTracer diff…</p>';
+      try {
+        const sd = await api(`/api/v1/intel/execution/${encodeURIComponent(net)}/${encodeURIComponent(TX.tx_hash)}/state-diff`);
+        out.innerHTML = `<p class="hint">${esc(sd.state)} · ${sd.account_count} account(s)${sd.truncated ? ' · truncated' : ''}</p>` +
+          '<div class="tablewrap">' + table(['Address', 'Before', 'After', 'Native change', 'Storage slots changed', 'Notes'], sd.accounts.map(a => [addrLink(net, a.address),
+            esc(a.balance_before ?? '—'), esc(a.balance_after ?? '—'), esc(a.native_delta ?? '—'), a.storage_slots_changed,
+            esc([a.created && 'created', a.destroyed && 'destroyed', a.code_changed && 'code changed'].filter(Boolean).join(', ') || '—')])) + '</div>' +
+          sd.limitations.map(x => `<p class="hint">• ${esc(x)}</p>`).join('');
+      } catch (err) { out.innerHTML = `<div class="message error">${esc(err.message)}</div>`; }
+      finally { ev.target.disabled = false; }
+    });
   } catch (err) {
     panel.innerHTML = `<div class="message error">${esc(err.message)}</div><p class="hint">A provider may disable debug tracing. No trace result does not mean no internal calls occurred.</p>`;
   } finally {
@@ -488,7 +522,10 @@ $('ccForm').addEventListener('submit', async e => {
   try { const r = await api('/api/v1/intel/crosschain', {method: 'POST', body: JSON.stringify({source_network: $('ccSrcNet').value, source_tx: $('ccSrcTx').value.trim(), dest_network: $('ccDstNet').value, dest_tx: $('ccDstTx').value.trim()})});
     $('ccMessage').classList.add('hidden');
     $('ccResult').innerHTML = `<p><b>Correlation confidence:</b> <span class="badge ${r.correlation_confidence === 'High' ? 'b-ok' : r.correlation_confidence === 'Insufficient evidence' ? 'b-Insufficient' : 'b-warn'}">${esc(r.correlation_confidence)}</span></p>` +
-      table(['Check', 'Result', 'Detail'], r.checks.map(c => [esc(c.check), esc(c.result), esc(typeof c.detail === 'string' ? c.detail : JSON.stringify(c.detail))])) +
+      (r.rationale ? `<p>${esc(r.rationale)}</p>` : '') +
+      `<div class="tablewrap">${table(['Check', 'Result', 'Detail'], r.checks.map(c => [esc(c.check), esc(c.result), esc(typeof c.detail === 'string' ? c.detail : JSON.stringify(c.detail))]))}</div>` +
+      `<h4>Supporting evidence</h4>` + ((r.evidence || []).length ? `<div class="tablewrap">${table(['Evidence', 'Strength', 'Detail', 'Source'], r.evidence.map(e => [esc(e.type.replace(/_/g, ' ')), esc(e.strength), esc(e.detail), esc((e.sources || []).join(' '))]))}</div>` : '<p class="hint">None.</p>') +
+      `<h4>Counter-evidence</h4>` + ((r.counter_evidence || []).length ? `<div class="tablewrap">${table(['Counter-evidence', 'Severity', 'Detail'], r.counter_evidence.map(c => [esc(c.type.replace(/_/g, ' ')), `<span class="badge ${c.severity === 'hard' ? 'b-bad' : 'b-warn'}">${esc(c.severity)}</span>`, esc(c.detail)]))}</div>` : '<p class="hint">None found.</p>') +
       `<p class="hint">${esc(r.rule)} ${esc(r.limitations)}</p>`; }
   catch (err) { msg($('ccMessage'), err.message, 'error'); }
 });
@@ -562,7 +599,7 @@ async function loadNetworks() {
       h.latency_ms ? h.latency_ms + ' ms' : '—', esc(n.capabilities.join(', ')), n.sources.map(s => `<a class="link" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a>`).join('<br>'),
       esc([n.requires_key ? `${n.requires_key.capability} needs ${n.requires_key.env}` : '', n.limitations || '', h.checks ? Object.entries(h.checks).filter(([, v]) => v !== 'ok').map(([k, v]) => k + ': ' + v).join('; ') : ''].filter(Boolean).join(' · ') || '—')]; }));
 }
-$('ncCheck').addEventListener('click', async () => { $('ncCheck').disabled = true; msg($('ncMessage'), 'Checking all 23 networks against their real sources (about a minute)…', '');
+$('ncCheck').addEventListener('click', async () => { $('ncCheck').disabled = true; msg($('ncMessage'), 'Checking every enabled network against its real sources (a minute or two)…', '');
   try { const r = await api('/api/v1/chains/health/check', {method: 'POST'}); msg($('ncMessage'), `${r.items.filter(i => i.status === 'LIVE').length} of ${r.items.length} networks LIVE`, 'success'); loadNetworks(); }
   catch (err) { msg($('ncMessage'), err.message, 'error'); } finally { $('ncCheck').disabled = false; } });
 
@@ -582,8 +619,8 @@ $('snUpload').addEventListener('click', async () => { const f = $('snFile').file
   catch (err) { msg($('snMessage'), err.message, 'error'); } });
 $('snScreenForm').addEventListener('submit', async e => { e.preventDefault();
   try { const r = await api(`/api/v1/intel/sanctions/screen/${$('snNetwork').value}/${encodeURIComponent($('snAddress').value.trim())}`);
-    msg($('snResult'), `${r.classification}${r.dataset_available ? '' : ' — WARNING: no sanctions dataset loaded'}` + (r.confirmed.concat(r.potential).map(m => `\n${m.entity_name} (${m.programs.join(', ')})`).join('')) + (r.note ? '\n' + r.note : ''), /Confirmed|Potential/.test(r.classification) ? 'error' : 'success'); }
-  catch (err) { msg($('snResult'), err.message, 'error'); } });
+    msg($('snAddressResult'), `${r.classification}${r.dataset_available ? '' : ' — WARNING: no sanctions dataset loaded'}` + (r.confirmed.concat(r.potential).map(m => `\n${m.entity_name} (${m.programs.join(', ')})`).join('')) + (r.note ? '\n' + r.note : ''), /Confirmed|Potential/.test(r.classification) ? 'error' : 'success'); }
+  catch (err) { msg($('snAddressResult'), err.message, 'error'); } });
 
 // ------------------------------------------------------------------ data transparency
 async function loadDataSources() {

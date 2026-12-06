@@ -16,6 +16,7 @@ def isolated_storage(tmp_path, monkeypatch):
     from app.chains import base as chain_base
     monkeypatch.setattr(chain_base, "PACING", False)
     monkeypatch.setattr(chain_base, "RETRY_DELAY_SCALE", 0.0)
+    chain_base._BREAKER.clear()
     monkeypatch.setenv("AMLPRO_CASES_DB_PATH", str(tmp_path / "isolated.sqlite3"))
     monkeypatch.setenv("ENVIRONMENT", "development")
     for name in ("AMLPRO_EVIDENCE_DIR", "AMLPRO_AUDIT_CHECKPOINT_DIR", "AMLPRO_ENCRYPTION_KEY",
@@ -38,9 +39,24 @@ def login_with_csrf(client, json):
 @pytest.fixture(autouse=True)
 def authenticated_api_test_context(request, isolated_storage):
     filename = str(request.node.fspath)
-    if filename.endswith(("test_auth.py", "test_security_perimeter.py", "test_mfa.py", "test_hardening.py", "test_sessions_stepup.py")) or request.node.name == "test_case_endpoints_require_authenticated_session":
+    if filename.endswith(("test_auth.py", "test_security_perimeter.py", "test_mfa.py", "test_hardening.py", "test_sessions_stepup.py", "test_role_migration.py", "test_control_centre.py")) or request.node.name == "test_case_endpoints_require_authenticated_session":
         yield
         return
+
+    # Metered investigation endpoints persist reservations with a foreign key
+    # to users. The test-only dependency override must therefore have a matching
+    # persisted principal, just like a real authenticated session.
+    from app.auth import initialize_auth_store
+    from app.db import connect
+    initialize_auth_store()
+    with connect() as db:
+        db.execute(
+            "INSERT OR IGNORE INTO users "
+            "(id,email,display_name,password_salt,password_hash,role,is_active,created_at,updated_at,tenant_id) "
+            "VALUES (?,?,?,?,?,?,1,?,?,?)",
+            ("admin-1", "admin@example.test", "Test Admin", "test-only-salt", "test-only-hash",
+             "super_admin", "2026-01-01", "2026-01-01", "default"),
+        )
 
     app.dependency_overrides[get_current_user] = lambda: {
         "id": "admin-1",

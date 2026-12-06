@@ -1,17 +1,36 @@
-"""Optional EVM execution tracing through a provider's Geth-compatible callTracer.
+"""Optional EVM execution forensics through a provider's Geth-compatible debug tracers (issue #137).
 
-This is best-effort provider capability, not a consensus-level guarantee. It
-returns bounded call metadata and value movements without exposing calldata.
+This is best-effort provider capability, not a consensus-level guarantee. It returns bounded call metadata,
+value movements, per-call event logs, revert context and (where the provider supports prestateTracer diff
+mode) native balance changes, without exposing calldata or storage values. Every capability is declared per
+network; anything a provider cannot answer is reported as a typed not-supported state, never guessed.
+Simulation is not offered: AMLPro only reports what a canonical, executed transaction did.
 """
 import re
 from decimal import Decimal
 
-from app.chains.base import NotSupported, SourceUnavailable, now_iso, scaled
+from fastapi import APIRouter, Depends, HTTPException, Path
+
+from app.auth import get_current_user
+from app.chains.base import ChainError, NotSupported, SourceUnavailable, now_iso, scaled
 from app.chains.evm import EVM_CONFIG, EVMChain
+from app.chains.registry import ORDER
 
 TX_HASH_RE = re.compile(r"^0x[0-9a-fA-F]{64}$")
 MAX_DEPTH = 8
 MAX_CALLS = 200
+MAX_LOGS = 500
+MAX_ACCOUNTS = 200
+TRANSFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
+ERROR_SELECTOR, PANIC_SELECTOR = "0x08c379a0", "0x4e487b71"
+PANIC_CODES = {0x01: "assertion failed", 0x11: "arithmetic overflow or underflow", 0x12: "division or modulo by zero",
+               0x21: "invalid enum value", 0x22: "invalid storage byte array", 0x31: "pop on empty array",
+               0x32: "array index out of bounds", 0x41: "out of memory", 0x51: "call to an uninitialised function"}
+UNSUPPORTED_MARKERS = ("method not found", "method is not available", "unsupported method", "does not exist",
+                       "not supported", "tracing is disabled", "debug namespace", "trace api is disabled",
+                       "unknown tracer", "tracer not found")
+
+router = APIRouter(prefix="/intel/execution", tags=["Execution forensics"])
 
 
 def _hex_int(value, field: str) -> int:
@@ -33,29 +52,62 @@ def _method_id(input_data) -> str | None:
     return input_data[:10].lower()
 
 
+def decode_revert(output) -> str | None:
+    """Decode the standard Solidity Error(string) and Panic(uint256) revert payloads; anything else is not guessed."""
+    if not isinstance(output, str) or not output.startswith("0x") or len(output) < 10:
+        return None
+    selector, body = output[:10].lower(), output[10:]
+    try:
+        if selector == ERROR_SELECTOR and len(body) >= 128:
+            length = int(body[64:128], 16)
+            if length > 1024 or len(body) < 128 + length * 2:
+                return None
+            return bytes.fromhex(body[128:128 + length * 2]).decode("utf-8", errors="replace")[:240]
+        if selector == PANIC_SELECTOR and len(body) >= 64:
+            code = int(body[:64], 16)
+            return f"Panic 0x{code:02x}: {PANIC_CODES.get(code, 'unknown panic code')}"
+    except ValueError:
+        return None
+    return None
+
+
+def _addr(value) -> str | None:
+    return value.lower() if isinstance(value, str) and re.fullmatch(r"0x[0-9a-fA-F]{40}", value) else None
+
+
 def normalize_call_trace(trace: dict, network: str, tx_hash: str, source: str,
-                         max_depth: int = MAX_DEPTH, max_calls: int = MAX_CALLS) -> dict:
-    """Flatten a callTracer tree with strict depth/node caps and no raw calldata."""
+                         max_depth: int = MAX_DEPTH, max_calls: int = MAX_CALLS, max_logs: int = MAX_LOGS) -> dict:
+    """Flatten a callTracer tree with strict depth/node/log caps and no raw calldata.
+
+    Frames that errored, and every frame below them, are marked reverted: their value movements and logs did
+    not take effect on chain, so they are reported separately and never as effective transfers.
+    """
     if not isinstance(trace, dict):
         raise SourceUnavailable("Provider returned an invalid execution trace")
     calls: list[dict] = []
     internal_transfers: list[dict] = []
-    truncated = False
+    token_transfers: list[dict] = []
+    logs_out: list[dict] = []
+    truncated, malformed, logs_truncated, provider_sent_logs = False, 0, False, False
 
-    def visit(node: dict, parent_index: int | None, depth: int) -> None:
-        nonlocal truncated
-        if len(calls) >= max_calls:
-            truncated = True
-            return
-        if depth > max_depth:
+    def visit(node, parent_index: int | None, depth: int, parent_reverted: bool) -> None:
+        nonlocal truncated, malformed, logs_truncated, provider_sent_logs
+        if len(calls) >= max_calls or depth > max_depth:
             truncated = True
             return
         if not isinstance(node, dict):
+            malformed += 1
             return
 
         value = _native_amount(node.get("value"))
         index = len(calls)
-        children = node.get("calls") if isinstance(node.get("calls"), list) else []
+        raw_children = node.get("calls")
+        if raw_children is not None and not isinstance(raw_children, list):
+            malformed += 1
+        children = raw_children if isinstance(raw_children, list) else []
+        failed = bool(node.get("error"))
+        reverted = parent_reverted or failed
+        reason = str(node.get("revertReason"))[:240] if node.get("revertReason") else (decode_revert(node.get("output")) if failed else None)
         item = {
             "index": index,
             "parent_index": parent_index,
@@ -67,9 +119,11 @@ def normalize_call_trace(trace: dict, network: str, tx_hash: str, source: str,
             "gas": _hex_int(node.get("gas"), "gas"),
             "gas_used": _hex_int(node.get("gasUsed"), "gas used"),
             "method_id": _method_id(node.get("input")),
-            "error": str(node.get("error"))[:160] if node.get("error") else None,
-            "revert_reason": str(node.get("revertReason"))[:240] if node.get("revertReason") else None,
+            "error": str(node.get("error"))[:160] if failed else None,
+            "revert_reason": reason,
+            "reverted": reverted,
             "has_children": bool(children),
+            "log_count": 0,
         }
         calls.append(item)
         if depth > 0 and Decimal(value) > 0 and item["from"] and item["to"]:
@@ -81,63 +135,241 @@ def normalize_call_trace(trace: dict, network: str, tx_hash: str, source: str,
                 "asset": "native",
                 "type": item["type"],
                 "method_id": item["method_id"],
+                "reverted": reverted,
             })
+        raw_logs = node.get("logs")
+        provider_sent_logs = provider_sent_logs or raw_logs is not None
+        if raw_logs is not None and not isinstance(raw_logs, list):
+            malformed += 1
+        for log in raw_logs if isinstance(raw_logs, list) else []:
+            if len(logs_out) >= max_logs:
+                logs_truncated = True
+                break
+            if not isinstance(log, dict) or not isinstance(log.get("topics", []), list):
+                malformed += 1
+                continue
+            topics = [str(t).lower() for t in log.get("topics") or []]
+            entry = {"call_index": index, "address": _addr(log.get("address")), "topic0": topics[0] if topics else None,
+                     "topic_count": len(topics), "reverted": reverted}
+            logs_out.append(entry)
+            item["log_count"] += 1
+            if len(topics) == 3 and topics[0] == TRANSFER_TOPIC and entry["address"]:
+                try:
+                    raw = int(log.get("data") or "0x0", 16)
+                except (TypeError, ValueError):
+                    malformed += 1
+                    continue
+                token_transfers.append({"call_index": index, "contract": entry["address"],
+                                        "from_address": "0x" + topics[1][-40:], "to_address": "0x" + topics[2][-40:],
+                                        "raw_amount": str(raw), "standard": "ERC-20 Transfer event (decimals not applied)",
+                                        "reverted": reverted})
 
         for child in children:
             if len(calls) >= max_calls or depth >= max_depth:
-                if children:
-                    truncated = True
+                truncated = True
                 break
-            visit(child, index, depth + 1)
+            visit(child, index, depth + 1, reverted)
 
-    visit(trace, None, 0)
+    visit(trace, None, 0, False)
+    root_failed = bool(calls and calls[0]["error"])
+    effective_internal = [t for t in internal_transfers if not t["reverted"]]
+    has_logs = provider_sent_logs
     return {
         "network": network,
         "tx_hash": tx_hash,
         "available": True,
         "trace_type": "geth_callTracer",
+        "status": "reverted" if root_failed else "success",
+        "revert_reason": calls[0]["revert_reason"] if root_failed else None,
         "calls": calls,
         "call_count": len(calls),
-        "internal_transfers": internal_transfers,
-        "internal_transfer_count": len(internal_transfers),
-        "truncated": truncated,
-        "limits": {"max_depth": max_depth, "max_calls": max_calls},
+        "reverted_call_count": sum(c["reverted"] for c in calls),
+        "internal_transfers": effective_internal,
+        "internal_transfer_count": len(effective_internal),
+        "reverted_internal_transfers": [t for t in internal_transfers if t["reverted"]],
+        "token_transfers": [t for t in token_transfers if not t["reverted"]],
+        "logs": logs_out,
+        "log_correlation": "per-call logs from the provider (withLog)" if has_logs else
+                           "not provided by this provider: logs are only available from the transaction receipt",
+        "truncated": truncated or logs_truncated,
+        "malformed_nodes": malformed,
+        "limits": {"max_depth": max_depth, "max_calls": max_calls, "max_logs": max_logs},
         "source": source,
         "retrieved_at": now_iso(),
         "limitations": [
             "Trace availability and completeness depend on the configured RPC provider.",
-            "Only native-value movements represented in the callTracer tree are listed here.",
-            "Token movements remain receipt-log evidence and are not duplicated in internal_transfers.",
-            "A call trace is execution evidence, not proof of beneficial ownership or wrongdoing.",
+            "Value movements and logs inside reverted frames did not take effect; they are listed separately "
+            "(reverted_internal_transfers) or flagged reverted, never as effective transfers.",
+            "Token amounts from Transfer events are raw integers: token decimals are not applied here.",
+            "A call trace is execution evidence of an executed transaction, not a simulation, and not proof of "
+            "beneficial ownership or wrongdoing.",
         ],
     }
 
 
-async def trace_evm_execution(network: str, tx_hash: str) -> dict:
+def _unsupported(exc: Exception, adapter: EVMChain, method: str) -> NotSupported | None:
+    if any(marker in str(exc).lower() for marker in UNSUPPORTED_MARKERS):
+        return NotSupported(f"{adapter.name} RPC provider does not expose {method}")
+    return None
+
+
+def _check(network: str, tx_hash: str) -> None:
     if network not in EVM_CONFIG:
-        raise NotSupported("Execution call tracing is currently available only for EVM networks")
+        raise NotSupported("Execution forensics is currently available only for EVM networks")
     if not isinstance(tx_hash, str) or not TX_HASH_RE.fullmatch(tx_hash):
         raise ValueError("Transaction hash must be a 32-byte 0x-prefixed EVM hash")
 
+
+async def trace_evm_execution(network: str, tx_hash: str) -> dict:
+    _check(network, tx_hash)
     adapter = EVMChain(network)
     try:
         trace = await adapter.rpc(
             "debug_traceTransaction",
-            [tx_hash.lower(), {"tracer": "callTracer", "tracerConfig": {"onlyTopCall": False}}],
+            [tx_hash.lower(), {"tracer": "callTracer", "tracerConfig": {"onlyTopCall": False, "withLog": True}}],
             cache=False,
         )
     except SourceUnavailable as exc:
-        message = str(exc).lower()
-        unsupported_markers = (
-            "method not found", "method is not available", "unsupported method",
-            "does not exist", "not supported", "tracing is disabled", "debug namespace",
-            "trace api is disabled",
-        )
-        if any(marker in message for marker in unsupported_markers):
-            raise NotSupported(
-                f"{adapter.name} RPC provider does not expose debug_traceTransaction callTracer"
-            ) from exc
+        refusal = _unsupported(exc, adapter, "debug_traceTransaction callTracer")
+        if refusal:
+            raise refusal from exc
         raise
     if trace is None:
         raise SourceUnavailable("RPC provider returned no execution trace")
     return normalize_call_trace(trace, network, tx_hash.lower(), adapter.source_name())
+
+
+def normalize_state_diff(diff: dict, network: str, tx_hash: str, source: str, max_accounts: int = MAX_ACCOUNTS) -> dict:
+    """Native balance changes and touched-storage counts from prestateTracer diffMode (pre/post state).
+
+    Storage values are never returned; only how many slots changed per account.
+    """
+    if not isinstance(diff, dict) or not isinstance(diff.get("pre"), dict) or not isinstance(diff.get("post"), dict):
+        raise SourceUnavailable("Provider returned an invalid state diff")
+    pre, post = diff["pre"], diff["post"]
+    changes, malformed = [], 0
+    accounts = sorted(set(pre) | set(post))
+    for account in accounts[:max_accounts]:
+        a, b = pre.get(account) or {}, post.get(account) or {}
+        if not isinstance(a, dict) or not isinstance(b, dict):
+            malformed += 1
+            continue
+        try:
+            before = _hex_int(a.get("balance"), "balance") if "balance" in a else None
+            # diffMode lists only changed fields in "post"; an account missing from "post" was deleted (self-destruct).
+            destroyed = account in pre and account not in post
+            after = 0 if destroyed else _hex_int(b.get("balance"), "balance") if "balance" in b else before
+        except SourceUnavailable:
+            malformed += 1
+            continue
+        slots = set((a.get("storage") or {}) if isinstance(a.get("storage"), dict) else {}) | \
+            set((b.get("storage") or {}) if isinstance(b.get("storage"), dict) else {})
+        delta = None if before is None or after is None else after - before
+        changes.append({"address": account.lower(), "balance_before": scaled(before, 18) if before is not None else None,
+                        "balance_after": scaled(after, 18) if after is not None else None,
+                        "native_delta": (("-" if delta < 0 else "") + (scaled(abs(delta), 18) or "0")) if delta is not None else None,
+                        "storage_slots_changed": len(slots),
+                        "code_changed": "code" in b and b.get("code") != a.get("code"),
+                        "created": account not in pre, "destroyed": destroyed})
+    return {"network": network, "tx_hash": tx_hash, "available": True, "trace_type": "geth_prestateTracer_diff",
+            "state": "canonical (executed transaction), not simulated",
+            "accounts": changes, "account_count": len(changes), "truncated": len(accounts) > max_accounts,
+            "malformed_accounts": malformed, "limits": {"max_accounts": max_accounts},
+            "source": source, "retrieved_at": now_iso(),
+            "limitations": ["Native balance deltas include gas paid by the sender and fees received by the block producer.",
+                            "Storage slot values are not returned; only the number of changed slots per account.",
+                            "Availability depends on the RPC provider exposing prestateTracer with diffMode."]}
+
+
+async def state_diff(network: str, tx_hash: str) -> dict:
+    _check(network, tx_hash)
+    adapter = EVMChain(network)
+    try:
+        diff = await adapter.rpc("debug_traceTransaction",
+                                 [tx_hash.lower(), {"tracer": "prestateTracer", "tracerConfig": {"diffMode": True}}], cache=False)
+    except SourceUnavailable as exc:
+        refusal = _unsupported(exc, adapter, "debug_traceTransaction prestateTracer (diffMode)")
+        if refusal:
+            raise refusal from exc
+        raise
+    if diff is None:
+        raise SourceUnavailable("RPC provider returned no state diff")
+    return normalize_state_diff(diff, network, tx_hash.lower(), adapter.source_name())
+
+
+# ------------------------------------------------------------------ capability matrix
+CAPABILITY_KEYS = ("call_trace", "logs", "balance_changes", "state_diff", "simulation", "verified_source",
+                   "storage_reads", "gas_detail")
+
+
+def capabilities(network: str) -> dict:
+    """Declared execution-forensics capabilities. 'provider_dependent' means the standard method exists but the
+    configured RPC may refuse it; a refusal is answered with a typed not-supported state at request time."""
+    if network not in ORDER:
+        raise ValueError("Unknown network")
+    if network not in EVM_CONFIG:
+        reason = "Execution-level forensics is implemented only for EVM networks."
+        return {"network": network, "family": "non-EVM",
+                "capabilities": {k: {"status": "not_supported", "basis": reason} for k in CAPABILITY_KEYS}}
+    adapter = EVMChain(network)
+    blockscout = any(kind == "blockscout" for kind, _ in adapter.history_candidates())
+    cap = {
+        "call_trace": {"status": "provider_dependent", "method": "debug_traceTransaction (callTracer, withLog)",
+                       "basis": "Needs a debug-enabled RPC; many free public nodes refuse it."},
+        "logs": {"status": "supported", "method": "eth_getTransactionReceipt",
+                 "basis": "Standard JSON-RPC; per-call log correlation additionally needs call_trace."},
+        "balance_changes": {"status": "provider_dependent", "method": "debug_traceTransaction (prestateTracer, diffMode)",
+                            "basis": "Exact pre/post native balances of the executed transaction."},
+        "state_diff": {"status": "provider_dependent", "method": "debug_traceTransaction (prestateTracer, diffMode)",
+                       "basis": "Changed-slot counts only; storage values are not exposed."},
+        "simulation": {"status": "not_supported",
+                       "basis": "AMLPro does not simulate transactions. Only canonical, executed state is reported."},
+        "verified_source": {"status": "supported" if blockscout else "not_supported",
+                            "method": "Blockscout smart-contract API" if blockscout else None,
+                            "basis": "Contract inspection uses Blockscout where configured." if blockscout
+                            else "No Blockscout source is configured for this network."},
+        "storage_reads": {"status": "not_supported",
+                          "basis": "Not offered: raw storage values are not interpreted without verified layouts."},
+        "gas_detail": {"status": "supported", "method": "eth_getTransactionReceipt; per-call gas with call_trace",
+                       "basis": "Receipt gasUsed and effective gas price; per-call gas needs call_trace."},
+    }
+    return {"network": network, "family": "EVM", "rpc": adapter.source_name(), "capabilities": cap,
+            "note": "No source-level debugger or simulation parity is claimed."}
+
+
+async def _guarded(coro):
+    try:
+        return await coro
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except ChainError as exc:
+        raise HTTPException(status_code=exc.status_code, detail={"code": exc.code, "message": str(exc)}) from exc
+
+
+@router.get("/capabilities")
+def all_capabilities(user=Depends(get_current_user)):
+    return {"networks": [capabilities(n) for n in ORDER]}
+
+
+@router.get("/capabilities/{network}")
+def network_capabilities(network: str = Path(pattern=r"^[a-z0-9-]{2,40}$"), user=Depends(get_current_user)):
+    try:
+        return capabilities(network)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.get("/{network}/{tx_hash}/state-diff")
+async def transaction_state_diff(network: str = Path(pattern=r"^[a-z0-9-]{2,40}$"),
+                                 tx_hash: str = Path(min_length=8, max_length=160), user=Depends(get_current_user)):
+    from app import audit
+    result = await _guarded(state_diff(network, tx_hash))
+    audit.record_standalone("transaction.state_diff", actor=user, target_type="transaction",
+                            target_id=f"{network}:{tx_hash.lower()}", details={"accounts": result["account_count"]})
+    return result
+
+
+@router.post("/{network}/simulate")
+def simulate(network: str = Path(pattern=r"^[a-z0-9-]{2,40}$"), user=Depends(get_current_user)):
+    raise HTTPException(status_code=501, detail={"code": "not_supported", "message": (
+        "Transaction simulation is not supported. AMLPro reports only canonical, executed on-chain state.")})

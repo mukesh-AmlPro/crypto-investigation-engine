@@ -11,6 +11,7 @@
 * Only data actually returned by the network's source is exported. USD values
   are left empty because no reliable pricing source is configured.
 """
+from app.chains.evm_config import EVM_EXPLORER_TX
 import csv
 import hashlib
 import io
@@ -55,6 +56,8 @@ EXPLORER_TX = {
     "stellar": "https://stellar.expert/explorer/public/tx/{}", "algorand": "https://allo.info/tx/{}",
     "monero": "https://xmrchain.net/tx/{}",
 }
+EXPLORER_TX.update(EVM_EXPLORER_TX)
+EXPLORER_TX.update({"sui": "https://suiscan.xyz/mainnet/tx/{}", "aptos": "https://explorer.aptoslabs.com/txn/{}?network=mainnet"})
 
 FIELDS = ["network", "wallet_address", "tx_hash", "timestamp", "sender", "receiver", "direction", "asset",
           "token_contract", "amount", "usd_value", "fee", "status", "block", "explorer_url", "data_source"]

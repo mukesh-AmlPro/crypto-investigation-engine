@@ -44,6 +44,9 @@ def _sample(network: str) -> str | None:
     """Known public address, or a checksum-valid generated one (activity not expected)."""
     if SAMPLES.get(network):
         return SAMPLES[network]
+    from app.chains.evm_config import EVM_CONFIG
+    if network in EVM_CONFIG:
+        return SAMPLES["ethereum"]
     if network == "monero":
         return None
     from app.chains.vectors import VALID

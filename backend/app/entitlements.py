@@ -1,0 +1,194 @@
+"""Commercial-ready plan entitlements and monthly search metering.
+
+Free access is the default until billing is enabled. Quotas are enforced by the
+API, not by the browser. Reservations are atomic so concurrent requests cannot
+overspend a monthly allowance; unsuccessful provider requests release them.
+"""
+import os
+import uuid
+from datetime import datetime, timezone
+
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
+
+from app import audit
+from app.auth import get_current_user, require_recent_authentication, require_roles
+from app.db import connect
+from app.roles import SUPER_ADMIN
+
+router = APIRouter(prefix="/api/v1/entitlements", tags=["Plans and usage"])
+admin_router = APIRouter(prefix="/api/v1/admin/entitlements", tags=["Plan administration"])
+
+PLANS = ("free", "pro", "business", "enterprise")
+METRICS = ("wallet_searches", "transaction_searches")
+
+
+def period_key():
+    return datetime.now(timezone.utc).strftime("%Y-%m")
+
+
+def ensure_schema(db):
+    db.executescript("""
+    CREATE TABLE IF NOT EXISTS plan_entitlements (
+      plan TEXT PRIMARY KEY CHECK(plan IN ('free','pro','business','enterprise')),
+      wallet_searches INTEGER NOT NULL CHECK(wallet_searches >= 0),
+      transaction_searches INTEGER NOT NULL CHECK(transaction_searches >= 0),
+      updated_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS user_plan_assignments (
+      user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      plan TEXT NOT NULL REFERENCES plan_entitlements(plan),
+      updated_at TEXT NOT NULL,
+      updated_by TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS search_usage (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      tenant_id TEXT NOT NULL,
+      period TEXT NOT NULL,
+      metric TEXT NOT NULL CHECK(metric IN ('wallet_searches','transaction_searches')),
+      reservation_id TEXT NOT NULL UNIQUE,
+      status TEXT NOT NULL CHECK(status IN ('reserved','consumed','released')),
+      created_at TEXT NOT NULL,
+      completed_at TEXT
+    );
+    CREATE INDEX IF NOT EXISTS idx_search_usage_period ON search_usage(tenant_id,user_id,period,metric,status);
+    """)
+    now = datetime.now(timezone.utc).isoformat()
+    defaults = {
+      "free": (int(os.getenv("AMLPRO_FREE_WALLET_SEARCHES", "10")), int(os.getenv("AMLPRO_FREE_TRANSACTION_SEARCHES", "20"))),
+      "pro": (int(os.getenv("AMLPRO_PRO_WALLET_SEARCHES", "500")), int(os.getenv("AMLPRO_PRO_TRANSACTION_SEARCHES", "1000"))),
+      "business": (int(os.getenv("AMLPRO_BUSINESS_WALLET_SEARCHES", "5000")), int(os.getenv("AMLPRO_BUSINESS_TRANSACTION_SEARCHES", "10000"))),
+      "enterprise": (int(os.getenv("AMLPRO_ENTERPRISE_WALLET_SEARCHES", "20000")), int(os.getenv("AMLPRO_ENTERPRISE_TRANSACTION_SEARCHES", "50000"))),
+    }
+    for plan, (wallet, tx) in defaults.items():
+        db.execute("INSERT OR IGNORE INTO plan_entitlements VALUES (?,?,?,?)", (plan,wallet,tx,now))
+
+
+def initialize_entitlements():
+    """Create plan and usage tables during application startup."""
+    with connect() as db:
+        ensure_schema(db)
+
+
+def reserve(user: dict, metric: str) -> str:
+    if metric not in METRICS:
+        raise ValueError("Unknown usage metric")
+    reservation = str(uuid.uuid4())
+    period = period_key()
+    now = datetime.now(timezone.utc).isoformat()
+    with connect() as db:
+        ensure_schema(db)
+        db.commit()  # schema seeding may open a transaction; close it before the atomic reservation
+        db.execute("BEGIN IMMEDIATE")
+        assignment = db.execute("SELECT plan FROM user_plan_assignments WHERE user_id=?", (user["id"],)).fetchone()
+        plan = assignment["plan"] if assignment else "free"
+        limit_col = metric
+        limit_row = db.execute(f"SELECT {limit_col} AS quota FROM plan_entitlements WHERE plan=?", (plan,)).fetchone()
+        used = db.execute("SELECT COUNT(*) FROM search_usage WHERE tenant_id=? AND user_id=? AND period=? AND metric=? AND status IN ('reserved','consumed')",
+                          (user.get("tenant_id","default"),user["id"],period,metric)).fetchone()[0]
+        limit = int(limit_row["quota"])
+        if used >= limit:
+            raise HTTPException(status_code=429, detail={
+                "code":"monthly_search_limit_reached", "metric":metric, "plan":plan,
+                "limit":limit, "used":used, "period":period,
+                "message":f"Monthly {metric.replace('_',' ')} limit reached. Resets on the first day of next month."
+            })
+        db.execute("INSERT INTO search_usage(user_id,tenant_id,period,metric,reservation_id,status,created_at) VALUES(?,?,?,?,?,'reserved',?)",
+                   (user["id"],user.get("tenant_id","default"),period,metric,reservation,now))
+    return reservation
+
+
+def finish(reservation_id: str, success: bool):
+    with connect() as db:
+        db.execute("UPDATE search_usage SET status=?, completed_at=? WHERE reservation_id=? AND status='reserved'",
+                   ("consumed" if success else "released", datetime.now(timezone.utc).isoformat(), reservation_id))
+
+
+def snapshot(user: dict):
+    now = datetime.now(timezone.utc).isoformat()
+    period = period_key()
+    with connect() as db:
+        ensure_schema(db)
+        assignment = db.execute("SELECT plan FROM user_plan_assignments WHERE user_id=?", (user["id"],)).fetchone()
+        plan = assignment["plan"] if assignment else "free"
+        limits = db.execute("SELECT * FROM plan_entitlements WHERE plan=?", (plan,)).fetchone()
+        usage = {}
+        for metric in METRICS:
+            used = db.execute("SELECT COUNT(*) FROM search_usage WHERE tenant_id=? AND user_id=? AND period=? AND metric=? AND status='consumed'",
+                              (user.get("tenant_id","default"),user["id"],period,metric)).fetchone()[0]
+            reserved = db.execute("SELECT COUNT(*) FROM search_usage WHERE tenant_id=? AND user_id=? AND period=? AND metric=? AND status='reserved'",
+                                  (user.get("tenant_id","default"),user["id"],period,metric)).fetchone()[0]
+            limit = int(limits[metric])
+            usage[metric] = {"limit":limit,"used":used,"reserved":reserved,"remaining":max(0,limit-used-reserved)}
+    message = ("Free access is active." if plan == "free" else
+               f"{plan.capitalize()} plan assigned by your administrator.")
+    return {"plan":plan,"period":period,"usage":usage,"billing_enabled":False,
+            "message":message + " Paid plan checkout is not enabled."}
+
+
+class PlanLimits(BaseModel):
+    wallet_searches: int = Field(ge=0, le=10000000)
+    transaction_searches: int = Field(ge=0, le=10000000)
+
+
+class UserPlan(BaseModel):
+    plan: str = Field(pattern="^(free|pro|business|enterprise)$")
+
+
+@router.get("/me")
+def my_entitlements(user=Depends(get_current_user)):
+    return snapshot(user)
+
+
+@admin_router.get("")
+def list_entitlements(user=Depends(require_roles(SUPER_ADMIN))):
+    with connect() as db:
+        ensure_schema(db)
+        plans = [dict(r) for r in db.execute("SELECT * FROM plan_entitlements ORDER BY CASE plan WHEN 'free' THEN 0 WHEN 'pro' THEN 1 WHEN 'business' THEN 2 ELSE 3 END")]
+        assignments = [dict(r) for r in db.execute(
+            "SELECT a.user_id,u.email,a.plan,a.updated_at,a.updated_by FROM user_plan_assignments a "
+            "JOIN users u ON u.id=a.user_id WHERE u.tenant_id=? ORDER BY u.email",
+            (user.get("tenant_id", "default"),))]
+    return {"plans":plans,"assignments":assignments,"billing_enabled":False}
+
+
+@admin_router.put("/{plan}")
+def update_plan(plan: str, payload: PlanLimits, user=Depends(require_roles(SUPER_ADMIN)),
+                _step_up=Depends(require_recent_authentication)):
+    if plan not in PLANS:
+        raise HTTPException(status_code=404, detail="Unknown plan")
+    now = datetime.now(timezone.utc).isoformat()
+    with connect() as db:
+        ensure_schema(db)
+        previous = db.execute("SELECT wallet_searches,transaction_searches FROM plan_entitlements WHERE plan=?",
+                               (plan,)).fetchone()
+        db.execute("UPDATE plan_entitlements SET wallet_searches=?,transaction_searches=?,updated_at=? WHERE plan=?",
+                   (payload.wallet_searches,payload.transaction_searches,now,plan))
+        audit.record(db, "entitlements.plan_updated", actor=user, target_type="plan", target_id=plan,
+                     details={"from": dict(previous), "to": {
+                         "wallet_searches": payload.wallet_searches,
+                         "transaction_searches": payload.transaction_searches,
+                     }})
+    return {"plan":plan,"wallet_searches":payload.wallet_searches,
+            "transaction_searches":payload.transaction_searches,"updated_at":now}
+
+
+@admin_router.put("/users/{user_id}")
+def assign_user_plan(user_id: str, payload: UserPlan, user=Depends(require_roles(SUPER_ADMIN)),
+                    _step_up=Depends(require_recent_authentication)):
+    now = datetime.now(timezone.utc).isoformat()
+    with connect() as db:
+        ensure_schema(db)
+        target = db.execute("SELECT email,tenant_id FROM users WHERE id=? AND tenant_id=? AND role='investigator'",
+                             (user_id, user.get("tenant_id", "default"))).fetchone()
+        if target is None:
+            raise HTTPException(status_code=404, detail="User not found")
+        previous = db.execute("SELECT plan FROM user_plan_assignments WHERE user_id=?", (user_id,)).fetchone()
+        db.execute("""INSERT INTO user_plan_assignments(user_id,plan,updated_at,updated_by) VALUES(?,?,?,?)
+                      ON CONFLICT(user_id) DO UPDATE SET plan=excluded.plan,updated_at=excluded.updated_at,updated_by=excluded.updated_by""",
+                   (user_id,payload.plan,now,user["email"]))
+        audit.record(db, "entitlements.user_plan_assigned", actor=user, target_type="user", target_id=user_id,
+                     details={"email": target["email"], "from": previous["plan"] if previous else "free",
+                              "to": payload.plan})
+    return {"user_id":user_id,"plan":payload.plan,"updated_at":now}

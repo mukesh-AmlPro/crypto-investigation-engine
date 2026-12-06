@@ -32,6 +32,15 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
+      - name: Check Safe Transaction Service reachability (informational)
+        working-directory: backend
+        continue-on-error: true
+        env:
+          AMLPRO_CASES_DB_PATH: /tmp/amlpro-network-health.sqlite3
+          AMLPRO_CHAIN_TIMEOUT_SECONDS: "12"
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: PYTHONPATH=. python scripts/live_safe_smoke.py
+
       - name: Check all networks against public sources
         working-directory: backend
         env:
@@ -41,11 +50,55 @@ jobs:
           PYTHONDONTWRITEBYTECODE: "1"
         run: PYTHONPATH=. python scripts/live_network_smoke.py
 
+      - name: Verify the enabled-network capability matrix
+        working-directory: backend
+        env:
+          AMLPRO_CASES_DB_PATH: /tmp/amlpro-network-matrix.sqlite3
+          AMLPRO_CHAIN_TIMEOUT_SECONDS: "15"
+          AMLPRO_CHAIN_CACHE_SECONDS: "0"
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: PYTHONPATH=. python scripts/network_matrix.py
+
+      # Same matrix with the owner's provider keys from repository secrets (Settings > Secrets and variables >
+      # Actions). The keyless run above stays the public baseline. Values are never printed; GitHub masks them.
+      - name: Report which provider-key secrets are configured
+        env:
+          BLOCKSCOUT_KEY: ${{ secrets.AMLPRO_BLOCKSCOUT_API_KEY }}
+          ETHERSCAN_KEY: ${{ secrets.AMLPRO_ETHERSCAN_API_KEY }}
+        run: |
+          echo "AMLPRO_BLOCKSCOUT_API_KEY configured: $([ -n "$BLOCKSCOUT_KEY" ] && echo yes || echo no)"
+          echo "AMLPRO_ETHERSCAN_API_KEY configured: $([ -n "$ETHERSCAN_KEY" ] && echo yes || echo no)"
+
+      - name: Verify the enabled-network matrix with owner provider keys
+        if: always()
+        working-directory: backend
+        env:
+          AMLPRO_BLOCKSCOUT_API_KEY: ${{ secrets.AMLPRO_BLOCKSCOUT_API_KEY }}
+          AMLPRO_ETHERSCAN_API_KEY: ${{ secrets.AMLPRO_ETHERSCAN_API_KEY }}
+          AMLPRO_CASES_DB_PATH: /tmp/amlpro-network-matrix-keys.sqlite3
+          AMLPRO_CHAIN_TIMEOUT_SECONDS: "15"
+          AMLPRO_CHAIN_CACHE_SECONDS: "0"
+          AMLPRO_MATRIX_OUT: network-matrix-with-keys.json
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: PYTHONPATH=. python scripts/network_matrix.py
+
+      - name: Probe extra EVM networks that need no paid service
+        if: always()
+        working-directory: backend
+        env:
+          AMLPRO_BLOCKSCOUT_API_KEY: ${{ secrets.AMLPRO_BLOCKSCOUT_API_KEY }}
+          AMLPRO_ETHERSCAN_API_KEY: ${{ secrets.AMLPRO_ETHERSCAN_API_KEY }}
+        run: python scripts/candidate_networks_probe.py
+
       - name: Upload live network evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: amlpro-live-network-health
-          path: backend/network-health.json
+          path: |
+            backend/network-health.json
+            backend/network-matrix.json
+            backend/network-matrix-with-keys.json
+            backend/candidate-networks.json
           if-no-files-found: ignore
           retention-days: 14

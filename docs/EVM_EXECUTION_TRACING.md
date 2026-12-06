@@ -1,30 +1,72 @@
-# AMLPro Trace — EVM Execution Call Tracing
+# AMLPro Trace — EVM Execution Forensics (#137)
 
-## Endpoint
+Read-only, provider-backed execution evidence for EVM transactions. AMLPro never signs, submits, broadcasts or
+simulates transactions and never requests private keys.
 
-`GET /api/v1/intel/tx/{network}/{tx_hash}/execution`
+## Endpoints (all authenticated)
 
-The authenticated endpoint requests a Geth-compatible `debug_traceTransaction` call trace using `callTracer`.
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/api/v1/intel/tx/{network}/{tx_hash}/execution` | Call trace (`debug_traceTransaction`, `callTracer` with `withLog`) |
+| GET | `/api/v1/intel/execution/capabilities` | Declared capability matrix for all 23 networks |
+| GET | `/api/v1/intel/execution/capabilities/{network}` | Capability matrix for one network (404 if unknown) |
+| GET | `/api/v1/intel/execution/{network}/{tx_hash}/state-diff` | Native balance changes and changed-slot counts (`prestateTracer`, `diffMode`); audited as `transaction.state_diff` |
+| POST | `/api/v1/intel/execution/{network}/simulate` | Always `501 not_supported` — simulation is deliberately not offered |
 
-Supported networks are the EVM networks registered by AMLPro Trace (Ethereum, BNB Smart Chain, Polygon, Arbitrum One, Optimism, Avalanche C-Chain, Base and Sonic). The configured RPC provider must expose the debug tracing namespace. Many public RPC endpoints deliberately disable it; in that case the API returns a `not_supported` response rather than silently substituting incomplete data.
+Errors are typed: `422` for invalid input, `501 not_supported` when the network is non-EVM or the configured RPC
+does not expose the debug namespace, `502`/`429`/`503` for provider failure, rate limiting or missing
+configuration. A refusal is never replaced with partial or fabricated data.
 
-## Response
+## Capability matrix
 
-- `calls`: flattened call tree with parent index, depth, call type, from/to, native value, gas, gas used, four-byte method selector, and revert/error metadata.
-- `internal_transfers`: non-root call frames with a positive native value and both endpoints.
-- `truncated`: true if the provider trace exceeded the configured depth or call count.
-- `source` and `retrieved_at`: provider provenance.
+Each EVM network reports eight capabilities with a status of `supported`, `provider_dependent` or `not_supported`
+and the basis for it:
 
-The default limits are 8 nested levels and 200 call frames. Raw calldata and return data are not returned. Token transfer evidence remains sourced from receipt logs in the normal transaction endpoint and is not duplicated in the internal native-transfer list.
+| Capability | Status | Method |
+|---|---|---|
+| `call_trace` | provider_dependent | `debug_traceTransaction` (callTracer, withLog) |
+| `logs` | supported | `eth_getTransactionReceipt` |
+| `balance_changes` | provider_dependent | `debug_traceTransaction` (prestateTracer, diffMode) |
+| `state_diff` | provider_dependent | same as above; changed-slot counts only |
+| `simulation` | not_supported | — |
+| `verified_source` | supported where a Blockscout source is configured | Blockscout smart-contract API |
+| `storage_reads` | not_supported | raw values are not interpreted without verified layouts |
+| `gas_detail` | supported | receipt gasUsed / effective gas price; per-call gas with call_trace |
 
-## Important limitations
+The 15 non-EVM networks report every capability as `not_supported`. `provider_dependent` means the standard method
+exists but many free public RPC nodes refuse it; the answer is then a typed not-supported state at request time.
 
-- Execution traces are provider-dependent and are not available from every public RPC endpoint.
-- A missing trace is not evidence that a transaction had no internal calls.
-- The call tree represents execution frames returned by the provider, not a complete historical account-balance diff.
-- This feature does not reconstruct exact pre/post balances, account storage changes, or all protocol-specific state changes.
-- Native value movements are listed only when represented in a returned call frame with a positive value.
-- Token movements continue to rely on receipt logs; token-specific internal accounting may require contract-specific decoding.
-- Trace results are investigative evidence, not proof of beneficial ownership, sanctions exposure, or wrongdoing.
+## Call trace response
 
-The feature is read-only. It does not sign, submit, or broadcast transactions and never requests private keys.
+- `calls`: flattened call tree (parent index, depth, type, from/to, value, gas, gas used, four-byte selector,
+  error, `reverted` — true for a frame that reverted or sits inside a reverted subtree, `log_count`).
+- `status` (`success`/`reverted`), `revert_reason` (decoded `Error(string)` and `Panic(uint256)` only),
+  `reverted_call_count`.
+- `internal_transfers`: positive native value movements in non-reverted, non-root frames (effective).
+- `reverted_internal_transfers`: value movements that were attempted but did not take effect.
+- `logs` (call index, emitting address, topic0, reverted) and `token_transfers`: ERC-20 `Transfer` events from
+  non-reverted frames with the raw amount (no decimals are assumed).
+- `log_correlation`: states whether per-call logs were returned by the provider; without them logs are not
+  attributed to calls.
+- `malformed_nodes`: provider frames that could not be parsed and were skipped (counted, not guessed).
+- `truncated`: true when depth (8), call (200) or log (500) caps were reached.
+- `source`, `retrieved_at`: provenance. Raw calldata and return data are not returned.
+
+## State diff response
+
+Per account (cap 200): `balance_before`, `balance_after`, `native_delta`, `storage_slots_changed` (count only —
+values are not exposed), `code_changed`, `created`, `destroyed`. An account absent from the post-state is treated as
+destroyed, per `diffMode` semantics.
+
+## Limitations
+
+- Traces and state diffs are provider-dependent; a missing trace is not evidence of no internal calls.
+- No source-level debugger, storage interpretation or simulation parity is claimed.
+- Token movements are raw ERC-20 `Transfer` events; protocol-specific accounting may need contract decoding.
+- Results are investigative evidence, not proof of beneficial ownership, sanctions exposure or wrongdoing.
+
+## Tests
+
+`backend/tests/test_evm_execution.py`, `backend/tests/test_execution_forensics.py` (revert decoding, reverted
+subtrees, malformed payloads, log cap, state diff, typed not-supported, 23-network matrix, simulate 501).
+The UI was checked with Playwright at 1366px and 390px (no console errors, no horizontal overflow).

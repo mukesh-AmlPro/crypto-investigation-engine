@@ -120,6 +120,13 @@ def test_profile_exposure_behaviour_and_risk(fake_chain):
     assert rapid["evidence"][0]["in_tx"] == "t1" and rapid["rule"] and rapid["limitations"]
     assert seed["counterparties"][0]["address"] == HOP1 and seed["counterparties"][0]["interactions"] == 4
     assert seed["first_seen_in_sample"].startswith("2026-01-01") and seed["volumes"][0]["incoming"] == "3.0"
+    freshness = seed["data_freshness"]
+    assert freshness["retrieved_at"] and freshness["assembled_at"] and freshness["cache_ttl_seconds"] > 0
+    assert any(item["data_kind"] == "history" and item["source"] == "TEST FIXTURE"
+               for item in freshness["source_retrievals"])
+    assert any(item["data_kind"] == "balance" for item in freshness["source_retrievals"])
+    assert seed["coverage"]["source_retrievals"] == [item for item in freshness["source_retrievals"]
+                                                      if item["data_kind"] == "history"]
 
 
 def test_risk_insufficient_data_is_not_low():

@@ -3,7 +3,7 @@ labels, sanctions screening, behaviour and risk."""
 from collections import defaultdict
 from decimal import Decimal, InvalidOperation
 
-from app.chains.base import ChainError, NotSupported, now_iso
+from app.chains.base import CACHE, ChainError, NotSupported, now_iso
 from app.chains.registry import get_adapter
 from app.db import connect
 from app.intel import assistant, behaviour, risk, sanctions
@@ -22,6 +22,7 @@ def _d(v):
 async def collect_history(adapter, address: str, pages: int) -> tuple[list, dict]:
     items, cursor, fetched, complete, note, error = [], None, 0, None, adapter.history_note, None
     sources = set()
+    source_retrievals = []
     for _ in range(pages):
         try:
             page = await adapter.history(address, 50, cursor)
@@ -34,12 +35,17 @@ async def collect_history(adapter, address: str, pages: int) -> tuple[list, dict
         fetched += 1
         items.extend(page["items"])
         sources.add(page.get("source"))
+        retrieval = {key: page.get(key) for key in ("source", "source_url", "retrieved_at")}
+        retrieval["data_kind"] = "history"
+        if any(retrieval.get(key) for key in ("source", "source_url", "retrieved_at")):
+            source_retrievals.append(retrieval)
         complete, note = page.get("complete_history"), page.get("coverage_note") or note
         cursor = page.get("next_cursor")
         if not cursor:
             break
     return items, {"pages_fetched": fetched, "complete_history": complete if fetched else None, "more_available": bool(cursor),
-                   "next_cursor": cursor, "coverage_note": note, "history_error": error, "sources": sorted(s for s in sources if s)}
+                   "next_cursor": cursor, "coverage_note": note, "history_error": error, "sources": sorted(s for s in sources if s),
+                   "source_retrievals": source_retrievals}
 
 
 def summarise(items: list, address: str) -> dict:
@@ -122,12 +128,25 @@ async def build_profile(network: str, address: str, pages: int = 2, tenant_id: s
                                    "No direct exposure found in sample" if items else "Insufficient data")}
     beh = behaviour.analyse(items, a, adapter.family)
     helper = assistant.analyse(items, a, network, cp_labels, coverage, beh)
+    source_retrievals = list(coverage.get("source_retrievals", []))
+    balance = result.get("balance") or {}
+    if isinstance(balance, dict) and any(balance.get(key) for key in ("source", "source_url", "retrieved_at")):
+        source_retrievals.append({**{key: balance.get(key) for key in ("source", "source_url", "retrieved_at")},
+                                  "data_kind": "balance"})
+    retrieved_times = [item["retrieved_at"] for item in source_retrievals if item.get("retrieved_at")]
+    coverage["source_retrievals"] = [item for item in source_retrievals if item.get("data_kind") == "history"]
+    data_freshness = {
+        "retrieved_at": max(retrieved_times) if retrieved_times else None,
+        "assembled_at": now_iso(),
+        "cache_ttl_seconds": CACHE.ttl,
+        "source_retrievals": source_retrievals,
+    }
     result.update({
         "labels": own_labels, "sanctions": screen, "exposure": exposure, "behaviour": beh, "assistant": helper,
         "risk": risk.wallet_risk(sanctions=screen, exposure=exposure, behaviour=beh, labels=own_labels, counterparty_labels=cp_labels,
                                  coverage={"transfers": len(items), "complete_history": coverage.get("complete_history")},
                                  counterparties=summary["counterparties"], last_seen=summary["last_seen_in_sample"]),
-        "data_freshness": {"retrieved_at": result["generated_at"], "cache_seconds": 60},
+        "data_freshness": data_freshness,
         "limitations": [coverage["coverage_note"],
                         "Counts, volumes, first/last seen describe the retrieved sample, not necessarily the full history."
                         if not coverage.get("complete_history") else "Full history retrieved from the source.",

@@ -1,18 +1,40 @@
 """Registry of every supported network and its adapter."""
+import os
+
 from app.chains.account import Algorand, Cosmos, Monero, Near, Polkadot, Solana, Stellar, Ton, Tron, XRPLedger
 from app.chains.base import ChainAdapter
 from app.chains.evm import EVM_CONFIG, EVMChain
+from app.chains.move import Aptos, Sui
 from app.chains.utxo import Bitcoin, BitcoinCash, Cardano, Dogecoin, Litecoin
 
 ADAPTERS = {
     "bitcoin": Bitcoin, "litecoin": Litecoin, "dogecoin": Dogecoin, "bitcoin-cash": BitcoinCash,
     "cardano": Cardano, "tron": Tron, "solana": Solana, "xrp-ledger": XRPLedger, "ton": Ton,
     "stellar": Stellar, "algorand": Algorand, "cosmos": Cosmos, "near": Near, "polkadot": Polkadot,
-    "monero": Monero,
+    "monero": Monero, "sui": Sui, "aptos": Aptos,
 }
-ORDER = ["bitcoin", "ethereum", "tron", "bnb-smart-chain", "polygon", "arbitrum-one", "optimism", "avalanche-c",
-         "base", "sonic", "solana", "litecoin", "bitcoin-cash", "dogecoin", "xrp-ledger", "cardano", "ton",
-         "polkadot", "cosmos", "near", "stellar", "algorand", "monero"]
+ALL_NETWORKS = ["bitcoin", "ethereum", "tron", "bnb-smart-chain", "polygon", "arbitrum-one", "optimism", "avalanche-c",
+         "base", "sonic", "scroll", "celo", "mantle", "zksync-era", "unichain", "ink", "soneium", "worldchain",
+         "rootstock", "fuse", "metis", "flare", "manta-pacific", "boba", "shape", "solana", "litecoin", "bitcoin-cash", "dogecoin", "xrp-ledger", "cardano", "ton",
+         "polkadot", "cosmos", "near", "stellar", "algorand", "sui", "aptos", "monero"]
+
+# Networks switched off in this deployment. Their adapters stay in the code base and are
+# re-enabled by removing them from AMLPRO_DISABLED_NETWORKS (comma separated). Defaults:
+#   base     - full address history needs a paid explorer plan (Blockscout PRO 402, Etherscan paid tier)
+#   polkadot - history and transactions need a Subscan API key
+#   monero   - private ledger; address history cannot be verified by design
+#   sui      - Mysten's public full nodes removed JSON-RPC (CI run 47630639608); the adapter needs a
+#              GraphQL/gRPC migration before it can be re-enabled
+DEFAULT_DISABLED = "base,polkadot,monero,sui"
+
+
+def disabled_networks() -> set[str]:
+    raw = os.getenv("AMLPRO_DISABLED_NETWORKS", DEFAULT_DISABLED)
+    return {n.strip().lower() for n in raw.split(",") if n.strip()} & set(ALL_NETWORKS)
+
+
+DISABLED = disabled_networks()
+ORDER = [n for n in ALL_NETWORKS if n not in DISABLED]
 
 # Capabilities that depend on optional free API keys.
 KEY_DEPENDENT = {
@@ -26,7 +48,9 @@ class UnknownNetwork(KeyError):
     pass
 
 
-def get_adapter(network: str) -> ChainAdapter:
+def get_adapter(network: str, include_disabled: bool = False) -> ChainAdapter:
+    if network in DISABLED and not include_disabled:
+        raise UnknownNetwork(network)
     if network in EVM_CONFIG:
         return EVMChain(network)
     cls = ADAPTERS.get(network)
@@ -36,7 +60,7 @@ def get_adapter(network: str) -> ChainAdapter:
 
 
 def describe(network: str) -> dict:
-    a = get_adapter(network)
+    a = get_adapter(network, include_disabled=True)
     caps = list(a.capabilities)
     implementation = "PARTIAL" if network == "monero" else "IMPLEMENTED"
     info = {

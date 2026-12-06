@@ -74,6 +74,33 @@ Case notes, evidence attribution and case activity events use the authenticated 
 
 Case access is tenant-scoped; Investigators can access only cases they own or are assigned (see ENTERPRISE_SECURITY_ARCHITECTURE.md).
 
+## Password change and recovery
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | `/api/v1/auth/password/change` | Change the signed-in user's password; revokes all active sessions |
+| POST | `/api/v1/auth/password/recovery/request` | Request a one-time reset email; response does not disclose whether the account exists |
+| POST | `/api/v1/auth/password/recovery/complete` | Complete reset using the emailed token; token is single-use and expires after `AMLPRO_PASSWORD_RESET_MINUTES` (default 20) |
+
+Recovery requests are rate-limited by hashed email and client IP. Defaults are 3 requests per 15-minute window (`AMLPRO_PASSWORD_RECOVERY_LIMIT`, `AMLPRO_PASSWORD_RECOVERY_WINDOW_MINUTES`). Throttle events are written to the audit trail without storing the raw email in the rate-limit key table.
+
+Configure email delivery on the backend before enabling password recovery in production:
+
+```env
+AMLPRO_SMTP_HOST=smtp.example.com
+AMLPRO_SMTP_PORT=587
+AMLPRO_SMTP_FROM=security@example.com
+AMLPRO_SMTP_USERNAME=...
+AMLPRO_SMTP_PASSWORD=...
+AMLPRO_SMTP_STARTTLS=true
+AMLPRO_PASSWORD_RESET_URL=https://your-amlpro-domain.example/dashboard/
+AMLPRO_PASSWORD_RESET_MINUTES=20
+AMLPRO_PASSWORD_RECOVERY_LIMIT=3
+AMLPRO_PASSWORD_RECOVERY_WINDOW_MINUTES=15
+```
+
+The reset URL must point to the deployed dashboard login page (currently `/dashboard/`), which reads the `token` query parameter and renders the reset form. If SMTP host/from or the reset-page URL is missing, recovery email delivery is unavailable. The API intentionally returns the same generic response to avoid account enumeration; that response does not mean an email was delivered. Production configuration validation warns when SMTP/reset URL settings are missing.
+
 ## Multi-factor authentication
 
 | Method | Endpoint | Purpose |

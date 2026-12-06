@@ -21,6 +21,7 @@ from app.chains.base import ChainError, NotConfigured, SourceUnavailable, now_is
 from app.chains.evm import EVM_CONFIG, EVMChain
 from app.chains.validation import InvalidAddress
 from app.db import connect
+from app.entitlements import reserve as reserve_search, finish as finish_search
 from app.intel import profile
 from app.intel.labels import labels_for
 
@@ -251,10 +252,22 @@ async def investigate(network: str, address: str, tenant_id: str = "default") ->
 @router.get("/{network}/{address}")
 async def approvals_route(network: str = Path(..., pattern=r"^[a-z0-9-]{2,40}$"),
                           address: str = Path(..., min_length=10, max_length=80), user=Depends(get_current_user)):
+    if network not in EVM_CONFIG:
+        raise HTTPException(status_code=422, detail="Approval analysis is available for EVM networks only.")
     try:
-        result = await investigate(network, address, user.get("tenant_id", "default"))
-    except ChainError as exc:
-        raise HTTPException(status_code=exc.status_code, detail={"code": exc.code, "message": str(exc)})
+        EVMChain(network).validate(address)
+    except InvalidAddress as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    reservation = reserve_search(user, "wallet_searches")
+    try:
+        try:
+            result = await investigate(network, address, user.get("tenant_id", "default"))
+        except ChainError as exc:
+            raise HTTPException(status_code=exc.status_code, detail={"code": exc.code, "message": str(exc)}) from exc
+    except BaseException:
+        finish_search(reservation, False)
+        raise
+    finish_search(reservation, True)
     audit.record_standalone("approvals.investigated", actor=user, target_type="address", target_id=f"{network}:{result['address']}",
                             details=result["summary"])
     return result

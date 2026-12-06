@@ -2,7 +2,7 @@
 'use strict';
 (function () {
   const e = s => escapeHtml(s);
-  let last = null;
+  let last = null, lastTx = null;
   const cls = s => ({'Official Sanctions Match': 'b-bad', 'Verified Illicit Attribution': 'b-bad', 'High-Risk Exposure': 'b-bad',
                      'Suspicious / Under Review': 'b-warn', 'Insufficient Data': 'b-warn'}[s] || 'b-ok');
 
@@ -34,6 +34,51 @@
     download(`amlpro-screening-${last.network}.csv`, rows.map(r => r.map(q).join(',')).join('\n'), 'text/csv');
   }
 
+  function transactionCsv() {
+    if (!lastTx) return;
+    const q = v => '"' + String(v ?? '').replaceAll('"', '""') + '"';
+    const rows = [['network', 'tx_hash', 'address', 'status', 'reasons', 'sanctions', 'labels', 'screened_at']]
+      .concat(lastTx.results.map(r => [r.network, lastTx.tx_hash, r.address, r.status, r.reasons.join(' '),
+        r.sanctions.classification, r.labels.map(l => l.label + ' [' + l.classification + '; ' + l.source + ']').join(' | '),
+        r.freshness.screened_at]));
+    download('amlpro-transaction-screening-' + lastTx.network + '.csv',
+      rows.map(row => row.map(q).join(',')).join('\\n'), 'text/csv');
+  }
+
+  async function goTransaction(ev) {
+    ev.preventDefault();
+    const network = $('scTxNet').value, txHash = $('scTxHash').value.trim();
+    const button = $('scTxGo'); button.disabled = true; button.textContent = 'Screening…';
+    lastTx = null; $('scTxCsv').classList.add('hidden');
+    $('scTxResult').innerHTML = '<p class="hint">Retrieving transaction and screening participants…</p>';
+    try {
+      const d = await api('/api/v1/intel/screen/transaction', {
+        method: 'POST', body: JSON.stringify({network, tx_hash: txHash})
+      });
+      lastTx = d; $('scTxCsv').classList.remove('hidden');
+      const counts = Object.entries(d.counts).filter(([, n]) => n)
+        .map(([k, n]) => '<span class="badge ' + cls(k) + '">' + e(k) + ': ' + n + '</span>').join(' ');
+      const txMeta = [d.transaction.status, d.transaction.block != null ? 'Block ' + d.transaction.block : '',
+        d.transaction.timestamp ? fmtTime(d.transaction.timestamp) : '',
+        d.transaction.fee != null ? 'Fee ' + d.transaction.fee + ' ' + (d.transaction.fee_asset || '') : ''].filter(Boolean).join(' · ');
+      const txSource = d.transaction.source_url
+        ? '<a class="link" href="' + e(d.transaction.source_url) + '" target="_blank" rel="noopener">' + e(d.transaction.source || 'Transaction source') + '</a>'
+        : e(d.transaction.source || 'Source unavailable');
+      $('scTxResult').innerHTML = '<p>' + txLink(network, d.tx_hash) + ' · ' + d.addresses_screened +
+        ' participants screened' + (d.addresses_truncated ? ' · <span class="badge b-warn">Participant cap reached</span>' : '') + '</p>' +
+        '<p class="hint">' + e(txMeta) + ' · ' + txSource + '</p>' +
+        '<p>' + (counts || 'No screening results') + '</p>' +
+        (d.results.length ? table(['Address', 'Screening result', 'Reason'], d.results.map(r => [
+          addrLink(network, r.address, r.address), '<span class="badge ' + cls(r.status) + '">' + e(r.status) + '</span>',
+          e(r.reasons.join(' '))
+        ])) : '') +
+        (d.invalid_addresses.length ? '<p class="hint">Skipped invalid participant addresses: ' +
+          e(d.invalid_addresses.map(x => x.address).join(', ')) + '</p>' : '') +
+        '<p class="hint">' + e(d.note) + '</p>';
+    } catch (err) { $('scTxResult').innerHTML = '<div class="message error">' + e(err.message) + '</div>'; }
+    finally { button.disabled = false; button.textContent = 'Screen transaction'; }
+  }
+
   async function go(ev) {
     ev.preventDefault();
     const addresses = $('scAddrs').value.split(/[\s,;]+/).map(x => x.trim()).filter(Boolean);
@@ -48,8 +93,15 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     $('scForm').addEventListener('submit', go);
+    $('scTxForm').addEventListener('submit', goTransaction);
+    $('scTxCsv').addEventListener('click', transactionCsv);
     $('scCsv').addEventListener('click', () => last && csv());
-    const onPage = () => { if ((location.hash || '').slice(1) === 'screen' && !$('scNet').options.length) fillNetworkSelect('scNet', false); };
+    const onPage = () => {
+      if ((location.hash || '').slice(1) === 'screen') {
+        if (!$('scNet').options.length) fillNetworkSelect('scNet', false);
+        if (!$('scTxNet').options.length) fillNetworkSelect('scTxNet', false);
+      }
+    };
     window.addEventListener('hashchange', onPage);
     const wait = setInterval(() => { if (typeof NETS !== 'undefined' && NETS.length) { clearInterval(wait); onPage(); } }, 500);
   });

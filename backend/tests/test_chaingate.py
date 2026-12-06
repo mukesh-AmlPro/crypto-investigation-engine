@@ -53,7 +53,7 @@ def rpc_answer(request, result):
 
 def everything(adapter) -> str:
     return json.dumps({"sources": adapter.sources, "endpoints": [{k: v for k, v in e.items() if k != "params"}
-                                                                  for e in adapter.rpc_endpoints],
+                                                                  for e in adapter.rpc_endpoints if e["kind"] != "public-fallback"],
                        "rpc_url": adapter.rpc_url, "base_url": adapter.base_url})
 
 
@@ -62,7 +62,7 @@ def everything(adapter) -> str:
 def test_without_key_chaingate_is_not_used(monkeypatch):
     monkeypatch.delenv(chaingate.ENV_KEY, raising=False)
     a = EVMChain("bnb-smart-chain")
-    assert [e["kind"] for e in a.rpc_endpoints] == ["public"]
+    assert [e["kind"] for e in a.rpc_endpoints if e["kind"] != "public-fallback"] == ["public"]
     assert "chaingate" not in everything(a).lower()
     assert describe("bnb-smart-chain")["chaingate"]["key_state"] == "missing"
 
@@ -71,7 +71,7 @@ def test_without_key_chaingate_is_not_used(monkeypatch):
                                           ("base", "base"), ("sonic", "sonic")])
 def test_key_enables_documented_chaingate_endpoint_first_with_public_fallback(with_key, network, slug):
     a = EVMChain(network)
-    assert [e["kind"] for e in a.rpc_endpoints] == ["chaingate", "public"]
+    assert [e["kind"] for e in a.rpc_endpoints if e["kind"] != "public-fallback"] == ["chaingate", "public"]
     assert a.rpc_endpoints[0]["url"] == f"https://api.chaingate.dev/rpc/{slug}"
     assert a.sources[0]["name"] == "ChainGate RPC" and "no indexed address history" in a.sources[0]["notes"]
     assert KEY not in everything(a)
@@ -80,21 +80,21 @@ def test_key_enables_documented_chaingate_endpoint_first_with_public_fallback(wi
 @pytest.mark.parametrize("network", ["ethereum", "optimism", "avalanche-c"])
 def test_networks_outside_scope_are_unchanged(with_key, network):
     a = EVMChain(network)
-    assert [e["kind"] for e in a.rpc_endpoints] == ["public"]
+    assert [e["kind"] for e in a.rpc_endpoints if e["kind"] != "public-fallback"] == ["public"]
     assert chaingate.capabilities(network)["rpc"] == "not_offered"
 
 
 def test_operator_rpc_override_keeps_priority_and_chaingate_is_second(with_key, monkeypatch):
     monkeypatch.setenv("POLYGON_RPC_URL", "https://rpc.operator.example/polygon")
     a = EVMChain("polygon")
-    assert [(e["kind"], e["url"]) for e in a.rpc_endpoints] == [
+    assert [(e["kind"], e["url"]) for e in a.rpc_endpoints if e["kind"] != "public-fallback"] == [
         ("configured", "https://rpc.operator.example/polygon"), ("chaingate", "https://api.chaingate.dev/rpc/polygon")]
 
 
 def test_invalid_key_format_disables_chaingate_without_echoing_it(monkeypatch):
     monkeypatch.setenv(chaingate.ENV_KEY, "bad key with spaces")
     a = EVMChain("base")
-    assert [e["kind"] for e in a.rpc_endpoints] == ["public"]
+    assert [e["kind"] for e in a.rpc_endpoints if e["kind"] != "public-fallback"] == ["public"]
     caps = describe("base")["chaingate"]
     assert caps["key_state"] == "invalid" and "bad key" not in json.dumps(caps)
 
