@@ -26,6 +26,7 @@ Labels: **DONE** (merged + tests pass) · **READY** (on a PR branch, CI green, a
 | 6 | #148 | `amlpro/issue-142-safe-monitor` | `07bfc77` | main | 5/5 green | #142 |
 | 7 | #150 | `amlpro/issue-141-explorer-utilities` | `d2c43f0` | main | 5/5 green | #141 |
 | 8 | #152 | `amlpro/issue-140-evidence-register` | `b3a318c` | main | 5/5 green | #140 |
+| 9 | #153 | `amlpro/issue-137-execution-forensics` | `d0b45f4` | main | 5/5 green | #137 |
 
 After #133 merges, retarget #151 to `main` so its full CI runs.
 
@@ -326,3 +327,5 @@ Combined trial merge of all eight branches on `main` `4a68912`, in this order:
 | 12 | Monitoring missed-page recovery and coverage-gap alerts (#139) | `amlpro/issue-139-missed-page-recovery`, PR #151 (base #133) | `7256ac6` | 440 pass on #133 + change (8 new); seven-branch trial merge 497 pass |
 | 13 | Evidence register for the assistant (#140) | `amlpro/issue-140-evidence-register`, PR #152 | `b3a318c` | 402 pass (5 new); eight-branch trial merge 502 pass; XSS check clean; 8 pages fit at 390px |
 | 14 | Persistent resume checkpoint (this section at top) | PR #147 | this commit | all 8 PR heads CI-green; no uncommitted work |
+| 15 | Execution forensics (#137): 23-network capability matrix, revert-aware trace, per-call logs, ERC-20 events, state diff, simulate 501 | `amlpro/issue-137-execution-forensics`, PR #153 | `d0b45f4` | 406 pass (9 new); CI 5/5; Playwright 1366/390 px fit, no console errors |
+| 16 | Evidence-based completion audit | `docs/AMLPRO_COMPLETION_SCORECARD.md` (PR #147) | this commit | Development 82.0/100 (main only 67.3), production readiness 6.2/100; latest matrix 15 LIVE / 8 PARTIAL (Cardano harness IndexError) |
