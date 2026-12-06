@@ -1,0 +1,72 @@
+"""Read-only smoke check of the public production site (launch item L8, public part).
+
+GET requests only, no sign-in, no data written. Run by .github/workflows/production-smoke.yml after each
+successful Railway deployment and on demand. Exits non-zero when a public page or endpoint is broken.
+
+    AMLPRO_PUBLIC_URL=https://amlpro-intelligence.up.railway.app python scripts/production_smoke.py
+"""
+import json
+import os
+import sys
+import urllib.request
+
+BASE = os.getenv("AMLPRO_PUBLIC_URL", "https://amlpro-intelligence.up.railway.app").rstrip("/")
+PAGES = {"/": "Follow the Funds", "/report": 'id="reportForm"', "/legal": 'id="limitations"', "/products/trace": "products.js",
+         "/dashboard/": "AMLPro", "/dashboard/fundflow3d.bundle.js": "three"}
+
+
+def get(path, accept="text/html"):
+    req = urllib.request.Request(BASE + path, headers={"Accept": accept, "User-Agent": "amlpro-production-smoke"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return r.status, r.read().decode("utf-8", errors="replace")
+
+
+def main() -> int:
+    failures, report = [], {}
+    for path, marker in PAGES.items():
+        try:
+            status, body = get(path)
+            ok = status == 200 and marker in body
+            report[path] = status
+            if not ok:
+                failures.append(f"{path}: HTTP {status}, marker {'found' if marker in body else 'missing'}")
+        except Exception as exc:  # report every failure, then fail once
+            failures.append(f"{path}: {type(exc).__name__}: {exc}")
+    for path in ("/health", "/ready", "/api/v1/info", "/api/v1/public/networks"):
+        try:
+            status, body = get(path, "application/json")
+            data = json.loads(body)
+            report[path] = status
+            if path == "/api/v1/info":
+                report["persistent_storage"] = data.get("persistent_storage")
+                if data.get("persistent_storage") is not True:
+                    failures.append("/api/v1/info: persistent_storage is not true (data would be lost on redeploy)")
+            if path == "/api/v1/public/networks":
+                items = data.get("items") or []
+                counts = {}
+                for n in items:
+                    counts[n.get("live_status")] = counts.get(n.get("live_status"), 0) + 1
+                report["networks"] = len(items)
+                report["network_status"] = counts
+                if len(items) < 30:
+                    failures.append(f"/api/v1/public/networks: only {len(items)} networks")
+        except Exception as exc:
+            failures.append(f"{path}: {type(exc).__name__}: {exc}")
+    try:
+        status, _ = get("/api/v1/intel/screen", "application/json")
+        failures.append(f"/api/v1/intel/screen answered {status} without sign-in")
+    except urllib.error.HTTPError as exc:
+        report["signed_out_api"] = exc.code
+        if exc.code not in (401, 403, 405):
+            failures.append(f"/api/v1/intel/screen without sign-in returned {exc.code}")
+    except Exception as exc:
+        failures.append(f"/api/v1/intel/screen: {type(exc).__name__}: {exc}")
+    print(json.dumps({"base": BASE, **report}, indent=2))
+    for f in failures:
+        print("FAIL", f)
+    print("PRODUCTION SMOKE:", "PASSED" if not failures else f"FAILED ({len(failures)})")
+    return 1 if failures else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
