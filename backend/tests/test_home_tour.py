@@ -55,3 +55,9 @@ def test_gold_home_sections_and_no_not_checked_wording():
     assert "Not checked / degraded" not in html
     # Monitoring is polling, never advertised as real-time; illustrations are labelled.
     assert "not in real time" in html and "Illustrations, not live data" in html
+
+
+def test_network_cards_hide_internal_capability_and_check_wording():
+    js = (FRONTEND / "home.js").read_text()
+    for text in ("Address check", "Data source not checked", "class=\"caps\""):
+        assert text not in js
