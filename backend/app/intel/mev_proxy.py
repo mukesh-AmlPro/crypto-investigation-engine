@@ -37,6 +37,7 @@ SLOTS = {
     "eip1967_beacon": "0xa3f0ad74e5423aebfd80d3ef4346578335a9a72aeaee59ff6cb3582b35133d50",
     "eip1822_proxiable": "0xc5f16f0fcc639fa48a6947836d9850f504798523bf8c9a3a87d5876cf622bcf7",
     "oz_legacy_implementation": "0x7050c9e0f4ca769c69bd3a8ef740bc37934f8e2c036e5a723fd8ee048ed3f8c3",
+    "oz_legacy_admin": "0x10d6a54a4754c8869d6886b5f5d7fbfa5b4522237ea5c60d11bc4e7a1ff9390b",
 }
 SEL_IMPLEMENTATION = "0x5c60da1b"  # implementation()  (beacon)
 SEL_MASTER_COPY = "0xa619486e"     # masterCopy()      (Safe proxy)
@@ -114,7 +115,7 @@ async def detect_proxy(network: str, address: str, adapter: EVMChain | None = No
         if not result["is_proxy"] and s["oz_legacy_implementation"]:
             result.update(is_proxy=True, proxy_type="OpenZeppelin legacy (zos) proxy", implementation=s["oz_legacy_implementation"])
             result["evidence"].append("Legacy OpenZeppelin implementation slot is set.")
-        result["admin"] = s["eip1967_admin"]
+        result["admin"] = s["eip1967_admin"] or s["oz_legacy_admin"]
         if not result["is_proxy"] and result["bytecode_bytes"] < 1200:
             slot0 = slot_address(await adapter.rpc("eth_getStorageAt", [a, "0x0", "latest"], cache=False))
             if slot0:
@@ -126,7 +127,8 @@ async def detect_proxy(network: str, address: str, adapter: EVMChain | None = No
                     result.update(is_proxy=True, proxy_type="Safe (Gnosis Safe) proxy", implementation=slot0)
                     result["evidence"].append("Storage slot 0 holds the singleton and masterCopy() returns the same address.")
         if result["admin"]:
-            result["evidence"].append("EIP-1967 admin slot is set: this address can upgrade the implementation.")
+            which = "EIP-1967" if s["eip1967_admin"] else "Legacy OpenZeppelin"
+            result["evidence"].append(f"{which} admin slot is set: this address can upgrade the implementation.")
     result["limitations"] = [
         "Only standard proxy patterns are checked. A custom proxy that stores its implementation elsewhere is reported as not a proxy.",
         "Values are read at the latest block; an upgradeable proxy can point to a different implementation later.",

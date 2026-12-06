@@ -128,3 +128,9 @@ def test_routes_are_registered_and_reject_non_evm():
     c = TestClient(app)
     assert c.get(f"/api/v1/intel/proxy/bitcoin/{PROXY}").status_code == 422
     assert c.get(f"/api/v1/intel/sandwich/bitcoin/{h(2)}").status_code == 422
+
+
+def test_legacy_openzeppelin_proxy_reports_its_admin():
+    rpc = FakeRPC(storage={m.SLOTS["oz_legacy_implementation"]: word(IMPL), m.SLOTS["oz_legacy_admin"]: word(ADMIN)})
+    r = run(m.detect_proxy("ethereum", PROXY, rpc))
+    assert r["proxy_type"] == "OpenZeppelin legacy (zos) proxy" and r["admin"] == ADMIN

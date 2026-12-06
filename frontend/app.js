@@ -9,9 +9,27 @@ async function apiRaw(path, options={}) {
   if(!['GET','HEAD','OPTIONS'].includes(method)){const t=csrfToken(); if(t) headers['X-CSRF-Token']=t;}
   return fetch(API_BASE + path, {credentials:'same-origin', ...options, method, headers});
 }
-function errorText(data,status){const d=data&&data.detail;if(typeof d==='string')return d;if(d&&d.message)return d.message+(d.status?' ('+d.status+')':'');if(Array.isArray(d))return d.map(x=>x.msg||JSON.stringify(x)).join('; ');return (data&&data.message)||('HTTP '+status);}
+// Plain-language error messages (launch item L5). The server's own explanation is kept when it gives one.
+const FIELD_NAMES={address:'Address',tx_hash:'Transaction hash',network:'Network',email:'Email',password:'Password',code:'Code',limit:'Limit',hops:'Hops'};
+function fieldError(x){const loc=(x.loc||[]).filter(p=>p!=='body'&&p!=='query'&&p!=='path');const f=loc.length?(FIELD_NAMES[loc[loc.length-1]]||String(loc[loc.length-1]).replace(/_/g,' ')):'';
+ const m=String(x.msg||'is not valid').replace(/^Value error, /,'').replace(/^String should match pattern.*$/,'has an unexpected format').replace(/^String should have at (least|most) (\d+) characters?$/,'should have at $1 $2 characters');
+ return f?f+': '+m:m;}
+const STATUS_TEXT={400:'The request could not be processed. Check the values and try again.',401:'Your session has ended. Please sign in again.',
+ 403:'Your account does not have access to this action.',404:'Nothing was found for this request.',409:'This conflicts with existing data. Refresh and try again.',
+ 413:'The upload or request is too large.',422:'Some of the values are not valid. Check them and try again.',429:'Too many requests in a short time. Wait a minute and try again.',
+ 500:'Something went wrong on the AMLPro server. Please try again; if it keeps happening, tell your administrator.',
+ 501:'This capability is not available on this network yet.',502:'The blockchain data source returned an error. Please try again shortly.',
+ 503:'The blockchain data source is not responding right now. Please try again shortly.',504:'The blockchain data source took too long to answer. Try a smaller request or try again shortly.'};
+function errorText(data,status){const d=data&&data.detail;
+ if(typeof d==='string'&&/^(internal server error|bad gateway|service unavailable|gateway timeout|not found|too many requests|rate limit exceeded)\.?$/i.test(d.trim())&&STATUS_TEXT[status])return STATUS_TEXT[status];
+ if(typeof d==='string'&&d.trim()&&!/^<!doctype|^<html/i.test(d.trim()))return status>=502&&status<=504&&!/source|provider|rpc|network|unavailable|unreachable|timeout|rate/i.test(d)?STATUS_TEXT[status]+' ('+d+')':d;
+ if(d&&d.message)return d.message+(d.status?' ('+d.status+')':'');
+ if(Array.isArray(d)&&d.length)return d.map(x=>typeof x==='object'?fieldError(x):String(x)).join('; ');
+ return (data&&data.message)||STATUS_TEXT[status]||('Unexpected response from the server (HTTP '+status+').');}
 async function api(path, options={}, retried=false) {
-  const response = await apiRaw(path, options);
+  let response;
+  try { response = await apiRaw(path, options); }
+  catch (e) { const err=new Error(navigator.onLine===false?'You are offline. Check your internet connection and try again.':'Could not reach AMLPro. Check your connection and try again.'); err.status=0; throw err; }
   const text = await response.text(); let data; try { data = text ? JSON.parse(text) : {}; } catch { data = {detail:text}; }
   if (response.status===403 && data.detail && data.detail.code==='step_up_required' && !retried) {
     if (await requestStepUp()) return api(path, options, true);
