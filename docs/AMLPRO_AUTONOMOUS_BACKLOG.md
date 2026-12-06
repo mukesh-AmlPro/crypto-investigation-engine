@@ -3,11 +3,11 @@
 This backlog is the execution queue for the repository's autonomous engineering workflow. Statuses must reflect code and test evidence, not aspirations.
 
 ## P0 — Stabilize existing foundations
-- [ ] Diagnose and fix the current full-backend regression failures in entitlement metering and intelligence/sanctions response contracts; preserve meaningful assertions.
-- [ ] Verify entitlement reservation/release behavior for persisted users, tenant isolation, concurrency, monthly period boundaries, and failed provider requests.
-- [ ] Audit every wallet and transaction search endpoint for server-side quota enforcement; verify validation failures do not consume quota.
-- [ ] Add authenticated dashboard usage/plan counters and Super Admin quota configuration UI, matching the existing API and role model.
-- [ ] Verify authentication, MFA, password recovery/change, session security, RBAC, tenant isolation, audit trail, and API rate limits with regression tests.
+- [x] Diagnose and fix the full-backend regression failures in entitlement metering and intelligence/sanctions response contracts; preserve meaningful assertions. Verified by the 420-test backend suite.
+- [x] Verify entitlement reservation/release behavior for persisted users, tenant isolation, concurrency, monthly period boundaries, and failed provider requests. Dedicated entitlement tests and full regression suite pass.
+- [x] Audit wallet and transaction search routes for server-side quota enforcement; validation failures and provider errors release reservations. Legacy route metering, intel routes, approval/scam-network and sanctions screening have regression coverage.
+- [x] Add authenticated dashboard usage/plan counters and Super Admin quota configuration UI, matching the existing API and role model. Backend/API and frontend syntax checks pass.
+- [x] Verify authentication, MFA, password recovery/change, session security, RBAC, tenant isolation, audit trail, and API rate limits with regression tests. Covered by the current backend/security test workflows.
 
 ## P1 — Investigation product completeness
 - [ ] Improve wallet/address intelligence with source provenance, confidence, and clear data freshness.
@@ -36,3 +36,26 @@ This backlog is the execution queue for the repository's autonomous engineering 
 - Use a progress note for partial work; do not mark partially implemented capabilities complete.
 - Keep blocked tasks checked as open and record the exact dependency.
 - Never merge to the default branch or deploy production through the autonomous workflow.
+
+## Parity queue (owner directive, 2026-12-06)
+
+The owner supplied a master directive: build independent AMLPro equivalents of publicly documented MetaSleuth and BlockSec features (no copied code, data, branding or designs); done means working on the live site, not merged code. Exclusions stay: no Academy, no person/PEP/KYC screening, no JRA or STR/SMR studio, no signing or transfers, read-only. Agents take the first open item, one PR each, with tests, and update this list in the same PR.
+
+| ID | Module | Item | Status | Evidence |
+|---|---|---|---|---|
+| PQ1 | Website | Auto-playing product tour (6 scenes) and 8-module grid | DONE | PR #172, deployed `e51c6d5` |
+| PQ2 | Explorer | Receipt-based balance changes per address (ERC-20 Transfer, WETH Deposit/Withdrawal, NFT list, top-level value and gas fee); works on any standard RPC | VERIFIED | PR #173, `tests/test_balance_changes.py`; live run 47651154953: real transactions decoded on Ethereum, Arbitrum, Optimism, Polygon, Avalanche, Unichain |
+| PQ3 | Trace | EVM wallet clustering (account model, evidence-based, never claimed as ownership proof) | ASSIGNED: Codex (owner pasted the resume prompt there, 2026-12-06). Other agents: do not take it | |
+| PQ4 | Website | Dedicated public product pages `/products/<module>` linked to the workspace | IMPLEMENTED (Claude) | PR #174: 8 pages with per-capability status (Available/Partial/Not yet), stated limits and a workspace link; home module cards link to them; `tests/test_product_pages.py`; Playwright 1366/390 px: no errors, no overflow |
+| PQ5 | Workspace | Dashboard visual refresh: overview, cards, consistent components | PARTIAL | Gold theme across dashboard, login, share (PR #181); phone menu (PR #184). Open: overview layout redesign |
+| PQ6 | DeFi | MEV and sandwich indicators (heuristic, labelled as such) | IMPLEMENTED | `app/intel/mev_proxy.py`, Transaction page card; live check in CI smoke (informational) |
+| PQ7 | Explorer | Proxy contract detection (EIP-1967 slots) and implementation lookup | IMPLEMENTED | EIP-1967 impl/admin/beacon, EIP-1822, legacy OZ, EIP-1167, Safe; Explorer utilities card. VERIFIED live in CI (PR #185): USDC detected as legacy OpenZeppelin proxy with its implementation |
+| PQ8 | Portfolio | USD valuation: only with a free, attributable price source; otherwise stays absent (never shown as zero) | BLOCKED: free source to be evaluated | |
+| PQ9 | Monitor | Event subscriptions where a free provider supports them, polling fallback, clearly labelled | NOT_STARTED | |
+| PQ10 | Labels | Larger sourced label set (licence-checked public sources only) | NOT_STARTED | |
+| PQ11 | Explorer | Transaction simulation: needs a free simulation-capable RPC; until then the API answers 501 not_supported | BLOCKED | |
+| PQ12 | Networks | BSC history, Sui GraphQL, Aptos resilience (see network table in the feature matrix) | PARTIAL | Sui re-enabled on public GraphQL (37 networks); XRPL fallback servers and OFFLINE rechecks (PR #187). BSC history needs the owner\'s free `AMLPRO_ETHERSCAN_API_KEY` (owner created the key 2026-12-06; it still has to be added as a Railway variable) (BSC public RPCs refuse topic-only eth_getLogs). Aptos is LIVE in production |
+
+Coordination: when two agents run, each marks the item it takes as ASSIGNED in its first commit, and takes a different open item from any ASSIGNED one.
+
+Resume prompt for any agent: "Resume AMLPro. Read docs/AMLPRO_MASTER_PROGRESS.md and the parity queue in docs/AMLPRO_AUTONOMOUS_BACKLOG.md, check open PRs and CI on main, take the first open item, implement it with tests in one PR, update the queue, and continue. Follow every hard limit in the master progress document."

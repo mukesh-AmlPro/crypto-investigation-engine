@@ -1,0 +1,54 @@
+"""Launch item L9: guards that stay true for every release.
+
+- Payment collection is disabled: no payment provider code, billing reported off.
+- Screening covers blockchain addresses and transactions only: no person, PEP, adverse-media or identity screening.
+- Read-only: no signing or transfer endpoints.
+"""
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+APP = ROOT / "backend" / "app"
+FRONTEND = ROOT / "frontend"
+
+
+def _sources():
+    for base, pattern in ((APP, "*.py"), (FRONTEND, "*.js"), (FRONTEND, "*.html")):
+        for p in base.rglob(pattern):
+            if p.name.endswith(".bundle.js") or "vendor" in p.parts:
+                continue
+            yield p, p.read_text(encoding="utf-8", errors="ignore")
+
+
+def _api_paths() -> dict:
+    from app.main import app
+    return app.openapi()["paths"]
+
+
+def test_no_payment_provider_and_billing_disabled():
+    providers = re.compile(r"\b(stripe|razorpay|paypal|braintree|paddle|checkout\.session|lemonsqueezy)\b", re.I)
+    hits = [p.name for p, text in _sources() if providers.search(text)]
+    assert not hits, f"payment provider code found in {hits}"
+    from app import entitlements
+    assert "billing_enabled\":False" in (APP / "entitlements.py").read_text().replace(" ", "")
+    assert hasattr(entitlements, "router")
+
+
+def test_screening_routes_are_blockchain_only():
+    paths = [p for p in _api_paths() if "screen" in p]
+    # Every screening route takes blockchain addresses or transactions. A new one must be reviewed and added here.
+    assert sorted(paths) == sorted(["/api/v1/intel/sanctions/screen/{network}/{address}", "/api/v1/workspace/watchlist/rescreen",
+                                    "/api/v1/intel/screen", "/api/v1/intel/screen/transaction"])
+    person = re.compile(r"\b(pep|politically exposed|adverse[- ]media|date of birth|passport|national id|kyc)\b", re.I)
+    for p in (APP / "intel" / "screening.py", FRONTEND / "index.html"):
+        text = p.read_text()
+        bad = [m.group(0) for m in person.finditer(text)]
+        assert not bad, f"{p.name} mentions person screening: {bad}"
+
+
+def test_no_signing_or_transfer_endpoints():
+    forbidden = re.compile(r"(^|/)(sign|send|broadcast|withdraw|transfer|swap|approve)(/|$)|private[-_]?key|seed[-_]?phrase|mnemonic", re.I)
+    write_routes = [(path, m) for path, methods in _api_paths().items() for m in methods
+                    if m in ("post", "put", "patch") and forbidden.search(path.split("/api/v1/")[-1])
+                    and not path.startswith(("/api/v1/auth/", "/api/auth/"))]
+    assert not write_routes, write_routes

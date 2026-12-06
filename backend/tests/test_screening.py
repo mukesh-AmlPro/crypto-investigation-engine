@@ -31,6 +31,18 @@ class Fake(ChainAdapter):
                                                       timestamp="2026-01-01T00:00:00+00:00", source="TEST FIXTURE", address=address)
                                              for h, f, t, a in rows], complete=True)
 
+    async def transaction(self, tx_hash):
+        if tx_hash == "unavailable-transaction":
+            raise ChainError("TEST FIXTURE provider outage")
+        if tx_hash == "malformed-transaction":
+            raise ValueError("TEST FIXTURE invalid transaction hash")
+        return self.tx_result(tx_hash, transfers=[
+            transfer("bitcoin", tx_hash, from_address=CLEAN, to_address=SANCTIONED,
+                     amount="1", asset="BTC", source="TEST FIXTURE"),
+            transfer("bitcoin", tx_hash, from_address=SCAMMER, to_address=REPORTED,
+                     amount="0.5", asset="BTC", source="TEST FIXTURE"),
+        ], extra={"from_address": CLEAN, "to_address": SANCTIONED, "source": "TEST FIXTURE"})
+
 
 def load_dataset(with_data=True):
     with connect() as db:
@@ -91,3 +103,143 @@ def test_labels_show_provenance():
     load_dataset()
     lab = screen([SCAMMER], check_exposure=False)["results"][0]["labels"][0]
     assert lab["source"] == "TEST FIXTURE" and lab["classification"] == "INDEPENDENTLY VERIFIED" and lab["source_url"]
+
+
+def test_transaction_screening_checks_all_distinct_participants():
+    load_dataset()
+    response = TestClient(app).post("/api/v1/intel/screen/transaction", json={
+        "network": "bitcoin", "tx_hash": "test-transaction-hash-001"
+    })
+    assert response.status_code == 200, response.text
+    data = response.json()
+    assert data["addresses_screened"] == 4
+    status = {item["address"]: item["status"] for item in data["results"]}
+    assert status[SANCTIONED] == "Official Sanctions Match"
+    assert status[SCAMMER] == "Verified Illicit Attribution"
+    assert status[REPORTED] == "Suspicious / Under Review"
+    assert status[CLEAN] == "No Direct Match Found"
+    with connect() as db:
+        usage = db.execute(
+            "SELECT metric,status FROM search_usage WHERE user_id='admin-1' ORDER BY id"
+        ).fetchall()
+    assert [(row["metric"], row["status"]) for row in usage] == [("transaction_searches", "consumed")]
+
+
+def test_address_screening_charges_each_unique_wallet_and_releases_provider_failure():
+    load_dataset()
+    data = screen([CLEAN, PEER, CLEAN, BROKEN, "not-a-bitcoin-address"])
+    assert len(data["results"]) == 3
+    with connect() as db:
+        rows = [tuple(row) for row in db.execute(
+            "SELECT metric,status FROM search_usage WHERE user_id='admin-1' ORDER BY id"
+        )]
+    assert rows == [
+        ("wallet_searches", "consumed"),
+        ("wallet_searches", "consumed"),
+        ("wallet_searches", "released"),
+    ]
+
+
+def test_transaction_screening_releases_quota_when_provider_fails():
+    response = TestClient(app).post("/api/v1/intel/screen/transaction", json={
+        "network": "bitcoin", "tx_hash": "unavailable-transaction"
+    })
+    assert response.status_code == 502
+    with connect() as db:
+        row = db.execute(
+            "SELECT metric,status FROM search_usage WHERE user_id='admin-1'"
+        ).fetchone()
+    assert (row["metric"], row["status"]) == ("transaction_searches", "released")
+
+
+def test_invalid_and_duplicate_screening_addresses_do_not_overcharge():
+    load_dataset()
+    data = screen(["not-a-bitcoin-address", CLEAN, CLEAN], check_exposure=False)
+    assert len(data["invalid"]) == 1 and len(data["results"]) == 1
+    with connect() as db:
+        rows = [tuple(row) for row in db.execute(
+            "SELECT metric,status FROM search_usage WHERE user_id='admin-1'"
+        )]
+    assert rows == [("wallet_searches", "consumed")]
+
+
+def test_address_screening_batch_rolls_back_reservations_when_quota_is_insufficient():
+    from app.entitlements import ensure_schema
+    load_dataset()
+    with connect() as db:
+        ensure_schema(db)
+        db.execute("UPDATE plan_entitlements SET wallet_searches=1 WHERE plan='free'")
+    response = TestClient(app).post("/api/v1/intel/screen", json={
+        "network": "bitcoin", "addresses": [CLEAN, PEER], "check_exposure": False
+    })
+    assert response.status_code == 429
+    with connect() as db:
+        rows = [tuple(row) for row in db.execute(
+            "SELECT metric,status FROM search_usage WHERE user_id='admin-1'"
+        )]
+    assert rows == [("wallet_searches", "released")]
+
+
+def test_transaction_screening_releases_quota_for_invalid_hash():
+    response = TestClient(app).post("/api/v1/intel/screen/transaction", json={
+        "network": "bitcoin", "tx_hash": "malformed-transaction"
+    })
+    assert response.status_code == 422
+    with connect() as db:
+        row = db.execute(
+            "SELECT metric,status FROM search_usage WHERE user_id='admin-1'"
+        ).fetchone()
+    assert (row["metric"], row["status"]) == ("transaction_searches", "released")
+
+
+
+def test_transaction_investigation_includes_top_level_parties_in_risk(monkeypatch):
+    load_dataset()
+
+    class TopLevelOnlyAdapter(Fake):
+        async def transaction(self, tx_hash):
+            return self.tx_result(
+                tx_hash,
+                transfers=[],
+                extra={"from": CLEAN, "to": SANCTIONED, "source": "TEST FIXTURE"},
+            )
+
+    monkeypatch.setattr("app.intel.routes.get_adapter", lambda network: TopLevelOnlyAdapter())
+    response = TestClient(app).get("/api/v1/intel/tx/bitcoin/test-transaction-hash-002")
+    assert response.status_code == 200, response.text
+    payload = response.json()
+    assert {item["address"] for item in payload["parties"]} == {CLEAN, SANCTIONED}
+    assert payload["risk"]["parties_screened"] == 2
+    assert payload["risk"]["band"] == "Critical"
+    assert [item["address"] for item in payload["risk"]["flagged_parties"]] == [SANCTIONED]
+    with connect() as db:
+        row = db.execute(
+            "SELECT metric,status FROM search_usage WHERE user_id='admin-1'"
+        ).fetchone()
+    assert (row["metric"], row["status"]) == ("transaction_searches", "consumed")
+
+
+def test_transaction_investigation_releases_quota_when_provider_fails(monkeypatch):
+    monkeypatch.setattr("app.intel.routes.get_adapter", lambda network: Fake())
+    response = TestClient(app).get(
+        "/api/v1/intel/tx/bitcoin/unavailable-transaction"
+    )
+    assert response.status_code == 502
+    with connect() as db:
+        row = db.execute(
+            "SELECT metric,status FROM search_usage WHERE user_id='admin-1'"
+        ).fetchone()
+    assert (row["metric"], row["status"]) == ("transaction_searches", "released")
+
+
+def test_transaction_investigation_releases_quota_for_invalid_hash(monkeypatch):
+    monkeypatch.setattr("app.intel.routes.get_adapter", lambda network: Fake())
+    response = TestClient(app).get(
+        "/api/v1/intel/tx/bitcoin/malformed-transaction"
+    )
+    assert response.status_code == 422
+    with connect() as db:
+        row = db.execute(
+            "SELECT metric,status FROM search_usage WHERE user_id='admin-1'"
+        ).fetchone()
+    assert (row["metric"], row["status"]) == ("transaction_searches", "released")

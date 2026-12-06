@@ -1,6 +1,6 @@
 # Known Issues and Limitations
 
-1. Live verification (2026-12-04): 18/23 LIVE. Polygon and Base: Blockscout PRO returns HTTP 402 (no credits) and the Etherscan free tier does not cover Base (Polygon key rejected), so history falls back to **partial** RPC token-transfer logs (native coin transfers missing). Polkadot: Subscan key now set by the owner, awaiting re-check. Bitcoin Cash: Blockchair blocks the owner's IP (HTTP 430); a Blockbook URL can be set in Control centre → Data providers. Monero: limited by design.
+1. Live verification: the strict 23-network matrix of 2026-12-06 (CI, no keys) shows 16 LIVE, 7 PARTIAL and 0 failing. Six PARTIALs need free keys: Blockscout or Etherscan for BSC, Polygon, Arbitrum, Base and Sonic, and Subscan for Polkadot. Monero is limited by design. Historical: Live verification (2026-12-04): 18/23 LIVE. Polygon and Base: Blockscout PRO returns HTTP 402 (no credits) and the Etherscan free tier does not cover Base (Polygon key rejected), so history falls back to **partial** RPC token-transfer logs (native coin transfers missing). Polkadot: Subscan key now set by the owner, awaiting re-check. Bitcoin Cash: Blockchair blocks the owner's IP (HTTP 430); a Blockbook URL can be set in Control centre → Data providers. Monero: limited by design.
 2. Free public sources are rate limited; heavy tracing (40 wallets × hops) can hit limits (reported as `rate_limited`).
 4. EVM history excludes internal (contract-initiated) native transfers.
 5. Token amounts for unknown TRC-20/jettons/Cosmos denoms are shown in raw units.

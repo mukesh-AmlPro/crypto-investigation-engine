@@ -5,7 +5,7 @@
 (function () {
   const CSS = `
 .top{margin-bottom:18px}.top .eyebrow,.top .h1+.muted{display:none}.top .h1{font-size:22px;margin:0;letter-spacing:-.4px;white-space:nowrap}
-body.route-flow .main{padding:14px 18px 10px}body.route-flow .top{margin-bottom:10px}
+body.route-flow .main{padding:14px 18px 10px}body.route-flow .top{margin:-14px -18px 10px;padding-left:18px;padding-right:18px}
 body.route-flow [data-page="flow"]>.card{padding:10px;border-radius:14px}
 body.route-flow #fcWrap{height:calc(100vh - 185px);min-height:460px}body.route-flow #fcPanel{max-height:calc(100vh - 185px);min-height:460px}
 body.route-flow.fc-filters-open #fcWrap,body.route-flow.fc-filters-open #fcPanel{height:calc(100vh - 290px);max-height:calc(100vh - 290px)}

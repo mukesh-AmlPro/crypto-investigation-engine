@@ -19,3 +19,21 @@ Each result shows:
 - the screening time (freshness).
 
 Results can be downloaded as CSV. Addresses are never fuzzy-matched.
+
+
+## Transaction participant screening
+
+The screening workspace also supports one transaction at a time through `POST /api/v1/intel/screen/transaction`:
+
+```json
+{
+  "network": "ethereum",
+  "tx_hash": "0x..."
+}
+```
+
+AMLPro retrieves the normalized transaction and extracts distinct addresses from its sender/recipient, transfers, inputs/outputs, token transfers, internal calls, logs and event participants. It validates them for the selected chain and screens up to 25 distinct addresses against the loaded blockchain-address sanctions dataset and reviewed intelligence labels. The response includes invalid participants, an explicit truncation flag, per-status counts, transaction source/block/time/fee metadata, and each participant's reasons and evidence. The workspace can export these results as CSV.
+
+This is participant screening, not a claim that the transaction hash itself appears on a sanctions list. It does not infer ownership or intent. A participant cap or incomplete provider data must be treated as a data limitation.
+
+Quota: one transaction-search unit per transaction screen; batch address screening consumes one wallet-search unit per distinct valid address. Failed provider calls release the reservation; invalid addresses do not consume quota.

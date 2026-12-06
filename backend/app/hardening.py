@@ -19,7 +19,7 @@ from app import audit
 from app.auth import COOKIE_NAME, CSRF_COOKIE_NAME, get_current_user
 from app.crypto_utils import (AUDIT_SIGNING_KEY_ENV, ENCRYPTION_KEY_ENV, is_production,
                               validate_fernet_key)
-from app.request_context import (client_ip_var, method_var, path_var, request_id_var,
+from app.request_context import (client_ip, client_ip_var, method_var, path_var, request_id_var,
                                  user_agent_var)
 
 access_logger = logging.getLogger("amlpro.access")
@@ -30,6 +30,8 @@ CSRF_EXEMPT_PATHS = {
     "/api/v1/auth/login",
     "/api/v1/auth/mfa/verify",
     "/api/v1/auth/password/recovery/request",
+    "/api/v1/auth/login/code/request",
+    "/api/v1/auth/login/code/verify",
     "/api/v1/auth/password/recovery/complete",
 }
 REQUEST_ID_PATTERN = re.compile(r"^[A-Za-z0-9._-]{8,64}$")
@@ -77,7 +79,7 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
         incoming = request.headers.get("x-request-id", "")
         request_id = incoming if REQUEST_ID_PATTERN.match(incoming) else uuid.uuid4().hex
         request_id_var.set(request_id)
-        client_ip_var.set(request.client.host if request.client else "unknown")
+        client_ip_var.set(client_ip(request))
         user_agent_var.set(request.headers.get("user-agent", ""))
         method_var.set(request.method)
         path_var.set(request.url.path)
@@ -156,7 +158,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
         if self.limit <= 0 or not request.url.path.startswith("/api/"):
             return await call_next(request)
-        key = request.client.host if request.client else "unknown"
+        key = client_ip(request)
         now = time.monotonic()
         window = self.hits[key]
         while window and now - window[0] > 60:

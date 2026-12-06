@@ -41,8 +41,12 @@ def list_networks():
         info["runtime_status"] = h["status"] if h else "UNVERIFIED"
         info["health"] = h
         items.append(info)
-    return {"count": len(items), "networks": items,
-            "status_legend": {"LIVE": "real source check succeeded", "PARTIAL": "works with limitations (key or by design)",
+    from app.chains.registry import DISABLED
+    disabled = [{"id": n, "name": describe(n)["name"], "runtime_status": "DISABLED",
+                 "reason": "disabled by configuration (AMLPRO_DISABLED_NETWORKS); adapter code is kept"}
+                for n in sorted(DISABLED)]
+    return {"count": len(items), "networks": items, "disabled": disabled,
+            "status_legend": {"DISABLED": "intentionally switched off by configuration","LIVE": "real source check succeeded", "PARTIAL": "works with limitations (key or by design)",
                               "DEGRADED": "source rate-limited or one or more capabilities failed",
                               "OFFLINE": "source unreachable during the latest check",
                               "UNVERIFIED": "not yet checked against a real source"}}
@@ -67,7 +71,7 @@ async def run_health_check(network: str | None = Query(default=None, pattern=r"^
                            user=Depends(require_roles(SUPER_ADMIN))):
     if network and network not in ORDER:
         raise HTTPException(status_code=404, detail="Unsupported network")
-    results = await health.check_all([network] if network else None)
+    results = await health.check_all([network] if network else None, retry_offline=True, retry_delay=5)
     audit.record_standalone("network.health_check", actor=user, details={"networks": len(results),
                                                                           "live": sum(r["status"] == "LIVE" for r in results)})
     return {"items": results}

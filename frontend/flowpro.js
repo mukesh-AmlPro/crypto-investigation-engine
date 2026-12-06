@@ -12,7 +12,7 @@ function fcAfterRender() {
   const bar = $('fcSelBar');
   if (FC.multi.size) {
     bar.classList.remove('hidden');
-    bar.innerHTML = `<b>${FC.multi.size} selected</b> ${FC_COLOURS.map(c => `<span class="fc-sw" data-fcmcolor="${c}" style="background:${c || '#132a44'}" title="Colour"></span>`).join('')}` +
+    bar.innerHTML = `<b>${FC.multi.size} selected</b> ${FC_COLOURS.map(c => `<span class="fc-sw" data-fcmcolor="${c}" style="background:${c || '#2a1f10'}" title="Colour"></span>`).join('')}` +
       `<button class="btn secondary" type="button" data-fcm="remove">Remove</button><button class="btn secondary" type="button" data-fcm="clear">Clear selection</button>` +
       `<span class="hint">Drag any selected address to move them together</span>`;
   } else bar.classList.add('hidden');
@@ -30,7 +30,7 @@ function fcMinimap() {
   const k = Math.min((W - 2 * pad) / (maxx - minx), (H - 2 * pad) / (maxy - miny));
   const mx = x => pad + (x - minx) * k, my = y => pad + (y - miny) * k;
   const wrap = $('fcWrap'), vx = -FC.view.x / FC.view.k, vy = -FC.view.y / FC.view.k, vw = wrap.clientWidth / FC.view.k, vh = wrap.clientHeight / FC.view.k;
-  const dot = n => { const c = fcNodeClass(n); return c === 'bad' ? '#ff6b81' : c === 'risk' ? '#f5a45d' : n.id === FC.seed ? '#4fe0b3' : c === 'entity' ? '#7aa7ff' : '#5f7fa3'; };
+  const dot = n => { const c = fcNodeClass(n); return c === 'bad' ? '#ff6b81' : c === 'risk' ? '#f5a45d' : n.id === FC.seed ? '#4fe0b3' : c === 'entity' ? '#7aa7ff' : '#a37f5f'; };
   box.innerHTML = `<svg width="${W}" height="${H}" data-k="${k}" data-minx="${minx}" data-miny="${miny}" data-pad="${pad}">` +
     ns.map(n => `<rect x="${mx(n.x) - 3}" y="${my(n.y) - 2}" width="6" height="4" rx="1" fill="${dot(n)}"></rect>`).join('') +
     `<rect x="${mx(vx)}" y="${my(vy)}" width="${vw * k}" height="${vh * k}" fill="#ffd16612" stroke="#ffd166" stroke-width="1"></rect></svg>`;
@@ -118,8 +118,8 @@ document.addEventListener('DOMContentLoaded', () => {
     } catch (err) { notify(err.message, 'error'); }
   });
   const css = document.createElement('style');
-  css.textContent = `#fcMini{position:absolute;left:12px;top:10px;background:#0b1628e6;border:1px solid var(--line);border-radius:8px;cursor:pointer;display:none}
-#fcSelBar{position:absolute;left:204px;top:10px;max-width:calc(100% - 420px);flex-wrap:wrap;display:flex;gap:6px;align-items:center;background:#0b1628f0;border:1px solid #ffd16655;border-radius:10px;padding:6px 10px;font-size:12px}
+  css.textContent = `#fcMini{position:absolute;left:12px;top:10px;background:#0d0b07e6;border:1px solid var(--line);border-radius:8px;cursor:pointer;display:none}
+#fcSelBar{position:absolute;left:204px;top:10px;max-width:calc(100% - 420px);flex-wrap:wrap;display:flex;gap:6px;align-items:center;background:#0d0b07f0;border:1px solid #ffd16655;border-radius:10px;padding:6px 10px;font-size:12px}
 #fcSelBar .btn{padding:5px 9px}
 .fc-toolbar{gap:6px}.fc-toolbar .btn{padding:6px 10px;font-size:12.5px}.fc-toolbar .field{padding:6px 8px;font-size:12.5px}.fc-toolbar input[type=date]{width:128px}`;
   document.head.appendChild(css);

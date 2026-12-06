@@ -88,7 +88,7 @@ async def test_execution_trace_calls_debug_trace_transaction():
     assert result["available"] is True
     rpc.assert_awaited_once_with(
         "debug_traceTransaction",
-        [TX_HASH, {"tracer": "callTracer", "tracerConfig": {"onlyTopCall": False}}],
+        [TX_HASH, {"tracer": "callTracer", "tracerConfig": {"onlyTopCall": False, "withLog": True}}],
         cache=False,
     )
 

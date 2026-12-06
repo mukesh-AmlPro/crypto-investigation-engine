@@ -1,0 +1,110 @@
+"""Read-only live check of DeFi decoding against real, recent transactions.
+
+For each network it finds recent swap or Aave events with eth_getLogs over a few of the latest blocks,
+decodes those transactions, and prints how each event was attributed. It passes when Ethereum has at
+least one event attributed by evidence (official contract or on-chain verified factory). Nothing is signed
+or sent; only public JSON-RPC reads are made.
+"""
+import asyncio
+import json
+import sys
+
+from app.chains.base import ChainError
+from app.chains.evm import EVMChain
+from app.db import connect
+from app.intel import defi
+from app.intel.balance_changes import balance_changes
+from app.intel.mev_proxy import detect_proxy, detect_sandwich
+from app.intel.labels import PACK_DIR, load_official_packs
+
+NETWORKS = ["ethereum", "arbitrum-one", "optimism", "polygon", "avalanche-c", "unichain"]
+# Public RPCs refuse eth_getLogs without an address, so discovery asks the official contracts from the pack.
+DISCOVERY_LABELS = {"Uniswap V4 PoolManager", "Aave V3 Pool", "Balancer V2 Vault"}
+TOPICS = [defi.topic("Swap(address,address,int256,int256,uint160,uint128,int24)"),
+          defi.topic("Swap(address,uint256,uint256,uint256,uint256,address)"),
+          defi.topic("Swap(bytes32,address,int128,int128,uint160,uint128,int24,uint24)"),
+          defi.topic("Supply(address,address,address,uint256,uint16)"),
+          defi.topic("Withdraw(address,address,address,uint256)"),
+          defi.topic("Swap(bytes32,address,address,uint256,uint256)")]
+BLOCK_WINDOWS = (3, 20, 100)
+
+
+def discovery_addresses(network: str) -> list[str]:
+    pack = json.loads((PACK_DIR / "official_defi.json").read_text())
+    return [e["address"] for e in pack["entries"] if e["network"] == network and e["label"] in DISCOVERY_LABELS]
+TXS = 3
+
+
+async def check(network: str) -> dict:
+    adapter = EVMChain(network)
+    head = int(await adapter.rpc("eth_blockNumber", [], cache=False), 16) - 2
+    addresses = discovery_addresses(network)
+    logs = []
+    for window in BLOCK_WINDOWS:  # widen until a quiet chain shows some activity
+        logs = await adapter.rpc("eth_getLogs", [{"fromBlock": hex(head - window), "toBlock": hex(head),
+                                                  "address": addresses, "topics": [TOPICS]}], cache=False) or []
+        if logs:
+            break
+    hashes = list(dict.fromkeys(l["transactionHash"] for l in logs))[:TXS]
+    levels: dict[str, int] = {}
+    samples = []
+    for h in hashes:
+        out = await defi.defi_activity(network, h)
+        for e in out["events"]:
+            levels[e["attribution"]["level"]] = levels.get(e["attribution"]["level"], 0) + 1
+        sample = {"tx": h, "actions": out["actions"], "protocols": out["protocols"]}
+        if len(samples) == 0:  # one balance-changes read per network (same receipt, informational)
+            try:
+                bal = await balance_changes(network, h)
+                sample["balance_changes"] = {"accounts": len(bal["accounts"]), "tokens": bal["token_count"],
+                                             "scaled": sum(1 for a in bal["accounts"] for c in a["changes"] if c["delta"] is not None)}
+            except (ChainError, ValueError) as exc:
+                sample["balance_changes"] = {"error": f"{type(exc).__name__}: {exc}"}
+        samples.append(sample)
+    return {"network": network, "discovery_contracts": len(addresses), "candidate_logs": len(logs), "levels": levels, "samples": samples}
+
+
+async def main() -> int:
+    with connect() as db:
+        print("packs", load_official_packs(db))
+    results = {}
+    for net in NETWORKS:
+        try:
+            results[net] = await check(net)
+        except (ChainError, ValueError, KeyError) as exc:
+            results[net] = {"network": net, "error": f"{type(exc).__name__}: {exc}"}
+        print(json.dumps(results[net]))
+    # Mixer decoding (informational: mixer activity is sporadic, so an empty window is not a failure)
+    try:
+        adapter = EVMChain("ethereum")
+        head = int(await adapter.rpc("eth_blockNumber", [], cache=False), 16) - 2
+        pack = json.loads((PACK_DIR / "official_mixers.json").read_text())
+        pools = [e["address"] for e in pack["entries"] if e["network"] == "ethereum" and "pool" in e["label"]]
+        logs = await adapter.rpc("eth_getLogs", [{"fromBlock": hex(head - 2000), "toBlock": hex(head), "address": pools}],
+                                 cache=False) or []
+        hashes = list(dict.fromkeys(l["transactionHash"] for l in logs))[:2]
+        mixer = [(await defi.defi_activity("ethereum", h))["mixer_interaction"] for h in hashes]
+        print(json.dumps({"mixer_check": "ethereum", "logs": len(logs), "decoded": mixer}))
+    except (ChainError, ValueError, KeyError) as exc:
+        print(json.dumps({"mixer_check": "ethereum", "error": f"{type(exc).__name__}: {exc}"}))
+    # Proxy and sandwich detection (informational): USDC is a long-standing upgradeable proxy on Ethereum.
+    try:
+        p = await detect_proxy("ethereum", "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48")
+        print(json.dumps({"proxy_check": "ethereum USDC", "is_proxy": p["is_proxy"], "type": p["proxy_type"],
+                          "implementation": p["implementation"], "admin": p["admin"]}))
+    except (ChainError, ValueError) as exc:
+        print(json.dumps({"proxy_check": "ethereum USDC", "error": f"{type(exc).__name__}: {exc}"}))
+    for sample in results["ethereum"].get("samples", [])[:2]:
+        try:
+            sw = await detect_sandwich("ethereum", sample["tx"])
+            print(json.dumps({"sandwich_check": sample["tx"], "verdict": sw["verdict"], "candidates": len(sw["candidates"])}))
+        except (ChainError, ValueError) as exc:
+            print(json.dumps({"sandwich_check": sample["tx"], "error": f"{type(exc).__name__}: {exc}"}))
+    eth = results["ethereum"].get("levels", {})
+    attributed = eth.get("OFFICIAL CONTRACT", 0) + eth.get("FACTORY VERIFIED", 0)
+    print(f"DEFI LIVE CHECK: ethereum events attributed by evidence = {attributed}")
+    return 0 if attributed else 1
+
+
+if __name__ == "__main__":
+    sys.exit(asyncio.run(main()))

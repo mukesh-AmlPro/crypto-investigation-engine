@@ -7,6 +7,8 @@ check against its source succeeded; nothing is assumed from configuration.
     python -m app.chains.health bitcoin  # one network
 """
 import asyncio
+import logging
+import os
 import json
 import sys
 import time
@@ -34,6 +36,9 @@ SAMPLES = {
 }
 
 
+log = logging.getLogger("amlpro.health")
+
+
 def ensure_health_schema(db) -> None:
     db.execute("""CREATE TABLE IF NOT EXISTS network_health (
         network TEXT PRIMARY KEY, status TEXT NOT NULL, latest_block TEXT, checked_at TEXT NOT NULL,
@@ -44,6 +49,9 @@ def _sample(network: str) -> str | None:
     """Known public address, or a checksum-valid generated one (activity not expected)."""
     if SAMPLES.get(network):
         return SAMPLES[network]
+    from app.chains.evm_config import EVM_CONFIG
+    if network in EVM_CONFIG:
+        return SAMPLES["ethereum"]
     if network == "monero":
         return None
     from app.chains.vectors import VALID
@@ -127,7 +135,8 @@ def load() -> dict:
                            "checks": json.loads(r["checks_json"] or "{}")} for r in rows}
 
 
-async def check_all(networks: list[str] | None = None, deep: bool = True) -> list[dict]:
+async def check_all(networks: list[str] | None = None, deep: bool = True, retry_offline: bool = False,
+                    retry_delay: float = 30) -> list[dict]:
     targets = networks or ORDER
     semaphore = asyncio.Semaphore(6)
 
@@ -136,8 +145,79 @@ async def check_all(networks: list[str] | None = None, deep: bool = True) -> lis
             return await check(n, deep)
 
     results = await asyncio.gather(*(guarded(n) for n in targets))
+    if retry_offline:
+        # A single failed request (a blip at the source, a restart) should not leave a network OFFLINE until the next
+        # scheduled run: check those once more after a pause and keep the second result.
+        offline = [i for i, r in enumerate(results) if r["status"] == "OFFLINE"]
+        if offline:
+            await asyncio.sleep(retry_delay)
+            again = await asyncio.gather(*(guarded(results[i]["network"]) for i in offline))
+            for i, r in zip(offline, again):
+                r.setdefault("checks", {})["retried"] = "rechecked after an OFFLINE result"
+                results[i] = r
     store(results)
     return results
+
+
+def interval_hours() -> float:
+    try:
+        return float(os.getenv("AMLPRO_HEALTH_INTERVAL_HOURS", "6"))
+    except ValueError:
+        return 6.0
+
+
+def _latest_check_age_hours() -> float | None:
+    from datetime import datetime, timezone
+    times = [v.get("checked_at") for v in load().values() if v.get("checked_at")]
+    if not times:
+        return None
+    try:
+        newest = max(datetime.fromisoformat(t.replace("Z", "+00:00")) for t in times)
+    except ValueError:
+        return None
+    return (datetime.now(timezone.utc) - newest).total_seconds() / 3600
+
+
+OFFLINE_RECHECK_HOURS = 0.5
+
+
+def _offline_due(min_age_hours: float = OFFLINE_RECHECK_HOURS) -> list[str]:
+    """Networks never checked (for example newly enabled), plus those whose last stored result is OFFLINE and at
+    least min_age_hours old."""
+    from datetime import datetime, timezone
+    now, rows = datetime.now(timezone.utc), load()
+    due = [n for n in ORDER if n not in rows]
+    for network, row in rows.items():
+        if row.get("status") != "OFFLINE" or network not in ORDER:
+            continue
+        try:
+            age = (now - datetime.fromisoformat(str(row.get("checked_at")).replace("Z", "+00:00"))).total_seconds() / 3600
+        except ValueError:
+            age = min_age_hours
+        if age >= min_age_hours:
+            due.append(network)
+    return due
+
+
+async def background_loop(first_delay: float = 90) -> None:
+    """Re-checks every network's public data source on a schedule, so the public status page shows a real,
+    recent result instead of "not checked". Networks left OFFLINE are rechecked every 30 minutes in between.
+    Read-only requests; failures are recorded, never retried in a burst."""
+    hours = interval_hours()
+    if hours <= 0:
+        return
+    await asyncio.sleep(first_delay)
+    tick = min(hours, OFFLINE_RECHECK_HOURS) * 3600
+    while True:
+        age = _latest_check_age_hours()
+        try:
+            if age is None or age >= hours:
+                await check_all(retry_offline=True)
+            elif (due := _offline_due()):
+                await check_all(due)
+        except Exception as exc:  # keep the loop alive; the next run tries again
+            log.warning("scheduled network check failed: %s", type(exc).__name__)
+        await asyncio.sleep(tick)
 
 
 def main(argv: list[str]) -> int:

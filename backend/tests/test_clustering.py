@@ -85,3 +85,41 @@ def test_cluster_reports_total_count_when_candidate_list_is_capped():
     assert result["candidate_count"] == 125
     assert len(result["candidates"]) == 100
     assert result["candidates_truncated"] is True
+
+
+def test_transitive_cluster_follows_bounded_co_spend_paths_without_claiming_ownership():
+    from app.intel.clustering import build_utxo_cluster_graph
+
+    result = build_utxo_cluster_graph(
+        "bitcoin", SEED,
+        {
+            SEED: {"source": "fixture", "items": [
+                {"tx_hash": TX1, "status": "confirmed", "input_addresses": [SEED, PEER_A]},
+            ]},
+            PEER_A: {"source": "fixture", "items": [
+                {"tx_hash": TX2, "status": "confirmed", "input_addresses": [PEER_A, PEER_B]},
+            ]},
+            PEER_B: {"source": "fixture", "items": []},
+        },
+        max_hops=2, max_addresses=10,
+    )
+    by_address = {row["address"]: row for row in result["candidates"]}
+    assert by_address[PEER_A]["hop"] == 1
+    assert by_address[PEER_B]["hop"] == 2
+    assert by_address[PEER_B]["relationship"] == "TRANSITIVE_CO_SPEND"
+    assert by_address[PEER_B]["confidence"] == "low"
+    assert "do not prove" in by_address[PEER_B]["warning"]
+
+
+def test_transitive_cluster_respects_hop_and_address_bounds():
+    from app.intel.clustering import build_utxo_cluster_graph
+
+    result = build_utxo_cluster_graph(
+        "bitcoin", SEED,
+        {
+            SEED: {"items": [{"tx_hash": TX1, "status": "confirmed", "input_addresses": [SEED, PEER_A]}]},
+            PEER_A: {"items": [{"tx_hash": TX2, "status": "confirmed", "input_addresses": [PEER_A, PEER_B]}]},
+        },
+        max_hops=1, max_addresses=2,
+    )
+    assert [row["address"] for row in result["candidates"]] == [PEER_A]

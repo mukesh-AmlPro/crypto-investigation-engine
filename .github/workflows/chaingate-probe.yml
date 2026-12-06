@@ -1,0 +1,60 @@
+name: AMLPro ChainGate RPC Probe
+
+# Verifies ChainGate's hosted JSON-RPC for BNB Smart Chain, Polygon, Arbitrum One, Base and Sonic against
+# ChainGate alone (no fallback). Uses the AMLPRO_CHAINGATE_API_KEY repository secret when the owner adds it,
+# otherwise ChainGate's documented keyless tier. The key is never printed.
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "backend/app/chains/chaingate.py"
+      - "backend/app/chains/evm.py"
+      - "backend/scripts/chaingate_probe.py"
+      - ".github/workflows/chaingate-probe.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: chaingate-probe-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  probe:
+    name: ChainGate RPC (5 networks, no fallback)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Probe ChainGate RPC
+        working-directory: backend
+        env:
+          AMLPRO_CHAINGATE_API_KEY: ${{ secrets.AMLPRO_CHAINGATE_API_KEY }}
+          AMLPRO_CASES_DB_PATH: /tmp/amlpro-chaingate.sqlite3
+          AMLPRO_CHAIN_CACHE_SECONDS: "0"
+          CHAINGATE_PROBE_OUT: chaingate-probe.json
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: PYTHONPATH=. python scripts/chaingate_probe.py
+
+      - name: Upload probe evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: chaingate-probe
+          path: backend/chaingate-probe.json
+          if-no-files-found: warn

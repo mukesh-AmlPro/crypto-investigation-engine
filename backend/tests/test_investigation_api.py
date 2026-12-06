@@ -430,3 +430,172 @@ def test_indexed_tron_token_fund_flow_rejects_invalid_address():
         },
     )
     assert response.status_code == 400
+
+
+def test_utxo_cluster_endpoint_expands_bounded_transitive_history(monkeypatch):
+    from app.chains.base import SourceUnavailable
+
+    seed, peer_a, peer_b = "bc1qseed", "bc1qpeer-a", "bc1qpeer-b"
+
+    class FakeUTXOAdapter:
+        family = "UTXO"
+        history_note = "fixture provider history"
+
+        def validate(self, address):
+            if address not in {seed, peer_a, peer_b}:
+                from app.chains.validation import InvalidAddress
+                raise InvalidAddress("invalid fixture address")
+            return address
+
+        def source_name(self):
+            return "fixture"
+
+        async def history(self, address, limit):
+            assert limit == 20
+            pages = {
+                seed: {"items": [{"tx_hash": "a" * 64, "status": "confirmed",
+                                  "input_addresses": [seed, peer_a]}],
+                       "source": "fixture", "complete_history": True, "next_cursor": None},
+                peer_a: {"items": [{"tx_hash": "b" * 64, "status": "confirmed",
+                                    "input_addresses": [peer_a, peer_b]}],
+                         "source": "fixture", "complete_history": True, "next_cursor": None},
+                peer_b: {"items": [], "source": "fixture", "complete_history": True,
+                         "next_cursor": None},
+            }
+            return pages[address]
+
+    monkeypatch.setattr("app.intel.routes.get_adapter", lambda network: FakeUTXOAdapter())
+    response = client.get(
+        f"/api/v1/intel/clusters/bitcoin/{seed}?limit=20&hops=2&max_addresses=10"
+    )
+    assert response.status_code == 200, response.text
+    payload = response.json()
+    candidates = {item["address"]: item for item in payload["candidates"]}
+    assert candidates[peer_a]["hop"] == 1
+    assert candidates[peer_b]["hop"] == 2
+    assert payload["coverage_status"] == "COMPLETE"
+    assert payload["truncated"] is False
+    assert payload["invalid_peer_addresses"] == 0
+
+
+def test_utxo_cluster_endpoint_reports_partial_provider_coverage(monkeypatch):
+    from app.chains.base import SourceUnavailable
+
+    seed, peer_a = "bc1qseed", "bc1qpeer-a"
+
+    class FakeUTXOAdapter:
+        family = "UTXO"
+        history_note = "fixture provider history"
+
+        def validate(self, address):
+            return address
+
+        def source_name(self):
+            return "fixture"
+
+        async def history(self, address, limit):
+            if address == peer_a:
+                raise SourceUnavailable("fixture provider unavailable")
+            return {"items": [{"tx_hash": "a" * 64, "status": "confirmed",
+                               "input_addresses": [seed, peer_a]}],
+                    "source": "fixture", "complete_history": True, "next_cursor": None}
+
+    monkeypatch.setattr("app.intel.routes.get_adapter", lambda network: FakeUTXOAdapter())
+    response = client.get(f"/api/v1/intel/clusters/bitcoin/{seed}?hops=2")
+    assert response.status_code == 200, response.text
+    payload = response.json()
+    assert payload["coverage_status"] == "PARTIAL"
+    assert payload["errors"][0]["code"] == "source_unavailable"
+    assert payload["coverage"][1]["error"] == "fixture provider unavailable"
+
+
+
+def test_execution_trace_endpoint_consumes_quota_and_audits_success(monkeypatch):
+    from app.db import connect
+    from app.intel import routes
+
+    tx_hash = "0x" + "a" * 64
+    result = {
+        "network": "ethereum", "tx_hash": tx_hash, "available": True,
+        "call_count": 2, "truncated": False, "calls": [], "internal_transfers": [],
+    }
+    audit_events = []
+    async def fake_trace(network, requested_hash):
+        assert network == "ethereum"
+        assert requested_hash == tx_hash
+        return result
+
+    monkeypatch.setattr(routes, "trace_evm_execution", fake_trace)
+    monkeypatch.setattr(routes.audit, "record_standalone", lambda *args, **kwargs: audit_events.append((args, kwargs)))
+    response = client.get(f"/api/v1/intel/tx/ethereum/{tx_hash}/execution")
+
+    assert response.status_code == 200, response.text
+    assert response.json()["call_count"] == 2
+    execution_events = [event for event in audit_events if event[0][0] == "transaction.execution_trace"]
+    assert len(execution_events) == 1
+    assert execution_events[0][1]["target_id"] == f"ethereum:{tx_hash}"
+    assert execution_events[0][1]["details"] == {"call_count": 2, "truncated": False}
+    with connect() as db:
+        row = db.execute(
+            "SELECT metric,status FROM search_usage WHERE user_id='admin-1'"
+        ).fetchone()
+    assert (row["metric"], row["status"]) == ("transaction_searches", "consumed")
+
+
+def test_execution_trace_endpoint_releases_quota_for_unsupported_provider(monkeypatch):
+    from app.chains.base import NotSupported
+    from app.db import connect
+    from app.intel import routes
+
+    async def unsupported(network, tx_hash):
+        raise NotSupported("fixture provider does not expose callTracer")
+
+    monkeypatch.setattr(routes, "trace_evm_execution", unsupported)
+    response = client.get(f"/api/v1/intel/tx/ethereum/0x{'b' * 64}/execution")
+
+    assert response.status_code == 501
+    with connect() as db:
+        row = db.execute(
+            "SELECT metric,status FROM search_usage WHERE user_id='admin-1'"
+        ).fetchone()
+    assert (row["metric"], row["status"]) == ("transaction_searches", "released")
+
+
+def test_execution_trace_endpoint_releases_quota_for_provider_outage(monkeypatch):
+    from app.chains.base import SourceUnavailable
+    from app.db import connect
+    from app.intel import routes
+
+    async def unavailable(network, tx_hash):
+        raise SourceUnavailable("fixture RPC unavailable")
+
+    monkeypatch.setattr(routes, "trace_evm_execution", unavailable)
+    response = client.get(f"/api/v1/intel/tx/ethereum/0x{'c' * 64}/execution")
+
+    assert response.status_code == 502
+    with connect() as db:
+        row = db.execute(
+            "SELECT metric,status FROM search_usage WHERE user_id='admin-1'"
+        ).fetchone()
+    assert (row["metric"], row["status"]) == ("transaction_searches", "released")
+
+
+def test_execution_trace_endpoint_releases_quota_for_invalid_hash(monkeypatch):
+    from app.db import connect
+    from app.intel import routes
+
+    called = []
+    async def invalid(network, tx_hash):
+        called.append((network, tx_hash))
+        raise ValueError("Transaction hash must be a 32-byte 0x-prefixed EVM hash")
+
+    monkeypatch.setattr(routes, "trace_evm_execution", invalid)
+    response = client.get("/api/v1/intel/tx/ethereum/not-a-valid-hash/execution")
+
+    assert response.status_code == 422
+    assert called == [("ethereum", "not-a-valid-hash")]
+    with connect() as db:
+        row = db.execute(
+            "SELECT metric,status FROM search_usage WHERE user_id='admin-1'"
+        ).fetchone()
+    assert (row["metric"], row["status"]) == ("transaction_searches", "released")

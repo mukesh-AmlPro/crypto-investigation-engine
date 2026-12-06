@@ -5,7 +5,11 @@ import base64
 import json
 import os
 
-from app.chains.base import ChainAdapter, NotConfigured, NotFound, SourceUnavailable, scaled, transfer, ts_iso
+import httpx
+
+from app.chains import chaingate
+from app.chains.base import (ChainAdapter, InvalidCursor, NotConfigured, NotFound, RateLimited, SourceUnavailable,
+                             decode_json_cursor, scaled, transfer, ts_iso)
 from app.chains.abi import function_selector, function_signature
 
 TRANSFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
@@ -46,17 +50,7 @@ def _decode_erc1155_batch(data, max_items=100):
     except (TypeError, ValueError):
         return []
 
-EVM_CONFIG = {
-    # id: (name, symbol, chain_id, legacy env prefix, default RPC, history kind, history URL)
-    "ethereum": ("Ethereum", "ETH", 1, "ETHEREUM", "https://ethereum-rpc.publicnode.com", "blockscout", "https://eth.blockscout.com"),
-    "bnb-smart-chain": ("BNB Smart Chain", "BNB", 56, "BNB_SMART_CHAIN", "https://bsc-rpc.publicnode.com", "etherscan", "https://api.etherscan.io/v2/api"),
-    "polygon": ("Polygon", "POL", 137, "POLYGON", "https://polygon-bor-rpc.publicnode.com", "blockscout", "https://polygon.blockscout.com"),
-    "arbitrum-one": ("Arbitrum One", "ETH", 42161, "ARBITRUM_ONE", "https://arbitrum-one-rpc.publicnode.com", "blockscout", "https://arbitrum.blockscout.com"),
-    "optimism": ("Optimism", "ETH", 10, "OPTIMISM", "https://optimism-rpc.publicnode.com", "blockscout", "https://optimism.blockscout.com"),
-    "avalanche-c": ("Avalanche C-Chain", "AVAX", 43114, "AVALANCHE_C", "https://avalanche-c-chain-rpc.publicnode.com", "etherscan", "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api"),
-    "base": ("Base", "ETH", 8453, "BASE", "https://base-rpc.publicnode.com", "blockscout", "https://base.blockscout.com"),
-    "sonic": ("Sonic", "S", 146, "SONIC", "https://sonic-rpc.publicnode.com", "etherscan", "https://api.etherscan.io/v2/api"),
-}
+from app.chains.evm_config import EVM_CONFIG, EVM_EXPLORER_TX, EVM_FALLBACK_RPCS  # noqa: E402,F401
 
 
 def _cursor_encode(params: dict | None) -> str | None:
@@ -64,12 +58,53 @@ def _cursor_encode(params: dict | None) -> str | None:
 
 
 def _cursor_decode(cursor: str | None) -> dict:
-    if not cursor:
-        return {}
-    try:
-        return json.loads(base64.urlsafe_b64decode(cursor.encode()))
-    except Exception:
-        return {}
+    state = decode_json_cursor(cursor)
+    if set(state) - {"src", "c", "rpc"}:
+        raise InvalidCursor("EVM history cursor contains unsupported fields")
+    if "src" in state and (not isinstance(state["src"], int) or isinstance(state["src"], bool) or state["src"] < 0):
+        raise InvalidCursor("EVM history cursor source index is invalid")
+    if "rpc" in state and (not isinstance(state["rpc"], int) or isinstance(state["rpc"], bool) or state["rpc"] < 0):
+        raise InvalidCursor("EVM history cursor block position is invalid")
+    if "c" in state and not isinstance(state["c"], (str, int, dict)):
+        raise InvalidCursor("EVM explorer cursor has an invalid type")
+    if "rpc" in state and ("src" in state or "c" in state):
+        raise InvalidCursor("EVM history cursor mixes incompatible pagination modes")
+    return state
+
+
+BLOCKSCOUT_RESERVED = {"apikey", "api_key", "type", "address", "url", "filter"}
+ETHERSCAN_MAX_PAGE = 1000
+
+
+def _blockscout_cursor_decode(cursor: str | None) -> dict:
+    """Blockscout keeps its own nested cursor ({"tx": params|False, "tok": params|False}), separate from the
+    outer EVM provider cursor. Only Blockscout's next_page_params (flat scalars) are accepted, and they may not
+    override credentials or the query itself."""
+    state = decode_json_cursor(cursor)
+    if set(state) - {"tx", "tok"}:
+        raise InvalidCursor("Blockscout history cursor contains unsupported fields")
+    for value in state.values():
+        if value is False:
+            continue
+        if not isinstance(value, dict) or len(value) > 32:
+            raise InvalidCursor("Blockscout history cursor has invalid pagination state")
+        for key, param in value.items():
+            if not isinstance(key, str) or key.lower() in BLOCKSCOUT_RESERVED:
+                raise InvalidCursor("Blockscout history cursor overrides reserved parameters")
+            if not isinstance(param, (str, int, float, bool, type(None))) or (isinstance(param, str) and len(param) > 200):
+                raise InvalidCursor("Blockscout history cursor has invalid parameter value")
+    return state
+
+
+def _etherscan_page(cursor) -> int:
+    if cursor in (None, ""):
+        return 1
+    if isinstance(cursor, bool) or not isinstance(cursor, (int, str)) or not str(cursor).isdigit():
+        raise InvalidCursor("Explorer history cursor must be a page number")
+    page = int(cursor)
+    if not 1 <= page <= ETHERSCAN_MAX_PAGE:
+        raise InvalidCursor("Explorer history cursor page is out of range")
+    return page
 
 
 def _abi_string(hex_data: str) -> str | None:
@@ -101,7 +136,27 @@ class EVMChain(ChainAdapter):
         name, symbol, chain_id, prefix, rpc, kind, hist = EVM_CONFIG[network_id]
         self.id, self.name, self.symbol, self.chain_id = network_id, name, symbol, chain_id
         super().__init__()
-        self.rpc_url = (os.getenv(f"{prefix}_RPC_URL") or os.getenv(f"AMLPRO_SOURCE_{prefix}_RPC_URL") or rpc).strip()
+        override = (os.getenv(f"{prefix}_RPC_URL") or os.getenv(f"AMLPRO_SOURCE_{prefix}_RPC_URL") or "").strip()
+        # Ordered RPC endpoints: an operator-configured URL keeps priority; ChainGate (when its key is set and it
+        # documents the network) comes next; the default public node is the last resort unless overridden.
+        self.rpc_endpoints = []
+        if override:
+            self.rpc_endpoints.append({"name": f"{name} JSON-RPC", "url": override, "params": None, "timeout": None,
+                                       "kind": "configured"})
+        cg = chaingate.endpoint(network_id)
+        if cg:
+            self.rpc_endpoints.append(cg)
+        if not override:
+            self.rpc_endpoints.append({"name": f"{name} JSON-RPC", "url": rpc, "params": None, "timeout": None,
+                                       "kind": "public"})
+        # Free keyless public endpoints tried after the above (EVM_FALLBACK_RPCS), never a paid service.
+        for extra in EVM_FALLBACK_RPCS.get(network_id, []):
+            if extra not in {e["url"] for e in self.rpc_endpoints}:
+                self.rpc_endpoints.append({"name": f"{name} JSON-RPC ({httpx.URL(extra).host})", "url": extra,
+                                           "params": None, "timeout": None, "kind": "public-fallback"})
+        self.rpc_fallbacks: list[dict] = []
+        self._proxy = None
+        self.rpc_url = self.rpc_endpoints[0]["url"]  # endpoint that served the latest call (no credentials)
         self.history_kind = os.getenv(f"AMLPRO_SOURCE_{prefix}_HISTORY_KIND", kind)
         self.history_url = os.getenv(f"AMLPRO_SOURCE_{prefix}_HISTORY_URL", hist).rstrip("/")
         self.etherscan_key = os.getenv("AMLPRO_ETHERSCAN_API_KEY", "").strip()
@@ -110,9 +165,14 @@ class EVMChain(ChainAdapter):
         self.history_note = (f"History from {'Blockscout' if self.history_kind == 'blockscout' else 'an Etherscan-compatible API'}: "
                              "native transfers and ERC-20 token transfers, newest first. Internal (contract-initiated) "
                              "native transfers are not included.")
+        rpc_sources = [
+            chaingate.source_entry(network_id) if e["kind"] == "chaingate" else
+            {"name": e["name"], "url": e["url"], "type": "public RPC node" if e["kind"] == "public" else "configured RPC node",
+             "terms": "https://publicnode.com" if "publicnode" in e["url"] else "",
+             "notes": f"Balances, blocks, receipts. Override with {prefix}_RPC_URL."}
+            for e in self.rpc_endpoints]
         self.sources = [
-            {"name": f"{name} JSON-RPC", "url": self.rpc_url, "type": "public RPC node",
-             "terms": "https://publicnode.com" if "publicnode" in self.rpc_url else "", "notes": f"Balances, blocks, receipts. Override with {prefix}_RPC_URL."},
+            *rpc_sources,
             {"name": "Blockscout PRO API (free key)", "url": "https://api.blockscout.com", "type": "open-source explorer API",
              "terms": "https://dev.blockscout.com", "notes": "Preferred history source when AMLPRO_BLOCKSCOUT_API_KEY is set (free: 5 req/s, 100K credits/day)."},
             {"name": "Blockscout" if self.history_kind == "blockscout" else ("Routescan" if "routescan" in self.history_url else "Etherscan API V2"),
@@ -124,17 +184,68 @@ class EVMChain(ChainAdapter):
 
     # ----------------------------------------------------------- RPC
     async def rpc(self, method: str, params: list, cache: bool = True):
-        data = await self.request("POST", self.rpc_url, json={"jsonrpc": "2.0", "id": 1, "method": method, "params": params}, cache=cache)
-        if data.get("error"):
-            raise SourceUnavailable(f"{self.name} RPC error: {data['error'].get('message', 'unknown')}")
-        return data.get("result")
+        """JSON-RPC call with ordered endpoint failover. Transport failures, timeouts, HTTP errors, rate limits and
+        rejected keys move to the next endpoint; a JSON-RPC error object is the node's answer and is not retried
+        elsewhere. The endpoint that answered is recorded for provenance; credentials never appear in messages."""
+        if getattr(self, "_proxy", None):
+            return await self._proxy_rpc(method, params)
+        body = {"jsonrpc": "2.0", "id": 1, "method": method, "params": params}
+        last_exc = None
+        for i, ep in enumerate(self.rpc_endpoints):
+            final = i == len(self.rpc_endpoints) - 1
+            try:
+                data = await self.request("POST", ep["url"], params=ep["params"], json=body, cache=cache, source=ep["name"],
+                                          timeout=ep["timeout"], attempts=3 if final else 2)
+            except (SourceUnavailable, RateLimited, NotConfigured, NotFound) as exc:
+                last_exc = exc
+                if not final:
+                    self.rpc_fallbacks.append({"from": ep["name"], "method": method,
+                                               "reason": chaingate.redact(str(exc))[:200], "error": type(exc).__name__})
+                continue
+            if not isinstance(data, dict):
+                last_exc = SourceUnavailable(f"{ep['name']} returned a malformed JSON-RPC response")
+                continue
+            self.rpc_url = self.base_url = ep["url"]
+            self.served_rpc = ep["name"]
+            if data.get("error"):
+                raise SourceUnavailable(f"{self.name} RPC error: {chaingate.redact(data['error'].get('message', 'unknown'))}")
+            return data.get("result")
+        if isinstance(last_exc, NotFound):
+            raise SourceUnavailable(f"{self.name} RPC endpoint not found ({chaingate.redact(str(last_exc))})")
+        raise last_exc if last_exc else SourceUnavailable(f"{self.name}: no RPC endpoint configured")
+
+    def source_name(self) -> str:
+        return getattr(self, "served_rpc", None) or (self.sources[0]["name"] if self.sources else self.base_url)
+
+    def rpc_provenance(self) -> dict:
+        return {"rpc_provider": getattr(self, "served_rpc", None) or self.rpc_endpoints[0]["name"],
+                "rpc_endpoints": [e["name"] for e in self.rpc_endpoints],
+                "rpc_fallbacks": list(self.rpc_fallbacks)}
+
+    PROXY_PARAMS = {
+        "eth_getTransactionByHash": lambda p: {"txhash": p[0]},
+        "eth_getTransactionReceipt": lambda p: {"txhash": p[0]},
+        "eth_getBlockByNumber": lambda p: {"tag": p[0], "boolean": str(bool(p[1])).lower()},
+        "eth_blockNumber": lambda p: {},
+        "eth_call": lambda p: {"to": p[0].get("to"), "data": p[0].get("data"), "tag": p[1] if len(p) > 1 else "latest"},
+    }
+
+    async def _proxy_rpc(self, method: str, params: list):
+        """Etherscan-compatible 'proxy' module (keyless on Routescan) for the few read methods it offers."""
+        if method not in self.PROXY_PARAMS:
+            raise SourceUnavailable(f"{method} is not available through the explorer RPC proxy")
+        data = await self.request("GET", self._proxy, params={"module": "proxy", "action": method, **self.PROXY_PARAMS[method](params)},
+                                  source="Routescan RPC proxy")
+        if not isinstance(data, dict) or "result" not in data or data.get("error"):
+            raise SourceUnavailable("Routescan RPC proxy returned an unexpected response")
+        return data["result"]
 
     async def status(self):
         block = await self.rpc("eth_blockNumber", [], cache=False)
         chain = await self.rpc("eth_chainId", [], cache=False)
         if int(chain, 16) != self.chain_id:
             raise SourceUnavailable(f"RPC chain id {int(chain, 16)} does not match {self.name} ({self.chain_id})")
-        return {"latest_block": int(block, 16), "chain_id": self.chain_id}
+        return {"latest_block": int(block, 16), "chain_id": self.chain_id, **self.rpc_provenance()}
 
     async def balance(self, address):
         a = self.validate(address)
@@ -166,6 +277,88 @@ class EVMChain(ChainAdapter):
             return None, None
 
     async def transaction(self, tx_hash):
+        from app.chains.base import ChainError, RateLimited  # local: keeps the shared import line untouched
+        try:
+            return await self._rpc_transaction(tx_hash)
+        except NotFound as missing:
+            # Public RPC nodes are often pruned and drop the index of old transactions. An explorer
+            # is an independent record of the same chain, so ask it before reporting "not found".
+            for kind, base_url in self.history_candidates():
+                try:
+                    if kind == "blockscout":
+                        return await self._blockscout_transaction(tx_hash, base_url, missing)
+                    if "routescan" in base_url:
+                        self._proxy = base_url
+                        try:
+                            result = await self._rpc_transaction(tx_hash)
+                        finally:
+                            self._proxy = None
+                        result["fallback_reason"] = "public RPC node did not index this transaction; read through Routescan's RPC proxy"
+                        return result
+                except ChainError:
+                    continue
+            raise
+        except (NotConfigured, SourceUnavailable, RateLimited) as rpc_error:
+            # Some public RPC nodes refuse transaction lookups from shared cloud IPs while still answering
+            # balance calls. Blockscout's transaction API is an independent public record of the same data.
+            bases = [c for c in self.history_candidates() if c[0] == "blockscout"]
+            if not bases:
+                raise
+            try:
+                return await self._blockscout_transaction(tx_hash, bases[0][1], rpc_error)
+            except NotFound:
+                raise
+            except ChainError:
+                raise rpc_error from None
+
+    async def _blockscout_transaction(self, tx_hash, api_base, rpc_error):
+        h = tx_hash.strip().lower()
+        key = {"apikey": self.blockscout_key} if "api.blockscout.com" in api_base else None
+        url = f"{api_base}/transactions/{h}"
+        tx = await self.request("GET", url, params=key, not_found_ok=True, source="Blockscout")
+        if not tx or not tx.get("hash"):
+            raise NotFound("Transaction not found")
+        block_no = tx.get("block_number", tx.get("block"))
+        status = {"ok": "success", "error": "failed"}.get(tx.get("status"))
+        fee_raw = (tx.get("fee") or {}).get("value")
+        fee = scaled(int(fee_raw), 18) if fee_raw not in (None, "") else None
+        common = dict(timestamp=tx.get("timestamp"), block=int(block_no) if block_no is not None else None,
+                      status=status, source="Blockscout")
+        sender, receiver = (tx.get("from") or {}).get("hash"), (tx.get("to") or {}).get("hash")
+        transfers = []
+        if int(tx.get("value") or 0):
+            transfers.append(transfer(self.id, h, from_address=sender, to_address=receiver,
+                                      amount=scaled(int(tx["value"]), 18), asset=self.symbol, fee=fee, **common))
+        for row in tx.get("token_transfers") or []:
+            token, total = row.get("token") or {}, row.get("total") or {}
+            contract = (token.get("address_hash") or token.get("address") or "").lower() or None
+            kind_name = token.get("type") or ""
+            frm, to = (row.get("from") or {}).get("hash"), (row.get("to") or {}).get("hash")
+            if kind_name == "ERC-20" and total.get("value") is not None:
+                dec = total.get("decimals") or token.get("decimals")
+                transfers.append(transfer(self.id, h, from_address=frm, to_address=to,
+                                          amount=scaled(int(total["value"]), int(dec)) if dec is not None else str(total["value"]),
+                                          asset=token.get("symbol") or "TOKEN", contract=contract, kind="token", **common))
+            elif kind_name in ("ERC-721", "ERC-1155"):
+                record = transfer(self.id, h, from_address=frm, to_address=to,
+                                  amount=str(total.get("value") or 1) if kind_name == "ERC-1155" else "1",
+                                  asset=token.get("symbol") or kind_name, contract=contract,
+                                  kind="nft" if kind_name == "ERC-721" else "multi_token", **common)
+                record["token_standard"], record["token_id"] = kind_name, str(total.get("token_id") or "")
+                transfers.append(record)
+        raw_input = tx.get("raw_input") or "0x"
+        result = self.tx_result(h, timestamp=common["timestamp"], block=common["block"], status=status, fee=fee,
+                                transfers=transfers, url=url,
+                                extra={"from": sender, "to": receiver, "contract_interaction": raw_input != "0x",
+                                       "method_id": raw_input[:10] if raw_input != "0x" else None,
+                                       "contract_created": (tx.get("created_contract") or {}).get("hash")})
+        result["source"] = "Blockscout"
+        result["fallback_reason"] = f"{self.name} JSON-RPC refused the lookup: {rpc_error}"
+        if tx.get("token_transfers_overflow"):
+            result["coverage_note"] = "Blockscout returned only the first token transfers of this transaction."
+        return result
+
+    async def _rpc_transaction(self, tx_hash):
         h = tx_hash.strip().lower()
         tx = await self.rpc("eth_getTransactionByHash", [h])
         if not tx:
@@ -180,7 +373,7 @@ class EVMChain(ChainAdapter):
         fee = None
         if receipt.get("gasUsed") and (receipt.get("effectiveGasPrice") or tx.get("gasPrice")):
             fee = scaled(int(receipt["gasUsed"], 16) * int(receipt.get("effectiveGasPrice") or tx["gasPrice"], 16), 18)
-        common = dict(timestamp=timestamp, block=block_no, status=status, source=self.sources[0]["name"])
+        common = dict(timestamp=timestamp, block=block_no, status=status, source=self.source_name())
         transfers = []
         if int(tx.get("value", "0x0"), 16):
             transfers.append(transfer(self.id, h, from_address=tx.get("from"), to_address=tx.get("to"),
@@ -230,7 +423,10 @@ class EVMChain(ChainAdapter):
         """Ordered history sources. Public Blockscout hosts sit behind bot protection, so a
         free Blockscout PRO key (AMLPRO_BLOCKSCOUT_API_KEY) or Etherscan key is preferred."""
         out = []
-        if self.blockscout_key:
+        # Blockscout PRO is only used where AMLPro's history source is Blockscout: for chains
+        # it does not index (e.g. BSC 56, Sonic 146) it answers with an empty page, which would
+        # otherwise be reported as a complete, empty history before Etherscan is ever tried.
+        if self.blockscout_key and self.history_kind == "blockscout":
             out.append(("blockscout", f"https://api.blockscout.com/{self.chain_id}/api/v2"))
         if self.history_kind == "blockscout":
             out.append(("blockscout", f"{self.history_url}/api/v2"))
@@ -241,15 +437,26 @@ class EVMChain(ChainAdapter):
         return out
 
     async def history(self, address, limit=50, cursor=None):
+        result = await self._history(address, limit, cursor)
+        if isinstance(result, dict):
+            rpc_derived = result.get("source_url") in {e["url"] for e in self.rpc_endpoints}
+            result["data_basis"] = "rpc_log_scan" if rpc_derived else "indexed_explorer_api"
+            if rpc_derived:
+                result.update(self.rpc_provenance())
+        return result
+
+    async def _history(self, address, limit=50, cursor=None):
         a = self.validate(address)
         state = _cursor_decode(cursor)
         candidates = self.history_candidates()
+        if state.get("src") is not None and state["src"] >= len(candidates):
+            raise InvalidCursor("EVM history cursor references an unavailable provider")
         if state.get("src") is not None and state["src"] < len(candidates):
             candidates = [candidates[state["src"]]]
             index_offset = state["src"]
         else:
             index_offset = 0
-        if state.get("rpc"):
+        if "rpc" in state:  # block 0 is a valid position, not "start again at the head"
             return await self._rpc_history(a, limit, state, ["(continuing)"])
         if not candidates:
             return await self._rpc_history(a, limit, {}, ["no explorer API configured"])
@@ -264,10 +471,16 @@ class EVMChain(ChainAdapter):
                     result["next_cursor"] = _cursor_encode({"src": i + index_offset, "c": result["next_cursor"]})
                 return result
             except (NotConfigured, SourceUnavailable) as exc:
+                if "src" in state:
+                    # A continuation page must come from the same provider; falling back to a fresh RPC scan here
+                    # would silently restart the history from the newest block.
+                    raise SourceUnavailable(f"{self.name} history page could not be continued from "
+                                            f"{url.split('/')[2]} ({exc}). Retry this page; the cursor is still valid.") from exc
                 errors.append(f"{url.split('/')[2]}: {exc}")
         return await self._rpc_history(a, limit, {}, errors)
 
     RPC_WINDOW = int(os.getenv("AMLPRO_EVM_RPC_LOG_WINDOW", "5000"))   # blocks per eth_getLogs call (public RPC limits)
+    HEAD_MARGIN = 32
     RPC_MAX_WINDOWS = 6                                                # windows scanned per history page
 
     async def _rpc_history(self, a, limit, state, explorer_errors):
@@ -278,7 +491,10 @@ class EVMChain(ChainAdapter):
             raise NotConfigured(f"{self.name} address history unavailable ({'; '.join(explorer_errors)}). Add a free "
                                 "AMLPRO_BLOCKSCOUT_API_KEY (dev.blockscout.com) or AMLPRO_ETHERSCAN_API_KEY.")
         topic = "0x" + a.lower().replace("0x", "").rjust(64, "0")
-        to_block = state.get("rpc") or int(await self.rpc("eth_blockNumber", [], cache=False), 16)
+        # Stay a few blocks behind the reported head: load-balanced public RPCs can answer
+        # eth_blockNumber from a node that is ahead of the one serving eth_getLogs.
+        to_block = state["rpc"] if "rpc" in state else max(0, int(await self.rpc("eth_blockNumber", [], cache=False), 16) - self.HEAD_MARGIN)
+        scanned_to = to_block
         logs, scanned_from = [], to_block
         for _ in range(self.RPC_MAX_WINDOWS):
             start = max(0, to_block - self.RPC_WINDOW + 1)
@@ -351,20 +567,22 @@ class EVMChain(ChainAdapter):
                                           asset=sym or "TOKEN", contract=contract, kind="token", timestamp=blocks.get(bn), block=bn,
                                           source=f"{self.name} JSON-RPC (logs)", address=a))
         note = (f"Partial history: explorer API unavailable ({'; '.join(explorer_errors)[:300]}). Showing ERC-20, ERC-721 and ERC-1155 token transfers "
-                f"read from the public RPC for blocks {scanned_from}–{state.get('rpc') or scanned_from + self.RPC_WINDOW * self.RPC_MAX_WINDOWS - 1} only. "
+                f"read from the public RPC for blocks {scanned_from}–{scanned_to} only. "
                 "Native coin transfers are NOT included. Add a free AMLPRO_BLOCKSCOUT_API_KEY or an Etherscan key whose plan covers "
                 f"{self.name} for full history.")
         result = self.history_result(a, items[:max(limit, len(items))], next_cursor=_cursor_encode({"rpc": scanned_from - 1}) if scanned_from > 0 else None,
                                      complete=False, url=self.rpc_url, note=note)
         result["partial_source"] = "rpc_logs"
+        result["scanned_range"] = {"from_block": scanned_from, "to_block": scanned_to}
+        result["provider_cap"] = {"max_windows_per_page": self.RPC_MAX_WINDOWS, "window_size_blocks": self.RPC_WINDOW}
         return result
 
     async def _blockscout_history(self, a, limit, cursor, api_base):
-        state = _cursor_decode(cursor)
+        state = _blockscout_cursor_decode(cursor)
         url_tx = f"{api_base}/addresses/{a}/transactions"
         url_tok = f"{api_base}/addresses/{a}/token-transfers"
         key = {"apikey": self.blockscout_key} if "api.blockscout.com" in api_base else {}
-        items, nxt = [], {}
+        items, nxt = [], {"tx": False, "tok": False}  # an exhausted stream stays exhausted on every later page
         src = "Blockscout PRO API" if key else "Blockscout"
         if state.get("tx") is not False:
             d = await self.request("GET", url_tx, params={**(state.get("tx") or {}), **key} or None, not_found_ok=True,
@@ -403,7 +621,7 @@ class EVMChain(ChainAdapter):
         if needs_key and not self.etherscan_key:
             raise NotConfigured(f"{self.name} address history needs a free Etherscan API key "
                                 "(set AMLPRO_ETHERSCAN_API_KEY). Balance and transaction lookup still work.")
-        page = int(cursor or 1)
+        page = _etherscan_page(cursor)
         offset = min(max(limit, 1), 100)
         base = {"chainid": self.chain_id, "apikey": self.etherscan_key or "placeholder", "address": a,
                 "page": page, "offset": offset, "sort": "desc", "module": "account"}
@@ -437,8 +655,16 @@ class EVMChain(ChainAdapter):
                                           kind="token", timestamp=ts_iso(t.get("timeStamp")),
                                           block=int(t.get("blockNumber") or 0), source=src, address=a))
         items.sort(key=lambda x: x["timestamp"] or "", reverse=True)
-        return self.history_result(a, items, next_cursor=str(page + 1) if full_pages else None,
-                                   complete=not full_pages, url=api_url)
+        # Etherscan-compatible APIs answer at most 10,000 records per query (page x offset). Beyond that the history
+        # is bounded, not complete: say so instead of requesting a page the API would refuse.
+        bounded = full_pages and (page + 1) * offset > 10000
+        result = self.history_result(a, items, next_cursor=str(page + 1) if full_pages and not bounded else None,
+                                     complete=not full_pages, url=api_url,
+                                     note=(f"Bounded history: {src} returns at most 10,000 records per query; older activity "
+                                           "is not listed here.") if bounded else None)
+        if bounded:
+            result["history_coverage"] = "bounded"
+        return result
 
     async def inspect_contract(self, address: str) -> dict:
         """Fetch verified contract ABI metadata from an available Blockscout API."""

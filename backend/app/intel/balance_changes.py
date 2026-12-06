@@ -1,0 +1,172 @@
+"""Per-address balance changes of an executed EVM transaction, from its receipt (Phalcon-style "balance changes").
+
+Works on any standard JSON-RPC (no debug tracer needed):
+- ERC-20 deltas come from Transfer(address,address,uint256) logs (3 topics). WETH-style Deposit/Withdrawal
+  logs are applied too, because they mint and burn the wrapped token without a Transfer event.
+- ERC-721 transfers (4 topics) are listed as NFT movements, not summed as amounts.
+- Native-coin deltas cover the top-level value and the gas fee only. Native value moved by internal calls is
+  not in the receipt; the call-trace view (debug tracer) shows it where the provider allows. This is stated
+  in the result instead of being guessed.
+A reverted transaction moves no tokens and no value: only the gas fee is charged.
+"""
+import re
+
+from fastapi import APIRouter, Depends, HTTPException, Path
+
+from app.auth import get_current_user
+from app.chains.base import ChainError, NotFound, NotSupported, now_iso, scaled
+from app.chains.evm import EVM_CONFIG, EVMChain
+from app.chains.registry import ORDER
+
+router = APIRouter(prefix="/intel/balance-changes", tags=["Execution forensics"])
+
+TX_HASH_RE = re.compile(r"^0x[0-9a-fA-F]{64}$")
+TRANSFER = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
+WETH_DEPOSIT = "0xe1fffcc4923d04b559f4d29a8bfc6cda04eb5b0d3c460751c2402c5c5cc9109c"     # Deposit(address,uint256)
+WETH_WITHDRAWAL = "0x7fcf532c15f0a6db0bd6d0e038bea71d30d808c7d98cb3bf7268a95bf5081b65"  # Withdrawal(address,uint256)
+MAX_LOGS = 1000
+MAX_TOKENS_WITH_METADATA = 40
+NATIVE = "native"
+
+
+def _addr_from_topic(t: str) -> str | None:
+    if not isinstance(t, str) or len(t) != 66:
+        return None
+    return "0x" + t[-40:].lower()
+
+
+def _word(data: str, i: int) -> int | None:
+    body = (data or "0x")[2:]
+    chunk = body[i * 64:(i + 1) * 64]
+    if len(chunk) != 64:
+        return None
+    try:
+        return int(chunk, 16)
+    except ValueError:
+        return None
+
+
+def _hex(v) -> int:
+    try:
+        return int(v, 16) if isinstance(v, str) else int(v or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
+def compute_changes(tx: dict, receipt: dict) -> dict:
+    """Pure function: raw integer deltas per (address, asset) and NFT movements."""
+    deltas: dict[tuple[str, str], int] = {}
+    nfts: list[dict] = []
+
+    def add(address, asset, amount):
+        if not address or amount == 0:
+            return
+        key = (address.lower(), asset)
+        deltas[key] = deltas.get(key, 0) + amount
+
+    success = _hex(receipt.get("status", "0x1")) == 1
+    sender = (tx.get("from") or receipt.get("from") or "").lower()
+    to = (tx.get("to") or receipt.get("to") or "")
+    to = to.lower() if to else None
+    gas_price = _hex(receipt.get("effectiveGasPrice") or tx.get("gasPrice"))
+    fee = _hex(receipt.get("gasUsed")) * gas_price
+    add(sender, NATIVE, -fee)
+    value = _hex(tx.get("value"))
+    if success and value and to:
+        add(sender, NATIVE, -value)
+        add(to, NATIVE, value)
+    skipped = 0
+    logs = receipt.get("logs") or []
+    if success:
+        for log in logs[:MAX_LOGS]:
+            topics = log.get("topics") or []
+            contract = (log.get("address") or "").lower()
+            if not topics or not contract or log.get("removed"):
+                continue
+            t0 = str(topics[0]).lower()
+            if t0 == TRANSFER and len(topics) == 3:
+                amount = _word(log.get("data"), 0)
+                src, dst = _addr_from_topic(topics[1]), _addr_from_topic(topics[2])
+                if amount is None or not src or not dst:
+                    skipped += 1
+                    continue
+                add(src, contract, -amount)
+                add(dst, contract, amount)
+            elif t0 == TRANSFER and len(topics) == 4:
+                src, dst = _addr_from_topic(topics[1]), _addr_from_topic(topics[2])
+                nfts.append({"contract": contract, "from_address": src, "to_address": dst, "token_id": str(_hex(topics[3]))})
+            elif t0 in (WETH_DEPOSIT, WETH_WITHDRAWAL) and len(topics) == 2:
+                amount = _word(log.get("data"), 0)
+                who = _addr_from_topic(topics[1])
+                if amount is None or not who:
+                    skipped += 1
+                    continue
+                add(who, contract, amount if t0 == WETH_DEPOSIT else -amount)
+    return {"success": success, "sender": sender, "fee": fee, "value": value, "deltas": deltas, "nfts": nfts,
+            "skipped_logs": skipped, "log_count": len(logs), "logs_truncated": len(logs) > MAX_LOGS}
+
+
+async def balance_changes(network: str, tx_hash: str, adapter: EVMChain | None = None) -> dict:
+    if network not in EVM_CONFIG or network not in ORDER:
+        raise NotSupported("Balance changes are available for enabled EVM networks")
+    if not TX_HASH_RE.fullmatch(tx_hash or ""):
+        raise ValueError("Transaction hash must be a 32-byte 0x-prefixed EVM hash")
+    adapter = adapter or EVMChain(network)
+    h = tx_hash.lower()
+    receipt = await adapter.rpc("eth_getTransactionReceipt", [h])
+    if not receipt:
+        raise NotFound("Transaction receipt not found on the configured RPC")
+    tx = await adapter.rpc("eth_getTransactionByHash", [h]) or {}
+    c = compute_changes(tx, receipt)
+
+    tokens = sorted({asset for (_, asset) in c["deltas"] if asset != NATIVE})
+    meta: dict[str, tuple] = {}
+    for tok in tokens[:MAX_TOKENS_WITH_METADATA]:
+        meta[tok] = await adapter._token_meta(tok)
+    native_symbol = EVM_CONFIG[network][1]
+
+    by_addr: dict[str, list] = {}
+    for (address, asset), raw in c["deltas"].items():
+        if raw == 0:
+            continue
+        if asset == NATIVE:
+            row = {"asset": NATIVE, "symbol": native_symbol, "raw_delta": str(raw), "delta": scaled(raw, 18)}
+        else:
+            sym, dec = meta.get(asset, (None, None))
+            row = {"asset": asset, "symbol": sym, "raw_delta": str(raw),
+                   "delta": scaled(raw, dec) if dec is not None else None, "decimals": dec}
+        by_addr.setdefault(address, []).append(row)
+    accounts = [{"address": a, "is_sender": a == c["sender"], "changes": sorted(rows, key=lambda r: (r["asset"] != NATIVE, r["asset"]))}
+                for a, rows in by_addr.items()]
+    accounts.sort(key=lambda x: (not x["is_sender"], -len(x["changes"]), x["address"]))
+
+    limitations = ["Native-coin changes include only the top-level value and the gas fee. Native value moved by "
+                   "internal calls is not in the receipt; use Trace execution (debug tracer) where the provider allows it.",
+                   "Token changes come from standard Transfer events (and WETH-style Deposit/Withdrawal). Tokens that "
+                   "change balances without these events (for example rebasing tokens) are not reflected."]
+    if not c["success"]:
+        limitations.insert(0, "The transaction reverted: no token or value movement took effect; only the gas fee was charged.")
+    if len(tokens) > MAX_TOKENS_WITH_METADATA:
+        limitations.append(f"Token symbol/decimals were looked up for the first {MAX_TOKENS_WITH_METADATA} tokens only; others show raw amounts.")
+    if c["logs_truncated"]:
+        limitations.append(f"Only the first {MAX_LOGS} of {c['log_count']} logs were read.")
+    if c["skipped_logs"]:
+        limitations.append(f"{c['skipped_logs']} malformed log(s) were skipped.")
+    return {"network": network, "tx_hash": h, "status": "success" if c["success"] else "reverted",
+            "sender": c["sender"], "gas_fee": scaled(c["fee"], 18), "value": scaled(c["value"], 18),
+            "accounts": accounts, "nft_transfers": c["nfts"], "token_count": len(tokens),
+            "method": "eth_getTransactionReceipt + eth_getTransactionByHash", "source": adapter.source_name(),
+            "retrieved_at": now_iso(), "limitations": limitations}
+
+
+@router.get("/{network}/{tx_hash}")
+async def transaction_balance_changes(network: str = Path(pattern=r"^[a-z0-9-]{2,40}$"),
+                                      tx_hash: str = Path(min_length=66, max_length=66), user=Depends(get_current_user)):
+    try:
+        return await balance_changes(network, tx_hash)
+    except (NotSupported, ValueError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    except NotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    except ChainError as exc:
+        raise HTTPException(status_code=503, detail=str(exc))

@@ -1,0 +1,217 @@
+import json
+from unittest.mock import patch
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.db import connect
+from app.intel import defi
+from app.intel.labels import PACK_DIR, load_official_packs
+from app.main import app
+
+TX = "0x" + "ab" * 32
+USER = "0x" + "11" * 20
+POOL = "0x" + "22" * 20
+TOKEN0 = "0x" + "33" * 20
+TOKEN1 = "0x" + "44" * 20
+UNI_V3_FACTORY = "0x1f98431c8ad98523631ae4a59f267346ea31f984"   # from the bundled pack (Uniswap docs)
+AAVE_V3_POOL = "0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2"     # from the bundled pack (Aave address book)
+
+
+def word(n: int) -> str:
+    return format(n % (1 << 256), "064x")
+
+
+def addr_topic(a: str) -> str:
+    return "0x" + a[2:].rjust(64, "0")
+
+
+def v3_swap_log(contract=POOL, amount0=-5 * 10**6, amount1=2 * 10**18):
+    return {"address": contract, "logIndex": "0x3",
+            "topics": [defi.topic("Swap(address,address,int256,int256,uint160,uint128,int24)"), addr_topic(USER), addr_topic(USER)],
+            "data": "0x" + word(amount0) + word(amount1) + word(1 << 96) + word(10**12) + word(-200)}
+
+
+def receipt(*logs, status="0x1"):
+    return {"transactionHash": TX, "status": status, "from": USER, "to": POOL, "logs": list(logs)}
+
+
+class FakeAdapter:
+    """eth_call answers for a pool whose factory is the official Uniswap V3 factory."""
+    def __init__(self, factory=UNI_V3_FACTORY):
+        self.factory = factory
+
+    async def rpc(self, method, params, cache=True):
+        to, data = params[0]["to"], params[0]["data"]
+        if to == POOL and data == defi.FACTORY_SELECTOR:
+            return "0x" + self.factory[2:].rjust(64, "0")
+        if to == POOL and data == defi.TOKEN0_SELECTOR:
+            return addr_topic(TOKEN0)
+        if to == POOL and data == defi.TOKEN1_SELECTOR:
+            return addr_topic(TOKEN1)
+        return "0x"
+
+    async def _token_meta(self, token):
+        return {TOKEN0: ("USDC", 6), TOKEN1: ("WETH", 18)}.get(token, (None, None))
+
+    def source_name(self):
+        return "test RPC"
+
+
+@pytest.fixture
+def packs():
+    with connect() as db:
+        load_official_packs(db)
+
+
+def test_keccak_matches_known_ethereum_hashes():
+    assert defi.keccak256(b"").hex() == "c5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470"
+    assert defi.topic("Transfer(address,address,uint256)") == "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
+    assert defi.topic("Swap(address,uint256,uint256,uint256,uint256,address)") == \
+        "0xd78ad95fa46c994b6551d0da85fc275fe613ce37657fb8d5e3d130840159d822"
+    assert defi.topic("Swap(address,address,int256,int256,uint160,uint128,int24)") == \
+        "0xc42079f94a6350d7e6235f29174924f928cc2ac818eb64fed8004e115fbcca67"
+    assert defi.topic("Deposit(address,uint256)") == "0xe1fffcc4923d04b559f4d29a8bfc6cda04eb5b0d3c460751c2402c5c5cc9109c"
+    # the same permutation with FIPS padding must equal hashlib's SHA3-256, including multi-block input
+    import hashlib
+    for n in (0, 135, 136, 137, 500):
+        assert defi.keccak256(b"x" * n, pad=0x06) == hashlib.sha3_256(b"x" * n).digest()
+
+
+def test_signed_amounts_and_addresses_decode():
+    e = defi.decode_log(v3_swap_log())
+    assert e["action"] == "swap" and e["family"].startswith("Uniswap V3")
+    assert e["fields"]["amount0"] == str(-5 * 10**6) and e["fields"]["amount1"] == str(2 * 10**18)
+    assert e["fields"]["tick"] == "-200" and e["fields"]["sender"] == USER
+    assert e["log_index"] == 3
+
+
+def test_lookalike_with_wrong_topic_count_or_short_data_is_not_decoded():
+    log = v3_swap_log()
+    assert defi.decode_log({**log, "topics": log["topics"][:2]}) is None
+    assert defi.decode_log({**log, "data": log["data"][:100]}) is None
+    assert defi.decode_log({"address": POOL, "topics": ["0x" + "ff" * 32], "data": "0x"}) is None
+
+
+def test_erc4626_and_aave_withdraw_are_told_apart_by_signature():
+    aave = {"address": AAVE_V3_POOL, "topics": [defi.topic("Withdraw(address,address,address,uint256)"),
+            addr_topic(TOKEN0), addr_topic(USER), addr_topic(USER)], "data": "0x" + word(7)}
+    vault = {"address": POOL, "topics": [defi.topic("Withdraw(address,address,address,uint256,uint256)"),
+             addr_topic(USER), addr_topic(USER), addr_topic(USER)], "data": "0x" + word(7) + word(6)}
+    assert defi.decode_log(aave)["action"] == "withdraw"
+    assert defi.decode_log(vault)["action"] == "vault_withdraw"
+
+
+@pytest.mark.asyncio
+async def test_pool_is_attributed_only_after_its_factory_is_verified_on_chain(packs):
+    out = await defi.decode_receipt("ethereum", receipt(v3_swap_log()), FakeAdapter())
+    ev = out["events"][0]
+    assert ev["attribution"]["level"] == "FACTORY VERIFIED"
+    assert ev["attribution"]["protocol"] == "Uniswap"
+    assert ev["attribution"]["source_url"].startswith("https://github.com/Uniswap/docs/")
+    assert ev["fields"]["token0"] == TOKEN0
+    assert ev["scaled"]["amount0"] == {"value": "-5", "symbol": "USDC"}
+    assert ev["scaled"]["amount1"] == {"value": "2", "symbol": "WETH"}
+    assert out["protocols"] == ["Uniswap"] and out["actions"] == {"swap": 1}
+
+
+@pytest.mark.asyncio
+async def test_fork_pool_with_unknown_factory_stays_signature_only(packs):
+    out = await defi.decode_receipt("ethereum", receipt(v3_swap_log()), FakeAdapter(factory="0x" + "99" * 20))
+    ev = out["events"][0]
+    assert ev["attribution"]["level"] == "SIGNATURE ONLY" and ev["attribution"]["protocol"] is None
+    assert out["protocols"] == []
+
+
+@pytest.mark.asyncio
+async def test_official_contract_event_is_attributed_from_the_pack(packs):
+    supply = {"address": AAVE_V3_POOL, "logIndex": "0x1",
+              "topics": [defi.topic("Supply(address,address,address,uint256,uint16)"), addr_topic(TOKEN0),
+                         addr_topic(USER), "0x" + word(0)],
+              "data": "0x" + word(int(USER, 16)) + word(25 * 10**6)}
+    out = await defi.decode_receipt("ethereum", receipt(supply), FakeAdapter())
+    ev = out["events"][0]
+    assert ev["attribution"]["level"] == "OFFICIAL CONTRACT"
+    assert ev["attribution"]["contract_label"] == "Aave V3 Pool"
+    assert ev["fields"]["user"] == USER and "referral_code" not in ev["fields"]
+    assert ev["scaled"]["amount"] == {"value": "25", "symbol": "USDC"}
+
+
+@pytest.mark.asyncio
+async def test_without_packs_nothing_is_attributed():
+    out = await defi.decode_receipt("ethereum", receipt(v3_swap_log()), FakeAdapter())
+    assert out["events"][0]["attribution"]["level"] == "SIGNATURE ONLY"
+
+
+def test_pack_entries_are_sourced_valid_and_unique():
+    pack = json.loads((PACK_DIR / "official_defi.json").read_text())
+    seen = set()
+    assert len(pack["entries"]) > 100
+    for e in pack["entries"]:
+        assert e["category"] == "defi" and e["entity"] in {"Uniswap", "Aave", "Balancer"}
+        assert e["source_url"].startswith(("https://github.com/Uniswap/docs/", "https://github.com/bgd-labs/aave-address-book/",
+                                           "https://github.com/balancer/balancer-deployments/"))
+        assert len(e["address"]) == 42 and int(e["address"], 16) >= 0
+        key = (e["network"], e["address"].lower())
+        assert key not in seen
+        seen.add(key)
+    assert ("ethereum", UNI_V3_FACTORY) in seen and ("ethereum", AAVE_V3_POOL) in seen
+
+
+def test_endpoint_rejects_non_evm_and_bad_hash_and_maps_missing_receipt():
+    client = TestClient(app)
+    assert client.get(f"/api/v1/intel/defi/bitcoin/tx/{TX}").status_code == 422
+    assert client.get(f"/api/v1/intel/defi/base/tx/{TX}").status_code == 422  # disabled network
+    assert client.get("/api/v1/intel/defi/ethereum/tx/0x" + "zz" * 32).status_code == 422
+
+    async def no_receipt(self, method, params, cache=True):
+        return None
+    with patch("app.chains.evm.EVMChain.rpc", no_receipt):
+        assert client.get(f"/api/v1/intel/defi/ethereum/tx/{TX}").status_code == 404
+
+
+def test_catalogue_lists_events_and_pack_coverage():
+    body = TestClient(app).get("/api/v1/intel/defi/catalogue").json()
+    assert any(e["action"] == "liquidation" for e in body["events"])
+    assert "ethereum" in body["label_pack"]["protocols"]["Aave"]
+
+
+TORNADO_ETH_01 = "0x12d66f87a04a9e220743712ce6d9bb1b5616b8fc"  # tornado-cli config.js, netId1 eth 0.1
+
+
+def tornado_withdrawal(contract=TORNADO_ETH_01):
+    relayer = "0x" + "55" * 20
+    return {"address": contract, "logIndex": "0x9",
+            "topics": [defi.topic("Withdrawal(address,bytes32,address,uint256)"), addr_topic(relayer)],
+            "data": "0x" + word(int(USER, 16)) + "cd" * 32 + word(10**15)}
+
+
+@pytest.mark.asyncio
+async def test_mixer_withdrawal_is_attributed_from_the_official_pack_with_caveats(packs):
+    out = await defi.decode_receipt("ethereum", receipt(tornado_withdrawal()), FakeAdapter())
+    ev = out["events"][0]
+    assert ev["action"] == "mixer_withdrawal"
+    assert ev["fields"]["to"] == USER and ev["fields"]["nullifier_hash"] == "0x" + "cd" * 32
+    assert ev["attribution"]["level"] == "OFFICIAL CONTRACT" and ev["attribution"]["category"] == "mixer"
+    assert ev["attribution"]["protocol"] == "Tornado Cash"
+    assert out["mixer_interaction"]["detected"] and out["mixer_interaction"]["attributed"]
+    assert "not a sanctions designation" in out["mixer_interaction"]["note"]
+
+
+@pytest.mark.asyncio
+async def test_mixer_lookalike_contract_is_detected_but_not_attributed(packs):
+    out = await defi.decode_receipt("ethereum", receipt(tornado_withdrawal("0x" + "77" * 20)), FakeAdapter())
+    assert out["mixer_interaction"] == {**out["mixer_interaction"], "detected": True, "attributed": False}
+    assert out["events"][0]["attribution"]["level"] == "SIGNATURE ONLY"
+
+
+def test_mixer_pack_is_sourced_pinned_and_labels_carry_the_sanctions_caveat(packs):
+    pack = json.loads((PACK_DIR / "official_mixers.json").read_text())
+    assert len(pack["entries"]) >= 40
+    for e in pack["entries"]:
+        assert e["category"] == "mixer" and e["entity"] == "Tornado Cash"
+        assert e["source_url"].startswith("https://github.com/tornadocash/tornado-cli/blob/")
+    from app.intel.labels import labels_for
+    with connect() as db:
+        row = labels_for(db, "ethereum", [TORNADO_ETH_01])[TORNADO_ETH_01][0]
+    assert row["category"] == "mixer" and "not a sanctions designation" in row["analyst_notes"]

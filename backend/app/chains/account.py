@@ -7,7 +7,9 @@ import os
 from collections import defaultdict
 from decimal import Decimal
 
-from app.chains.base import (ChainAdapter, NotConfigured, NotFound, NotSupported, SourceUnavailable,
+import httpx
+
+from app.chains.base import (ChainAdapter, InvalidCursor, NotConfigured, NotFound, NotSupported, RateLimited, SourceUnavailable, decode_json_cursor,
                              scaled, transfer, ts_iso)
 from app.chains.validation import InvalidAddress, ss58_decode, v_tron
 
@@ -17,12 +19,7 @@ def _enc(obj) -> str | None:
 
 
 def _dec(cursor):
-    if not cursor:
-        return {}
-    try:
-        return json.loads(base64.urlsafe_b64decode(cursor.encode()))
-    except Exception:
-        return {}
+    return decode_json_cursor(cursor, object_only=False)
 
 
 # ======================================================================= TRON
@@ -84,6 +81,8 @@ class Tron(ChainAdapter):
     async def history(self, address, limit=50, cursor=None):
         a = self.validate(address)
         state = _dec(cursor)
+        if not isinstance(state, dict) or set(state) - {"n", "t"} or any(value is not False and not isinstance(value, str) for value in state.values()):
+            raise InvalidCursor("TRON history cursor has an invalid shape")
         lim = min(max(limit, 1), 200)
         items, nxt = [], {}
         src = self.source_name()
@@ -120,7 +119,19 @@ class Tron(ChainAdapter):
             nxt["t"] = (d.get("meta") or {}).get("fingerprint") or False
         items.sort(key=lambda x: x["timestamp"] or "", reverse=True)
         more = any(nxt.values())
-        return self.history_result(a, items, next_cursor=_enc(nxt) if more else None, complete=not more, url=url)
+        result = self.history_result(a, items, next_cursor=_enc(nxt) if more else None, complete=not more, url=url)
+        result["provider_requests"] = int(state.get("n") is not False) + int(state.get("t") is not False)
+        result["provider_endpoints"] = [
+            endpoint for endpoint, enabled in (("native_trx", state.get("n") is not False),
+                                               ("trc20", state.get("t") is not False)) if enabled
+        ]
+        result["provider_cap"] = {
+            "limit_per_endpoint": lim,
+            "max_endpoints_per_page": 2,
+            "pagination_mode": "independent_fingerprints",
+            "confirmed_only": True,
+        }
+        return result
 
     async def transaction(self, tx_hash):
         h = tx_hash.strip().lower().removeprefix("0x")
@@ -268,14 +279,32 @@ class XRPLedger(ChainAdapter):
     sources = [{"name": "XRPL Cluster public servers", "url": "https://xrplcluster.com", "type": "public rippled cluster",
                 "terms": "https://xrplcluster.com", "notes": "Free community full-history servers; alternative https://s1.ripple.com:51234."}]
 
+    # Public full-history fallbacks, tried in order when the configured server fails (operator-set URL: no fallback).
+    FALLBACK_URLS = ("https://s2.ripple.com:51234", "https://xrpl.ws")
+
+    def _urls(self):
+        if os.getenv(self.env_url, "").strip():
+            return [self.base_url]
+        return [self.base_url] + [u for u in self.FALLBACK_URLS if u != self.base_url]
+
     async def rpc(self, method, params, cache=True):
-        d = await self.request("POST", self.base_url, json={"method": method, "params": [params]}, cache=cache)
-        r = d.get("result") or {}
-        if r.get("status") == "error":
-            if r.get("error") in ("actNotFound", "txnNotFound"):
-                raise NotFound(r.get("error_message") or r["error"])
-            raise SourceUnavailable(f"XRPL error: {r.get('error')}")
-        return r
+        last = None
+        for url in self._urls():
+            try:
+                d = await self.request("POST", url, json={"method": method, "params": [params]}, cache=cache,
+                                       source=f"XRPL ({httpx.URL(url).host})")
+            except (SourceUnavailable, RateLimited, NotConfigured) as exc:
+                last = exc
+                continue
+            r = d.get("result") or {}
+            if r.get("status") == "error":
+                if r.get("error") in ("actNotFound", "txnNotFound"):
+                    raise NotFound(r.get("error_message") or r["error"])
+                last = SourceUnavailable(f"XRPL error: {r.get('error')}")
+                continue
+            self.served_url = url
+            return r
+        raise last or SourceUnavailable("No XRPL server answered")
 
     async def status(self):
         r = await self.rpc("server_info", {}, cache=False)
@@ -559,6 +588,18 @@ class Algorand(ChainAdapter):
                               url=url, extra={"tx_type": tx.get("tx-type")})
 
 
+import re  # noqa: E402  (kept beside its users to avoid touching the shared import block)
+
+try:  # shared typed 400 error from the wallet-history pagination work (#136)
+    from app.chains.base import InvalidCursor  # noqa: E402
+except ImportError:  # pragma: no cover - until that branch lands on main
+    from app.chains.base import ChainError  # noqa: E402
+
+    class InvalidCursor(ChainError):
+        status_code = 400
+        code = "invalid_cursor"
+
+
 # ===================================================================== COSMOS
 class Cosmos(ChainAdapter):
     id, name, symbol, decimals, family = "cosmos", "Cosmos Hub", "ATOM", 6, "Cosmos"
@@ -609,22 +650,38 @@ class Cosmos(ChainAdapter):
             legacy = {"events": query, "pagination.limit": limit, "pagination.offset": (page - 1) * limit, "order_by": "ORDER_BY_DESC"}
             return await self.request("GET", url, params=legacy)
 
+    COSMOS_QUERIES = {"s": "message.sender='{a}'", "r": "transfer.recipient='{a}'"}
+
+    @staticmethod
+    def _cosmos_cursor(cursor):
+        """'<page>:<queries>' (queries still open, e.g. 's', 'r', 'sr'). A bare page number means both."""
+        if not cursor:
+            return 1, "sr"
+        match = re.fullmatch(r"([1-9][0-9]{0,5})(?::([sr]{1,2}))?", str(cursor))
+        if not match:
+            raise InvalidCursor("Cosmos history cursor is malformed")
+        return int(match.group(1)), match.group(2) or "sr"
+
     async def history(self, address, limit=25, cursor=None):
         a = self.validate(address)
-        page = int(cursor or 1)
+        page, open_queries = self._cosmos_cursor(cursor)
         lim = min(max(limit, 1), 50)
-        seen, items, more = set(), [], False
-        for q in (f"message.sender='{a}'", f"transfer.recipient='{a}'"):
-            d = await self._search(q, page, lim)
+        seen, items, still_open = set(), [], ""
+        # Query only searches that still had results: Cosmos SDK answers an out-of-range page with a
+        # server error, which must not be mistaken for an unreachable source.
+        for key in open_queries:
+            d = await self._search(self.COSMOS_QUERIES[key].format(a=a), page, lim)
             rows = d.get("tx_responses", []) or []
-            more = more or len(rows) >= lim
+            if len(rows) >= lim:
+                still_open += key
             for r in rows:
                 if r.get("txhash") in seen:
                     continue
                 seen.add(r.get("txhash"))
                 items.extend(self._normalise(r, a))
         items.sort(key=lambda x: x["timestamp"] or "", reverse=True)
-        return self.history_result(a, items, next_cursor=str(page + 1) if more else None, complete=not more,
+        nxt = f"{page + 1}:{still_open}" if still_open else None
+        return self.history_result(a, items, next_cursor=nxt, complete=nxt is None,
                                    url=f"{self.base_url}/cosmos/tx/v1beta1/txs")
 
     async def transaction(self, tx_hash):
@@ -693,19 +750,43 @@ class Near(ChainAdapter):
         return out
 
     async def history(self, address, limit=25, cursor=None):
+        """NearBlocks: the provider's own opaque cursor ('c<token>') is preferred; page numbers ('<n>', max 200)
+        are the fallback when the response carries no cursor."""
         a = self.validate(address)
-        page = int(cursor or 1)
         lim = min(max(limit, 1), 25)
+        params = {"per_page": lim, "order": "desc"}
+        page = 1
+        if cursor:
+            m = re.fullmatch(r"c([A-Za-z0-9_=-]{1,200})|([1-9][0-9]{0,2})", str(cursor))
+            if not m or (m.group(2) and int(m.group(2)) > 200):
+                raise InvalidCursor("NEAR history cursor is malformed")
+            if m.group(1):
+                params["cursor"] = m.group(1)
+            else:
+                page = int(m.group(2))
+        if "cursor" not in params:
+            params["page"] = page
         url = f"{self.explorer}/v1/account/{a}/txns"
-        d = await self.request("GET", url, params={"page": page, "per_page": lim, "order": "desc"})
+        d = await self.request("GET", url, params=params, source="NearBlocks API")
         rows = d.get("txns", [])
         items = [i for t in rows for i in self._normalise(t, a)]
-        nxt = str(page + 1) if len(rows) >= lim else None
-        return self.history_result(a, items, next_cursor=nxt, complete=nxt is None, url=url)
+        nxt = None
+        if len(rows) >= lim:
+            provider_cursor = str(d.get("cursor") or "")
+            if re.fullmatch(r"[A-Za-z0-9_=-]{1,200}", provider_cursor):
+                nxt = "c" + provider_cursor
+            elif "cursor" not in params and page < 200:
+                nxt = str(page + 1)
+        result = self.history_result(a, items, next_cursor=nxt, complete=nxt is None, url=url)
+        result["source"] = "NearBlocks API"
+        if rows and not items:
+            result["coverage_note"] = (f"{len(rows)} transactions on this page carried no NEAR or token transfer "
+                                       "(contract calls only); continue to the next page for value movements.")
+        return result
 
     async def transaction(self, tx_hash):
         url = f"{self.explorer}/v1/txns/{tx_hash.strip()}"
-        d = await self.request("GET", url)
+        d = await self.request("GET", url, source="NearBlocks API")
         rows = d.get("txns") or []
         if not rows:
             raise NotFound("Transaction not found on NearBlocks")

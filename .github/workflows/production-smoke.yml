@@ -1,0 +1,27 @@
+name: AMLPro Production Smoke (read-only)
+
+on:
+  deployment_status:
+  workflow_dispatch:
+  schedule:
+    - cron: "41 */6 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    name: Public production pages and endpoints
+    if: github.event_name != 'deployment_status' || github.event.deployment_status.state == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Wait for the new deployment to start serving
+        if: github.event_name == 'deployment_status'
+        run: sleep 60
+      - name: Smoke check (GET only, no sign-in)
+        run: python scripts/production_smoke.py

@@ -1,0 +1,123 @@
+# AMLPro — master progress (persistent, resumable)
+
+This file, together with the four files below, is the source of truth for project progress. Chat history is not.
+
+- `AMLPRO_FEATURE_MATRIX.md`
+- `AMLPRO_TEST_RESULTS.md`
+- `AMLPRO_DEPLOYMENT_STATUS.md`
+- `AMLPRO_ARCHITECTURE.md`
+
+A task counts as **saved** only after it is committed and pushed to `amlpro/master-execution-status` (PR #147).
+
+## Resume procedure (every new session)
+
+1. Read these five documents, `AMLPRO_COMPLETION_SCORECARD.md` and `AMLPRO_MASTER_EXECUTION_STATUS.md`.
+2. Run `git fetch origin && git log --oneline -15 origin/amlpro/master-execution-status` to see the latest commits.
+3. Check the CI status of the head commit:
+   `gh api "repos/mukesh-AmlPro/crypto-investigation-engine/actions/runs?head_sha=<sha>"`
+4. Get the live matrix from the "AMLPro Live Network Smoke Checks" job log:
+   `gh api repos/.../actions/jobs/<id>/logs`
+5. Resume from the first item in **Next actionable tasks** below. Do not redo DONE items.
+
+Status vocabulary:
+
+| Status | Meaning |
+|---|---|
+| DONE | Committed, pushed and tested; real-data evidence where applicable |
+| TESTING | Pushed; waiting for CI or the live matrix |
+| IN PROGRESS | Being worked on |
+| PENDING | Not started |
+| BLOCKED | Needs an owner action or an external change |
+
+"Production verified" is never claimed without a deployment check (see `AMLPRO_DEPLOYMENT_STATUS.md`).
+
+## Owner directives in force
+
+These directives define scope and limits for all work:
+
+- **Free by default.** No paid API key or subscription is mandatory for core investigation. Free keys are optional enhancements.
+- **Disabled networks.** Base, Polkadot and Monero are disabled by default and their code is kept. Sui is also disabled by default, for a technical reason (see below).
+- **Honest status.** Network states are LIVE, PARTIAL, DEGRADED, OFFLINE and DISABLED. A responding RPC alone is never LIVE.
+- **Sanctions scope.** Screening covers blockchain addresses and transactions only. AMLPro Academy is out of scope.
+- **Merges:** on 2026-12-06 the owner instructed "khud kro sab task" (do all tasks yourself). The agent may merge reviewed, CI-green PRs into `main`. It never pushes directly to `main`.
+- **Hard prohibitions:**
+  - no production deploy by the agent (the owner deploys on Railway);
+  - no change to production Railway variables or secrets;
+  - no paid services;
+  - no blockchain signing or transfers.
+
+## Milestone history (this branch)
+
+| # | Milestone | Commit(s) | Evidence | Status |
+|---|---|---|---|---|
+| M1 | Evidence-based completion scorecard | `937000a`, `4841171` | `AMLPRO_COMPLETION_SCORECARD.md` | DONE |
+| M2 | Keyed matrix in CI using the owner's GitHub secrets (values never printed) | `6f3f6ac` | run 47627288529 | DONE |
+| M3 | EVM sample discovery and per-source history diagnosis | `ca75c6c`, `e1718ee` | run 47627538016 exposed a false BSC LIVE | DONE |
+| M4 | Fix the false-empty BSC/Sonic history (Blockscout PRO only for chains it indexes) | `b50354e` | run 47628331456: Sonic LIVE with 7 real transfers; BSC honestly PARTIAL | DONE |
+| M5 | `AMLPRO_DISABLED_NETWORKS` (default `base,polkadot,monero`), code kept, DISABLED status in APIs | `b50354e`, `d18307a` | `test_disabled_networks_*` | DONE |
+| M6 | Keyless probe of 38 EVM chains | `b50354e`, `fed90ee` | run 47629287274: 15 KEYLESS, 4 free-key-only | DONE |
+| M7 | 15 keyless EVM networks, free RPC failover, per-host circuit breaker | `d18307a` | run 47629865736: keyless 27/35 LIVE | DONE |
+| M8 | Pruned-RPC transaction fallback (Blockscout / Routescan proxy), head margin, wider discovery | `b4da30f` | run 47630639608: Mantle, Fuse, Rootstock, Boba, Metis, Flare and Manta LIVE | DONE |
+| M9 | Sui and Aptos adapters (keyless) | `0a17168` | run 47630639608: Sui OFFLINE (JSON-RPC removed upstream), Aptos RATE_LIMITED (anonymous indexer 429) | DONE (code) / see M10 |
+| M10 | Sui disabled by default; Aptos node-API history fallback; persistent progress docs | `2746714` | run 47631467540: keyless 30/36 LIVE, keyed 34/36 LIVE; Aptos PARTIAL (not RATE_LIMITED) | DONE |
+| M12 | PR #147 merged into `main` by the owner; free Railway domain `amlpro-intelligence.up.railway.app` | `049453d` | Railway ACTIVE; `/api/v1/public/networks` serves the new network list (owner screenshot) | DONE |
+| M13 | PR #156 merged (`29063a2`) and deployed ACTIVE on Railway (owner screenshot) | `29063a2` | CI green on main; manual deploy | DONE |
+| M14 | Owner instruction "khud kro sab task" (do all tasks yourself): merged feature PRs #151→#133 (investigator workspace layout), #148 (Safe monitor), #152 (evidence register), #153 (execution forensics), #154 (bridge evidence), #150 (explorer utilities; test updated for disabled Monero). Before merging, all 7 were trial-merged on main: 535 tests pass, JS syntax OK | `fac6141`, `a5ce6df`, `e1f645f`, `51f2c8a`, `2812dd4`, `e26f31d`, `374250c` | main `374250c`: backend tests, security and frontend syntax success; Playwright 1366/390 px: home shows 36 networks, no overflow | DONE (main) / PENDING (Railway deploy) |
+| M15 | Merged #146 (wallet history pagination; conflicts resolved, `7669f65`) and #155 (ChainGate optional RPC, merged with breaker/failover; ChainGate unused without a key) | `af320d5`, `6a940f3` | Main CI on `6a940f3`: backend tests, security, frontend syntax, entitlements all success; 581 tests locally | DONE (main) / PENDING (Railway deploy) |
+| M16 | DeFi intelligence (matrix #9): receipt decoding of 17 events, evidence-based attribution, 183-entry official pack (Uniswap, Aave, Balancer), dashboard card | `3f056b9` (PR #158) | Live job 146053012609: 6 networks decoded on real transactions | DONE |
+| M11 | Feature parity matrix (18 capabilities, evidence, gaps) | `b4da30f`, `2746714` | `AMLPRO_FEATURE_MATRIX.md` | DONE |
+
+Earlier cycles (1–18: #136–#142 slices, PRs #146–#154, scorecard) are recorded in `AMLPRO_MASTER_EXECUTION_STATUS.md`.
+
+## Launch checklist (public launch target: within 48 hours of 2026-12-06 11:30 UTC)
+
+The owner has committed publicly to this launch. A scheduled task (`trig_015Ejk3ajAtC4y9Tz5rZVB5r`, every 3 hours, bound to the agent session) takes the first open agent item. "Zero error" means zero known errors after the checks below. It cannot be a guarantee.
+
+| # | Item | Owner | Status |
+|---|---|---|---|
+| L1 | Login lockout and "Rate limit exceeded" hit every visitor behind Railway's proxy | Agent | DONE: PR #162 (`85acec0`); auto-deploys after CI |
+| L2 | Owner can sign in to production after L1 deploys (wait 15 min after the last failed attempt; if the password is forgotten, run `python -m app.recover_super_admin --password` in the Railway Console) | Owner | PENDING |
+| L3 | End-to-end sweep of every page (home, dashboard sections, share) with Playwright: console errors, failed API calls, 1366 px and 390 px layouts; fix every finding | Agent | DONE (PR #167): `scripts/ui_sweep.js` covers 19 dashboard sections and 2 public pages at 1366 and 390 px. First run: 0 JS errors, 0 failed API calls, 4 overflows (flow header, control-centre tables, sanctions header). Fixed; re-run: 0 findings except the expected pre-login `/auth/me` 401. Limit: blockchain lookups are not exercised (the sandbox cannot reach chain RPCs; the CI live matrix covers them) |
+| L3c | EVM history pagination defect (issue #136; PRs #159/#166 proposed partial fixes). Confirmed still present on main: a Blockscout page 2 failed with "unsupported fields", an `rpc:0` cursor restarted at the head, and a failed continuation page silently restarted the history. Fixed in PR #190: a dedicated Blockscout cursor validator, `rpc:0` honoured, a retryable error instead of a silent restart, Etherscan page validation, and the 10,000-record limit marked "bounded". The #166 tests are included, plus 21 new ones | Agent | IMPLEMENTED, awaiting owner merge. Evidence: full suite 680 passed; live matrix on PR #190 shows EVM page 2 working (ethereum 100 transfers, optimism 50, zksync-era 50, fuse 50, avalanche-c 17), 0 overlap, no cursor errors. The ChainGate check failed with a keyless-tier HTTP 429 (third-party rate limit, unrelated). Owner: merge #190, then close #159/#166 as superseded |
+| L3b | Mobile: the navigation takes three rows and the top bar about 270 px, so content starts low on phones. Collapse it behind the menu button on narrow screens | Agent | DONE: PR #184 (slide-in menu behind ☰ on ≤950 px; UI sweep asserts it opens and closes) |
+| L4 | Public pages: Privacy Policy, Terms of Use, Contact, and the investigation disclaimer. The agent drafts factual pages from what the code does, marked "pending owner/legal review" | Agent drafts → Owner approves | DRAFT DONE (PR #169): `/legal` (+ `/privacy`, `/terms`, `/contact`), linked from the home footer and sign-in card. Owner: set `AMLPRO_CONTACT_EMAIL` (and optionally `AMLPRO_OPERATOR_NAME`) in Railway; after reviewing the text set `AMLPRO_LEGAL_APPROVED=true` to remove the draft notice. Governing law and company details are not stated: owner to supply |
+| L2b | Production had **no Super Admin account** (console: "No Super Admin account exists yet"), so no sign-in could succeed | Owner runs the one-time create command in the Railway Console (password typed, not stored in variables) | DONE: owner reports sign-in works (2026-12-06) |
+| L5 | 404 page, friendly API error messages, and the remaining wait time shown on login lockout | Agent | DONE: lockout wait time (PR #164), 404 page (PR #171), plain-language dashboard API errors by status and field, offline/unreachable message (this PR) |
+| L6a | Sign-in by password **or** emailed one-time code (owner request). Code: 6 digits, 10 min, single use, 5 attempts, shared lockout, MFA still required when enrolled; hidden unless SMTP is set | Agent | DONE: PR #165 (Playwright end-to-end with a local test SMTP server) |
+| L6 | Password-reset email. SMTP is not configured, so reset links are not sent. Options: (a) owner sets free SMTP variables `AMLPRO_SMTP_*` in Railway; (b) launch with admin-assisted resets and say so on the sign-in page | Owner decision | PENDING (until then the page already says (b)) |
+| L7 | Railway trial credit ($4.98 / 29 days). The service stops when it ends | Owner decision | PENDING |
+| L8 | Production smoke after deploy: `/ready`, `/api/v1/public/networks`, sign-in, one wallet profile, one trace, DeFi decode on a real transaction | Owner runs with agent's checklist; agent records | PUBLIC PART AUTOMATED: `.github/workflows/production-smoke.yml` runs `scripts/production_smoke.py` (GET only, no sign-in) after each successful deployment and every 6 h: pages, /ready, storage, 36 networks, signed-out API refused. Signed-in steps (wallet, trace, DeFi decode) stay with the owner |
+| L4b | Home page did not list recent capabilities (call trace, DeFi and mixer decoding, approval risk) | Agent | DONE: PR #170 |
+| L4c | Owner asked for a MetaSleuth/BlockSec/Arkham-style cinematic 3D website (original design, not copied) | Agent | MOSTLY DONE: gold theme site and dashboard (#179–#182), scroll-driven 3D sections (#183). Open: optional space/galaxy hero background (owner to confirm), 3D network-status constellation |
+| L2c | Production data may not persist across deploys: network status reset to NOT CHECKED and the Super Admin was missing. `GET /api/v1/info` now reports `persistent_storage` (PR #176) | Owner: open `/api/v1/info`; if false, set the Railway volume mount path to `/var/lib/amlpro` | DONE: owner confirmed `persistent_storage: true` on 2026-12-06; production smoke (below) now checks it after every deploy |
+| L9 | Payment collection stays disabled; no person/PEP screening; sanctions scope is blockchain only | Agent verifies | DONE: `tests/test_launch_scope_guard.py` fails the build if payment-provider code appears, billing is enabled, a non-blockchain screening route is added, or a signing/transfer route exists |
+
+## Next actionable tasks (in order)
+
+1. **Aptos LIVE.** Matrix discovery for Aptos was widened (any successful user transaction). Confirm in the next CI matrix that a real Aptos transaction and history are verified.
+2. **Migrate Sui to GraphQL.** Move the adapter to the public Sui GraphQL endpoint, verify it in the CI matrix, then remove `sui` from `DEFAULT_DISABLED`.
+3. **Find a keyless BSC history source.** Candidates are a self-hosted indexer and public BSC archive RPC log scans with a bounded range. Until then, keep BSC PARTIAL.
+4. **Fill the mixer intelligence gap (feature matrix #10).** DeFi (#9) is done (M16). Mixer labels need official or documented sources only (for example, OFAC-listed Tornado Cash contracts are already covered by sanctions).
+5. **Sui/Aptos UI check.** Confirm the dashboard's network selector and address detection show the Move networks correctly, and take Playwright screenshots at 1366 and 390 px.
+6. **Update the scorecard** (`AMLPRO_COMPLETION_SCORECARD.md`) with the new network coverage.
+
+## Blocked: needs owner action
+
+| Item | Why | Owner action |
+|---|---|---|
+| Production verification of PR #147 | Merged (`049453d`); URL https://amlpro-intelligence.up.railway.app is not reachable from the agent's environment | Owner: run the Super Admin network health check in production so statuses replace "NOT CHECKED"; previously required confirming that `/health` and `/api/v1/public/networks` (36 items, 4 disabled) respond |
+| Production check of `35e7ef2` | Auto deploy + Wait for CI are now ON; Railway reports success | Owner: open the site and confirm the "DeFi & mixer activity" card; send a screenshot |
+| Railway trial credit | $4.98 / 29 days left on the trial | Owner decision: choose a plan before the credit ends, or the service stops |
+| Older draft stack #66–#114 (DeFi: Uniswap V4, Balancer V2, Aave, Compound, ERC-4626; NFT; simulation; mempool) and #124/#131/#145/#149 | Stacked/duplicate drafts written against an old main; several superseded (see scorecard duplicates) | Agent: triage → rebase the non-duplicate DeFi intelligence onto main as fresh PRs, test, merge |
+| Polygon and Arbitrum full history on Railway without keys | Public Blockscout hosts may refuse cloud IPs with 403 | Optional: set a free `AMLPRO_BLOCKSCOUT_API_KEY` in Railway (free; already set in GitHub secrets) |
+| Aptos indexer volume | The anonymous tier is rate limited | Optional: a free Aptos Build key (not required; the fallback works) |
+| Polkadot | Disabled by owner request; needs a free Subscan key | Optional: provide a key and remove `polkadot` from `AMLPRO_DISABLED_NETWORKS` |
+
+### L4d — Gold theme home + scheduled network checks (2026-12-06)
+- Home restyled warm gold/copper on black (original design): gradient title, pill search, network icon row,
+  2×2 investigation scenarios, label-category marquee (real AMLPro categories, no invented counts), four
+  "tracking" feature cards with original SVG illustrations (labelled as illustrations), gold CTA band.
+- No testimonials: AMLPro has none yet and inventing them would be fabricated.
+- Network cards no longer say "Data source not checked yet"; unchecked networks show SUPPORTED.
+- `app.chains.health.background_loop` re-checks every network 90 s after start and then every
+  `AMLPRO_HEALTH_INTERVAL_HOURS` (default 6; 0 disables), skipping when a recent result exists. Read-only.

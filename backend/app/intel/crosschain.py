@@ -4,6 +4,11 @@ Transactions are never linked because amounts are similar. A correlation
 requires evidence that the source transaction interacted with a bridge
 contract/address labelled with a documented source; amount and time
 consistency only raise confidence once that evidence exists.
+
+Every result lists the exact supporting evidence and the counter-evidence
+that was found. "High" additionally requires both sides to be labelled as
+the same bridge (label entity) and no counter-evidence at all, so neither
+amount/time similarity nor one-sided bridge labels can ever reach it.
 """
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
@@ -12,12 +17,169 @@ from app.chains.registry import get_adapter
 from app.db import connect
 from app.intel.labels import labels_for
 
+MAX_DELAY_MINUTES = 24 * 60
+FAILED_STATES = {"failed", "fail", "reverted", "error"}
+
 
 def _d(v):
     try:
         return Decimal(str(v))
     except (InvalidOperation, TypeError):
         return None
+
+
+def _bridge_entries(labels: dict) -> list[dict]:
+    out = []
+    for address, rows in labels.items():
+        bridge = [r for r in rows if r.get("category") == "bridge"]
+        if bridge:
+            out.append({"address": address,
+                        "labels": [r["label"] for r in bridge],
+                        "entities": sorted({(r.get("entity") or "").strip() for r in bridge if (r.get("entity") or "").strip()}),
+                        "classifications": sorted({r.get("classification") or "" for r in bridge} - {""}),
+                        "sources": [r.get("source_url") or r.get("source") for r in bridge]})
+    return out
+
+
+def _entity_networks(db, entities: set[str], tenant_id: str) -> dict[str, set[str]]:
+    """Networks on which each bridge entity has an approved bridge label (its documented deployments)."""
+    out = {}
+    for entity in entities:
+        rows = db.execute("""SELECT DISTINCT network FROM address_labels WHERE active=1 AND category='bridge'
+                             AND entity=? AND review_status='approved' AND (tenant_id IS NULL OR tenant_id=?)""",
+                          (entity, tenant_id)).fetchall()
+        out[entity] = {r["network"] for r in rows}
+    return out
+
+
+def assess(src: dict, dst: dict, source_network: str, dest_network: str, bridge_src: list, bridge_dst: list,
+           entity_networks: dict | None = None) -> dict:
+    """Pure assessment of two normalised transactions plus the bridge labels found on each side."""
+    entity_networks = entity_networks or {}
+    checks, evidence, counter = [], [], []
+
+    # -- timing
+    t_src = datetime.fromisoformat(src["timestamp"]) if src.get("timestamp") else None
+    t_dst = datetime.fromisoformat(dst["timestamp"]) if dst.get("timestamp") else None
+    time_ok = None
+    if t_src and t_dst:
+        minutes = (t_dst - t_src).total_seconds() / 60
+        time_ok = 0 <= minutes <= MAX_DELAY_MINUTES
+        checks.append({"check": "timestamp order", "result": "consistent" if time_ok else "inconsistent",
+                       "detail": f"destination {round(minutes, 1)} minutes after source (expected 0 to {MAX_DELAY_MINUTES})"})
+        if minutes < 0:
+            counter.append({"type": "time_inverted", "severity": "hard",
+                            "detail": f"Destination is {round(-minutes, 1)} minutes BEFORE the source transaction."})
+        elif minutes > MAX_DELAY_MINUTES:
+            counter.append({"type": "delay_exceeds_window", "severity": "soft",
+                            "detail": f"Destination arrived {round(minutes / 60, 1)} hours after the source."})
+        else:
+            evidence.append({"type": "timing", "strength": "weak", "detail": f"Destination {round(minutes, 1)} minutes after source."})
+    else:
+        checks.append({"check": "timestamp order", "result": "unknown", "detail": "a timestamp is missing"})
+
+    # -- amounts
+    best = None
+    for s in src.get("transfers", []):
+        for d in dst.get("transfers", []):
+            sa, da = _d(s.get("amount")), _d(d.get("amount"))
+            if sa and da and sa > 0:
+                ratio = da / sa
+                same_asset = (s.get("asset") or "").upper() == (d.get("asset") or "").upper()
+                key = (not same_asset, abs(1 - ratio))  # prefer same-asset pairs, then the closest ratio
+                if best is None or key < best["_key"]:
+                    best = {"_key": key, "ratio": ratio, "source_amount": s["amount"], "dest_amount": d["amount"],
+                            "same_asset": same_asset, "source_asset": s.get("asset"), "dest_asset": d.get("asset")}
+    amount_ok = bool(best and best["same_asset"] and Decimal("0.90") <= best["ratio"] <= Decimal("1.0"))
+    checks.append({"check": "amount comparison", "result": "consistent" if amount_ok else "inconsistent or not comparable",
+                   "detail": (f"destination/source = {best['ratio']:.4f} ({best['source_asset']} -> {best['dest_asset']})" if best else "no comparable amounts")})
+    if amount_ok:
+        evidence.append({"type": "amount", "strength": "weak",
+                         "detail": f"{best['dest_amount']} {best['dest_asset']} received for {best['source_amount']} {best['source_asset']} sent (fee-consistent)."})
+    elif best and best["same_asset"] and best["ratio"] > 1:
+        counter.append({"type": "amount_exceeds_source", "severity": "hard",
+                        "detail": f"Destination received more {best['dest_asset']} ({best['dest_amount']}) than the source sent ({best['source_amount']})."})
+    elif best and best["same_asset"]:
+        counter.append({"type": "amount_shortfall", "severity": "soft",
+                        "detail": f"Destination received {best['ratio']:.4f} of the source amount; more than a 10% bridge fee."})
+    elif best:
+        counter.append({"type": "asset_mismatch", "severity": "soft",
+                        "detail": f"Assets differ ({best['source_asset']} -> {best['dest_asset']}) and no swap evidence was provided."})
+
+    # -- execution status
+    for side, tx in (("source", src), ("destination", dst)):
+        status = str(tx.get("status") or "").lower()
+        if status in FAILED_STATES:
+            counter.append({"type": f"{side}_failed", "severity": "hard", "detail": f"The {side} transaction status is '{status}'."})
+
+    # -- bridge evidence
+    checks.append({"check": "bridge contract evidence (source)", "result": "present" if bridge_src else "absent",
+                   "detail": bridge_src or "No party of the source transaction is labelled as a bridge. Import documented bridge "
+                                           "contract labels (category 'bridge') to enable correlation."})
+    checks.append({"check": "bridge evidence (destination)", "result": "present" if bridge_dst else "absent", "detail": bridge_dst or None})
+    src_entities = {e for b in bridge_src for e in b["entities"]}
+    dst_entities = {e for b in bridge_dst for e in b["entities"]}
+    for b in bridge_src:
+        evidence.append({"type": "bridge_contract_source", "strength": "strong", "address": b["address"],
+                         "detail": f"Source interacted with {', '.join(b['labels'])}", "sources": b["sources"],
+                         "classifications": b["classifications"]})
+    for b in bridge_dst:
+        evidence.append({"type": "bridge_contract_destination", "strength": "moderate", "address": b["address"],
+                         "detail": f"Destination involves {', '.join(b['labels'])}", "sources": b["sources"],
+                         "classifications": b["classifications"]})
+
+    same_bridge = None
+    if src_entities and dst_entities:
+        shared = src_entities & dst_entities
+        same_bridge = bool(shared)
+        if shared:
+            evidence.append({"type": "same_bridge", "strength": "strong",
+                             "detail": f"Both sides are labelled as {', '.join(sorted(shared))}."})
+        else:
+            counter.append({"type": "bridge_mismatch", "severity": "hard",
+                            "detail": f"Source bridge ({', '.join(sorted(src_entities))}) differs from destination bridge "
+                                      f"({', '.join(sorted(dst_entities))})."})
+    checks.append({"check": "same bridge on both sides",
+                   "result": {True: "match", False: "mismatch", None: "unknown"}[same_bridge],
+                   "detail": "Compared by label entity." if same_bridge is not None else
+                             "A bridge entity is not recorded on both sides, so the bridge cannot be matched."})
+
+    for entity in sorted(src_entities):
+        served = entity_networks.get(entity)
+        if served and dest_network not in served:
+            counter.append({"type": "bridge_does_not_serve_destination", "severity": "hard",
+                            "detail": f"{entity} has no documented deployment on {dest_network} (labelled on {', '.join(sorted(served))})."})
+
+    # -- address continuity (same EVM address on both sides is supporting, never decisive)
+    src_senders = {t.get("from_address", "").lower() for t in src.get("transfers", []) if t.get("from_address")}
+    dst_recipients = {t.get("to_address", "").lower() for t in dst.get("transfers", []) if t.get("to_address")}
+    if src_senders & dst_recipients:
+        evidence.append({"type": "address_continuity", "strength": "weak",
+                         "detail": "The source sender also receives on the destination chain."})
+
+    # -- decision
+    hard = [c for c in counter if c["severity"] == "hard"]
+    if not bridge_src:
+        confidence = "Insufficient evidence"
+        rationale = "No documented bridge contract on the source side; amount and time similarity alone never link transactions."
+    elif hard:
+        confidence = "Low"
+        rationale = "Bridge evidence exists but is contradicted: " + "; ".join(c["detail"] for c in hard)
+    elif amount_ok and time_ok and bridge_dst and same_bridge:
+        confidence = "High"
+        rationale = "Same documented bridge on both sides, fee-consistent amount and consistent timing, no counter-evidence."
+    elif amount_ok and time_ok:
+        confidence = "Medium"
+        rationale = ("Source bridge contract plus consistent amount and timing, but the destination is not matched to the same "
+                     "bridge, so the link is not exclusive.")
+    else:
+        confidence = "Low"
+        rationale = "Source bridge contract present, but amount and/or timing are not consistent."
+    # Invariant: High is unreachable without bridge evidence on both sides of the same bridge.
+    if confidence == "High" and not (bridge_src and bridge_dst and same_bridge):
+        confidence, rationale = "Medium", rationale + " (capped: the same bridge is not evidenced on both sides)"
+    return {"checks": checks, "evidence": evidence, "counter_evidence": counter, "correlation_confidence": confidence,
+            "rationale": rationale, "same_bridge": same_bridge}
 
 
 async def correlate(source_network: str, source_tx: str, dest_network: str, dest_tx: str, tenant_id: str = "default") -> dict:
@@ -30,50 +192,13 @@ async def correlate(source_network: str, source_tx: str, dest_network: str, dest
     if dst.get("from"):
         dst_parties.add(dst["from"])
     with connect() as db:
-        src_labels = labels_for(db, source_network, list(src_parties), tenant_id)
-        dst_labels = labels_for(db, dest_network, list(dst_parties), tenant_id)
-    bridge_src = [{"address": a, "labels": [l["label"] for l in ls], "sources": [l["source_url"] or l["source"] for l in ls]}
-                  for a, ls in src_labels.items() if any(l["category"] == "bridge" for l in ls)]
-    bridge_dst = [{"address": a, "labels": [l["label"] for l in ls]} for a, ls in dst_labels.items() if any(l["category"] == "bridge" for l in ls)]
-
-    checks = []
-    t_src = datetime.fromisoformat(src["timestamp"]) if src.get("timestamp") else None
-    t_dst = datetime.fromisoformat(dst["timestamp"]) if dst.get("timestamp") else None
-    time_ok = None
-    if t_src and t_dst:
-        minutes = (t_dst - t_src).total_seconds() / 60
-        time_ok = 0 <= minutes <= 24 * 60
-        checks.append({"check": "timestamp order", "result": "consistent" if time_ok else "inconsistent",
-                       "detail": f"destination {round(minutes, 1)} minutes after source (expected 0 to 1440)"})
-    else:
-        checks.append({"check": "timestamp order", "result": "unknown", "detail": "a timestamp is missing"})
-    best = None
-    for s in src["transfers"]:
-        for d in dst["transfers"]:
-            sa, da = _d(s.get("amount")), _d(d.get("amount"))
-            if sa and da and sa > 0:
-                ratio = da / sa
-                same_asset = (s.get("asset") or "").upper() == (d.get("asset") or "").upper()
-                if best is None or abs(1 - ratio) < abs(1 - best["ratio"]):
-                    best = {"ratio": ratio, "source_amount": s["amount"], "dest_amount": d["amount"], "same_asset": same_asset,
-                            "source_asset": s.get("asset"), "dest_asset": d.get("asset")}
-    amount_ok = bool(best and best["same_asset"] and Decimal("0.90") <= best["ratio"] <= Decimal("1.0"))
-    checks.append({"check": "amount comparison", "result": "consistent" if amount_ok else "inconsistent or not comparable",
-                   "detail": (f"destination/source = {best['ratio']:.4f} ({best['source_asset']} -> {best['dest_asset']})" if best else "no comparable amounts")})
-    checks.append({"check": "bridge contract evidence (source)", "result": "present" if bridge_src else "absent",
-                   "detail": bridge_src or "No party of the source transaction is labelled as a bridge. Import documented bridge "
-                                           "contract labels (category 'bridge') to enable correlation."})
-    checks.append({"check": "bridge evidence (destination)", "result": "present" if bridge_dst else "absent", "detail": bridge_dst or None})
-    if not bridge_src:
-        confidence = "Insufficient evidence"
-    elif amount_ok and time_ok and bridge_dst:
-        confidence = "High"
-    elif amount_ok and time_ok:
-        confidence = "Medium"
-    else:
-        confidence = "Low"
+        bridge_src = _bridge_entries(labels_for(db, source_network, list(src_parties), tenant_id))
+        bridge_dst = _bridge_entries(labels_for(db, dest_network, list(dst_parties), tenant_id))
+        entity_networks = _entity_networks(db, {e for b in bridge_src for e in b["entities"]}, tenant_id)
+    result = assess(src, dst, source_network, dest_network, bridge_src, bridge_dst, entity_networks)
     return {"source": {"network": source_network, "tx": src["tx_hash"], "timestamp": src.get("timestamp"), "transfers": src["transfers"]},
             "destination": {"network": dest_network, "tx": dst["tx_hash"], "timestamp": dst.get("timestamp"), "transfers": dst["transfers"]},
-            "checks": checks, "correlation_confidence": confidence,
-            "rule": "Bridge evidence is mandatory; similar amounts alone never establish a link.",
+            **result,
+            "rule": "Bridge evidence is mandatory; similar amounts alone never establish a link. High confidence needs the same "
+                    "documented bridge on both sides and no counter-evidence.",
             "limitations": "Correlation is an analytical assessment, not proof that the same person controls both sides."}

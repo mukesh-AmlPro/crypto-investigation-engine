@@ -1,5 +1,13 @@
 # Test Results
 
+## Strict 23-network capability matrix — 2026-12-06 (CI, default public sources, no keys)
+LIVE 16 · PARTIAL 7 · DEGRADED 0 · RATE_LIMITED 0 · OFFLINE 0. These counts come from Actions run 47588010543, step "Verify the 23-network capability matrix" (`backend/scripts/network_matrix.py`).
+- LIVE (balance, history and real-hash transaction lookup all verified): Bitcoin, Ethereum, Tron, Optimism, Avalanche C-Chain, Solana, Litecoin, Bitcoin Cash, Dogecoin, XRP Ledger, Cardano, TON, Cosmos, NEAR, Stellar and Algorand.
+- PARTIAL because history needs a free key: BSC, Polygon, Arbitrum One, Base, Sonic and Polkadot. The owner's keyed run below had BSC, Arbitrum and Sonic LIVE.
+- PARTIAL by design: Monero (transaction lookup is live).
+
+Per-network detail is in `docs/AMLPRO_MASTER_EXECUTION_STATUS.md`. The 2026-12-04 result below is historical.
+
 ## Owner live verification — 2026-12-04 (after Etherscan key)
 18/23 LIVE. PARTIAL: Polygon and Base (history: Blockscout PRO API HTTP 402; Etherscan free tier may not cover these chains), Polkadot (needs free Subscan key), Monero (limited by design). RATE_LIMITED: Bitcoin Cash (Blockchair HTTP 430, temporary).
 

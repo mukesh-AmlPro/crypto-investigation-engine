@@ -43,7 +43,8 @@ def ensure_schema(db):
 
 
 def _client_hash(request: Request) -> str:
-    ip = request.client.host if request.client else "unknown"
+    from app.request_context import client_ip
+    ip = client_ip(request)
     salt = os.getenv("AMLPRO_AUDIT_SIGNING_KEY", "") or "amlpro-public"
     return hashlib.sha256((salt + "|" + ip).encode()).hexdigest()
 
@@ -61,7 +62,9 @@ def public_networks():
                       "live_status": h.get("status", "NOT CHECKED"), "checked_at": h.get("checked_at"),
                       "limitations": d.get("limitations") or (f"Needs an API key for {d['requires_key']['capability']}"
                                                                 if d.get("requires_key") else None)})
-    return {"items": items, "statement": "Status comes from real checks against each network's public data source. "
+    from app.chains.registry import DISABLED
+    return {"items": items, "disabled": [{"id": n, "name": describe(n)["name"], "live_status": "DISABLED"} for n in sorted(DISABLED)],
+            "statement": "Status comes from real checks against each network's public data source. "
                                          "PARTIAL means some capabilities need an API key or are limited by design."}
 
 
@@ -158,3 +161,18 @@ def review_report(report_id: str, payload: ReviewIn, user=Depends(require_roles(
                      details={"decision": payload.decision, "label_id": label_id, "classification": payload.classification if label_id else None})
         r = db.execute("SELECT * FROM public_scam_reports WHERE id=?", (report_id,)).fetchone()
     return {k: r[k] for k in r.keys() if k != "client_hash"}
+
+
+_EMAIL_RE = __import__("re").compile(r"^[^\s@<>\"']+@[^\s@<>\"']+\.[^\s@<>\"']+$")
+
+
+@public_router.get("/site-info")
+def site_info():
+    """Operator details shown on the public legal and contact pages. They come from deployment settings
+    (AMLPRO_CONTACT_EMAIL, AMLPRO_OPERATOR_NAME, AMLPRO_LEGAL_APPROVED), never from code, so the operator
+    publishes their own details and approves the legal text."""
+    email = os.getenv("AMLPRO_CONTACT_EMAIL", "").strip()
+    name = os.getenv("AMLPRO_OPERATOR_NAME", "").strip()[:120]
+    return {"contact_email": email if _EMAIL_RE.match(email) else None,
+            "operator_name": name or None,
+            "legal_approved": os.getenv("AMLPRO_LEGAL_APPROVED", "").strip().lower() == "true"}

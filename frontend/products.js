@@ -1,0 +1,93 @@
+// AMLPro public product pages (/products/<module>). Content describes what the application does today;
+// every capability carries its real status. No live data is shown here.
+'use strict';
+(function () {
+  const A = 'Available', P = 'Partial', N = 'Not yet';
+  const PRODUCTS = {
+    trace: {name: 'AMLPro Trace', acc: '#f2b544', app: 'flow', tag: 'Fund-flow investigation',
+      lead: 'Follow funds forward and backward, hop by hop, on an interactive canvas. Every edge is a real transfer with its transaction, source and time.',
+      caps: [[A, 'Forward and backward multi-hop tracing', 'Bounded by hops and addresses, with asset, amount and date filters and exclusions.'],
+        [A, 'Interactive fund-flow canvas', 'Expand from any node, select transfers, annotate, save and export the graph (PDF).'],
+        [A, 'Path to a target address', 'Highlights the path when the target is reached within the traced hops.'],
+        [A, 'Trace completeness', 'Each node states how much of its history was read; gaps are listed, never guessed.'],
+        [P, 'Cross-chain hops', 'Bridge legs are linked only with contract evidence on both sides, for the bridges in the label pack.'],
+        [P, 'Wallet clustering', 'UTXO co-spend clustering exists; account-model (EVM) clustering is in development.']],
+      steps: ['Paste an address and choose the network.', 'Run a trace with your hop and amount limits.', 'Expand, filter and annotate the graph.', 'Save it to a case and export the evidence.'],
+      limits: ['Movement between addresses does not prove who controls them.', 'History depth depends on each network\'s public data source (see Networks).']},
+    explorer: {name: 'AMLPro Explorer', acc: '#e3893b', app: 'transaction', tag: 'Transaction forensics',
+      lead: 'Open any transaction and see what it actually did: transfers, decoded events, internal calls and who gained or lost each token.',
+      caps: [[A, 'Transaction details', 'Status, sender, receiver, value, fee, block and method id.'],
+        [A, 'Balance changes', 'Per-address token and native changes computed from the receipt, on any standard RPC.'],
+        [A, 'Event decoding', 'Standard token, DeFi and mixer events decoded from the logs.'],
+        [P, 'Internal call trace', 'Nested call tree, internal value and revert reasons where the provider allows debug tracing.'],
+        [P, 'State diff', 'Exact pre/post native balances and changed storage counts where the provider allows it.'],
+        [N, 'Simulation', 'Not offered: AMLPro reports only executed, canonical state.']],
+      steps: ['Paste a transaction hash.', 'Read the transfers and balance changes.', 'Decode DeFi events and trace execution.', 'Add the transaction to a case.'],
+      limits: ['Debug tracing is refused by many free public nodes; the page then says so.', 'Rebasing tokens that change balances without Transfer events are not reflected.']},
+    monitor: {name: 'AMLPro Monitor', acc: '#f5b942', app: 'watchlist', tag: 'Watchlists and alerts',
+      lead: 'Watch addresses and Safe multisig wallets on a schedule and get alerts you can turn into cases.',
+      caps: [[A, 'Address watchlists', 'Rules for incoming, outgoing and large transfers and new counterparties.'],
+        [A, 'Alert lifecycle', 'Severity, acknowledgement, history and case-from-alert.'],
+        [A, 'Safe multisig monitoring', 'Owners, threshold, pending and executed transactions, configuration changes.'],
+        [P, 'Timing', 'Checks run on a schedule (polling). Real-time event subscriptions are not offered yet.']],
+      steps: ['Add an address to the watchlist.', 'Choose the alert rules.', 'Review alerts as they arrive.', 'Open a case from an alert.'],
+      limits: ['Monitoring is polling-based, so alerts arrive after the next check, not instantly.', 'AMLPro alerts only; it never blocks or moves funds.']},
+    defi: {name: 'AMLPro DeFi', acc: '#9b7bff', app: 'transaction', tag: 'Protocol and mixer activity',
+      lead: 'Decode swaps, liquidity, lending, liquidations, flash loans, vaults and mixer events, and see why each protocol name was given.',
+      caps: [[A, 'Protocol events', 'Uniswap V2/V3/V4, Balancer, Curve, Aave V3 and ERC-4626 vault events.'],
+        [A, 'Attribution with evidence', 'Named only for official contracts (sourced lists) or pools whose factory is verified on-chain.'],
+        [A, 'Mixer interaction flags', 'Tornado Cash deposits and withdrawals; a flag is not a sanctions designation.'],
+        [P, 'Bridge activity', 'Bridge contracts from the label pack; cross-chain matching needs evidence on both sides.'],
+        [N, 'MEV and sandwich analysis', 'Planned, as clearly labelled heuristics.']],
+      steps: ['Open a transaction on an EVM network.', 'Decode DeFi events.', 'Check the attribution level and its source.', 'Record the finding in a case.'],
+      limits: ['An event signature alone never names a protocol.', 'Mixer deposits and withdrawals are not linked to each other.']},
+    ai: {name: 'AMLPro Assistant', acc: '#3dd598', app: 'wallet', tag: 'Evidence-based investigation leads',
+      lead: 'Rule-based findings on a wallet\'s activity, each with its supporting transactions, confidence, data gaps and alternative explanations.',
+      caps: [[A, 'Investigation leads', 'Token, dust and phishing checks, payout and peel-chain patterns.'],
+        [A, 'Evidence per finding', 'Supporting transactions, confidence basis and what the finding does not prove.'],
+        [A, 'Playbooks', 'Step-by-step guides for approval phishing, rug pulls, bridge laundering and more.'],
+        [N, 'Natural-language questions', 'Not offered. No investigation data is sent to external AI providers.']],
+      steps: ['Open a wallet.', 'Read the assistant\'s findings and their evidence.', 'Follow the suggested next steps or a playbook.', 'Record your own conclusion.'],
+      limits: ['Findings are leads for an investigator, not conclusions.', 'They cover the transactions that were retrieved, not necessarily the full history.']},
+    suite: {name: 'AMLPro Suite', acc: '#e3893b', app: 'transaction', tag: 'Explorer utilities',
+      lead: 'Everyday tools for investigators: call-data decoding, selector lookup, token approvals and explorer links.',
+      caps: [[A, 'Call-data decoder', 'Standard selectors computed locally, or an ABI you paste. Unknown selectors are reported as unknown.'],
+        [A, 'Token approvals', 'Approval and ApprovalForAll logs with a live allowance re-check (EVM).'],
+        [A, 'Explorer links', 'Links to public explorers built only from validated input.'],
+        [A, 'Contract inspection', 'ABI and verified source where a Blockscout source is configured.'],
+        [N, 'Browser extension', 'Not offered.']],
+      steps: ['Open the Transaction page.', 'Paste call data or check approvals.', 'Jump to a public explorer when needed.'],
+      limits: ['Contract source depends on the network\'s explorer.']},
+    risk: {name: 'AMLPro Risk', acc: '#fa7185', app: 'screen', tag: 'Sanctions and risk intelligence',
+      lead: 'Screen blockchain addresses and transactions against official sanctions data, with explainable, sourced risk factors.',
+      caps: [[A, 'OFAC address screening', 'Single and batch, with dataset version and freshness.'],
+        [A, 'Explainable risk', 'Every factor shows its evidence; methodology is versioned.'],
+        [A, 'Labels with sources', 'Each label shows its source and reliability.'],
+        [P, 'Scam intelligence', 'Public reports stay unverified until reviewed by the Super Admin.']],
+      steps: ['Screen an address or a batch.', 'Read the factors and their evidence.', 'Trace exposure if needed.', 'Export the screening evidence.'],
+      limits: ['Screening covers blockchain addresses and transactions only. There is no person, PEP or adverse-media screening.', '"No match" never means an address is safe.']},
+    cases: {name: 'AMLPro Cases', acc: '#9b7bff', app: 'cases', tag: 'Case management and evidence',
+      lead: 'Turn an investigation into documented, auditable work: findings, evidence, graphs and a hashed report.',
+      caps: [[A, 'Cases and findings', 'Status, assignment, linked wallets, transactions and saved graphs.'],
+        [A, 'Evidence vault', 'Encrypted files with SHA-256 integrity and retention, legal hold supported.'],
+        [A, 'Reports', 'PDF, CSV and JSON with a content hash and data-source citations.'],
+        [A, 'Audit trail', 'Tamper-evident (hash-chained) log of security and investigation actions.']],
+      steps: ['Open a case.', 'Link wallets, transactions and graphs.', 'Add findings and evidence.', 'Generate the hashed report.'],
+      limits: ['Accounts are created by the Super Admin; there is no public sign-up.']}
+  };
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+  const key = location.pathname.replace(/\/+$/, '').split('/').pop();
+  const p = PRODUCTS[key];
+  const nav = document.getElementById('prodNav');
+  nav.innerHTML = Object.entries(PRODUCTS).map(([k, v]) => `<a href="/products/${k}"${k === key ? ' class="on" aria-current="page"' : ''}>${esc(v.name.replace('AMLPro ', ''))}</a>`).join('');
+  const main = document.getElementById('prod');
+  if (!p) { main.innerHTML = '<h1>Product not found</h1><p class="muted"><a href="/#modules">See all modules</a></p>'; return; }
+  document.title = p.name + ' — AMLPro';
+  document.documentElement.style.setProperty('--acc', p.acc);
+  const cls = s => s === A ? 'ok' : s === P ? 'part' : 'no';
+  main.innerHTML = `<section class="phero"><span class="kicker">${esc(p.tag)}</span><h1>${esc(p.name)}</h1><p class="lead">${esc(p.lead)}</p>` +
+    `<div class="ctas"><a class="btn" href="/dashboard/#${esc(p.app)}">Open in the workspace →</a><a class="btn ghost" href="/#tour-section">Watch the product tour</a></div></section>` +
+    `<section><h2>What it does</h2><div class="caps">${p.caps.map(c => `<div class="cap"><span class="st ${cls(c[0])}">${esc(c[0])}</span><h3>${esc(c[1])}</h3><p>${esc(c[2])}</p></div>`).join('')}</div></section>` +
+    `<section><h2>How it works</h2><ol class="steps">${p.steps.map((s, i) => `<li><b>${i + 1}</b><span>${esc(s)}</span></li>`).join('')}</ol></section>` +
+    `<section><h2>Limits we state up front</h2><ul class="limits">${p.limits.map(l => `<li>${esc(l)}</li>`).join('')}</ul></section>`;
+})();

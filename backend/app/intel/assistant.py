@@ -10,9 +10,11 @@ from collections import Counter, defaultdict
 from datetime import datetime, timedelta
 from decimal import Decimal, InvalidOperation
 
-METHODOLOGY = "assistant-0.1"
+METHODOLOGY = "assistant-0.2"
 NOTICE = ("Automated indicators to guide the investigation. They are not findings of fact: review the supporting "
           "transactions, consider the alternative explanations and record your own conclusion.")
+ENGINE = {"type": "rules", "generative_ai": False,
+          "description": "Deterministic, documented rules over retrieved public blockchain data. No language model is used."}
 
 # Amounts at or below these are treated as dust for the asset (documented, conservative thresholds).
 DUST = {"BTC": "0.00001", "LTC": "0.0001", "BCH": "0.00001", "DOGE": "1", "ETH": "0.00001", "BNB": "0.00001",
@@ -68,7 +70,7 @@ def _finding(id_, title, category, why, rule, txs, evidence, confidence, basis, 
 
 
 def analyse(transfers: list[dict], address: str, network: str, counterparty_labels: dict | None = None,
-            coverage: dict | None = None, behaviour: dict | None = None) -> dict:
+            coverage: dict | None = None, behaviour: dict | None = None, retrieved_at: str | None = None) -> dict:
     labels = counterparty_labels or {}
     coverage = coverage or {}
     rows = [t for t in transfers if t.get("direction") in ("in", "out", "self")]
@@ -256,9 +258,59 @@ def analyse(transfers: list[dict], address: str, network: str, counterparty_labe
         add(_finding("possible_laundering_path", "Possible laundering path", "assistant",
                      "Rapid movement and splitting were both observed, and funds reached labelled exchange or mixer addresses.",
                      "Behaviour indicator 'possible_layering' triggered AND at least one exchange or mixer counterparty.",
-                     [e["tx"] for e in ex][:10] + [m["tx"] for m in mix][:10], [], "Low",
+                     [e["tx"] for e in ex][:10] + [m["tx"] for m in mix][:10], (ex[:10] + mix[:10]), "Low",
                      "Combination of patterns; each can have a legitimate explanation.",
                      ["Active trading, market making or treasury management."], gaps))
 
-    return {"methodology_version": METHODOLOGY, "notice": NOTICE, "findings": findings,
-            "checked": checked, "finding_count": len(findings)}
+    return attach_evidence({"methodology_version": METHODOLOGY, "notice": NOTICE, "engine": ENGINE, "findings": findings,
+                            "checked": checked, "finding_count": len(findings)}, rows, network, coverage, retrieved_at)
+
+
+def attach_evidence(result: dict, rows: list[dict], network: str, coverage: dict, retrieved_at: str | None) -> dict:
+    """Map every statement to evidence records (ID, chain, transaction, provider/source, retrieval time, coverage).
+
+    A finding whose supporting transactions are not in the retrieved data is withheld rather than shown: the
+    assistant never states anything it cannot point to.
+    """
+    from app.chains.base import now_iso
+
+    if retrieved_at:
+        when, basis = retrieved_at, "time the history was retrieved"
+    else:
+        when, basis = now_iso(), "analysis time, in the same request as the history retrieval"
+    register, by_tx = [], {}
+    for t in rows:
+        h = t.get("tx_hash")
+        if not h or h in by_tx:
+            continue
+        by_tx[h] = f"E{len(register) + 1}"
+        register.append({"id": by_tx[h], "network": t.get("network") or network, "tx_hash": h,
+                         "block": t.get("block"), "timestamp": t.get("timestamp"),
+                         "source": t.get("source") or "unknown source", "retrieved_at": when})
+    cov = {"transfers_analysed": len(rows), "complete_history": coverage.get("complete_history"),
+           "more_available": bool(coverage.get("more_available") or coverage.get("next_cursor")),
+           "history_error": coverage.get("history_error"), "sources": coverage.get("sources") or
+           sorted({e["source"] for e in register})}
+    supported, withheld = [], []
+    for f in result["findings"]:
+        ids = [by_tx[h] for h in f.get("supporting_transactions", []) if h in by_tx]
+        if not ids:
+            withheld.append({"id": f["id"], "title": f["title"],
+                             "reason": "No supporting transaction exists in the retrieved data, so the statement is withheld."})
+            continue
+        f["evidence_ids"] = ids
+        f["provenance"] = {"network": network, "sources": sorted({register[int(i[1:]) - 1]["source"] for i in ids}),
+                           "retrieved_at": when, "coverage": cov}
+        supported.append(f)
+    if not rows and coverage.get("history_error"):
+        status = "provider_failure"
+        status_note = "The data source failed, so no statement can be made. This is not a clean result."
+    elif not rows:
+        status, status_note = "no_evidence", "No transfers were retrieved, so no statement can be made."
+    else:
+        status, status_note = "ok", ""
+    used = {i for f in supported for i in f["evidence_ids"]}
+    result.update(findings=supported, finding_count=len(supported), withheld=withheld, status=status,
+                  status_note=status_note, coverage=cov, retrieved_at=when, retrieved_at_basis=basis,
+                  evidence=[e for e in register if e["id"] in used])
+    return result

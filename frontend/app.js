@@ -9,9 +9,27 @@ async function apiRaw(path, options={}) {
   if(!['GET','HEAD','OPTIONS'].includes(method)){const t=csrfToken(); if(t) headers['X-CSRF-Token']=t;}
   return fetch(API_BASE + path, {credentials:'same-origin', ...options, method, headers});
 }
-function errorText(data,status){const d=data&&data.detail;if(typeof d==='string')return d;if(d&&d.message)return d.message+(d.status?' ('+d.status+')':'');if(Array.isArray(d))return d.map(x=>x.msg||JSON.stringify(x)).join('; ');return (data&&data.message)||('HTTP '+status);}
+// Plain-language error messages (launch item L5). The server's own explanation is kept when it gives one.
+const FIELD_NAMES={address:'Address',tx_hash:'Transaction hash',network:'Network',email:'Email',password:'Password',code:'Code',limit:'Limit',hops:'Hops'};
+function fieldError(x){const loc=(x.loc||[]).filter(p=>p!=='body'&&p!=='query'&&p!=='path');const f=loc.length?(FIELD_NAMES[loc[loc.length-1]]||String(loc[loc.length-1]).replace(/_/g,' ')):'';
+ const m=String(x.msg||'is not valid').replace(/^Value error, /,'').replace(/^String should match pattern.*$/,'has an unexpected format').replace(/^String should have at (least|most) (\d+) characters?$/,'should have at $1 $2 characters');
+ return f?f+': '+m:m;}
+const STATUS_TEXT={400:'The request could not be processed. Check the values and try again.',401:'Your session has ended. Please sign in again.',
+ 403:'Your account does not have access to this action.',404:'Nothing was found for this request.',409:'This conflicts with existing data. Refresh and try again.',
+ 413:'The upload or request is too large.',422:'Some of the values are not valid. Check them and try again.',429:'Too many requests in a short time. Wait a minute and try again.',
+ 500:'Something went wrong on the AMLPro server. Please try again; if it keeps happening, tell your administrator.',
+ 501:'This capability is not available on this network yet.',502:'The blockchain data source returned an error. Please try again shortly.',
+ 503:'The blockchain data source is not responding right now. Please try again shortly.',504:'The blockchain data source took too long to answer. Try a smaller request or try again shortly.'};
+function errorText(data,status){const d=data&&data.detail;
+ if(typeof d==='string'&&/^(internal server error|bad gateway|service unavailable|gateway timeout|not found|too many requests|rate limit exceeded)\.?$/i.test(d.trim())&&STATUS_TEXT[status])return STATUS_TEXT[status];
+ if(typeof d==='string'&&d.trim()&&!/^<!doctype|^<html/i.test(d.trim()))return status>=502&&status<=504&&!/source|provider|rpc|network|unavailable|unreachable|timeout|rate/i.test(d)?STATUS_TEXT[status]+' ('+d+')':d;
+ if(d&&d.message)return d.message+(d.status?' ('+d.status+')':'');
+ if(Array.isArray(d)&&d.length)return d.map(x=>typeof x==='object'?fieldError(x):String(x)).join('; ');
+ return (data&&data.message)||STATUS_TEXT[status]||('Unexpected response from the server (HTTP '+status+').');}
 async function api(path, options={}, retried=false) {
-  const response = await apiRaw(path, options);
+  let response;
+  try { response = await apiRaw(path, options); }
+  catch (e) { const err=new Error(navigator.onLine===false?'You are offline. Check your internet connection and try again.':'Could not reach AMLPro. Check your connection and try again.'); err.status=0; throw err; }
   const text = await response.text(); let data; try { data = text ? JSON.parse(text) : {}; } catch { data = {detail:text}; }
   if (response.status===403 && data.detail && data.detail.code==='step_up_required' && !retried) {
     if (await requestStepUp()) return api(path, options, true);
@@ -68,7 +86,7 @@ async function openCase(id){
 function fmtBytes(n){return n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(1)+' MB';}
 function renderEvidenceFiles(files){
  if(!files.length){$('evidenceFiles').textContent='No evidence files yet';return;}
- $('evidenceFiles').innerHTML=files.map(f=>'<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #203149"><div><strong>'+escapeHtml(f.original_filename)+'</strong> · '+fmtBytes(f.size_bytes)+' · <span class="tag '+(f.scan_status==='clean'?'live':'plan')+'">'+escapeHtml((f.scan_status||'not_scanned').replace('_',' '))+'</span>'+(f.legal_hold?' · <span class="tag plan">LEGAL HOLD</span>':'')+'<br><span class="muted" style="font-size:11px">SHA-256 '+escapeHtml(f.sha256)+'<br>'+escapeHtml(f.uploaded_by)+' · '+escapeHtml(caseDate(f.uploaded_at))+' · last check: '+escapeHtml(f.last_verification_result||'—')+'</span></div><div class="formrow">'+(f.available?'<button class="btn secondary" type="button" data-dl="'+escapeHtml(f.id)+'" data-name="'+escapeHtml(f.original_filename)+'">Download</button><button class="btn secondary" type="button" data-verify="'+escapeHtml(f.id)+'">Verify</button>':'<span class="tag">Deleted</span>')+'</div></div>').join('');
+ $('evidenceFiles').innerHTML=files.map(f=>'<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #33281a"><div><strong>'+escapeHtml(f.original_filename)+'</strong> · '+fmtBytes(f.size_bytes)+' · <span class="tag '+(f.scan_status==='clean'?'live':'plan')+'">'+escapeHtml((f.scan_status||'not_scanned').replace('_',' '))+'</span>'+(f.legal_hold?' · <span class="tag plan">LEGAL HOLD</span>':'')+'<br><span class="muted" style="font-size:11px">SHA-256 '+escapeHtml(f.sha256)+'<br>'+escapeHtml(f.uploaded_by)+' · '+escapeHtml(caseDate(f.uploaded_at))+' · last check: '+escapeHtml(f.last_verification_result||'—')+'</span></div><div class="formrow">'+(f.available?'<button class="btn secondary" type="button" data-dl="'+escapeHtml(f.id)+'" data-name="'+escapeHtml(f.original_filename)+'">Download</button><button class="btn secondary" type="button" data-verify="'+escapeHtml(f.id)+'">Verify</button>':'<span class="tag">Deleted</span>')+'</div></div>').join('');
  $('evidenceFiles').querySelectorAll('[data-dl]').forEach(b=>b.addEventListener('click',()=>downloadEvidence(b.dataset.dl,b.dataset.name)));
  $('evidenceFiles').querySelectorAll('[data-verify]').forEach(b=>b.addEventListener('click',()=>verifyEvidence(b.dataset.verify)));
 }
@@ -108,8 +126,8 @@ $('addCaseEvidence').addEventListener('click',async()=>{if(!selectedCaseId)retur
 let signedInUser=null, pendingMfaToken=null, enrollReturnsToApp=false;
 function showAuth(mode){
  $('appShell').classList.add('hidden');$('authScreen').classList.remove('hidden');
- $('loginForm').classList.toggle('hidden',mode!=='login');$('mfaForm').classList.toggle('hidden',mode!=='mfa');$('forgotForm').classList.add('hidden');if(mode!=='none')$('resetForm').classList.add('hidden');$('enrollPanel').classList.toggle('hidden',mode!=='enroll');
- if(mode==='enroll'){['enrollStep2','enrollStep3'].forEach(id=>$(id).classList.add('hidden'));$('enrollStep1').classList.remove('hidden');$('enrollPassword').value='';$('enrollCode').value='';$('enrollCancel').classList.toggle('hidden',!enrollReturnsToApp);
+ $('loginForm').classList.toggle('hidden',mode!=='login');$('codeForm').classList.add('hidden');$('codeLinkRow').classList.toggle('hidden',mode!=='login'||!signInOptions.email_code);$('mfaForm').classList.toggle('hidden',mode!=='mfa');$('forgotForm').classList.add('hidden');if(mode!=='none')$('resetForm').classList.add('hidden');$('enrollPanel').classList.toggle('hidden',mode!=='enroll');
+ if(mode==='enroll'){$('loginMessage').classList.add('hidden');['enrollStep2','enrollStep3'].forEach(id=>$(id).classList.add('hidden'));$('enrollStep1').classList.remove('hidden');$('enrollPassword').value='';$('enrollCode').value='';$('enrollCancel').classList.toggle('hidden',!enrollReturnsToApp);
   $('enrollIntro').textContent=enrollReturnsToApp?'Add a second factor to your account. You will need it at every sign-in.':'Your role requires multi-factor authentication. Set it up now to continue.';}
  if(mode==='mfa')$('mfaCode').focus();
 }
@@ -121,9 +139,10 @@ async function bootAuthenticatedWorkspace(){
   $('currentUser').textContent=signedInUser.display_name+' · '+(signedInUser.role_label||signedInUser.role.replaceAll('_',' '));
   $('noteAuthor').value=signedInUser.email;$('evidenceAuthor').value=signedInUser.email;
   $('noteAuthor').readOnly=true;$('evidenceAuthor').readOnly=true;
+  $('planUsage').onclick=event=>{if(event.target.closest('#planUsageRefresh'))refreshEntitlements();};
   const isAdmin=signedInUser.role==='super_admin';
   $('userAdmin').style.display=isAdmin?'block':'none';$('auditAdmin').style.display=isAdmin?'block':'none';
-  await Promise.all([initIntel(),refreshCases(),refreshMfaStatus(),refreshSessions()]);if(isAdmin){await refreshUsers();await refreshAudit();}
+  await Promise.all([initIntel(),refreshCases(),refreshMfaStatus(),refreshSessions(),refreshEntitlements()]);if(isAdmin){await refreshUsers();await refreshAudit();}
  }catch(e){showAuth('login');}
 }
 $('loginForm').addEventListener('submit',async e=>{
@@ -155,6 +174,15 @@ $('enrollConfirm').addEventListener('click',async()=>{
 $('enrollDone').addEventListener('click',async()=>{$('recoveryCodes').textContent='';await bootAuthenticatedWorkspace();});
 $('enrollCancel').addEventListener('click',async()=>{await bootAuthenticatedWorkspace();});
 $('logoutButton').addEventListener('click',async()=>{try{await api('/api/v1/auth/logout',{method:'POST'});}catch{}signedInUser=null;$('loginPassword').value='';$('loginMessage').classList.add('hidden');showAuth('login');});
+async function refreshEntitlements(){
+ try{
+  const d=await api('/api/v1/entitlements/me');
+  const metrics=[['Wallet searches',d.usage.wallet_searches],['Transaction searches',d.usage.transaction_searches]];
+  $('planUsage').innerHTML='<div class="sectionhead"><div><h2>Plan and monthly usage</h2><small>'+escapeHtml(d.plan.toUpperCase())+' · UTC period '+escapeHtml(d.period)+'</small></div><button class="btn secondary" id="planUsageRefresh" type="button">Refresh usage</button><span class="tag live">'+(d.plan==='free'?'Free access':'Administrator-assigned plan')+'</span></div>'+
+   metrics.map(([name,v])=>{const percent=v.limit?Math.min(100,((v.used+v.reserved)/v.limit)*100):0;return '<div style="margin:10px 0"><div class="formrow" style="justify-content:space-between"><strong>'+name+'</strong><span class="muted">'+v.used+' used · '+v.remaining+' remaining / '+v.limit+'</span></div><div style="height:7px;background:#33281a;border-radius:8px;overflow:hidden"><div style="height:100%;width:'+percent+'%;background:var(--cyan)"></div></div>'+(v.reserved?'<small class="muted">'+v.reserved+' in progress</small>':'')+'</div>';}).join('')+
+   '<p class="hint">'+escapeHtml(d.message)+' Usage resets on the first day of each UTC month.</p>';
+ }catch(e){$('planUsage').innerHTML='<div class="message error">'+escapeHtml(e.message)+'</div><button class="btn secondary" id="planUsageRefresh" type="button">Retry usage</button>';}
+}
 async function refreshMfaStatus(){
  try{const s=await api('/api/v1/auth/mfa/status');
   $('mfaBadge').textContent=s.enabled?'MFA ON':'MFA OFF';$('mfaBadge').className='tag '+(s.enabled?'live':'plan');
@@ -177,7 +205,7 @@ $('passwordForm').addEventListener('submit',async e=>{
 async function refreshSessions(){
  try{const d=await api('/api/v1/auth/sessions');const items=d.items||[];
   $('sessionPolicy').textContent=d.idle_timeout_minutes>0?'Sessions end after '+d.idle_timeout_minutes+' minutes of inactivity':'Idle timeout disabled';
-  $('sessionList').innerHTML=items.map(x=>'<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid #203149"><span>'+(x.current?'<span class="tag live">This device</span> ':'')+escapeHtml(x.ip||'unknown IP')+' · '+escapeHtml(short(x.user_agent)||'unknown client')+'<br><span class="muted" style="font-size:11px">Signed in '+escapeHtml(caseDate(x.created_at))+' · last active '+escapeHtml(caseDate(x.last_seen_at||x.created_at))+(x.mfa_method?' · '+escapeHtml(x.mfa_method):'')+'</span></span>'+(x.current?'':'<button class="btn secondary" type="button" data-session="'+escapeHtml(x.id)+'">Revoke</button>')+'</div>').join('')||'No active sessions';
+  $('sessionList').innerHTML=items.map(x=>'<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid #33281a"><span>'+(x.current?'<span class="tag live">This device</span> ':'')+escapeHtml(x.ip||'unknown IP')+' · '+escapeHtml(short(x.user_agent)||'unknown client')+'<br><span class="muted" style="font-size:11px">Signed in '+escapeHtml(caseDate(x.created_at))+' · last active '+escapeHtml(caseDate(x.last_seen_at||x.created_at))+(x.mfa_method?' · '+escapeHtml(x.mfa_method):'')+'</span></span>'+(x.current?'':'<button class="btn secondary" type="button" data-session="'+escapeHtml(x.id)+'">Revoke</button>')+'</div>').join('')||'No active sessions';
   $('sessionList').querySelectorAll('[data-session]').forEach(b=>b.addEventListener('click',async()=>{try{await api('/api/v1/auth/sessions/'+encodeURIComponent(b.dataset.session),{method:'DELETE'});await refreshSessions();}catch(e){msg($('securityMessage'),e.message,'error');}}));
  }catch(e){$('sessionList').textContent=e.message;}
 }
@@ -198,7 +226,7 @@ $('checkpointAudit').addEventListener('click',async()=>{
 });
 async function refreshUsers(){
  try{const d=await api('/api/v1/auth/users');const items=d.items||[];
-  $('userList').innerHTML=items.length?items.map(u=>'<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid #203149"><span>'+escapeHtml(u.display_name)+' · '+escapeHtml(u.email)+' · '+escapeHtml(u.role_label||u.role.replaceAll('_',' '))+' · '+(u.is_active?'Active':'Disabled')+' · <span class="tag '+(u.mfa_enabled?'live':'plan')+'">MFA '+(u.mfa_enabled?'ON':'OFF')+'</span></span>'+'<span class="formrow">'+(u.id!==signedInUser.id?'<button class="btn secondary" type="button" data-revoke-user="'+escapeHtml(u.id)+'" data-email="'+escapeHtml(u.email)+'">Revoke sessions</button>':'')+(u.mfa_enabled&&u.id!==signedInUser.id?'<button class="btn secondary" type="button" data-mfa-reset="'+escapeHtml(u.id)+'" data-email="'+escapeHtml(u.email)+'">Reset MFA</button>':'')+'</span></div>').join(''):'No users yet';
+  $('userList').innerHTML=items.length?items.map(u=>'<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid #33281a"><span>'+escapeHtml(u.display_name)+' · '+escapeHtml(u.email)+' · '+escapeHtml(u.role_label||u.role.replaceAll('_',' '))+' · '+(u.is_active?'Active':'Disabled')+' · <span class="tag '+(u.mfa_enabled?'live':'plan')+'">MFA '+(u.mfa_enabled?'ON':'OFF')+'</span></span>'+'<span class="formrow">'+(u.id!==signedInUser.id?'<button class="btn secondary" type="button" data-revoke-user="'+escapeHtml(u.id)+'" data-email="'+escapeHtml(u.email)+'">Revoke sessions</button>':'')+(u.mfa_enabled&&u.id!==signedInUser.id?'<button class="btn secondary" type="button" data-mfa-reset="'+escapeHtml(u.id)+'" data-email="'+escapeHtml(u.email)+'">Reset MFA</button>':'')+'</span></div>').join(''):'No users yet';
   $('userList').querySelectorAll('[data-revoke-user]').forEach(b=>b.addEventListener('click',async()=>{
    if(!confirm('Sign '+b.dataset.email+' out of every device?'))return;
    try{await api('/api/v1/auth/users/'+encodeURIComponent(b.dataset.revokeUser)+'/sessions/revoke',{method:'POST'});msg($('userMessage'),'Sessions revoked for '+b.dataset.email,'success');}catch(e){msg($('userMessage'),e.message,'error');}
@@ -214,11 +242,30 @@ $('userForm').addEventListener('submit',async e=>{
  e.preventDefault();try{const u=await api('/api/v1/auth/users',{method:'POST',body:JSON.stringify({email:$('newUserEmail').value,display_name:$('newUserName').value,password:$('newUserPassword').value,role:$('newUserRole').value})});msg($('userMessage'),'Created '+u.email+' as '+(u.role_label||u.role),'success');$('userForm').reset();await refreshUsers();}
  catch(err){msg($('userMessage'),err.message,'error');}
 });
+// Sign-in with an emailed one-time code (offered only when the server can send email)
+var signInOptions={};
+api('/api/v1/auth/options').then(o=>{signInOptions=o||{};$('codeLinkRow').classList.toggle('hidden',!signInOptions.email_code||$('loginForm').classList.contains('hidden'));}).catch(()=>{});
+$('codeLink').addEventListener('click',e=>{e.preventDefault();$('loginForm').classList.add('hidden');$('codeLinkRow').classList.add('hidden');$('codeForm').classList.remove('hidden');
+ $('codeEmail').value=$('loginEmail').value;['codeValue','codeVerify'].forEach(id=>$(id).classList.add('hidden'));$('codeEmail').focus();});
+$('codeBack').addEventListener('click',()=>{$('loginMessage').classList.add('hidden');showAuth('login');});
+$('codeSend').addEventListener('click',async()=>{
+ if(!$('codeEmail').reportValidity())return;$('codeSend').disabled=true;
+ try{const r=await api('/api/v1/auth/login/code/request',{method:'POST',body:JSON.stringify({email:$('codeEmail').value.trim()})});
+  msg($('loginMessage'),r.message,r.status==='unavailable'?'error':'success');
+  if(r.status!=='unavailable'){['codeValue','codeVerify'].forEach(id=>$(id).classList.remove('hidden'));$('codeSend').textContent='Send a new code';$('codeValue').focus();}}
+ catch(err){msg($('loginMessage'),err.message,'error');}
+ finally{$('codeSend').disabled=false;}});
+$('codeForm').addEventListener('submit',async e=>{e.preventDefault();$('codeVerify').disabled=true;
+ try{const r=await api('/api/v1/auth/login/code/verify',{method:'POST',body:JSON.stringify({email:$('codeEmail').value.trim(),code:$('codeValue').value.trim()})});$('codeValue').value='';
+  if(r.mfa_required){pendingMfaToken=r.mfa_token;$('mfaCode').value='';msg($('loginMessage'),'Code accepted. Second factor required.','success');showAuth('mfa');return;}
+  msg($('loginMessage'),'Signed in successfully. Loading workspace…','success');await bootAuthenticatedWorkspace();}
+ catch(err){msg($('loginMessage'),err.message,'error');}
+ finally{$('codeVerify').disabled=false;}});
 // Password recovery
 $('forgotLink').addEventListener('click',e=>{e.preventDefault();$('loginForm').classList.add('hidden');$('forgotForm').classList.remove('hidden');$('forgotEmail').value=$('loginEmail').value;});
 $('forgotBack').addEventListener('click',()=>{$('forgotForm').classList.add('hidden');showAuth('login');});
 $('forgotForm').addEventListener('submit',async e=>{e.preventDefault();
- try{const r=await api('/api/v1/auth/password/recovery/request',{method:'POST',body:JSON.stringify({email:$('forgotEmail').value.trim()})});msg($('loginMessage'),r.message,'success');}
+ try{const r=await api('/api/v1/auth/password/recovery/request',{method:'POST',body:JSON.stringify({email:$('forgotEmail').value.trim()})});msg($('loginMessage'),r.message,r.status==='unavailable'?'error':'success');}
  catch(err){msg($('loginMessage'),err.message,'error');}});
 const resetToken=new URLSearchParams(location.search).get('token');
 $('resetForm').addEventListener('submit',async e=>{e.preventDefault();

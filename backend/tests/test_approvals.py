@@ -7,6 +7,7 @@ from app.chains.base import SourceUnavailable, transfer
 from app.chains.evm import EVMChain
 from app.intel import approvals
 from app.main import app
+from app.db import connect
 
 VICTIM = "0x1111111111111111111111111111111111111111"
 SPENDER = "0x2222222222222222222222222222222222222222"
@@ -107,6 +108,11 @@ def test_approval_states_types_and_current_allowance():
     assert all(x["last_change_tx"] != "0xfake-p2" for x in d["approvals"])  # Permit2 events from other contracts ignored
     assert d["summary"]["unlimited_active"] == 3 and d["summary"]["revoked"] == 1
     assert "does not prove" in d["statement"]
+    with connect() as db:
+        usage = db.execute(
+            "SELECT metric,status FROM search_usage WHERE user_id='admin-1'"
+        ).fetchone()
+    assert (usage["metric"], usage["status"]) == ("wallet_searches", "consumed")
 
 
 def test_transfer_by_spender_is_linked_to_approval_but_own_transfer_is_not():
@@ -127,3 +133,23 @@ def test_rpc_fallback_is_disclosed_as_partial():
 def test_non_evm_and_invalid_address():
     assert get("bitcoin", "bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq").status_code == 422
     assert get("ethereum", "0x123").status_code == 422
+    from app.entitlements import ensure_schema
+    with connect() as db:
+        ensure_schema(db)
+        assert db.execute("SELECT COUNT(*) FROM search_usage WHERE user_id='admin-1'").fetchone()[0] == 0
+
+
+def test_approval_provider_failure_releases_wallet_quota(monkeypatch):
+    from app.chains.base import ChainError
+
+    async def fail_investigation(*args, **kwargs):
+        raise ChainError("TEST FIXTURE provider outage")
+
+    monkeypatch.setattr(approvals, "investigate", fail_investigation)
+    response = get()
+    assert response.status_code == 502
+    with connect() as db:
+        usage = db.execute(
+            "SELECT metric,status FROM search_usage WHERE user_id='admin-1'"
+        ).fetchone()
+    assert (usage["metric"], usage["status"]) == ("wallet_searches", "released")

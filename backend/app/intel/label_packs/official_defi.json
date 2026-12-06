@@ -1,0 +1,1654 @@
+{
+ "pack": "official-defi-contracts",
+ "version": "2026-12-06",
+ "description": "DeFi protocol contracts copied from each protocol's own published deployment list (Uniswap docs, Aave address book, Balancer deployments). Each entry links the exact file.",
+ "entries": [
+  {
+   "network": "arbitrum-one",
+   "address": "0x794a61358D6845594F94dc1DB02A252b5b4814aD",
+   "label": "Aave V3 Pool",
+   "category": "defi",
+   "entity": "Aave",
+   "source": "Aave address book (BGD Labs)",
+   "source_url": "https://github.com/bgd-labs/aave-address-book/blob/main/src/AaveV3Arbitrum.sol"
+  },
+  {
+   "network": "arbitrum-one",
+   "address": "0x5283BEcEd7ADF6D003225C13896E536f2D4264FF",
+   "label": "Aave V3 WrappedTokenGateway",
+   "category": "defi",
+   "entity": "Aave",
+   "source": "Aave address book (BGD Labs)",
+   "source_url": "https://github.com/bgd-labs/aave-address-book/blob/main/src/AaveV3Arbitrum.sol"
+  },
+  {
+   "network": "avalanche-c",
+   "address": "0x4F01AeD16D97E3aB5ab2B501154DC9bb0F1A5A2C",
+   "label": "Aave V2 Pool",
+   "category": "defi",
+   "entity": "Aave",
+   "source": "Aave address book (BGD Labs)",
+   "source_url": "https://github.com/bgd-labs/aave-address-book/blob/main/src/AaveV2Avalanche.sol"
+  },
+  {
+   "network": "avalanche-c",
+   "address": "0x68c815cB8C8390bc3F2CE99265044dEC9D350C49",
+   "label": "Aave V2 WrappedTokenGateway",
+   "category": "defi",
+   "entity": "Aave",
+   "source": "Aave address book (BGD Labs)",
+   "source_url": "https://github.com/bgd-labs/aave-address-book/blob/main/src/AaveV2Avalanche.sol"
+  },
+  {
+   "network": "avalanche-c",
+   "address": "0x794a61358D6845594F94dc1DB02A252b5b4814aD",
+   "label": "Aave V3 Pool",
+   "category": "defi",
+   "entity": "Aave",
+   "source": "Aave address book (BGD Labs)",
+   "source_url": "https://github.com/bgd-labs/aave-address-book/blob/main/src/AaveV3Avalanche.sol"
+  },
+  {
+   "network": "avalanche-c",
+   "address": "0x2825cE5921538d17cc15Ae00a8B24fF759C6CDaE",
+   "label": "Aave V3 WrappedTokenGateway",
+   "category": "defi",
+   "entity": "Aave",
+   "source": "Aave address book (BGD Labs)",
+   "source_url": "https://github.com/bgd-labs/aave-address-book/blob/main/src/AaveV3Avalanche.sol"
+  },
+  {
+   "network": "base",
+   "address": "0xA238Dd80C259a72e81d7e4664a9801593F98d1c5",
+   "label": "Aave V3 Pool",
+   "category": "defi",
+   "entity": "Aave",
+   "source": "Aave address book (BGD Labs)",
+   "source_url": "https://github.com/bgd-labs/aave-address-book/blob/main/src/AaveV3Base.sol"
+  },
+  {
+   "network": "base",
+   "address": "0xa0d9C1E9E48Ca30c8d8C3B5D69FF5dc1f6DFfC24",
+   "label": "Aave V3 WrappedTokenGateway",
+   "category": "defi",
+   "entity": "Aave",
+   "source": "Aave address book (BGD Labs)",
+   "source_url": "https://github.com/bgd-labs/aave-address-book/blob/main/src/AaveV3Base.sol"
+  },
+  {
+   "network": "bnb-smart-chain",
+   "address": "0x6807dc923806fE8Fd134338EABCA509979a7e0cB",
+   "label": "Aave V3 Pool",
+   "category": "defi",
+   "entity": "Aave",
+   "source": "Aave address book (BGD Labs)",
+   "source_url": "https://github.com/bgd-labs/aave-address-book/blob/main/src/AaveV3BNB.sol"
+  },
+  {
+   "network": "bnb-smart-chain",
+   "address": "0x0c2C95b24529664fE55D4437D7A31175CFE6c4f7",
+   "label": "Aave V3 WrappedTokenGateway",
+   "category": "defi",
+   "entity": "Aave",
+   "source": "Aave address book (BGD Labs)",
+   "source_url": "https://github.com/bgd-labs/aave-address-book/blob/main/src/AaveV3BNB.sol"
+  },
+  {
+   "network": "celo",
+   "address": "0x3E59A31363E2ad014dcbc521c4a0d5757d9f3402",
+   "label": "Aave V3 Pool",
+   "category": "defi",
+   "entity": "Aave",
+   "source": "Aave address book (BGD Labs)",
+   "source_url": "https://github.com/bgd-labs/aave-address-book/blob/main/src/AaveV3Celo.sol"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x7d2768dE32b0b80b7a3454c06BdAc94A69DDc7A9",
+   "label": "Aave V2 Pool",
+   "category": "defi",
+   "entity": "Aave",
+   "source": "Aave address book (BGD Labs)",
+   "source_url": "https://github.com/bgd-labs/aave-address-book/blob/main/src/AaveV2Ethereum.sol"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xa0d9C1E9E48Ca30c8d8C3B5D69FF5dc1f6DFfC24",
+   "label": "Aave V2 WrappedTokenGateway",
+   "category": "defi",
+   "entity": "Aave",
+   "source": "Aave address book (BGD Labs)",
+   "source_url": "https://github.com/bgd-labs/aave-address-book/blob/main/src/AaveV2Ethereum.sol"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x87870Bca3F3fD6335C3F4ce8392D69350B4fA4E2",
+   "label": "Aave V3 Pool",
+   "category": "defi",
+   "entity": "Aave",
+   "source": "Aave address book (BGD Labs)",
+   "source_url": "https://github.com/bgd-labs/aave-address-book/blob/main/src/AaveV3Ethereum.sol"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xd01607c3C5eCABa394D8be377a08590149325722",
+   "label": "Aave V3 WrappedTokenGateway",
+   "category": "defi",
+   "entity": "Aave",
+   "source": "Aave address book (BGD Labs)",
+   "source_url": "https://github.com/bgd-labs/aave-address-book/blob/main/src/AaveV3Ethereum.sol"
+  },
+  {
+   "network": "mantle",
+   "address": "0x458F293454fE0d67EC0655f3672301301DD51422",
+   "label": "Aave V3 Pool",
+   "category": "defi",
+   "entity": "Aave",
+   "source": "Aave address book (BGD Labs)",
+   "source_url": "https://github.com/bgd-labs/aave-address-book/blob/main/src/AaveV3Mantle.sol"
+  },
+  {
+   "network": "mantle",
+   "address": "0x9C6cCAC66b1c9AbA4855e2dD284b9e16e41E06eA",
+   "label": "Aave V3 WrappedTokenGateway",
+   "category": "defi",
+   "entity": "Aave",
+   "source": "Aave address book (BGD Labs)",
+   "source_url": "https://github.com/bgd-labs/aave-address-book/blob/main/src/AaveV3Mantle.sol"
+  },
+  {
+   "network": "metis",
+   "address": "0x90df02551bB792286e8D4f13E0e357b4Bf1D6a57",
+   "label": "Aave V3 Pool",
+   "category": "defi",
+   "entity": "Aave",
+   "source": "Aave address book (BGD Labs)",
+   "source_url": "https://github.com/bgd-labs/aave-address-book/blob/main/src/AaveV3Metis.sol"
+  },
+  {
+   "network": "optimism",
+   "address": "0x794a61358D6845594F94dc1DB02A252b5b4814aD",
+   "label": "Aave V3 Pool",
+   "category": "defi",
+   "entity": "Aave",
+   "source": "Aave address book (BGD Labs)",
+   "source_url": "https://github.com/bgd-labs/aave-address-book/blob/main/src/AaveV3Optimism.sol"
+  },
+  {
+   "network": "optimism",
+   "address": "0x5f2508cAE9923b02316254026CD43d7902866725",
+   "label": "Aave V3 WrappedTokenGateway",
+   "category": "defi",
+   "entity": "Aave",
+   "source": "Aave address book (BGD Labs)",
+   "source_url": "https://github.com/bgd-labs/aave-address-book/blob/main/src/AaveV3Optimism.sol"
+  },
+  {
+   "network": "polygon",
+   "address": "0x8dFf5E27EA6b7AC08EbFdf9eB090F32ee9a30fcf",
+   "label": "Aave V2 Pool",
+   "category": "defi",
+   "entity": "Aave",
+   "source": "Aave address book (BGD Labs)",
+   "source_url": "https://github.com/bgd-labs/aave-address-book/blob/main/src/AaveV2Polygon.sol"
+  },
+  {
+   "network": "polygon",
+   "address": "0xf1e6d4347105138B51E2bacA9A22fA228309ebB1",
+   "label": "Aave V2 WrappedTokenGateway",
+   "category": "defi",
+   "entity": "Aave",
+   "source": "Aave address book (BGD Labs)",
+   "source_url": "https://github.com/bgd-labs/aave-address-book/blob/main/src/AaveV2Polygon.sol"
+  },
+  {
+   "network": "polygon",
+   "address": "0x794a61358D6845594F94dc1DB02A252b5b4814aD",
+   "label": "Aave V3 Pool",
+   "category": "defi",
+   "entity": "Aave",
+   "source": "Aave address book (BGD Labs)",
+   "source_url": "https://github.com/bgd-labs/aave-address-book/blob/main/src/AaveV3Polygon.sol"
+  },
+  {
+   "network": "polygon",
+   "address": "0xBC302053db3aA514A3c86B9221082f162B91ad63",
+   "label": "Aave V3 WrappedTokenGateway",
+   "category": "defi",
+   "entity": "Aave",
+   "source": "Aave address book (BGD Labs)",
+   "source_url": "https://github.com/bgd-labs/aave-address-book/blob/main/src/AaveV3Polygon.sol"
+  },
+  {
+   "network": "scroll",
+   "address": "0x11fCfe756c05AD438e312a7fd934381537D3cFfe",
+   "label": "Aave V3 Pool",
+   "category": "defi",
+   "entity": "Aave",
+   "source": "Aave address book (BGD Labs)",
+   "source_url": "https://github.com/bgd-labs/aave-address-book/blob/main/src/AaveV3Scroll.sol"
+  },
+  {
+   "network": "scroll",
+   "address": "0xE79Ca44408Dae5a57eA2a9594532f1E84d2edAa4",
+   "label": "Aave V3 WrappedTokenGateway",
+   "category": "defi",
+   "entity": "Aave",
+   "source": "Aave address book (BGD Labs)",
+   "source_url": "https://github.com/bgd-labs/aave-address-book/blob/main/src/AaveV3Scroll.sol"
+  },
+  {
+   "network": "soneium",
+   "address": "0xDd3d7A7d03D9fD9ef45f3E587287922eF65CA38B",
+   "label": "Aave V3 Pool",
+   "category": "defi",
+   "entity": "Aave",
+   "source": "Aave address book (BGD Labs)",
+   "source_url": "https://github.com/bgd-labs/aave-address-book/blob/main/src/AaveV3Soneium.sol"
+  },
+  {
+   "network": "soneium",
+   "address": "0x6376D4df995f32f308f2d5049a7a320943023232",
+   "label": "Aave V3 WrappedTokenGateway",
+   "category": "defi",
+   "entity": "Aave",
+   "source": "Aave address book (BGD Labs)",
+   "source_url": "https://github.com/bgd-labs/aave-address-book/blob/main/src/AaveV3Soneium.sol"
+  },
+  {
+   "network": "sonic",
+   "address": "0x5362dBb1e601abF3a4c14c22ffEdA64042E5eAA3",
+   "label": "Aave V3 Pool",
+   "category": "defi",
+   "entity": "Aave",
+   "source": "Aave address book (BGD Labs)",
+   "source_url": "https://github.com/bgd-labs/aave-address-book/blob/main/src/AaveV3Sonic.sol"
+  },
+  {
+   "network": "sonic",
+   "address": "0x061D8e131F26512348ee5FA42e2DF1bA9d6505E9",
+   "label": "Aave V3 WrappedTokenGateway",
+   "category": "defi",
+   "entity": "Aave",
+   "source": "Aave address book (BGD Labs)",
+   "source_url": "https://github.com/bgd-labs/aave-address-book/blob/main/src/AaveV3Sonic.sol"
+  },
+  {
+   "network": "zksync-era",
+   "address": "0x78e30497a3c7527d953c6B1E3541b021A98Ac43c",
+   "label": "Aave V3 Pool",
+   "category": "defi",
+   "entity": "Aave",
+   "source": "Aave address book (BGD Labs)",
+   "source_url": "https://github.com/bgd-labs/aave-address-book/blob/main/src/AaveV3ZkSync.sol"
+  },
+  {
+   "network": "zksync-era",
+   "address": "0xAE2b00D676130Bdf22582781BbBA8f4F21e8B0ff",
+   "label": "Aave V3 WrappedTokenGateway",
+   "category": "defi",
+   "entity": "Aave",
+   "source": "Aave address book (BGD Labs)",
+   "source_url": "https://github.com/bgd-labs/aave-address-book/blob/main/src/AaveV3ZkSync.sol"
+  },
+  {
+   "network": "arbitrum-one",
+   "address": "0xBA12222222228d8Ba445958a75a0704d566BF2C8",
+   "label": "Balancer V2 Vault",
+   "category": "defi",
+   "entity": "Balancer",
+   "source": "Balancer deployments registry",
+   "source_url": "https://github.com/balancer/balancer-deployments/blob/master/addresses/arbitrum.json"
+  },
+  {
+   "network": "arbitrum-one",
+   "address": "0xaD89051bEd8d96f045E8912aE1672c6C0bF8a85E",
+   "label": "Balancer V3 BatchRouter",
+   "category": "defi",
+   "entity": "Balancer",
+   "source": "Balancer deployments registry",
+   "source_url": "https://github.com/balancer/balancer-deployments/blob/master/addresses/arbitrum.json"
+  },
+  {
+   "network": "arbitrum-one",
+   "address": "0xEAedc32a51c510d35ebC11088fD5fF2b47aACF2E",
+   "label": "Balancer V3 Router",
+   "category": "defi",
+   "entity": "Balancer",
+   "source": "Balancer deployments registry",
+   "source_url": "https://github.com/balancer/balancer-deployments/blob/master/addresses/arbitrum.json"
+  },
+  {
+   "network": "arbitrum-one",
+   "address": "0xbA1333333333a1BA1108E8412f11850A5C319bA9",
+   "label": "Balancer V3 Vault",
+   "category": "defi",
+   "entity": "Balancer",
+   "source": "Balancer deployments registry",
+   "source_url": "https://github.com/balancer/balancer-deployments/blob/master/addresses/arbitrum.json"
+  },
+  {
+   "network": "avalanche-c",
+   "address": "0xBA12222222228d8Ba445958a75a0704d566BF2C8",
+   "label": "Balancer V2 Vault",
+   "category": "defi",
+   "entity": "Balancer",
+   "source": "Balancer deployments registry",
+   "source_url": "https://github.com/balancer/balancer-deployments/blob/master/addresses/avalanche.json"
+  },
+  {
+   "network": "avalanche-c",
+   "address": "0xc9b36096f5201ea332Db35d6D195774ea0D5988f",
+   "label": "Balancer V3 BatchRouter",
+   "category": "defi",
+   "entity": "Balancer",
+   "source": "Balancer deployments registry",
+   "source_url": "https://github.com/balancer/balancer-deployments/blob/master/addresses/avalanche.json"
+  },
+  {
+   "network": "avalanche-c",
+   "address": "0xF39CA6ede9BF7820a952b52f3c94af526bAB9015",
+   "label": "Balancer V3 Router",
+   "category": "defi",
+   "entity": "Balancer",
+   "source": "Balancer deployments registry",
+   "source_url": "https://github.com/balancer/balancer-deployments/blob/master/addresses/avalanche.json"
+  },
+  {
+   "network": "avalanche-c",
+   "address": "0xbA1333333333a1BA1108E8412f11850A5C319bA9",
+   "label": "Balancer V3 Vault",
+   "category": "defi",
+   "entity": "Balancer",
+   "source": "Balancer deployments registry",
+   "source_url": "https://github.com/balancer/balancer-deployments/blob/master/addresses/avalanche.json"
+  },
+  {
+   "network": "base",
+   "address": "0xBA12222222228d8Ba445958a75a0704d566BF2C8",
+   "label": "Balancer V2 Vault",
+   "category": "defi",
+   "entity": "Balancer",
+   "source": "Balancer deployments registry",
+   "source_url": "https://github.com/balancer/balancer-deployments/blob/master/addresses/base.json"
+  },
+  {
+   "network": "base",
+   "address": "0x85a80afee867aDf27B50BdB7b76DA70f1E853062",
+   "label": "Balancer V3 BatchRouter",
+   "category": "defi",
+   "entity": "Balancer",
+   "source": "Balancer deployments registry",
+   "source_url": "https://github.com/balancer/balancer-deployments/blob/master/addresses/base.json"
+  },
+  {
+   "network": "base",
+   "address": "0x3f170631ed9821Ca51A59D996aB095162438DC10",
+   "label": "Balancer V3 Router",
+   "category": "defi",
+   "entity": "Balancer",
+   "source": "Balancer deployments registry",
+   "source_url": "https://github.com/balancer/balancer-deployments/blob/master/addresses/base.json"
+  },
+  {
+   "network": "base",
+   "address": "0xbA1333333333a1BA1108E8412f11850A5C319bA9",
+   "label": "Balancer V3 Vault",
+   "category": "defi",
+   "entity": "Balancer",
+   "source": "Balancer deployments registry",
+   "source_url": "https://github.com/balancer/balancer-deployments/blob/master/addresses/base.json"
+  },
+  {
+   "network": "bnb-smart-chain",
+   "address": "0xBA12222222228d8Ba445958a75a0704d566BF2C8",
+   "label": "Balancer V2 Vault",
+   "category": "defi",
+   "entity": "Balancer",
+   "source": "Balancer deployments registry",
+   "source_url": "https://github.com/balancer/balancer-deployments/blob/master/addresses/bsc.json"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xBA12222222228d8Ba445958a75a0704d566BF2C8",
+   "label": "Balancer V2 Vault",
+   "category": "defi",
+   "entity": "Balancer",
+   "source": "Balancer deployments registry",
+   "source_url": "https://github.com/balancer/balancer-deployments/blob/master/addresses/mainnet.json"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x136f1EFcC3f8f88516B9E94110D56FDBfB1778d1",
+   "label": "Balancer V3 BatchRouter",
+   "category": "defi",
+   "entity": "Balancer",
+   "source": "Balancer deployments registry",
+   "source_url": "https://github.com/balancer/balancer-deployments/blob/master/addresses/mainnet.json"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xAE563E3f8219521950555F5962419C8919758Ea2",
+   "label": "Balancer V3 Router",
+   "category": "defi",
+   "entity": "Balancer",
+   "source": "Balancer deployments registry",
+   "source_url": "https://github.com/balancer/balancer-deployments/blob/master/addresses/mainnet.json"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xbA1333333333a1BA1108E8412f11850A5C319bA9",
+   "label": "Balancer V3 Vault",
+   "category": "defi",
+   "entity": "Balancer",
+   "source": "Balancer deployments registry",
+   "source_url": "https://github.com/balancer/balancer-deployments/blob/master/addresses/mainnet.json"
+  },
+  {
+   "network": "optimism",
+   "address": "0xBA12222222228d8Ba445958a75a0704d566BF2C8",
+   "label": "Balancer V2 Vault",
+   "category": "defi",
+   "entity": "Balancer",
+   "source": "Balancer deployments registry",
+   "source_url": "https://github.com/balancer/balancer-deployments/blob/master/addresses/optimism.json"
+  },
+  {
+   "network": "optimism",
+   "address": "0xaD89051bEd8d96f045E8912aE1672c6C0bF8a85E",
+   "label": "Balancer V3 BatchRouter",
+   "category": "defi",
+   "entity": "Balancer",
+   "source": "Balancer deployments registry",
+   "source_url": "https://github.com/balancer/balancer-deployments/blob/master/addresses/optimism.json"
+  },
+  {
+   "network": "optimism",
+   "address": "0xe2fa4e1d17725e72dcdAfe943Ecf45dF4B9E285b",
+   "label": "Balancer V3 Router",
+   "category": "defi",
+   "entity": "Balancer",
+   "source": "Balancer deployments registry",
+   "source_url": "https://github.com/balancer/balancer-deployments/blob/master/addresses/optimism.json"
+  },
+  {
+   "network": "optimism",
+   "address": "0xbA1333333333a1BA1108E8412f11850A5C319bA9",
+   "label": "Balancer V3 Vault",
+   "category": "defi",
+   "entity": "Balancer",
+   "source": "Balancer deployments registry",
+   "source_url": "https://github.com/balancer/balancer-deployments/blob/master/addresses/optimism.json"
+  },
+  {
+   "network": "polygon",
+   "address": "0xBA12222222228d8Ba445958a75a0704d566BF2C8",
+   "label": "Balancer V2 Vault",
+   "category": "defi",
+   "entity": "Balancer",
+   "source": "Balancer deployments registry",
+   "source_url": "https://github.com/balancer/balancer-deployments/blob/master/addresses/polygon.json"
+  },
+  {
+   "network": "arbitrum-one",
+   "address": "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+   "label": "Uniswap Permit2",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v3/deployments/v3-arbitrum-deployments.mdx"
+  },
+  {
+   "network": "arbitrum-one",
+   "address": "0xa51afafe0263b40edaef0df8781ea9aa03e381a3",
+   "label": "Uniswap Universal Router",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v3/deployments/v3-arbitrum-deployments.mdx"
+  },
+  {
+   "network": "arbitrum-one",
+   "address": "0x8b844f885672f333bc0042cb669255f93a4c1e6b",
+   "label": "Uniswap Universal Router 2.1.1",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v4/deployments.mdx"
+  },
+  {
+   "network": "arbitrum-one",
+   "address": "0x2d01411773c8C24805306E89A41F7855C3c4Fe65",
+   "label": "Uniswap Universal Router 2.1.2",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v4/deployments.mdx"
+  },
+  {
+   "network": "arbitrum-one",
+   "address": "0xf1D7CC64Fb4452F05c498126312eBE29f30Fbcf9",
+   "label": "Uniswap V2 Factory",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v2/deployments.mdx"
+  },
+  {
+   "network": "arbitrum-one",
+   "address": "0x4752ba5dbc23f44d87826276bf6fd6b1c372ad24",
+   "label": "Uniswap V2 Router02",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v2/deployments.mdx"
+  },
+  {
+   "network": "arbitrum-one",
+   "address": "0x1F98431c8aD98523631AE4a59f267346ea31F984",
+   "label": "Uniswap V3 Factory",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v3/deployments/v3-arbitrum-deployments.mdx"
+  },
+  {
+   "network": "arbitrum-one",
+   "address": "0xC36442b4a4522E871399CD717aBDD847Ab11FE88",
+   "label": "Uniswap V3 NonfungiblePositionManager",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v3/deployments/v3-arbitrum-deployments.mdx"
+  },
+  {
+   "network": "arbitrum-one",
+   "address": "0xE592427A0AEce92De3Edee1F18E0157C05861564",
+   "label": "Uniswap V3 SwapRouter",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v3/deployments/v3-arbitrum-deployments.mdx"
+  },
+  {
+   "network": "arbitrum-one",
+   "address": "0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45",
+   "label": "Uniswap V3 SwapRouter02",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v3/deployments/v3-arbitrum-deployments.mdx"
+  },
+  {
+   "network": "arbitrum-one",
+   "address": "0x360e68faccca8ca495c1b759fd9eee466db9fb32",
+   "label": "Uniswap V4 PoolManager",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v4/deployments.mdx"
+  },
+  {
+   "network": "arbitrum-one",
+   "address": "0xd88f38f930b7952f2db2432cb002e7abbf3dd869",
+   "label": "Uniswap V4 PositionManager",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v4/deployments.mdx"
+  },
+  {
+   "network": "avalanche-c",
+   "address": "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+   "label": "Uniswap Permit2",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v3/deployments/v3-avalanche-deployments.mdx"
+  },
+  {
+   "network": "avalanche-c",
+   "address": "0x94b75331ae8d42c1b61065089b7d48fe14aa73b7",
+   "label": "Uniswap Universal Router",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v3/deployments/v3-avalanche-deployments.mdx"
+  },
+  {
+   "network": "avalanche-c",
+   "address": "0x8b844f885672f333bc0042cb669255f93a4c1e6b",
+   "label": "Uniswap Universal Router 2.1.1",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v4/deployments.mdx"
+  },
+  {
+   "network": "avalanche-c",
+   "address": "0x661E93cca42AfacB172121EF892830cA3b70F08d",
+   "label": "Uniswap Universal Router 2.1.2",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v4/deployments.mdx"
+  },
+  {
+   "network": "avalanche-c",
+   "address": "0x9e5A52f57b3038F1B8EeE45F28b3C1967e22799C",
+   "label": "Uniswap V2 Factory",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v2/deployments.mdx"
+  },
+  {
+   "network": "avalanche-c",
+   "address": "0x4752ba5dbc23f44d87826276bf6fd6b1c372ad24",
+   "label": "Uniswap V2 Router02",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v2/deployments.mdx"
+  },
+  {
+   "network": "avalanche-c",
+   "address": "0x740b1c1de25031C31FF4fC9A62f554A55cdC1baD",
+   "label": "Uniswap V3 Factory",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v3/deployments/v3-avalanche-deployments.mdx"
+  },
+  {
+   "network": "avalanche-c",
+   "address": "0x655C406EBFa14EE2006250925e54ec43AD184f8B",
+   "label": "Uniswap V3 NonfungiblePositionManager",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v3/deployments/v3-avalanche-deployments.mdx"
+  },
+  {
+   "network": "avalanche-c",
+   "address": "0xbb00FF08d01D300023C629E8fFfFcb65A5a578cE",
+   "label": "Uniswap V3 SwapRouter02",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v3/deployments/v3-avalanche-deployments.mdx"
+  },
+  {
+   "network": "avalanche-c",
+   "address": "0x06380c0e0912312b5150364b9dc4542ba0dbbc85",
+   "label": "Uniswap V4 PoolManager",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v4/deployments.mdx"
+  },
+  {
+   "network": "avalanche-c",
+   "address": "0xb74b1f14d2754acfcbbe1a221023a5cf50ab8acd",
+   "label": "Uniswap V4 PositionManager",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v4/deployments.mdx"
+  },
+  {
+   "network": "base",
+   "address": "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+   "label": "Uniswap Permit2",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v3/deployments/v3-base-deployments.mdx"
+  },
+  {
+   "network": "base",
+   "address": "0x6fF5693b99212Da76ad316178A184AB56D299b43",
+   "label": "Uniswap Universal Router",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v3/deployments/v3-base-deployments.mdx"
+  },
+  {
+   "network": "base",
+   "address": "0xfdf682f51fe81aa4898f0ae2163d8a55c127fbc7",
+   "label": "Uniswap Universal Router 2.1.1",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v4/deployments.mdx"
+  },
+  {
+   "network": "base",
+   "address": "0xd6145b2D3F379919E8CdEda7B97e37c4b2Ca9c40",
+   "label": "Uniswap Universal Router 2.1.2",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v4/deployments.mdx"
+  },
+  {
+   "network": "base",
+   "address": "0x8909Dc15e40173Ff4699343b6eB8132c65e18eC6",
+   "label": "Uniswap V2 Factory",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v2/deployments.mdx"
+  },
+  {
+   "network": "base",
+   "address": "0x4752ba5dbc23f44d87826276bf6fd6b1c372ad24",
+   "label": "Uniswap V2 Router02",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v2/deployments.mdx"
+  },
+  {
+   "network": "base",
+   "address": "0x33128a8fC17869897dcE68Ed026d694621f6FDfD",
+   "label": "Uniswap V3 Factory",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v3/deployments/v3-base-deployments.mdx"
+  },
+  {
+   "network": "base",
+   "address": "0x03a520b32C04BF3bEEf7BEb72E919cf822Ed34f1",
+   "label": "Uniswap V3 NonfungiblePositionManager",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v3/deployments/v3-base-deployments.mdx"
+  },
+  {
+   "network": "base",
+   "address": "0x2626664c2603336E57B271c5C0b26F421741e481",
+   "label": "Uniswap V3 SwapRouter02",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v3/deployments/v3-base-deployments.mdx"
+  },
+  {
+   "network": "base",
+   "address": "0x498581ff718922c3f8e6a244956af099b2652b2b",
+   "label": "Uniswap V4 PoolManager",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v4/deployments.mdx"
+  },
+  {
+   "network": "base",
+   "address": "0x7c5f5a4bbd8fd63184577525326123b519429bdc",
+   "label": "Uniswap V4 PositionManager",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v4/deployments.mdx"
+  },
+  {
+   "network": "bnb-smart-chain",
+   "address": "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+   "label": "Uniswap Permit2",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v3/deployments/v3-bnb-deployments.mdx"
+  },
+  {
+   "network": "bnb-smart-chain",
+   "address": "0x1906c1d672b88cd1b9ac7593301ca990f94eae07",
+   "label": "Uniswap Universal Router",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v3/deployments/v3-bnb-deployments.mdx"
+  },
+  {
+   "network": "bnb-smart-chain",
+   "address": "0x8b844f885672f333bc0042cb669255f93a4c1e6b",
+   "label": "Uniswap Universal Router 2.1.1",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v4/deployments.mdx"
+  },
+  {
+   "network": "bnb-smart-chain",
+   "address": "0xDc264714F68d84CF29BC605589405E78bDBE7C9f",
+   "label": "Uniswap Universal Router 2.1.2",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v4/deployments.mdx"
+  },
+  {
+   "network": "bnb-smart-chain",
+   "address": "0x8909Dc15e40173Ff4699343b6eB8132c65e18eC6",
+   "label": "Uniswap V2 Factory",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v2/deployments.mdx"
+  },
+  {
+   "network": "bnb-smart-chain",
+   "address": "0x4752ba5DBc23f44D87826276BF6Fd6b1C372aD24",
+   "label": "Uniswap V2 Router02",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v2/deployments.mdx"
+  },
+  {
+   "network": "bnb-smart-chain",
+   "address": "0xdB1d10011AD0Ff90774D0C6Bb92e5C5c8b4461F7",
+   "label": "Uniswap V3 Factory",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v3/deployments/v3-bnb-deployments.mdx"
+  },
+  {
+   "network": "bnb-smart-chain",
+   "address": "0x7b8A01B39D58278b5DE7e48c8449c9f4F5170613",
+   "label": "Uniswap V3 NonfungiblePositionManager",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v3/deployments/v3-bnb-deployments.mdx"
+  },
+  {
+   "network": "bnb-smart-chain",
+   "address": "0xB971eF87ede563556b2ED4b1C0b0019111Dd85d2",
+   "label": "Uniswap V3 SwapRouter02",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v3/deployments/v3-bnb-deployments.mdx"
+  },
+  {
+   "network": "bnb-smart-chain",
+   "address": "0x28e2ea090877bf75740558f6bfb36a5ffee9e9df",
+   "label": "Uniswap V4 PoolManager",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v4/deployments.mdx"
+  },
+  {
+   "network": "bnb-smart-chain",
+   "address": "0x7a4a5c919ae2541aed11041a1aeee68f1287f95b",
+   "label": "Uniswap V4 PositionManager",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v4/deployments.mdx"
+  },
+  {
+   "network": "celo",
+   "address": "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+   "label": "Uniswap Permit2",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v3/deployments/v3-celo-deployments.mdx"
+  },
+  {
+   "network": "celo",
+   "address": "0x643770E279d5D0733F21d6DC03A8efbABf3255B4",
+   "label": "Uniswap Universal Router",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v3/deployments/v3-celo-deployments.mdx"
+  },
+  {
+   "network": "celo",
+   "address": "0xcb695bc5d3aa22cad1e6df07801b061a05a0233a",
+   "label": "Uniswap Universal Router",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v4/deployments.mdx"
+  },
+  {
+   "network": "celo",
+   "address": "0x8b844f885672f333bc0042cb669255f93a4c1e6b",
+   "label": "Uniswap Universal Router 2.1.1",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v4/deployments.mdx"
+  },
+  {
+   "network": "celo",
+   "address": "0xe2023F3FA515cF070e07fD9d51c1d236e07843f4",
+   "label": "Uniswap Universal Router 2.1.2",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v4/deployments.mdx"
+  },
+  {
+   "network": "celo",
+   "address": "0xAfE208a311B21f13EF87E33A90049fC17A7acDEc",
+   "label": "Uniswap V3 Factory",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v3/deployments/v3-celo-deployments.mdx"
+  },
+  {
+   "network": "celo",
+   "address": "0x3d79EdAaBC0EaB6F08ED885C05Fc0B014290D95A",
+   "label": "Uniswap V3 NonfungiblePositionManager",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v3/deployments/v3-celo-deployments.mdx"
+  },
+  {
+   "network": "celo",
+   "address": "0x5615CDAb10dc425a742d643d949a7F474C01abc4",
+   "label": "Uniswap V3 SwapRouter02",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v3/deployments/v3-celo-deployments.mdx"
+  },
+  {
+   "network": "celo",
+   "address": "0x288dc841A52FCA2707c6947B3A777c5E56cd87BC",
+   "label": "Uniswap V4 PoolManager",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v4/deployments.mdx"
+  },
+  {
+   "network": "celo",
+   "address": "0xf7965f3981e4d5bc383bfbcb61501763e9068ca9",
+   "label": "Uniswap V4 PositionManager",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v4/deployments.mdx"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+   "label": "Uniswap Permit2",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v3/deployments/v3-ethereum-deployments.mdx"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x66a9893cc07d91d95644aedd05d03f95e1dba8af",
+   "label": "Uniswap Universal Router",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v3/deployments/v3-ethereum-deployments.mdx"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x4c82d1fbfe28c977cbb58d8c7ff8fcf9f70a2cca",
+   "label": "Uniswap Universal Router 2.1.1",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v4/deployments.mdx"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x23617e59A5925b2A4Bf75d73ff6711cD0b29De85",
+   "label": "Uniswap Universal Router 2.1.2",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v4/deployments.mdx"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x5C69bEe701ef814a2B6a3EDD4B1652CB9cc5aA6f",
+   "label": "Uniswap V2 Factory",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v2/deployments.mdx"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x7a250d5630B4cF539739dF2C5dAcb4c659F2488D",
+   "label": "Uniswap V2 Router02",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v2/deployments.mdx"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x1F98431c8aD98523631AE4a59f267346ea31F984",
+   "label": "Uniswap V3 Factory",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v3/deployments/v3-ethereum-deployments.mdx"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xC36442b4a4522E871399CD717aBDD847Ab11FE88",
+   "label": "Uniswap V3 NonfungiblePositionManager",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v3/deployments/v3-ethereum-deployments.mdx"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xE592427A0AEce92De3Edee1F18E0157C05861564",
+   "label": "Uniswap V3 SwapRouter",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v3/deployments/v3-ethereum-deployments.mdx"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45",
+   "label": "Uniswap V3 SwapRouter02",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v3/deployments/v3-ethereum-deployments.mdx"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x000000000004444c5dc75cB358380D2e3dE08A90",
+   "label": "Uniswap V4 PoolManager",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v4/deployments.mdx"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xbd216513d74c8cf14cf4747e6aaa6420ff64ee9e",
+   "label": "Uniswap V4 PositionManager",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v4/deployments.mdx"
+  },
+  {
+   "network": "ink",
+   "address": "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+   "label": "Uniswap Permit2",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v4/deployments.mdx"
+  },
+  {
+   "network": "ink",
+   "address": "0x112908dac86e20e7241b0927479ea3bf935d1fa0",
+   "label": "Uniswap Universal Router",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v4/deployments.mdx"
+  },
+  {
+   "network": "ink",
+   "address": "0x661E93cca42AfacB172121EF892830cA3b70F08d",
+   "label": "Uniswap Universal Router 2.1.2",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v4/deployments.mdx"
+  },
+  {
+   "network": "ink",
+   "address": "0x360e68faccca8ca495c1b759fd9eee466db9fb32",
+   "label": "Uniswap V4 PoolManager",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v4/deployments.mdx"
+  },
+  {
+   "network": "ink",
+   "address": "0x1b35d13a2e2528f192637f14b05f0dc0e7deb566",
+   "label": "Uniswap V4 PositionManager",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v4/deployments.mdx"
+  },
+  {
+   "network": "optimism",
+   "address": "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+   "label": "Uniswap Permit2",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v3/deployments/v3-optimism-deployments.mdx"
+  },
+  {
+   "network": "optimism",
+   "address": "0x851116d9223fabed8e56c0e6b8ad0c31d98b3507",
+   "label": "Uniswap Universal Router",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v3/deployments/v3-optimism-deployments.mdx"
+  },
+  {
+   "network": "optimism",
+   "address": "0x8b844f885672f333bc0042cb669255f93a4c1e6b",
+   "label": "Uniswap Universal Router 2.1.1",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v4/deployments.mdx"
+  },
+  {
+   "network": "optimism",
+   "address": "0xC09255D86DB563cBc11C2fCf4a0C512e160111B4",
+   "label": "Uniswap Universal Router 2.1.2",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v4/deployments.mdx"
+  },
+  {
+   "network": "optimism",
+   "address": "0x0c3c1c532F1e39EdF36BE9Fe0bE1410313E074Bf",
+   "label": "Uniswap V2 Factory",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v2/deployments.mdx"
+  },
+  {
+   "network": "optimism",
+   "address": "0x4A7b5Da61326A6379179b40d00F57E5bbDC962c2",
+   "label": "Uniswap V2 Router02",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v2/deployments.mdx"
+  },
+  {
+   "network": "optimism",
+   "address": "0x1F98431c8aD98523631AE4a59f267346ea31F984",
+   "label": "Uniswap V3 Factory",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v3/deployments/v3-optimism-deployments.mdx"
+  },
+  {
+   "network": "optimism",
+   "address": "0xC36442b4a4522E871399CD717aBDD847Ab11FE88",
+   "label": "Uniswap V3 NonfungiblePositionManager",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v3/deployments/v3-optimism-deployments.mdx"
+  },
+  {
+   "network": "optimism",
+   "address": "0xE592427A0AEce92De3Edee1F18E0157C05861564",
+   "label": "Uniswap V3 SwapRouter",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v3/deployments/v3-optimism-deployments.mdx"
+  },
+  {
+   "network": "optimism",
+   "address": "0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45",
+   "label": "Uniswap V3 SwapRouter02",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v3/deployments/v3-optimism-deployments.mdx"
+  },
+  {
+   "network": "optimism",
+   "address": "0x9a13f98cb987694c9f086b1f5eb990eea8264ec3",
+   "label": "Uniswap V4 PoolManager",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v4/deployments.mdx"
+  },
+  {
+   "network": "optimism",
+   "address": "0x3c3ea4b57a46241e54610e5f022e5c45859a1017",
+   "label": "Uniswap V4 PositionManager",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v4/deployments.mdx"
+  },
+  {
+   "network": "polygon",
+   "address": "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+   "label": "Uniswap Permit2",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v3/deployments/v3-polygon-deployments.mdx"
+  },
+  {
+   "network": "polygon",
+   "address": "0x1095692A6237d83C6a72F3F5eFEdb9A670C49223",
+   "label": "Uniswap Universal Router",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v3/deployments/v3-polygon-deployments.mdx"
+  },
+  {
+   "network": "polygon",
+   "address": "0x8b844f885672f333bc0042cb669255f93a4c1e6b",
+   "label": "Uniswap Universal Router 2.1.1",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v4/deployments.mdx"
+  },
+  {
+   "network": "polygon",
+   "address": "0xDc264714F68d84CF29BC605589405E78bDBE7C9f",
+   "label": "Uniswap Universal Router 2.1.2",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v4/deployments.mdx"
+  },
+  {
+   "network": "polygon",
+   "address": "0x9e5A52f57b3038F1B8EeE45F28b3C1967e22799C",
+   "label": "Uniswap V2 Factory",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v2/deployments.mdx"
+  },
+  {
+   "network": "polygon",
+   "address": "0xedf6066a2b290C185783862C7F4776A2C8077AD1",
+   "label": "Uniswap V2 Router02",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v2/deployments.mdx"
+  },
+  {
+   "network": "polygon",
+   "address": "0x1F98431c8aD98523631AE4a59f267346ea31F984",
+   "label": "Uniswap V3 Factory",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v3/deployments/v3-polygon-deployments.mdx"
+  },
+  {
+   "network": "polygon",
+   "address": "0xC36442b4a4522E871399CD717aBDD847Ab11FE88",
+   "label": "Uniswap V3 NonfungiblePositionManager",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v3/deployments/v3-polygon-deployments.mdx"
+  },
+  {
+   "network": "polygon",
+   "address": "0xE592427A0AEce92De3Edee1F18E0157C05861564",
+   "label": "Uniswap V3 SwapRouter",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v3/deployments/v3-polygon-deployments.mdx"
+  },
+  {
+   "network": "polygon",
+   "address": "0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45",
+   "label": "Uniswap V3 SwapRouter02",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v3/deployments/v3-polygon-deployments.mdx"
+  },
+  {
+   "network": "polygon",
+   "address": "0x67366782805870060151383f4bbff9dab53e5cd6",
+   "label": "Uniswap V4 PoolManager",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v4/deployments.mdx"
+  },
+  {
+   "network": "polygon",
+   "address": "0x1ec2ebf4f37e7363fdfe3551602425af0b3ceef9",
+   "label": "Uniswap V4 PositionManager",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v4/deployments.mdx"
+  },
+  {
+   "network": "soneium",
+   "address": "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+   "label": "Uniswap Permit2",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v4/deployments.mdx"
+  },
+  {
+   "network": "soneium",
+   "address": "0x4cded7edf52c8aa5259a54ec6a3ce7c6d2a455df",
+   "label": "Uniswap Universal Router",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v4/deployments.mdx"
+  },
+  {
+   "network": "soneium",
+   "address": "0x8b844f885672f333bc0042cb669255f93a4c1e6b",
+   "label": "Uniswap Universal Router 2.1.1",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v4/deployments.mdx"
+  },
+  {
+   "network": "soneium",
+   "address": "0x661E93cca42AfacB172121EF892830cA3b70F08d",
+   "label": "Uniswap Universal Router 2.1.2",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v4/deployments.mdx"
+  },
+  {
+   "network": "soneium",
+   "address": "0x360e68faccca8ca495c1b759fd9eee466db9fb32",
+   "label": "Uniswap V4 PoolManager",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v4/deployments.mdx"
+  },
+  {
+   "network": "soneium",
+   "address": "0x1b35d13a2e2528f192637f14b05f0dc0e7deb566",
+   "label": "Uniswap V4 PositionManager",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v4/deployments.mdx"
+  },
+  {
+   "network": "unichain",
+   "address": "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+   "label": "Uniswap Permit2",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v4/deployments.mdx"
+  },
+  {
+   "network": "unichain",
+   "address": "0xef740bf23acae26f6492b10de645d6b98dc8eaf3",
+   "label": "Uniswap Universal Router",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v4/deployments.mdx"
+  },
+  {
+   "network": "unichain",
+   "address": "0xfdf682f51fe81aa4898f0ae2163d8a55c127fbc7",
+   "label": "Uniswap Universal Router 2.1.1",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v4/deployments.mdx"
+  },
+  {
+   "network": "unichain",
+   "address": "0xD1b797D92d87B688193A2B976eFc8D577D204343",
+   "label": "Uniswap Universal Router 2.1.2",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v4/deployments.mdx"
+  },
+  {
+   "network": "unichain",
+   "address": "0x1f98400000000000000000000000000000000002",
+   "label": "Uniswap V2 Factory",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v2/deployments.mdx"
+  },
+  {
+   "network": "unichain",
+   "address": "0x284f11109359a7e1306c3e447ef14d38400063ff",
+   "label": "Uniswap V2 Router02",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v2/deployments.mdx"
+  },
+  {
+   "network": "unichain",
+   "address": "0x1f98400000000000000000000000000000000003",
+   "label": "Uniswap V3 Factory",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v3/deployments/v3-unichain-deployments.mdx"
+  },
+  {
+   "network": "unichain",
+   "address": "0x943e6e07a7e8e791dafc44083e54041d743c46e9",
+   "label": "Uniswap V3 NonfungiblePositionManager",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v3/deployments/v3-unichain-deployments.mdx"
+  },
+  {
+   "network": "unichain",
+   "address": "0x73855d06de49d0fe4a9c42636ba96c62da12ff9c",
+   "label": "Uniswap V3 SwapRouter02",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v3/deployments/v3-unichain-deployments.mdx"
+  },
+  {
+   "network": "unichain",
+   "address": "0x1f98400000000000000000000000000000000004",
+   "label": "Uniswap V4 PoolManager",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v4/deployments.mdx"
+  },
+  {
+   "network": "unichain",
+   "address": "0x4529a01c7a0410167c5740c487a8de60232617bf",
+   "label": "Uniswap V4 PositionManager",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v4/deployments.mdx"
+  },
+  {
+   "network": "worldchain",
+   "address": "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+   "label": "Uniswap Permit2",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v3/deployments/v3-world-chain-deployments.mdx"
+  },
+  {
+   "network": "worldchain",
+   "address": "0x8ac7bee993bb44dab564ea4bc9ea67bf9eb5e743",
+   "label": "Uniswap Universal Router",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v3/deployments/v3-world-chain-deployments.mdx"
+  },
+  {
+   "network": "worldchain",
+   "address": "0x8b844f885672f333bc0042cb669255f93a4c1e6b",
+   "label": "Uniswap Universal Router 2.1.1",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v4/deployments.mdx"
+  },
+  {
+   "network": "worldchain",
+   "address": "0xF025e0Fe9E331A0eF05c2ad3C4E9C64b625cda6f",
+   "label": "Uniswap Universal Router 2.1.2",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v4/deployments.mdx"
+  },
+  {
+   "network": "worldchain",
+   "address": "0x5C69bEe701ef814a2B6a3EDD4B1652CB9cc5aA6f",
+   "label": "Uniswap V2 Factory",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v2/deployments.mdx"
+  },
+  {
+   "network": "worldchain",
+   "address": "0x541aB7c31A119441eF3575F6973277DE0eF460bd",
+   "label": "Uniswap V2 Router02",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v2/deployments.mdx"
+  },
+  {
+   "network": "worldchain",
+   "address": "0x7a5028BDa40e7B173C278C5342087826455ea25a",
+   "label": "Uniswap V3 Factory",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v3/deployments/v3-world-chain-deployments.mdx"
+  },
+  {
+   "network": "worldchain",
+   "address": "0xec12a9F9a09f50550686363766Cc153D03c27b5e",
+   "label": "Uniswap V3 NonfungiblePositionManager",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v3/deployments/v3-world-chain-deployments.mdx"
+  },
+  {
+   "network": "worldchain",
+   "address": "0x091AD9e2e6e5eD44c1c66dB50e49A601F9f36cF6",
+   "label": "Uniswap V3 SwapRouter02",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v3/deployments/v3-world-chain-deployments.mdx"
+  },
+  {
+   "network": "worldchain",
+   "address": "0xb1860d529182ac3bc1f51fa2abd56662b7d13f33",
+   "label": "Uniswap V4 PoolManager",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v4/deployments.mdx"
+  },
+  {
+   "network": "worldchain",
+   "address": "0xc585e0f504613b5fbf874f21af14c65260fb41fa",
+   "label": "Uniswap V4 PositionManager",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v4/deployments.mdx"
+  },
+  {
+   "network": "zksync-era",
+   "address": "0x0000000000225e31d15943971f47ad3022f714fa",
+   "label": "Uniswap Permit2",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v3/deployments/v3-zksync-deployments.mdx"
+  },
+  {
+   "network": "zksync-era",
+   "address": "0x28731BCC616B5f51dD52CF2e4dF0E78dD1136C06",
+   "label": "Uniswap Universal Router",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v3/deployments/v3-zksync-deployments.mdx"
+  },
+  {
+   "network": "zksync-era",
+   "address": "0x8FdA5a7a8dCA67BBcDd10F02Fa0649A937215422",
+   "label": "Uniswap V3 Factory",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v3/deployments/v3-zksync-deployments.mdx"
+  },
+  {
+   "network": "zksync-era",
+   "address": "0x0616e5762c1E7Dc3723c50663dF10a162D690a86",
+   "label": "Uniswap V3 NonfungiblePositionManager",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v3/deployments/v3-zksync-deployments.mdx"
+  },
+  {
+   "network": "zksync-era",
+   "address": "0x99c56385daBCE3E81d8499d0b8d0257aBC07E8A3",
+   "label": "Uniswap V3 SwapRouter02",
+   "category": "defi",
+   "entity": "Uniswap",
+   "source": "Uniswap documentation",
+   "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v3/deployments/v3-zksync-deployments.mdx"
+  }
+ ]
+}

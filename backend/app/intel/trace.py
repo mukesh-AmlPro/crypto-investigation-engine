@@ -9,8 +9,9 @@ outpoint-exact) view.
 """
 from collections import deque
 from decimal import Decimal, InvalidOperation
+import time
 
-from app.chains.base import ChainError, now_iso
+from app.chains.base import ChainError, RateLimited, now_iso
 from app.chains.registry import get_adapter
 from app.db import connect
 from app.intel import completeness, sanctions
@@ -23,6 +24,121 @@ def _d(v):
         return Decimal(str(v))
     except (InvalidOperation, TypeError):
         return None
+
+
+MAX_HISTORY_PAGES_PER_ADDRESS = 5
+MAX_HISTORY_PAGES_PER_TRACE = 60
+HISTORY_PAGE_SIZE = 50
+TRACE_TIME_BUDGET_SECONDS = 45
+
+
+async def _collect_history_pages(adapter, address, *, page_budget, deadline):
+    """Fetch a bounded cursor chain and report honest coverage/provenance."""
+    cursor = None
+    requested_cursors = set()
+    pages, items, errors, truncation_reasons = [], [], [], []
+    requests = 0
+    complete_history = None
+    seen_items, duplicates_removed = set(), 0
+
+    while len(pages) < MAX_HISTORY_PAGES_PER_ADDRESS:
+        if page_budget["remaining"] <= 0:
+            truncation_reasons.append("trace_page_budget_exhausted")
+            break
+        if time.monotonic() >= deadline:
+            truncation_reasons.append("trace_time_budget_exhausted")
+            break
+        if cursor is not None:
+            if cursor in requested_cursors:
+                truncation_reasons.append("repeated_cursor")
+                break
+            requested_cursors.add(cursor)
+
+        page_budget["remaining"] -= 1
+        requests += 1
+        try:
+            page = await adapter.history(address, HISTORY_PAGE_SIZE, cursor)
+        except ChainError as exc:
+            errors.append({"error": str(exc), "code": exc.code, "status_code": exc.status_code,
+                           "page": len(pages) + 1})
+            # Say why pagination stopped; a rate limit is retryable, other errors may not be.
+            truncation_reasons.append("provider_rate_limited" if isinstance(exc, RateLimited) else "provider_error")
+            break
+        if not isinstance(page, dict) or not isinstance(page.get("items"), list):
+            errors.append({"error": "Provider returned an invalid history page", "code": "invalid_history_page",
+                           "status_code": 502, "page": len(pages) + 1})
+            break
+
+        page_items = page["items"]
+        next_cursor = page.get("next_cursor")
+        pages.append({
+            "page": len(pages) + 1,
+            "source": page.get("source") or adapter.source_name(),
+            "source_url": page.get("source_url"),
+            "retrieved_at": page.get("retrieved_at"),
+            "returned_transfers": len(page_items),
+            "complete_history": page.get("complete_history"),
+            "next_page_available": bool(next_cursor),
+            "coverage_note": page.get("coverage_note") or adapter.history_note or None,
+            "scanned_range": page.get("scanned_range"),
+            "provider_cap": page.get("provider_cap"),
+            "provider_requests": page.get("provider_requests"),
+            "provider_endpoints": page.get("provider_endpoints"),
+        })
+        page_keys = set()
+        for item in page_items:
+            if not isinstance(item, dict):
+                continue
+            # Offset-paged providers shift when new transactions arrive, so a transfer can reappear on a later
+            # page. Drop only repeats of an earlier page (two identical movements inside one page can be real),
+            # and count them so the overlap is visible.
+            key = (item.get("tx_hash"), item.get("from_address"), item.get("to_address"), item.get("asset"),
+                   item.get("contract"), item.get("amount"), item.get("kind"))
+            if key in seen_items:
+                duplicates_removed += 1
+                continue
+            page_keys.add(key)
+            items.append(item)
+        seen_items |= page_keys
+        complete_history = page.get("complete_history")
+        if page.get("history_coverage") == "bounded":
+            truncation_reasons.append("provider_record_limit")
+
+        if next_cursor in (None, ""):
+            cursor = None
+            break
+        if not isinstance(next_cursor, str):
+            truncation_reasons.append("invalid_cursor")
+            break
+        if next_cursor in requested_cursors or next_cursor == cursor:
+            truncation_reasons.append("repeated_cursor")
+            break
+        cursor = next_cursor
+    else:
+        if cursor is not None:
+            truncation_reasons.append("per_address_page_cap_exhausted")
+
+    next_page_available = bool(cursor) or bool(
+        truncation_reasons and truncation_reasons[-1] in {
+            "repeated_cursor", "invalid_cursor", "per_address_page_cap_exhausted",
+            "trace_page_budget_exhausted",
+        }
+    )
+    last = pages[-1] if pages else {}
+    return {
+        "items": items,
+        "pages": pages,
+        "requests": requests,
+        "errors": errors,
+        "truncation_reasons": truncation_reasons,
+        "duplicates_removed": duplicates_removed,
+        "complete_history": complete_history,
+        "next_page_available": next_page_available,
+        "source": last.get("source") or adapter.source_name(),
+        "source_url": last.get("source_url"),
+        "retrieved_at": last.get("retrieved_at"),
+        "coverage_note": (pages[-1].get("coverage_note") if pages else None) or adapter.history_note or None,
+    }
 
 
 async def trace(network: str, seed: str, *, direction: str = "forward", max_hops: int = 2, max_addresses: int = 25,
@@ -46,6 +162,8 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
     queue = deque([(seed, 0)])
     expanded = 0
     truncated = False
+    page_budget = {"remaining": MAX_HISTORY_PAGES_PER_TRACE}
+    deadline = time.monotonic() + TRACE_TIME_BUDGET_SECONDS
     while queue:
         address, hop = queue.popleft()
         if hop >= max_hops:
@@ -55,39 +173,47 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
             break
         expanded += 1
         nodes[address]["expanded"] = True
-        try:
-            page = await adapter.history(address, 50)
-        except ChainError as exc:
-            errors.append({"address": address, "error": str(exc), "code": exc.code,
-                           "status_code": exc.status_code})
-            nodes[address]["error"] = str(exc)
-            nodes[address]["history_complete"] = False
-            nodes[address]["history_coverage"] = "ERROR"
-            continue
+        collected = await _collect_history_pages(
+            adapter, address, page_budget=page_budget, deadline=deadline
+        )
         page_meta = {
             "address": address,
-            "source": page.get("source") or adapter.source_name(),
-            "source_url": page.get("source_url"),
-            "retrieved_at": page.get("retrieved_at"),
-            "returned_transfers": len(page.get("items") or []),
-            "complete_history": page.get("complete_history"),
-            "next_page_available": bool(page.get("next_cursor")),
-            "coverage_note": page.get("coverage_note") or adapter.history_note or None,
+            "source": collected["source"],
+            "source_url": collected["source_url"],
+            "retrieved_at": collected["retrieved_at"],
+            "returned_transfers": len(collected["items"]),
+            "complete_history": collected["complete_history"],
+            "next_page_available": collected["next_page_available"],
+            "coverage_note": collected["coverage_note"],
+            "page_count": len(collected["pages"]),
+            "requests": collected["requests"],
+            "truncation_reasons": collected["truncation_reasons"],
+            "duplicates_removed": collected["duplicates_removed"],
+            "pages": collected["pages"],
         }
         history_pages.append(page_meta)
-        nodes[address]["history_complete"] = page.get("complete_history")
-        nodes[address]["history_coverage"] = (
-            "COMPLETE" if page.get("complete_history") is True and not page.get("next_cursor")
-            else "PARTIAL" if page.get("complete_history") is False or page.get("next_cursor")
+        for error in collected["errors"]:
+            errors.append({"address": address, **error})
+        if collected["errors"]:
+            nodes[address]["error"] = collected["errors"][-1]["error"]
+        coverage_status = (
+            "ERROR" if collected["errors"] and not collected["pages"]
+            else "PARTIAL" if collected["errors"] or collected["truncation_reasons"]
+                 or collected["next_page_available"] or collected["complete_history"] is False
+            else "COMPLETE" if collected["complete_history"] is True
             else "UNKNOWN"
         )
+        nodes[address]["history_complete"] = collected["complete_history"]
+        nodes[address]["history_coverage"] = coverage_status
         nodes[address]["source"] = page_meta["source"]
         nodes[address]["source_url"] = page_meta["source_url"]
         nodes[address]["retrieved_at"] = page_meta["retrieved_at"]
         nodes[address]["returned_transfers"] = page_meta["returned_transfers"]
+        nodes[address]["history_page_count"] = page_meta["page_count"]
         nodes[address]["next_page_available"] = page_meta["next_page_available"]
+        nodes[address]["history_truncation_reasons"] = page_meta["truncation_reasons"]
         nodes[address]["coverage_note"] = page_meta["coverage_note"]
-        for t in page["items"]:
+        for t in collected["items"]:
             d = t.get("direction")
             if d not in ("in", "out"):
                 continue
@@ -104,11 +230,11 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
             other = t.get("to_address") if d == "out" else t.get("from_address")
             if not other or other == "coinbase" or other in excluded:
                 continue
-            key = (t["tx_hash"], t.get("from_address"), t.get("to_address"), t.get("asset"))
+            key = (t.get("tx_hash"), t.get("from_address"), t.get("to_address"), t.get("asset"))
             if key in seen_edges:
                 continue
             seen_edges.add(key)
-            edges.append({"from": t.get("from_address"), "to": t.get("to_address"), "tx_hash": t["tx_hash"], "asset": t.get("asset"),
+            edges.append({"from": t.get("from_address"), "to": t.get("to_address"), "tx_hash": t.get("tx_hash"), "asset": t.get("asset"),
                           "contract": t.get("contract"), "amount": t.get("amount"), "timestamp": t.get("timestamp"), "hop": hop + 1,
                           "direction": "forward" if d == "out" else "backward",
                           "block": t.get("block"), "status": t.get("status"), "kind": t.get("kind"),
@@ -143,18 +269,26 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
             exposures.append({"address": a, "hop": n["hop"], "exposure": "Historical exposure", "sanctions": s,
                               "labels": [], "path": _path(parent, a)})
     path_to_target = _path(parent, target) if target and target in nodes else None
-    complete_pages = sum(1 for p in history_pages if p["complete_history"] is True and not p["next_page_available"])
-    partial_pages = sum(1 for p in history_pages if p["complete_history"] is False or p["next_page_available"])
-    unknown_pages = sum(1 for p in history_pages if p["complete_history"] is None and not p["next_page_available"])
+    complete_pages = sum(1 for p in history_pages if p["complete_history"] is True
+                         and not p["next_page_available"] and not p["truncation_reasons"]
+                         and not any(e["address"] == p["address"] for e in errors))
+    partial_pages = sum(1 for p in history_pages if p["complete_history"] is False
+                        or p["next_page_available"] or p["truncation_reasons"]
+                        or any(e["address"] == p["address"] for e in errors))
+    unknown_pages = sum(1 for p in history_pages if p["complete_history"] is None
+                        and not p["next_page_available"] and not p["truncation_reasons"]
+                        and not any(e["address"] == p["address"] for e in errors))
     source_records = {}
     for p in history_pages:
-        key = (p["source"], p["source_url"])
-        source_records[key] = {"source": p["source"], "source_url": p["source_url"]}
+        for page in p["pages"]:
+            key = (page["source"], page["source_url"])
+            source_records[key] = {"source": page["source"], "source_url": page["source_url"]}
+    successful_requests = sum(p["page_count"] for p in history_pages)
     coverage = {
-        "status": "ERROR" if errors and not history_pages else
+        "status": "ERROR" if errors and successful_requests == 0 else
                   "PARTIAL" if errors or truncated or partial_pages or unknown_pages else "COMPLETE",
-        "history_requests": len(history_pages) + len(errors),
-        "successful_history_requests": len(history_pages),
+        "history_requests": sum(p["requests"] for p in history_pages),
+        "successful_history_requests": successful_requests,
         "complete_histories": complete_pages,
         "partial_histories": partial_pages,
         "unknown_histories": unknown_pages,
@@ -162,7 +296,8 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
         "addresses_with_more_history": sum(1 for p in history_pages if p["next_page_available"]),
         "unique_sources": list(source_records.values()),
         "per_address": history_pages,
-        "note": "Coverage describes only the history page retrieved for each expanded address; it does not imply full-chain coverage."
+        "page_budget_remaining": page_budget["remaining"],
+        "note": "Coverage describes the provider-indexed history fetched within the trace budgets; it does not imply full-chain coverage."
     }
     result = {
         "network": network, "seed": seed, "direction": direction, "max_hops": max_hops, "generated_at": now_iso(),
@@ -176,7 +311,8 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
                     "failed_histories": coverage["failed_histories"]},
         "errors": errors, "source": adapter.source_name(), "data_coverage": coverage,
         "limitations": [
-            "Address-level tracing over the most recent page of each address's history (up to 50 transfers per address).",
+            "Address-level tracing follows provider cursors for up to 5 pages per address and 60 pages per trace.",
+            "Provider retention, pruning, indexing gaps and unsupported history sources can still make coverage partial or unknown.",
             "Edges show value movement only; they do not establish ownership or control.",
             "Potential and unverified relationships require analyst review. Truncated traces may miss paths.",
         ],
