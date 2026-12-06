@@ -75,10 +75,10 @@ history needs a provider key; it is never relabelled LIVE. Other networks: Sonic
 | 2C Inflow monitoring (#139) | PARTIAL in `main` | polling monitor + alert workflow (`app/intel/monitoring.py`) |
 | 2D Evidence-first assistant (#140) | PARTIAL in `main` | deterministic rule-based (`app/intel/assistant.py`), honestly labelled as not generative AI |
 | 2E Explorer utilities (#141) | PENDING | |
-| 2F Safe multisig monitoring (#142) | PENDING | no Safe-specific code in `main` |
-| 3 Enterprise security | PARTIAL in `main` | MFA, RBAC, audit chain, CSRF, hardening exist with tests; security test matrix PENDING |
-| 4 Super Admin + free tier | IN PROGRESS on PR #133 | entitlements/metering not in `main` |
-| 5 Workspace / website (#132) | IN PROGRESS on PR #133 | conflicts must be resolved first |
+| 2F Safe multisig monitoring (#142) | READY (PR #148) | read-only module, page, alerts; live: Safe Transaction Service reachable on 6/7 networks, Ethereum HTTP 429 without key |
+| 3 Enterprise security | READY (PR #149) | `docs/SECURITY_TEST_MATRIX.md`; exhaustive 165-operation auth perimeter test; CORS test; secret scan in CI. Remaining: browser XSS test, exhaustive admin-RBAC test, external review |
+| 4 Super Admin + free tier | READY (PR #133) | entitlements/metering + Super Admin quota UI on PR #133; `Commercial Entitlements Tests` green. Payment collection: none exists (disabled by absence) |
+| 5 Workspace / website (#132) | READY (PR #133) | conflicts resolved (`04ebfcb`), 5/5 CI green. Mobile: every page of `main` overflows at 390px (1302px layout) — re-check after #133 merges |
 | 6 CI/CD (#117, #143) | PARTIAL | 5 workflows exist; branch protection (#117) needs owner action |
 | 7 QA | PENDING | |
 | 8 Deployment | BLOCKED | no Railway access from this session; owner must merge + deploy, or grant access |
@@ -95,9 +95,22 @@ history needs a provider key; it is never relabelled LIVE. Other networks: Sonic
 5. **Optional provider keys** for full history: `AMLPRO_ETHERSCAN_API_KEY` (BSC/Sonic),
    `AMLPRO_SUBSCAN_API_KEY` (Polkadot). Free tiers; never commit them.
 
+## Recommended merge order (owner action — repository rule forbids autonomous merges)
+
+All five PRs are CI-green and were checked for pairwise conflicts where noted.
+
+1. **#147** status file + smoke evidence (docs/script only)
+2. **#146** wallet-history pagination (#136)
+3. **#133** investigator workspace + entitlements (#132) — trial-merged with #146: no conflicts, 443 tests pass
+4. **#149** security test matrix + perimeter test
+5. **#148** Safe monitoring (#142) — touches `main.py`, `monitoring.py`, `index.html`, `intel.js`; rebase on the merged result if GitHub reports a conflict
+6. Then re-run the full suite on `main` and the live smoke workflow; Railway deploys from `main`.
+
 ## Next exact execution step
 
-See the latest session entry in "Cycle log" below.
+After the owner merges (or tells the agent which PRs to merge): rebase remaining branches on `main`,
+rerun the suite, then continue with issue #141 (explorer utilities) and the two remaining security tests
+(browser XSS, exhaustive admin-RBAC). Deployment verification needs the Railway public URL recorded here.
 
 ## Cycle log
 
@@ -106,3 +119,5 @@ See the latest session entry in "Cycle log" below.
 | 1 | Status file + per-network smoke evidence in CI log | `amlpro/master-execution-status` | `4fa60c4` | PR #147; CI all green; live smoke 8/12 core LIVE (table above) |
 | 2 | PR #133: merge `main`, resolve conflict | `amlpro/modern-investigation-workspace` | `04ebfcb` | one doc conflict (backlog); 432 backend tests pass; `node --check` all frontend files pass. PR #133 + PR #146 trial merge: no conflicts, 443 pass |
 | 3 | PR #146 review vs #136 acceptance | `amlpro/issue-136-wallet-history-pagination` | `ac6853a` | added truncation reason on provider failure (`provider_rate_limited`/`provider_error`), rate-limit test, first-page-failure test, API-level continuation / `invalid_cursor` 400 / bounds 422 / 429 test; 411 pass. Open #136 item: "no quota consumed on failure" lives in PR #133 entitlements (`test_entitlements.py`) — verify after both merge |
+| 4 | Safe multisig monitoring (#142) | `amlpro/issue-142-safe-monitor`, PR #148 | `891187c` | 418 pass (21 new); CI 4/4 green; Chromium desktop+mobile run of the page; live Safe service 6/7 reachable (Ethereum 429) |
+| 5 | Security test matrix + perimeter/CORS tests + secret scan | `amlpro/security-test-matrix`, PR #149 | `e501778` | 399 pass; found + fixed a leaking test route (FastAPI 0.165 wrapper); secret scan 0 findings |
