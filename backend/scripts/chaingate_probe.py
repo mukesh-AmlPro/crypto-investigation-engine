@@ -60,6 +60,16 @@ async def probe(network: str, key: str) -> dict:
     await check("chain_id", chain_id())
     await check("fresh_block", fresh_block())
     txs = [t for t in block.get("transactions") or [] if isinstance(t, dict)]
+    if block.get("number") and not any(t.get("from") and int(t["from"], 16) > 0xFFFFFF for t in txs):
+        # Quiet chains (e.g. Sonic) often produce empty blocks: look back a few blocks for a transaction to sample.
+        for back in range(1, 6):
+            try:
+                prev = await a.rpc("eth_getBlockByNumber", [hex(int(block["number"], 16) - back), True], cache=False)
+            except Exception:
+                break
+            txs = [t for t in (prev or {}).get("transactions") or [] if isinstance(t, dict)]
+            if any(t.get("from") and int(t["from"], 16) > 0xFFFFFF for t in txs):
+                break
     # Skip chain system senders (e.g. Arbitrum's 0x...0a4b05 ArbOS transaction) and try up to 3 ordinary transactions.
     candidates = [t for t in txs if t.get("from") and int(t["from"], 16) > 0xFFFFFF][:3]
     sample = candidates[0] if candidates else None
