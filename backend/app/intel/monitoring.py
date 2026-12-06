@@ -19,6 +19,7 @@ import logging
 import os
 import smtplib
 import uuid
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 from email.message import EmailMessage
 
@@ -44,6 +45,68 @@ ALERT_TYPES = {
     "new_counterparty": "low", "activity": "low",
 }
 STATE = {"last_run_at": None, "last_run_summary": None}
+# Raised when a check could not reach already-seen activity: transfers between checks may be missing.
+ALERT_TYPES["coverage_gap"] = "medium"
+PAGE_SIZE = 50
+# Providers index blocks late: a transfer mined just before the previous check can appear after it, with an older
+# timestamp. The timestamp boundary therefore keeps reading this far before the previous successful check.
+INDEXING_LAG = timedelta(minutes=30)
+
+
+def catchup_pages() -> int:
+    """Pages read per check, at most, to reach activity seen by the previous check (missed-page recovery)."""
+    try:
+        return min(20, max(1, int(os.getenv("AMLPRO_MONITOR_CATCHUP_PAGES", "5"))))
+    except ValueError:
+        return 5
+
+
+def _tx_key(t: dict) -> str:
+    return f"{t['tx_hash']}|{t.get('from_address')}|{t.get('to_address')}|{t.get('asset')}"
+
+
+def _parse_time(value):
+    if not value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+
+
+async def read_since_last_check(adapter, address: str, seen: set, covered_until, baseline: bool) -> dict:
+    """Read newest-first history pages until the previous check's coverage is reached.
+
+    Coverage is reached when a page contains an already-seen transfer, or reaches transfers older than the last
+    successful check, or the provider reports no further page. Bounded by catchup_pages(); when the bound or a
+    provider error stops the walk first, the result says so (`gap`) instead of silently dropping transfers.
+    """
+    items, cursor, pages, gap, reason = [], None, 0, False, None
+    while True:
+        try:
+            page = await adapter.history(address, PAGE_SIZE, cursor) if cursor else await adapter.history(address, PAGE_SIZE)
+        except ChainError as exc:
+            if pages == 0:
+                raise
+            gap, reason = True, f"a later history page failed: {exc}"
+            break
+        pages += 1
+        batch = page.get("items", []) or []
+        items.extend(batch)
+        cursor = page.get("next_cursor")
+        if baseline or not cursor or not batch:
+            break
+        if any(_tx_key(t) in seen for t in batch if t.get("tx_hash")):
+            break
+        oldest = min((_parse_time(t.get("timestamp")) for t in batch if _parse_time(t.get("timestamp"))), default=None)
+        if covered_until and oldest and oldest <= covered_until - INDEXING_LAG:
+            break
+        if pages >= catchup_pages():
+            gap, reason = True, (f"more than {pages * PAGE_SIZE} transfers arrived since the last check; "
+                                 f"older transfers in that window were not read")
+            break
+    return {"items": items, "pages": pages, "gap": gap, "gap_reason": reason}
 
 
 def interval_minutes() -> int:
@@ -56,10 +119,13 @@ def interval_minutes() -> int:
 def coverage_statement() -> str:
     minutes = interval_minutes()
     timing = f"every {minutes} minutes" if minutes else "only when someone presses Check now (the background job is off)"
-    return (f"AMLPro checks monitored addresses {timing}, reading the most recent history page (about 50 transfers) "
-            "from each network's public data source. This is polling, not real-time monitoring: alerts can arrive up to one "
-            "interval late, more than ~50 transfers between checks can be missed, and source outages delay checks. "
-            "The first check of an address records a baseline and does not alert on older activity.")
+    pages = catchup_pages()
+    return (f"AMLPro checks monitored addresses {timing}, reading recent history from each network's public data source "
+            f"newest first and paging back (up to {pages} pages of about {PAGE_SIZE} transfers) until it reaches activity "
+            "the previous check already saw. This is polling, not real-time monitoring: alerts can arrive up to one interval "
+            "late and source outages delay checks. If the page bound or a source error stops a check before it reaches the "
+            "previous check, a 'coverage gap' alert says transfers may have been missed. The first check of an address "
+            "records a baseline and does not alert on older activity.")
 
 
 # ------------------------------------------------------------------ schema
@@ -184,11 +250,14 @@ async def check_watch(watch_id: str) -> dict:
         rules = _rules(db, watch_id)
     if not rules["enabled"]:
         return {"watch_id": watch_id, "status": "disabled"}
+    with connect() as db:
+        seen_before = {r[0] for r in db.execute("SELECT tx_key FROM monitor_seen WHERE watch_id=?", (watch_id,))}
     try:
-        page = await get_adapter(watch["network"]).history(watch["address"], 50)
+        page = await read_since_last_check(get_adapter(watch["network"]), watch["address"], seen_before,
+                                           _parse_time(rules.get("last_success_at")), not rules["baseline_done"])
         error = None
     except ChainError as exc:
-        page, error = {"items": []}, str(exc)
+        page, error = {"items": [], "pages": 0, "gap": False, "gap_reason": None}, str(exc)
     raised = 0
     with connect() as db:
         ensure_schema(db)
@@ -212,7 +281,7 @@ async def check_watch(watch_id: str) -> dict:
         cps = [t.get("to_address") if t["direction"] == "out" else t.get("from_address") for t in items]
         labels = labels_for(db, watch["network"], [c for c in cps if c], watch["tenant_id"])
         for t, cp in zip(items, cps):
-            key = f"{t['tx_hash']}|{t.get('from_address')}|{t.get('to_address')}|{t.get('asset')}"
+            key = _tx_key(t)
             if key in seen:
                 continue
             claimed = db.execute("INSERT OR IGNORE INTO monitor_seen (watch_id, tx_key) VALUES (?,?)", (watch_id, key))
@@ -252,11 +321,17 @@ async def check_watch(watch_id: str) -> dict:
                 raised += _raise_alert(db, watch, "activity", f"New {t['direction'] == 'in' and 'incoming' or 'outgoing'} transfer",
                                        info, t["tx_hash"])
         checked_at = now_iso()
+        if page.get("gap") and not baseline:
+            # Always raised (not a rule toggle): the investigator must know this window is incomplete.
+            raised += _raise_alert(db, watch, "coverage_gap", "Monitoring coverage gap: transfers may have been missed",
+                                   {"reason": page.get("gap_reason"), "pages_read": page.get("pages"),
+                                    "previous_check": rules.get("last_success_at"), "this_check": checked_at,
+                                    "transfers_read": len(items)}, f"gap:{checked_at}")
         rules.update(baseline_done=1, last_checked_at=checked_at, last_attempt_at=checked_at,
                      last_success_at=checked_at, last_error=None)
         _save_rules(db, rules)
     return {"watch_id": watch_id, "status": "baseline" if baseline else "checked", "alerts": raised,
-            "transfers_seen": len(items)}
+            "transfers_seen": len(items), "pages_read": page.get("pages", 0), "coverage_gap": bool(page.get("gap"))}
 
 
 async def run_monitoring(owner_user_id: str | None = None) -> dict:
@@ -318,7 +393,8 @@ def _own_watch(db, watch_id: str, user: dict):
 def status(user=Depends(get_current_user)):
     return {"interval_minutes": interval_minutes(), "background_job": interval_minutes() > 0,
             "last_run_at": STATE["last_run_at"], "last_run": STATE["last_run_summary"],
-            "coverage": coverage_statement(), "real_time": False}
+            "coverage": coverage_statement(), "real_time": False, "mode": "polling",
+            "missed_page_recovery": {"max_pages_per_check": catchup_pages(), "page_size": PAGE_SIZE}}
 
 
 @router.get("/rules/{watch_id}")
