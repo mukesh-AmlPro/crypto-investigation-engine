@@ -132,9 +132,13 @@ def load_official_packs(db) -> dict:
             addr = norm(e["network"], e["address"])
             if db.execute("SELECT 1 FROM address_labels WHERE network=? AND address=? AND origin=? AND label=?",
                           (e["network"], addr, origin, e["label"])).fetchone():
+                if e.get("entity"):  # backfill the bridge identity on packs loaded before it was recorded
+                    db.execute("UPDATE address_labels SET entity=? WHERE network=? AND address=? AND origin=? AND label=? "
+                               "AND (entity IS NULL OR entity='')", (e["entity"], e["network"], addr, origin, e["label"]))
                 skipped += 1
                 continue
             add_label(db, network=e["network"], address=e["address"], label=e["label"], category=e.get("category", "bridge"),
+                      entity=e.get("entity", ""),
                       classification="OFFICIALLY CONFIRMED", source=e["source"], source_url=e["source_url"],
                       publication_date=pack.get("version"), confidence="high", origin=origin,
                       evidence_reference=f"Listed on the operator's documentation page; bundled pack {pack['pack']} {pack.get('version', '')}")

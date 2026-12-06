@@ -355,7 +355,11 @@ async function fcFollowBridge(n) {
   setFcStatus('Checking bridge evidence…');
   const r = await api('/api/v1/intel/crosschain', {method: 'POST', body: JSON.stringify({source_network: n.net, source_tx: srcTx, dest_network: dstNet, dest_tx: dstTx})});
   setFcStatus('');
-  const out = `<p><b>Correlation: ${escapeHtml(r.correlation_confidence)}</b></p>` + table(['Check', 'Result'], r.checks.map(c => [escapeHtml(c.check), escapeHtml(c.result)])) + `<p class="hint">${escapeHtml(r.rule)} ${escapeHtml(r.limitations)}</p>`;
+  const counter = r.counter_evidence || [];
+  const out = `<p><b>Correlation: ${escapeHtml(r.correlation_confidence)}</b></p>` + (r.rationale ? `<p class="hint">${escapeHtml(r.rationale)}</p>` : '') +
+    table(['Check', 'Result'], r.checks.map(c => [escapeHtml(c.check), escapeHtml(c.result)])) +
+    (counter.length ? `<p><b>Counter-evidence</b></p>` + table(['Type', 'Detail'], counter.map(c => [escapeHtml(c.type.replace(/_/g, ' ') + ' (' + c.severity + ')'), escapeHtml(c.detail)])) : '') +
+    `<p class="hint">${escapeHtml(r.rule)} ${escapeHtml(r.limitations)}</p>`;
   if (r.correlation_confidence === 'Insufficient evidence') { $('fcBrOut').innerHTML = out; return notify('Not linked: bridge evidence is missing', 'error'); }
   fcPush();
   const recips = [...new Set(r.destination.transfers.map(t => t.to_address).filter(Boolean))];
@@ -363,7 +367,8 @@ async function fcFollowBridge(n) {
   recips.forEach((addr, i) => {
     const m = fcEnsureNode(dstNet, addr, n, 'out'); if (!first) first = m;
     FC.links.push({from: n.id, to: m.id, confidence: r.correlation_confidence, source_tx: srcTx, dest_tx: r.destination.tx, source_network: n.net,
-      dest_network: dstNet, checks: r.checks, checked_at: new Date().toISOString()});
+      dest_network: dstNet, checks: r.checks, evidence: r.evidence || [], counter_evidence: counter, rationale: r.rationale || '',
+      checked_at: new Date().toISOString()});
   });
   fcRender(); notify(`Linked to ${recips.length} recipient(s) on ${netName(dstNet)} (${r.correlation_confidence})`, 'success');
   if (first) fcSelectNode(first.id);
