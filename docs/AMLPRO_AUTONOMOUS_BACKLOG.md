@@ -36,3 +36,38 @@ This backlog is the execution queue for the repository's autonomous engineering 
 - Use a progress note for partial work; do not mark partially implemented capabilities complete.
 - Keep blocked tasks checked as open and record the exact dependency.
 - Never merge to the default branch or deploy production through the autonomous workflow.
+
+
+## Master umbrella tracker
+
+- [#144 AMLPro complete competitor-alternative platform and autonomous engineering roadmap](https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/144)
+
+## P0 — Master audit and automation (2026-12-05)
+
+- [ ] [#136](https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/136) Wallet history cursor pagination, checkpoints and completeness contract.
+- [ ] [#143](https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/143) CI gates, feature-branch triggers, scheduled health reporting and safe coding-agent orchestration.
+- [ ] Verify PR #133 exact-head CI; it is open/draft and unmerged. Do not infer checks from older commit summaries.
+
+## P1 — Competitor capability workstreams
+
+- [ ] [#137](https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/137) Phalcon Explorer alternative: provider-aware transaction execution forensics.
+- [ ] [#138](https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/138) MetaSleuth alternative: multi-hop graph, evidence and cross-chain expansion.
+- [ ] [#139](https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/139) Phalcon Network alternative: illicit-inflow monitoring and alert operations.
+- [ ] [#140](https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/140) Trace.ai alternative: evidence-first investigation assistant.
+
+## P2 — Specialist utilities
+
+- [ ] [#141](https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/141) MetaSuites alternative: original AMLPro explorer companion and developer utilities.
+- [ ] [#142](https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/142) Safe Wallet Monitor alternative: Safe multisig transaction protection.
+
+## Audit and automation documents
+
+- [AMLPro Complete Master Audit](AMLPRO_MASTER_AUDIT.md) — competitor matrix, code evidence, limitations, branch/CI facts and delivery order.
+- [AMLPro CI and Autonomous Engineering Automation Plan](AMLPRO_AUTOMATION_PLAN.md) — current workflow inventory, target PR gates, scheduled checks, agent safety and blockers.
+
+## Autonomous task rules
+
+- A GitHub issue is the unit of work; each coding run should take one small issue/subtask, implement it on a feature branch, run tests, and update the progress note.
+- A green CI run verifies code; it does not prove commercial parity or close an issue automatically.
+- Coding-agent automation is not enabled merely because a prompt file exists. An approved runner/provider, scoped write permission and spend limit are prerequisites.
+- All tasks remain subject to human review. No merge to `main`, production deployment, secret/billing changes or on-chain transaction action without explicit approval.
