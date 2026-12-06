@@ -5,7 +5,9 @@ import base64
 import json
 import os
 
-from app.chains.base import ChainAdapter, NotConfigured, NotFound, SourceUnavailable, scaled, transfer, ts_iso
+import httpx
+
+from app.chains.base import ChainAdapter, NotConfigured, NotFound, RateLimited, SourceUnavailable, scaled, transfer, ts_iso
 from app.chains.abi import function_selector, function_signature
 
 TRANSFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
@@ -46,17 +48,7 @@ def _decode_erc1155_batch(data, max_items=100):
     except (TypeError, ValueError):
         return []
 
-EVM_CONFIG = {
-    # id: (name, symbol, chain_id, legacy env prefix, default RPC, history kind, history URL)
-    "ethereum": ("Ethereum", "ETH", 1, "ETHEREUM", "https://ethereum-rpc.publicnode.com", "blockscout", "https://eth.blockscout.com"),
-    "bnb-smart-chain": ("BNB Smart Chain", "BNB", 56, "BNB_SMART_CHAIN", "https://bsc-rpc.publicnode.com", "etherscan", "https://api.etherscan.io/v2/api"),
-    "polygon": ("Polygon", "POL", 137, "POLYGON", "https://polygon-bor-rpc.publicnode.com", "blockscout", "https://polygon.blockscout.com"),
-    "arbitrum-one": ("Arbitrum One", "ETH", 42161, "ARBITRUM_ONE", "https://arbitrum-one-rpc.publicnode.com", "blockscout", "https://arbitrum.blockscout.com"),
-    "optimism": ("Optimism", "ETH", 10, "OPTIMISM", "https://optimism-rpc.publicnode.com", "blockscout", "https://optimism.blockscout.com"),
-    "avalanche-c": ("Avalanche C-Chain", "AVAX", 43114, "AVALANCHE_C", "https://avalanche-c-chain-rpc.publicnode.com", "etherscan", "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api"),
-    "base": ("Base", "ETH", 8453, "BASE", "https://base-rpc.publicnode.com", "blockscout", "https://base.blockscout.com"),
-    "sonic": ("Sonic", "S", 146, "SONIC", "https://sonic-rpc.publicnode.com", "etherscan", "https://api.etherscan.io/v2/api"),
-}
+from app.chains.evm_config import EVM_CONFIG, EVM_EXPLORER_TX, EVM_FALLBACK_RPCS  # noqa: E402,F401
 
 
 def _cursor_encode(params: dict | None) -> str | None:
@@ -102,6 +94,8 @@ class EVMChain(ChainAdapter):
         self.id, self.name, self.symbol, self.chain_id = network_id, name, symbol, chain_id
         super().__init__()
         self.rpc_url = (os.getenv(f"{prefix}_RPC_URL") or os.getenv(f"AMLPRO_SOURCE_{prefix}_RPC_URL") or rpc).strip()
+        self.rpc_urls = [self.rpc_url] + [u for u in EVM_FALLBACK_RPCS.get(network_id, []) if u != self.rpc_url]
+        self.served_rpc = self.rpc_url
         self.history_kind = os.getenv(f"AMLPRO_SOURCE_{prefix}_HISTORY_KIND", kind)
         self.history_url = os.getenv(f"AMLPRO_SOURCE_{prefix}_HISTORY_URL", hist).rstrip("/")
         self.etherscan_key = os.getenv("AMLPRO_ETHERSCAN_API_KEY", "").strip()
@@ -124,7 +118,19 @@ class EVMChain(ChainAdapter):
 
     # ----------------------------------------------------------- RPC
     async def rpc(self, method: str, params: list, cache: bool = True):
-        data = await self.request("POST", self.rpc_url, json={"jsonrpc": "2.0", "id": 1, "method": method, "params": params}, cache=cache)
+        """JSON-RPC with automatic failover across free public endpoints. A JSON-RPC error is a
+        real answer and is not retried elsewhere; transport failures, 5xx, 403 and 429 are."""
+        body = {"jsonrpc": "2.0", "id": 1, "method": method, "params": params}
+        data, first = None, None
+        for url in self.rpc_urls:
+            try:
+                data = await self.request("POST", url, json=body, cache=cache, source=f"{self.name} JSON-RPC ({httpx.URL(url).host})")
+                self.served_rpc = url
+                break
+            except (SourceUnavailable, RateLimited, NotConfigured, NotFound) as exc:
+                first = first or exc  # the primary endpoint's error is reported if every endpoint fails
+        if data is None:
+            raise first or SourceUnavailable(f"{self.name} RPC unavailable")
         if data.get("error"):
             raise SourceUnavailable(f"{self.name} RPC error: {data['error'].get('message', 'unknown')}")
         return data.get("result")

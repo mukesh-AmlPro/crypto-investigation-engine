@@ -139,6 +139,35 @@ async def _pace(host: str, min_interval: float) -> None:
         _HOST_STATE[host] = [asyncio.Lock(), time.monotonic()]
 TRANSPORT: httpx.AsyncBaseTransport | None = None  # tests inject a MockTransport
 
+# Per-host circuit breaker: after BREAKER_THRESHOLD consecutive failed requests a host is
+# skipped for BREAKER_COOLDOWN seconds, so callers fail over quickly instead of waiting
+# on timeouts. Only transport errors, 5xx and rate limits count; 4xx answers do not.
+BREAKER_THRESHOLD = int(os.getenv("AMLPRO_BREAKER_THRESHOLD", "5"))
+BREAKER_COOLDOWN = float(os.getenv("AMLPRO_BREAKER_COOLDOWN_SECONDS", "60"))
+_BREAKER: dict[str, list] = {}  # host -> [consecutive_failures, open_until_monotonic]
+
+
+def breaker_state() -> dict:
+    """Snapshot for health pages: hosts with recent failures and whether they are open."""
+    t = time.monotonic()
+    return {host: {"consecutive_failures": f, "open": until > t, "retry_in_seconds": max(0, round(until - t))}
+            for host, (f, until) in _BREAKER.items() if f}
+
+
+def _breaker_open(host: str) -> bool:
+    state = _BREAKER.get(host)
+    return bool(state and state[1] > time.monotonic())
+
+
+def _breaker_record(host: str, ok: bool) -> None:
+    if ok:
+        _BREAKER.pop(host, None)
+        return
+    state = _BREAKER.setdefault(host, [0, 0.0])
+    state[0] += 1
+    if state[0] >= BREAKER_THRESHOLD:
+        state[1] = time.monotonic() + BREAKER_COOLDOWN
+
 
 class ChainAdapter:
     id = ""
@@ -178,9 +207,22 @@ class ChainAdapter:
         if cache and (hit := CACHE.get(key)) is not None:
             return hit
         merged = {**self.headers(), **(headers or {})}
-        last_error = None
         host = httpx.URL(url).host
         interval = self.min_interval_with_key if self.api_key else self.min_interval
+        if _breaker_open(host):
+            raise SourceUnavailable(f"{name} is temporarily skipped after repeated failures (circuit open); retry later")
+        try:
+            data = await self._send(method, url, params, json, merged, host, interval, name, not_found_ok)
+        except (SourceUnavailable, RateLimited):
+            _breaker_record(host, False)
+            raise
+        _breaker_record(host, True)
+        if cache and data is not None:
+            CACHE.put(key, data)
+        return data
+
+    async def _send(self, method, url, params, json, merged, host, interval, name, not_found_ok):
+        last_error = None
         for attempt in range(3):
             await _pace(host, interval)
             try:
@@ -214,8 +256,6 @@ class ChainAdapter:
                 data = response.json()
             except ValueError as exc:
                 raise SourceUnavailable(f"{name} returned invalid JSON") from exc
-            if cache:
-                CACHE.put(key, data)
             return data
         raise SourceUnavailable(f"{name} is unreachable ({type(last_error).__name__})")
 

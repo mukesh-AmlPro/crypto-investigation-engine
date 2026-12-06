@@ -13,7 +13,8 @@ ADAPTERS = {
     "monero": Monero,
 }
 ALL_NETWORKS = ["bitcoin", "ethereum", "tron", "bnb-smart-chain", "polygon", "arbitrum-one", "optimism", "avalanche-c",
-         "base", "sonic", "solana", "litecoin", "bitcoin-cash", "dogecoin", "xrp-ledger", "cardano", "ton",
+         "base", "sonic", "scroll", "celo", "mantle", "zksync-era", "unichain", "ink", "soneium", "worldchain",
+         "rootstock", "fuse", "metis", "flare", "manta-pacific", "boba", "shape", "solana", "litecoin", "bitcoin-cash", "dogecoin", "xrp-ledger", "cardano", "ton",
          "polkadot", "cosmos", "near", "stellar", "algorand", "monero"]
 
 # Networks switched off in this deployment. Their adapters stay in the code base and are

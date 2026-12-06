@@ -6,7 +6,7 @@ from app.blockchain.networks import get_network_catalog
 
 def test_catalog_has_20_enabled_networks_all_with_adapters():
     catalog = get_network_catalog()
-    assert len(catalog) == 20  # base, polkadot, monero disabled by default (code kept)
+    assert len(catalog) == 35  # base, polkadot, monero disabled by default (code kept)
     assert all(item["adapter_implemented"] for item in catalog)
     assert not {"base", "polkadot", "monero"} & {item["id"] for item in catalog}
 
@@ -14,7 +14,7 @@ def test_catalog_has_20_enabled_networks_all_with_adapters():
 def test_evm_address_returns_all_possible_evm_candidates_without_guessing_chain():
     result = detect_address_networks("0x" + "a" * 40)
     assert result["match_type"] == "evm_address"
-    assert result["candidate_count"] == 7  # Base disabled by default
+    assert result["candidate_count"] == 22  # 23 EVM networks, Base disabled by default
     assert "base" not in {c["id"] for c in result["candidates"]}
     assert result["requires_network_selection"] is True
     assert result["investigation_ready"] is False

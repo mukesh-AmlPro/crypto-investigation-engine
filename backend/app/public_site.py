@@ -61,7 +61,9 @@ def public_networks():
                       "live_status": h.get("status", "NOT CHECKED"), "checked_at": h.get("checked_at"),
                       "limitations": d.get("limitations") or (f"Needs an API key for {d['requires_key']['capability']}"
                                                                 if d.get("requires_key") else None)})
-    return {"items": items, "statement": "Status comes from real checks against each network's public data source. "
+    from app.chains.registry import DISABLED
+    return {"items": items, "disabled": [{"id": n, "name": describe(n)["name"], "live_status": "DISABLED"} for n in sorted(DISABLED)],
+            "statement": "Status comes from real checks against each network's public data source. "
                                          "PARTIAL means some capabilities need an API key or are limited by design."}
 
 

@@ -1,19 +1,11 @@
+from app.chains.evm_config import EVM_CONFIG
 import hashlib
 import re
 
 from app.blockchain.adapters.tron import TronAdapter
 
 
-EVM_NETWORKS = [
-    ("ethereum", "Ethereum", True),
-    ("bnb-smart-chain", "BNB Smart Chain", True),
-    ("polygon", "Polygon", True),
-    ("arbitrum-one", "Arbitrum One", True),
-    ("optimism", "Optimism", True),
-    ("avalanche-c", "Avalanche C-Chain", True),
-    ("base", "Base", True),
-    ("sonic", "Sonic", True),
-]
+EVM_NETWORKS = [(k, v[0], True) for k, v in EVM_CONFIG.items()]
 
 BASE58_ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
 

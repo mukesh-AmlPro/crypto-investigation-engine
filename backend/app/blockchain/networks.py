@@ -1,13 +1,12 @@
+from app.chains.evm_config import EVM_CONFIG
+
 INITIAL_NETWORKS = {
     "bitcoin": {"name": "Bitcoin", "symbol": "BTC", "network_type": "UTXO", "status": "adapter_available"},
     "ethereum": {"name": "Ethereum", "symbol": "ETH", "network_type": "Account-based", "status": "adapter_available"},
     "tron": {"name": "TRON", "symbol": "TRX", "network_type": "Account-based", "status": "adapter_available"},
 }
 
-IMPLEMENTED_EVM_NETWORKS = {
-    "ethereum", "bnb-smart-chain", "polygon", "arbitrum-one",
-    "optimism", "avalanche-c", "base", "sonic",
-}
+IMPLEMENTED_EVM_NETWORKS = set(EVM_CONFIG)
 
 # All catalog networks now have adapters in app.chains (Monero is limited by design).
 PLANNED_NETWORKS: list[str] = []
@@ -37,6 +36,8 @@ NETWORK_CATALOG = [
     {"id": "algorand", "name": "Algorand", "symbol": "ALGO", "family": "Account-based"},
     {"id": "monero", "name": "Monero", "symbol": "XMR", "family": "Privacy"},
 ]
+NETWORK_CATALOG += [{"id": k, "name": v[0], "symbol": v[1], "family": "EVM"}
+                    for k, v in EVM_CONFIG.items() if k not in {n["id"] for n in NETWORK_CATALOG}]
 
 
 def get_initial_networks() -> dict:

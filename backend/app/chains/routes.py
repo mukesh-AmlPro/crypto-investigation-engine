@@ -41,8 +41,12 @@ def list_networks():
         info["runtime_status"] = h["status"] if h else "UNVERIFIED"
         info["health"] = h
         items.append(info)
-    return {"count": len(items), "networks": items,
-            "status_legend": {"LIVE": "real source check succeeded", "PARTIAL": "works with limitations (key or by design)",
+    from app.chains.registry import DISABLED
+    disabled = [{"id": n, "name": describe(n)["name"], "runtime_status": "DISABLED",
+                 "reason": "disabled by configuration (AMLPRO_DISABLED_NETWORKS); adapter code is kept"}
+                for n in sorted(DISABLED)]
+    return {"count": len(items), "networks": items, "disabled": disabled,
+            "status_legend": {"DISABLED": "intentionally switched off by configuration","LIVE": "real source check succeeded", "PARTIAL": "works with limitations (key or by design)",
                               "DEGRADED": "source rate-limited or one or more capabilities failed",
                               "OFFLINE": "source unreachable during the latest check",
                               "UNVERIFIED": "not yet checked against a real source"}}

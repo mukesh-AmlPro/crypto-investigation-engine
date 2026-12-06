@@ -3,6 +3,7 @@
 Every label carries its source, classification and confidence. Labels are
 never inferred from names; user notes are always classified USER-ADDED NOTE.
 """
+from app.chains.evm_config import EVM_CONFIG
 import csv
 import io
 import json
@@ -26,7 +27,7 @@ CLASSIFICATIONS = ["OFFICIALLY CONFIRMED", "INDEPENDENTLY VERIFIED", "PUBLICLY R
 CATEGORIES = ["sanctioned", "exchange", "bridge", "mixer", "scam", "ransomware", "darknet", "hack", "gambling",
               "defi", "custodian", "merchant", "law-enforcement-seizure", "other"]
 CASE_INSENSITIVE = {"ethereum", "bnb-smart-chain", "polygon", "arbitrum-one", "optimism", "avalanche-c", "base",
-                    "sonic", "near", "cosmos", "cardano", "bitcoin-cash"}
+                    "sonic", "near", "cosmos", "cardano", "bitcoin-cash"} | set(EVM_CONFIG)
 
 
 def norm(network: str, address: str) -> str:

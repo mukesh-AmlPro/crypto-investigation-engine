@@ -445,7 +445,7 @@ def test_every_network_has_adapter_sources_and_valid_sample():
     from app.chains.health import _sample
     from app.chains.validation import validate
     from app.chains.registry import ALL_NETWORKS
-    assert len(ALL_NETWORKS) == 23 and len(ORDER) == 20  # 3 kept in code, disabled by default
+    assert len(ALL_NETWORKS) == 38 and len(ORDER) == 35  # 3 kept in code, disabled by default
     for network in ALL_NETWORKS:
         adapter = get_adapter(network, include_disabled=True)
         assert adapter.sources and adapter.history_note
@@ -469,7 +469,7 @@ def test_chains_api(mock):
     from app.main import app
     client = TestClient(app)
     listing = client.get("/api/v1/chains").json()
-    assert listing["count"] == 20 and listing["networks"][0]["runtime_status"] in ("UNVERIFIED", "LIVE", "PARTIAL", "DEGRADED", "OFFLINE")
+    assert listing["count"] == 35 and listing["networks"][0]["runtime_status"] in ("UNVERIFIED", "LIVE", "PARTIAL", "DEGRADED", "OFFLINE")
     assert client.get("/api/v1/chains/detect/rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh").json()["candidates"][0]["id"] == "xrp-ledger"
     assert client.get("/api/v1/chains/unknown-net").status_code == 404
     assert client.get("/api/v1/chains/bitcoin/address/notvalid/balance").status_code == 422
@@ -740,3 +740,66 @@ def test_blockscout_pro_is_not_used_for_chains_it_does_not_index(monkeypatch):
         assert not any("api.blockscout.com" in h for h in hosts), (network, hosts)
         assert hosts[0] == "https://api.etherscan.io/v2/api"
     assert EVMChain("polygon").history_candidates()[0][1] == "https://api.blockscout.com/137/api/v2"
+
+
+def test_disabled_networks_are_listed_as_disabled():
+    from fastapi.testclient import TestClient
+    from app.main import app
+    body = TestClient(app).get("/api/v1/public/networks").json()
+    assert {d["id"]: d["live_status"] for d in body["disabled"]} == {"base": "DISABLED", "monero": "DISABLED", "polkadot": "DISABLED"}
+
+
+def test_keyless_evm_networks_need_no_api_key(monkeypatch):
+    from app.chains.evm import EVMChain
+    from app.chains.evm_config import EVM_CONFIG
+    monkeypatch.delenv("AMLPRO_BLOCKSCOUT_API_KEY", raising=False)
+    monkeypatch.delenv("AMLPRO_ETHERSCAN_API_KEY", raising=False)
+    added = ["scroll", "celo", "mantle", "zksync-era", "unichain", "ink", "soneium", "worldchain", "rootstock",
+             "fuse", "metis", "flare", "manta-pacific", "boba", "shape"]
+    for network in added:
+        assert network in EVM_CONFIG and network in ORDER
+        hosts = EVMChain(network).history_candidates()
+        assert hosts, network  # a keyless history source exists
+        assert all("etherscan.io" not in url and "api.blockscout.com" not in url for _, url in hosts), network
+
+
+def test_evm_rpc_fails_over_to_next_free_endpoint(transport):
+    calls = []
+
+    def handler(request):
+        calls.append(request.url.host)
+        if request.url.host == "scroll-rpc.publicnode.com":
+            return httpx.Response(503, json={})
+        return httpx.Response(200, json={"jsonrpc": "2.0", "id": 1, "result": "0x10"})
+    transport(handler)
+    adapter = get_adapter("scroll")
+    assert run(adapter.rpc("eth_blockNumber", [], cache=False)) == "0x10"
+    assert adapter.served_rpc == "https://rpc.scroll.io" and "rpc.scroll.io" in calls
+
+
+def test_circuit_breaker_skips_a_failing_host(transport, monkeypatch):
+    calls = []
+
+    def handler(request):
+        calls.append(1)
+        return httpx.Response(503, json={})
+    transport(handler)
+    monkeypatch.setattr(base, "BREAKER_THRESHOLD", 2)
+    adapter = get_adapter("bitcoin")
+    for _ in range(2):
+        with pytest.raises(base.SourceUnavailable):
+            run(adapter.request("GET", "https://example.invalid/x", cache=False))
+    before = len(calls)
+    with pytest.raises(base.SourceUnavailable, match="circuit open"):
+        run(adapter.request("GET", "https://example.invalid/x", cache=False))
+    assert len(calls) == before  # no request was sent while open
+    assert base.breaker_state()["example.invalid"]["open"] is True
+
+
+@pytest.fixture()
+def transport(monkeypatch):
+    def install(handler):
+        monkeypatch.setattr(base, "TRANSPORT", httpx.MockTransport(handler))
+        base.CACHE.items.clear()
+    yield install
+    base.CACHE.items.clear()

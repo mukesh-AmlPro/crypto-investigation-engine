@@ -360,7 +360,9 @@ VALIDATORS = {
     "cosmos": v_cosmos, "near": v_near, "stellar": v_stellar, "algorand": v_algorand,
     "monero": v_monero,
 }
-for _evm in ("ethereum", "bnb-smart-chain", "polygon", "arbitrum-one", "optimism", "avalanche-c", "base", "sonic"):
+from app.chains.evm_config import EVM_CONFIG as _EVM_CONFIG  # noqa: E402
+
+for _evm in _EVM_CONFIG:
     VALIDATORS[_evm] = v_evm
 
 FORMAT_ONLY: set[str] = set()  # every validator now verifies a checksum or a checksum-free format

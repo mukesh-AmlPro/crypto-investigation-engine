@@ -40,7 +40,7 @@ def test_overview_counts_real_records_only():
     counts = {(c["action"], c["outcome"]): c["n"] for c in d["security_last_7_days"]["counts"]}
     assert counts[("auth.login", "failure")] == 1 and counts[("authz.denied", "denied")] == 1
     assert d["errors_last_7_days"]["count"] == 1 and d["errors_last_7_days"]["recent"][0]["error_type"] == "RuntimeError"
-    assert d["networks"]["total"] == 20
+    assert d["networks"]["total"] == 35
     assert {s["key"] for s in d["quotas_and_limits"]} >= {"history_downloads_per_month", "share_max_days"}
     assert d["retention"]["evidence_retention_days"] == 2555
     assert "No estimates" in d["statement"]
