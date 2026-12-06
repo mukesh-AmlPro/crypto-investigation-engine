@@ -97,16 +97,20 @@ def test_unhandled_errors_are_recorded_by_middleware():
     def boom():
         raise RuntimeError("secret detail that must not be stored")
 
+    original_routes = list(app.router.routes)
     app.include_router(r)
     try:
         resp = TestClient(app, raise_server_exceptions=False).get("/api/v1/test-boom")
         assert resp.status_code == 500
+        assert "secret" not in resp.text and "Traceback" not in resp.text
         with connect() as db:
             row = db.execute("SELECT * FROM error_events ORDER BY id DESC LIMIT 1").fetchone()
         assert row["error_type"] == "RuntimeError" and row["path"] == "/api/v1/test-boom"
         assert "secret" not in json.dumps(dict(row))
     finally:
-        app.router.routes = [x for x in app.router.routes if getattr(x, "path", "") != "/api/v1/test-boom"]
+        # Restore the exact route list: newer FastAPI wraps included routers, so filtering by path misses them.
+        app.router.routes[:] = original_routes
+        app.openapi_schema = None
 
 
 def test_investigators_cannot_open_the_control_centre():

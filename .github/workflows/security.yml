@@ -45,6 +45,9 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
+      - name: Scan tracked files for committed secrets
+        run: python backend/scripts/secret_scan.py
+
       - name: Run security control tests
         working-directory: backend
         run: |

@@ -7,6 +7,7 @@ from app.chains.evm_config import EVM_CONFIG
 import csv
 import io
 import json
+import re
 import uuid
 from datetime import datetime, timezone
 
@@ -81,6 +82,23 @@ def log_review(db, label_id: str, action: str, actor: str, comment: str = "", de
                (label_id, action, actor, now(), comment[:2000], json.dumps(details or {}, default=str)))
 
 
+SAFE_URL = re.compile(r"^https?://[^\s<>\"']+$", re.IGNORECASE)
+
+
+def safe_source_url(value) -> str:
+    """Only http(s) URLs are kept: a label's source link is rendered as a hyperlink, so javascript:, data: and
+    other schemes are dropped on write and on read (rows stored before this check included)."""
+    value = (value or "").strip()
+    return value if SAFE_URL.match(value) else ""
+
+
+def public_row(row) -> dict:
+    out = dict(row)
+    if "source_url" in out:
+        out["source_url"] = safe_source_url(out["source_url"])
+    return out
+
+
 def labels_for(db, network: str, addresses: list[str], tenant_id: str = "default",
                include_pending: bool = False) -> dict[str, list[dict]]:
     """Active labels for addresses. Only approved records are used for risk, unless include_pending is set
@@ -95,7 +113,7 @@ def labels_for(db, network: str, addresses: list[str], tenant_id: str = "default
     rows = db.execute(f"""SELECT * FROM address_labels WHERE active=1 AND network=? AND address IN ({marks})
                           AND (tenant_id IS NULL OR tenant_id=?) AND {review}""", (network, *keys, tenant_id)).fetchall()
     for r in rows:
-        out.setdefault(keys[r["address"]], []).append(dict(r))
+        out.setdefault(keys[r["address"]], []).append(public_row(r))
     return out
 
 
@@ -105,7 +123,7 @@ def add_label(db, *, network, address, label, category, classification, source, 
               effective_date=None, relationship="direct", analyst_notes="") -> dict:
     ensure_schema(db)
     row = {"id": str(uuid.uuid4()), "network": network, "address": norm(network, address), "label": label[:200],
-           "category": category, "classification": classification, "source": source[:200], "source_url": source_url[:500],
+           "category": category, "classification": classification, "source": source[:200], "source_url": safe_source_url(source_url)[:500],
            "publication_date": publication_date, "retrieved_at": now(), "evidence_reference": evidence_reference[:1000],
            "confidence": confidence, "last_reviewed": now(), "created_by": created_by, "tenant_id": tenant_id,
            "origin": origin, "active": 1, "review_status": review_status, "entity": (entity or "")[:200],
@@ -172,6 +190,8 @@ def _check(payload: LabelIn, user: dict) -> LabelIn:
         validate(payload.network, payload.address)
     except InvalidAddress as exc:
         raise HTTPException(status_code=422, detail=str(exc))
+    if payload.source_url and not safe_source_url(payload.source_url):
+        raise HTTPException(status_code=422, detail="Source URL must be an http:// or https:// address")
     if payload.category not in CATEGORIES:
         raise HTTPException(status_code=422, detail=f"Category must be one of {CATEGORIES}")
     if payload.classification not in CLASSIFICATIONS:
@@ -195,7 +215,7 @@ def review_queue(user=Depends(require_roles(SUPER_ADMIN))):
     with connect() as db:
         ensure_schema(db)
         rows = db.execute("SELECT * FROM address_labels WHERE review_status='pending' AND active=1 ORDER BY retrieved_at").fetchall()
-    return {"items": [dict(r) for r in rows]}
+    return {"items": [public_row(r) for r in rows]}
 
 
 @router.post("/records/{label_id}/review")
@@ -256,7 +276,7 @@ def search_labels(q: str | None = Query(default=None, max_length=100), category:
         ensure_schema(db)
         rows = db.execute(f"SELECT * FROM address_labels WHERE {' AND '.join(clauses)} ORDER BY retrieved_at DESC LIMIT ?",
                           (*params, limit)).fetchall()
-    return {"items": [dict(r) for r in rows], "classifications": CLASSIFICATIONS, "categories": CATEGORIES,
+    return {"items": [public_row(r) for r in rows], "classifications": CLASSIFICATIONS, "categories": CATEGORIES,
             "review_states": list(REVIEW_STATES)}
 
 
