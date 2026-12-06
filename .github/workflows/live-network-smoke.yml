@@ -32,15 +32,6 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Check all networks against public sources
-        working-directory: backend
-        env:
-          AMLPRO_CASES_DB_PATH: /tmp/amlpro-network-health.sqlite3
-          AMLPRO_CHAIN_TIMEOUT_SECONDS: "12"
-          AMLPRO_CHAIN_CACHE_SECONDS: "0"
-          PYTHONDONTWRITEBYTECODE: "1"
-        run: PYTHONPATH=. python scripts/live_network_smoke.py
-
       - name: Check Safe Transaction Service reachability (informational)
         working-directory: backend
         continue-on-error: true
@@ -49,6 +40,15 @@ jobs:
           AMLPRO_CHAIN_TIMEOUT_SECONDS: "12"
           PYTHONDONTWRITEBYTECODE: "1"
         run: PYTHONPATH=. python scripts/live_safe_smoke.py
+
+      - name: Check all networks against public sources
+        working-directory: backend
+        env:
+          AMLPRO_CASES_DB_PATH: /tmp/amlpro-network-health.sqlite3
+          AMLPRO_CHAIN_TIMEOUT_SECONDS: "12"
+          AMLPRO_CHAIN_CACHE_SECONDS: "0"
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: PYTHONPATH=. python scripts/live_network_smoke.py
 
       - name: Upload live network evidence
         if: always()
