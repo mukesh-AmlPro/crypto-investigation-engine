@@ -72,6 +72,41 @@ def _cursor_decode(cursor: str | None) -> dict:
     return state
 
 
+BLOCKSCOUT_RESERVED = {"apikey", "api_key", "type", "address", "url", "filter"}
+ETHERSCAN_MAX_PAGE = 1000
+
+
+def _blockscout_cursor_decode(cursor: str | None) -> dict:
+    """Blockscout keeps its own nested cursor ({"tx": params|False, "tok": params|False}), separate from the
+    outer EVM provider cursor. Only Blockscout's next_page_params (flat scalars) are accepted, and they may not
+    override credentials or the query itself."""
+    state = decode_json_cursor(cursor)
+    if set(state) - {"tx", "tok"}:
+        raise InvalidCursor("Blockscout history cursor contains unsupported fields")
+    for value in state.values():
+        if value is False:
+            continue
+        if not isinstance(value, dict) or len(value) > 32:
+            raise InvalidCursor("Blockscout history cursor has invalid pagination state")
+        for key, param in value.items():
+            if not isinstance(key, str) or key.lower() in BLOCKSCOUT_RESERVED:
+                raise InvalidCursor("Blockscout history cursor overrides reserved parameters")
+            if not isinstance(param, (str, int, float, bool, type(None))) or (isinstance(param, str) and len(param) > 200):
+                raise InvalidCursor("Blockscout history cursor has invalid parameter value")
+    return state
+
+
+def _etherscan_page(cursor) -> int:
+    if cursor in (None, ""):
+        return 1
+    if isinstance(cursor, bool) or not isinstance(cursor, (int, str)) or not str(cursor).isdigit():
+        raise InvalidCursor("Explorer history cursor must be a page number")
+    page = int(cursor)
+    if not 1 <= page <= ETHERSCAN_MAX_PAGE:
+        raise InvalidCursor("Explorer history cursor page is out of range")
+    return page
+
+
 def _abi_string(hex_data: str) -> str | None:
     data = bytes.fromhex(hex_data[2:]) if hex_data and hex_data.startswith("0x") else b""
     if len(data) == 32:
@@ -421,7 +456,7 @@ class EVMChain(ChainAdapter):
             index_offset = state["src"]
         else:
             index_offset = 0
-        if state.get("rpc"):
+        if "rpc" in state:  # block 0 is a valid position, not "start again at the head"
             return await self._rpc_history(a, limit, state, ["(continuing)"])
         if not candidates:
             return await self._rpc_history(a, limit, {}, ["no explorer API configured"])
@@ -436,6 +471,11 @@ class EVMChain(ChainAdapter):
                     result["next_cursor"] = _cursor_encode({"src": i + index_offset, "c": result["next_cursor"]})
                 return result
             except (NotConfigured, SourceUnavailable) as exc:
+                if "src" in state:
+                    # A continuation page must come from the same provider; falling back to a fresh RPC scan here
+                    # would silently restart the history from the newest block.
+                    raise SourceUnavailable(f"{self.name} history page could not be continued from "
+                                            f"{url.split('/')[2]} ({exc}). Retry this page; the cursor is still valid.") from exc
                 errors.append(f"{url.split('/')[2]}: {exc}")
         return await self._rpc_history(a, limit, {}, errors)
 
@@ -453,7 +493,7 @@ class EVMChain(ChainAdapter):
         topic = "0x" + a.lower().replace("0x", "").rjust(64, "0")
         # Stay a few blocks behind the reported head: load-balanced public RPCs can answer
         # eth_blockNumber from a node that is ahead of the one serving eth_getLogs.
-        to_block = state.get("rpc") or max(0, int(await self.rpc("eth_blockNumber", [], cache=False), 16) - self.HEAD_MARGIN)
+        to_block = state["rpc"] if "rpc" in state else max(0, int(await self.rpc("eth_blockNumber", [], cache=False), 16) - self.HEAD_MARGIN)
         scanned_to = to_block
         logs, scanned_from = [], to_block
         for _ in range(self.RPC_MAX_WINDOWS):
@@ -527,7 +567,7 @@ class EVMChain(ChainAdapter):
                                           asset=sym or "TOKEN", contract=contract, kind="token", timestamp=blocks.get(bn), block=bn,
                                           source=f"{self.name} JSON-RPC (logs)", address=a))
         note = (f"Partial history: explorer API unavailable ({'; '.join(explorer_errors)[:300]}). Showing ERC-20, ERC-721 and ERC-1155 token transfers "
-                f"read from the public RPC for blocks {scanned_from}–{state.get('rpc') or scanned_from + self.RPC_WINDOW * self.RPC_MAX_WINDOWS - 1} only. "
+                f"read from the public RPC for blocks {scanned_from}–{scanned_to} only. "
                 "Native coin transfers are NOT included. Add a free AMLPRO_BLOCKSCOUT_API_KEY or an Etherscan key whose plan covers "
                 f"{self.name} for full history.")
         result = self.history_result(a, items[:max(limit, len(items))], next_cursor=_cursor_encode({"rpc": scanned_from - 1}) if scanned_from > 0 else None,
@@ -538,11 +578,11 @@ class EVMChain(ChainAdapter):
         return result
 
     async def _blockscout_history(self, a, limit, cursor, api_base):
-        state = _cursor_decode(cursor)
+        state = _blockscout_cursor_decode(cursor)
         url_tx = f"{api_base}/addresses/{a}/transactions"
         url_tok = f"{api_base}/addresses/{a}/token-transfers"
         key = {"apikey": self.blockscout_key} if "api.blockscout.com" in api_base else {}
-        items, nxt = [], {}
+        items, nxt = [], {"tx": False, "tok": False}  # an exhausted stream stays exhausted on every later page
         src = "Blockscout PRO API" if key else "Blockscout"
         if state.get("tx") is not False:
             d = await self.request("GET", url_tx, params={**(state.get("tx") or {}), **key} or None, not_found_ok=True,
@@ -581,7 +621,7 @@ class EVMChain(ChainAdapter):
         if needs_key and not self.etherscan_key:
             raise NotConfigured(f"{self.name} address history needs a free Etherscan API key "
                                 "(set AMLPRO_ETHERSCAN_API_KEY). Balance and transaction lookup still work.")
-        page = int(cursor or 1)
+        page = _etherscan_page(cursor)
         offset = min(max(limit, 1), 100)
         base = {"chainid": self.chain_id, "apikey": self.etherscan_key or "placeholder", "address": a,
                 "page": page, "offset": offset, "sort": "desc", "module": "account"}
@@ -615,8 +655,16 @@ class EVMChain(ChainAdapter):
                                           kind="token", timestamp=ts_iso(t.get("timeStamp")),
                                           block=int(t.get("blockNumber") or 0), source=src, address=a))
         items.sort(key=lambda x: x["timestamp"] or "", reverse=True)
-        return self.history_result(a, items, next_cursor=str(page + 1) if full_pages else None,
-                                   complete=not full_pages, url=api_url)
+        # Etherscan-compatible APIs answer at most 10,000 records per query (page x offset). Beyond that the history
+        # is bounded, not complete: say so instead of requesting a page the API would refuse.
+        bounded = full_pages and (page + 1) * offset > 10000
+        result = self.history_result(a, items, next_cursor=str(page + 1) if full_pages and not bounded else None,
+                                     complete=not full_pages, url=api_url,
+                                     note=(f"Bounded history: {src} returns at most 10,000 records per query; older activity "
+                                           "is not listed here.") if bounded else None)
+        if bounded:
+            result["history_coverage"] = "bounded"
+        return result
 
     async def inspect_contract(self, address: str) -> dict:
         """Fetch verified contract ABI metadata from an available Blockscout API."""
