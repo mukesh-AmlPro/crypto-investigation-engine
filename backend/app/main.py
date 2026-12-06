@@ -1,4 +1,5 @@
 from contextlib import asynccontextmanager
+import os
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, Request
@@ -200,8 +201,12 @@ def legal_shortcuts(request: Request):
 
 @app.get("/api/v1/info")
 def info():
+    from app.db import database_path
+    data_dir = database_path().parent
+    # True when the data directory is its own mount (a Railway volume). False means the database lives in
+    # the container's temporary filesystem and is lost on every redeploy.
     return {"project": settings.PROJECT_NAME, "version": settings.VERSION, "dashboard": "/dashboard/",
-            "website": "/"}
+            "website": "/", "persistent_storage": os.path.ismount(data_dir)}
 
 
 @app.get("/health")
