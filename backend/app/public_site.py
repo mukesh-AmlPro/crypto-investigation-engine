@@ -161,3 +161,18 @@ def review_report(report_id: str, payload: ReviewIn, user=Depends(require_roles(
                      details={"decision": payload.decision, "label_id": label_id, "classification": payload.classification if label_id else None})
         r = db.execute("SELECT * FROM public_scam_reports WHERE id=?", (report_id,)).fetchone()
     return {k: r[k] for k in r.keys() if k != "client_hash"}
+
+
+_EMAIL_RE = __import__("re").compile(r"^[^\s@<>\"']+@[^\s@<>\"']+\.[^\s@<>\"']+$")
+
+
+@public_router.get("/site-info")
+def site_info():
+    """Operator details shown on the public legal and contact pages. They come from deployment settings
+    (AMLPRO_CONTACT_EMAIL, AMLPRO_OPERATOR_NAME, AMLPRO_LEGAL_APPROVED), never from code, so the operator
+    publishes their own details and approves the legal text."""
+    email = os.getenv("AMLPRO_CONTACT_EMAIL", "").strip()
+    name = os.getenv("AMLPRO_OPERATOR_NAME", "").strip()[:120]
+    return {"contact_email": email if _EMAIL_RE.match(email) else None,
+            "operator_name": name or None,
+            "legal_approved": os.getenv("AMLPRO_LEGAL_APPROVED", "").strip().lower() == "true"}
