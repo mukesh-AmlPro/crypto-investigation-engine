@@ -60,10 +60,18 @@ async def probe(network: str, key: str) -> dict:
     await check("chain_id", chain_id())
     await check("fresh_block", fresh_block())
     txs = [t for t in block.get("transactions") or [] if isinstance(t, dict)]
-    sample = next((t for t in txs if t.get("from")), None)
+    # Skip chain system senders (e.g. Arbitrum's 0x...0a4b05 ArbOS transaction) and try up to 3 ordinary transactions.
+    candidates = [t for t in txs if t.get("from") and int(t["from"], 16) > 0xFFFFFF][:3]
+    sample = candidates[0] if candidates else None
     if sample:
         await check("balance", _value(a.rpc("eth_getBalance", [sample["from"], "latest"], cache=False)))
-        await check("receipt", _value(a.rpc("eth_getTransactionReceipt", [sample["hash"]], cache=False), key="status"))
+        attempts = []
+        for tx in candidates:
+            await check("receipt", _value(a.rpc("eth_getTransactionReceipt", [tx["hash"]], cache=False), key="status"))
+            attempts.append({"tx": tx["hash"], "ok": checks["receipt"]["ok"]})
+            if checks["receipt"]["ok"]:
+                break
+        checks["receipt"]["attempts"] = attempts
     elif block:
         checks["balance"] = checks["receipt"] = {"ok": False, "detail": "no transaction in the latest block to sample"}
     else:
