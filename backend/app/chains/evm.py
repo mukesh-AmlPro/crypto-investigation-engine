@@ -8,8 +8,8 @@ import os
 import httpx
 
 from app.chains import chaingate
-from app.chains.base import (ChainAdapter, NotConfigured, NotFound, RateLimited, SourceUnavailable, scaled, transfer,
-                             ts_iso)
+from app.chains.base import (ChainAdapter, InvalidCursor, NotConfigured, NotFound, RateLimited, SourceUnavailable,
+                             decode_json_cursor, scaled, transfer, ts_iso)
 from app.chains.abi import function_selector, function_signature
 
 TRANSFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
@@ -58,12 +58,18 @@ def _cursor_encode(params: dict | None) -> str | None:
 
 
 def _cursor_decode(cursor: str | None) -> dict:
-    if not cursor:
-        return {}
-    try:
-        return json.loads(base64.urlsafe_b64decode(cursor.encode()))
-    except Exception:
-        return {}
+    state = decode_json_cursor(cursor)
+    if set(state) - {"src", "c", "rpc"}:
+        raise InvalidCursor("EVM history cursor contains unsupported fields")
+    if "src" in state and (not isinstance(state["src"], int) or isinstance(state["src"], bool) or state["src"] < 0):
+        raise InvalidCursor("EVM history cursor source index is invalid")
+    if "rpc" in state and (not isinstance(state["rpc"], int) or isinstance(state["rpc"], bool) or state["rpc"] < 0):
+        raise InvalidCursor("EVM history cursor block position is invalid")
+    if "c" in state and not isinstance(state["c"], (str, int, dict)):
+        raise InvalidCursor("EVM explorer cursor has an invalid type")
+    if "rpc" in state and ("src" in state or "c" in state):
+        raise InvalidCursor("EVM history cursor mixes incompatible pagination modes")
+    return state
 
 
 def _abi_string(hex_data: str) -> str | None:
@@ -408,6 +414,8 @@ class EVMChain(ChainAdapter):
         a = self.validate(address)
         state = _cursor_decode(cursor)
         candidates = self.history_candidates()
+        if state.get("src") is not None and state["src"] >= len(candidates):
+            raise InvalidCursor("EVM history cursor references an unavailable provider")
         if state.get("src") is not None and state["src"] < len(candidates):
             candidates = [candidates[state["src"]]]
             index_offset = state["src"]
@@ -446,6 +454,7 @@ class EVMChain(ChainAdapter):
         # Stay a few blocks behind the reported head: load-balanced public RPCs can answer
         # eth_blockNumber from a node that is ahead of the one serving eth_getLogs.
         to_block = state.get("rpc") or max(0, int(await self.rpc("eth_blockNumber", [], cache=False), 16) - self.HEAD_MARGIN)
+        scanned_to = to_block
         logs, scanned_from = [], to_block
         for _ in range(self.RPC_MAX_WINDOWS):
             start = max(0, to_block - self.RPC_WINDOW + 1)
@@ -524,6 +533,8 @@ class EVMChain(ChainAdapter):
         result = self.history_result(a, items[:max(limit, len(items))], next_cursor=_cursor_encode({"rpc": scanned_from - 1}) if scanned_from > 0 else None,
                                      complete=False, url=self.rpc_url, note=note)
         result["partial_source"] = "rpc_logs"
+        result["scanned_range"] = {"from_block": scanned_from, "to_block": scanned_to}
+        result["provider_cap"] = {"max_windows_per_page": self.RPC_MAX_WINDOWS, "window_size_blocks": self.RPC_WINDOW}
         return result
 
     async def _blockscout_history(self, a, limit, cursor, api_base):
