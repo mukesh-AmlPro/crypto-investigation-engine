@@ -421,7 +421,7 @@ class EVMChain(ChainAdapter):
             index_offset = state["src"]
         else:
             index_offset = 0
-        if state.get("rpc"):
+        if "rpc" in state:
             return await self._rpc_history(a, limit, state, ["(continuing)"])
         if not candidates:
             return await self._rpc_history(a, limit, {}, ["no explorer API configured"])
@@ -453,7 +453,7 @@ class EVMChain(ChainAdapter):
         topic = "0x" + a.lower().replace("0x", "").rjust(64, "0")
         # Stay a few blocks behind the reported head: load-balanced public RPCs can answer
         # eth_blockNumber from a node that is ahead of the one serving eth_getLogs.
-        to_block = state.get("rpc") or max(0, int(await self.rpc("eth_blockNumber", [], cache=False), 16) - self.HEAD_MARGIN)
+        to_block = state["rpc"] if "rpc" in state else max(0, int(await self.rpc("eth_blockNumber", [], cache=False), 16) - self.HEAD_MARGIN)
         scanned_to = to_block
         logs, scanned_from = [], to_block
         for _ in range(self.RPC_MAX_WINDOWS):
