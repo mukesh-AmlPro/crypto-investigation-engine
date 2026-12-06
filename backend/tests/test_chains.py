@@ -413,18 +413,18 @@ def test_polkadot_storage_key_and_decoding(mock, monkeypatch):
     info = (7).to_bytes(4, "little") + b"\0" * 12 + (25 * 10 ** 10).to_bytes(16, "little") + (5 * 10 ** 10).to_bytes(16, "little") + b"\0" * 32
     assert decode_account_info(info.hex())["free"] == 25 * 10 ** 10
     mock([("POST", "rpc.polkadot.io", None, {"jsonrpc": "2.0", "id": 1, "result": "0x" + info.hex()})])
-    bal = run(get_adapter("polkadot").balance(addr))
+    bal = run(get_adapter("polkadot", include_disabled=True).balance(addr))
     assert bal["balance"] == "30" and bal["free"] == "25" and bal["nonce"] == 7
     monkeypatch.delenv("AMLPRO_SUBSCAN_API_KEY", raising=False)
     with pytest.raises(base.NotConfigured):
-        run(get_adapter("polkadot").history(addr))
+        run(get_adapter("polkadot", include_disabled=True).history(addr))
 
 
 # ------------------------------------------------------------------ Monero
 def test_monero_is_honest_about_privacy(mock):
-    xmr = get_adapter("monero")
+    xmr = get_adapter("monero", include_disabled=True)
     with pytest.raises(base.NotSupported, match="hides senders"):
-        run(xmr.balance("4" + "A" * 94))
+        run(xmr.balance(VALID["monero"][0]))
     mock([("GET", "/transaction/", None, {"status": "success", "data": {"tx_hash": "x" * 64, "block_height": 3000000,
                                                                         "timestamp": 1700000000, "tx_fee": 30000000, "confirmations": 10}})])
     tx = run(xmr.transaction("x" * 64))
@@ -444,9 +444,10 @@ def test_rate_limit_and_outage_are_reported_not_invented(mock):
 def test_every_network_has_adapter_sources_and_valid_sample():
     from app.chains.health import _sample
     from app.chains.validation import validate
-    assert len(ORDER) == 23
-    for network in ORDER:
-        adapter = get_adapter(network)
+    from app.chains.registry import ALL_NETWORKS
+    assert len(ALL_NETWORKS) == 40 and len(ORDER) == 36  # 3 kept in code, disabled by default
+    for network in ALL_NETWORKS:
+        adapter = get_adapter(network, include_disabled=True)
         assert adapter.sources and adapter.history_note
         sample = _sample(network)
         if sample:
@@ -468,7 +469,7 @@ def test_chains_api(mock):
     from app.main import app
     client = TestClient(app)
     listing = client.get("/api/v1/chains").json()
-    assert listing["count"] == 23 and listing["networks"][0]["runtime_status"] in ("UNVERIFIED", "LIVE", "PARTIAL", "DEGRADED", "OFFLINE")
+    assert listing["count"] == 36 and listing["networks"][0]["runtime_status"] in ("UNVERIFIED", "LIVE", "PARTIAL", "DEGRADED", "OFFLINE")
     assert client.get("/api/v1/chains/detect/rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh").json()["candidates"][0]["id"] == "xrp-ledger"
     assert client.get("/api/v1/chains/unknown-net").status_code == 404
     assert client.get("/api/v1/chains/bitcoin/address/notvalid/balance").status_code == 422
@@ -715,3 +716,134 @@ def test_evm_contract_inspection_requires_blockscout_source(monkeypatch):
     monkeypatch.delenv("AMLPRO_ETHERSCAN_API_KEY", raising=False)
     with pytest.raises(base.NotConfigured, match="Blockscout API source"):
         run(get_adapter("bnb-smart-chain").inspect_contract(CP))
+
+
+def test_disabled_networks_are_hidden_but_code_is_kept(monkeypatch):
+    from app.chains import registry
+    assert {"base", "polkadot", "monero", "sui"} == registry.DISABLED
+    assert not {"base", "polkadot", "monero"} & set(registry.ORDER)
+    with pytest.raises(registry.UnknownNetwork):
+        registry.get_adapter("base")
+    assert registry.get_adapter("base", include_disabled=True).chain_id == 8453
+    monkeypatch.setenv("AMLPRO_DISABLED_NETWORKS", "")
+    assert registry.disabled_networks() == set()
+    monkeypatch.setenv("AMLPRO_DISABLED_NETWORKS", "base, not-a-network")
+    assert registry.disabled_networks() == {"base"}
+
+
+def test_blockscout_pro_is_not_used_for_chains_it_does_not_index(monkeypatch):
+    from app.chains.evm import EVMChain
+    monkeypatch.setenv("AMLPRO_BLOCKSCOUT_API_KEY", "bs-test-key-123")
+    monkeypatch.setenv("AMLPRO_ETHERSCAN_API_KEY", "es-test-key-123")
+    for network in ("bnb-smart-chain", "sonic"):
+        hosts = [url for _, url in EVMChain(network).history_candidates()]
+        assert not any("api.blockscout.com" in h for h in hosts), (network, hosts)
+        assert hosts[0] == "https://api.etherscan.io/v2/api"
+    assert EVMChain("polygon").history_candidates()[0][1] == "https://api.blockscout.com/137/api/v2"
+
+
+def test_disabled_networks_are_listed_as_disabled():
+    from fastapi.testclient import TestClient
+    from app.main import app
+    body = TestClient(app).get("/api/v1/public/networks").json()
+    assert {d["id"]: d["live_status"] for d in body["disabled"]} == {"base": "DISABLED", "monero": "DISABLED", "polkadot": "DISABLED", "sui": "DISABLED"}
+
+
+def test_keyless_evm_networks_need_no_api_key(monkeypatch):
+    from app.chains.evm import EVMChain
+    from app.chains.evm_config import EVM_CONFIG
+    monkeypatch.delenv("AMLPRO_BLOCKSCOUT_API_KEY", raising=False)
+    monkeypatch.delenv("AMLPRO_ETHERSCAN_API_KEY", raising=False)
+    added = ["scroll", "celo", "mantle", "zksync-era", "unichain", "ink", "soneium", "worldchain", "rootstock",
+             "fuse", "metis", "flare", "manta-pacific", "boba", "shape"]
+    for network in added:
+        assert network in EVM_CONFIG and network in ORDER
+        hosts = EVMChain(network).history_candidates()
+        assert hosts, network  # a keyless history source exists
+        assert all("etherscan.io" not in url and "api.blockscout.com" not in url for _, url in hosts), network
+
+
+def test_evm_rpc_fails_over_to_next_free_endpoint(transport):
+    calls = []
+
+    def handler(request):
+        calls.append(request.url.host)
+        if request.url.host == "scroll-rpc.publicnode.com":
+            return httpx.Response(503, json={})
+        return httpx.Response(200, json={"jsonrpc": "2.0", "id": 1, "result": "0x10"})
+    transport(handler)
+    adapter = get_adapter("scroll")
+    assert run(adapter.rpc("eth_blockNumber", [], cache=False)) == "0x10"
+    assert adapter.served_rpc == "https://rpc.scroll.io" and "rpc.scroll.io" in calls
+
+
+def test_circuit_breaker_skips_a_failing_host(transport, monkeypatch):
+    calls = []
+
+    def handler(request):
+        calls.append(1)
+        return httpx.Response(503, json={})
+    transport(handler)
+    monkeypatch.setattr(base, "BREAKER_THRESHOLD", 2)
+    adapter = get_adapter("bitcoin")
+    for _ in range(2):
+        with pytest.raises(base.SourceUnavailable):
+            run(adapter.request("GET", "https://example.invalid/x", cache=False))
+    before = len(calls)
+    with pytest.raises(base.SourceUnavailable, match="circuit open"):
+        run(adapter.request("GET", "https://example.invalid/x", cache=False))
+    assert len(calls) == before  # no request was sent while open
+    assert base.breaker_state()["example.invalid"]["open"] is True
+
+
+@pytest.fixture()
+def transport(monkeypatch):
+    def install(handler):
+        monkeypatch.setattr(base, "TRANSPORT", httpx.MockTransport(handler))
+        base.CACHE.items.clear()
+    yield install
+    base.CACHE.items.clear()
+
+
+def test_pruned_rpc_transaction_falls_back_to_keyless_explorer(transport):
+    h = "0x" + "cd" * 32
+
+    def handler(request):
+        url = str(request.url)
+        if request.method == "POST":  # every public RPC answers "unknown transaction" (pruned index)
+            return httpx.Response(200, json={"jsonrpc": "2.0", "id": 1, "result": None})
+        if url.endswith(f"/api/v2/transactions/{h}") and "scroll.blockscout.com" in url:
+            return httpx.Response(200, json={"hash": h, "block_number": 7, "timestamp": "2026-01-01T00:00:00Z",
+                                             "status": "ok", "value": "1000000000000000000", "fee": {"value": "0"},
+                                             "from": {"hash": "0x" + "11" * 20}, "to": {"hash": "0x" + "22" * 20}})
+        return httpx.Response(404, json={})
+    transport(handler)
+    tx = run(get_adapter("scroll").transaction(h))
+    assert tx["source"] == "Blockscout" and tx["block"] == 7
+
+
+def test_pruned_rpc_transaction_uses_routescan_proxy(transport):
+    h = "0x" + "ef" * 32
+    seen = []
+
+    def handler(request):
+        if request.method == "POST":
+            return httpx.Response(200, json={"jsonrpc": "2.0", "id": 1, "result": None})
+        action = request.url.params.get("action")
+        seen.append(action)
+        if action == "eth_getTransactionByHash":
+            return httpx.Response(200, json={"jsonrpc": "2.0", "id": 1, "result": {
+                "hash": h, "blockNumber": "0x10", "from": "0x" + "11" * 20, "to": "0x" + "22" * 20,
+                "value": "0x0", "input": "0x"}})
+        if action == "eth_getTransactionReceipt":
+            return httpx.Response(200, json={"jsonrpc": "2.0", "id": 1, "result": {"status": "0x1", "gasUsed": "0x5208",
+                                                                                 "effectiveGasPrice": "0x1", "logs": []}})
+        if action == "eth_getBlockByNumber":
+            return httpx.Response(200, json={"jsonrpc": "2.0", "id": 1, "result": {"timestamp": "0x6553f100"}})
+        return httpx.Response(404, json={})
+    transport(handler)
+    tx = run(get_adapter("mantle").transaction(h))
+    assert tx["block"] == 16 and "Routescan" in tx["fallback_reason"] and "eth_getTransactionByHash" in seen
+    with pytest.raises(base.NotFound):
+        transport(lambda request: httpx.Response(200, json={"jsonrpc": "2.0", "id": 1, "result": None}))
+        run(get_adapter("mantle").transaction("0x" + "aa" * 32))
