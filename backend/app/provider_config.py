@@ -31,6 +31,8 @@ _EVM = {"ETHEREUM": "Ethereum", "BNB_SMART_CHAIN": "BNB Smart Chain", "POLYGON":
 SETTINGS = {
     "AMLPRO_ETHERSCAN_API_KEY": ("secret", "Etherscan API V2 key: address history and approvals on EVM chains your plan covers (BNB Smart Chain, Sonic, …)"),
     "AMLPRO_BLOCKSCOUT_API_KEY": ("secret", "Blockscout PRO API key: full EVM address history (Polygon, Base, Arbitrum, Optimism, Ethereum)"),
+    "AMLPRO_CHAINGATE_API_KEY": ("secret", "ChainGate key: hosted JSON-RPC for BNB Smart Chain, Polygon, Arbitrum, Base and Sonic "
+                                           "(RPC only, no indexed history; public RPC stays as fallback)"),
     "AMLPRO_SUBSCAN_API_KEY": ("secret", "Subscan key: Polkadot history and transactions"),
     "AMLPRO_BLOCKCHAIR_KEY": ("secret", "Blockchair key: Bitcoin Cash (avoids HTTP 430 blocks)"),
     "AMLPRO_SOURCE_BITCOIN_CASH_BLOCKBOOK_URL": ("url", "Blockbook endpoint for Bitcoin Cash (alternative to Blockchair)"),

@@ -7,7 +7,7 @@ import os
 from collections import defaultdict
 from decimal import Decimal
 
-from app.chains.base import (ChainAdapter, NotConfigured, NotFound, NotSupported, SourceUnavailable,
+from app.chains.base import (ChainAdapter, InvalidCursor, NotConfigured, NotFound, NotSupported, SourceUnavailable, decode_json_cursor,
                              scaled, transfer, ts_iso)
 from app.chains.validation import InvalidAddress, ss58_decode, v_tron
 
@@ -17,12 +17,7 @@ def _enc(obj) -> str | None:
 
 
 def _dec(cursor):
-    if not cursor:
-        return {}
-    try:
-        return json.loads(base64.urlsafe_b64decode(cursor.encode()))
-    except Exception:
-        return {}
+    return decode_json_cursor(cursor, object_only=False)
 
 
 # ======================================================================= TRON
@@ -84,6 +79,8 @@ class Tron(ChainAdapter):
     async def history(self, address, limit=50, cursor=None):
         a = self.validate(address)
         state = _dec(cursor)
+        if not isinstance(state, dict) or set(state) - {"n", "t"} or any(value is not False and not isinstance(value, str) for value in state.values()):
+            raise InvalidCursor("TRON history cursor has an invalid shape")
         lim = min(max(limit, 1), 200)
         items, nxt = [], {}
         src = self.source_name()
@@ -120,7 +117,19 @@ class Tron(ChainAdapter):
             nxt["t"] = (d.get("meta") or {}).get("fingerprint") or False
         items.sort(key=lambda x: x["timestamp"] or "", reverse=True)
         more = any(nxt.values())
-        return self.history_result(a, items, next_cursor=_enc(nxt) if more else None, complete=not more, url=url)
+        result = self.history_result(a, items, next_cursor=_enc(nxt) if more else None, complete=not more, url=url)
+        result["provider_requests"] = int(state.get("n") is not False) + int(state.get("t") is not False)
+        result["provider_endpoints"] = [
+            endpoint for endpoint, enabled in (("native_trx", state.get("n") is not False),
+                                               ("trc20", state.get("t") is not False)) if enabled
+        ]
+        result["provider_cap"] = {
+            "limit_per_endpoint": lim,
+            "max_endpoints_per_page": 2,
+            "pagination_mode": "independent_fingerprints",
+            "confirmed_only": True,
+        }
+        return result
 
     async def transaction(self, tx_hash):
         h = tx_hash.strip().lower().removeprefix("0x")

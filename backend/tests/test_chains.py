@@ -4,6 +4,7 @@ Each fixture mirrors the documented response shape of the public source. Live
 behaviour is verified separately with `python -m app.chains.health`.
 """
 import asyncio
+import base64
 import json
 
 import httpx
@@ -78,6 +79,26 @@ def test_esplora_balance_history_and_tx(mock):
     tx = run(btc.transaction("aa" * 32))
     assert tx["fee"] == "0.00001" and len(tx["outputs"]) == 2
     assert run(btc.status())["latest_block"] == 870000
+
+
+def test_esplora_cursor_uses_last_confirmed_anchor_on_full_mempool_mixed_page(mock):
+    rows = []
+    for i in range(25):
+        rows.append({**ESPLORA_TX, "txid": f"{i:064x}",
+                     "status": {"confirmed": i == 0, "block_height": 800000 if i == 0 else None,
+                                "block_time": 1700000000 if i == 0 else None}})
+    anchor = rows[0]["txid"]
+    # Match the more-specific chain endpoint before the /txs prefix; the
+    # mock router uses substring matching, just like an ordered route table.
+    mock([("GET", f"/address/{BTC_ADDR}/txs/chain/{anchor}", None, []),
+          ("GET", f"/address/{BTC_ADDR}/txs", None, rows)])
+    adapter = get_adapter("bitcoin")
+    first = run(adapter.history(BTC_ADDR))
+    assert first["next_cursor"] == anchor
+    assert first["complete_history"] is False
+    assert first["provider_cap"]["page_size"] == 25
+    second = run(adapter.history(BTC_ADDR, cursor=first["next_cursor"]))
+    assert second["complete_history"] is True
 
 
 def test_utxo_outgoing_excludes_change(mock):
@@ -270,6 +291,62 @@ def test_tron(mock):
     assert {i["asset"] for i in items} == {"USDT", "TRX"}
     trx_in = [i for i in items if i["asset"] == "TRX"][0]
     assert trx_in["direction"] == "in" and trx_in["amount"] == "1.5" and trx_in["to_address"] == addr
+
+
+def test_history_cursor_decoders_reject_malformed_or_wrong_shape():
+    from app.chains.base import InvalidCursor
+    from app.chains.evm import _cursor_decode
+    from app.chains.account import _dec
+
+    for decoder in (_cursor_decode, _dec):
+        with pytest.raises(InvalidCursor):
+            decoder("not-base64!")
+        with pytest.raises(InvalidCursor):
+            decoder("W10=")
+
+    with pytest.raises(InvalidCursor):
+        _cursor_decode(base64.urlsafe_b64encode(json.dumps({"rpc": "latest"}).encode()).decode())
+    with pytest.raises(InvalidCursor):
+        _cursor_decode(base64.urlsafe_b64encode(json.dumps({"src": -1}).encode()).decode())
+
+
+def test_esplora_rejects_malformed_transaction_cursor(mock):
+    from app.chains.base import InvalidCursor
+    with pytest.raises(InvalidCursor):
+        run(get_adapter("bitcoin").history(BTC_ADDR, cursor="../not-a-txid"))
+
+
+def test_tron_history_exposes_independent_cursor_page_coverage(mock):
+    import base64
+
+    addr = "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"
+    def native(request):
+        fingerprint = request.url.params.get("fingerprint")
+        return {"data": [], "meta": {"fingerprint": "native-next" if not fingerprint else None}}
+    def token(request):
+        fingerprint = request.url.params.get("fingerprint")
+        return {"data": [], "meta": {"fingerprint": "token-next" if not fingerprint else None}}
+
+    router = mock([
+        ("GET", f"/v1/accounts/{addr}/transactions/trc20", None, token),
+        ("GET", f"/v1/accounts/{addr}/transactions", None, native),
+    ])
+    adapter = get_adapter("tron")
+    first = run(adapter.history(addr, limit=40))
+    assert first["provider_requests"] == 2
+    assert first["provider_endpoints"] == ["native_trx", "trc20"]
+    assert first["provider_cap"] == {
+        "limit_per_endpoint": 40, "max_endpoints_per_page": 2,
+        "pagination_mode": "independent_fingerprints", "confirmed_only": True,
+    }
+    state = json.loads(base64.urlsafe_b64decode(first["next_cursor"].encode()))
+    assert state == {"n": "native-next", "t": "token-next"}
+
+    second = run(adapter.history(addr, limit=40, cursor=first["next_cursor"]))
+    assert second["provider_requests"] == 2
+    assert "fingerprint=native-next" in router.calls[-2][1]
+    assert "fingerprint=token-next" in router.calls[-1][1]
+    assert second["complete_history"] is True
 
 
 # ------------------------------------------------------------------ Solana
@@ -718,6 +795,64 @@ def test_evm_contract_inspection_requires_blockscout_source(monkeypatch):
         run(get_adapter("bnb-smart-chain").inspect_contract(CP))
 
 
+def test_evm_rpc_history_exposes_scanned_block_range_and_provider_cap(monkeypatch):
+    adapter = get_adapter("bnb-smart-chain")
+    calls = []
+
+    async def empty_rpc(method, params, cache=True):
+        calls.append((method, params))
+        if method == "eth_blockNumber":
+            return "0x100"
+        if method == "eth_getLogs":
+            return []
+        raise AssertionError(f"unexpected RPC method: {method}")
+
+    monkeypatch.setattr(adapter, "rpc", empty_rpc)
+    result = run(adapter._rpc_history(ETH, 5, {}, ["explorer unavailable"]))
+    assert result["scanned_range"] == {"from_block": 0, "to_block": 256 - adapter.HEAD_MARGIN}
+    assert result["provider_cap"] == {
+        "max_windows_per_page": adapter.RPC_MAX_WINDOWS,
+        "window_size_blocks": adapter.RPC_WINDOW,
+    }
+    assert result["complete_history"] is False
+    assert result["next_cursor"] is None
+    assert len([call for call in calls if call[0] == "eth_getLogs"]) == 6  # six event/topic filters in one bounded block window
+
+
+def test_history_api_continuation_invalid_cursor_and_rate_limit(mock):
+    """API-level pagination contract for GET /chains/{network}/address/{address}/history."""
+    from fastapi.testclient import TestClient
+    from app.main import app
+    client = TestClient(app)
+    rows = [{**ESPLORA_TX, "txid": f"{i + 1:064x}"} for i in range(25)]
+    anchor = rows[-1]["txid"]
+    older = {**ESPLORA_TX, "txid": "bb" * 32}
+    mock([("GET", f"/address/{BTC_ADDR}/txs/chain/{anchor}", None, [older]),
+          ("GET", f"/address/{BTC_ADDR}/txs", None, rows)])
+    url = f"/api/v1/chains/bitcoin/address/{BTC_ADDR}/history"
+
+    first = client.get(url)
+    assert first.status_code == 200
+    body = first.json()
+    assert len(body["items"]) == 25 and body["next_cursor"] == anchor and body["complete_history"] is False
+
+    second = client.get(url, params={"cursor": body["next_cursor"]})
+    assert second.status_code == 200
+    page2 = second.json()
+    assert [i["tx_hash"] for i in page2["items"]] == ["bb" * 32]
+    assert page2["complete_history"] is True and not page2.get("next_cursor")
+
+    bad = client.get(url, params={"cursor": "../not-a-txid"})
+    assert bad.status_code == 400 and bad.json()["detail"]["code"] == "invalid_cursor"
+    assert client.get(url, params={"cursor": "a" * 2001}).status_code == 422
+    assert client.get(url, params={"limit": 0}).status_code == 422
+    assert client.get(url, params={"limit": 201}).status_code == 422
+
+    mock([("GET", f"/address/{BTC_ADDR}/txs", None, Status(429))])
+    limited = client.get(url)
+    assert limited.status_code == 429 and limited.json()["detail"]["code"] == "rate_limited"
+
+
 def test_disabled_networks_are_hidden_but_code_is_kept(monkeypatch):
     from app.chains import registry
     assert {"base", "polkadot", "monero", "sui"} == registry.DISABLED
@@ -774,7 +909,7 @@ def test_evm_rpc_fails_over_to_next_free_endpoint(transport):
     transport(handler)
     adapter = get_adapter("scroll")
     assert run(adapter.rpc("eth_blockNumber", [], cache=False)) == "0x10"
-    assert adapter.served_rpc == "https://rpc.scroll.io" and "rpc.scroll.io" in calls
+    assert adapter.rpc_url == "https://rpc.scroll.io" and "rpc.scroll.io" in calls
 
 
 def test_circuit_breaker_skips_a_failing_host(transport, monkeypatch):
