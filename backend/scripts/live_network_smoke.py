@@ -8,8 +8,8 @@ from app.chains.base import ChainError
 from app.chains.evm import EVM_CONFIG
 from app.chains.health import _sample, check_all
 
-# AMLPro's required scope is every registered network (23). All of them are reported and
-# none is excluded; "core" is kept as a name so the log format stays stable.
+# Every enabled network (registry.ORDER; disabled ones are listed in AMLPRO_DISABLED_NETWORKS) is reported;
+# "core" is kept as a name so the log format stays stable.
 from app.chains.registry import ORDER as CORE_NETWORKS  # noqa: E402
 
 

@@ -1,4 +1,4 @@
-"""23-network capability verification matrix (read-only, default public sources).
+"""Enabled-network capability verification matrix (read-only, default public sources).
 
 For every network in the registry this checks, independently:
   validation   offline: known-valid vectors accepted, a corrupted address rejected
@@ -353,7 +353,7 @@ async def main() -> None:
     rows = await asyncio.gather(*(guarded(n) for n in ORDER))
     Path(os.getenv("AMLPRO_MATRIX_OUT", "network-matrix.json")).write_text(json.dumps({"networks": rows}, indent=2, default=str), encoding="utf-8")
     cols = ("validation", "status", "balance", "history", "pagination", "transaction")
-    print("NETWORK MATRIX (23 networks, default public sources, no keys unless configured)")
+    print(f"NETWORK MATRIX ({len(ORDER)} enabled networks, default public sources, no keys unless configured)")
     for r in rows:
         print(f"== {r['network']} [{r['family']}] -> {r['status']} ({r['latency_ms']}ms)")
         for k in cols:
@@ -372,7 +372,7 @@ async def main() -> None:
             print(line)
     summary = os.getenv("GITHUB_STEP_SUMMARY")
     if summary:
-        lines = ["## 23-network verification matrix", "", "| Network | Status | " + " | ".join(cols) + " |",
+        lines = [f"## {len(ORDER)}-network verification matrix", "", "| Network | Status | " + " | ".join(cols) + " |",
                  "|---|---|" + "---|" * len(cols)]
         for r in rows:
             lines.append(f"| {r['network']} | {r['status']} | " + " | ".join(

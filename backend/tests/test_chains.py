@@ -413,16 +413,16 @@ def test_polkadot_storage_key_and_decoding(mock, monkeypatch):
     info = (7).to_bytes(4, "little") + b"\0" * 12 + (25 * 10 ** 10).to_bytes(16, "little") + (5 * 10 ** 10).to_bytes(16, "little") + b"\0" * 32
     assert decode_account_info(info.hex())["free"] == 25 * 10 ** 10
     mock([("POST", "rpc.polkadot.io", None, {"jsonrpc": "2.0", "id": 1, "result": "0x" + info.hex()})])
-    bal = run(get_adapter("polkadot").balance(addr))
+    bal = run(get_adapter("polkadot", include_disabled=True).balance(addr))
     assert bal["balance"] == "30" and bal["free"] == "25" and bal["nonce"] == 7
     monkeypatch.delenv("AMLPRO_SUBSCAN_API_KEY", raising=False)
     with pytest.raises(base.NotConfigured):
-        run(get_adapter("polkadot").history(addr))
+        run(get_adapter("polkadot", include_disabled=True).history(addr))
 
 
 # ------------------------------------------------------------------ Monero
 def test_monero_is_honest_about_privacy(mock):
-    xmr = get_adapter("monero")
+    xmr = get_adapter("monero", include_disabled=True)
     with pytest.raises(base.NotSupported, match="hides senders"):
         run(xmr.balance(VALID["monero"][0]))
     mock([("GET", "/transaction/", None, {"status": "success", "data": {"tx_hash": "x" * 64, "block_height": 3000000,
@@ -444,9 +444,10 @@ def test_rate_limit_and_outage_are_reported_not_invented(mock):
 def test_every_network_has_adapter_sources_and_valid_sample():
     from app.chains.health import _sample
     from app.chains.validation import validate
-    assert len(ORDER) == 23
-    for network in ORDER:
-        adapter = get_adapter(network)
+    from app.chains.registry import ALL_NETWORKS
+    assert len(ALL_NETWORKS) == 23 and len(ORDER) == 20  # 3 kept in code, disabled by default
+    for network in ALL_NETWORKS:
+        adapter = get_adapter(network, include_disabled=True)
         assert adapter.sources and adapter.history_note
         sample = _sample(network)
         if sample:
@@ -468,7 +469,7 @@ def test_chains_api(mock):
     from app.main import app
     client = TestClient(app)
     listing = client.get("/api/v1/chains").json()
-    assert listing["count"] == 23 and listing["networks"][0]["runtime_status"] in ("UNVERIFIED", "LIVE", "PARTIAL", "DEGRADED", "OFFLINE")
+    assert listing["count"] == 20 and listing["networks"][0]["runtime_status"] in ("UNVERIFIED", "LIVE", "PARTIAL", "DEGRADED", "OFFLINE")
     assert client.get("/api/v1/chains/detect/rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh").json()["candidates"][0]["id"] == "xrp-ledger"
     assert client.get("/api/v1/chains/unknown-net").status_code == 404
     assert client.get("/api/v1/chains/bitcoin/address/notvalid/balance").status_code == 422
@@ -715,3 +716,27 @@ def test_evm_contract_inspection_requires_blockscout_source(monkeypatch):
     monkeypatch.delenv("AMLPRO_ETHERSCAN_API_KEY", raising=False)
     with pytest.raises(base.NotConfigured, match="Blockscout API source"):
         run(get_adapter("bnb-smart-chain").inspect_contract(CP))
+
+
+def test_disabled_networks_are_hidden_but_code_is_kept(monkeypatch):
+    from app.chains import registry
+    assert {"base", "polkadot", "monero"} == registry.DISABLED
+    assert not {"base", "polkadot", "monero"} & set(registry.ORDER)
+    with pytest.raises(registry.UnknownNetwork):
+        registry.get_adapter("base")
+    assert registry.get_adapter("base", include_disabled=True).chain_id == 8453
+    monkeypatch.setenv("AMLPRO_DISABLED_NETWORKS", "")
+    assert registry.disabled_networks() == set()
+    monkeypatch.setenv("AMLPRO_DISABLED_NETWORKS", "base, not-a-network")
+    assert registry.disabled_networks() == {"base"}
+
+
+def test_blockscout_pro_is_not_used_for_chains_it_does_not_index(monkeypatch):
+    from app.chains.evm import EVMChain
+    monkeypatch.setenv("AMLPRO_BLOCKSCOUT_API_KEY", "bs-test-key-123")
+    monkeypatch.setenv("AMLPRO_ETHERSCAN_API_KEY", "es-test-key-123")
+    for network in ("bnb-smart-chain", "sonic"):
+        hosts = [url for _, url in EVMChain(network).history_candidates()]
+        assert not any("api.blockscout.com" in h for h in hosts), (network, hosts)
+        assert hosts[0] == "https://api.etherscan.io/v2/api"
+    assert EVMChain("polygon").history_candidates()[0][1] == "https://api.blockscout.com/137/api/v2"

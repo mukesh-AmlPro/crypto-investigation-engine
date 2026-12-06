@@ -294,7 +294,10 @@ class EVMChain(ChainAdapter):
         """Ordered history sources. Public Blockscout hosts sit behind bot protection, so a
         free Blockscout PRO key (AMLPRO_BLOCKSCOUT_API_KEY) or Etherscan key is preferred."""
         out = []
-        if self.blockscout_key:
+        # Blockscout PRO is only used where AMLPro's history source is Blockscout: for chains
+        # it does not index (e.g. BSC 56, Sonic 146) it answers with an empty page, which would
+        # otherwise be reported as a complete, empty history before Etherscan is ever tried.
+        if self.blockscout_key and self.history_kind == "blockscout":
             out.append(("blockscout", f"https://api.blockscout.com/{self.chain_id}/api/v2"))
         if self.history_kind == "blockscout":
             out.append(("blockscout", f"{self.history_url}/api/v2"))

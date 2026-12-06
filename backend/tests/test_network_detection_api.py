@@ -9,18 +9,18 @@ def test_network_catalog_endpoint_exposes_evm_adapters():
     response = client.get("/api/v1/networks/catalog")
     assert response.status_code == 200
     payload = response.json()
-    assert payload["count"] == 23
-    assert payload["implemented_count"] == 23
+    assert payload["count"] == 20
+    assert payload["implemented_count"] == 20
     assert payload["planned_count"] == 0
     implemented = {item["id"] for item in payload["networks"] if item["adapter_implemented"]}
-    assert {"bitcoin", "ethereum", "tron", "bnb-smart-chain", "polygon", "base"} <= implemented
+    assert {"bitcoin", "ethereum", "tron", "bnb-smart-chain", "polygon", "sonic"} <= implemented
 
 
 def test_address_detection_endpoint_returns_all_evm_candidates():
     response = client.post("/api/v1/networks/detect", json={"address": "0x" + "a" * 40})
     assert response.status_code == 200
     payload = response.json()
-    assert payload["candidate_count"] == 8
+    assert payload["candidate_count"] == 7
     assert all(item["implemented"] for item in payload["candidates"])
     assert payload["requires_network_selection"] is True
     assert payload["investigation_ready"] is False

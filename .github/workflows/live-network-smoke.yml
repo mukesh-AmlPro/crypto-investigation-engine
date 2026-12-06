@@ -41,7 +41,7 @@ jobs:
           PYTHONDONTWRITEBYTECODE: "1"
         run: PYTHONPATH=. python scripts/live_network_smoke.py
 
-      - name: Verify the 23-network capability matrix
+      - name: Verify the enabled-network capability matrix
         working-directory: backend
         env:
           AMLPRO_CASES_DB_PATH: /tmp/amlpro-network-matrix.sqlite3
@@ -60,7 +60,7 @@ jobs:
           echo "AMLPRO_BLOCKSCOUT_API_KEY configured: $([ -n "$BLOCKSCOUT_KEY" ] && echo yes || echo no)"
           echo "AMLPRO_ETHERSCAN_API_KEY configured: $([ -n "$ETHERSCAN_KEY" ] && echo yes || echo no)"
 
-      - name: Verify the 23-network matrix with owner provider keys
+      - name: Verify the enabled-network matrix with owner provider keys
         if: always()
         working-directory: backend
         env:
@@ -73,6 +73,14 @@ jobs:
           PYTHONDONTWRITEBYTECODE: "1"
         run: PYTHONPATH=. python scripts/network_matrix.py
 
+      - name: Probe extra EVM networks that need no paid service
+        if: always()
+        working-directory: backend
+        env:
+          AMLPRO_BLOCKSCOUT_API_KEY: ${{ secrets.AMLPRO_BLOCKSCOUT_API_KEY }}
+          AMLPRO_ETHERSCAN_API_KEY: ${{ secrets.AMLPRO_ETHERSCAN_API_KEY }}
+        run: python scripts/candidate_networks_probe.py
+
       - name: Upload live network evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -82,5 +90,6 @@ jobs:
             backend/network-health.json
             backend/network-matrix.json
             backend/network-matrix-with-keys.json
+            backend/candidate-networks.json
           if-no-files-found: ignore
           retention-days: 14

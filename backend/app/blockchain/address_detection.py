@@ -98,6 +98,10 @@ def detect_address_networks(address: str) -> dict:
             match_type, confidence = "solana_base58_public_key", "format_only"
             candidates = [{"id": "solana", "name": "Solana", "implementation_status": "implemented", "implemented": True}]
 
+    from app.chains.registry import DISABLED
+    candidates = [c for c in candidates if c["id"] not in DISABLED]
+    if not candidates and match_type != "no_match":
+        match_type, confidence = "no_match", "none"
     return {
         "address": value,
         "match_type": match_type,

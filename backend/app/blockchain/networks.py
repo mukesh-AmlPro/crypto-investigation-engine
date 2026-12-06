@@ -50,12 +50,14 @@ def get_planned_networks() -> list[str]:
 
 
 def get_network_catalog() -> list[dict]:
-    """Return catalog with adapter implementation status, independent of RPC config."""
+    """Return catalog with adapter implementation status, independent of RPC config.
+    Networks disabled through AMLPRO_DISABLED_NETWORKS are left out (their code is kept)."""
+    from app.chains.registry import DISABLED
     return [
         {
             **network,
             "implementation_status": "partial" if network["id"] == "monero" else "implemented",
             "adapter_implemented": True,
         }
-        for network in NETWORK_CATALOG
+        for network in NETWORK_CATALOG if network["id"] not in DISABLED
     ]
