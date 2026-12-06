@@ -93,6 +93,15 @@ def _valid_candidates(network: str, blob) -> list[str]:
 async def discover(network: str, adapter) -> dict:
     """Find a real active address and/or transaction hash from the provider's recent data."""
     base, req = adapter.base_url, adapter.request
+    if getattr(adapter, "family", "") == "EVM":
+        # Sender of an ordinary transaction in a recent block (system senders such as 0x...0a4b05 are skipped).
+        latest = int(await adapter.rpc("eth_blockNumber", [], cache=False), 16)
+        for back in range(0, 6):
+            block = await adapter.rpc("eth_getBlockByNumber", [hex(latest - back), True], cache=False) or {}
+            for t in block.get("transactions") or []:
+                if isinstance(t, dict) and t.get("from") and int(t["from"], 16) > 0xFFFFFF and t.get("to"):
+                    return {"address": validate(network, t["from"]), "tx": t["hash"], "how": f"block {latest - back}"}
+        return {}
     if network == "litecoin":
         blocks = await req("GET", f"{base}/blocks", cache=False)
         txs = await req("GET", f"{base}/block/{blocks[0]['id']}/txs", cache=False)
@@ -238,8 +247,10 @@ async def verify(network: str) -> dict:
     history_hashes: list[str] = []
     if c["status"] == "ok":
         found = {}
-        if network not in ("bitcoin", "ethereum", "tron", "bnb-smart-chain", "polygon", "arbitrum-one", "optimism",
-                           "avalanche-c", "base", "sonic", "xrp-ledger", "bitcoin-cash"):
+        # The registry sample is an active Ethereum-family wallet; on BSC, Base and Sonic it has no activity,
+        # so a sender is discovered from a recent block instead.
+        if network not in ("bitcoin", "ethereum", "tron", "polygon", "arbitrum-one", "optimism",
+                           "avalanche-c", "xrp-ledger", "bitcoin-cash"):
             try:
                 found = await discover(network, adapter)
                 ev["discovery"] = found.get("how", "no recent activity found")
@@ -351,6 +362,12 @@ async def main() -> None:
     for r in rows:
         counts[r["status"]] = counts.get(r["status"], 0) + 1
     print("SUMMARY " + ", ".join(f"{k}={v}" for k, v in sorted(counts.items())) + f" (of {len(rows)})")
+    weak_evm = [r["network"] for r in rows if r["family"] == "EVM" and str(r["checks"].get("history", "")) != "ok"]
+    if weak_evm:
+        from live_network_smoke import explain_evm_history  # same scripts directory
+        print("History source diagnosis for EVM networks whose history check failed (each source tried alone):")
+        for line in await explain_evm_history(weak_evm):
+            print(line)
     summary = os.getenv("GITHUB_STEP_SUMMARY")
     if summary:
         lines = ["## 23-network verification matrix", "", "| Network | Status | " + " | ".join(cols) + " |",
