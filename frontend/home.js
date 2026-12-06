@@ -39,8 +39,8 @@
     countTo('netTotal', nets.length); countTo('netLive', live); countTo('netPartial', partial); countTo('netOther', nets.length - live - partial);
     renderNets('');
     const row = $('chainRow');
-    if (row) row.innerHTML = nets.slice(0, 16).map(n => `<span class="chainico" title="${esc(n.name)}"><b>${esc(chainCode(n))}</b></span>`).join('') +
-      (nets.length > 16 ? `<span class="chainico more">+${nets.length - 16}</span>` : '');
+    if (row) row.innerHTML = nets.slice(0, 15).map(n => `<span class="chainico" title="${esc(n.name)}"><b>${esc(chainCode(n))}</b></span>`).join('') +
+      (nets.length > 15 ? `<span class="chainico more">+${nets.length - 15}</span>` : '');
     $('rNet').innerHTML += nets.map(n => `<option value="${esc(n.id)}">${esc(n.name)}</option>`).join('');
   }).catch(() => { $('netGrid').innerHTML = '<div class="muted">Network status is unavailable right now.</div>'; });
   document.querySelectorAll('.nf').forEach(b => b.addEventListener('click', () => {

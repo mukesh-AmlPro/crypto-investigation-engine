@@ -60,9 +60,9 @@
       pos[n.address] = {x: 70 + ci * ((W - 140) / Math.max(1, keys.length - 1 || 1)), y: (ri + 1) * H / (cols[c].length + 1)};
     }));
     const add = (tag, attrs, text) => { const el = document.createElementNS(ns, tag); Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v)); if (text) el.textContent = text; svg.appendChild(el); return el; };
-    g.edges.forEach(e => { const a = pos[e.from], b = pos[e.to]; if (a && b) add('line', {x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: '#597a9c', 'stroke-width': 1.5}); });
+    g.edges.forEach(e => { const a = pos[e.from], b = pos[e.to]; if (a && b) add('line', {x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: '#9c7a59', 'stroke-width': 1.5}); });
     g.nodes.forEach(n => { const p = pos[n.address]; if (!p) return;
-      add('circle', {cx: p.x, cy: p.y, r: n.role === 'seed' ? 11 : 8, fill: n.flagged ? '#5a1f2b' : '#172f49', stroke: n.flagged ? '#fa7185' : (n.role === 'seed' ? '#4fe0b3' : '#46c6d6'), 'stroke-width': 2});
+      add('circle', {cx: p.x, cy: p.y, r: n.role === 'seed' ? 11 : 8, fill: n.flagged ? '#5a1f2b' : '#492f17', stroke: n.flagged ? '#fa7185' : (n.role === 'seed' ? '#4fe0b3' : '#f2b544'), 'stroke-width': 2});
       add('text', {x: p.x, y: p.y + 22, fill: '#dcecff', 'font-size': 10, 'text-anchor': 'middle'}, (n.labels && n.labels[0]) || short(n.address)); });
   }
 
