@@ -1,0 +1,56 @@
+"""Evidence-first assistant (#140): every statement maps to evidence records; gaps and failures are explicit.
+All transfers here are TEST FIXTURE data."""
+from app.intel import assistant
+from tests.test_assistant import FRIEND, LOOKALIKE, ME, USDT, tx
+
+
+def test_every_finding_maps_to_evidence_records_with_provenance():
+    rows = [tx("pay", ME, FRIEND, "500", "USDT", "token", USDT), tx("poison", ME, LOOKALIKE, "0", "USDT", "token", USDT)]
+    r = assistant.analyse(rows, ME, "ethereum", coverage={"complete_history": False, "sources": ["TEST FIXTURE"]},
+                          retrieved_at="2026-12-06T10:00:00+00:00")
+    assert r["findings"] and r["status"] == "ok"
+    register = {e["id"]: e for e in r["evidence"]}
+    for f in r["findings"]:
+        assert f["evidence_ids"], f["id"]
+        for eid in f["evidence_ids"]:
+            e = register[eid]
+            assert e["tx_hash"] in f["supporting_transactions"]
+            assert e["network"] == "ethereum" and e["source"] == "TEST FIXTURE"
+            assert e["retrieved_at"] == "2026-12-06T10:00:00+00:00"
+        prov = f["provenance"]
+        assert prov["network"] == "ethereum" and prov["sources"] == ["TEST FIXTURE"]
+        assert prov["coverage"]["complete_history"] is False and prov["coverage"]["transfers_analysed"] == 2
+    assert r["retrieved_at_basis"] == "time the history was retrieved"
+
+
+def test_rules_engine_is_labelled_as_not_generative_ai():
+    r = assistant.analyse([tx("a", FRIEND, ME, "1")], ME, "ethereum")
+    assert r["engine"]["type"] == "rules" and r["engine"]["generative_ai"] is False
+    assert "No language model" in r["engine"]["description"]
+    assert "analysis time" in r["retrieved_at_basis"]  # honest when the caller gives no retrieval time
+
+
+def test_laundering_combination_now_carries_its_evidence():
+    labels = {FRIEND: [{"label": "Exchange X deposit", "category": "exchange"}],
+              LOOKALIKE: [{"label": "Mixer Y", "category": "mixer"}]}
+    rows = [tx("e", ME, FRIEND, "1"), tx("m", ME, LOOKALIKE, "1")]
+    r = assistant.analyse(rows, ME, "ethereum", labels, {}, {"triggered": ["possible_layering"]})
+    f = next(f for f in r["findings"] if f["id"] == "possible_laundering_path")
+    assert f["evidence"] and set(f["evidence_ids"])
+
+
+def test_unsupported_claims_are_withheld_not_shown():
+    result = {"findings": [{"id": "invented", "title": "Claim without data", "supporting_transactions": ["not-retrieved"]}],
+              "finding_count": 1}
+    out = assistant.attach_evidence(result, [tx("a", FRIEND, ME, "1")], "ethereum", {}, None)
+    assert out["findings"] == [] and out["finding_count"] == 0
+    assert out["withheld"][0]["id"] == "invented" and "withheld" in out["withheld"][0]["reason"]
+
+
+def test_missing_evidence_and_provider_failure_are_not_a_clean_result():
+    failed = assistant.analyse([], ME, "ethereum", coverage={"history_error": "Etherscan is unreachable"})
+    assert failed["status"] == "provider_failure" and failed["findings"] == []
+    assert "not a clean result" in failed["status_note"]
+    assert failed["coverage"]["history_error"] == "Etherscan is unreachable"
+    empty = assistant.analyse([], ME, "ethereum")
+    assert empty["status"] == "no_evidence" and empty["evidence"] == []

@@ -181,14 +181,20 @@ function renderWallet(p) {
   const ast = p.assistant || {findings: [], checked: [], notice: ''};
   $('wAsstBadge').textContent = `${ast.findings.length} lead(s)`; $('wAsstBadge').className = 'badge ' + (ast.findings.length ? 'b-warn' : 'b-ok');
   const confClass = c => c === 'High' ? 'b-bad' : c === 'Medium' ? 'b-warn' : 'b-ok';
-  $('wAssistant').innerHTML = `<p class="hint">${esc(ast.notice)} · ${esc(ast.methodology_version || '')}</p>` +
+  const engine = ast.engine && ast.engine.type === 'rules' ? 'Rules-based (not generative AI)' : '';
+  $('wAssistant').innerHTML = `<p class="hint">${esc(ast.notice)} · ${esc(engine)} · ${esc(ast.methodology_version || '')}</p>` +
+    (ast.status && ast.status !== 'ok' ? `<div class="message error">${esc(ast.status_note)}</div>` : '') +
     (ast.findings.length ? ast.findings.map(f => `<details class="ind on"><summary>${esc(f.title)} <span class="badge ${confClass(f.confidence)}">${esc(f.confidence)} confidence</span></summary>` +
       `<p><b>Why flagged:</b> ${esc(f.why)}</p><p><b>Rule:</b> ${esc(f.rule)}</p><p><b>Confidence basis:</b> ${esc(f.confidence_basis)}</p>` +
       `<p><b>Supporting transactions:</b> ${f.supporting_transactions.map(h => txLink(p.network, h)).join(', ') || '—'}</p>` +
+      (f.provenance ? `<p class="hint"><b>Evidence:</b> ${esc((f.evidence_ids || []).join(', '))} · ${esc(f.provenance.network)} · ` +
+        `${esc(f.provenance.sources.join(', '))} · retrieved ${esc(fmtTime(f.provenance.retrieved_at))} · ` +
+        `${esc(f.provenance.coverage.transfers_analysed)} transfers analysed${f.provenance.coverage.complete_history ? ' (full history)' : ' (partial history)'}</p>` : '') +
       `<p><b>Alternative explanations:</b> ${esc(f.alternative_explanations.join(' '))}</p>` +
       (f.data_gaps.length ? `<p><b>Data gaps:</b> ${esc(f.data_gaps.join(' '))}</p>` : '') +
       `<details><summary class="hint">Evidence (${f.evidence.length})</summary><pre class="message" style="max-height:220px;overflow:auto">${esc(JSON.stringify(f.evidence, null, 2))}</pre></details></details>`).join('')
       : '<div class="empty">No leads in the retrieved sample.</div>') +
+    ((ast.withheld || []).length ? `<p class="hint">Withheld (no supporting data): ${esc(ast.withheld.map(w => w.title).join(', '))}</p>` : '') +
     `<p class="hint">Checks run: ${esc(ast.checked.join(', '))}</p>`;
   if ($('wApprovalsOut')) $('wApprovalsOut').textContent = 'Press Check approvals (EVM networks only).';
   // Labels & coverage
