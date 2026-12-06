@@ -14,6 +14,7 @@ from app.chains.evm import EVMChain
 from app.db import connect
 from app.intel import defi
 from app.intel.balance_changes import balance_changes
+from app.intel.mev_proxy import detect_proxy, detect_sandwich
 from app.intel.labels import PACK_DIR, load_official_packs
 
 NETWORKS = ["ethereum", "arbitrum-one", "optimism", "polygon", "avalanche-c", "unichain"]
@@ -86,6 +87,19 @@ async def main() -> int:
         print(json.dumps({"mixer_check": "ethereum", "logs": len(logs), "decoded": mixer}))
     except (ChainError, ValueError, KeyError) as exc:
         print(json.dumps({"mixer_check": "ethereum", "error": f"{type(exc).__name__}: {exc}"}))
+    # Proxy and sandwich detection (informational): USDC is a long-standing upgradeable proxy on Ethereum.
+    try:
+        p = await detect_proxy("ethereum", "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48")
+        print(json.dumps({"proxy_check": "ethereum USDC", "is_proxy": p["is_proxy"], "type": p["proxy_type"],
+                          "implementation": p["implementation"], "admin": p["admin"]}))
+    except (ChainError, ValueError) as exc:
+        print(json.dumps({"proxy_check": "ethereum USDC", "error": f"{type(exc).__name__}: {exc}"}))
+    for sample in results["ethereum"].get("samples", [])[:2]:
+        try:
+            sw = await detect_sandwich("ethereum", sample["tx"])
+            print(json.dumps({"sandwich_check": sample["tx"], "verdict": sw["verdict"], "candidates": len(sw["candidates"])}))
+        except (ChainError, ValueError) as exc:
+            print(json.dumps({"sandwich_check": sample["tx"], "error": f"{type(exc).__name__}: {exc}"}))
     eth = results["ethereum"].get("levels", {})
     attributed = eth.get("OFFICIAL CONTRACT", 0) + eth.get("FACTORY VERIFIED", 0)
     print(f"DEFI LIVE CHECK: ethereum events attributed by evidence = {attributed}")

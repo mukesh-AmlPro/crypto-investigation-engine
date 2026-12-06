@@ -21,7 +21,12 @@
 <select class="field" id="utKind" aria-label="Kind"><option value="address">Address</option><option value="tx">Transaction</option></select>
 <input class="field" id="utValue" placeholder="Address or transaction hash" style="flex:1;min-width:0" maxlength="200" required>
 <button class="btn secondary" type="submit">Get link</button></form>
-<div id="utLinkOut" class="mt"></div></div>`;
+<div id="utLinkOut" class="mt"></div></div>
+<div class="card mt"><div class="sectionhead"><div><h2>Proxy contract check</h2><small>Is this contract a proxy? Which implementation and admin does it point to? Standard EIP-1967 / 1822 / 1167 / Safe patterns, read live from the network</small></div><span class="badge">READ ONLY</span></div>
+<form id="utProxyForm" class="formrow"><select class="field" id="utProxyNet" aria-label="EVM network"></select>
+<input class="field" id="utProxyAddr" placeholder="Contract address (0x…)" style="flex:1;min-width:0" maxlength="42" required>
+<button class="btn" type="submit" id="utProxyBtn">Check proxy</button></form>
+<div id="utProxyOut" class="mt"></div></div>`;
   anchor.after(page);
   const nav = document.getElementById('mainNav');
   if (nav) {
@@ -36,6 +41,7 @@
     const sel = $('utNet');
     if (sel.options.length || !Array.isArray(NETS) || !NETS.length) return;
     sel.innerHTML = NETS.map(n => `<option value="${e(n.id)}">${e(n.name)}</option>`).join('');
+    $('utProxyNet').innerHTML = NETS.filter(n => n.family === 'EVM').map(n => `<option value="${e(n.id)}">${e(n.name)}</option>`).join('');
   }
   window.addEventListener('hashchange', () => { if (location.hash === '#utilities') fillNetworks(); });
   document.addEventListener('DOMContentLoaded', () => setTimeout(fillNetworks, 0));
@@ -79,5 +85,22 @@
       out.innerHTML = (d.links.length ? d.links.map(l => `<p style="overflow-wrap:anywhere"><a href="${e(l.url)}" target="_blank" rel="noopener noreferrer nofollow">${e(l.url)}</a></p>`).join('') : '') +
         `<p class="hint">${e(d.note)}</p>`;
     } catch (err) { out.innerHTML = `<div class="message error">${e(err.message)}</div>`; }
+  });
+
+  $('utProxyForm').addEventListener('submit', async ev => {
+    ev.preventDefault();
+    fillNetworks();
+    const out = $('utProxyOut'), btn = $('utProxyBtn'), net = $('utProxyNet').value;
+    btn.disabled = true; out.innerHTML = '<p class="hint">Reading bytecode and storage slots…</p>';
+    try {
+      const d = await api(`/api/v1/intel/proxy/${encodeURIComponent(net)}/${encodeURIComponent($('utProxyAddr').value.trim())}`);
+      const row = (k, v) => v ? `<div><small>${e(k)}</small><b>${addrLink(net, v)}</b></div>` : '';
+      out.innerHTML = (!d.is_contract ? `<div class="message">${e(d.note || 'Not a contract.')}</div>` :
+        `<p><span class="badge ${d.is_proxy ? 'b-warn' : 'b-ok'}">${d.is_proxy ? 'PROXY' : 'NOT A STANDARD PROXY'}</span> ${d.proxy_type ? '<b>' + e(d.proxy_type) + '</b>' : ''} · ${e(d.bytecode_bytes)} bytes of code</p>` +
+        `<div class="kv">${row('Implementation', d.implementation)}${row('Admin (can upgrade)', d.admin)}${row('Beacon', d.beacon)}</div>` +
+        (d.evidence || []).map(x => `<p class="hint">✓ ${e(x)}</p>`).join('')) +
+        `<p class="hint">Source: ${e(d.source)} · ${e(d.method)} · Retrieved: ${e(fmtTime(d.retrieved_at))}</p>` + (d.limitations || []).map(x => `<p class="hint">• ${e(x)}</p>`).join('');
+    } catch (err) { out.innerHTML = `<div class="message error">${e(err.message)}</div>`; }
+    finally { btn.disabled = false; }
   });
 })();

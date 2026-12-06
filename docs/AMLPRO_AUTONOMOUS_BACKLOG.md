@@ -48,8 +48,8 @@ The owner supplied a master directive: build independent AMLPro equivalents of p
 | PQ3 | Trace | EVM wallet clustering (account model, evidence-based, never claimed as ownership proof) | ASSIGNED: Codex (owner pasted the resume prompt there, 2026-12-06). Other agents: do not take it | |
 | PQ4 | Website | Dedicated public product pages `/products/<module>` linked to the workspace | IMPLEMENTED (Claude) | PR #174: 8 pages with per-capability status (Available/Partial/Not yet), stated limits and a workspace link; home module cards link to them; `tests/test_product_pages.py`; Playwright 1366/390 px: no errors, no overflow |
 | PQ5 | Workspace | Dashboard visual refresh: overview, cards, consistent components | NOT_STARTED | |
-| PQ6 | DeFi | MEV and sandwich indicators (heuristic, labelled as such) | NOT_STARTED | |
-| PQ7 | Explorer | Proxy contract detection (EIP-1967 slots) and implementation lookup | NOT_STARTED | |
+| PQ6 | DeFi | MEV and sandwich indicators (heuristic, labelled as such) | IMPLEMENTED | `app/intel/mev_proxy.py`, Transaction page card; live check in CI smoke (informational) |
+| PQ7 | Explorer | Proxy contract detection (EIP-1967 slots) and implementation lookup | IMPLEMENTED | EIP-1967 impl/admin/beacon, EIP-1822, legacy OZ, EIP-1167, Safe; Explorer utilities card |
 | PQ8 | Portfolio | USD valuation: only with a free, attributable price source; otherwise stays absent (never shown as zero) | BLOCKED: free source to be evaluated | |
 | PQ9 | Monitor | Event subscriptions where a free provider supports them, polling fallback, clearly labelled | NOT_STARTED | |
 | PQ10 | Labels | Larger sourced label set (licence-checked public sources only) | NOT_STARTED | |
