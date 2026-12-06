@@ -557,7 +557,8 @@ class EVMChain(ChainAdapter):
         url_tx = f"{api_base}/addresses/{a}/transactions"
         url_tok = f"{api_base}/addresses/{a}/token-transfers"
         key = {"apikey": self.blockscout_key} if "api.blockscout.com" in api_base else {}
-        items, nxt = [], {}
+        # Keep exhausted streams exhausted across every subsequent page.
+        items, nxt = [], {"tx": False, "tok": False}
         src = "Blockscout PRO API" if key else "Blockscout"
         if state.get("tx") is not False:
             d = await self.request("GET", url_tx, params={**(state.get("tx") or {}), **key} or None, not_found_ok=True,
