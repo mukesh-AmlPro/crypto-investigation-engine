@@ -11,7 +11,7 @@ from app.chains.base import ChainError, now_iso
 from app.chains.registry import ORDER, UnknownNetwork, all_networks, get_adapter
 from app.chains.validation import InvalidAddress
 from app.db import connect
-from app.intel import clustering, crosschain, reports, risk, sanctions
+from app.intel import account_clustering, clustering, crosschain, reports, risk, sanctions
 from app.intel.labels import labels_for
 from app.intel.profile import build_profile, summarise
 from app.intel.trace import trace as run_trace
@@ -324,6 +324,92 @@ def data_sources(user=Depends(get_current_user)):
                                             "documents": ["docs/RISK_METHODOLOGY.md", "docs/DATA_SOURCES.md", "docs/NETWORK_COVERAGE.md"]},
             "statement": "AMLPro shows no user counts, uptime or usage statistics. All results come from the sources listed here."}
 
+# ------------------------------------------------------------------ EVM account-model clustering
+async def _evm_account_cluster(network: str, address: str, limit: int) -> dict:
+    adapter = get_adapter(network)
+    if adapter.family != "EVM":
+        raise HTTPException(status_code=501, detail={
+            "code": "not_supported",
+            "message": "Account-model funding links are currently supported only on EVM networks.",
+        })
+    validated = adapter.validate(address)
+    seed_page = await adapter.history(validated, limit)
+    seed_key = validated.lower()
+    funders: dict[str, dict] = {}
+    for item in seed_page.get("items", []):
+        if (not isinstance(item, dict) or item.get("status") not in account_clustering.CONFIRMED_STATUSES
+                or item.get("contract") or item.get("kind") not in (None, "native")
+                or item.get("asset") != adapter.symbol
+                or str(item.get("to_address") or "").lower() != seed_key):
+            continue
+        funder = str(item.get("from_address") or "").strip()
+        tx_hash = str(item.get("tx_hash") or "").strip()
+        if not funder or not tx_hash or funder.lower() in (seed_key, "0x" + "0" * 40):
+            continue
+        try:
+            funder = adapter.validate(funder)
+        except InvalidAddress:
+            continue
+        key = funder.lower()
+        funders.setdefault(key, {"address": funder, "funding_rows": []})
+        if all(row.get("tx_hash") != tx_hash for row in funders[key]["funding_rows"]):
+            funders[key]["funding_rows"].append(item)
+
+    ranked_funders = sorted(funders.items(), key=lambda pair: (
+        min(str(row.get("timestamp") or "") for row in pair[1]["funding_rows"]),
+        pair[0],
+    ))
+    truncated_funders = len(ranked_funders) > account_clustering.MAX_FUNDERS
+    funder_pages, errors = {}, []
+    for key, funder_data in ranked_funders[:account_clustering.MAX_FUNDERS]:
+        funding = funder_data["funding_rows"][0]
+        block = funding.get("block")
+        try:
+            if isinstance(block, int) and block >= 0:
+                block_tag = hex(block)
+            elif isinstance(block, str) and block:
+                block_tag = block if block.startswith("0x") else hex(int(block)) if block.isdigit() else "latest"
+            else:
+                block_tag = "latest"
+            bytecode = await adapter.rpc("eth_getCode", [funder_data["address"], block_tag])
+            if not isinstance(bytecode, str) or bytecode.lower() not in ("0x", "0x0", ""):
+                continue
+        except (ChainError, ValueError) as exc:
+            errors.append({"address": key, "stage": "verify_eoa", "code": getattr(exc, "code", "provider_error"),
+                           "message": str(exc)[:200]})
+            continue
+        try:
+            page = await adapter.history(funder_data["address"], limit)
+            funder_pages[key] = {"page": page}
+        except ChainError as exc:
+            errors.append({"address": key, "stage": "history", "code": exc.code, "message": str(exc)[:200]})
+
+    result = account_clustering.build_evm_account_cluster(
+        network, validated, adapter.symbol, seed_page, funder_pages,
+        truncated_funders=truncated_funders, errors=errors,
+    )
+    result["coverage_status"] = "PARTIAL" if errors or truncated_funders or result["coverage_status"] == "PARTIAL" else "COMPLETE"
+    return result
+
+
+@router.get("/clusters/{network}/{address}/account-model")
+async def evm_account_cluster(
+    network: str = NET,
+    address: str = Path(..., min_length=2, max_length=130),
+    limit: int = Query(default=50, ge=1, le=50),
+    user=Depends(get_current_user),
+):
+    """Find weak, provenance-backed common-funder links on EVM networks; never infer ownership."""
+    reservation = reserve_search(user, "wallet_searches")
+    try:
+        result = await _guard(_evm_account_cluster(network, address, limit))
+    except BaseException:
+        finish_search(reservation, False)
+        raise
+    finish_search(reservation, True)
+    return result
+
+
 # ------------------------------------------------------------------ UTXO co-spend clustering
 async def _utxo_cluster(network: str, address: str, limit: int, hops: int, max_addresses: int) -> dict:
     adapter = get_adapter(network)
@@ -351,7 +437,7 @@ async def _utxo_cluster(network: str, address: str, limit: int, hops: int, max_a
         peers = set()
         for item in page.get("items", []):
             inputs = item.get("input_addresses")
-            if item.get("status") != "confirmed" or not isinstance(inputs, list) or current not in inputs:
+            if item.get("status") not in account_clustering.CONFIRMED_STATUSES or not isinstance(inputs, list) or current not in inputs:
                 continue
             peers.update(value for value in inputs if isinstance(value, str) and value and value != current)
         for peer in sorted(peers):
