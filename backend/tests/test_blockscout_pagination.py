@@ -16,16 +16,19 @@ def test_blockscout_second_page_preserves_independent_streams(monkeypatch):
     request = AsyncMock(side_effect=[
         {"items": [], "next_page_params": None},
         {"items": [], "next_page_params": {"block_number": 123, "index": 0}},
+        {"items": [], "next_page_params": {"block_number": 122, "index": 0}},
         {"items": [], "next_page_params": None},
     ])
     monkeypatch.setattr(adapter, "request", request)
     first = asyncio.run(adapter.history(ADDRESS))
     assert first["next_cursor"]
     second = asyncio.run(adapter.history(ADDRESS, cursor=first["next_cursor"]))
-    assert second["next_cursor"] is None
-    assert second["complete_history"] is True
-    assert request.await_count == 3
-    assert request.call_args.kwargs["params"] == {"block_number": 123, "index": 0, "type": "ERC-20"}
+    assert second["next_cursor"]
+    third = asyncio.run(adapter.history(ADDRESS, cursor=second["next_cursor"]))
+    assert third["next_cursor"] is None
+    assert third["complete_history"] is True
+    assert request.await_count == 4
+    assert request.call_args.kwargs["params"] == {"block_number": 122, "index": 0, "type": "ERC-20"}
 
 
 @pytest.mark.parametrize("state", [{"rpc": 1}, {"tx": {"apikey": "bad"}}, {"tok": ["bad"]}])
