@@ -56,6 +56,7 @@
 <div class="card mt"><div class="sectionhead"><div><h2>Behavioural indicators</h2><small>Rule-based patterns with evidence. Not proof of wrongdoing.</small></div><span class="badge" id="wBehBadge">—</span></div><div id="wBehaviour"></div></div>
 <div class="card mt"><div class="sectionhead"><div><h2>Investigation assistant</h2><small>Token, dust and phishing checks plus investigation leads, each with evidence, confidence and alternative explanations.</small></div><span class="badge" id="wAsstBadge">—</span></div><div id="wAssistant"></div></div>
 <div class="card mt"><div class="sectionhead"><div><h2>Token approvals</h2><small>EVM networks: who this wallet allowed to move its tokens, and transfers not sent by the wallet itself</small></div><button class="btn secondary" type="button" id="wApprovals">Check approvals</button></div><div id="wApprovalsOut" class="hint">Press Check approvals (EVM networks only).</div></div>
+<div class="card mt"><div class="sectionhead"><div><h2>Related wallets (heuristic)</h2><small>UTXO: addresses spent together as inputs. EVM: wallets funded by the same externally owned account. Leads with evidence, not proof of common ownership.</small></div><button class="btn secondary" type="button" id="wCluster">Find related wallets</button></div><div id="wClusterOut" class="hint">Press Find related wallets (UTXO and EVM networks).</div></div>
 <div class="card mt" id="activity"><div class="sectionhead"><div><h2>Transactions</h2><small id="wTxCaption"></small></div><button class="btn secondary" id="wMore" type="button">Load more from source</button></div>
 <div class="filters"><select class="field" id="fDir"><option value="">All directions</option><option value="in">Incoming</option><option value="out">Outgoing</option><option value="self">Self</option></select><select class="field" id="fAsset"><option value="">All assets</option></select><input class="field" id="fFrom" type="date" title="From date"><input class="field" id="fTo" type="date" title="To date"><input class="field" id="fMin" placeholder="Min amount" inputmode="decimal" style="width:110px"><input class="field" id="fText" placeholder="Search hash / address" style="flex:1"></div>
 <div class="tablewrap"><table><thead><tr><th>Time</th><th>Direction</th><th>Counterparty</th><th>Asset</th><th>Amount</th><th>Status</th><th>Transaction</th><th></th></tr></thead><tbody id="wTxRows"></tbody></table></div><div class="pager"><span id="wPageInfo"></span><button class="btn secondary" id="wPrev" type="button">‹ Prev</button><button class="btn secondary" id="wNext" type="button">Next ›</button></div></div>
@@ -159,6 +160,7 @@
 <script src="controlcentre.js" defer></script>
 <script src="scamnetwork.js" defer></script>
 <script src="approvals.js" defer></script>
+<script src="clusters.js" defer></script>
 <script src="screening.js" defer></script>
 <script src="utilities.js" defer></script>
 <script src="intelreview.js" defer></script>
