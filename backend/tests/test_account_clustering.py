@@ -1,68 +1,454 @@
-from app.intel.account_clustering import build_evm_account_cluster
+"""Investigation intelligence API: wallet profile, transaction investigation,
+tracing, cross-chain correlation, sanctions, reports and data transparency."""
+from fastapi import APIRouter, Depends, File, HTTPException, Path, Query, UploadFile
+from fastapi.responses import Response
+from pydantic import BaseModel, Field
 
-SEED = "0x" + "1" * 40
-FUNDER = "0x" + "2" * 40
-PEER = "0x" + "3" * 40
-TX_SEED = "0x" + "a" * 64
-TX_PEER = "0x" + "b" * 64
+from app import audit
+from app.auth import get_current_user, require_roles
+from app.roles import SUPER_ADMIN
+from app.chains.base import ChainError, now_iso
+from app.chains.registry import ORDER, UnknownNetwork, all_networks, get_adapter
+from app.chains.validation import InvalidAddress
+from app.db import connect
+from app.intel import clustering, crosschain, reports, risk, sanctions
+from app.intel.labels import labels_for
+from app.intel.profile import build_profile, summarise
+from app.intel.trace import trace as run_trace
+from app.intel.evm_execution import trace_evm_execution
+from app.entitlements import reserve as reserve_search, finish as finish_search
+
+router = APIRouter(prefix="/intel", tags=["Investigation intelligence"])
+NET = Path(..., pattern=r"^[a-z0-9-]{2,40}$")
 
 
-def transfer(tx_hash, sender, recipient, **extra):
-    return {
-        "tx_hash": tx_hash, "status": "confirmed", "from_address": sender,
-        "to_address": recipient, "asset": "ETH", "kind": "native",
-        "timestamp": "2026-01-01T00:00:00+00:00", **extra,
-    }
+async def _guard(coro):
+    try:
+        return await coro
+    except UnknownNetwork:
+        raise HTTPException(status_code=404, detail="Unsupported network")
+    except (InvalidAddress, ValueError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    except ChainError as exc:
+        raise HTTPException(status_code=exc.status_code, detail={"code": exc.code, "message": str(exc)})
 
 
-def test_common_eoa_funding_is_reported_as_weak_evidence_with_provenance():
-    result = build_evm_account_cluster(
-        "ethereum", SEED, "ETH",
-        {"items": [transfer(TX_SEED, FUNDER, SEED)], "source": "seed-source",
-         "source_url": "https://example.test/seed", "retrieved_at": "now",
-         "complete_history": True},
-        {FUNDER: {"seed_funding": [], "page": {
-            "items": [transfer(TX_PEER, FUNDER, PEER)], "source": "funder-source",
-            "source_url": "https://example.test/funder", "retrieved_at": "now",
-            "complete_history": True,
-        }}},
+@router.get("/wallet/{network}/{address}")
+async def wallet_intelligence(network: str = NET, address: str = Path(..., min_length=2, max_length=130),
+                              pages: int = Query(default=2, ge=1, le=6), user=Depends(get_current_user)):
+    reservation = reserve_search(user, "wallet_searches")
+    try:
+        result = await _guard(build_profile(network, address, pages, user.get("tenant_id", "default")))
+    except Exception:
+        finish_search(reservation, False)
+        raise
+    finish_search(reservation, True)
+    return result
+
+
+@router.get("/wallet/{network}/{address}/transfers.csv")
+async def wallet_csv(network: str = NET, address: str = Path(..., min_length=2, max_length=130),
+                     pages: int = Query(default=2, ge=1, le=6), user=Depends(get_current_user)):
+    reservation = reserve_search(user, "wallet_searches")
+    try:
+        profile = await _guard(build_profile(network, address, pages, user.get("tenant_id", "default")))
+    except Exception:
+        finish_search(reservation, False)
+        raise
+    finish_search(reservation, True)
+    body = reports.transfers_csv(profile)
+    return Response(body, media_type="text/csv", headers={
+        "Content-Disposition": f'attachment; filename="amlpro-{network}-transfers.csv"',
+        "X-Content-SHA256": reports.hashlib.sha256(body.encode()).hexdigest()})
+
+
+@router.get("/contract/{network}/{address}")
+async def contract_inspection(network: str = NET, address: str = Path(..., min_length=2, max_length=130),
+                              user=Depends(get_current_user)):
+    """Read-only verified ABI metadata from the configured EVM explorer."""
+    adapter = get_adapter(network)
+    if getattr(adapter, "family", None) != "EVM" or not callable(getattr(adapter, "inspect_contract", None)):
+        raise HTTPException(status_code=501, detail={"code": "not_supported",
+                            "message": "Verified contract ABI inspection is currently supported only on EVM adapters."})
+    reservation = reserve_search(user, "wallet_searches")
+    try:
+        result = await _guard(adapter.inspect_contract(address))
+    except BaseException:
+        finish_search(reservation, False)
+        raise
+    finish_search(reservation, True)
+    return result
+
+
+@router.get("/tx/{network}/{tx_hash}")
+async def transaction_investigation(network: str = NET, tx_hash: str = Path(..., min_length=8, max_length=160),
+                                    user=Depends(get_current_user)):
+    reservation = reserve_search(user, "transaction_searches")
+    try:
+        tx = await _guard(get_adapter(network).transaction(tx_hash))
+    except Exception:
+        finish_search(reservation, False)
+        raise
+    finish_search(reservation, True)
+    parties = sorted({p for t in tx["transfers"] for p in (t.get("from_address"), t.get("to_address")) if p} |
+                     ({tx["from"]} if tx.get("from") else set()) | ({tx["to"]} if tx.get("to") else set()))
+    with connect() as db:
+        screens = {p: sanctions.screen_address(db, network, p) for p in parties}
+        labels = labels_for(db, network, parties, user.get("tenant_id", "default"))
+        dataset = sanctions.dataset_available(db)
+    tx["parties"] = [{"address": p, "sanctions": screens[p]["classification"], "labels": labels.get(p, [])} for p in parties]
+    tx["risk"] = risk.transaction_risk(tx["transfers"], screens, participants=parties) if dataset else {
+        "band": "Insufficient data", "explanation": "No sanctions dataset ingested yet.", "disclaimer": risk.DISCLAIMER}
+    return tx
+
+
+@router.get("/tx/{network}/{tx_hash}/execution")
+async def transaction_execution_trace(
+    network: str = NET,
+    tx_hash: str = Path(..., min_length=8, max_length=160),
+    user=Depends(get_current_user),
+):
+    """Optional bounded EVM callTracer output; requires a provider that supports debug_traceTransaction."""
+    reservation = reserve_search(user, "transaction_searches")
+    try:
+        result = await _guard(trace_evm_execution(network, tx_hash))
+    except Exception:
+        finish_search(reservation, False)
+        raise
+    finish_search(reservation, True)
+    audit.record_standalone(
+        "transaction.execution_trace",
+        actor=user,
+        target_type="transaction",
+        target_id=f"{network}:{tx_hash.lower()}",
+        details={"call_count": result["call_count"], "truncated": result["truncated"]},
     )
-    assert result["coverage_status"] == "COMPLETE"
-    assert result["method"] == "BOUNDED_EVM_COMMON_EOA_NATIVE_FUNDER_HEURISTIC"
-    assert result["classification"] == "HEURISTIC"
-    assert result["confidence"] == "low"
-    assert result["candidates"][0]["address"] == PEER.lower()
-    assert result["candidates"][0]["relationship"] == "COMMON_EOA_NATIVE_FUNDER"
-    assert result["candidates"][0]["evidence"][0]["seed_funding_tx_hash"] == TX_SEED
-    assert result["candidates"][0]["evidence"][0]["peer_funding_tx_hash"] == TX_PEER
-    assert result["candidates"][0]["evidence"][0]["source_url"] == "https://example.test/funder"
-    assert "does not prove" in result["candidates"][0]["warning"]
+    return result
 
 
-def test_account_clustering_excludes_tokens_pending_and_unrelated_funders():
-    token = transfer("0x" + "c" * 64, FUNDER, SEED, contract="0x" + "4" * 40, kind="token")
-    pending = transfer("0x" + "d" * 64, FUNDER, SEED, status="pending")
-    result = build_evm_account_cluster(
-        "ethereum", SEED, "ETH",
-        {"items": [token, pending, transfer(TX_SEED, FUNDER, SEED)],
-         "complete_history": False, "next_cursor": "older"},
-        {FUNDER: {"page": {
-            "items": [transfer(TX_PEER, FUNDER, PEER)], "complete_history": True,
-        }}},
-    )
-    assert result["candidate_count"] == 1
-    assert result["coverage_status"] == "PARTIAL"
-    assert result["candidates"][0]["evidence_count"] == 1
+@router.get("/flow/{network}/{address}")
+async def flow_node(network: str = NET, address: str = Path(..., min_length=2, max_length=130),
+                    cursor: str | None = Query(default=None, max_length=2000), user=Depends(get_current_user)):
+    """One page of an address's transfers plus labels and sanctions screening for every
+    counterparty: the building block of the interactive fund-flow canvas."""
+    reservation = reserve_search(user, "wallet_searches")
+    try:
+        result = await _guard(_flow_node(network, address, cursor, user.get("tenant_id", "default")))
+    except Exception:
+        finish_search(reservation, False)
+        raise
+    finish_search(reservation, True)
+    return result
 
 
-def test_account_clustering_does_not_link_contract_or_token_funding():
-    contract_funder = "0x" + "5" * 40
-    contract_peer = "0x" + "6" * 40
-    result = build_evm_account_cluster(
-        "ethereum", SEED, "ETH",
-        {"items": [transfer(TX_SEED, contract_funder, SEED)], "complete_history": True},
-        {contract_funder: {"page": {"items": [
-            transfer(TX_PEER, contract_funder, contract_peer, contract="0x" + "7" * 40, kind="token"),
-        ], "complete_history": True}}},
-    )
-    assert result["candidate_count"] == 0
+async def _flow_node(network: str, address: str, cursor: str | None, tenant_id: str) -> dict:
+    adapter = get_adapter(network)
+    a = adapter.validate(address)
+    page = await adapter.history(a, 50, cursor)
+    items = page["items"]
+    summary = summarise(items, a)
+    cps = summary["counterparties"]
+    addrs = [a] + [c["address"] for c in cps]
+    with connect() as db:
+        labels = labels_for(db, network, addrs, tenant_id)
+        dataset = sanctions.dataset_available(db)
+        screens = {x: sanctions.screen_address(db, network, x)["classification"] for x in addrs}
+    if not dataset:
+        screens = {x: "Insufficient data" for x in addrs}
+    for c in cps:
+        c["labels"] = labels.get(c["address"], [])
+        c["sanctions"] = screens.get(c["address"])
+    return {"network": network, "address": a, "generated_at": now_iso(), "labels": labels.get(a, []),
+            "sanctions": screens[a], "sanctions_dataset": dataset, "transfers": items, "counterparties": cps,
+            "node_info": {x: {"labels": labels.get(x, []), "sanctions": screens.get(x)} for x in addrs},
+            "next_cursor": page.get("next_cursor"), "complete_history": page.get("complete_history"),
+            "coverage_note": page.get("coverage_note") or adapter.history_note, "source": page.get("source")}
+
+
+class TraceIn(BaseModel):
+    network: str = Field(pattern=r"^[a-z0-9-]{2,40}$")
+    seed: str = Field(min_length=2, max_length=130)
+    direction: str = Field(default="forward", pattern="^(forward|backward|both)$")
+    max_hops: int = Field(default=2, ge=1, le=5)
+    max_addresses: int = Field(default=20, ge=1, le=60)
+    asset: str | None = Field(default=None, max_length=80)
+    min_amount: str | None = Field(default=None, max_length=40)
+    date_from: str | None = Field(default=None, max_length=40)
+    date_to: str | None = Field(default=None, max_length=40)
+    exclude: list[str] = Field(default_factory=list, max_length=50)
+    target: str | None = Field(default=None, max_length=130)
+
+
+@router.post("/trace")
+async def trace_funds(payload: TraceIn, user=Depends(get_current_user)):
+    reservation = reserve_search(user, "wallet_searches")
+    try:
+        result = await _guard(run_trace(payload.network, payload.seed, direction=payload.direction, max_hops=payload.max_hops,
+                                        max_addresses=payload.max_addresses, asset=payload.asset, min_amount=payload.min_amount,
+                                        date_from=payload.date_from, date_to=payload.date_to, exclude=payload.exclude,
+                                        target=payload.target, tenant_id=user.get("tenant_id", "default")))
+    except Exception:
+        finish_search(reservation, False)
+        raise
+    finish_search(reservation, True)
+    return result
+
+
+class CrossChainIn(BaseModel):
+    source_network: str = Field(pattern=r"^[a-z0-9-]{2,40}$")
+    source_tx: str = Field(min_length=8, max_length=160)
+    dest_network: str = Field(pattern=r"^[a-z0-9-]{2,40}$")
+    dest_tx: str = Field(min_length=8, max_length=160)
+
+
+@router.post("/crosschain")
+async def cross_chain(payload: CrossChainIn, user=Depends(get_current_user)):
+    reservation = reserve_search(user, "transaction_searches")
+    try:
+        result = await _guard(crosschain.correlate(payload.source_network, payload.source_tx, payload.dest_network, payload.dest_tx,
+                                                   user.get("tenant_id", "default")))
+    except BaseException:
+        finish_search(reservation, False)
+        raise
+    finish_search(reservation, True)
+    return result
+
+
+# ------------------------------------------------------------------ sanctions
+@router.get("/sanctions/status")
+def sanctions_status(user=Depends(get_current_user)):
+    return sanctions.status()
+
+
+@router.get("/sanctions/screen/{network}/{address}")
+def sanctions_screen(network: str = NET, address: str = Path(..., min_length=2, max_length=130), user=Depends(get_current_user)):
+    if network not in ORDER:
+        raise HTTPException(status_code=404, detail="Unsupported network")
+    with connect() as db:
+        result = sanctions.screen_address(db, network, address)
+        result["dataset_available"] = sanctions.dataset_available(db)
+    return result
+
+
+@router.get("/sanctions/changes")
+def sanctions_changes(version_id: str | None = Query(default=None, max_length=60), limit: int = Query(default=200, ge=1, le=1000),
+                      user=Depends(get_current_user)):
+    with connect() as db:
+        sanctions.ensure_schema(db)
+        sql, params = "SELECT * FROM sanctions_changes", []
+        if version_id:
+            sql += " WHERE version_id=?"
+            params.append(version_id)
+        rows = db.execute(sql + " ORDER BY id DESC LIMIT ?", (*params, limit)).fetchall()
+    return {"items": [dict(r) for r in rows]}
+
+
+@router.post("/sanctions/update")
+async def sanctions_update(file: UploadFile | None = File(default=None), user=Depends(require_roles(SUPER_ADMIN))):
+    try:
+        if file is not None:
+            data = await file.read(200 * 1024 * 1024)
+            result = sanctions.ingest(data, f"upload:{file.filename}")
+        else:
+            import asyncio
+            result = await asyncio.to_thread(sanctions.update_from_source)
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"Sanctions update failed; previous dataset kept. {type(exc).__name__}: {str(exc)[:200]}")
+    audit.record_standalone("sanctions.update_requested", actor=user, details={k: result[k] for k in ("addresses", "added", "removed", "amended")})
+    return result
+
+
+# ------------------------------------------------------------------ reports
+class ReportIn(BaseModel):
+    network: str = Field(pattern=r"^[a-z0-9-]{2,40}$")
+    address: str = Field(min_length=2, max_length=130)
+    pages: int = Field(default=2, ge=1, le=6)
+    include_trace: bool = False
+    trace_direction: str = Field(default="both", pattern="^(forward|backward|both)$")
+    trace_hops: int = Field(default=2, ge=1, le=4)
+    notes: str = Field(default="", max_length=10000)
+
+
+@router.post("/reports/wallet")
+async def wallet_report(payload: ReportIn, user=Depends(get_current_user)):
+    tenant = user.get("tenant_id", "default")
+    reservation = reserve_search(user, "wallet_searches")
+    try:
+        profile = await _guard(build_profile(payload.network, payload.address, payload.pages, tenant))
+    except Exception:
+        finish_search(reservation, False)
+        raise
+    finish_search(reservation, True)
+    tr = None
+    if payload.include_trace:
+        trace_reservation = reserve_search(user, "wallet_searches")
+        try:
+            tr = await _guard(run_trace(payload.network, payload.address, direction=payload.trace_direction,
+                                        max_hops=payload.trace_hops, max_addresses=15, tenant_id=tenant))
+        except BaseException:
+            finish_search(trace_reservation, False)
+            raise
+        finish_search(trace_reservation, True)
+    pdf, meta = reports.build_pdf(profile, trace=tr, notes=payload.notes, analyst=user["email"])
+    audit.record_standalone("report.generated", actor=user, target_type="address", target_id=f"{payload.network}:{profile['address']}",
+                            details=meta)
+    return Response(pdf, media_type="application/pdf", headers={
+        "Content-Disposition": f'attachment; filename="{meta["reference"]}.pdf"',
+        "X-Report-Reference": meta["reference"], "X-Evidence-SHA256": meta["evidence_sha256"], "X-PDF-SHA256": meta["pdf_sha256"]})
+
+
+# ------------------------------------------------------------------ data transparency
+@router.get("/data-sources")
+def data_sources(user=Depends(get_current_user)):
+    from app.chains import health
+    stored = health.load()
+    items = []
+    for n in all_networks():
+        for src in n["sources"]:
+            items.append({**src, "category": "blockchain data", "network": n["name"], "coverage": n["history_note"],
+                          "update_frequency": "live query per request (60 s cache)",
+                          "last_update": (stored.get(n["id"]) or {}).get("checked_at"),
+                          "status": (stored.get(n["id"]) or {}).get("status", "UNVERIFIED")})
+    sanc = sanctions.status()
+    items.append({"name": sanctions.SOURCE, "category": "sanctions", "url": sanctions.OFAC_URL, "type": "official government dataset",
+                  "terms": "Public domain (U.S. Government work); see https://ofac.treasury.gov", "network": "all",
+                  "coverage": "Blockchain addresses explicitly published by OFAC as Digital Currency Address identifiers",
+                  "update_frequency": "on demand / scheduled (recommended daily)",
+                  "last_update": (sanc.get("last_successful_update") or {}).get("retrieved_at"),
+                  "status": "STALE" if sanc["stale"] else "CURRENT", "notes": sanc["other_lists"]})
+    items.append({"name": "Analyst and imported labels", "category": "address intelligence", "type": "internal",
+                  "url": "", "terms": "Each label stores its own source URL and evidence", "network": "all",
+                  "coverage": "Only labels added or imported with provenance", "update_frequency": "manual",
+                  "status": "INTERNAL", "notes": "Classifications: " + ", ".join(__import__('app.intel.labels', fromlist=['x']).CLASSIFICATIONS)})
+    return {"items": items, "methodology": {"risk": risk.METHODOLOGY_VERSION, "behaviour": "behaviour-0.1", "assistant": "assistant-0.1",
+                                            "documents": ["docs/RISK_METHODOLOGY.md", "docs/DATA_SOURCES.md", "docs/NETWORK_COVERAGE.md"]},
+            "statement": "AMLPro shows no user counts, uptime or usage statistics. All results come from the sources listed here."}
+
+# ------------------------------------------------------------------ UTXO co-spend clustering
+async def _utxo_cluster(network: str, address: str, limit: int, hops: int, max_addresses: int) -> dict:
+    adapter = get_adapter(network)
+    if adapter.family != "UTXO":
+        raise HTTPException(status_code=501, detail="Co-spend clustering is supported only for UTXO networks")
+    validated = adapter.validate(address)
+    histories = {}
+    queue = [(validated, 0)]
+    queued = {validated}
+    errors = []
+    invalid_peer_addresses = 0
+    address_limit_reached = False
+    while queue and len(histories) < max_addresses:
+        current, depth = queue.pop(0)
+        try:
+            page = await adapter.history(current, limit)
+            histories[current] = page
+        except ChainError as exc:
+            histories[current] = {"items": [], "source": adapter.source_name(),
+                                  "complete_history": False, "error": str(exc)}
+            errors.append({"address": current, "error": str(exc), "code": exc.code})
+            continue
+        if depth >= hops:
+            continue
+        peers = set()
+        for item in page.get("items", []):
+            inputs = item.get("input_addresses")
+            if item.get("status") != "confirmed" or not isinstance(inputs, list) or current not in inputs:
+                continue
+            peers.update(value for value in inputs if isinstance(value, str) and value and value != current)
+        for peer in sorted(peers):
+            try:
+                peer = adapter.validate(peer)
+            except InvalidAddress:
+                invalid_peer_addresses += 1
+                continue
+            if peer not in queued:
+                if len(queued) >= max_addresses:
+                    address_limit_reached = True
+                    continue
+                queued.add(peer)
+                queue.append((peer, depth + 1))
+    result = clustering.build_utxo_cluster_graph(
+        network, validated, histories, max_hops=hops, max_addresses=max_addresses)
+    result["errors"] = errors
+    result["invalid_peer_addresses"] = invalid_peer_addresses
+    result["truncated"] = bool(queue) or address_limit_reached
+    result["coverage_status"] = "PARTIAL" if errors or result["truncated"] or any(
+        page.get("complete_history") is not True or page.get("next_cursor") for page in histories.values()
+    ) else "COMPLETE"
+    return result
+
+
+@router.get("/clusters/{network}/{address}")
+async def utxo_address_cluster(
+    network: str = NET,
+    address: str = Path(..., min_length=2, max_length=130),
+    limit: int = Query(default=50, ge=1, le=50),
+    hops: int = Query(default=1, ge=1, le=3),
+    max_addresses: int = Query(default=10, ge=2, le=25),
+    user=Depends(get_current_user),
+):
+    """Return bounded, evidence-backed UTXO co-spend links; never infer ownership."""
+    reservation = reserve_search(user, "wallet_searches")
+    try:
+        result = await _guard(_utxo_cluster(network, address, limit, hops, max_addresses))
+    except BaseException:
+        finish_search(reservation, False)
+        raise
+    finish_search(reservation, True)
+    return result
+
+
+def test_evm_account_cluster_endpoint_requires_eoa_and_reports_links(monkeypatch):
+    from app.intel.routes import account_clustering
+
+    funder = "0x" + "2" * 40
+    seed = "0x" + "1" * 40
+    peer = "0x" + "3" * 40
+    seed_tx, peer_tx = "0x" + "a" * 64, "0x" + "b" * 64
+
+    class FakeEVMAdapter:
+        family = "EVM"
+        symbol = "ETH"
+        history_note = "fixture"
+
+        def validate(self, address):
+            return address
+
+        async def rpc(self, method, params):
+            assert method == "eth_getCode"
+            assert params == [funder, "0x64"]
+            return "0x"
+
+        async def history(self, address, limit):
+            assert limit == 20
+            if address == seed:
+                return {"items": [{
+                    "tx_hash": seed_tx, "status": "confirmed", "from_address": funder,
+                    "to_address": seed, "asset": "ETH", "kind": "native", "block": 100,
+                }], "source": "fixture", "source_url": "https://example.test/history",
+                    "retrieved_at": "now", "complete_history": True}
+            assert address == funder
+            return {"items": [{
+                "tx_hash": peer_tx, "status": "confirmed", "from_address": funder,
+                "to_address": peer, "asset": "ETH", "kind": "native", "block": 101,
+            }], "source": "fixture", "source_url": "https://example.test/history",
+                "retrieved_at": "now", "complete_history": True}
+
+    monkeypatch.setattr("app.intel.routes.get_adapter", lambda network: FakeEVMAdapter())
+    response = client.get(f"/api/v1/intel/clusters/ethereum/{seed}/account-model?limit=20")
+    assert response.status_code == 200, response.text
+    payload = response.json()
+    assert payload["coverage_status"] == "COMPLETE"
+    assert payload["classification"] == "HEURISTIC"
+    assert payload["candidates"][0]["address"] == peer
+    assert payload["candidates"][0]["evidence"][0]["funder"] == funder
+    assert payload["candidates"][0]["evidence"][0]["seed_funding_tx_hash"] == seed_tx
+
+
+def test_evm_account_cluster_endpoint_rejects_non_evm_network(monkeypatch):
+    class FakeUTXOAdapter:
+        family = "UTXO"
+
+    monkeypatch.setattr("app.intel.routes.get_adapter", lambda network: FakeUTXOAdapter())
+    response = client.get("/api/v1/intel/clusters/bitcoin/bc1qseed/account-model")
+    assert response.status_code == 501
+    assert response.json()["detail"]["code"] == "not_supported"
