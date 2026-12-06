@@ -44,9 +44,9 @@ The owner supplied a master directive: build independent AMLPro equivalents of p
 | ID | Module | Item | Status | Evidence |
 |---|---|---|---|---|
 | PQ1 | Website | Auto-playing product tour (6 scenes) and 8-module grid | DONE | PR #172, deployed `e51c6d5` |
-| PQ2 | Explorer | Receipt-based balance changes per address (ERC-20 Transfer, WETH Deposit/Withdrawal, NFT list, top-level value and gas fee); works on any standard RPC | IMPLEMENTED | PR #173, `tests/test_balance_changes.py`; live read added to `defi_live_check.py` |
-| PQ3 | Trace | EVM wallet clustering (account model, evidence-based, never claimed as ownership proof) | NOT_STARTED | |
-| PQ4 | Website | Dedicated public product pages `/products/<module>` linked to the workspace | NOT_STARTED | |
+| PQ2 | Explorer | Receipt-based balance changes per address (ERC-20 Transfer, WETH Deposit/Withdrawal, NFT list, top-level value and gas fee); works on any standard RPC | VERIFIED | PR #173, `tests/test_balance_changes.py`; live run 47651154953: real transactions decoded on Ethereum, Arbitrum, Optimism, Polygon, Avalanche, Unichain |
+| PQ3 | Trace | EVM wallet clustering (account model, evidence-based, never claimed as ownership proof) | ASSIGNED: Codex (owner pasted the resume prompt there, 2026-12-06). Other agents: do not take it | |
+| PQ4 | Website | Dedicated public product pages `/products/<module>` linked to the workspace | IMPLEMENTED (Claude) | PR #174: 8 pages with per-capability status (Available/Partial/Not yet), stated limits and a workspace link; home module cards link to them; `tests/test_product_pages.py`; Playwright 1366/390 px: no errors, no overflow |
 | PQ5 | Workspace | Dashboard visual refresh: overview, cards, consistent components | NOT_STARTED | |
 | PQ6 | DeFi | MEV and sandwich indicators (heuristic, labelled as such) | NOT_STARTED | |
 | PQ7 | Explorer | Proxy contract detection (EIP-1967 slots) and implementation lookup | NOT_STARTED | |
@@ -55,5 +55,7 @@ The owner supplied a master directive: build independent AMLPro equivalents of p
 | PQ10 | Labels | Larger sourced label set (licence-checked public sources only) | NOT_STARTED | |
 | PQ11 | Explorer | Transaction simulation: needs a free simulation-capable RPC; until then the API answers 501 not_supported | BLOCKED | |
 | PQ12 | Networks | BSC history, Sui GraphQL, Aptos resilience (see network table in the feature matrix) | NOT_STARTED | |
+
+Coordination: when two agents run, each marks the item it takes as ASSIGNED in its first commit, and takes a different open item from any ASSIGNED one.
 
 Resume prompt for any agent: "Resume AMLPro. Read docs/AMLPRO_MASTER_PROGRESS.md and the parity queue in docs/AMLPRO_AUTONOMOUS_BACKLOG.md, check open PRs and CI on main, take the first open item, implement it with tests in one PR, update the queue, and continue. Follow every hard limit in the master progress document."

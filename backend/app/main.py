@@ -179,6 +179,17 @@ def legal_page():
     return FileResponse(FRONTEND_DIR / "legal.html", media_type="text/html")
 
 
+PRODUCT_PAGES = ("trace", "explorer", "monitor", "defi", "ai", "suite", "risk", "cases")
+
+
+@app.get("/products/{name}", include_in_schema=False)
+def product_page(name: str):
+    from fastapi.responses import FileResponse
+    if name not in PRODUCT_PAGES:
+        raise StarletteHTTPException(status_code=404)
+    return FileResponse(FRONTEND_DIR / "products.html", media_type="text/html")
+
+
 @app.get("/privacy", include_in_schema=False)
 @app.get("/terms", include_in_schema=False)
 @app.get("/contact", include_in_schema=False)
