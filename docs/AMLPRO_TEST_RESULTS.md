@@ -4,6 +4,7 @@ Newest first. Only actual runs are recorded. Live checks are read-only and run a
 
 | Date | Commit | What ran | Result | Run / evidence |
 |---|---|---|---|---|
+| 2026-12-07 | `0b96de6` (PR #197) | Backend regression + focused gas profiler tests | **702 passed**; security, browser security, entitlements and frontend syntax successful; live network smoke pending | [backend 47693929572](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/47693929572), [security 47693929518](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/47693929518), [browser 47693929525](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/47693929525), [frontend 47693929552](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/47693929552), [entitlements 47693929593](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/47693929593); live run 47693929530 pending |
 | 2026-12-06 | `3f056b9` (PR #158) | Live DeFi decoding on real recent transactions (read-only) | Ethereum 21 events (5 official, 8 factory-verified, 8 signature-only); Arbitrum, Optimism, Polygon, Avalanche and Unichain all attributed Uniswap/Aave from evidence | job 146053012609 |
 | 2026-12-06 | `3f056b9` | CI + local `pytest` | all success; 592 passed | PR #158 checks |
 | 2026-12-06 | `6a940f3` (main) | CI: Backend Tests / Security / Frontend Syntax / Entitlements | all success | main runs after the #155 merge |
