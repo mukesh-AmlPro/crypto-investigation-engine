@@ -108,13 +108,28 @@ async def discover(network: str, adapter) -> dict:
         return {"address": addr, "tx": txid, "how": f"block {tip.get('height')}"}
     if network == "cardano":
         tip = await req("GET", f"{base}/tip", cache=False)
-        rows = await req("POST", f"{base}/block_txs", json={"_block_hashes": [tip[0]["hash"]]}, cache=False)
-        hashes = [h for r in rows for h in ([r["tx_hash"]] if r.get("tx_hash") else r.get("tx_hashes", []))]
+        candidates = [(tip[0]["hash"], tip[0].get("block_no") or tip[0].get("block_height"))]
+        hashes, height = [], candidates[0][1]
+        for attempt in range(2):
+            for block_hash, block_no in candidates:
+                rows = await req("POST", f"{base}/block_txs", json={"_block_hashes": [block_hash]}, cache=False)
+                hashes = [h for r in rows or [] for h in ([r["tx_hash"]] if r.get("tx_hash") else r.get("tx_hashes", []))]
+                if hashes:
+                    height = block_no
+                    break
+            if hashes or attempt:
+                break
+            # The tip block can be empty; fall back to recent blocks that report transactions.
+            recent = await req("GET", f"{base}/blocks", params={"limit": 10}, cache=False)
+            candidates = [(b["hash"], b.get("block_no") or b.get("block_height")) for b in recent or []
+                          if b.get("hash") and int(b.get("tx_count") or 0) > 0][:5]
+        if not hashes:
+            return {}
         info = await req("POST", f"{base}/tx_info", json={"_tx_hashes": hashes[:1]}, cache=False)
         addrs = _valid_candidates(network, info)
         # Prefer payment addresses (addr1…) over reward/stake addresses, whose history is not address-level.
         addrs = sorted(addrs, key=lambda a: not str(a).startswith("addr1"))
-        return {"address": addrs[0] if addrs else None, "tx": hashes[0], "how": f"block {tip[0].get('block_no')}"}
+        return {"address": addrs[0] if addrs else None, "tx": hashes[0], "how": f"block {height}"}
     if network == "ton":
         d = await req("GET", f"{base}/transactions", params={"limit": 10, "sort": "desc"}, cache=False)
         book = d.get("address_book") or {}
