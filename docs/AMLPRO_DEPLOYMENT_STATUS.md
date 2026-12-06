@@ -2,9 +2,13 @@
 
 | Environment | What is deployed | Verified how | Status |
 |---|---|---|---|
-| Production (Railway) | `2a29c3e` (owner-recorded, Railway deployment `d6ee4b58`). It is behind `main` `4a68912` and does not include this branch | Owner spot-check: dashboard and JS returned 200, unauthenticated `/api/v1/auth/me` returned 401 | Running; **no feature from PR #147 deployed** |
+| Production (Railway) | PR #147 merged into `main` by the owner on 2026-12-06 09:43 UTC (merge commit `049453d`). Railway service `amlpro-trace-api` (project "AMLPro Trace", environment production) deploys from `main`. Public URL: **https://amlpro-intelligence.up.railway.app** (free Railway subdomain chosen by the owner) | Owner screenshot of Railway (2026-12-06): deployment "Merge pull request #147 …" is ACTIVE with "Deployment successful", replacing `4a68912` (REMOVED). The deploy was triggered manually with "Deploy Latest Commit"; auto-deploy did not start on merge. Pending: an owner check of `/api/v1/public/networks` (the agent's environment cannot reach Railway hosts) | **Deployed, ACTIVE and serving (`049453d`)**. Owner browser screenshot of `GET /api/v1/public/networks` on https://amlpro-intelligence.up.railway.app shows the new network list (bitcoin … scroll, celo, mantle, zksync-era, unichain, ink, soneium, worldchain, rootstock, fuse, metis, flare, manta-pacific, boba, shape, solana … cardano). BSC and Sonic say "Needs an API key for history", and every `live_status` is "NOT CHECKED" until a Super Admin runs the health check |
 | Staging | none | — | Does not exist |
 | CI (GitHub Actions) | Every push to this branch | Backend tests, security checks, frontend syntax, live network matrix | Green on `2746714` (runs 47631467540–47631467552) |
+
+Previous production record: `2a29c3e` (Railway deployment `d6ee4b58`), owner spot-check 200 / 401.
+
+Production incident and fix (2026-12-06): after the subdomain was renamed, the app returned "Invalid host header". The cause was `AMLPRO_ALLOWED_HOSTS` still listing the old hostname. The owner set it to `amlpro-intelligence.up.railway.app` and redeployed, and the API then responded.
 
 ## Rules
 
