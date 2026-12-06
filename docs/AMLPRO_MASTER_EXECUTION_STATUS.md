@@ -7,6 +7,128 @@ Nothing is marked complete because a document says so.
 Labels: **DONE** (merged + tests pass) · **READY** (on a PR branch, CI green, awaiting owner merge) ·
 **IN PROGRESS** · **PENDING** · **BLOCKED** (exact dependency recorded).
 
+## ▶ RESUME CHECKPOINT (2026-12-06, end of session 2) — read this first
+
+**State in one line:**
+- All engineering work is on 8 draft PRs, and they are all CI-green.
+- An eight-branch combined trial merge has no conflicts and passes **502 backend tests**.
+- The strict live matrix reports **16 networks LIVE, 7 PARTIAL, 0 DEGRADED, 0 OFFLINE** of 23.
+- Nothing is merged to `main` (`4a68912`), and nothing is deployed by this workflow. Both need owner approval.
+
+### Open PRs (merge in this order; owner action only)
+| Order | PR | Branch | Head SHA | Base | CI on head | Closes / part of |
+|---|---|---|---|---|---|---|
+| 1 | #147 | `amlpro/master-execution-status` | `4e8682f` (+ this checkpoint commit) | main | 5/5 green | 23-network matrix, adapter fixes, this file (#136, #144) |
+| 2 | #146 | `amlpro/issue-136-wallet-history-pagination` | `ac6853a` | main | 5/5 green | #136 |
+| 3 | #133 | `amlpro/modern-investigation-workspace` | `31c41f2` | main | all green (incl. entitlement tests) | #132, Phase 4 free tier/entitlements |
+| 4 | #151 | `amlpro/issue-139-missed-page-recovery` | `7256ac6` | **#133 branch** (stacked) | only entitlement/syntax checks run, because main-targeted workflows skip it; 440 local pass | #139 |
+| 5 | #149 | `amlpro/security-test-matrix` | `94580ec` | main | 6/6 green (incl. Stored XSS Chromium) | Phase 3, #143 |
+| 6 | #148 | `amlpro/issue-142-safe-monitor` | `07bfc77` | main | 5/5 green | #142 |
+| 7 | #150 | `amlpro/issue-141-explorer-utilities` | `d2c43f0` | main | 5/5 green | #141 |
+| 8 | #152 | `amlpro/issue-140-evidence-register` | `b3a318c` | main | 5/5 green | #140 |
+
+After #133 merges, retarget #151 to `main` so its full CI runs.
+
+Open issues: #117 (branch protection, owner), #132, #136, #137, #138, #139, #140, #141, #142, #143 and #144 (master).
+
+### Task ledger
+**Completed** (READY on PRs above; DONE only when merged):
+- 23-network capability matrix in CI.
+- Adapter fixes:
+  - Cosmos and NEAR pagination;
+  - EVM tx Blockscout fallback;
+  - EIP-55 and Monero checksums;
+  - discovery for Cardano, TON, Solana, Cosmos, NEAR and Stellar.
+- Wallet-history pagination contract (#146).
+- Workspace and mobile layout (#133).
+- Safe multisig read-only monitor (#142).
+- Security:
+  - security test matrix;
+  - 165-operation perimeter test;
+  - RBAC matrix;
+  - CORS test;
+  - secret scan;
+  - browser stored-XSS check, with one finding fixed (label `javascript:` URL).
+- Explorer utilities (#141).
+- Monitoring missed-page recovery and coverage-gap alerts (#139).
+- Assistant evidence register (#140).
+
+**In progress:** none. No uncommitted work exists.
+
+**Pending (agent, no owner input needed):**
+1. #137 execution forensics: provider capability matrix plus bounded-parsing tests for malformed/oversized trace payloads.
+2. #138 cross-chain: bridge evidence and counter-evidence in link rationale; tests that amount/time-only correlation cannot become high confidence.
+3. #143: a scheduled live-matrix run and a summary posted to an issue.
+4. #139 (optional): measure polling latency before any "real-time" wording.
+
+**Pending (owner):** see "Deployment and approvals" below.
+
+### Networks (23, individually verified; run 47588010543, no keys)
+| Status | Networks |
+|---|---|
+| LIVE: balance, history and a real-hash tx lookup all verified (16) | Bitcoin, Ethereum, Tron, Optimism, Avalanche C-Chain, Solana, Litecoin, Bitcoin Cash, Dogecoin, XRP Ledger, Cardano, TON, Cosmos, NEAR, Stellar, Algorand |
+| PARTIAL, a free key is needed for history (6) | BNB Smart Chain, Polygon, Arbitrum One, Base and Sonic (`AMLPRO_BLOCKSCOUT_API_KEY` or `AMLPRO_ETHERSCAN_API_KEY`); Polkadot (`AMLPRO_SUBSCAN_API_KEY`) |
+| PARTIAL by design (1) | Monero: tx lookup LIVE; address balance and history are impossible by protocol design |
+
+The per-check table is in the section "Verified 23-network capability matrix" below.
+
+Caveat: on Solana, NEAR and Stellar the sampled page had 0 value transfers, so transfer normalisation for those three is unit-tested but not live-verified.
+
+### Test results (exact)
+| Scope | Result |
+|---|---|
+| `main` `4a68912` | 397 passed |
+| #147 branch | 407 passed |
+| #149 branch | 402 passed |
+| #150 branch | 404 passed |
+| #152 branch | 402 passed |
+| #133 + #151 | 440 passed |
+| Eight-branch combined trial merge, in the order above | **502 passed, 0 failed** |
+| Browser stored-XSS check, combined tree | 0 findings |
+| Chromium at 390px, 8 pages, combined tree | no page overflow |
+
+**Failures:** none outstanding.
+
+**Unresolved bugs or limits:**
+- Public Blockscout returns 403 to CI for Polygon, Arbitrum and Base, so those networks need keys.
+- The Safe service returned 429 for Ethereum.
+- The in-process rate limiter covers a single instance only.
+- No ClamAV daemon is provisioned in production.
+- No production backup/restore drill has been run.
+- Monitoring is polling, not real-time.
+
+### Deployment and approvals (BLOCKED on owner)
+- **Deployment status:** this workflow has **not deployed anything**. `PROJECT_STATUS.md` records Railway service `amlpro-trace-api` deployed from `2a29c3ed` (2026-12-05), but the public URL is not recorded and the agent sandbox cannot reach `*.up.railway.app`, so it is **unverified**.
+- **Approvals needed:**
+  1. Merge the PRs (order above).
+  2. Authorise the production deploy from `main`.
+  3. Record the Railway public URL here.
+  4. Enable branch protection (#117).
+- **Railway variables:**
+  - **Required:** `AMLPRO_BOOTSTRAP_ADMIN_EMAIL` and `AMLPRO_BOOTSTRAP_ADMIN_PASSWORD`, plus the production keys and storage that `validate_runtime_config` demands. Production fails closed without them; the CI step "Verify production configuration fails closed" shows this.
+  - **Recommended free keys:** `AMLPRO_BLOCKSCOUT_API_KEY` or `AMLPRO_ETHERSCAN_API_KEY`, `AMLPRO_SUBSCAN_API_KEY`, `AMLPRO_SAFE_API_KEY`.
+  - **Optional:** `AMLPRO_MONITOR_CATCHUP_PAGES` (default 5) and `AMLPRO_MFA_REQUIRED_ROLES`.
+  - Store them as Railway variables and GitHub Actions secrets. Never commit them.
+- Payment collection remains **disabled**. No paid services were added.
+- **Super Admin password change:**
+  - Signed in: Account security → Change password (needs the current password; signs out other sessions).
+  - Lost password or MFA: on the server or container, run `python -m app.recover_super_admin --password` (or `py start_amlpro.py recover-admin`). This is audited, and MFA must be re-enrolled at the next sign-in.
+
+### Exact resume commands
+```bash
+git clone https://github.com/mukesh-AmlPro/crypto-investigation-engine && cd crypto-investigation-engine
+git fetch origin '+refs/heads/amlpro/*:refs/remotes/origin/amlpro/*'
+# Re-run the combined trial merge (scratch branch, never pushed):
+git checkout -B trial-all origin/main
+for b in master-execution-status issue-136-wallet-history-pagination modern-investigation-workspace issue-139-missed-page-recovery security-test-matrix issue-142-safe-monitor issue-141-explorer-utilities issue-140-evidence-register; do git merge --no-edit origin/amlpro/$b || break; done
+cd backend && pip install -r requirements.txt && python -m pytest -q          # expect 502 passed
+# Live 23-network matrix (GitHub runner; the sandbox cannot reach providers):
+gh workflow run live-network-smoke.yml --ref amlpro/master-execution-status
+# Next task: start #137 on a new branch from main:
+git checkout -B amlpro/issue-137-capability-matrix origin/main
+```
+After the owner merges: rebase any remaining branch on `main`, re-run the suite and the matrix on `main`, then verify the public URL (`/ready`, `/dashboard/`, sign-in, one lookup per network family) from a GitHub-hosted runner.
+
 ## Session log
 
 ### Session 2026-12-05 (cloud session, Claude Code)
@@ -203,3 +325,4 @@ Combined trial merge of all eight branches on `main` `4a68912`, in this order:
 | 11 | Browser stored-XSS check plus a fix | PR #149 | `0d57385`, `94580ec` | **Finding:** label `source_url` accepted `javascript:` and was rendered as a link. CSP blocked execution. Now rejected on write and neutralised on read. New workflow `AMLPro Browser Security Check`; negative control reproduces the finding. 402 pass on the branch; six-branch trial merge 489 pass and XSS check clean |
 | 12 | Monitoring missed-page recovery and coverage-gap alerts (#139) | `amlpro/issue-139-missed-page-recovery`, PR #151 (base #133) | `7256ac6` | 440 pass on #133 + change (8 new); seven-branch trial merge 497 pass |
 | 13 | Evidence register for the assistant (#140) | `amlpro/issue-140-evidence-register`, PR #152 | `b3a318c` | 402 pass (5 new); eight-branch trial merge 502 pass; XSS check clean; 8 pages fit at 390px |
+| 14 | Persistent resume checkpoint (this section at top) | PR #147 | this commit | all 8 PR heads CI-green; no uncommitted work |
