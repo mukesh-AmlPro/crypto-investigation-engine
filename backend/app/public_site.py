@@ -43,7 +43,8 @@ def ensure_schema(db):
 
 
 def _client_hash(request: Request) -> str:
-    ip = request.client.host if request.client else "unknown"
+    from app.request_context import client_ip
+    ip = client_ip(request)
     salt = os.getenv("AMLPRO_AUDIT_SIGNING_KEY", "") or "amlpro-public"
     return hashlib.sha256((salt + "|" + ip).encode()).hexdigest()
 

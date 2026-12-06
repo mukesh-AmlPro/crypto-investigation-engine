@@ -305,7 +305,8 @@ def public_user(row, mfa_enabled: bool | None = None):
 
 
 def _client_ip(request: Request) -> str:
-    return request.client.host if request.client else "unknown"
+    from app.request_context import client_ip
+    return client_ip(request)
 
 
 def _rate_limit_keys(email: str, ip: str) -> list[str]:

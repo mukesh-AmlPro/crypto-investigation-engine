@@ -173,7 +173,8 @@ class ViewRequest(BaseModel):
 @public_router.post("/view")
 def view_share(payload: ViewRequest, request: Request):
     """Public, unauthenticated read-only view. POST keeps the token out of URLs and access logs."""
-    ip = request.client.host if request.client else "unknown"
+    from app.request_context import client_ip
+    ip = client_ip(request)
     token_hash = hashlib.sha256(payload.token.encode()).hexdigest()
     now = _now().isoformat()
     with connect() as db:
