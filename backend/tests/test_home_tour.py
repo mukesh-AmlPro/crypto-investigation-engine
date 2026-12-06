@@ -81,3 +81,10 @@ def test_moving_rows_duplicate_items_without_extra_focus_targets():
     html = (FRONTEND / "home.html").read_text()
     assert html.count('class="cardmarq"') == 2 and 'aria-hidden="true" inert' in html
     assert 'id="chainRow"' in html
+
+
+def test_scroll_3d_is_loaded_and_respects_reduced_motion():
+    html = (FRONTEND / "home.html").read_text()
+    js = (FRONTEND / "scroll3d.js").read_text()
+    assert '<script src="/dashboard/scroll3d.js" defer></script>' in html and ".has-s3d .s3d>*" in html
+    assert "prefers-reduced-motion: reduce" in js
