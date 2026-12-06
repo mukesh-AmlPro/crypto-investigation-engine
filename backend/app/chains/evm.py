@@ -421,7 +421,7 @@ class EVMChain(ChainAdapter):
             index_offset = state["src"]
         else:
             index_offset = 0
-        if state.get("rpc"):
+        if "rpc" in state:
             return await self._rpc_history(a, limit, state, ["(continuing)"])
         if not candidates:
             return await self._rpc_history(a, limit, {}, ["no explorer API configured"])
@@ -453,7 +453,7 @@ class EVMChain(ChainAdapter):
         topic = "0x" + a.lower().replace("0x", "").rjust(64, "0")
         # Stay a few blocks behind the reported head: load-balanced public RPCs can answer
         # eth_blockNumber from a node that is ahead of the one serving eth_getLogs.
-        to_block = state.get("rpc") or max(0, int(await self.rpc("eth_blockNumber", [], cache=False), 16) - self.HEAD_MARGIN)
+        to_block = state["rpc"] if "rpc" in state else max(0, int(await self.rpc("eth_blockNumber", [], cache=False), 16) - self.HEAD_MARGIN)
         scanned_to = to_block
         logs, scanned_from = [], to_block
         for _ in range(self.RPC_MAX_WINDOWS):
@@ -538,11 +538,27 @@ class EVMChain(ChainAdapter):
         return result
 
     async def _blockscout_history(self, a, limit, cursor, api_base):
-        state = _cursor_decode(cursor)
+        # Blockscout has its own nested cursor schema, distinct from the
+        # outer EVM provider selector. Validate it without accepting arbitrary
+        # nested query parameters or allowing overrides of credentials.
+        state = decode_json_cursor(cursor)
+        if set(state) - {"tx", "tok"}:
+            raise InvalidCursor("Blockscout history cursor contains unsupported fields")
+        for value in state.values():
+            if value is False:
+                continue
+            if not isinstance(value, dict) or len(value) > 32:
+                raise InvalidCursor("Blockscout history cursor has invalid pagination state")
+            for key, param in value.items():
+                if key.lower() in {"apikey", "api_key", "type", "address", "url"}:
+                    raise InvalidCursor("Blockscout history cursor overrides reserved parameters")
+                if not isinstance(param, (str, int, float, bool, type(None))):
+                    raise InvalidCursor("Blockscout history cursor has invalid parameter value")
         url_tx = f"{api_base}/addresses/{a}/transactions"
         url_tok = f"{api_base}/addresses/{a}/token-transfers"
         key = {"apikey": self.blockscout_key} if "api.blockscout.com" in api_base else {}
-        items, nxt = [], {}
+        # Keep exhausted streams exhausted across every subsequent page.
+        items, nxt = [], {"tx": False, "tok": False}
         src = "Blockscout PRO API" if key else "Blockscout"
         if state.get("tx") is not False:
             d = await self.request("GET", url_tx, params={**(state.get("tx") or {}), **key} or None, not_found_ok=True,
