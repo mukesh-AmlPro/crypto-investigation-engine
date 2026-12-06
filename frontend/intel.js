@@ -488,7 +488,10 @@ $('ccForm').addEventListener('submit', async e => {
   try { const r = await api('/api/v1/intel/crosschain', {method: 'POST', body: JSON.stringify({source_network: $('ccSrcNet').value, source_tx: $('ccSrcTx').value.trim(), dest_network: $('ccDstNet').value, dest_tx: $('ccDstTx').value.trim()})});
     $('ccMessage').classList.add('hidden');
     $('ccResult').innerHTML = `<p><b>Correlation confidence:</b> <span class="badge ${r.correlation_confidence === 'High' ? 'b-ok' : r.correlation_confidence === 'Insufficient evidence' ? 'b-Insufficient' : 'b-warn'}">${esc(r.correlation_confidence)}</span></p>` +
+      (r.rationale ? `<p>${esc(r.rationale)}</p>` : '') +
       table(['Check', 'Result', 'Detail'], r.checks.map(c => [esc(c.check), esc(c.result), esc(typeof c.detail === 'string' ? c.detail : JSON.stringify(c.detail))])) +
+      `<h4>Supporting evidence</h4>` + ((r.evidence || []).length ? `<div class="tablewrap">${table(['Evidence', 'Strength', 'Detail', 'Source'], r.evidence.map(e => [esc(e.type.replace(/_/g, ' ')), esc(e.strength), esc(e.detail), esc((e.sources || []).join(' '))]))}</div>` : '<p class="hint">None.</p>') +
+      `<h4>Counter-evidence</h4>` + ((r.counter_evidence || []).length ? `<div class="tablewrap">${table(['Counter-evidence', 'Severity', 'Detail'], r.counter_evidence.map(c => [esc(c.type.replace(/_/g, ' ')), `<span class="badge ${c.severity === 'hard' ? 'b-bad' : 'b-warn'}">${esc(c.severity)}</span>`, esc(c.detail)]))}</div>` : '<p class="hint">None found.</p>') +
       `<p class="hint">${esc(r.rule)} ${esc(r.limitations)}</p>`; }
   catch (err) { msg($('ccMessage'), err.message, 'error'); }
 });
