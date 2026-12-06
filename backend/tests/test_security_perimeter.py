@@ -46,3 +46,46 @@ def test_authenticated_user_can_access_read_only_validation(security_client):
     assert login.status_code == 200
     response = security_client.get("/api/v1/bitcoin/validate/not-a-valid-address")
     assert response.status_code in (200, 400, 502, 503)
+
+
+# Every API operation that may be called without a session. Anything not listed here must
+# answer 401 to an anonymous request. Adding a public endpoint requires updating this list
+# deliberately (and reviewing it), so an endpoint can never become public by accident.
+PUBLIC_OPERATIONS = {
+    "GET /health", "GET /ready", "GET /api/v1/info", "GET /api/v1/status",
+    "GET /api/v1/public/networks",
+    "POST /api/v1/auth/login", "POST /api/v1/auth/mfa/verify",
+    "POST /api/v1/auth/password/recovery/request", "POST /api/v1/auth/password/recovery/complete",
+    "POST /api/v1/public/share/view", "POST /api/v1/public/scam-reports",
+}
+
+
+def test_every_api_operation_requires_authentication_unless_explicitly_public(security_client):
+    import re
+
+    operations = [(method.upper(), path) for path, ops in app.openapi()["paths"].items() for method in ops]
+    assert len(operations) > 100, "route enumeration is broken"
+    leaked, unauthenticated_public = [], set()
+    for method, path in operations:
+        name = f"{method} {path}"
+        status = security_client.request(method, re.sub(r"\{[^}]+\}", "x0", path), json={}).status_code
+        if name in PUBLIC_OPERATIONS:
+            unauthenticated_public.add(name)
+            assert status != 500, f"{name} failed with a server error"
+        elif status != 401:
+            leaked.append(f"{name} -> {status}")
+    assert leaked == [], f"operations reachable without authentication: {leaked}"
+    assert unauthenticated_public == PUBLIC_OPERATIONS, f"stale allowlist: {PUBLIC_OPERATIONS - unauthenticated_public}"
+
+
+def test_cross_origin_requests_are_not_granted_cors_access(security_client):
+    """The dashboard is served from the API's own origin; no other origin may read API responses."""
+    evil = {"Origin": "https://attacker.example"}
+    simple = security_client.get("/api/v1/info", headers=evil)
+    assert "access-control-allow-origin" not in simple.headers
+    assert "access-control-allow-credentials" not in simple.headers
+    assert simple.headers.get("cross-origin-resource-policy") == "same-origin"
+    preflight = security_client.options("/api/v1/auth/login", headers={
+        **evil, "Access-Control-Request-Method": "POST", "Access-Control-Request-Headers": "content-type"})
+    assert "access-control-allow-origin" not in preflight.headers
+    assert preflight.status_code in (401, 403, 405)
