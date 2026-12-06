@@ -186,6 +186,12 @@ def legal_page():
     return FileResponse(FRONTEND_DIR / "legal.html", media_type="text/html")
 
 
+@app.get("/report", include_in_schema=False)
+def report_page():
+    from fastapi.responses import FileResponse
+    return FileResponse(FRONTEND_DIR / "report.html", media_type="text/html")
+
+
 PRODUCT_PAGES = ("trace", "explorer", "monitor", "defi", "ai", "suite", "risk", "cases")
 
 
