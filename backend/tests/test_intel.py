@@ -199,8 +199,21 @@ def test_crosschain_requires_bridge_evidence(monkeypatch):
         add_label(db, network="ethereum", address=bridge, label="TEST bridge contract", category="bridge",
                   classification="INDEPENDENTLY VERIFIED", source="test fixture", source_url="test://bridge")
     r = asyncio.run(crosschain.correlate("ethereum", "S", "base", "D"))
-    assert r["correlation_confidence"] == "Medium"
-    assert {c["check"]: c["result"] for c in r["checks"]}["amount comparison"] == "consistent"
+    assert r["correlation_confidence"] == "Low"  # source bridge label alone is not destination bridge evidence
+    assert {c["check"]: c["result"] for c in r["checks"]}["same-asset amount comparison"] == "consistent"
+    assert {c["check"]: c["result"] for c in r["checks"]}["bridge message identifier"] == "unknown"
+    with connect() as db:
+        add_label(db, network="base", address="0x" + "22" * 20, label="TEST destination bridge",
+                  category="bridge", classification="INDEPENDENTLY VERIFIED", source="test fixture",
+                  source_url="test://destination-bridge")
+    src["bridge_message_id"] = "message-123"
+    dst["bridge_message_id"] = "message-123"
+    r = asyncio.run(crosschain.correlate("ethereum", "S", "base", "D"))
+    assert r["correlation_confidence"] == "High"
+    assert r["evidence"]["matched_message_ids"] == ["message-123"]
+    dst["bridge_message_id"] = "different-message"
+    r = asyncio.run(crosschain.correlate("ethereum", "S", "base", "D"))
+    assert r["correlation_confidence"] == "Medium"  # a mismatch cannot be high confidence
 
 
 def test_labels_permissions_and_import():

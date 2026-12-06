@@ -53,6 +53,11 @@ Analyst notes (USER-ADDED NOTE) and sourced labels added or imported by the Supe
 - Explorer-derived counterparties for UTXO chains are input addresses; co-spending is not proof of common ownership.
 
 
+## Cross-chain correlation evidence
+
+A bridge-labelled contract is a candidate interaction, not proof that two transactions are linked. Correlation compares only transfers with the same non-empty reported asset, checks source/destination timestamp order, and records the documented source for bridge labels. High confidence is reserved for cases where both transactions involve bridge-labelled contracts, the provider exposes the same explicit bridge message identifier on both records, and the same-asset amount and time checks are consistent. If the provider does not expose a message identifier, the result cannot be High. A mismatch, missing identifier, missing bridge label, or inconsistent amount/time remains visible in the evidence and lowers confidence. This does not prove common ownership or control.
+
+
 ## Bundled label pack: official bridge contracts
 
 `backend/app/intel/label_packs/official_bridges.json` (version 2026-12-04) lists canonical bridge contracts copied from the operators' documentation:
