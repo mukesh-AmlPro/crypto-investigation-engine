@@ -2,9 +2,11 @@
 
 | Environment | What is deployed | Verified how | Status |
 |---|---|---|---|
-| Production (Railway) | `2a29c3e` (owner-recorded, Railway deployment `d6ee4b58`). It is behind `main` `4a68912` and does not include this branch | Owner spot-check: dashboard and JS returned 200, unauthenticated `/api/v1/auth/me` returned 401 | Running; **no feature from PR #147 deployed** |
+| Production (Railway) | PR #147 merged into `main` by the owner on 2026-12-06 09:43 UTC (merge commit `049453d`). Railway service `amlpro-trace-api` (project "AMLPro Trace", environment production) deploys from `main`. Public URL: **https://amlpro-intelligence.up.railway.app** (free Railway subdomain chosen by the owner) | Pending: the agent's environment cannot reach Railway hosts, so the owner checks `/health` and `/api/v1/public/networks` | Merged; **deployed SHA and production behaviour not yet verified** |
 | Staging | none | — | Does not exist |
 | CI (GitHub Actions) | Every push to this branch | Backend tests, security checks, frontend syntax, live network matrix | Green on `2746714` (runs 47631467540–47631467552) |
+
+Previous production record: `2a29c3e` (Railway deployment `d6ee4b58`), owner spot-check 200 / 401.
 
 ## Rules
 

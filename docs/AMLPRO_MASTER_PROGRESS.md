@@ -60,6 +60,7 @@ These directives define scope and limits for all work:
 | M8 | Pruned-RPC transaction fallback (Blockscout / Routescan proxy), head margin, wider discovery | `b4da30f` | run 47630639608: Mantle, Fuse, Rootstock, Boba, Metis, Flare and Manta LIVE | DONE |
 | M9 | Sui and Aptos adapters (keyless) | `0a17168` | run 47630639608: Sui OFFLINE (JSON-RPC removed upstream), Aptos RATE_LIMITED (anonymous indexer 429) | DONE (code) / see M10 |
 | M10 | Sui disabled by default; Aptos node-API history fallback; persistent progress docs | `2746714` | run 47631467540: keyless 30/36 LIVE, keyed 34/36 LIVE; Aptos PARTIAL (not RATE_LIMITED) | DONE |
+| M12 | PR #147 merged into `main` by the owner; free Railway domain `amlpro-intelligence.up.railway.app` | `049453d` | Production check pending (see Blocked) | DONE (merge) / PENDING (prod verify) |
 | M11 | Feature parity matrix (18 capabilities, evidence, gaps) | `b4da30f`, `2746714` | `AMLPRO_FEATURE_MATRIX.md` | DONE |
 
 Earlier cycles (1–18: #136–#142 slices, PRs #146–#154, scorecard) are recorded in `AMLPRO_MASTER_EXECUTION_STATUS.md`.
@@ -77,8 +78,8 @@ Earlier cycles (1–18: #136–#142 slices, PRs #146–#154, scorecard) are reco
 
 | Item | Why | Owner action |
 |---|---|---|
-| Merge to `main` and production deploy | Explicitly not authorized | Review and merge PR #147 (and the stacked/feature PRs) when ready; deploy from Railway |
-| Production verification | No deployment of this branch exists | After deploy, share the public URL so health checks can be run against it |
+| Production verification of PR #147 | Merged (`049453d`); URL https://amlpro-intelligence.up.railway.app is not reachable from the agent's environment | Owner: confirm the Railway deployment is Active on `049453d`, and that `/health` and `/api/v1/public/networks` (36 items, 4 disabled) respond |
+| Merge of the remaining feature PRs (#146, #133, #148–#155) | Owner decision | Review and merge in the order given in `AMLPRO_MASTER_EXECUTION_STATUS.md` |
 | Polygon and Arbitrum full history on Railway without keys | Public Blockscout hosts may refuse cloud IPs with 403 | Optional: set a free `AMLPRO_BLOCKSCOUT_API_KEY` in Railway (free; already set in GitHub secrets) |
 | Aptos indexer volume | The anonymous tier is rate limited | Optional: a free Aptos Build key (not required; the fallback works) |
 | Polkadot | Disabled by owner request; needs a free Subscan key | Optional: provide a key and remove `polkadot` from `AMLPRO_DISABLED_NETWORKS` |
