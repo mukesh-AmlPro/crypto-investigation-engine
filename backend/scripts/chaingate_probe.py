@@ -22,12 +22,17 @@ from app.chains import chaingate
 from app.chains.evm import EVMChain, TRANSFER_TOPIC
 
 FRESH_SECONDS = int(os.getenv("CHAINGATE_PROBE_FRESH_SECONDS", "900"))
+# The keyless tier is rate-limited per IP: pace calls and pause between networks unless a key is configured.
+KEYLESS_CALL_INTERVAL = float(os.getenv("CHAINGATE_PROBE_KEYLESS_CALL_INTERVAL", "3"))
+KEYLESS_NETWORK_PAUSE = float(os.getenv("CHAINGATE_PROBE_KEYLESS_NETWORK_PAUSE", "45"))
 
 
 async def probe(network: str, key: str) -> dict:
     a = EVMChain(network)
     a.rpc_endpoints = [{"name": chaingate.SOURCE_NAME, "url": chaingate.rpc_url(network),
                         "params": {"api_key": key} if key else None, "timeout": chaingate.timeout(), "kind": "chaingate"}]
+    if not key:
+        a.min_interval = KEYLESS_CALL_INTERVAL
     checks, started = {}, time.perf_counter()
 
     async def check(name, coro):
@@ -59,16 +64,20 @@ async def probe(network: str, key: str) -> dict:
     if sample:
         await check("balance", _value(a.rpc("eth_getBalance", [sample["from"], "latest"], cache=False)))
         await check("receipt", _value(a.rpc("eth_getTransactionReceipt", [sample["hash"]], cache=False), key="status"))
-    else:
+    elif block:
         checks["balance"] = checks["receipt"] = {"ok": False, "detail": "no transaction in the latest block to sample"}
+    else:
+        checks["balance"] = checks["receipt"] = {"ok": False, "detail": "skipped: latest block was not retrieved"}
     if block.get("number"):
         await check("logs", _count(a.rpc("eth_getLogs", [{"fromBlock": block["number"], "toBlock": block["number"],
                                                            "topics": [TRANSFER_TOPIC]}], cache=False)))
     else:
-        checks["logs"] = {"ok": False, "detail": "no block to query"}
+        checks["logs"] = {"ok": False, "detail": "skipped: latest block was not retrieved"}
     rpc_live = all(checks[k]["ok"] for k in ("chain_id", "fresh_block", "balance", "receipt"))
+    limited = any(str(c["detail"]).startswith("RateLimited") for c in checks.values())
+    status = "LIVE" if rpc_live else ("RATE_LIMITED" if limited else "FAILED")
     return {"network": network, "endpoint": chaingate.rpc_url(network), "auth": "api_key" if key else "keyless tier",
-            "rpc_status": "LIVE" if rpc_live else "FAILED", "logs_query": "supported" if checks["logs"]["ok"] else "not verified",
+            "rpc_status": status, "logs_query": "supported" if checks["logs"]["ok"] else "not verified",
             "indexed_history": "not offered by ChainGate (RPC-only)", "elapsed_ms": int((time.perf_counter() - started) * 1000),
             "checks": checks}
 
@@ -90,17 +99,21 @@ async def _count(coro):
 async def main() -> int:
     key = chaingate.api_key()
     results = []
-    for network in chaingate.SLUGS:  # sequential: the keyless tier is rate-limited per IP
+    for i, network in enumerate(chaingate.SLUGS):  # sequential: the keyless tier is rate-limited per IP
+        if i and not key:
+            await asyncio.sleep(KEYLESS_NETWORK_PAUSE)
         results.append(await probe(network, key))
     for r in results:
-        print(f"{r['network']:<16} RPC {r['rpc_status']:<7} logs {r['logs_query']:<13} {r['elapsed_ms']:>6} ms  "
+        print(f"{r['network']:<16} RPC {r['rpc_status']:<12} logs {r['logs_query']:<13} {r['elapsed_ms']:>6} ms  "
               f"{r['endpoint']} ({r['auth']})  history: {r['indexed_history']}")
         for name, c in r["checks"].items():
             print(f"    {name:<12} {'ok ' if c['ok'] else 'FAIL'} {json.dumps(c['detail'], default=str)[:160]}")
     with open(os.getenv("CHAINGATE_PROBE_OUT", "chaingate-probe.json"), "w", encoding="utf-8") as fh:
         json.dump(results, fh, indent=2, default=str)
     live = sum(r["rpc_status"] == "LIVE" for r in results)
-    print(f"SUMMARY ChainGate RPC LIVE={live}/{len(results)}; indexed history offered on 0/{len(results)} (RPC-only)")
+    limited = sum(r["rpc_status"] == "RATE_LIMITED" for r in results)
+    print(f"SUMMARY ChainGate RPC LIVE={live}/{len(results)} RATE_LIMITED={limited} "
+          f"FAILED={len(results) - live - limited}; indexed history offered on 0/{len(results)} (RPC-only)")
     return 0 if live == len(results) else 1
 
 
