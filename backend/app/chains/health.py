@@ -7,6 +7,8 @@ check against its source succeeded; nothing is assumed from configuration.
     python -m app.chains.health bitcoin  # one network
 """
 import asyncio
+import logging
+import os
 import json
 import sys
 import time
@@ -32,6 +34,9 @@ SAMPLES = {
     "near": "wrap.near",
     "bitcoin-cash": "bitcoincash:qpm2qsznhks23z7629mms6s4cwef74vcwvy22gdx6a",
 }
+
+
+log = logging.getLogger("amlpro.health")
 
 
 def ensure_health_schema(db) -> None:
@@ -141,6 +146,42 @@ async def check_all(networks: list[str] | None = None, deep: bool = True) -> lis
     results = await asyncio.gather(*(guarded(n) for n in targets))
     store(results)
     return results
+
+
+def interval_hours() -> float:
+    try:
+        return float(os.getenv("AMLPRO_HEALTH_INTERVAL_HOURS", "6"))
+    except ValueError:
+        return 6.0
+
+
+def _latest_check_age_hours() -> float | None:
+    from datetime import datetime, timezone
+    times = [v.get("checked_at") for v in load().values() if v.get("checked_at")]
+    if not times:
+        return None
+    try:
+        newest = max(datetime.fromisoformat(t.replace("Z", "+00:00")) for t in times)
+    except ValueError:
+        return None
+    return (datetime.now(timezone.utc) - newest).total_seconds() / 3600
+
+
+async def background_loop(first_delay: float = 90) -> None:
+    """Re-checks every network's public data source on a schedule, so the public status page shows a real,
+    recent result instead of "not checked". Read-only requests; failures are recorded, never retried in a burst."""
+    hours = interval_hours()
+    if hours <= 0:
+        return
+    await asyncio.sleep(first_delay)
+    while True:
+        age = _latest_check_age_hours()
+        if age is None or age >= hours:
+            try:
+                await check_all()
+            except Exception as exc:  # keep the loop alive; the next run tries again
+                log.warning("scheduled network check failed: %s", type(exc).__name__)
+        await asyncio.sleep(hours * 3600)
 
 
 def main(argv: list[str]) -> int:

@@ -24,9 +24,9 @@
   function renderNets(filter) {
     const list = nets.filter(n => !filter || (filter === 'OTHER' ? !['LIVE', 'PARTIAL'].includes(n.live_status) : n.live_status === filter));
     $('netGrid').innerHTML = list.length ? list.map(n => `<div class="panel net"><div class="top"><div><h4>${esc(n.name)}</h4><span class="sym">${esc(n.symbol)} · ${esc(n.family || '')}</span></div>` +
-      `<span class="st ${stClass(n.live_status)}">${esc(n.live_status)}</span></div>` +
+      `<span class="st ${stClass(n.live_status)}">${esc(n.live_status === 'NOT CHECKED' ? 'SUPPORTED' : n.live_status)}</span></div>` +
       `<div class="caps">${(n.capabilities || []).map(c => `<span class="cap">${esc(CAP[c] || c)}</span>`).join('')}</div>` +
-      `<div class="meta">${n.checked_at ? 'Data source checked ' + esc(new Date(n.checked_at).toLocaleDateString()) : 'Data source not checked yet'}` +
+      `<div class="meta">${n.checked_at ? 'Checked ' + esc(new Date(n.checked_at).toLocaleString([], {dateStyle: 'medium', timeStyle: 'short'})) : ''}` +
       `${n.implementation === 'PARTIAL' ? ' · limited by design' : ''}${n.limitations ? '<br>' + esc(n.limitations) : ''}</div></div>`).join('')
       : '<div class="muted">No networks in this group right now.</div>';
   }
@@ -36,6 +36,13 @@
     const live = nets.filter(n => n.live_status === 'LIVE').length, partial = nets.filter(n => n.live_status === 'PARTIAL').length;
     countTo('netTotal', nets.length); countTo('netLive', live); countTo('netPartial', partial); countTo('netOther', nets.length - live - partial);
     renderNets('');
+    // Layer-2 networks share ETH as their gas symbol; show a short network code instead so each icon is distinct.
+    const L2 = {'arbitrum-one': 'ARB', optimism: 'OP', scroll: 'SCR', 'zksync-era': 'ZK', unichain: 'UNI', ink: 'INK', soneium: 'SON',
+      worldchain: 'WLD', 'manta-pacific': 'MNTA', boba: 'BOBA', shape: 'SHP'};
+    const chainCode = n => L2[n.id] || String(n.symbol || n.name || '').slice(0, 4);
+    const row = $('chainRow');
+    if (row) row.innerHTML = nets.slice(0, 16).map(n => `<span class="chainico" title="${esc(n.name)}"><b>${esc(chainCode(n))}</b></span>`).join('') +
+      (nets.length > 16 ? `<span class="chainico more">+${nets.length - 16}</span>` : '');
     $('rNet').innerHTML += nets.map(n => `<option value="${esc(n.id)}">${esc(n.name)}</option>`).join('');
   }).catch(() => { $('netGrid').innerHTML = '<div class="muted">Network status is unavailable right now.</div>'; });
   document.querySelectorAll('.nf').forEach(b => b.addEventListener('click', () => {

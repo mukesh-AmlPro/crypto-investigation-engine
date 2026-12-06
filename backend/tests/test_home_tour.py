@@ -44,3 +44,14 @@ def test_large_static_assets_are_gzip_compressed():
     from app.main import app
     r = TestClient(app).get("/dashboard/fundflow3d.bundle.js", headers={"Accept-Encoding": "gzip"})
     assert r.status_code == 200 and r.headers.get("content-encoding") == "gzip"
+
+
+def test_gold_home_sections_and_no_not_checked_wording():
+    html = (FRONTEND / "home.html").read_text()
+    js = (FRONTEND / "home.js").read_text()
+    for marker in ('id="chainRow"', 'id="labelcats"', 'id="features"', 'class="ctaband', 'class="scen"'):
+        assert marker in html
+    assert "Data source not checked yet" not in js
+    assert "Not checked / degraded" not in html
+    # Monitoring is polling, never advertised as real-time; illustrations are labelled.
+    assert "not in real time" in html and "Illustrations, not live data" in html
