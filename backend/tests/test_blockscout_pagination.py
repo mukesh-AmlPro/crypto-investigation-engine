@@ -36,3 +36,25 @@ def test_blockscout_rejects_invalid_nested_cursor(state):
     adapter = EVMChain("ethereum")
     with pytest.raises(InvalidCursor):
         asyncio.run(adapter._blockscout_history(ADDRESS, 50, _cursor_encode(state), "https://example.invalid/api/v2"))
+
+
+def test_rpc_zero_cursor_routes_to_rpc_without_explorer(monkeypatch):
+    adapter = EVMChain("ethereum")
+    monkeypatch.setattr(adapter, "history_candidates", lambda: [("blockscout", "https://example.invalid/api/v2")])
+    fallback = AsyncMock(return_value={"next_cursor": None})
+    monkeypatch.setattr(adapter, "_rpc_history", fallback)
+    asyncio.run(adapter._history(ADDRESS, cursor=_cursor_encode({"rpc": 0})))
+    fallback.assert_awaited_once_with(ADDRESS, 50, {"rpc": 0}, ["(continuing)"])
+
+
+def test_rpc_zero_cursor_does_not_restart_at_head(monkeypatch):
+    adapter = EVMChain("ethereum")
+    monkeypatch.setenv("AMLPRO_EVM_RPC_HISTORY", "on")
+    rpc = AsyncMock(return_value=[])
+    monkeypatch.setattr(adapter, "rpc", rpc)
+    asyncio.run(adapter._rpc_history(ADDRESS, 50, {"rpc": 0}, []))
+    assert rpc.await_count == 6
+    for call in rpc.await_args_list:
+        assert call.args[0] == "eth_getLogs"
+        assert call.args[1][0]["fromBlock"] == "0x0"
+        assert call.args[1][0]["toBlock"] == "0x0"
