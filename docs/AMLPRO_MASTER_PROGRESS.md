@@ -62,6 +62,7 @@ These directives define scope and limits for all work:
 | M10 | Sui disabled by default; Aptos node-API history fallback; persistent progress docs | `2746714` | run 47631467540: keyless 30/36 LIVE, keyed 34/36 LIVE; Aptos PARTIAL (not RATE_LIMITED) | DONE |
 | M12 | PR #147 merged into `main` by the owner; free Railway domain `amlpro-intelligence.up.railway.app` | `049453d` | Railway ACTIVE; `/api/v1/public/networks` serves the new network list (owner screenshot) | DONE |
 | M13 | PR #156 merged (`29063a2`) and deployed ACTIVE on Railway (owner screenshot) | `29063a2` | CI green on main; manual deploy | DONE |
+| M14 | Owner instruction "khud kro sab task" (do all tasks yourself): merged feature PRs #151→#133 (investigator workspace layout), #148 (Safe monitor), #152 (evidence register), #153 (execution forensics), #154 (bridge evidence), #150 (explorer utilities; test updated for disabled Monero). Before merging, all 7 were trial-merged on main: 535 tests pass, JS syntax OK | `fac6141`, `a5ce6df`, `e1f645f`, `51f2c8a`, `2812dd4`, `e26f31d`, `374250c` | main `374250c`: backend tests, security and frontend syntax success; Playwright 1366/390 px: home shows 36 networks, no overflow | DONE (main) / PENDING (Railway deploy) |
 | M11 | Feature parity matrix (18 capabilities, evidence, gaps) | `b4da30f`, `2746714` | `AMLPRO_FEATURE_MATRIX.md` | DONE |
 
 Earlier cycles (1–18: #136–#142 slices, PRs #146–#154, scorecard) are recorded in `AMLPRO_MASTER_EXECUTION_STATUS.md`.
@@ -80,7 +81,8 @@ Earlier cycles (1–18: #136–#142 slices, PRs #146–#154, scorecard) are reco
 | Item | Why | Owner action |
 |---|---|---|
 | Production verification of PR #147 | Merged (`049453d`); URL https://amlpro-intelligence.up.railway.app is not reachable from the agent's environment | Owner: run the Super Admin network health check in production so statuses replace "NOT CHECKED"; previously required confirming that `/health` and `/api/v1/public/networks` (36 items, 4 disabled) respond |
-| Merge of the remaining feature PRs (#146, #133, #148–#155) | Owner decision | Review and merge in the order given in `AMLPRO_MASTER_EXECUTION_STATUS.md` |
+| Railway deploy of `374250c` | The agent has no Railway access; auto-deploy did not trigger for earlier merges | Owner: Railway → Ctrl+K → Deploy Latest Commit |
+| #146 (wallet pagination) and #155 (ChainGate) | Conflicts with the new main | Agent: resolve, test and merge |
 | Polygon and Arbitrum full history on Railway without keys | Public Blockscout hosts may refuse cloud IPs with 403 | Optional: set a free `AMLPRO_BLOCKSCOUT_API_KEY` in Railway (free; already set in GitHub secrets) |
 | Aptos indexer volume | The anonymous tier is rate limited | Optional: a free Aptos Build key (not required; the fallback works) |
 | Polkadot | Disabled by owner request; needs a free Subscan key | Optional: provide a key and remove `polkadot` from `AMLPRO_DISABLED_NETWORKS` |
