@@ -8,6 +8,8 @@
 
 Previous production record: `2a29c3e` (Railway deployment `d6ee4b58`), owner spot-check 200 / 401.
 
+Update 2026-12-06: PR #156 (website network count and docs) was merged as `29063a2`. CI on `main` passed (backend tests, security, frontend syntax). The owner deployed it manually with "Deploy Latest Commit", and the owner's Railway screenshot shows it ACTIVE with "Deployment successful". **Production now runs `29063a2`.** Railway auto-deploy did not start for #147 or #156, so a manual deploy is needed after each merge until the Source settings are checked.
+
 Production incident and fix (2026-12-06): after the subdomain was renamed, the app returned "Invalid host header". The cause was `AMLPRO_ALLOWED_HOSTS` still listing the old hostname. The owner set it to `amlpro-intelligence.up.railway.app` and redeployed, and the API then responded.
 
 ## Rules
