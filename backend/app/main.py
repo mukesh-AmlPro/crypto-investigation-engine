@@ -29,6 +29,7 @@ from app.intel.safe_monitor import router as safe_router
 from app.intel.screening import router as screening_router
 from app.intel.evm_execution import router as execution_router
 from app.intel.canvas_export import router as canvas_router
+from app.intel.utilities import router as utilities_router
 from app.sharing import public_router as share_public_router, router as share_router
 from app.control_centre import router as control_router
 from app.case_report import router as case_report_router
@@ -122,6 +123,7 @@ app.include_router(safe_router, prefix=settings.API_PREFIX, dependencies=investi
 app.include_router(screening_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(execution_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(canvas_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
+app.include_router(utilities_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(settings_router)
 app.include_router(share_router)
 app.include_router(share_public_router)
