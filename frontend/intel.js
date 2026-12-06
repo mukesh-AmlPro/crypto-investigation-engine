@@ -286,6 +286,8 @@ async function investigateTx(network, hash) {
   try {
     const t = await api(`/api/v1/intel/tx/${encodeURIComponent(network)}/${encodeURIComponent(hash)}`); TX = t;
     $('txExecutionBtn').classList.toggle('hidden', NET_BY[network]?.family !== 'EVM');
+    $('txDefiBtn').classList.toggle('hidden', NET_BY[network]?.family !== 'EVM');
+    $('txDefi').innerHTML = '<p class="hint">Decodes standard DeFi events from the transaction receipt. Protocols are named only for official or factory-verified contracts.</p>';
     $('txExecution').innerHTML = '<p class="hint">Optional provider-backed call tracing. Requires debug_traceTransaction support on the configured RPC.</p>';
     $('txResult').classList.remove('hidden'); $('txMessage').classList.add('hidden'); $('txId').textContent = t.tx_hash;
     $('txRiskBadge').className = badgeClass(t.risk.band); $('txRiskBadge').textContent = 'Risk: ' + t.risk.band;
@@ -304,6 +306,35 @@ async function investigateTx(network, hash) {
 }
 $('txRawBtn').addEventListener('click', () => $('txRaw').classList.toggle('hidden'));
 $('txToCase').addEventListener('click', () => TX && addReferenceToCase('transaction_hash', TX.network + ' transaction', TX.tx_hash, `Status ${TX.status}; ${TX.transfers.length} transfers; risk ${TX.risk.band}`));
+const DEFI_LEVEL = {'OFFICIAL CONTRACT': 'badge b-ok', 'FACTORY VERIFIED': 'badge b-ok', 'SIGNATURE ONLY': 'badge b-warn'};
+function defiAmounts(e) {
+  const f = e.fields, sc = e.scaled || {};
+  const keys = Object.keys(f).filter(k => /^(amount|assets|shares|tokens_sold|tokens_bought|debt_to_cover|liquidated_collateral_amount|premium|fee_amount)/.test(k));
+  return keys.map(k => `${esc(k)}: ${sc[k] ? esc(sc[k].value) + ' ' + esc(sc[k].symbol || '') : esc(f[k]) + ' <span class="hint">(raw)</span>'}`).join('<br>') || '—';
+}
+function defiParties(e) {
+  const f = e.fields;
+  return ['sender', 'recipient', 'to', 'user', 'on_behalf_of', 'liquidator', 'initiator', 'owner', 'receiver', 'buyer', 'dst', 'src', 'token_in', 'token_out', 'token0', 'token1', 'reserve', 'asset', 'collateral_asset', 'debt_asset']
+    .filter(k => f[k]).map(k => `${esc(k)}: ${addrLink(TX.network, f[k])}`).join('<br>');
+}
+$('txDefiBtn').addEventListener('click', async () => {
+  if (!TX) return;
+  const button = $('txDefiBtn'), panel = $('txDefi');
+  button.disabled = true; button.textContent = 'Decoding…';
+  try {
+    const d = await api(`/api/v1/intel/defi/${encodeURIComponent(TX.network)}/tx/${encodeURIComponent(TX.tx_hash)}`);
+    const acts = Object.entries(d.actions).map(([k, v]) => `${esc(k.replace('_', ' '))} × ${v}`).join(' · ') || 'none';
+    panel.innerHTML = `<p><b>${d.decoded_count}</b> DeFi event(s) of ${d.log_count} log(s) · ${acts}${d.protocols.length ? ' · Protocols: <b>' + d.protocols.map(esc).join(', ') + '</b>' : ''}${d.truncated ? ' · <b>Truncated by safety limits</b>' : ''}</p>` +
+      (d.events.length ? '<div class="tablewrap">' + table(['Log', 'Action', 'Contract', 'Attribution', 'Parties', 'Amounts'], d.events.map(e => [
+        e.log_index ?? '—', esc(e.action.replace('_', ' ')) + `<br><span class="hint">${esc(e.event)}</span>`, addrLink(TX.network, e.contract),
+        `<span class="${DEFI_LEVEL[e.attribution.level] || 'badge'}">${esc(e.attribution.level)}</span><br>` +
+          (e.attribution.protocol ? `<b>${esc(e.attribution.protocol)}</b> · ${esc(e.attribution.contract_label)}<br><a href="${esc(e.attribution.source_url)}" target="_blank" rel="noopener noreferrer">${esc(e.attribution.source)}</a>` : `<span class="hint">${esc(e.attribution.note)}</span>`),
+        defiParties(e), defiAmounts(e)])) + '</div>' : '<p class="hint">No catalogued DeFi event in this receipt. This does not mean no DeFi contract was called.</p>') +
+      `<p class="hint">Source: ${esc(d.source)} · Retrieved: ${esc(fmtTime(d.retrieved_at))}</p>` + d.limitations.map(x => `<p class="hint">• ${esc(x)}</p>`).join('');
+  } catch (err) {
+    panel.innerHTML = `<div class="message error">${esc(err.message)}</div>`;
+  } finally { button.disabled = false; button.textContent = 'Decode DeFi events'; }
+});
 $('txExecutionBtn').addEventListener('click', async () => {
   if (!TX) return;
   const button = $('txExecutionBtn'), panel = $('txExecution');
