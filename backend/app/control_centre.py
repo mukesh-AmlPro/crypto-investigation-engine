@@ -22,7 +22,7 @@ router = APIRouter(prefix="/api/v1/admin", tags=["Super Admin control centre"])
 
 SECURITY_ACTIONS = ("auth.login", "auth.mfa_verify", "authz.denied", "security.csrf_rejected", "share.view_denied",
                     "auth.step_up", "mfa.disabled", "mfa.reset_by_admin", "user.super_admin_recovered_offline",
-                    "auth.password_recovery_requested", "case.access_denied")
+                    "auth.password_recovery_requested", "auth.password_recovery_throttled", "case.access_denied")
 USAGE_PATHS = {"wallet_lookups": "/api/v1/intel/wallet/", "transaction_lookups": "/api/v1/intel/tx/",
                "traces": "/api/v1/intel/trace", "canvas_expansions": "/api/v1/intel/flow/",
                "cross_chain_checks": "/api/v1/intel/crosschain"}
@@ -112,6 +112,17 @@ def overview(user=Depends(require_roles(SUPER_ADMIN))):
                  for k, prefix in USAGE_PATHS.items()}
         usage.update({k: q("SELECT COUNT(*) FROM audit_log WHERE tenant_id=? AND action=? AND outcome='success' "
                            "AND created_at>=?", tenant, action, since30) for k, action in USAGE_ACTIONS.items()})
+        # Quota metering is the authoritative monthly counter; audit request totals
+        # above are operational activity and may include non-billable/failed calls.
+        quota_period = now.strftime("%Y-%m")
+        quota_rows = db.execute(
+            """SELECT metric, status, COUNT(*) AS n FROM search_usage
+               WHERE tenant_id=? AND period=? AND status IN ('consumed','reserved')
+               GROUP BY metric, status""", (tenant, quota_period)).fetchall()
+        quota_usage = {metric: {"consumed": 0, "reserved": 0} for metric in
+                       ("wallet_searches", "transaction_searches")}
+        for row in quota_rows:
+            quota_usage[row["metric"]][row["status"]] = row["n"]
         top_users = [dict(r) for r in db.execute(
             """SELECT actor_email AS email, COUNT(*) AS requests FROM audit_log WHERE tenant_id=? AND action='investigation.api_access'
                AND created_at>=? GROUP BY actor_email ORDER BY requests DESC LIMIT 10""", (tenant, since30))]
@@ -143,6 +154,7 @@ def overview(user=Depends(require_roles(SUPER_ADMIN))):
         "generated_at": now.isoformat(),
         "accounts": {**accounts, "super_admin_mfa": bool(super_mfa)},
         "usage_last_30_days": usage, "top_users_last_30_days": top_users,
+        "monthly_quota_usage": {"period": quota_period, "metrics": quota_usage},
         "security_last_7_days": {"counts": [dict(r) for r in sec_rows], "recent": recent_security},
         "networks": {"total": len(ORDER), "by_status": by_status, "last_checked_at": max(checked) if checked else None},
         "sanctions": {"active_addresses": sanc["active_addresses"], "stale": sanc["stale"],

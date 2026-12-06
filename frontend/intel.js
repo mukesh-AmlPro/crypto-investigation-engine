@@ -193,9 +193,18 @@ function renderWallet(p) {
   if ($('wApprovalsOut')) $('wApprovalsOut').textContent = 'Press Check approvals (EVM networks only).';
   // Labels & coverage
   $('wLabels').innerHTML = p.labels.length ? table(['Label', 'Classification', 'Source', 'Confidence'], p.labels.map(l => [esc(l.label), esc(l.classification), l.source_url ? `<a class="link" href="${esc(l.source_url)}" target="_blank" rel="noopener">${esc(l.source)}</a>` : esc(l.source), esc(l.confidence)])) : '<p class="hint">No labels. Absence of a label is not evidence of low risk.</p>';
+  const freshness = p.data_freshness || {};
+  const retrievalRows = (freshness.source_retrievals || []).map(x => [
+    esc(x.data_kind || '—'),
+    x.source_url ? `<a class="link" href="${esc(x.source_url)}" target="_blank" rel="noopener">${esc(x.source || x.source_url)}</a>` : esc(x.source || '—'),
+    esc(fmtTime(x.retrieved_at))
+  ]);
   $('wCoverage').innerHTML = `<p><b>History:</b> ${cov.complete_history ? 'complete' : 'partial'} · ${cov.pages_fetched} page(s) · ${cov.transfers} transfers${cov.more_available ? ' · more available' : ''}</p>` +
     (cov.history_error ? `<div class="message error">${esc(cov.history_error)}</div>` : '') + `<p class="hint">${esc(cov.coverage_note)}</p>` +
-    `<p><b>Retrieved:</b> ${esc(fmtTime(p.generated_at))}</p>` + table(['Source', 'Type', 'Notes'], p.sources.map(x => [x.url ? `<a class="link" href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.name)}</a>` : esc(x.name), esc(x.type), esc(x.notes)])) +
+    `<p><b>Report assembled:</b> ${esc(fmtTime(freshness.assembled_at || p.generated_at))}</p>` +
+    `<p><b>Latest provider retrieval:</b> ${esc(fmtTime(freshness.retrieved_at))} · Cache TTL: ${esc(freshness.cache_ttl_seconds ?? '—')}s</p>` +
+    table(['Data', 'Provider / source', 'Retrieved at'], retrievalRows) +
+    table(['Source', 'Type', 'Notes'], p.sources.map(x => [x.url ? `<a class="link" href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.name)}</a>` : esc(x.name), esc(x.type), esc(x.notes)])) +
     p.limitations.map(l => `<p class="hint">• ${esc(l)}</p>`).join('');
   const assets = [...new Set(W.rows.map(t => t.asset))];
   $('fAsset').innerHTML = '<option value="">All assets</option>' + assets.map(a => `<option>${esc(a)}</option>`).join('');
@@ -582,8 +591,8 @@ $('snUpload').addEventListener('click', async () => { const f = $('snFile').file
   catch (err) { msg($('snMessage'), err.message, 'error'); } });
 $('snScreenForm').addEventListener('submit', async e => { e.preventDefault();
   try { const r = await api(`/api/v1/intel/sanctions/screen/${$('snNetwork').value}/${encodeURIComponent($('snAddress').value.trim())}`);
-    msg($('snResult'), `${r.classification}${r.dataset_available ? '' : ' — WARNING: no sanctions dataset loaded'}` + (r.confirmed.concat(r.potential).map(m => `\n${m.entity_name} (${m.programs.join(', ')})`).join('')) + (r.note ? '\n' + r.note : ''), /Confirmed|Potential/.test(r.classification) ? 'error' : 'success'); }
-  catch (err) { msg($('snResult'), err.message, 'error'); } });
+    msg($('snAddressResult'), `${r.classification}${r.dataset_available ? '' : ' — WARNING: no sanctions dataset loaded'}` + (r.confirmed.concat(r.potential).map(m => `\n${m.entity_name} (${m.programs.join(', ')})`).join('')) + (r.note ? '\n' + r.note : ''), /Confirmed|Potential/.test(r.classification) ? 'error' : 'success'); }
+  catch (err) { msg($('snAddressResult'), err.message, 'error'); } });
 
 // ------------------------------------------------------------------ data transparency
 async function loadDataSources() {

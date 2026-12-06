@@ -1,8 +1,10 @@
 # AMLPro Crypto Investigator — Product Scope
 
-AMLPro Crypto Investigator is a standalone blockchain investigation product. Its scope is cryptocurrency wallets, transactions, fund flows and the investigation records built from them.
+AMLPro Crypto Investigator is a standalone blockchain investigation product. Its scope is cryptocurrency wallets, transactions, fund flows, blockchain-address and transaction-participant sanctions screening, sourced blockchain intelligence, and the investigation records built from them.
 
-**Out of scope (deliberately removed):** AML learning academy, sanctions/PEP/adverse-media screening, customer risk assessment, JRA, and STR/SMR reporting studio. An audit of the codebase confirmed none of these modules exist in the repository.
+**In scope:** sanctions screening is limited to blockchain addresses and the distinct addresses participating in blockchain transactions. It uses network-aware address matching, source provenance, reviewable intelligence labels, and explicit data-coverage limitations.
+
+**Out of scope (deliberately removed):** AML learning academy, PEP/adverse-media screening, customer onboarding and customer risk assessment, JRA, and STR/SMR reporting studio. AMLPro is not a general customer due-diligence or regulatory filing platform.
 
 ## Modules and status
 
@@ -14,10 +16,10 @@ All 23 catalog networks have adapters with free default sources — see [NETWORK
 
 ## Roadmap (next)
 
-1. Interactive network graph (expand nodes, filter by token/amount/time, export).
-2. Transaction analytics: timeline, repeated counterparties, multi-wallet comparison.
-3. Investigation report builder (PDF) with graph snapshots and evidence hashes.
-4. PostgreSQL storage for multi-instance deployments.
-5. Entity attribution labels with source and confidence.
+1. Expand transaction forensics with state/balance deltas and broader event decoding where providers support them.
+2. Improve multi-hop UTXO clustering while keeping heuristic confidence and ownership disclaimers explicit.
+3. Broaden sourced entity attribution coverage after licence and provenance review.
+4. Add balance history and NFT holdings where reliable free/public sources are available.
+5. Continue accessibility, end-to-end browser testing, backup/restore verification, and production release hardening.
 
 Analytical indicators are not proof of criminal conduct; results depend on provider coverage and indexing.

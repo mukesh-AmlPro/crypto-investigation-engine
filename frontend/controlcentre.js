@@ -17,7 +17,16 @@
         stat('Super Admin MFA', a.super_admin_mfa ? 'ON' : 'OFF', `exactly ${a.super_admins} Super Admin (enforced)`, !a.super_admin_mfa) +
         stat('Open alerts', al.open || 0, `${al.acknowledged || 0} acknowledged · checks every ${d.monitoring.interval_minutes || '—'} min`, (al.open || 0) > 0) +
         stat('Last backup', b.latest ? (b.latest_age_days === 0 ? 'today' : `${b.latest_age_days} day(s) ago`) : 'none', b.warning || b.folder, !!b.warning);
-      $('ccUsage').innerHTML = kv(d.usage_last_30_days) + '<p class="hint">Most active users</p>' +
+      const quota = d.monthly_quota_usage;
+      const quotaRows = Object.entries(quota.metrics).flatMap(([metric, v]) => [
+        [label(metric) + ' consumed', v.consumed],
+        [label(metric) + ' in progress', v.reserved]
+      ]);
+      $('ccUsage').innerHTML = '<h3>Monthly quota usage · ' + e(quota.period) + '</h3>' +
+        table(['Quota metric', 'Count'], quotaRows.map(([k, v]) => [e(k), e(v)])) +
+        '<p class="hint">Consumed and active reservations are counted from the quota ledger; released searches are excluded.</p>' +
+        '<h3>Operational activity · last 30 days</h3>' + kv(d.usage_last_30_days) +
+        '<p class="hint">Most active users</p>' +
         table(['User', 'Investigation requests'], d.top_users_last_30_days.map(u => [e(u.email), e(u.requests)]));
       const sec = d.security_last_7_days;
       $('ccSecurity').innerHTML = table(['Event', 'Outcome', 'Count'], sec.counts.map(c => [e(c.action), e(c.outcome), e(c.n)])) +
@@ -42,6 +51,51 @@
         (c.warnings.length ? c.warnings.map(x => `<div class="message">${e(x)}</div>`).join('') : '<p class="hint">No configuration warnings.</p>') +
         table(['Limit', 'Value', 'Default'], d.quotas_and_limits.map(q => [e(q.description), e(q.value), e(q.default)]));
     } catch (err) { $('ccStats').innerHTML = `<div class="message error">${e(err.message)}</div>`; }
+  }
+
+  async function loadPlans() {
+    try {
+      const [d, users] = await Promise.all([
+        api('/api/v1/admin/entitlements'), api('/api/v1/auth/users')
+      ]);
+      $('ccPlans').innerHTML = '<p class="hint">Billing enabled: no. Free is the default. Plan changes are audited and take effect immediately; do not assign a paid tier unless your organisation has approved it.</p>' +
+        table(['Plan', 'Wallet searches / month', 'Transaction searches / month', 'Action'],
+          d.plans.map(p => [e(p.plan.toUpperCase()),
+            '<input class="field" type="number" min="0" max="10000000" step="1" data-plan-wallet="' + e(p.plan) + '" value="' + e(p.wallet_searches) + '">',
+            '<input class="field" type="number" min="0" max="10000000" step="1" data-plan-tx="' + e(p.plan) + '" value="' + e(p.transaction_searches) + '">',
+            '<button class="btn secondary" type="button" data-plan-save="' + e(p.plan) + '">Save limits</button>'])) +
+        '<h3>Investigator plan assignments</h3>' +
+        table(['Investigator', 'Current plan / assign', 'Action'],
+          users.items.filter(u => u.role === 'investigator').map(u => {
+            const assigned = d.assignments.find(a => a.user_id === u.id);
+            const current = assigned ? assigned.plan : 'free';
+            return [e(u.email), '<select class="field" data-user-plan="' + e(u.id) + '">' +
+              d.plans.map(p => '<option value="' + e(p.plan) + '"' + (p.plan === current ? ' selected' : '') + '>' + e(p.plan.toUpperCase()) + '</option>').join('') +
+              '</select>', '<button class="btn secondary" type="button" data-user-plan-save="' + e(u.id) + '">Assign plan</button>'];
+          }));
+    } catch (err) { $('ccPlans').innerHTML = '<div class="message error">' + e(err.message) + '</div>'; }
+  }
+
+  async function savePlan(ev) {
+    const button = ev.target.closest('[data-plan-save]');
+    if (!button) return;
+    const plan = button.dataset.planSave;
+    const wallet = document.querySelector('[data-plan-wallet="' + CSS.escape(plan) + '"]');
+    const tx = document.querySelector('[data-plan-tx="' + CSS.escape(plan) + '"]');
+    const walletValue = Number(wallet.value), txValue = Number(tx.value);
+    if (!Number.isInteger(walletValue) || !Number.isInteger(txValue) ||
+        walletValue < 0 || txValue < 0 || walletValue > 10000000 || txValue > 10000000) {
+      return notify('Enter whole-number limits between 0 and 10,000,000.', 'error');
+    }
+    button.disabled = true;
+    try {
+      await api('/api/v1/admin/entitlements/' + encodeURIComponent(plan), {
+        method: 'PUT', body: JSON.stringify({wallet_searches: walletValue, transaction_searches: txValue})
+      });
+      notify(plan.toUpperCase() + ' monthly search limits saved and audited.', 'success');
+      await loadPlans();
+    } catch (err) { notify(err.message, 'error'); }
+    finally { button.disabled = false; }
   }
 
   async function loadProviders() {
@@ -73,10 +127,29 @@
     } catch (err) { notify(err.message, 'error'); }
   }
 
+  async function saveUserPlan(ev) {
+    const button = ev.target.closest('[data-user-plan-save]');
+    if (!button) return;
+    const userId = button.dataset.userPlanSave;
+    const select = document.querySelector('[data-user-plan="' + CSS.escape(userId) + '"]');
+    button.disabled = true;
+    try {
+      await api('/api/v1/admin/entitlements/users/' + encodeURIComponent(userId), {
+        method: 'PUT', body: JSON.stringify({plan: select.value})
+      });
+      notify('Investigator plan assignment saved and audited.', 'success');
+      await loadPlans();
+    } catch (err) { notify(err.message, 'error'); }
+    finally { button.disabled = false; }
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     $('pvTable').addEventListener('click', providerAction);
+    $('ccPlans').addEventListener('click', savePlan);
+    $('ccPlans').addEventListener('click', saveUserPlan);
+    $('ccPlansRefresh').addEventListener('click', loadPlans);
     $('ccRefresh').addEventListener('click', load);
-    const onPage = () => { if ((location.hash || '').slice(1) === 'control') { load(); if (signedInUser && signedInUser.role === 'super_admin') loadProviders(); } };
+    const onPage = () => { if ((location.hash || '').slice(1) === 'control') { load(); if (signedInUser && signedInUser.role === 'super_admin') { loadProviders(); loadPlans(); } } };
     window.addEventListener('hashchange', onPage);
     const wait = setInterval(() => { if (signedInUser) { clearInterval(wait); onPage(); } }, 500);
   });

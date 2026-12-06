@@ -181,3 +181,21 @@ def test_login_attempts_are_throttled_persistently(setup_auth):
     })
     assert locked.status_code == 429
     assert locked.json()["detail"] == "Too many login attempts. Try again later."
+
+
+def test_password_recovery_is_rate_limited_without_account_disclosure(setup_auth, monkeypatch):
+    sent = []
+    monkeypatch.setattr(auth_module, "send_password_reset_email",
+                        lambda email, token: sent.append((email, token)))
+    client = TestClient(app)
+    responses = [
+        client.post("/api/v1/auth/password/recovery/request", json={"email": "admin@example.test"})
+        for _ in range(4)
+    ]
+    assert all(response.status_code == 200 for response in responses)
+    assert all(response.json() == responses[0].json() for response in responses)
+    assert len(sent) == 3
+    with sqlite3.connect(setup_auth) as db:
+        assert db.execute("SELECT COUNT(*) FROM password_reset_tokens").fetchone()[0] == 3
+        assert db.execute("SELECT COUNT(*) FROM password_recovery_limits WHERE blocked_until IS NOT NULL").fetchone()[0] == 2
+        assert db.execute("SELECT COUNT(*) FROM audit_log WHERE action='auth.password_recovery_throttled'").fetchone()[0] == 1

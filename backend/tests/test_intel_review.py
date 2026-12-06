@@ -74,6 +74,10 @@ def test_screening_reports_pending_records_as_under_review(monkeypatch):
     monkeypatch.setattr(screening, "get_adapter", lambda n: Fake())
     from app.intel.labels import add_label
     with connect() as db:  # an Investigator submission awaiting review (fixture address format)
+        db.execute(
+            "INSERT OR IGNORE INTO users (id,email,display_name,password_salt,password_hash,role,is_active,created_at,updated_at,tenant_id) "
+            "VALUES ('inv-1','inv@example.test','Investigator','test-salt','test-hash','investigator',1,'2026','2026','default')"
+        )
         add_label(db, network="bitcoin", address="tb1-pending-addr", label="Reported scam", category="scam",
                   classification="INDEPENDENTLY VERIFIED", source="TEST FIXTURE", source_url="https://example.test",
                   created_by="inv@example.test", tenant_id="default", review_status="pending")

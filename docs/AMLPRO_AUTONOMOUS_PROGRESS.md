@@ -1,0 +1,120 @@
+# AMLPro Engineering Progress
+
+## 2026-12-05 — Search quota coverage
+
+- Extended server-side monthly quota reservations to the authenticated fund-flow endpoint (`GET /intel/flow/{network}/{address}`) and bounded multi-hop trace endpoint (`POST /intel/trace`), using the wallet-search allowance.
+- Extended transaction-search metering to the optional EVM execution trace endpoint (`GET /intel/tx/{network}/{tx_hash}/execution`).
+- Failed provider/validation operations release their reservation; successful operations consume it.
+- Existing wallet profile, CSV export, wallet report, and transaction investigation metering remains in place.
+- Validation: source-level review only in this session. Automated tests have not yet been run; do not treat this change as verified until CI completes.
+- Remaining risks: audit other blockchain investigation routers for equivalent unmetered provider-backed search paths; add focused route tests for quota exhaustion and release behavior.
+
+## 2026-12-05 — Regression diagnosis and test fixture repair
+
+- CI initially exposed a test-fixture mismatch: the authenticated API test dependency returned a synthetic `admin-1` principal that was not persisted in the isolated database, while usage reservations correctly enforce a foreign key to real users.
+- Updated the shared API test fixture to seed that test-only principal in the isolated test database before overriding authentication. This preserves the production foreign-key integrity instead of weakening the schema.
+- The wallet intelligence, flow, report and trace failures in that run were downstream of the same reservation foreign-key error; the sanctions-field assertions were not evidence of a missing production response field.
+- Validation: a new CI run is required after this fixture repair. Do not mark the regression suite complete until the new run passes.
+
+
+## 2026-12-05 — Continued regression fixes and Super Admin quota visibility
+
+- CI run 29 confirmed the dedicated entitlement tests pass and 398 backend tests pass, with one remaining failure: the control-centre overview test received 401 after its broad test-auth fixture was correctly excluded from that module.
+- Corrected the control-centre test to explicitly provide a test Super Admin dependency override for the overview request; the override is removed in a finally block.
+- Excluded role-migration and control-centre tests from the shared synthetic-user fixture so migration tests can create their own legacy users table and dashboard counts reflect only records inserted by the test.
+- Moved the contract-inspection quota reservation until after the adapter capability check. Unsupported non-EVM requests now return the documented 501 without attempting a database reservation or consuming quota.
+- Added authoritative monthly quota-ledger totals (consumed and active reservations, excluding released reservations) to the Super Admin overview and dashboard.
+- Added focused assertions for consumed/reserved/released quota states.
+- Validation: run 29 is an earlier snapshot (398 passed, 1 failed); the final test-fixture and quota-dashboard commits are newer and have not yet received a CI run. Do not treat them as verified. The entitlement test step passed in run 29.
+
+- Continued work while regression fixes were pending: Super Admin plan assignments are now tenant-scoped, and plan-limit/assignment changes require recent authentication and emit audit events.
+- Added regression coverage for cross-tenant assignment denial and the two audit events.
+- Added an authenticated account-security usage panel showing the user's active plan, UTC monthly period, consumed/reserved searches, remaining allowance, and the fact that checkout is disabled.
+- Validation remains pending on these newest commits. The latest completed CI snapshot predates these changes; do not infer a pass from the earlier run.
+
+- Added a Super Admin control-centre panel to edit monthly wallet and transaction search limits for each plan. The UI validates integer bounds, calls the existing server-enforced API, and requires fresh authentication; checkout remains disabled.
+- Extended the Super Admin search-plan panel with tenant-scoped Investigator plan assignment controls. It reads only the current tenant's users/assignments and uses the existing step-up-protected, audited assignment API.
+
+- Audited the older /api/v1/bitcoin, /ethereum, /evm, /tron, /solana, /chains, and /investigations route families. Added a shared path classifier and yield dependency so provider-backed balance/history/profile/fund-flow lookups reserve wallet quota, transaction lookups/index operations reserve transaction quota, and metadata/address validation endpoints do not consume search allowance.
+- The shared dependency releases reservations for raised errors and cancellations, and consumes them after successful responses. Added mapping and integration tests for a successful legacy fund-flow request and a provider-unavailable transaction request.
+- Latest CI for the new legacy-route metering test commit is running; no pass claim until its completion.
+
+- Verification checkpoint: CI run 47 on commit 996398d passed the dedicated entitlement tests and the complete backend regression suite (400 passed, 1 upstream Starlette/httpx deprecation warning). Frontend syntax, security tests/dependency audit, live-network smoke, and trace backend workflows also passed on that same commit. This evidence does not cover later Super Admin plan-editor or legacy-route metering commits; their newer CI is tracked separately.
+
+- Added persistent password-recovery throttling keyed by hashed account identifier and client IP. Throttled requests keep the same generic response as eligible requests, no additional reset token/email is generated, and the throttle event is visible in the Super Admin security overview. Added a regression test for the non-enumerating behavior.
+- Password-recovery throttle storage now prunes keys older than two configured windows, preventing unbounded accumulation of hashed email/IP entries.
+- The first legacy-route metering regression run reached 402 passing tests; its only failure was a malformed Ethereum transaction-hash fixture (missing the required 0x prefix), which caused address/hash validation to return 400 before the provider-unavailable branch. Corrected the fixture to use a valid EVM hash so the test exercises quota release on provider failure.
+
+- Added transaction-level sanctions screening at POST /api/v1/intel/screen/transaction. It fetches one normalized transaction, extracts distinct participants from top-level sender/recipient and transfer/input/output/internal-call fields, validates addresses for the selected chain, screens up to 25 participants against the address sanctions dataset and reviewed intelligence labels, and discloses truncation/invalid participants. The endpoint uses the transaction-search quota and emits an auditable screening event. Added an integration test with test-only Bitcoin transaction fixtures.
+
+- Extended wallet-search metering to batch address screening: each distinct valid address reserves one wallet search before provider work; failed provider-history lookups release their individual reservation; invalid/duplicate addresses do not consume quota. Batch reservations are rolled back if the allowance cannot cover the complete batch. Added a regression test for consumed/released counts.
+- Transaction screening now maps unsupported adapters to 501 and provider outages to a generic 502 response; the transaction quota reservation is released in either failure case. Added a provider-outage release test.
+
+- Added the transaction-screening UI to the authenticated screening workspace: network selector, transaction hash/signature input, screening action, participant results, status counts, invalid-address disclosure, and explicit participant-cap warning. It calls the new transaction screening API.
+- The address-screening quota regression exposed one additional test-only identity mismatch: the pending-label screening test overrides authentication with inv-1 but had not persisted that principal. Seeded the investigator in its isolated database rather than weakening quota foreign keys.
+
+- Verification checkpoint: the full backend suite passed on commit 0c282123 (406 passed, 1 Starlette/httpx deprecation warning). Frontend syntax and security checks also passed on that commit. The later fe6001 commit only updates this progress document. Commercial entitlement and live-network workflows are still tracked separately.
+
+- Added regression coverage that invalid transaction hashes release rather than consume transaction quota, invalid/duplicate addresses do not overcharge, and a batch that exceeds the wallet allowance releases all pre-reserved entries instead of partially charging.
+- Transaction screening now also extracts nested from/to, owner/spender/operator, contract and token addresses from event/log records, with a hard candidate cap. The UI displays transaction block/time/fee and links to provider provenance.
+
+- Verification checkpoint: the full backend suite passed on commit 66c105a7 (409 passed, 1 Starlette/httpx deprecation warning). This includes the new quota edge-case tests and password-recovery throttling tests. Frontend syntax and security/dependency checks also passed on adjacent commits in this sequence. Newer plan-label UI changes are under a separate current CI run.
+
+- Added CSV export for transaction sanctions screening, including participant address, status, reasons, sanctions classification, intelligence labels/source, and screening timestamp. Stale export is hidden while a new transaction screen is running.
+- Transaction screening now maps malformed transaction identifiers to 422 and releases their reservation; provider outages remain generic 502 and unsupported adapters 501. Added a regression test for invalid-hash quota release.
+
+- Expanded entitlement regression coverage for concurrent reservation races (12 parallel requests against a 3-search allowance), tenant isolation of usage records, and monthly period rollover. These tests are now part of the current backend CI run.
+
+- Verification checkpoint: commit f248c3bc passed the full backend suite (410 passed, 1 Starlette/httpx deprecation warning), frontend syntax, security/dependency checks, and live-network smoke checks. The newer 8639a52 commit adds concurrency/tenant/month-boundary entitlement tests; its CI is still running.
+
+- Added a manual refresh/retry control to the account quota panel so usage can be refreshed after searches without signing out or reloading the entire workspace; the control persists after panel re-render and API errors.
+
+- Verification checkpoint: commit 8639a52 passed the full backend suite (413 passed, 1 Starlette/httpx deprecation warning), frontend syntax, security control tests, and dependency audit. The run includes the concurrent quota reservation, tenant-isolation, and monthly-rollover tests. Live-network smoke checks were superseded/cancelled by the next push; a prior commit f248c3bc passed those smoke checks.
+
+- Verification checkpoint: commit 31824023 passed the full backend suite (413 passed, 1 warning), frontend JavaScript syntax, and security/dependency checks. The live-network smoke workflow for this commit is still in progress.
+
+- Audited the EVM token/NFT/Permit2 approval investigation route, which performs provider-backed wallet history and log lookups. It now consumes one wallet-search quota per valid investigation, does not reserve for unsupported networks/invalid addresses, and releases on provider failure. Added success, validation-no-charge, and provider-failure-release tests.
+
+- Extended quota coverage to the multi-victim scam-network graph investigation. Each distinct valid victim wallet reserves one wallet search; invalid/duplicate victims do not reserve; only successfully traced victims consume quota, and failed victim traces release their reservations. Added success, validation, and provider-failure tests.
+- The first approval/scam-network quota test run exposed test-only assumptions: the validation tests queried a quota table before creating its schema, and a partial approval response was incorrectly expected to be a provider failure. The tests now initialize the ledger for zero-usage assertions and simulate an explicit ChainError for the release case; partial-but-valid coverage remains a successful charged investigation.
+
+- Verification checkpoint: commit 6242858b passed the full backend suite (415 passed, 1 warning), frontend syntax, security controls, and dependency audit. The run includes EVM approval-investigation and multi-victim scam-network quota tests. Latest live-network smoke success remains the preceding commit 31824023; the 624 run's smoke workflow was superseded by a subsequent push.
+
+- Corrected product-scope and README/status documentation: sanctions screening is explicitly in scope only for blockchain addresses and transaction participants; PEP/adverse-media/customer due diligence and the learning academy remain out of scope. Updated the competitor matrix and API/screening docs to match implemented capabilities and remaining gaps.
+
+- Latest PR-head verification: commit 2188c077 passed the full backend suite (415 passed, 1 warning), frontend JavaScript syntax, security controls/dependency audit, and the dedicated commercial entitlement workflow. Live-network smoke checks are still running.
+
+- Live-network smoke checks also passed on commit 2188c077 for all configured public blockchain sources. Together with the backend, frontend, security, dependency, and entitlement checks above, all current CI workflows for the PR head completed successfully; the subsequent be63a33 documentation-only commit does not change executable code.
+
+## 2026-12-05 — Backup restore failure safety
+
+- Reworked `restore_backup()` to stage the database, evidence directory, and included external audit checkpoint beside their destinations before replacing existing data.
+- Restore now moves current data aside, installs staged paths, and on an installation error removes partial replacements and attempts to rename the previous data back. Temporary staged paths are cleaned up in the install/rollback path.
+- Added a fault-injection regression test that forces evidence installation to fail after the database has been installed, then verifies the original database and encrypted evidence are restored.
+- Updated the security operations runbook to describe staging, rollback attempts, and operator actions after a restore error.
+- Validation on commit `0ffeef06`: dedicated commercial entitlement tests passed (6 passed); complete backend regression suite passed (419 passed, 1 upstream Starlette/httpx deprecation warning). Workflow run `47528544235` completed successfully. The later `69a6a7d2` commit changes only this progress/runbook documentation.
+- Scope/limitation: rollback is best-effort across multiple filesystem paths, not a single cross-path atomic transaction. Keep the application stopped during restore and inspect the outcome after any error. No claim of cryptographic manifest authentication or immutable backup storage is made.
+
+## 2026-12-05 — Restore staging cleanup and full CI verification
+
+- Hardened restore preparation so a failed database/evidence/checkpoint staging copy removes partial `.restore-stage-*` artifacts before returning an error; live target data is not moved until all required staging copies succeed.
+- Added fault-injection coverage for an evidence staging-copy failure and assertions that original target database/evidence remain present and temporary staging artifacts are removed.
+- Validation on commit `d0e7f092`: backend regression `420 passed, 1 warning`; commercial entitlement tests `6 passed` plus complete backend regression `420 passed, 1 warning`; frontend syntax passed; security controls and dependency audit passed; configured public blockchain live-network smoke passed. GitHub Actions PR runs: `47528933428`, `47528933470`, `47528933478`, `47528933420`, `47528933461` — all completed successfully.
+- Remaining warnings: upstream Starlette/httpx TestClient deprecation and GitHub Action Node.js 20 deprecation notices; neither failed the workflows.
+- The CI run verifies the restore staging cleanup and rollback tests on the current development PR branch. The PR remains Draft/unmerged and production remains unchanged.
+
+## 2026-12-05 — Transaction investigation route verification
+
+- Added route-level coverage for transaction investigation when the transaction has no decoded transfers but does include top-level sender and recipient fields. Both participants are screened and included in risk calculation.
+- Added execution-trace route tests for successful provider responses, unsupported providers, provider outages, invalid hashes, audit-event recording, and transaction quota consume/release behavior.
+- Added transaction-investigation provider-failure and invalid-hash quota-release tests. The first test attempt exposed a fixture-isolation issue: the screening fixture patched the screening module's adapter factory but not the investigation route's separately imported adapter factory. The route tests now explicitly patch the route adapter factory and exercise deterministic fixtures.
+- Validation: CI run [47543418045](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/47543418045) passed the entitlement suite (6 passed) and full backend regression suite (432 passed, 1 upstream Starlette/httpx deprecation warning).
+- The warning is from the test-client dependency integration, not an AMLPro test failure. Frontend syntax, browser-level behavior, accessibility, and deployment smoke checks remain separate validation tasks.
+
+## 2026-12-05 — Wallet intelligence provenance and freshness
+
+- Wallet profile history collection now preserves per-page provider provenance (source, source URL, retrieval timestamp) alongside the existing history coverage metadata.
+- Wallet profile freshness now distinguishes provider retrieval time from report assembly time, includes the configured chain-cache TTL, and lists retrieval records separately for balance and history data.
+- This avoids presenting the profile generation timestamp as if it were the provider's actual retrieval timestamp. Cached provider responses retain their original retrieval timestamp.
+- Validation: CI run [47544058489](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/47544058489) passed 6 entitlement tests and the full backend regression suite (432 passed, 1 upstream Starlette/httpx deprecation warning). Frontend syntax CI run [47544058368](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/47544058368) also passed.
+- Remaining: frontend should display the separate source retrieval timestamps in the wallet intelligence view; browser-level, accessibility, and live-provider freshness checks remain open.
