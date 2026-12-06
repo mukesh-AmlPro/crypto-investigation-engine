@@ -1,0 +1,53 @@
+"""Exhaustive role check: exactly these operations are Super Admin only.
+
+Every API operation is called as an authenticated Investigator. The set answering 403 must equal
+SUPER_ADMIN_ONLY, so a new admin endpoint must be listed deliberately and an admin endpoint that
+loses its role check fails this test. Live provider routes are skipped (they are not role-gated).
+"""
+import re
+
+from fastapi.testclient import TestClient
+
+from app.auth import get_current_user, require_recent_authentication
+from app.main import app
+
+SUPER_ADMIN_ONLY = {
+    "DELETE /api/v1/admin/providers/{key}", "GET /api/v1/admin/providers", "PUT /api/v1/admin/providers/{key}",
+    "GET /api/v1/admin/overview", "GET /api/v1/admin/settings", "PUT /api/v1/admin/settings",
+    "GET /api/v1/admin/scam-reports", "POST /api/v1/admin/scam-reports/{report_id}/review",
+    "GET /api/v1/audit/checkpoints", "POST /api/v1/audit/checkpoints", "GET /api/v1/audit/events", "GET /api/v1/audit/verify",
+    "GET /api/v1/auth/users", "POST /api/v1/auth/users", "PATCH /api/v1/auth/users/{user_id}",
+    "POST /api/v1/auth/users/{user_id}/mfa/reset", "POST /api/v1/auth/users/{user_id}/sessions/revoke",
+    "DELETE /api/v1/cases/{case_id}/evidence/files/{file_id}",
+    "PATCH /api/v1/cases/{case_id}/evidence/files/{file_id}/legal-hold",
+    "POST /api/v1/chains/health/check", "POST /api/v1/intel/sanctions/update",
+    "POST /api/v1/labels/import", "GET /api/v1/labels/review-queue", "POST /api/v1/labels/records/{label_id}/review",
+    # Commercial entitlements administration (workspace PR #133); checked only when the routes exist.
+    "GET /api/v1/admin/entitlements", "PUT /api/v1/admin/entitlements/users/{user_id}", "PUT /api/v1/admin/entitlements/{plan}",
+}
+INVESTIGATOR = {"id": "inv-rbac", "email": "inv-rbac@example.test", "display_name": "Inv", "role": "investigator",
+                "tenant_id": "default", "is_active": True, "created_at": "2026-01-01T00:00:00+00:00"}
+LIVE_PROVIDER = re.compile(r"/(balance|history|tx|transaction|trace|profile|approvals|safe)/|/address/")
+
+
+def test_super_admin_only_operations_are_exactly_the_pinned_set(monkeypatch):
+    monkeypatch.setenv("AMLPRO_CHAIN_TIMEOUT_SECONDS", "0.5")
+    app.dependency_overrides[get_current_user] = lambda: INVESTIGATOR
+    app.dependency_overrides[require_recent_authentication] = lambda: True
+    client = TestClient(app, raise_server_exceptions=False)
+    denied, checked, present = set(), 0, set()
+    for path, ops in app.openapi()["paths"].items():
+        if path.startswith("/api/v1/test-"):
+            continue
+        for method in ops:
+            name = f"{method.upper()} {path}"
+            present.add(name)
+            if name in SUPER_ADMIN_ONLY or not LIVE_PROVIDER.search(path):
+                checked += 1
+                if client.request(method.upper(), re.sub(r"\{[^}]+\}", "x0", path), json={}).status_code == 403:
+                    denied.add(name)
+    assert checked > 80
+    assert denied - SUPER_ADMIN_ONLY == set(), f"unexpected 403 for investigators: {denied - SUPER_ADMIN_ONLY}"
+    pinned = SUPER_ADMIN_ONLY & present
+    assert len(pinned) >= 24
+    assert pinned - denied == set(), f"admin-only operations reachable by investigators: {pinned - denied}"
