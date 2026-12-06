@@ -82,15 +82,22 @@ def test_trace_rejects_malformed_provider_numeric_fields():
 @pytest.mark.asyncio
 async def test_execution_trace_calls_debug_trace_transaction():
     with patch("app.intel.evm_execution.EVMChain.rpc", new_callable=AsyncMock) as rpc:
-        rpc.return_value = {"type": "CALL", "from": FROM, "to": TO, "value": "0x1"}
+        rpc.side_effect = [
+            {"type": "CALL", "from": FROM, "to": TO, "value": "0x1", "gas": "0x10000", "gasUsed": "0x5208"},
+            {"gasUsed": "0x5208", "effectiveGasPrice": "0x3b9aca00"},
+        ]
         result = await trace_evm_execution("ethereum", TX_HASH)
 
     assert result["available"] is True
-    rpc.assert_awaited_once_with(
+    assert result["receipt_gas_used"] == 0x5208
+    assert result["transaction_fee_native"] == "0.000021"
+    rpc.assert_any_await(
         "debug_traceTransaction",
         [TX_HASH, {"tracer": "callTracer", "tracerConfig": {"onlyTopCall": False, "withLog": True}}],
         cache=False,
     )
+    rpc.assert_any_await("eth_getTransactionReceipt", [TX_HASH], cache=False)
+    assert rpc.await_count == 2
 
 
 @pytest.mark.asyncio
