@@ -64,6 +64,7 @@ These directives define scope and limits for all work:
 | M13 | PR #156 merged (`29063a2`) and deployed ACTIVE on Railway (owner screenshot) | `29063a2` | CI green on main; manual deploy | DONE |
 | M14 | Owner instruction "khud kro sab task" (do all tasks yourself): merged feature PRs #151→#133 (investigator workspace layout), #148 (Safe monitor), #152 (evidence register), #153 (execution forensics), #154 (bridge evidence), #150 (explorer utilities; test updated for disabled Monero). Before merging, all 7 were trial-merged on main: 535 tests pass, JS syntax OK | `fac6141`, `a5ce6df`, `e1f645f`, `51f2c8a`, `2812dd4`, `e26f31d`, `374250c` | main `374250c`: backend tests, security and frontend syntax success; Playwright 1366/390 px: home shows 36 networks, no overflow | DONE (main) / PENDING (Railway deploy) |
 | M15 | Merged #146 (wallet history pagination; conflicts resolved, `7669f65`) and #155 (ChainGate optional RPC, merged with breaker/failover; ChainGate unused without a key) | `af320d5`, `6a940f3` | Main CI on `6a940f3`: backend tests, security, frontend syntax, entitlements all success; 581 tests locally | DONE (main) / PENDING (Railway deploy) |
+| M16 | DeFi intelligence (matrix #9): receipt decoding of 17 events, evidence-based attribution, 183-entry official pack (Uniswap, Aave, Balancer), dashboard card | `3f056b9` (PR #158) | Live job 146053012609: 6 networks decoded on real transactions | DONE |
 | M11 | Feature parity matrix (18 capabilities, evidence, gaps) | `b4da30f`, `2746714` | `AMLPRO_FEATURE_MATRIX.md` | DONE |
 
 Earlier cycles (1–18: #136–#142 slices, PRs #146–#154, scorecard) are recorded in `AMLPRO_MASTER_EXECUTION_STATUS.md`.
@@ -73,7 +74,7 @@ Earlier cycles (1–18: #136–#142 slices, PRs #146–#154, scorecard) are reco
 1. **Aptos LIVE.** Matrix discovery for Aptos was widened (any successful user transaction). Confirm in the next CI matrix that a real Aptos transaction and history are verified.
 2. **Migrate Sui to GraphQL.** Move the adapter to the public Sui GraphQL endpoint, verify it in the CI matrix, then remove `sui` from `DEFAULT_DISABLED`.
 3. **Find a keyless BSC history source.** Candidates are a self-hosted indexer and public BSC archive RPC log scans with a bounded range. Until then, keep BSC PARTIAL.
-4. **Fill the DeFi and mixer intelligence gaps (feature matrix #9 and #10).** Ship label packs sourced only from official or documented contract lists, with provenance.
+4. **Fill the mixer intelligence gap (feature matrix #10).** DeFi (#9) is done (M16). Mixer labels need official or documented sources only (for example, OFAC-listed Tornado Cash contracts are already covered by sanctions).
 5. **Sui/Aptos UI check.** Confirm the dashboard's network selector and address detection show the Move networks correctly, and take Playwright screenshots at 1366 and 390 px.
 6. **Update the scorecard** (`AMLPRO_COMPLETION_SCORECARD.md`) with the new network coverage.
 

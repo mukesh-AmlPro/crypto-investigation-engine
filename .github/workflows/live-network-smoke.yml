@@ -50,6 +50,14 @@ jobs:
           PYTHONDONTWRITEBYTECODE: "1"
         run: PYTHONPATH=. python scripts/live_network_smoke.py
 
+      - name: Decode real DeFi transactions (read-only)
+        working-directory: backend
+        env:
+          AMLPRO_CASES_DB_PATH: /tmp/amlpro-defi-check.sqlite3
+          AMLPRO_CHAIN_TIMEOUT_SECONDS: "15"
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: PYTHONPATH=. python scripts/defi_live_check.py
+
       - name: Verify the enabled-network capability matrix
         working-directory: backend
         env:

@@ -1,0 +1,322 @@
+"""DeFi protocol interaction intelligence for EVM transactions (feature matrix #9).
+
+Decodes the standard events a transaction's receipt emitted (swaps, lending, liquidations, flash loans,
+vault deposits and wrapping) and attributes each one to a protocol only on evidence:
+
+* OFFICIAL CONTRACT - the emitting contract is in an approved label (bundled packs are copied from each
+  protocol's own published deployment list, with the source file recorded);
+* FACTORY VERIFIED - the emitting pool's on-chain factory() is an official, labelled factory;
+* SIGNATURE ONLY - the event matches a standard signature, but the contract is not attributed. Forks reuse
+  these signatures, so no protocol name is given.
+
+Amounts are the raw on-chain integers; a scaled value is added only when the token's decimals() answered.
+Nothing here is inferred from names, and no signing or transaction is ever sent.
+"""
+import re
+
+from fastapi import APIRouter, Depends, HTTPException, Path
+
+from app.auth import get_current_user
+from app.chains.base import ChainError, NotFound, NotSupported, now_iso, scaled
+from app.chains.evm import EVM_CONFIG, EVMChain
+from app.chains.registry import ORDER
+from app.db import connect
+from app.intel.labels import labels_for
+
+router = APIRouter(prefix="/intel/defi", tags=["DeFi intelligence"])
+
+TX_HASH_RE = re.compile(r"^0x[0-9a-fA-F]{64}$")
+MAX_LOGS = 400
+MAX_POOL_LOOKUPS = 12
+MAX_TOKEN_LOOKUPS = 16
+FACTORY_SELECTOR, TOKEN0_SELECTOR, TOKEN1_SELECTOR = "0xc45a0155", "0x0dfe1681", "0xd21220a7"
+
+
+# --------------------------------------------------------------------------- keccak-256 (Ethereum variant)
+_RC = [0x0000000000000001, 0x0000000000008082, 0x800000000000808A, 0x8000000080008000, 0x000000000000808B,
+       0x0000000080000001, 0x8000000080008081, 0x8000000000008009, 0x000000000000008A, 0x0000000000000088,
+       0x0000000080008009, 0x000000008000000A, 0x000000008000808B, 0x800000000000008B, 0x8000000000008089,
+       0x8000000000008003, 0x8000000000008002, 0x8000000000000080, 0x000000000000800A, 0x800000008000000A,
+       0x8000000080008081, 0x8000000000008080, 0x0000000080000001, 0x8000000080008008]
+_ROT = [[0, 36, 3, 41, 18], [1, 44, 10, 45, 2], [62, 6, 43, 15, 61], [28, 55, 25, 21, 56], [27, 20, 39, 8, 14]]
+_M = (1 << 64) - 1
+
+
+def _rol(v: int, n: int) -> int:
+    return ((v << n) | (v >> (64 - n))) & _M if n else v
+
+
+def keccak256(data: bytes, pad: int = 0x01) -> bytes:
+    """Keccak-256 as used by Ethereum (original padding 0x01). pad=0x06 gives FIPS SHA3-256, which the tests
+    compare with hashlib to check the permutation on multi-block input."""
+    rate = 136
+    msg = bytearray(data) + bytes([pad]) + b"\x00" * ((-len(data) - 1) % rate)
+    msg[-1] |= 0x80
+    s = [[0] * 5 for _ in range(5)]
+    for off in range(0, len(msg), rate):
+        for i in range(rate // 8):
+            s[i % 5][i // 5] ^= int.from_bytes(msg[off + 8 * i: off + 8 * i + 8], "little")
+        for rc in _RC:
+            c = [s[x][0] ^ s[x][1] ^ s[x][2] ^ s[x][3] ^ s[x][4] for x in range(5)]
+            d = [c[(x - 1) % 5] ^ _rol(c[(x + 1) % 5], 1) for x in range(5)]
+            s = [[s[x][y] ^ d[x] for y in range(5)] for x in range(5)]
+            b = [[0] * 5 for _ in range(5)]
+            for x in range(5):
+                for y in range(5):
+                    b[y][(2 * x + 3 * y) % 5] = _rol(s[x][y], _ROT[x][y])
+            s = [[b[x][y] ^ (~b[(x + 1) % 5][y] & b[(x + 2) % 5][y]) for y in range(5)] for x in range(5)]
+            s[0][0] ^= rc
+    return b"".join(s[i % 5][i // 5].to_bytes(8, "little") for i in range(4))
+
+
+def topic(signature: str) -> str:
+    return "0x" + keccak256(signature.encode()).hex()
+
+
+# --------------------------------------------------------------------------- event catalogue
+# (signature, family, action, indexed field names, data field names). Every data field is a static ABI word.
+EVENTS = [
+    ("Swap(address,uint256,uint256,uint256,uint256,address)", "Uniswap V2-style pool", "swap",
+     ["sender", "to"], ["amount0_in", "amount1_in", "amount0_out", "amount1_out"]),
+    ("Swap(address,address,int256,int256,uint160,uint128,int24)", "Uniswap V3-style pool", "swap",
+     ["sender", "recipient"], ["amount0", "amount1", "sqrt_price_x96", "liquidity", "tick"]),
+    ("Swap(bytes32,address,int128,int128,uint160,uint128,int24,uint24)", "Uniswap V4-style pool manager", "swap",
+     ["pool_id", "sender"], ["amount0", "amount1", "sqrt_price_x96", "liquidity", "tick", "fee"]),
+    ("Swap(bytes32,address,address,uint256,uint256)", "Balancer V2-style vault", "swap",
+     ["pool_id", "token_in", "token_out"], ["amount_in", "amount_out"]),
+    ("TokenExchange(address,int128,uint256,int128,uint256)", "Curve-style pool", "swap",
+     ["buyer"], ["sold_id", "tokens_sold", "bought_id", "tokens_bought"]),
+    ("Supply(address,address,address,uint256,uint16)", "Aave V3-style pool", "supply",
+     ["reserve", "on_behalf_of", "referral_code"], ["user", "amount"]),
+    ("Withdraw(address,address,address,uint256)", "Aave V3-style pool", "withdraw",
+     ["reserve", "user", "to"], ["amount"]),
+    ("Borrow(address,address,address,uint256,uint8,uint256,uint16)", "Aave V3-style pool", "borrow",
+     ["reserve", "on_behalf_of", "referral_code"], ["user", "amount", "interest_rate_mode", "borrow_rate"]),
+    ("Repay(address,address,address,uint256,bool)", "Aave V3-style pool", "repay",
+     ["reserve", "user", "repayer"], ["amount", "use_atokens"]),
+    ("LiquidationCall(address,address,address,uint256,uint256,address,bool)", "Aave-style pool", "liquidation",
+     ["collateral_asset", "debt_asset", "user"], ["debt_to_cover", "liquidated_collateral_amount", "liquidator", "receive_atoken"]),
+    ("FlashLoan(address,address,address,uint256,uint8,uint256,uint16)", "Aave V3-style pool", "flash_loan",
+     ["target", "asset", "referral_code"], ["initiator", "amount", "interest_rate_mode", "premium"]),
+    ("FlashLoan(address,address,uint256,uint256)", "Balancer V2-style vault", "flash_loan",
+     ["recipient", "token"], ["amount", "fee_amount"]),
+    ("Flash(address,address,uint256,uint256,uint256,uint256)", "Uniswap V3-style pool", "flash_loan",
+     ["sender", "recipient"], ["amount0", "amount1", "paid0", "paid1"]),
+    ("Deposit(address,address,uint256,uint256)", "ERC-4626 vault", "vault_deposit",
+     ["sender", "owner"], ["assets", "shares"]),
+    ("Withdraw(address,address,address,uint256,uint256)", "ERC-4626 vault", "vault_withdraw",
+     ["sender", "receiver", "owner"], ["assets", "shares"]),
+    ("Deposit(address,uint256)", "Wrapped native token", "wrap", ["dst"], ["amount"]),
+    ("Withdrawal(address,uint256)", "Wrapped native token", "unwrap", ["src"], ["amount"]),
+]
+SIGNED = {"amount0", "amount1", "tick", "sold_id", "bought_id"}
+ADDRESS_FIELDS = {"sender", "to", "recipient", "token_in", "token_out", "reserve", "on_behalf_of", "user",
+                  "repayer", "collateral_asset", "debt_asset", "liquidator", "target", "asset", "initiator",
+                  "token", "owner", "receiver", "buyer", "dst", "src"}
+BY_TOPIC: dict[tuple[str, int], tuple] = {}
+for _sig, _family, _action, _indexed, _data in EVENTS:
+    BY_TOPIC[(topic(_sig), len(_indexed) + 1)] = (_sig, _family, _action, _indexed, _data)
+
+
+def _word(hexdata: str, i: int) -> str | None:
+    chunk = hexdata[i * 64:(i + 1) * 64]
+    return chunk if len(chunk) == 64 else None
+
+
+def _value(name: str, word: str):
+    if name in ADDRESS_FIELDS:
+        return "0x" + word[-40:]
+    if name in {"pool_id"}:
+        return "0x" + word
+    if name in {"use_atokens", "receive_atoken"}:
+        return int(word, 16) != 0
+    n = int(word, 16)
+    if name in SIGNED and n >= 1 << 255:
+        n -= 1 << 256
+    return str(n)
+
+
+def decode_log(log: dict) -> dict | None:
+    """Decode one receipt log against the catalogue. Returns None for anything that does not match exactly
+    (wrong topic count or short data), so a lookalike event is never half-decoded."""
+    topics = [str(t).lower() for t in (log.get("topics") or [])]
+    if not topics:
+        return None
+    spec = BY_TOPIC.get((topics[0], len(topics)))
+    if not spec:
+        return None
+    sig, family, action, indexed, data_fields = spec
+    data = str(log.get("data") or "0x")[2:]
+    if len(data) < 64 * len(data_fields):
+        return None
+    fields = {}
+    try:
+        for name, t in zip(indexed, topics[1:]):
+            fields[name] = _value(name, t[2:].rjust(64, "0"))
+        for i, name in enumerate(data_fields):
+            fields[name] = _value(name, _word(data, i))
+    except (TypeError, ValueError):
+        return None
+    fields.pop("referral_code", None)
+    return {"log_index": int(log["logIndex"], 16) if isinstance(log.get("logIndex"), str) else log.get("logIndex"),
+            "contract": str(log.get("address") or "").lower(), "event": sig.split("(")[0], "signature": sig,
+            "family": family, "action": action, "fields": fields}
+
+
+async def _call(adapter: EVMChain, to: str, data: str) -> str | None:
+    try:
+        out = await adapter.rpc("eth_call", [{"to": to, "data": data}, "latest"])
+    except ChainError:
+        return None
+    return out if isinstance(out, str) and len(out) >= 66 else None
+
+
+def _defi_labels(network: str, addresses: list[str]) -> dict[str, dict]:
+    with connect() as db:
+        found = labels_for(db, network, addresses)
+    out = {}
+    for addr, rows in found.items():
+        for r in rows:
+            if r["category"] == "defi":
+                out[addr.lower()] = {"label": r["label"], "entity": r.get("entity") or "", "source": r["source"],
+                                     "source_url": r["source_url"], "classification": r["classification"]}
+                break
+    return out
+
+
+async def decode_receipt(network: str, receipt: dict, adapter: EVMChain | None = None) -> dict:
+    logs = receipt.get("logs") or []
+    truncated = len(logs) > MAX_LOGS
+    events = [e for e in (decode_log(l) for l in logs[:MAX_LOGS] if isinstance(l, dict)) if e]
+    contracts = sorted({e["contract"] for e in events if e["contract"]})
+    labels = _defi_labels(network, contracts)
+
+    # A V2/V3 pool emits its own Swap; prove it is the protocol's pool by asking for its factory on chain.
+    pools = [c for c in contracts if c not in labels and any(
+        e["contract"] == c and e["family"].startswith(("Uniswap V2", "Uniswap V3")) for e in events)][:MAX_POOL_LOOKUPS]
+    pool_info: dict[str, dict] = {}
+    if adapter and pools:
+        factories = {}
+        for pool in pools:
+            raw = await _call(adapter, pool, FACTORY_SELECTOR)
+            if raw:
+                factories[pool] = "0x" + raw[-40:]
+        factory_labels = _defi_labels(network, list(set(factories.values())))
+        for pool, factory in factories.items():
+            if factory.lower() in factory_labels:
+                t0, t1 = await _call(adapter, pool, TOKEN0_SELECTOR), await _call(adapter, pool, TOKEN1_SELECTOR)
+                pool_info[pool] = {"factory": factory.lower(), "factory_label": factory_labels[factory.lower()],
+                                   "token0": "0x" + t0[-40:] if t0 else None, "token1": "0x" + t1[-40:] if t1 else None}
+
+    token_meta: dict[str, dict] = {}
+    if adapter:
+        wanted = []
+        for e in events:
+            f = e["fields"]
+            wanted += [f.get(k) for k in ("token_in", "token_out", "reserve", "asset", "token")]
+            if e["contract"] in pool_info:
+                wanted += [pool_info[e["contract"]]["token0"], pool_info[e["contract"]]["token1"]]
+            if e["action"] in ("wrap", "unwrap"):
+                wanted.append(e["contract"])
+        for tok in list(dict.fromkeys(t for t in wanted if t))[:MAX_TOKEN_LOOKUPS]:
+            symbol, decimals = await adapter._token_meta(tok)
+            if decimals is not None:
+                token_meta[tok] = {"symbol": symbol, "decimals": decimals}
+
+    for e in events:
+        f, c = e["fields"], e["contract"]
+        if c in labels:
+            e["attribution"] = {"level": "OFFICIAL CONTRACT", "protocol": labels[c]["entity"] or labels[c]["label"],
+                                "contract_label": labels[c]["label"], "source": labels[c]["source"],
+                                "source_url": labels[c]["source_url"]}
+        elif c in pool_info:
+            fl = pool_info[c]["factory_label"]
+            e["attribution"] = {"level": "FACTORY VERIFIED", "protocol": fl["entity"] or fl["label"],
+                                "contract_label": f"Pool created by {fl['label']}", "factory": pool_info[c]["factory"],
+                                "source": fl["source"], "source_url": fl["source_url"]}
+            f["token0"], f["token1"] = pool_info[c]["token0"], pool_info[c]["token1"]
+        else:
+            e["attribution"] = {"level": "SIGNATURE ONLY", "protocol": None,
+                                "note": f"Standard {e['family']} event; the contract is not attributed to a named protocol"}
+        e["scaled"] = _scale(e, token_meta)
+
+    summary: dict[str, int] = {}
+    for e in events:
+        summary[e["action"]] = summary.get(e["action"], 0) + 1
+    protocols = sorted({e["attribution"]["protocol"] for e in events if e["attribution"]["protocol"]})
+    return {"network": network, "tx_hash": receipt.get("transactionHash"),
+            "status": "success" if receipt.get("status") in ("0x1", 1) else "reverted",
+            "from": receipt.get("from"), "to": receipt.get("to"),
+            "log_count": len(logs), "decoded_count": len(events), "truncated": truncated,
+            "actions": summary, "protocols": protocols, "events": events, "tokens": token_meta,
+            "retrieved_at": now_iso(), "source": adapter.source_name() if adapter else "receipt",
+            "limitations": [
+                "Only the standard events listed in the catalogue are decoded; other protocol activity is not shown.",
+                "SIGNATURE ONLY events can come from forks or lookalike contracts and are not attributed to a protocol.",
+                "Amounts are raw on-chain integers; scaled values appear only where the token's decimals() answered.",
+                "A reverted transaction emits no events, so nothing is decoded for it.",
+            ]}
+
+
+def _scale(event: dict, meta: dict) -> dict:
+    f, out = event["fields"], {}
+
+    def put(amount_field, token):
+        m = meta.get(token or "")
+        if m and f.get(amount_field) is not None:
+            out[amount_field] = {"value": scaled(f[amount_field], m["decimals"]), "symbol": m["symbol"]}
+
+    for amt, tok in (("amount_in", f.get("token_in")), ("amount_out", f.get("token_out"))):
+        put(amt, tok)
+    if event["action"] in ("supply", "withdraw", "borrow", "repay"):
+        put("amount", f.get("reserve"))
+    if event["action"] == "flash_loan":
+        put("amount", f.get("asset") or f.get("token"))
+    if event["action"] in ("wrap", "unwrap"):
+        put("amount", event["contract"])
+    for side in ("0", "1"):
+        tok = f.get("token" + side)
+        for k in (f"amount{side}", f"amount{side}_in", f"amount{side}_out"):
+            put(k, tok)
+    return out
+
+
+async def defi_activity(network: str, tx_hash: str) -> dict:
+    if network not in EVM_CONFIG or network not in ORDER:
+        raise NotSupported("DeFi decoding is available for enabled EVM networks")
+    if not TX_HASH_RE.fullmatch(tx_hash or ""):
+        raise ValueError("Transaction hash must be a 32-byte 0x-prefixed EVM hash")
+    adapter = EVMChain(network)
+    receipt = await adapter.rpc("eth_getTransactionReceipt", [tx_hash.lower()])
+    if not receipt:
+        raise NotFound("Transaction receipt not found on the configured RPC")
+    return await decode_receipt(network, receipt, adapter)
+
+
+@router.get("/{network}/tx/{tx_hash}")
+async def transaction_defi(network: str = Path(pattern=r"^[a-z0-9-]{2,40}$"),
+                           tx_hash: str = Path(min_length=66, max_length=66), user=Depends(get_current_user)):
+    try:
+        return await defi_activity(network, tx_hash)
+    except NotSupported as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    except NotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    except ChainError as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
+
+
+@router.get("/catalogue")
+def catalogue(user=Depends(get_current_user)):
+    """The decoded event signatures and the protocols with bundled, sourced contract lists."""
+    from app.intel.labels import PACK_DIR
+    import json
+    pack = json.loads((PACK_DIR / "official_defi.json").read_text(encoding="utf-8"))
+    coverage: dict[str, set] = {}
+    for e in pack["entries"]:
+        coverage.setdefault(e["entity"], set()).add(e["network"])
+    return {"events": [{"signature": s, "family": fam, "action": act, "topic0": topic(s)} for s, fam, act, _, _ in EVENTS],
+            "label_pack": {"version": pack["version"], "entries": len(pack["entries"]),
+                           "protocols": {k: sorted(v) for k, v in sorted(coverage.items())}}}
