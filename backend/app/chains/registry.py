@@ -44,6 +44,9 @@ def describe(network: str) -> dict:
         "capabilities": caps, "implementation_status": implementation, "history_note": a.history_note,
         "sources": a.sources,
     }
+    from app.chains import chaingate
+    if network in chaingate.SLUGS:
+        info["chaingate"] = chaingate.capabilities(network)  # RPC only; never an indexed history source
     if network in KEY_DEPENDENT:
         capability, env = KEY_DEPENDENT[network]
         info["requires_key"] = {"capability": capability, "env": env}
