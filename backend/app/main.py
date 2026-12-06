@@ -1,7 +1,7 @@
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -156,6 +156,20 @@ def root():
     if page.is_file():
         return FileResponse(page, media_type="text/html")
     return {"project": settings.PROJECT_NAME, "version": settings.VERSION, "dashboard": "/dashboard/"}
+
+
+@app.get("/legal", include_in_schema=False)
+def legal_page():
+    from fastapi.responses import FileResponse
+    return FileResponse(FRONTEND_DIR / "legal.html", media_type="text/html")
+
+
+@app.get("/privacy", include_in_schema=False)
+@app.get("/terms", include_in_schema=False)
+@app.get("/contact", include_in_schema=False)
+def legal_shortcuts(request: Request):
+    from fastapi.responses import RedirectResponse
+    return RedirectResponse("/legal#" + request.url.path.strip("/"), status_code=307)
 
 
 @app.get("/api/v1/info")

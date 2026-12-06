@@ -41,7 +41,7 @@ const SECTIONS = ['overview','wallet','transaction','graph','flow','history','cr
       if (w === 390) await p.screenshot({ path: `${S}/sweep-${s}.png`, fullPage: false });
     }
   }
-  for (const path of ['/', '/dashboard/share.html']) { cur = path; const q = await ctx.newPage();
+  for (const path of ['/', '/legal', '/dashboard/share.html']) { cur = path; const q = await ctx.newPage();
     q.on('pageerror', e => add('JS ERROR', e.message)); q.on('response', r => { if (r.status() >= 400 && r.url().startsWith(BASE)) add('HTTP ' + r.status(), r.url().replace(BASE, '')); });
     for (const w of [1366, 390]) { await q.setViewportSize({ width: w, height: 860 }); await q.goto(BASE + path); await q.waitForTimeout(1200);
       const ov = await q.evaluate(() => document.documentElement.scrollWidth - window.innerWidth); if (ov > 2) add('OVERFLOW', `${ov}px @${w}`); } }
