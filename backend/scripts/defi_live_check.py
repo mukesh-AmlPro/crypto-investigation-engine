@@ -13,21 +13,36 @@ from app.chains.base import ChainError
 from app.chains.evm import EVMChain
 from app.db import connect
 from app.intel import defi
-from app.intel.labels import load_official_packs
+from app.intel.labels import PACK_DIR, load_official_packs
 
 NETWORKS = ["ethereum", "arbitrum-one", "optimism", "polygon", "avalanche-c", "unichain"]
+# Public RPCs refuse eth_getLogs without an address, so discovery asks the official contracts from the pack.
+DISCOVERY_LABELS = {"Uniswap V4 PoolManager", "Aave V3 Pool", "Balancer V2 Vault"}
 TOPICS = [defi.topic("Swap(address,address,int256,int256,uint160,uint128,int24)"),
           defi.topic("Swap(address,uint256,uint256,uint256,uint256,address)"),
           defi.topic("Swap(bytes32,address,int128,int128,uint160,uint128,int24,uint24)"),
-          defi.topic("Supply(address,address,address,uint256,uint16)")]
-BLOCKS, TXS = 3, 3
+          defi.topic("Supply(address,address,address,uint256,uint16)"),
+          defi.topic("Withdraw(address,address,address,uint256)"),
+          defi.topic("Swap(bytes32,address,address,uint256,uint256)")]
+BLOCK_WINDOWS = (3, 20, 100)
+
+
+def discovery_addresses(network: str) -> list[str]:
+    pack = json.loads((PACK_DIR / "official_defi.json").read_text())
+    return [e["address"] for e in pack["entries"] if e["network"] == network and e["label"] in DISCOVERY_LABELS]
+TXS = 3
 
 
 async def check(network: str) -> dict:
     adapter = EVMChain(network)
     head = int(await adapter.rpc("eth_blockNumber", [], cache=False), 16) - 2
-    logs = await adapter.rpc("eth_getLogs", [{"fromBlock": hex(head - BLOCKS), "toBlock": hex(head), "topics": [TOPICS]}],
-                             cache=False) or []
+    addresses = discovery_addresses(network)
+    logs = []
+    for window in BLOCK_WINDOWS:  # widen until a quiet chain shows some activity
+        logs = await adapter.rpc("eth_getLogs", [{"fromBlock": hex(head - window), "toBlock": hex(head),
+                                                  "address": addresses, "topics": [TOPICS]}], cache=False) or []
+        if logs:
+            break
     hashes = list(dict.fromkeys(l["transactionHash"] for l in logs))[:TXS]
     levels: dict[str, int] = {}
     samples = []
@@ -36,7 +51,7 @@ async def check(network: str) -> dict:
         for e in out["events"]:
             levels[e["attribution"]["level"]] = levels.get(e["attribution"]["level"], 0) + 1
         samples.append({"tx": h, "actions": out["actions"], "protocols": out["protocols"]})
-    return {"network": network, "candidate_logs": len(logs), "levels": levels, "samples": samples}
+    return {"network": network, "discovery_contracts": len(addresses), "candidate_logs": len(logs), "levels": levels, "samples": samples}
 
 
 async def main() -> int:
