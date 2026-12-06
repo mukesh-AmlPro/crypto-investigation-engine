@@ -37,47 +37,69 @@ def test_move_address_validation():
         validate("aptos", "0xzz")
 
 
-SUI_TX = {"digest": "DigestOne", "timestampMs": "1767225600000", "checkpoint": "1000",
-          "effects": {"status": {"status": "success"}, "gasUsed": {"computationCost": "1000000", "storageCost": "0", "storageRebate": "0"}},
-          "balanceChanges": [{"owner": {"AddressOwner": A}, "coinType": "0x2::sui::SUI", "amount": "-2001000000"},
-                             {"owner": {"AddressOwner": B}, "coinType": "0x2::sui::SUI", "amount": "2000000000"}]}
-SUI_SPLIT = {"digest": "DigestTwo", "timestampMs": "1767225500000", "checkpoint": "999",
-             "effects": {"status": {"status": "success"}, "gasUsed": {}},
-             "balanceChanges": [{"owner": {"AddressOwner": A}, "coinType": "0x2::sui::SUI", "amount": "-3000000000"},
-                                {"owner": {"AddressOwner": B}, "coinType": "0x2::sui::SUI", "amount": "1000000000"},
-                                {"owner": {"AddressOwner": C}, "coinType": "0x2::sui::SUI", "amount": "2000000000"}]}
+SUI_FULL = "0x0000000000000000000000000000000000000000000000000000000000000002::sui::SUI"  # GraphQL spells out the full package id
+
+
+def _bc(owner, amount, coin=SUI_FULL):
+    return {"owner": {"address": owner}, "coinType": {"repr": coin}, "amount": amount}
+
+
+SUI_TX = {"digest": "DigestOne", "sender": {"address": A},
+          "effects": {"status": "SUCCESS", "timestamp": "2026-01-01T00:00:00Z", "checkpoint": {"sequenceNumber": 1000},
+                      "gasEffects": {"gasSummary": {"computationCost": "1000000", "storageCost": "0", "storageRebate": "0"}},
+                      "balanceChanges": {"nodes": [_bc(A, "-2001000000"), _bc(B, "2000000000")]}}}
+SUI_SPLIT = {"digest": "DigestTwo", "sender": {"address": A},
+             "effects": {"status": "SUCCESS", "timestamp": "2025-12-31T23:58:20Z", "checkpoint": {"sequenceNumber": 999},
+                         "gasEffects": {"gasSummary": {}},
+                         "balanceChanges": {"nodes": [_bc(A, "-3000000000"), _bc(B, "1000000000"), _bc(C, "2000000000")]}}}
 
 
 def test_sui_history_pairs_counterparty_only_when_unambiguous(transport):
+    seen = []
+
     def handler(request):
-        body = json.loads(request.content)
-        if body["method"] == "suix_queryTransactionBlocks":
-            side = "from" if "FromAddress" in body["params"][0]["filter"] else "to"
-            data = [SUI_TX, SUI_SPLIT] if side == "from" else []
-            return httpx.Response(200, json={"jsonrpc": "2.0", "id": 1, "result": {
-                "data": data, "nextCursor": "c1" if side == "from" else None, "hasNextPage": side == "from"}})
-        return httpx.Response(200, json={"jsonrpc": "2.0", "id": 1, "result": None})
+        q = json.loads(request.content)["query"]
+        seen.append(q)
+        assert "affectedAddress" in q and A in q
+        # GraphQL returns the page oldest first; the adapter shows newest first.
+        return httpx.Response(200, json={"data": {"transactions": {
+            "pageInfo": {"hasPreviousPage": True, "startCursor": "CUR1"}, "nodes": [SUI_SPLIT, SUI_TX]}}})
     transport(handler)
-    page = run(get_adapter("sui", include_disabled=True).history(A))
+    page = run(get_adapter("sui").history(A))
     one, two = page["items"]
     assert one["tx_hash"] == "DigestOne" and one["to_address"] == B and one["amount"] == "2.001"
     assert one["direction"] == "out" and one["fee"] == "0.001" and one["block"] == 1000
     assert two["tx_hash"] == "DigestTwo" and two["to_address"] is None  # two recipients: never guessed
     assert page["next_cursor"] and page["complete_history"] is False
+    run(get_adapter("sui").history(A, cursor=page["next_cursor"]))
+    assert 'before: "CUR1"' in seen[-1]
 
 
-def test_sui_balance_and_status(transport):
+def test_sui_balance_status_and_transaction(transport):
     def handler(request):
-        method = json.loads(request.content)["method"]
-        result = {"suix_getAllBalances": [{"coinType": "0x2::sui::SUI", "totalBalance": "1500000000"},
-                                          {"coinType": "0xdba::usdc::USDC", "totalBalance": "2500000"}],
-                  "suix_getCoinMetadata": {"symbol": "USDC", "decimals": 6},
-                  "sui_getLatestCheckpointSequenceNumber": "12345"}[method]
-        return httpx.Response(200, json={"jsonrpc": "2.0", "id": 1, "result": result})
+        q = json.loads(request.content)["query"]
+        if "balances" in q:
+            data = {"address": {"balances": {"nodes": [{"coinType": {"repr": SUI_FULL}, "totalBalance": "1500000000"},
+                                                       {"coinType": {"repr": "0xdba::usdc::USDC"}, "totalBalance": "2500000"}]}}}
+        elif "coinMetadata" in q:
+            data = {"coinMetadata": {"symbol": "USDC", "decimals": 6}}
+        elif "transaction(digest" in q:
+            data = {"transaction": SUI_TX}
+        else:
+            data = {"checkpoint": {"sequenceNumber": 12345}}
+        return httpx.Response(200, json={"data": data})
     transport(handler)
-    bal = run(get_adapter("sui", include_disabled=True).balance(A))
+    bal = run(get_adapter("sui").balance(A))
     assert bal["balance"] == "1.5" and bal["tokens"] == [{"asset": "USDC", "contract": "0xdba::usdc::USDC", "balance": "2.5"}]
-    assert run(get_adapter("sui", include_disabled=True).status())["latest_block"] == 12345
+    assert run(get_adapter("sui").status())["latest_block"] == 12345
+    tx = run(get_adapter("sui").transaction("4JdTM2hVCyJ31hLnDxGfKtyztuT1tFPSZ6JxkPxVgAVh"))
+    assert tx["status"] == "success" and tx["block"] == 1000 and tx["transfers"][0]["to_address"] == B
+
+
+def test_sui_graphql_errors_are_source_errors(transport):
+    transport(lambda request: httpx.Response(200, json={"errors": [{"message": "Unknown field"}]}))
+    with pytest.raises(base.SourceUnavailable):
+        run(get_adapter("sui").status())
 
 
 def _apt_row(version, owner, amount, kind, gas=False):

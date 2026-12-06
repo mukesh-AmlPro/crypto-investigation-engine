@@ -97,14 +97,13 @@ async def discover(network: str, adapter) -> dict:
     """Find a real active address and/or transaction hash from the provider's recent data."""
     base, req = adapter.base_url, adapter.request
     if network == "sui":
-        latest = int(await adapter.rpc("sui_getLatestCheckpointSequenceNumber", [], cache=False))
-        for back in (100, 150, 200):
-            cp = await adapter.rpc("sui_getCheckpoint", [str(latest - back)], cache=False) or {}
-            for digest in (cp.get("transactions") or [])[:10]:
-                tx = await adapter.rpc("sui_getTransactionBlock", [digest, {"showInput": True, "showBalanceChanges": True}], cache=False) or {}
-                sender = ((tx.get("transaction") or {}).get("data") or {}).get("sender")
-                if sender and len(tx.get("balanceChanges") or []) >= 2 and int(sender, 16) > 0xFFFF:
-                    return {"address": validate(network, sender), "tx": digest, "how": f"checkpoint {latest - back}"}
+        d = await adapter.gql("{ transactions(last: 50) { nodes { digest sender { address } "
+                              "effects { balanceChanges(first: 5) { nodes { amount } } } } } }", cache=False)
+        for tx in reversed((d.get("transactions") or {}).get("nodes") or []):
+            sender = (tx.get("sender") or {}).get("address")
+            changes = ((tx.get("effects") or {}).get("balanceChanges") or {}).get("nodes") or []
+            if sender and changes and int(sender, 16) > 0xFFFF:
+                return {"address": validate(network, sender), "tx": tx["digest"], "how": "latest GraphQL transactions"}
         return {}
     if network == "aptos":
         rows = await req("GET", f"{base}/transactions", params={"limit": 100}, cache=False) or []

@@ -7,6 +7,7 @@ the same asset; otherwise the counterparty is left empty (never guessed).
 import base64
 import json
 import os
+import re
 from decimal import Decimal
 
 from app.chains.base import ChainAdapter, ChainError, NotFound, SourceUnavailable, scaled, transfer, ts_iso
@@ -34,60 +35,79 @@ def pair_changes(changes: list[dict]) -> list[tuple[dict, str | None]]:
     return out
 
 
+SUI_COIN = "0x2::sui::SUI"
+
+
+def _sui_coin(repr_: str | None) -> str:
+    """Normalise a coin type: GraphQL spells out the full 32-byte package id (0x000…02::sui::SUI)."""
+    if not repr_ or "::" not in repr_:
+        return repr_ or ""
+    pkg, rest = repr_.split("::", 1)
+    try:
+        return f"0x{int(pkg, 16):x}::{rest}"
+    except ValueError:
+        return repr_
+
+
 class Sui(ChainAdapter):
     id, name, symbol, decimals, family = "sui", "Sui", "SUI", 9, "Move"
-    env_url, default_url = "AMLPRO_SOURCE_SUI_RPC_URL", "https://fullnode.mainnet.sui.io:443"
-    history_note = ("Sui full node: transactions sent by or affecting the address (balance changes per coin type), newest "
-                    "first. SUI amounts of the sender include gas. A counterparty is shown only when the transaction has "
-                    "exactly one opposite balance change of the same coin.")
-    sources = [{"name": "Sui public full node (Mysten Labs)", "url": "https://fullnode.mainnet.sui.io", "type": "public JSON-RPC",
-                "terms": "https://sui.io/terms", "notes": "Free, no key, rate limited. Override with AMLPRO_SOURCE_SUI_RPC_URL."}]
-    OPTIONS = {"showBalanceChanges": True, "showEffects": True, "showInput": True}
+    env_url, default_url = "AMLPRO_SOURCE_SUI_GRAPHQL_URL", "https://graphql.mainnet.sui.io/graphql"
+    history_note = ("Sui GraphQL: transactions that affected the address (balance changes per coin type), newest first. "
+                    "SUI amounts of the sender include gas. A counterparty is shown only when the transaction has exactly "
+                    "one opposite balance change of the same coin.")
+    sources = [{"name": "Sui public GraphQL (Mysten Labs)", "url": "https://graphql.mainnet.sui.io/graphql", "type": "public GraphQL",
+                "terms": "https://sui.io/terms", "notes": "Free, no key, rate limited. Replaces the retired public JSON-RPC. "
+                                                          "Override with AMLPRO_SOURCE_SUI_GRAPHQL_URL."}]
+    TX_FIELDS = ("digest sender { address } effects { status timestamp checkpoint { sequenceNumber } "
+                 "gasEffects { gasSummary { computationCost storageCost storageRebate } } "
+                 "balanceChanges(first: 50) { nodes { owner { address } coinType { repr } amount } } }")
 
-    async def rpc(self, method, params, cache=True):
-        data = await self.request("POST", self.base_url, json={"jsonrpc": "2.0", "id": 1, "method": method, "params": params}, cache=cache)
-        if data.get("error"):
-            raise SourceUnavailable(f"Sui RPC error: {str(data['error'].get('message', 'unknown'))[:160]}")
-        return data.get("result")
+    async def gql(self, query: str, variables: dict | None = None, cache: bool = True):
+        body = {"query": query, **({"variables": variables} if variables else {})}
+        data = await self.request("POST", self.base_url, json=body, cache=cache)
+        if data.get("errors"):
+            raise SourceUnavailable(f"Sui GraphQL error: {str(data['errors'][0].get('message', 'unknown'))[:160]}")
+        return data.get("data") or {}
 
     async def status(self):
-        return {"latest_block": int(await self.rpc("sui_getLatestCheckpointSequenceNumber", [], cache=False))}
+        d = await self.gql("{ checkpoint { sequenceNumber } }", cache=False)
+        return {"latest_block": int((d.get("checkpoint") or {}).get("sequenceNumber") or 0)}
 
     async def _meta(self, coin_type):
-        if coin_type == "0x2::sui::SUI":
+        if coin_type == SUI_COIN:
             return "SUI", 9
         try:
-            m = await self.rpc("suix_getCoinMetadata", [coin_type]) or {}
+            m = (await self.gql("{ coinMetadata(coinType: %s) { symbol decimals } }" % json.dumps(coin_type))).get("coinMetadata") or {}
             return m.get("symbol") or coin_type.split("::")[-1], m.get("decimals")
         except Exception:  # noqa: BLE001
             return coin_type.split("::")[-1], None
 
     async def balance(self, address):
         a = self.validate(address)
-        rows = await self.rpc("suix_getAllBalances", [a]) or []
+        d = await self.gql('{ address(address: "%s") { balances(first: 50) { nodes { coinType { repr } totalBalance } } } }' % a)
         native, tokens = "0", []
-        for r in rows:
-            if r.get("coinType") == "0x2::sui::SUI":
-                native = scaled(int(r.get("totalBalance") or 0), 9)
-            elif int(r.get("totalBalance") or 0):
-                sym, dec = await self._meta(r["coinType"])
-                tokens.append({"asset": sym, "contract": r["coinType"],
-                               "balance": scaled(int(r["totalBalance"]), dec) if dec is not None else r["totalBalance"]})
+        for r in (((d.get("address") or {}).get("balances") or {}).get("nodes") or []):
+            coin, total = _sui_coin((r.get("coinType") or {}).get("repr")), int(r.get("totalBalance") or 0)
+            if coin == SUI_COIN:
+                native = scaled(total, 9)
+            elif total:
+                sym, dec = await self._meta(coin)
+                tokens.append({"asset": sym, "contract": coin, "balance": scaled(total, dec) if dec is not None else str(total)})
         return self.balance_result(a, native, tokens=tokens[:25], url=self.base_url)
 
     async def _normalise(self, tx, address):
-        changes = []
-        for b in tx.get("balanceChanges") or []:
-            owner = (b.get("owner") or {}).get("AddressOwner")
-            if owner and int(b.get("amount") or 0):
-                changes.append({"owner": owner, "asset_id": b.get("coinType"), "raw": b["amount"]})
         effects = tx.get("effects") or {}
-        gas = effects.get("gasUsed") or {}
+        changes = []
+        for b in ((effects.get("balanceChanges") or {}).get("nodes") or []):
+            owner = ((b.get("owner") or {}).get("address") or "").lower()
+            if owner and int(b.get("amount") or 0):
+                changes.append({"owner": owner, "asset_id": _sui_coin((b.get("coinType") or {}).get("repr")), "raw": b["amount"]})
+        gas = (effects.get("gasEffects") or {}).get("gasSummary") or {}
         fee_raw = int(gas.get("computationCost") or 0) + int(gas.get("storageCost") or 0) - int(gas.get("storageRebate") or 0)
-        status = {"success": "success", "failure": "failed"}.get((effects.get("status") or {}).get("status"))
-        common = dict(timestamp=ts_iso(int(tx["timestampMs"]) / 1000) if tx.get("timestampMs") else None,
-                      block=int(tx["checkpoint"]) if tx.get("checkpoint") else None, status=status,
-                      fee=scaled(max(fee_raw, 0), 9), source=self.source_name(), address=address)
+        status = {"SUCCESS": "success", "FAILURE": "failed"}.get(effects.get("status"))
+        checkpoint = (effects.get("checkpoint") or {}).get("sequenceNumber")
+        common = dict(timestamp=ts_iso(effects.get("timestamp")), block=int(checkpoint) if checkpoint is not None else None,
+                      status=status, fee=scaled(max(fee_raw, 0), 9), source=self.source_name(), address=address)
         out = []
         for change, counterparty in pair_changes(changes):
             if address and change["owner"] != address:
@@ -100,41 +120,41 @@ class Sui(ChainAdapter):
             out.append(transfer(self.id, tx["digest"], from_address=change["owner"] if outgoing else counterparty,
                                 to_address=counterparty if outgoing else change["owner"],
                                 amount=scaled(raw, dec) if dec is not None else str(raw), asset=sym,
-                                contract=None if change["asset_id"] == "0x2::sui::SUI" else change["asset_id"],
-                                kind="native" if change["asset_id"] == "0x2::sui::SUI" else "token", **common))
+                                contract=None if change["asset_id"] == SUI_COIN else change["asset_id"],
+                                kind="native" if change["asset_id"] == SUI_COIN else "token", **common))
         return out
 
     async def history(self, address, limit=50, cursor=None):
         a = self.validate(address)
-        state = _cursor_decode(cursor) or {"from": None, "to": None, "from_done": False, "to_done": False}
         page = max(1, min(limit, 50))
-        txs, nxt = {}, dict(state)
-        for side, filt in (("from", {"FromAddress": a}), ("to", {"ToAddress": a})):
-            if state.get(f"{side}_done"):
-                continue
-            d = await self.rpc("suix_queryTransactionBlocks", [{"filter": filt, "options": self.OPTIONS},
-                                                                state.get(side), page, True]) or {}
-            for tx in d.get("data") or []:
-                txs[tx["digest"]] = tx
-            nxt[side], nxt[f"{side}_done"] = d.get("nextCursor"), not d.get("hasNextPage")
+        state = _cursor_decode(cursor)
+        before = f", before: {json.dumps(str(state['before']))}" if state.get("before") else ""
+        d = await self.gql('{ transactions(last: %d%s, filter: { affectedAddress: "%s" }) { pageInfo { hasPreviousPage startCursor } '
+                           'nodes { %s } } }' % (page, before, a, self.TX_FIELDS))
+        conn = d.get("transactions") or {}
         items = []
-        for tx in sorted(txs.values(), key=lambda t: int(t.get("timestampMs") or 0), reverse=True):
+        for tx in reversed(conn.get("nodes") or []):  # GraphQL returns oldest first within the page
             items.extend(await self._normalise(tx, a))
-        more = not (nxt["from_done"] and nxt["to_done"])
-        return self.history_result(a, items, next_cursor=_cursor_encode(nxt) if more else None,
+        info = conn.get("pageInfo") or {}
+        more = bool(info.get("hasPreviousPage") and info.get("startCursor"))
+        return self.history_result(a, items, next_cursor=_cursor_encode({"before": info["startCursor"]}) if more else None,
                                    complete=not more, url=self.base_url)
 
     async def transaction(self, tx_hash):
         h = tx_hash.strip()
-        tx = await self.rpc("sui_getTransactionBlock", [h, self.OPTIONS])
+        if not re.fullmatch(r"[1-9A-HJ-NP-Za-km-z]{32,44}", h):
+            raise NotFound("Not a Sui transaction digest")
+        tx = (await self.gql('{ transaction(digest: "%s") { %s } }' % (h, self.TX_FIELDS))).get("transaction")
         if not tx or not tx.get("digest"):
             raise NotFound("Transaction not found on Sui")
-        n = transfers = await self._normalise(tx, None)
-        sender = ((tx.get("transaction") or {}).get("data") or {}).get("sender")
-        return self.tx_result(tx["digest"], timestamp=n[0]["timestamp"] if n else ts_iso(int(tx.get("timestampMs") or 0) / 1000),
-                              block=int(tx["checkpoint"]) if tx.get("checkpoint") else None,
-                              status={"success": "success", "failure": "failed"}.get(((tx.get("effects") or {}).get("status") or {}).get("status")),
-                              fee=n[0]["fee"] if n else None, transfers=transfers, url=self.base_url, extra={"from": sender})
+        transfers = await self._normalise(tx, None)
+        effects = tx.get("effects") or {}
+        checkpoint = (effects.get("checkpoint") or {}).get("sequenceNumber")
+        return self.tx_result(tx["digest"], timestamp=ts_iso(effects.get("timestamp")),
+                              block=int(checkpoint) if checkpoint is not None else None,
+                              status={"SUCCESS": "success", "FAILURE": "failed"}.get(effects.get("status")),
+                              fee=transfers[0]["fee"] if transfers else None, transfers=transfers, url=self.base_url,
+                              extra={"from": (tx.get("sender") or {}).get("address")})
 
 
 class Aptos(ChainAdapter):

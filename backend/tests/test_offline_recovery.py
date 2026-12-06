@@ -51,3 +51,30 @@ def test_check_all_rechecks_offline_networks_once(monkeypatch):
     assert [r["status"] for r in out] == ["LIVE", "LIVE"]
     assert calls == {"bitcoin": 1, "xrp-ledger": 2} and out[1]["checks"]["retried"]
     assert len(stored) == 2
+
+
+def test_loop_rechecks_only_offline_networks_between_full_runs(monkeypatch):
+    calls = []
+
+    async def fake_check_all(networks=None, **kw):
+        calls.append(networks)
+
+    async def fake_sleep(seconds):
+        if seconds > 0:
+            raise asyncio.CancelledError
+
+    monkeypatch.setenv("AMLPRO_HEALTH_INTERVAL_HOURS", "6")
+    monkeypatch.setattr(health, "check_all", fake_check_all)
+    monkeypatch.setattr(health, "_latest_check_age_hours", lambda: 1.0)
+    monkeypatch.setattr(health, "_offline_due", lambda: ["xrp-ledger"])
+    monkeypatch.setattr(health.asyncio, "sleep", fake_sleep)
+    with pytest.raises(asyncio.CancelledError):
+        asyncio.run(health.background_loop(first_delay=0))
+    assert calls == [["xrp-ledger"]]
+
+
+def test_offline_due_uses_stored_age(monkeypatch):
+    rows = {"xrp-ledger": {"status": "OFFLINE", "checked_at": "2020-01-01T00:00:00+00:00"},
+            "bitcoin": {"status": "LIVE", "checked_at": "2020-01-01T00:00:00+00:00"}}
+    monkeypatch.setattr(health, "load", lambda: rows)
+    assert health._offline_due() == ["xrp-ledger"]

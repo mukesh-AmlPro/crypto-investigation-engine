@@ -178,21 +178,44 @@ def _latest_check_age_hours() -> float | None:
     return (datetime.now(timezone.utc) - newest).total_seconds() / 3600
 
 
+OFFLINE_RECHECK_HOURS = 0.5
+
+
+def _offline_due(min_age_hours: float = OFFLINE_RECHECK_HOURS) -> list[str]:
+    """Networks whose last stored result is OFFLINE and at least min_age_hours old."""
+    from datetime import datetime, timezone
+    now, due = datetime.now(timezone.utc), []
+    for network, row in load().items():
+        if row.get("status") != "OFFLINE" or network not in ORDER:
+            continue
+        try:
+            age = (now - datetime.fromisoformat(str(row.get("checked_at")).replace("Z", "+00:00"))).total_seconds() / 3600
+        except ValueError:
+            age = min_age_hours
+        if age >= min_age_hours:
+            due.append(network)
+    return due
+
+
 async def background_loop(first_delay: float = 90) -> None:
     """Re-checks every network's public data source on a schedule, so the public status page shows a real,
-    recent result instead of "not checked". Read-only requests; failures are recorded, never retried in a burst."""
+    recent result instead of "not checked". Networks left OFFLINE are rechecked every 30 minutes in between.
+    Read-only requests; failures are recorded, never retried in a burst."""
     hours = interval_hours()
     if hours <= 0:
         return
     await asyncio.sleep(first_delay)
+    tick = min(hours, OFFLINE_RECHECK_HOURS) * 3600
     while True:
         age = _latest_check_age_hours()
-        if age is None or age >= hours:
-            try:
+        try:
+            if age is None or age >= hours:
                 await check_all(retry_offline=True)
-            except Exception as exc:  # keep the loop alive; the next run tries again
-                log.warning("scheduled network check failed: %s", type(exc).__name__)
-        await asyncio.sleep(hours * 3600)
+            elif (due := _offline_due()):
+                await check_all(due)
+        except Exception as exc:  # keep the loop alive; the next run tries again
+            log.warning("scheduled network check failed: %s", type(exc).__name__)
+        await asyncio.sleep(tick)
 
 
 def main(argv: list[str]) -> int:

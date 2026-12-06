@@ -522,7 +522,7 @@ def test_every_network_has_adapter_sources_and_valid_sample():
     from app.chains.health import _sample
     from app.chains.validation import validate
     from app.chains.registry import ALL_NETWORKS
-    assert len(ALL_NETWORKS) == 40 and len(ORDER) == 36  # 3 kept in code, disabled by default
+    assert len(ALL_NETWORKS) == 40 and len(ORDER) == 37  # 3 kept in code, disabled by default
     for network in ALL_NETWORKS:
         adapter = get_adapter(network, include_disabled=True)
         assert adapter.sources and adapter.history_note
@@ -546,7 +546,7 @@ def test_chains_api(mock):
     from app.main import app
     client = TestClient(app)
     listing = client.get("/api/v1/chains").json()
-    assert listing["count"] == 36 and listing["networks"][0]["runtime_status"] in ("UNVERIFIED", "LIVE", "PARTIAL", "DEGRADED", "OFFLINE")
+    assert listing["count"] == 37 and listing["networks"][0]["runtime_status"] in ("UNVERIFIED", "LIVE", "PARTIAL", "DEGRADED", "OFFLINE")
     assert client.get("/api/v1/chains/detect/rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh").json()["candidates"][0]["id"] == "xrp-ledger"
     assert client.get("/api/v1/chains/unknown-net").status_code == 404
     assert client.get("/api/v1/chains/bitcoin/address/notvalid/balance").status_code == 422
@@ -855,7 +855,7 @@ def test_history_api_continuation_invalid_cursor_and_rate_limit(mock):
 
 def test_disabled_networks_are_hidden_but_code_is_kept(monkeypatch):
     from app.chains import registry
-    assert {"base", "polkadot", "monero", "sui"} == registry.DISABLED
+    assert {"base", "polkadot", "monero"} == registry.DISABLED
     assert not {"base", "polkadot", "monero"} & set(registry.ORDER)
     with pytest.raises(registry.UnknownNetwork):
         registry.get_adapter("base")
@@ -881,7 +881,7 @@ def test_disabled_networks_are_listed_as_disabled():
     from fastapi.testclient import TestClient
     from app.main import app
     body = TestClient(app).get("/api/v1/public/networks").json()
-    assert {d["id"]: d["live_status"] for d in body["disabled"]} == {"base": "DISABLED", "monero": "DISABLED", "polkadot": "DISABLED", "sui": "DISABLED"}
+    assert {d["id"]: d["live_status"] for d in body["disabled"]} == {"base": "DISABLED", "monero": "DISABLED", "polkadot": "DISABLED"}
 
 
 def test_keyless_evm_networks_need_no_api_key(monkeypatch):
