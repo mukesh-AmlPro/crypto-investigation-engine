@@ -140,7 +140,7 @@ Caveat: on Solana, NEAR and Stellar the sampled history page held 0 value transf
 | 1 23-network engine | IN PROGRESS (16 LIVE / 7 PARTIAL, 0 failing) | Adapters exist for all 23. The strict 23-network matrix runs in CI (section above): 0 DEGRADED/OFFLINE. The remaining PARTIALs need free provider keys (6) or are limited by design (Monero). PR #146 (cursor pagination) is READY. |
 | 2A Graph / multi-hop (#138) | PARTIAL in `main` | trace, fund-flow canvas, path finding, provenance exist; cross-chain needs bridge evidence |
 | 2B Execution forensics (#137) | PARTIAL in `main` | bounded EVM callTracer (`app/intel/evm_execution.py`); simulation in draft PR #131 |
-| 2C Inflow monitoring (#139) | PARTIAL in `main` | polling monitor + alert workflow (`app/intel/monitoring.py`) |
+| 2C Inflow monitoring (#139) | READY (PR #151, stacked on #133) | polling monitor and alert workflow; freshness and concurrent idempotency (#133); bounded missed-page recovery and explicit `coverage_gap` alerts; tests for outages, replay, reorg and idempotency |
 | 2D Evidence-first assistant (#140) | PARTIAL in `main` | deterministic rule-based (`app/intel/assistant.py`), honestly labelled as not generative AI |
 | 2E Explorer utilities (#141) | READY (PR #150) | offline call-data decoder (standard interfaces / pasted ABI, unknown selectors never guessed), validated explorer links, page; Chromium 1366/390 px fit |
 | 2F Safe multisig monitoring (#142) | READY (PR #148) | read-only module, page, alerts; live: Safe Transaction Service reachable on 6/7 networks, Ethereum HTTP 429 without key |
@@ -162,18 +162,19 @@ Caveat: on Solana, NEAR and Stellar the sampled history page held 0 value transf
 
 ## Recommended merge order (owner action — repository rule forbids autonomous merges)
 
-Combined trial merge of all six branches on `main` `4a68912`, in this order:
-- no conflicts, and **489 backend tests pass**;
+Combined trial merge of all seven branches on `main` `4a68912`, in this order:
+- no conflicts, and **497 backend tests pass**;
 - the browser stored-XSS check is clean;
 - Chromium shows the utilities, Safe, overview and transaction pages fitting at 390px.
 
 1. **#147**: 23-network matrix, status file, Cosmos/NEAR pagination, EVM tx Blockscout fallback, EIP-55 and Monero checksums.
 2. **#146**: wallet-history pagination (#136).
 3. **#133**: investigator workspace, entitlements and mobile layout (#132).
-4. **#149**: security test matrix, perimeter test, RBAC matrix and secret scan.
-5. **#148**: Safe monitoring (#142).
-6. **#150**: explorer utilities (#141).
-7. Then re-run the full suite on `main` and the live smoke workflow. Railway deploys from `main`.
+4. **#151**: monitoring missed-page recovery (#139). It is stacked on #133: retarget it to `main` after #133 merges, then its CI runs.
+5. **#149**: security test matrix, perimeter test, RBAC matrix and secret scan.
+6. **#148**: Safe monitoring (#142).
+7. **#150**: explorer utilities (#141).
+8. Then re-run the full suite on `main` and the live smoke workflow. Railway deploys from `main`.
 
 ## Next exact execution step
 
@@ -182,7 +183,7 @@ Combined trial merge of all six branches on `main` `4a68912`, in this order:
    - rebase any remaining branch on `main`;
    - re-run the suite and the live 23-network matrix on `main`;
    - verify the public URL (`/ready`, `/dashboard/`, login, one live lookup per network family) from a GitHub-hosted runner, because the sandbox cannot reach Railway.
-3. Open engineering items that need no owner input: the #137, #138, #139 and #140 gaps recorded in the phase table.
+3. Open engineering items that need no owner input: the #137, #138 and #140 gaps recorded in the phase table.
 
 ## Cycle log
 
@@ -199,3 +200,4 @@ Combined trial merge of all six branches on `main` `4a68912`, in this order:
 | 9 | EVM tx Blockscout fallback, NEAR opaque cursor, Cosmos/Solana/NEAR/Stellar discovery | PR #147 | `c4e471a`, `d48a04e` | 407 pass; live run 47588010543: **16 LIVE / 7 PARTIAL / 0 DEGRADED** |
 | 10 | Explorer utilities (#141) | `amlpro/issue-141-explorer-utilities`, PR #150 | `b2a4101`, `d2c43f0` | 404 pass (7 new); six-branch trial merge clean, 487 pass; Chromium 1366/390 px fit |
 | 11 | Browser stored-XSS check plus a fix | PR #149 | `0d57385`, `94580ec` | **Finding:** label `source_url` accepted `javascript:` and was rendered as a link. CSP blocked execution. Now rejected on write and neutralised on read. New workflow `AMLPro Browser Security Check`; negative control reproduces the finding. 402 pass on the branch; six-branch trial merge 489 pass and XSS check clean |
+| 12 | Monitoring missed-page recovery and coverage-gap alerts (#139) | `amlpro/issue-139-missed-page-recovery`, PR #151 (base #133) | `7256ac6` | 440 pass on #133 + change (8 new); seven-branch trial merge 497 pass |
