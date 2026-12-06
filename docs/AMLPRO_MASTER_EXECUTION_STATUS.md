@@ -144,7 +144,7 @@ Caveat: on Solana, NEAR and Stellar the sampled history page held 0 value transf
 | 2D Evidence-first assistant (#140) | PARTIAL in `main` | deterministic rule-based (`app/intel/assistant.py`), honestly labelled as not generative AI |
 | 2E Explorer utilities (#141) | READY (PR #150) | offline call-data decoder (standard interfaces / pasted ABI, unknown selectors never guessed), validated explorer links, page; Chromium 1366/390 px fit |
 | 2F Safe multisig monitoring (#142) | READY (PR #148) | read-only module, page, alerts; live: Safe Transaction Service reachable on 6/7 networks, Ethereum HTTP 429 without key |
-| 3 Enterprise security | READY (PR #149) | `docs/SECURITY_TEST_MATRIX.md`; exhaustive 165-operation auth perimeter test; CORS test; secret scan in CI. Remaining: browser XSS test, exhaustive admin-RBAC test, external review |
+| 3 Enterprise security | READY (PR #149; browser stored-XSS check added, one finding fixed) | `docs/SECURITY_TEST_MATRIX.md`; exhaustive 165-operation auth perimeter test; CORS test; secret scan in CI. Remaining: browser XSS test, exhaustive admin-RBAC test, external review |
 | 4 Super Admin + free tier | READY (PR #133) | entitlements/metering + Super Admin quota UI on PR #133; `Commercial Entitlements Tests` green. Payment collection: none exists (disabled by absence) |
 | 5 Workspace / website (#132) | READY (PR #133) | conflicts resolved (`04ebfcb`), 5/5 CI green. Mobile: every page of `main` overflows at 390px (1302px layout) — re-check after #133 merges |
 | 6 CI/CD (#117, #143) | PARTIAL | 5 workflows exist; branch protection (#117) needs owner action |
@@ -162,7 +162,10 @@ Caveat: on Solana, NEAR and Stellar the sampled history page held 0 value transf
 
 ## Recommended merge order (owner action — repository rule forbids autonomous merges)
 
-Combined trial merge of all six branches on `main` `4a68912`, in this order: no conflicts, **487 backend tests pass**, and Chromium shows the utilities, Safe, overview and transaction pages fitting at 390px.
+Combined trial merge of all six branches on `main` `4a68912`, in this order:
+- no conflicts, and **489 backend tests pass**;
+- the browser stored-XSS check is clean;
+- Chromium shows the utilities, Safe, overview and transaction pages fitting at 390px.
 
 1. **#147**: 23-network matrix, status file, Cosmos/NEAR pagination, EVM tx Blockscout fallback, EIP-55 and Monero checksums.
 2. **#146**: wallet-history pagination (#136).
@@ -179,7 +182,7 @@ Combined trial merge of all six branches on `main` `4a68912`, in this order: no 
    - rebase any remaining branch on `main`;
    - re-run the suite and the live 23-network matrix on `main`;
    - verify the public URL (`/ready`, `/dashboard/`, login, one live lookup per network family) from a GitHub-hosted runner, because the sandbox cannot reach Railway.
-3. Open engineering items that need no owner input: the browser XSS test (#143 security), and the #137, #138, #139 and #140 gaps recorded in the phase table.
+3. Open engineering items that need no owner input: the #137, #138, #139 and #140 gaps recorded in the phase table.
 
 ## Cycle log
 
@@ -195,3 +198,4 @@ Combined trial merge of all six branches on `main` `4a68912`, in this order: no 
 | 8 | Integration conflicts: Safe workflow step moved (#148), RBAC pins entitlement admin ops and tolerates branch order (#149) | PRs #148, #149 | `07bfc77`, `455af74` | five-branch trial merge clean, 477 pass |
 | 9 | EVM tx Blockscout fallback, NEAR opaque cursor, Cosmos/Solana/NEAR/Stellar discovery | PR #147 | `c4e471a`, `d48a04e` | 407 pass; live run 47588010543: **16 LIVE / 7 PARTIAL / 0 DEGRADED** |
 | 10 | Explorer utilities (#141) | `amlpro/issue-141-explorer-utilities`, PR #150 | `b2a4101`, `d2c43f0` | 404 pass (7 new); six-branch trial merge clean, 487 pass; Chromium 1366/390 px fit |
+| 11 | Browser stored-XSS check plus a fix | PR #149 | `0d57385`, `94580ec` | **Finding:** label `source_url` accepted `javascript:` and was rendered as a link. CSP blocked execution. Now rejected on write and neutralised on read. New workflow `AMLPro Browser Security Check`; negative control reproduces the finding. 402 pass on the branch; six-branch trial merge 489 pass and XSS check clean |
