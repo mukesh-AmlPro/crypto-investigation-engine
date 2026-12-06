@@ -45,6 +45,10 @@ tr:hover td{background:#ffffff05}
  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
  .topright{align-items:flex-start;flex-wrap:wrap}.user-tools{flex-wrap:wrap}
  .formrow>.field{flex:1 1 100%}.formrow>.btn{flex:1 1 auto}
+ .sectionhead{flex-wrap:wrap}.sectionhead>.formrow{width:100%}
  .kv{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(prefers-reduced-motion:reduce){.page.active{animation:none}*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
+
+/* Tables built by the shared table() helper in the control centre can hold long values: scroll them inside their card instead of widening the page. */
+[data-page="control"] .card{min-width:0}[data-page="control"] .card>div:not(.sectionhead){overflow-x:auto;max-width:100%}
