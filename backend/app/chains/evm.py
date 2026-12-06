@@ -184,9 +184,11 @@ class EVMChain(ChainAdapter):
 
     # ----------------------------------------------------------- RPC
     async def rpc(self, method: str, params: list, cache: bool = True):
-        """JSON-RPC call with ordered endpoint failover. Transport failures, timeouts, HTTP errors, rate limits and
-        rejected keys move to the next endpoint; a JSON-RPC error object is the node's answer and is not retried
-        elsewhere. The endpoint that answered is recorded for provenance; credentials never appear in messages."""
+        """JSON-RPC call with ordered endpoint failover.
+
+        Transport failures, timeouts and rate limits move to the next endpoint. JSON-RPC method errors are
+        normally final, except providers that explicitly disable broad eth_getLogs queries; those errors try the
+        next free endpoint. The endpoint that answered is recorded for provenance; credentials never appear in messages."""
         if getattr(self, "_proxy", None):
             return await self._proxy_rpc(method, params)
         body = {"jsonrpc": "2.0", "id": 1, "method": method, "params": params}
@@ -205,10 +207,17 @@ class EVMChain(ChainAdapter):
             if not isinstance(data, dict):
                 last_exc = SourceUnavailable(f"{ep['name']} returned a malformed JSON-RPC response")
                 continue
+            if data.get("error"):
+                message = chaingate.redact(data["error"].get("message", "unknown"))
+                failure = SourceUnavailable(f"{self.name} RPC error: {message}")
+                if method == "eth_getLogs" and _is_restricted_log_query_error(failure) and not final:
+                    last_exc = failure
+                    self.rpc_fallbacks.append({"from": ep["name"], "method": method,
+                                               "reason": message[:200], "error": "unsupported_method"})
+                    continue
+                raise failure
             self.rpc_url = self.base_url = ep["url"]
             self.served_rpc = ep["name"]
-            if data.get("error"):
-                raise SourceUnavailable(f"{self.name} RPC error: {chaingate.redact(data['error'].get('message', 'unknown'))}")
             return data.get("result")
         if isinstance(last_exc, NotFound):
             raise SourceUnavailable(f"{self.name} RPC endpoint not found ({chaingate.redact(str(last_exc))})")
