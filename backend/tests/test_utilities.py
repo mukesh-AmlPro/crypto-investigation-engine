@@ -86,4 +86,8 @@ def test_explorer_links_only_for_validated_input():
     assert client.get(f"{API}/explorer-links/bitcoin/tx/javascript:alert(1)").status_code == 422
     from app.chains.vectors import VALID
     xmr = client.get(f"{API}/explorer-links/monero/address/{VALID['monero'][0]}")
-    assert xmr.status_code == 200 and xmr.json()["links"] == []
+    from app.chains.registry import DISABLED
+    if "monero" in DISABLED:  # disabled by default (AMLPRO_DISABLED_NETWORKS): not served at all
+        assert xmr.status_code == 404
+    else:
+        assert xmr.status_code == 200 and xmr.json()["links"] == []
