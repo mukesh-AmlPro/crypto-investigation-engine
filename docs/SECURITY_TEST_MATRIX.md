@@ -36,7 +36,7 @@ Status: **TESTED** (automated test asserts the behaviour) · **PARTIAL** (some p
 | Security headers / CSP | TESTED | `test_hardening.py::test_security_headers_and_request_id`; frontend uses no inline scripts | |
 | CORS | TESTED | No CORS middleware (same-origin dashboard); `test_security_perimeter.py::test_cross_origin_requests_are_not_granted_cors_access` asserts no `Access-Control-Allow-*` for a foreign origin (simple + preflight) and `Cross-Origin-Resource-Policy: same-origin` | Adding a CORS allowlist later must update this test |
 | SQL injection | PARTIAL (review) | All values bound with `?`. 18 f-string SQL statements reviewed 2026-12-06: interpolated parts are constant clauses, `?` placeholder lists, or column names from Pydantic model fields / code-built dicts — never raw request keys | No fuzz test |
-| XSS | PARTIAL | CSP header test; frontend renders through `escapeHtml` | No browser-level XSS test yet |
+| XSS | TESTED | CSP header test.<br>Stored-XSS browser check: `backend/scripts/browser_xss_check.js`, workflow `AMLPro Browser Security Check`. HTML payloads are stored through the real API in case title, description and notes, a saved investigation, a watchlist note, label fields and the display name, and every rendering page is then inspected in Chromium for injected elements, inline handlers and `javascript:` links.<br>`test_label_url_safety.py` | **Finding fixed 2026-12-06:** label `source_url` accepted `javascript:` and was rendered as a hyperlink on the Address labels and Account security pages. CSP blocked execution. Non-http(s) URLs are now rejected on write and neutralised on read. A negative control on the unfixed code reports the finding. Reflected/DOM XSS in single-page views is covered by escaping review only |
 | Error-message sanitisation | TESTED | `test_control_centre.py::test_unhandled_errors_are_recorded_by_middleware` — an unhandled exception returns 500 without the exception text or a traceback, and the stored error event omits the detail; providers raise typed `ChainError`s | |
 | Production config fails closed | TESTED | `test_hardening.py::test_production_config_requires_keys_and_storage`, CI step "Verify production configuration fails closed" | |
 | Backup integrity | TESTED (code) / OPS | `test_backup.py` (round trip, tamper rejected, no keys in backup) | OPS: production backup/restore never exercised |
@@ -45,4 +45,8 @@ Status: **TESTED** (automated test asserts the behaviour) · **PARTIAL** (some p
 | Branch protection | OPS | issue #117 | Repository admin setting |
 
 ## Next security work (in order)
-1. Browser XSS check: render a label/note containing `<img onerror>` and assert no script execution.
+1. ~~Browser XSS check~~ done (see the XSS row).
+2. ~~Exhaustive admin RBAC check~~ done: `test_rbac_matrix.py` pins the Super-Admin-only operations.
+3. OPS (owner): provision a ClamAV daemon for evidence uploads, run one production backup/restore drill, and enable branch protection (#117).
+4. Multi-instance deployment needs a shared rate-limit store (the in-process limiter covers a single instance only).
+5. Independent external penetration test before handling real case data.
