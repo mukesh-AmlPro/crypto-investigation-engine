@@ -61,6 +61,7 @@ These directives define scope and limits for all work:
 | M9 | Sui and Aptos adapters (keyless) | `0a17168` | run 47630639608: Sui OFFLINE (JSON-RPC removed upstream), Aptos RATE_LIMITED (anonymous indexer 429) | DONE (code) / see M10 |
 | M10 | Sui disabled by default; Aptos node-API history fallback; persistent progress docs | `2746714` | run 47631467540: keyless 30/36 LIVE, keyed 34/36 LIVE; Aptos PARTIAL (not RATE_LIMITED) | DONE |
 | M12 | PR #147 merged into `main` by the owner; free Railway domain `amlpro-intelligence.up.railway.app` | `049453d` | Railway ACTIVE; `/api/v1/public/networks` serves the new network list (owner screenshot) | DONE |
+| M13 | PR #156 merged (`29063a2`) and deployed ACTIVE on Railway (owner screenshot) | `29063a2` | CI green on main; manual deploy | DONE |
 | M11 | Feature parity matrix (18 capabilities, evidence, gaps) | `b4da30f`, `2746714` | `AMLPRO_FEATURE_MATRIX.md` | DONE |
 
 Earlier cycles (1–18: #136–#142 slices, PRs #146–#154, scorecard) are recorded in `AMLPRO_MASTER_EXECUTION_STATUS.md`.
