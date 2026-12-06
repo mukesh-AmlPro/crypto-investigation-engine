@@ -9,7 +9,7 @@ import {
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
-const C = { cyan: 0x00f0ff, red: 0xff2a5f, amber: 0xf59e0b, violet: 0x8b5cf6, green: 0x34d399, white: 0xdbe6f5 };
+const C = { cyan: 0xf2b544, red: 0xff2a5f, amber: 0xf59e0b, violet: 0x8b5cf6, green: 0x34d399, white: 0xdbe6f5 };
 const HEX = v => '#' + v.toString(16).padStart(6, '0');
 
 // ------------------------------------------------------------------ demo case (illustrative)

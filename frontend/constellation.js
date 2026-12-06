@@ -18,7 +18,7 @@
   const gauss = () => { let u = 0, v = 0; while (!u) u = rnd(); while (!v) v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
 
   // ------------------------------------------------------------ scene
-  const PALETTE = [[0.22, 0.78, 0.85], [0.31, 0.55, 1.0], [0.61, 0.48, 1.0], [0.24, 0.84, 0.6], [0.98, 0.44, 0.52], [0.96, 0.73, 0.26]];
+  const PALETTE = [[0.95, 0.71, 0.27], [0.89, 0.54, 0.23], [1.0, 0.86, 0.6], [0.8, 0.45, 0.18], [1.0, 0.42, 0.24], [0.98, 0.78, 0.4]];
   const CLUSTERS = small ? 7 : 11, PER = small ? 34 : 60;
   const centers = [];
   for (let c = 0; c < CLUSTERS; c++) {

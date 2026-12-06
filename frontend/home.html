@@ -95,7 +95,7 @@ footer{margin-top:120px;border-top:1px solid #ffffff10;background:#03060c}.fgrid
 @font-face{font-family:"Space Grotesk";src:url(/dashboard/fonts/space-grotesk-latin-700-normal.woff2) format("woff2");font-weight:700 800;font-display:swap}
 @font-face{font-family:"JetBrains Mono";src:url(/dashboard/fonts/jetbrains-mono-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:"JetBrains Mono";src:url(/dashboard/fonts/jetbrains-mono-latin-600-normal.woff2) format("woff2");font-weight:600;font-display:swap}
-:root{--bg:#05070d;--glass:rgba(13,19,33,.72);--gline:rgba(56,189,248,.18);--fx-cyan:#00f0ff;--fx-red:#ff2a5f;--fx-amber:#f59e0b;--fx-violet:#8b5cf6}
+:root{--bg:#05070d;--glass:rgba(13,19,33,.72);--gline:rgba(242,181,68,.18);--fx-cyan:#f2b544;--fx-red:#ff2a5f;--fx-amber:#f59e0b;--fx-violet:#8b5cf6}
 body{background:var(--bg)}h1,h2,h3,.brand{font-family:"Space Grotesk",Inter,ui-sans-serif,system-ui,sans-serif}
 .mono{font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
 /* hero v2 */
@@ -104,12 +104,12 @@ body{background:var(--bg)}h1,h2,h3,.brand{font-family:"Space Grotesk",Inter,ui-s
 .hero2 .wrap{position:relative;z-index:1}
 .htop{max-width:900px;margin:0 auto}.htop .lead{margin:0 auto}
 .hero2 h1{font-size:clamp(32px,4.2vw,58px)}
-.omni{display:flex;align-items:center;gap:8px;max-width:760px;margin:28px auto 0;background:var(--glass);border:1px solid var(--gline);border-radius:14px;padding:7px 7px 7px 16px;backdrop-filter:blur(18px);box-shadow:0 20px 60px #0008,0 0 0 1px #00f0ff10 inset}
+.omni{display:flex;align-items:center;gap:8px;max-width:760px;margin:28px auto 0;background:var(--glass);border:1px solid var(--gline);border-radius:14px;padding:7px 7px 7px 16px;backdrop-filter:blur(18px);box-shadow:0 20px 60px #0008,0 0 0 1px #f2b54410 inset}
 .omni .field{flex:1;min-width:0;background:transparent;border:0;color:var(--text);font:15px "JetBrains Mono",ui-monospace,monospace;outline:none;padding:10px 4px}
-.omni-ic{color:var(--fx-cyan);font-size:18px}.omni:focus-within{border-color:#00f0ff66;box-shadow:0 20px 60px #0008,0 0 0 3px #00f0ff22}
+.omni-ic{color:var(--fx-cyan);font-size:18px}.omni:focus-within{border-color:#f2b54466;box-shadow:0 20px 60px #0008,0 0 0 3px #f2b54422}
 .omni-row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;max-width:760px;margin:12px auto 0}
-.omni-pills{display:flex;gap:6px;align-items:center;flex-wrap:wrap;min-height:28px;text-align:left}.omni-pills .pill{font:600 12px "JetBrains Mono",monospace;padding:4px 9px;border-radius:999px;background:#00f0ff18;color:var(--fx-cyan);border:1px solid #00f0ff33}.omni-pills small{color:var(--muted);font-size:12.5px}
-.omni-chips{display:flex;gap:6px;flex-wrap:wrap}.chip{font:inherit;font-size:13px;color:#cfe0f5;background:#ffffff08;border:1px solid #ffffff1c;border-radius:999px;padding:6px 12px;cursor:pointer;text-decoration:none}.chip:hover{border-color:#00f0ff66;color:#fff}
+.omni-pills{display:flex;gap:6px;align-items:center;flex-wrap:wrap;min-height:28px;text-align:left}.omni-pills .pill{font:600 12px "JetBrains Mono",monospace;padding:4px 9px;border-radius:999px;background:#f2b54418;color:var(--fx-cyan);border:1px solid #f2b54433}.omni-pills small{color:var(--muted);font-size:12.5px}
+.omni-chips{display:flex;gap:6px;flex-wrap:wrap}.chip{font:inherit;font-size:13px;color:#cfe0f5;background:#ffffff08;border:1px solid #ffffff1c;border-radius:999px;padding:6px 12px;cursor:pointer;text-decoration:none}.chip:hover{border-color:#f2b54466;color:#fff}
 .omni-hint{font-size:12.5px;margin:10px 0 0}
 /* fund-flow canvas */
 .ff{position:relative;margin:30px auto 0;height:min(74vh,720px);min-height:520px;border-radius:20px;border:1px solid var(--gline);background:radial-gradient(ellipse 70% 60% at 50% 40%,#0b1a33 0%,#05070d 75%);overflow:hidden;box-shadow:0 40px 120px #000a,0 0 0 1px #ffffff06 inset}
@@ -124,9 +124,9 @@ body{background:var(--bg)}h1,h2,h3,.brand{font-family:"Space Grotesk",Inter,ui-s
 .ff-pill{translate:-50% -50%;font:600 11px "JetBrains Mono",monospace;color:var(--c);background:#05070dcc;border:1px solid color-mix(in srgb,var(--c) 45%,transparent);border-radius:999px;padding:3px 9px;cursor:pointer;white-space:nowrap}
 .ff-bar{position:absolute;z-index:3;top:12px;left:12px;right:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .ff-seg{display:flex;background:var(--glass);border:1px solid var(--gline);border-radius:10px;padding:3px;backdrop-filter:blur(18px)}
-.ff-seg button{background:none;border:0;color:#9fb3cc;font:600 12.5px Inter,sans-serif;padding:6px 11px;border-radius:7px;cursor:pointer}.ff-seg button.on{background:#00f0ff1f;color:var(--fx-cyan)}
+.ff-seg button{background:none;border:0;color:#9fb3cc;font:600 12.5px Inter,sans-serif;padding:6px 11px;border-radius:7px;cursor:pointer}.ff-seg button.on{background:#f2b5441f;color:var(--fx-cyan)}
 .ff-case{font:600 12px "Space Grotesk",sans-serif;color:#cfe0f5;background:var(--glass);border:1px solid var(--gline);border-radius:10px;padding:7px 12px;backdrop-filter:blur(18px)}
-.ff-export{margin-left:auto;font:600 12px Inter,sans-serif;color:#05070d;background:linear-gradient(120deg,#00f0ff,#4f8cff);border-radius:10px;padding:8px 12px;text-decoration:none}
+.ff-export{margin-left:auto;font:600 12px Inter,sans-serif;color:#05070d;background:linear-gradient(120deg,#f2b544,#4f8cff);border-radius:10px;padding:8px 12px;text-decoration:none}
 .ff-dock{position:absolute;z-index:3;left:12px;top:50%;transform:translateY(-50%);display:grid;gap:6px}
 .ff-dock a{display:flex;align-items:center;gap:8px;width:44px;overflow:hidden;white-space:nowrap;font:700 11px "JetBrains Mono",monospace;color:#9fb3cc;text-decoration:none;background:var(--glass);border:1px solid var(--gline);border-radius:10px;padding:9px 12px;backdrop-filter:blur(18px);transition:width .25s,color .2s}
 .ff-dock a span{font:600 12.5px Inter,sans-serif;opacity:0;transition:opacity .2s}.ff-dock a:hover span,.ff-dock a:focus-visible span{opacity:1}.ff-dock a:hover,.ff-dock a:focus-visible{width:120px;color:var(--fx-cyan)}
@@ -142,13 +142,13 @@ body{background:var(--bg)}h1,h2,h3,.brand{font-family:"Space Grotesk",Inter,ui-s
 .ff-ev{padding-left:18px;font-size:13px;color:#c2d0e2}.ff-calls{display:grid;gap:5px;font:12px "JetBrains Mono",monospace}.ff-calls div{background:#ffffff07;border:1px solid #ffffff12;border-radius:8px;padding:6px 9px}.ff-calls span{color:var(--fx-cyan)}.ff-calls em{color:#8fa3bf;font-style:normal}
 .ff-badge{font:700 10.5px "JetBrains Mono",monospace;padding:2px 7px;border-radius:6px}.ff-badge.vi{background:#8b5cf633;color:#c4b2ff}
 .ff-hint{font-size:12px!important;color:var(--muted)!important}
-.ff-acts{display:flex;gap:8px;margin-top:16px}.ff-btn{flex:1;text-align:center;font:600 13px Inter,sans-serif;padding:10px;border-radius:9px;text-decoration:none;color:#05070d;background:linear-gradient(120deg,#00f0ff,#4f8cff)}.ff-btn.ghost{background:#ffffff0a;color:#dbe6f5;border:1px solid #ffffff22}
+.ff-acts{display:flex;gap:8px;margin-top:16px}.ff-btn{flex:1;text-align:center;font:600 13px Inter,sans-serif;padding:10px;border-radius:9px;text-decoration:none;color:#05070d;background:linear-gradient(120deg,#f2b544,#4f8cff)}.ff-btn.ghost{background:#ffffff0a;color:#dbe6f5;border:1px solid #ffffff22}
 .ff-timeline{position:absolute;z-index:3;left:12px;right:12px;bottom:12px;display:flex;align-items:center;gap:10px;background:var(--glass);border:1px solid var(--gline);border-radius:12px;padding:8px 12px;backdrop-filter:blur(18px)}
 .ff-timeline>button{width:34px;height:34px;flex:none;border-radius:50%;border:0;background:var(--fx-cyan);color:#05070d;font-weight:800;cursor:pointer}
-.ff-track{position:relative;flex:1;min-width:120px;height:34px}.ff-hist{position:absolute;inset:0 0 12px}.ff-hist i{position:absolute;bottom:0;width:6px;margin-left:-3px;border-radius:2px 2px 0 0;background:linear-gradient(#00f0ff,#00f0ff22)}
-.ff-track input{position:absolute;left:0;right:0;bottom:0;width:100%;margin:0;accent-color:#00f0ff}
+.ff-track{position:relative;flex:1;min-width:120px;height:34px}.ff-hist{position:absolute;inset:0 0 12px}.ff-hist i{position:absolute;bottom:0;width:6px;margin-left:-3px;border-radius:2px 2px 0 0;background:linear-gradient(#f2b544,#f2b54422)}
+.ff-track input{position:absolute;left:0;right:0;bottom:0;width:100%;margin:0;accent-color:#f2b544}
 .ff-speed,.ff-hops{display:flex;gap:3px}.ff-speed button,.ff-hops button{background:#ffffff08;border:1px solid #ffffff14;color:#9fb3cc;border-radius:7px;font:600 11px "JetBrains Mono",monospace;padding:5px 7px;cursor:pointer}
-.ff-speed button.on{color:var(--fx-cyan);border-color:#00f0ff55}.ff-hops button.on{color:#05070d;background:var(--fx-cyan);border-color:var(--fx-cyan)}
+.ff-speed button.on{color:var(--fx-cyan);border-color:#f2b54455}.ff-hops button.on{color:#05070d;background:var(--fx-cyan);border-color:var(--fx-cyan)}
 .ff-fallback{display:none;position:absolute;inset:80px 40px;place-items:center;text-align:center;color:#c2d0e2}
 .ff.ff-nogl .ff-fallback{display:grid}.ff.ff-nogl .ff-timeline,.ff.ff-nogl .ff-bar .ff-seg{display:none}
 .hero2 .facts{justify-content:center;border-top:0;margin-top:26px}
@@ -161,7 +161,7 @@ body{background:var(--bg)}h1,h2,h3,.brand{font-family:"Space Grotesk",Inter,ui-s
 .mod,.tilt{transform-style:preserve-3d;transform:perspective(1000px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .18s ease-out,border-color .25s,box-shadow .25s;background:linear-gradient(160deg,rgba(13,19,33,.85),rgba(8,12,22,.72));backdrop-filter:blur(18px)}
 .mod:hover,.tilt:hover{transform:perspective(1000px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateZ(6px)}
 .mod>*,.tilt>*{position:relative;z-index:1}
-.mod .glow,.tilt .glow{position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:0;opacity:0;transition:opacity .25s;background:radial-gradient(420px circle at var(--mx,50%) var(--my,50%),color-mix(in srgb,var(--acc,#00f0ff) 22%,transparent),transparent 45%)}
+.mod .glow,.tilt .glow{position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:0;opacity:0;transition:opacity .25s;background:radial-gradient(420px circle at var(--mx,50%) var(--my,50%),color-mix(in srgb,var(--acc,#f2b544) 22%,transparent),transparent 45%)}
 .mod:hover .glow,.tilt:hover .glow{opacity:1}
 .mods .mod:nth-child(1),.mods .mod:nth-child(5),.mods .mod:nth-child(7),.mods .mod:nth-child(8){grid-column:span 2}
 @media(max-width:1060px){.mods .mod:nth-child(n){grid-column:auto}}
@@ -237,6 +237,60 @@ body{background:var(--bg)}h1,h2,h3,.brand{font-family:"Space Grotesk",Inter,ui-s
 @media(max-width:900px){nav.main{display:none;position:absolute;top:100%;left:0;right:0;flex-direction:column;background:#04070ff2;border-bottom:1px solid #ffffff14;padding:10px 20px 18px}nav.main.open{display:flex}nav.main a{padding:12px 4px;border-bottom:1px solid #ffffff0b}.navbtn{display:block;margin-left:auto}.acts .ghost{display:none}header{background:#04070fd9;backdrop-filter:blur(14px)}}
 @media(max-width:700px){.pillars,.sols,.g2,.fgrid,.flowfoot{grid-template-columns:1fr}.flowfoot div{border-right:0;border-bottom:1px solid var(--line)}h1{letter-spacing:-1.2px}.facts{gap:18px;grid-template-columns:repeat(2,auto)}.hero{padding-top:96px}.legend{display:none}.wrap,.bar{padding-left:18px;padding-right:18px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}html{scroll-behavior:auto}.in,.reveal{opacity:1;transform:none}}
+/* ===== Gold theme (warm gold/copper on black) ===== */
+:root{--bg:#050505;--cyan:#f2b544;--blue:#e3893b;--violet:#c98a4b;--fx-cyan:#f5c26b;--gold:#f2b544;--gold2:#d9772f;--goldg:linear-gradient(120deg,#ffe7b0 0%,#f2b544 40%,#d9772f 100%)}
+body{background:radial-gradient(1200px 600px at 50% -120px,rgba(242,181,68,.16),transparent 70%),#050505}
+.hero2 h1,.gold-h{background:var(--goldg);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero2 h1 .l2{background:linear-gradient(120deg,#fff3d6,#f2b544);-webkit-background-clip:text;background-clip:text;color:transparent}
+.g{background:var(--goldg);-webkit-background-clip:text;background-clip:text;color:transparent}
+.btn.primary,.btn.light{background:var(--goldg);color:#1a1006;border-color:transparent}
+.omni{border-color:rgba(242,181,68,.35)!important;box-shadow:0 0 0 1px rgba(242,181,68,.12),0 18px 60px rgba(242,181,68,.10)}
+.omni button,.omni .go{background:var(--goldg);color:#1a1006}
+.kicker{color:#f5c26b}
+.chainrow{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:18px auto 4px;max-width:760px}
+.chainico{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font:600 10.5px 'JetBrains Mono',monospace;color:#f5d18e;background:radial-gradient(circle at 35% 30%,rgba(242,181,68,.28),rgba(20,14,6,.9));border:1px solid rgba(242,181,68,.35);box-shadow:0 0 14px rgba(242,181,68,.12);transition:transform .2s,box-shadow .2s}
+.chainico:hover{transform:translateY(-3px);box-shadow:0 0 22px rgba(242,181,68,.35)}
+.chainico.more{width:auto;padding:0 12px;border-radius:19px}
+.scen{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:28px}
+.scn{position:relative;display:flex;gap:18px;align-items:center;justify-content:space-between;padding:26px;overflow:hidden;background:linear-gradient(160deg,rgba(242,181,68,.07),rgba(255,255,255,.02))}
+.scn svg{width:84px;height:84px;flex:none;filter:drop-shadow(0 0 18px rgba(242,181,68,.35))}
+.scn .ic{font:600 11px 'JetBrains Mono',monospace;color:#f5c26b;letter-spacing:.08em}
+.scn h3{margin:8px 0 6px;font-size:20px}
+.scn p{margin:0;color:var(--muted);font-size:14.5px}
+.marq{margin-top:26px;display:grid;gap:12px;-webkit-mask:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent);mask:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent)}
+.mrow{overflow:hidden}
+.mtrack{display:flex;gap:12px;width:max-content;animation:mq 40s linear infinite}
+.mrow.rev .mtrack{animation-direction:reverse}
+.lp{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;padding:10px 18px;border-radius:999px;border:1px solid rgba(242,181,68,.22);background:rgba(255,255,255,.03);color:#e9dcc4;font-size:14px}
+.lp i{font-style:normal;color:#f2b544}
+.lp.f{background:var(--goldg);color:#1a1006;border-color:transparent}.lp.f i{color:#1a1006}
+@keyframes mq{to{transform:translateX(-50%)}}
+.feats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:28px}
+.feat{position:relative;padding:26px;overflow:hidden}
+.feat h3{margin:0 0 6px;font-size:20px}.feat p{margin:0 0 14px;color:var(--muted);font-size:14.5px}
+.fx{width:100%;height:auto;display:block;border-radius:12px;background:radial-gradient(circle at 50% 50%,rgba(242,181,68,.08),rgba(0,0,0,.2));border:1px solid rgba(242,181,68,.12)}
+.fxl path,.fxl1{fill:none;stroke:rgba(242,181,68,.6);stroke-width:2}
+.fxl.dash path{stroke-dasharray:6 6;animation:dash 1.6s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-24}}
+.fxn{fill:url(#gg);opacity:.85}.fxn.hot{fill:#ff6a3d;opacity:1;filter:drop-shadow(0 0 8px #ff6a3d)}
+.fxc{fill:rgba(242,181,68,.10);stroke:rgba(242,181,68,.55);stroke-width:1.5}.fxc.hot{stroke:#ff6a3d;fill:rgba(255,106,61,.15)}
+.fxt{fill:#f5d18e;font:600 11px 'JetBrains Mono',monospace;text-anchor:middle}
+.fxrow{stroke:rgba(242,181,68,.25);stroke-width:1}
+.fxbad{fill:#ff6a3d}
+.fxp{fill:#fff3d6;animation:fxp 3s ease-in-out infinite}
+@keyframes fxp{0%{transform:translateX(0)}100%{transform:translateX(290px)}}
+.ctaband{padding:40px 0 70px}
+.ctag{display:flex;align-items:center;justify-content:space-between;gap:30px;padding:48px;border-radius:28px;background:linear-gradient(120deg,#f7c766 0%,#e9a13f 50%,#c8692a 100%);color:#1a1006;overflow:hidden}
+.ctag h2{margin:0 0 10px;font-size:clamp(26px,3.6vw,42px);line-height:1.1;color:#1a1006}
+.ctag p{margin:0 0 18px;max-width:520px;color:#3a2410}
+.ctag .btn.light{background:#0c0804;color:#f5c26b}.ctag .btn.dark{color:#1a1006;border:1px solid rgba(26,16,6,.45)}.ctag .ctas{display:flex;gap:12px;flex-wrap:wrap}
+.dotmark{width:190px;height:190px;flex:none;opacity:.85;animation:spin 60s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+@media (max-width:820px){.scen,.feats{grid-template-columns:1fr}.ctag{flex-direction:column;align-items:flex-start;padding:30px}.dotmark{display:none}.scn svg{width:60px;height:60px}}
+@media (prefers-reduced-motion:reduce){.mtrack,.fxl.dash path,.fxp{animation:none}}
+
+.btn{background:var(--goldg);color:#1a1006}.btn.ghost{background:#ffffff08;color:#efe6d6}
+.panel{border-color:rgba(242,181,68,.16)}header,.nav{background-color:rgba(8,6,3,.72)}
+.mark{background:var(--goldg);color:#1a1006;box-shadow:0 0 24px rgba(242,181,68,.35)}
 </style>
 </head>
 <body>
@@ -251,6 +305,7 @@ body{background:var(--bg)}h1,h2,h3,.brand{font-family:"Space Grotesk",Inter,ui-s
 <p class="lead in d2">The next generation of blockchain intelligence, cryptocurrency forensics, and financial crime investigation is taking shape.</p>
 <form id="searchForm" class="omni in d3" autocomplete="off" role="search"><span class="omni-ic" aria-hidden="true">⌕</span><input class="field" id="q" placeholder="Paste a wallet address or transaction hash" maxlength="160" aria-label="Wallet address or transaction hash" aria-describedby="omniPills"><button class="btn" type="submit">Investigate</button></form>
 <div class="omni-row in d3"><div id="omniPills" class="omni-pills" aria-live="polite"></div><div class="omni-chips"><button class="chip" type="button" data-demo-trace>▶ Try demo trace</button><a class="chip" href="#tour-section">Product tour</a><a class="chip" href="/dashboard/">Sign in</a></div></div>
+<div class="chainrow in d4" id="chainRow" aria-label="Supported networks"></div>
 <p class="muted omni-hint" id="searchHint">Format recognition only. Searches run after sign-in, across <b data-count="netTotal">—</b> networks.</p></div>
 
 <div class="ff in d4" id="ff3d">
@@ -380,19 +435,34 @@ body{background:var(--bg)}h1,h2,h3,.brand{font-family:"Space Grotesk",Inter,ui-s
 </svg>
 <div class="flowfoot"><div><b>Direction</b>Arrows follow the transfer from sender to receiver</div><div><b>Risk labels</b>Each label shows its source and reliability</div><div><b>Cross-chain</b>Bridge links require contract evidence on both sides</div><div><b>Gaps</b>Unresolved hops are listed, never guessed</div></div></div></div></section>
 
-<section id="solutions" class="reveal"><div class="wrap"><div class="center"><span class="kicker">Solutions</span><h2>Built for the people who follow the money</h2></div>
-<div class="sols">
-<div class="panel sol tilt"><i class="glow" aria-hidden="true"></i><span class="ic">01 / RECOVERY</span><h3>Stolen-fund tracing</h3><p>Follow a victim's funds hop by hop to exchanges, bridges and mixers, and see exactly where the trail goes cold.</p></div>
-<div class="panel sol tilt"><i class="glow" aria-hidden="true"></i><span class="ic">02 / COMPLIANCE</span><h3>Screening and monitoring</h3><p>Screen addresses against sanctions data and reviewed intelligence, then watch them on a schedule.</p></div>
-<div class="panel sol tilt"><i class="glow" aria-hidden="true"></i><span class="ic">03 / FORENSICS</span><h3>Case building</h3><p>Link wallets, transactions and graphs to a case, record findings and evidence, and issue a hashed report.</p></div>
-<div class="panel sol tilt"><i class="glow" aria-hidden="true"></i><span class="ic">04 / NETWORKS</span><h3>Scam-network analysis</h3><p>Find common destinations across many victims, and check token approvals on EVM networks.</p></div>
+<section id="solutions" class="reveal"><div class="wrap"><div class="center"><span class="kicker">Solutions</span><h2 class="gold-h">Primary investigation scenarios</h2></div>
+<div class="scen">
+<div class="panel scn tilt"><i class="glow" aria-hidden="true"></i><div><span class="ic">01 / RECOVERY</span><h3>Stolen-fund tracing</h3><p>Follow a victim's funds hop by hop to exchanges, bridges and mixers, and see exactly where the trail goes cold.</p></div><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe2a3"/><stop offset="1" stop-color="#d9772f"/></linearGradient></defs><rect x="10" y="18" width="40" height="30" rx="6" fill="url(#gg)" opacity=".9"/><circle cx="40" cy="33" r="4" fill="#1a1006"/><path d="M14 18l8-8h20l4 8" fill="none" stroke="url(#gg)" stroke-width="3"/></svg></div>
+<div class="panel scn tilt"><i class="glow" aria-hidden="true"></i><div><span class="ic">02 / COMPLIANCE</span><h3>Screening and monitoring</h3><p>Screen blockchain addresses against official sanctions data and reviewed intelligence, then watch them on a schedule.</p></div><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe2a3"/><stop offset="1" stop-color="#d9772f"/></linearGradient></defs><path d="M32 8l20 8v14c0 13-9 22-20 26C21 52 12 43 12 30V16z" fill="url(#gg)" opacity=".9"/><path d="M23 32l7 7 12-14" fill="none" stroke="#1a1006" stroke-width="4" stroke-linecap="round"/></svg></div>
+<div class="panel scn tilt"><i class="glow" aria-hidden="true"></i><div><span class="ic">03 / FORENSICS</span><h3>Case building</h3><p>Link wallets, transactions and graphs to a case, record findings and evidence, and issue a hashed report.</p></div><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe2a3"/><stop offset="1" stop-color="#d9772f"/></linearGradient></defs><rect x="12" y="14" width="40" height="30" rx="4" fill="url(#gg)" opacity=".9"/><path d="M20 34l8-8 6 6 10-10" fill="none" stroke="#1a1006" stroke-width="4" stroke-linecap="round"/><path d="M24 44l-6 10M40 44l6 10" stroke="url(#gg)" stroke-width="3"/></svg></div>
+<div class="panel scn tilt"><i class="glow" aria-hidden="true"></i><div><span class="ic">04 / NETWORKS</span><h3>Scam-network analysis</h3><p>Find common destinations across many victims, and check token approvals on EVM networks.</p></div><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe2a3"/><stop offset="1" stop-color="#d9772f"/></linearGradient></defs><circle cx="32" cy="32" r="9" fill="url(#gg)"/><circle cx="12" cy="16" r="5" fill="url(#gg)" opacity=".7"/><circle cx="52" cy="16" r="5" fill="url(#gg)" opacity=".7"/><circle cx="12" cy="50" r="5" fill="url(#gg)" opacity=".7"/><circle cx="52" cy="50" r="5" fill="url(#gg)" opacity=".7"/><path d="M16 19l9 7M48 19l-9 7M16 47l9-7M48 47l-9-7" stroke="url(#gg)" stroke-width="2.5"/></svg></div>
 </div></div></section>
+
+<section id="labelcats" class="reveal"><div class="wrap center"><span class="kicker">Address intelligence</span><h2 class="gold-h">Labels that <span class="g">show their source</span></h2><p class="sub">Every label in AMLPro records where it came from, how it was classified and how reliable it is. Official lists (OFAC, protocol and bridge deployments, Tornado Cash pools) are bundled; analysts add and review the rest.</p></div>
+<div class="marq" aria-hidden="true"><div class="mrow"><div class="mtrack"><span class="lp f"><i>⚖</i>Sanctioned · OFAC</span><span class="lp"><i>◎</i>Mixer</span><span class="lp"><i>⇄</i>DeFi protocol</span><span class="lp f"><i>⇋</i>Bridge</span><span class="lp"><i>▦</i>Exchange</span><span class="lp"><i>⚠</i>Scam report</span><span class="lp f"><i>⚖</i>Sanctioned · OFAC</span><span class="lp"><i>◎</i>Mixer</span><span class="lp"><i>⇄</i>DeFi protocol</span><span class="lp f"><i>⇋</i>Bridge</span><span class="lp"><i>▦</i>Exchange</span><span class="lp"><i>⚠</i>Scam report</span><span class="lp f"><i>⚖</i>Sanctioned · OFAC</span><span class="lp"><i>◎</i>Mixer</span><span class="lp"><i>⇄</i>DeFi protocol</span><span class="lp f"><i>⇋</i>Bridge</span><span class="lp"><i>▦</i>Exchange</span><span class="lp"><i>⚠</i>Scam report</span><span class="lp f"><i>⚖</i>Sanctioned · OFAC</span><span class="lp"><i>◎</i>Mixer</span><span class="lp"><i>⇄</i>DeFi protocol</span><span class="lp f"><i>⇋</i>Bridge</span><span class="lp"><i>▦</i>Exchange</span><span class="lp"><i>⚠</i>Scam report</span></div></div><div class="mrow rev"><div class="mtrack"><span class="lp"><i>⚠</i>Scam report</span><span class="lp"><i>☠</i>Ransomware</span><span class="lp f"><i>⚡</i>Hack</span><span class="lp"><i>◐</i>Darknet</span><span class="lp"><i>♠</i>Gambling</span><span class="lp f"><i>⛨</i>Custodian</span><span class="lp"><i>⚠</i>Scam report</span><span class="lp"><i>☠</i>Ransomware</span><span class="lp f"><i>⚡</i>Hack</span><span class="lp"><i>◐</i>Darknet</span><span class="lp"><i>♠</i>Gambling</span><span class="lp f"><i>⛨</i>Custodian</span><span class="lp"><i>⚠</i>Scam report</span><span class="lp"><i>☠</i>Ransomware</span><span class="lp f"><i>⚡</i>Hack</span><span class="lp"><i>◐</i>Darknet</span><span class="lp"><i>♠</i>Gambling</span><span class="lp f"><i>⛨</i>Custodian</span><span class="lp"><i>⚠</i>Scam report</span><span class="lp"><i>☠</i>Ransomware</span><span class="lp f"><i>⚡</i>Hack</span><span class="lp"><i>◐</i>Darknet</span><span class="lp"><i>♠</i>Gambling</span><span class="lp f"><i>⛨</i>Custodian</span></div></div><div class="mrow"><div class="mtrack"><span class="lp"><i>⛨</i>Custodian</span><span class="lp f"><i>◇</i>Merchant</span><span class="lp"><i>⚑</i>Law-enforcement seizure</span><span class="lp"><i>✦</i>Phishing drainer</span><span class="lp f"><i>⋯</i>Peel chain</span><span class="lp"><i>┄</i>Unresolved gap</span><span class="lp"><i>⛨</i>Custodian</span><span class="lp f"><i>◇</i>Merchant</span><span class="lp"><i>⚑</i>Law-enforcement seizure</span><span class="lp"><i>✦</i>Phishing drainer</span><span class="lp f"><i>⋯</i>Peel chain</span><span class="lp"><i>┄</i>Unresolved gap</span><span class="lp"><i>⛨</i>Custodian</span><span class="lp f"><i>◇</i>Merchant</span><span class="lp"><i>⚑</i>Law-enforcement seizure</span><span class="lp"><i>✦</i>Phishing drainer</span><span class="lp f"><i>⋯</i>Peel chain</span><span class="lp"><i>┄</i>Unresolved gap</span><span class="lp"><i>⛨</i>Custodian</span><span class="lp f"><i>◇</i>Merchant</span><span class="lp"><i>⚑</i>Law-enforcement seizure</span><span class="lp"><i>✦</i>Phishing drainer</span><span class="lp f"><i>⋯</i>Peel chain</span><span class="lp"><i>┄</i>Unresolved gap</span></div></div></div></section>
+
+<section id="features" class="reveal"><div class="wrap"><div class="center"><span class="kicker">Investigation, made clear</span><h2 class="gold-h">Tracking <span class="g">for every investigator</span></h2></div>
+<div class="feats">
+<div class="panel feat tilt"><i class="glow" aria-hidden="true"></i><h3>See the interactions that matter</h3><p>Labels, sanctions matches and explainable risk factors rank the counterparties worth following first.</p>
+<svg class="fx" viewBox="0 0 360 150" aria-hidden="true"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe2a3"/><stop offset="1" stop-color="#d9772f"/></linearGradient></defs><g class="fxl"><path d="M60 75 C120 75 120 30 180 30"/><path d="M60 75 C120 75 120 120 180 120"/><path d="M200 30 L290 30"/><path d="M200 120 L290 120"/></g><circle cx="50" cy="75" r="16" class="fxn"/><circle cx="190" cy="30" r="12" class="fxn hot"/><circle cx="190" cy="120" r="12" class="fxn"/><rect x="290" y="16" width="56" height="28" rx="6" class="fxc hot"/><rect x="290" y="106" width="56" height="28" rx="6" class="fxc"/><text x="318" y="35" class="fxt">HIGH</text><text x="318" y="125" class="fxt">low</text></svg></div>
+<div class="panel feat tilt"><i class="glow" aria-hidden="true"></i><h3>Find the path to a target</h3><p>Trace forward or backward with hop, amount and date limits, and highlight the path to an exchange or mixer you name.</p>
+<svg class="fx" viewBox="0 0 360 150" aria-hidden="true"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe2a3"/><stop offset="1" stop-color="#d9772f"/></linearGradient></defs><g class="fxl dash"><path d="M40 75 H120"/><path d="M150 75 H230"/><path d="M260 75 H330"/></g><circle cx="30" cy="75" r="14" class="fxn"/><rect x="120" y="58" width="30" height="34" rx="6" class="fxc"/><rect x="230" y="58" width="30" height="34" rx="6" class="fxc"/><circle cx="335" cy="75" r="16" class="fxn hot"/><circle class="fxp" r="5" cx="40" cy="75"/></svg></div>
+<div class="panel feat tilt"><i class="glow" aria-hidden="true"></i><h3>Cross-chain, with evidence</h3><p>Bridge deposits and withdrawals are linked only when contract evidence exists on both sides, and shown on one graph.</p>
+<svg class="fx" viewBox="0 0 360 150" aria-hidden="true"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe2a3"/><stop offset="1" stop-color="#d9772f"/></linearGradient></defs><ellipse cx="60" cy="110" rx="34" ry="10" class="fxc"/><path d="M44 104 L60 50 L76 104 Z" class="fxn"/><g class="fxl dash"><path d="M96 80 H150"/><path d="M210 80 H264"/></g><rect x="150" y="62" width="60" height="36" rx="18" class="fxc hot"/><text x="180" y="85" class="fxt">bridge</text><ellipse cx="300" cy="110" rx="34" ry="10" class="fxc"/><rect x="284" y="56" width="32" height="48" rx="6" class="fxn"/></svg></div>
+<div class="panel feat tilt"><i class="glow" aria-hidden="true"></i><h3>Monitoring and alerts</h3><p>Watch addresses and Safe multisigs on a schedule with rules for large, new or outgoing transfers, and open a case from any alert.</p>
+<svg class="fx" viewBox="0 0 360 150" aria-hidden="true"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe2a3"/><stop offset="1" stop-color="#d9772f"/></linearGradient></defs><rect x="120" y="22" width="200" height="110" rx="10" class="fxc"/><path d="M140 52 H300M140 78 H300M140 104 H300" class="fxrow"/><rect x="140" y="70" width="34" height="14" rx="3" class="fxbad"/><circle cx="60" cy="60" r="24" class="fxn"/><path d="M50 66 h20 l-3 -4 v-8 a7 7 0 0 0 -14 0 v8z" fill="#1a1006"/><path d="M84 60 H120" class="fxl1"/></svg></div>
+</div><p class="muted center" style="font-size:13px;margin-top:14px">Monitoring runs on a schedule (polling), not in real time. Illustrations, not live data.</p></div></section>
 
 <section id="networks" class="reveal"><div class="wrap"><div class="center"><span class="kicker">Live network coverage</span><h2>Networks</h2><p class="sub">Every figure here comes from AMLPro's own network registry and the last real check against each network's data source. Nothing is estimated.</p></div>
 <div class="netglobe"><div class="globewrap"><canvas id="globe" aria-hidden="true"></canvas>
 <div class="legend" aria-hidden="true"><div><i style="background:#39c6d8"></i>Transfer path</div><div><i style="background:#9b7bff"></i>Cross-chain path</div><div><i style="background:#3dd598;height:6px;width:6px;border-radius:50%;margin:0 14px 0 6px"></i>Network node</div></div>
-<span class="globecap">Illustrative visualisation · not live data</span></div><div class="covstats"><div class="panel"><b data-count="netTotal">—</b><span>networks supported</span></div><div class="panel"><b data-count="netLive" style="color:var(--green)">—</b><span>LIVE at last check</span></div><div class="panel"><b data-count="netPartial" style="color:var(--amber)">—</b><span>PARTIAL (key needed or limited by design)</span></div><div class="panel"><b data-count="netOther">—</b><span>not checked yet or degraded</span></div></div></div>
-<div class="netfilters" role="group" aria-label="Filter networks"><button class="nf on" data-f="" type="button">All</button><button class="nf" data-f="LIVE" type="button">Live</button><button class="nf" data-f="PARTIAL" type="button">Partial</button><button class="nf" data-f="OTHER" type="button">Not checked / degraded</button></div>
+<span class="globecap">Illustrative visualisation · not live data</span></div><div class="covstats"><div class="panel"><b data-count="netTotal">—</b><span>networks supported</span></div><div class="panel"><b data-count="netLive" style="color:var(--green)">—</b><span>LIVE at last check</span></div><div class="panel"><b data-count="netPartial" style="color:var(--amber)">—</b><span>PARTIAL (key needed or limited by design)</span></div><div class="panel"><b data-count="netOther">—</b><span>degraded or awaiting the next check</span></div></div></div>
+<div class="netfilters" role="group" aria-label="Filter networks"><button class="nf on" data-f="" type="button">All</button><button class="nf" data-f="LIVE" type="button">Live</button><button class="nf" data-f="PARTIAL" type="button">Partial</button><button class="nf" data-f="OTHER" type="button">Other</button></div>
 <div class="netgrid" id="netGrid"><div class="muted">Loading network status…</div></div>
 <p class="statement" id="netStatement"></p></div></section>
 
@@ -417,7 +487,7 @@ body{background:var(--bg)}h1,h2,h3,.brand{font-family:"Space Grotesk",Inter,ui-s
 <div class="notice">Never include seed phrases, private keys or passwords. AMLPro will never ask for them.</div><button class="btn" type="submit">Submit report</button></form><div id="reportMsg" class="msg" hidden></div></div></div></section>
 
 
-<div class="wrap reveal"><div class="cta"><span class="kicker">Get started</span><h2>See beyond transactions.</h2><p class="sub" style="margin-bottom:28px">Sign in with the investigator account your AMLPro Super Admin created for you.</p><div class="ctas" style="justify-content:center"><a class="btn" href="/dashboard/">Explore Investigation Platform →</a><a class="btn ghost" href="#report">Report a scam</a></div></div></div>
+<section class="ctaband reveal"><div class="wrap ctag"><div><h2>Empowering crypto investigation<br>with AMLPro</h2><p>Read-only, evidence-first investigation for analysts, compliance teams and incident responders.</p><div class="ctas"><a class="btn light" href="/dashboard/">Explore Investigation Platform →</a><a class="btn ghost dark" href="#report">Report a scam</a></div></div><svg class="dotmark" viewBox="0 0 200 200" aria-hidden="true"><g fill="#1a1006"><circle cx="130.0" cy="100.0" r="2.1"/><circle cx="115.0" cy="126.0" r="2.1"/><circle cx="85.0" cy="126.0" r="2.1"/><circle cx="70.0" cy="100.0" r="2.1"/><circle cx="85.0" cy="74.0" r="2.1"/><circle cx="115.0" cy="74.0" r="2.1"/><circle cx="152.0" cy="100.0" r="1.7"/><circle cx="143.1" cy="129.1" r="1.7"/><circle cx="119.5" cy="148.2" r="1.7"/><circle cx="89.2" cy="150.9" r="1.7"/><circle cx="62.6" cy="136.1" r="1.7"/><circle cx="48.8" cy="109.0" r="1.7"/><circle cx="52.5" cy="78.8" r="1.7"/><circle cx="72.4" cy="55.9" r="1.7"/><circle cx="101.8" cy="48.0" r="1.7"/><circle cx="130.6" cy="57.9" r="1.7"/><circle cx="148.9" cy="82.2" r="1.7"/><circle cx="174.0" cy="100.0" r="1.4"/><circle cx="167.6" cy="130.1" r="1.4"/><circle cx="149.5" cy="155.0" r="1.4"/><circle cx="122.9" cy="170.4" r="1.4"/><circle cx="92.3" cy="173.6" r="1.4"/><circle cx="63.0" cy="164.1" r="1.4"/><circle cx="40.1" cy="143.5" r="1.4"/><circle cx="27.6" cy="115.4" r="1.4"/><circle cx="27.6" cy="84.6" r="1.4"/><circle cx="40.1" cy="56.5" r="1.4"/><circle cx="63.0" cy="35.9" r="1.4"/><circle cx="92.3" cy="26.4" r="1.4"/><circle cx="122.9" cy="29.6" r="1.4"/><circle cx="149.5" cy="45.0" r="1.4"/><circle cx="167.6" cy="69.9" r="1.4"/><circle cx="194.0" cy="100.0" r="1.0"/><circle cx="188.9" cy="130.6" r="1.0"/><circle cx="174.1" cy="157.9" r="1.0"/><circle cx="151.2" cy="178.8" r="1.0"/><circle cx="122.7" cy="191.2" r="1.0"/><circle cx="91.8" cy="193.6" r="1.0"/><circle cx="61.8" cy="185.9" r="1.0"/><circle cx="35.9" cy="168.7" r="1.0"/><circle cx="17.0" cy="144.1" r="1.0"/><circle cx="7.2" cy="114.7" r="1.0"/><circle cx="7.4" cy="83.7" r="1.0"/><circle cx="17.8" cy="54.4" r="1.0"/><circle cx="37.1" cy="30.1" r="1.0"/><circle cx="63.3" cy="13.5" r="1.0"/><circle cx="93.4" cy="6.2" r="1.0"/><circle cx="124.3" cy="9.2" r="1.0"/><circle cx="152.6" cy="22.1" r="1.0"/><circle cx="175.1" cy="43.4" r="1.0"/><circle cx="189.4" cy="71.0" r="1.0"/></g><circle cx="100" cy="100" r="14" fill="#1a1006"/></svg></div></section>
 </main>
 <footer><div class="fgrid"><div><a class="brand" href="#home" style="margin-bottom:12px"><div class="mark">A</div>AMLPro</a><p class="muted" style="font-size:13.5px;max-width:340px">Global intelligence for a transparent financial ecosystem. Independent and read-only: indicators are leads, not proof, and no match never means safe.</p></div>
 <div><h5>Platform</h5><a href="#home">Home</a><a href="#investigate">Investigate</a><a href="#platform">Features</a><a href="#networks">Networks</a></div>

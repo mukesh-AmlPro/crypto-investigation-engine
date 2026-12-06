@@ -80,10 +80,13 @@ async def lifespan(_app):
     startup_stores()
     import asyncio
     from app.intel import monitoring
+    from app.chains import health
     task = asyncio.create_task(monitoring.background_loop()) if monitoring.interval_minutes() > 0 else None
+    health_task = asyncio.create_task(health.background_loop()) if health.interval_hours() > 0 else None
     yield
-    if task:
-        task.cancel()
+    for t in (task, health_task):
+        if t:
+            t.cancel()
 
 
 app = FastAPI(

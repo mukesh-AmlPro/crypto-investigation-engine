@@ -112,3 +112,12 @@ The owner has committed publicly to this launch. A scheduled task (`trig_015Ejk3
 | Polygon and Arbitrum full history on Railway without keys | Public Blockscout hosts may refuse cloud IPs with 403 | Optional: set a free `AMLPRO_BLOCKSCOUT_API_KEY` in Railway (free; already set in GitHub secrets) |
 | Aptos indexer volume | The anonymous tier is rate limited | Optional: a free Aptos Build key (not required; the fallback works) |
 | Polkadot | Disabled by owner request; needs a free Subscan key | Optional: provide a key and remove `polkadot` from `AMLPRO_DISABLED_NETWORKS` |
+
+### L4d — Gold theme home + scheduled network checks (2026-12-06)
+- Home restyled warm gold/copper on black (original design): gradient title, pill search, network icon row,
+  2×2 investigation scenarios, label-category marquee (real AMLPro categories, no invented counts), four
+  "tracking" feature cards with original SVG illustrations (labelled as illustrations), gold CTA band.
+- No testimonials: AMLPro has none yet and inventing them would be fabricated.
+- Network cards no longer say "Data source not checked yet"; unchecked networks show SUPPORTED.
+- `app.chains.health.background_loop` re-checks every network 90 s after start and then every
+  `AMLPRO_HEALTH_INTERVAL_HOURS` (default 6; 0 disables), skipping when a recent result exists. Read-only.
