@@ -54,7 +54,7 @@ The owner supplied a master directive: build independent AMLPro equivalents of p
 | PQ9 | Monitor | Event subscriptions where a free provider supports them, polling fallback, clearly labelled | NOT_STARTED | |
 | PQ10 | Labels | Larger sourced label set (licence-checked public sources only) | NOT_STARTED | |
 | PQ11 | Explorer | Transaction simulation: needs a free simulation-capable RPC; until then the API answers 501 not_supported | BLOCKED | |
-| PQ12 | Networks | BSC history, Sui GraphQL, Aptos resilience (see network table in the feature matrix) | NOT_STARTED | |
+| PQ12 | Networks | BSC history, Sui GraphQL, Aptos resilience (see network table in the feature matrix) | PARTIAL | Sui re-enabled on public GraphQL (37 networks); XRPL fallback servers and OFFLINE rechecks (PR #187). BSC history needs the owner\'s free `AMLPRO_ETHERSCAN_API_KEY` (BSC public RPCs refuse topic-only eth_getLogs). Aptos is LIVE in production |
 
 Coordination: when two agents run, each marks the item it takes as ASSIGNED in its first commit, and takes a different open item from any ASSIGNED one.
 

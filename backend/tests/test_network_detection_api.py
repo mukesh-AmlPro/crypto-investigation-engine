@@ -9,8 +9,8 @@ def test_network_catalog_endpoint_exposes_evm_adapters():
     response = client.get("/api/v1/networks/catalog")
     assert response.status_code == 200
     payload = response.json()
-    assert payload["count"] == 36
-    assert payload["implemented_count"] == 36
+    assert payload["count"] == 37
+    assert payload["implemented_count"] == 37
     assert payload["planned_count"] == 0
     implemented = {item["id"] for item in payload["networks"] if item["adapter_implemented"]}
     assert {"bitcoin", "ethereum", "tron", "bnb-smart-chain", "polygon", "sonic"} <= implemented

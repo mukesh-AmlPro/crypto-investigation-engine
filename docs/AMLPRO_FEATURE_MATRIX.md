@@ -53,7 +53,7 @@ Live evidence comes from CI run 47630639608 at commit `0a17168`, "AMLPro Live Ne
 | Cardano | UTXO | DEGRADED (latest) / LIVE (earlier) | LIVE | enabled | Koios occasionally misses a transaction |
 | Cosmos Hub | Cosmos | LIVE | DEGRADED (latest) / LIVE (earlier) | enabled | Public REST intermittently unreachable |
 | Aptos | Move | RATE_LIMITED | RATE_LIMITED | enabled | Anonymous indexer returns 429 to CI IPs. Falls back to node API (sent APT transfers only, marked incomplete) |
-| Sui | Move | OFFLINE | OFFLINE | **DISABLED** | Public full nodes removed JSON-RPC; GraphQL/gRPC migration pending |
+| Sui | Move | see CI | see CI | **ENABLED** | Migrated to the public GraphQL endpoint (graphql.mainnet.sui.io); queries verified against mainnet from a GitHub runner on 2026-12-06 |
 | Base | EVM | PARTIAL | PARTIAL | **DISABLED** (owner request) | Free history unavailable (Blockscout PRO 402, Etherscan paid tier) |
 | Polkadot | Substrate | PARTIAL | PARTIAL | **DISABLED** (owner request) | Needs a Subscan key |
 | Monero | Privacy | PARTIAL by design | — | **DISABLED** (owner request) | Address history impossible by design |

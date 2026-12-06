@@ -33,7 +33,7 @@ These variables are new on this branch, and all are optional:
 | `AMLPRO_DISABLED_NETWORKS` | `base,polkadot,monero,sui` | Networks hidden in this deployment (adapter code is kept) |
 | `AMLPRO_BREAKER_THRESHOLD` | `5` | Consecutive failures before a provider host is skipped |
 | `AMLPRO_BREAKER_COOLDOWN_SECONDS` | `60` | How long a failing host is skipped |
-| `AMLPRO_SOURCE_SUI_RPC_URL` | public endpoint | Override for the Sui source |
+| `AMLPRO_SOURCE_SUI_GRAPHQL_URL` | public GraphQL endpoint | Override for the Sui source (GraphQL; the old JSON-RPC variable is no longer used) |
 | `AMLPRO_SOURCE_APTOS_NODE_URL` | public endpoint | Override for the Aptos node API |
 | `AMLPRO_SOURCE_APTOS_INDEXER_URL` | public endpoint | Override for the Aptos indexer |
 | `<PREFIX>_RPC_URL` | public endpoint | Per-EVM-network RPC override, e.g. `SCROLL_RPC_URL` |
