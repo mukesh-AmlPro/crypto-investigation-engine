@@ -306,14 +306,33 @@ $('txExecutionBtn').addEventListener('click', async () => {
       esc(c.value_native),
       c.gas_used,
       esc(c.method_id || '—'),
-      esc(c.error || c.revert_reason || '—')
+      esc([c.error, c.revert_reason].filter(Boolean).join(': ') || '—') + (c.reverted && !c.error ? ' <span class="hint">(inside reverted frame)</span>' : '')
     ]);
-    panel.innerHTML = `<p><b>${d.call_count}</b> call frame(s) · <b>${d.internal_transfer_count}</b> internal native-value movement(s) · ${d.truncated ? '<b>Truncated by safety limits</b>' : 'Within trace limits'}</p>` +
-      table(['#', 'Parent', 'Depth', 'Type', 'From', 'To', 'Native value', 'Gas used', 'Method', 'Error / revert'], rows) +
+    const net = TX.network;
+    panel.innerHTML = (d.status === 'reverted' ? `<div class="message error">Transaction reverted${d.revert_reason ? ': ' + esc(d.revert_reason) : ''}. No value movement in it took effect.</div>` : '') +
+      `<p><b>${d.call_count}</b> call frame(s) (${d.reverted_call_count || 0} reverted) · <b>${d.internal_transfer_count}</b> effective internal native-value movement(s) · ${d.truncated ? '<b>Truncated by safety limits</b>' : 'Within trace limits'}${d.malformed_nodes ? ` · ${d.malformed_nodes} malformed provider item(s) skipped` : ''}</p>` +
+      '<div class="tablewrap">' + table(['#', 'Parent', 'Depth', 'Type', 'From', 'To', 'Native value', 'Gas used', 'Method', 'Error / revert'], rows) + '</div>' +
       (d.internal_transfers.length ? '<h3 style="font-size:14px;margin-top:14px">Internal native-value movements</h3>' +
-        table(['From', 'To', 'Amount', 'Call type', 'Method'], d.internal_transfers.map(x => [addrLink(TX.network, x.from_address), addrLink(TX.network, x.to_address), esc(x.amount), esc(x.type), esc(x.method_id || '—')])) : '') +
+        '<div class="tablewrap">' + table(['From', 'To', 'Amount', 'Call type', 'Method'], d.internal_transfers.map(x => [addrLink(TX.network, x.from_address), addrLink(TX.network, x.to_address), esc(x.amount), esc(x.type), esc(x.method_id || '—')])) + '</div>' : '') +
+      ((d.reverted_internal_transfers || []).length ? `<p class="hint">${d.reverted_internal_transfers.length} native-value movement(s) inside reverted frames did not take effect and are excluded.</p>` : '') +
+      ((d.token_transfers || []).length ? '<h3 style="font-size:14px;margin-top:14px">Token Transfer events by call frame</h3>' +
+        '<div class="tablewrap">' + table(['Call #', 'Token contract', 'From', 'To', 'Raw amount'], d.token_transfers.map(x => [x.call_index, addrLink(net, x.contract), addrLink(net, x.from_address), addrLink(net, x.to_address), esc(x.raw_amount)])) + '</div>' : '') +
+      `<p class="hint">Event logs: ${esc(d.log_correlation || '—')}</p>` +
+      '<p><button class="btn secondary" type="button" id="txStateDiffBtn">Balance changes (state diff)</button></p><div id="txStateDiff"></div>' +
       `<p class="hint">Source: ${esc(d.source)} · Retrieved: ${esc(fmtTime(d.retrieved_at))}</p>` +
       d.limitations.map(x => `<p class="hint">• ${esc(x)}</p>`).join('');
+    $('txStateDiffBtn').addEventListener('click', async ev => {
+      const out = $('txStateDiff'); ev.target.disabled = true; out.innerHTML = '<p class="hint">Requesting prestateTracer diff…</p>';
+      try {
+        const sd = await api(`/api/v1/intel/execution/${encodeURIComponent(net)}/${encodeURIComponent(TX.tx_hash)}/state-diff`);
+        out.innerHTML = `<p class="hint">${esc(sd.state)} · ${sd.account_count} account(s)${sd.truncated ? ' · truncated' : ''}</p>` +
+          '<div class="tablewrap">' + table(['Address', 'Before', 'After', 'Native change', 'Storage slots changed', 'Notes'], sd.accounts.map(a => [addrLink(net, a.address),
+            esc(a.balance_before ?? '—'), esc(a.balance_after ?? '—'), esc(a.native_delta ?? '—'), a.storage_slots_changed,
+            esc([a.created && 'created', a.destroyed && 'destroyed', a.code_changed && 'code changed'].filter(Boolean).join(', ') || '—')])) + '</div>' +
+          sd.limitations.map(x => `<p class="hint">• ${esc(x)}</p>`).join('');
+      } catch (err) { out.innerHTML = `<div class="message error">${esc(err.message)}</div>`; }
+      finally { ev.target.disabled = false; }
+    });
   } catch (err) {
     panel.innerHTML = `<div class="message error">${esc(err.message)}</div><p class="hint">A provider may disable debug tracing. No trace result does not mean no internal calls occurred.</p>`;
   } finally {
