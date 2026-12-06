@@ -1,0 +1,65 @@
+name: AMLPro Browser Security Check
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  stored-xss:
+    name: Stored XSS (Chromium, real API)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      AMLPRO_CASES_DB_PATH: /tmp/amlpro-browser-check.sqlite3
+      AMLPRO_BOOTSTRAP_ADMIN_EMAIL: ci-admin@example.test
+      AMLPRO_BOOTSTRAP_ADMIN_PASSWORD: ci-test-only-Admin-123
+      AMLPRO_BROWSER_TEST_EMAIL: ci-investigator@example.test
+      AMLPRO_BROWSER_TEST_PASSWORD: ci-test-only-Investigator-123
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Install Playwright Chromium
+        run: |
+          mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm install --no-audit --no-fund playwright@1
+          npx --prefix /tmp/pw playwright install --with-deps chromium
+
+      - name: Start AMLPro with an ephemeral database
+        working-directory: backend
+        run: |
+          PYTHONPATH=. python scripts/seed_browser_test_user.py
+          nohup python -m uvicorn app.main:app --port 8765 > /tmp/uvicorn.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://localhost:8765/ready >/dev/null && break; sleep 1; done
+          curl -fsS http://localhost:8765/ready
+
+      - name: Store HTML payloads through the API and inspect every rendering page
+        run: NODE_PATH=/tmp/pw/node_modules node backend/scripts/browser_xss_check.js
+
+      - name: Server log on failure
+        if: failure()
+        run: tail -n 100 /tmp/uvicorn.log
