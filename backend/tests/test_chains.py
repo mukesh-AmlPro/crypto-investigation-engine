@@ -715,4 +715,3 @@ def test_evm_contract_inspection_requires_blockscout_source(monkeypatch):
     monkeypatch.delenv("AMLPRO_ETHERSCAN_API_KEY", raising=False)
     with pytest.raises(base.NotConfigured, match="Blockscout API source"):
         run(get_adapter("bnb-smart-chain").inspect_contract(CP))
-
