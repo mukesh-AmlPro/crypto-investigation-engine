@@ -61,3 +61,10 @@ def test_network_cards_hide_internal_capability_and_check_wording():
     js = (FRONTEND / "home.js").read_text()
     for text in ("Address check", "Data source not checked", "class=\"caps\""):
         assert text not in js
+
+
+def test_report_form_is_collapsed_and_limitations_live_on_legal_page():
+    html = (FRONTEND / "home.html").read_text()
+    assert '<details class="card repbox">' in html and 'id="reportForm"' in html
+    assert "Known limitations" not in html
+    assert 'id="limitations"' in (FRONTEND / "legal.html").read_text()

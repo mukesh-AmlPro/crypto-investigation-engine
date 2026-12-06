@@ -7,35 +7,35 @@ const FC = {net: null, seed: null, nodes: new Map(), tx: new Map(), links: [], h
   sel: null, selEdge: null, undo: [], invId: null, panelDir: 'all', multi: new Set(), collapsed: new Set(), hidden: new Set(), hlMode: ''};
 const FC_W = 200, FC_H = 58, FC_COL = 350, FC_ROW = 84;
 const FC_BAD_CATEGORIES = new Set(['sanctioned', 'mixer', 'darknet', 'darknet_market', 'scam', 'fraud', 'ransomware', 'hack', 'hacker', 'stolen_funds', 'terrorist_financing', 'phishing']);
-const FC_COLOURS = ['', '#1f4f7a', '#5b3a8a', '#7a5a1f', '#1f6b55', '#7a2a3a'];
+const FC_COLOURS = ['', '#7a4f1f', '#5b3a8a', '#7a5a1f', '#1f6b55', '#7a2a3a'];
 const FC_CSS = `
 #fcSvg{width:100%;height:100%;cursor:grab;user-select:none;touch-action:none}#fcSvg.panning{cursor:grabbing}
-.fce path.ln{fill:none;stroke:#5f7fa3;opacity:.85}.fce path.hit{fill:none;stroke:transparent;stroke-width:16;cursor:pointer}
+.fce path.ln{fill:none;stroke:#a37f5f;opacity:.85}.fce path.hit{fill:none;stroke:transparent;stroke-width:16;cursor:pointer}
 .fce.sel path.ln{stroke:#ffd166;opacity:1}.fce text{fill:#cfe0f5;font:600 10.5px Inter,system-ui,sans-serif;pointer-events:none}
-.fce rect.lb{fill:#0e1d31;stroke:#2c4466;rx:6}.fce.sel rect.lb{stroke:#ffd166}
-.fcn{cursor:pointer}.fcn rect.card{fill:#132a44;stroke:#3f6f99;stroke-width:1.4}.fcn.seed rect.card{stroke:#4fe0b3;stroke-width:2.4}
+.fce rect.lb{fill:#311d0e;stroke:#4a3820;rx:6}.fce.sel rect.lb{stroke:#ffd166}
+.fcn{cursor:pointer}.fcn rect.card{fill:#2a1f10;stroke:#996f3f;stroke-width:1.4}.fcn.seed rect.card{stroke:#4fe0b3;stroke-width:2.4}
 .fcn.entity rect.card{stroke:#7aa7ff}.fcn.risk rect.card{stroke:#f5a45d;fill:#3a2a1a}.fcn.bad rect.card{stroke:#ff6b81;fill:#4a1a26;stroke-width:2.2}
 .fcn.bridge rect.card{stroke:#b18cff;fill:#211a40}.fcn .br{fill:#c9a8ff}.fcl path.ln{stroke:#b18cff;stroke-dasharray:7 5}.fcl rect.lb{stroke:#6b4fb0}
 .fce.hl path.ln{stroke:#ffd166;opacity:1;stroke-width:4}.fcn.hl rect.card{stroke:#ffd166;stroke-width:2.6}.fc-dim{opacity:.25}
-.fc-day{margin:14px 0 4px;font-weight:800;color:#9db1cc;font-size:12px}.fc-step{display:grid;grid-template-columns:70px minmax(0,1fr) auto;gap:8px;padding:6px 8px;border-left:3px solid #2c4466;margin-left:6px;font-size:12px}
+.fc-day{margin:14px 0 4px;font-weight:800;color:#c9bba2;font-size:12px}.fc-step{display:grid;grid-template-columns:70px minmax(0,1fr) auto;gap:8px;padding:6px 8px;border-left:3px solid #4a3820;margin-left:6px;font-size:12px}
 .fcn.sel rect.card{stroke:#ffd166;stroke-width:2.6}.fcn.msel rect.card{stroke:#ffd166;stroke-dasharray:5 3;stroke-width:2.4}.fce.hot path.ln{stroke:#ff9f43;opacity:1}.fcn .col{fill:#ffd166;font:800 11px Inter,system-ui,sans-serif}
 #fcBand{position:absolute;border:1px dashed #ffd166;background:#ffd16614;pointer-events:none;display:none}.fcn text{pointer-events:none}.fcn .t1{fill:#eaf3ff;font:700 12px Inter,system-ui,sans-serif}
-.fcn .t2{fill:#8fa6c4;font:10.5px ui-monospace,Menlo,monospace}.fcn .sym{fill:#071322;font:800 8.5px Inter,system-ui,sans-serif}
+.fcn .t2{fill:#8fa6c4;font:10.5px ui-monospace,Menlo,monospace}.fcn .sym{fill:#221307;font:800 8.5px Inter,system-ui,sans-serif}
 .fcn .flag{fill:#ff8fa3;font:800 13px Inter,system-ui,sans-serif}.fcn .note{fill:#ffd166;font:12px sans-serif}
-#fcWrap{position:relative;height:calc(100vh - 250px);min-height:520px;background:radial-gradient(circle at 50% 40%,#14294299,transparent 60%),#091424;border:1px solid var(--line);border-radius:12px;overflow:hidden;background-image:radial-gradient(#1b2d47 1px,transparent 1px);background-size:22px 22px}
+#fcWrap{position:relative;height:calc(100vh - 250px);min-height:520px;background:radial-gradient(circle at 50% 40%,#42291499,transparent 60%),#241409;border:1px solid var(--line);border-radius:12px;overflow:hidden;background-image:radial-gradient(#472d1b 1px,transparent 1px);background-size:22px 22px}
 .fc-body{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px}
-#fcPanel{width:400px;max-height:calc(100vh - 250px);min-height:520px;overflow:auto;background:#0c1a2c;border:1px solid var(--line);border-radius:12px;padding:14px}
+#fcPanel{width:400px;max-height:calc(100vh - 250px);min-height:520px;overflow:auto;background:#2c1a0c;border:1px solid var(--line);border-radius:12px;padding:14px}
 .fc-toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}.fc-toolbar .field{padding:8px 10px}.fc-toolbar .btn{padding:8px 12px}
 .fc-sep{width:1px;height:26px;background:var(--line);margin:0 4px}
 #fcEmpty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#8aa0bd;pointer-events:none;padding:30px}
-#fcLegend{position:absolute;left:12px;bottom:10px;display:flex;gap:12px;font-size:10.5px;color:#9db1cc;background:#0b1628cc;padding:6px 10px;border-radius:8px}
+#fcLegend{position:absolute;left:12px;bottom:10px;display:flex;gap:12px;font-size:10.5px;color:#c9bba2;background:#0d0b07cc;padding:6px 10px;border-radius:8px}
 #fcLegend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;border:2px solid}
-#fcStatus{position:absolute;right:12px;top:10px;font-size:11px;color:#9db1cc;background:#0b1628cc;padding:6px 10px;border-radius:8px}
+#fcStatus{position:absolute;right:12px;top:10px;font-size:11px;color:#c9bba2;background:#0d0b07cc;padding:6px 10px;border-radius:8px}
 #fcZoom{position:absolute;right:12px;bottom:10px;display:flex;flex-direction:column;gap:4px}#fcZoom button{width:30px;height:30px;padding:0}
-.fc-row{display:grid;grid-template-columns:22px 34px minmax(0,1fr) auto;gap:6px;align-items:center;padding:6px 4px;border-bottom:1px solid #1d2f48;font-size:11.5px}
+.fc-row{display:grid;grid-template-columns:22px 34px minmax(0,1fr) auto;gap:6px;align-items:center;padding:6px 4px;border-bottom:1px solid #482f1d;font-size:11.5px}
 .fc-row.on{opacity:.55}.fc-dir{font-weight:800;font-size:10px;border-radius:5px;padding:2px 4px;text-align:center}.fc-in{background:#14392f;color:#7ce1bb}.fc-out{background:#4a1a26;color:#ff9aaa}
-.fc-sw{display:inline-block;width:20px;height:20px;border-radius:6px;border:2px solid #34506f;cursor:pointer;vertical-align:middle;margin-right:4px}
-.fc-tabs button{background:#16283f;border:1px solid #2c4466;color:#b9cbe2;border-radius:7px;padding:4px 10px;cursor:pointer;font-size:11px}.fc-tabs button.on{background:#2a4a70;color:#fff}
+.fc-sw{display:inline-block;width:20px;height:20px;border-radius:6px;border:2px solid #6f5034;cursor:pointer;vertical-align:middle;margin-right:4px}
+.fc-tabs button{background:#3f2816;border:1px solid #4a3820;color:#b9cbe2;border-radius:7px;padding:4px 10px;cursor:pointer;font-size:11px}.fc-tabs button.on{background:#704a2a;color:#fff}
 @media(max-width:1100px){.fc-body{grid-template-columns:1fr}#fcPanel{width:auto;min-height:0}}`;
 (function injectCss() { const s = document.createElement('style'); s.textContent = FC_CSS; document.head.appendChild(s); })();
 
@@ -210,7 +210,7 @@ function fcRender() {
     const fill = n.color ? ` style="fill:${escapeHtml(n.color)}"` : '';
     const sub = (n.alias || (n.labels || []).length) ? short(n.address) : (n.sanctions && !/No match|Insufficient/.test(n.sanctions) ? n.sanctions : netName(n.net));
     ns += `<g class="${cls}" data-node="${escapeHtml(a)}" transform="translate(${n.x},${n.y})"><rect class="card" x="${-FC_W / 2}" y="${-FC_H / 2}" width="${FC_W}" height="${FC_H}" rx="11"${fill}></rect>` +
-      `<circle cx="${-FC_W / 2 + 20}" cy="0" r="12" fill="${n.net === FC.net ? '#46c6d6' : '#c79bff'}"></circle><text class="sym" x="${-FC_W / 2 + 20}" y="3" text-anchor="middle">${escapeHtml(fcSym(n.net))}</text>` +
+      `<circle cx="${-FC_W / 2 + 20}" cy="0" r="12" fill="${n.net === FC.net ? '#f2b544' : '#c79bff'}"></circle><text class="sym" x="${-FC_W / 2 + 20}" y="3" text-anchor="middle">${escapeHtml(fcSym(n.net))}</text>` +
       `<text class="t1" x="${-FC_W / 2 + 40}" y="-4">${escapeHtml(fcTitle(n).slice(0, 22))}</text><text class="t2" x="${-FC_W / 2 + 40}" y="13">${escapeHtml(String(sub).slice(0, 26))}</text>` +
       (fcNodeClass(n) === 'bad' ? `<text class="flag" x="${FC_W / 2 - 16}" y="-6">⚠</text>` : fcIsBridge(n) ? `<text class="flag br" x="${FC_W / 2 - 18}" y="-6">⇄</text>` : '') + (n.note ? `<text class="note" x="${FC_W / 2 - 16}" y="16">✎</text>` : '') + (FC.collapsed.has(a) ? `<text class="col" x="${FC_W / 2 - 4}" y="4" text-anchor="end" transform="translate(16,0)">⊕</text>` : '') +
       `<title>${escapeHtml(netName(n.net) + ': ' + n.address + (n.sanctions ? '\nSanctions: ' + n.sanctions : '') + (n.labels || []).map(l => '\n' + l.label + ' (' + l.source + ')').join('') + (n.note ? '\nNote: ' + n.note : ''))}</title></g>`;
@@ -345,7 +345,7 @@ function fcBridgeTools(n) {
 }
 function fcNodeTools(n) {
   return `<div class="formrow mt"><button class="btn secondary" data-investigate="${escapeHtml(n.address)}" data-net="${escapeHtml(n.net)}">Wallet profile</button><button class="btn secondary" data-fc="watch">★ Watch</button><button class="btn secondary" data-fc="copy">Copy</button><button class="btn secondary" data-fc="root">Make root</button><button class="btn secondary" data-fc="path">Path from root</button><button class="btn secondary" data-fc="pathsearch">Search path (auto)</button><button class="btn secondary" data-fc="paths">Ranked paths from root</button><button class="btn secondary" data-fc="collapse">${FC.collapsed.has(n.id) ? 'Expand branch' : 'Collapse branch'}</button><button class="btn secondary" data-fc="remove">Remove</button></div>
-    <div class="mt"><small class="hint">Colour</small><br>${FC_COLOURS.map(c => `<span class="fc-sw" data-fccolor="${c}" style="background:${c || '#132a44'}" title="${c ? c : 'Default'}"></span>`).join('')}</div>
+    <div class="mt"><small class="hint">Colour</small><br>${FC_COLOURS.map(c => `<span class="fc-sw" data-fccolor="${c}" style="background:${c || '#2a1f10'}" title="${c ? c : 'Default'}"></span>`).join('')}</div>
     <div class="mt"><input class="field" id="fcAlias" placeholder="Custom name on canvas" value="${escapeHtml(n.alias || '')}" style="width:100%"></div>
     <textarea class="field mt" id="fcNote" rows="2" placeholder="Investigator note (saved with the canvas)" style="width:100%">${escapeHtml(n.note || '')}</textarea>`;
 }
@@ -626,7 +626,7 @@ $('fcPng').addEventListener('click', () => {
   svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); svg.setAttribute('width', w); svg.setAttribute('height', h); svg.setAttribute('viewBox', `0 0 ${w / 2} ${h / 2}`);
   const st = document.createElementNS('http://www.w3.org/2000/svg', 'style'); st.textContent = FC_CSS.replace(/#fcSvg\{[^}]*\}/, ''); svg.insertBefore(st, svg.firstChild);
   const img = new Image();
-  img.onload = () => { const c = document.createElement('canvas'); c.width = w; c.height = h; const ctx = c.getContext('2d'); ctx.fillStyle = '#091424'; ctx.fillRect(0, 0, w, h); ctx.drawImage(img, 0, 0);
+  img.onload = () => { const c = document.createElement('canvas'); c.width = w; c.height = h; const ctx = c.getContext('2d'); ctx.fillStyle = '#241409'; ctx.fillRect(0, 0, w, h); ctx.drawImage(img, 0, 0);
     ctx.fillStyle = '#8fa6c4'; ctx.font = '20px sans-serif'; ctx.fillText(`AMLPro · ${netName(FC.net)} · ${new Date().toISOString()} · retrieved records only`, 20, h - 20);
     c.toBlob(b => { const u = URL.createObjectURL(b); const a = document.createElement('a'); a.href = u; a.download = `amlpro-canvas-${FC.net}.png`; a.click(); URL.revokeObjectURL(u); }); };
   img.src = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(new XMLSerializer().serializeToString(svg))));
