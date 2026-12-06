@@ -92,3 +92,85 @@ def build_utxo_cluster(network: str, address: str, items: list[dict], *,
         "candidates": candidates,
         "limitations": limitations,
     }
+
+
+def build_utxo_cluster_graph(network: str, seed: str, histories: dict[str, dict], *,
+                             max_hops: int, max_addresses: int) -> dict:
+    """Build a bounded transitive graph from independently fetched address histories.
+
+    Every link remains a low-confidence co-spend heuristic. A path through
+    several such links is not proof that the addresses share an owner.
+    """
+    links: dict[tuple[str, str], dict[str, dict]] = defaultdict(dict)
+    for expanded_address, page in histories.items():
+        seen = set()
+        for item in page.get("items", []):
+            tx_hash = str(item.get("tx_hash") or "").strip()
+            if not tx_hash or tx_hash in seen or item.get("status") != "confirmed":
+                continue
+            seen.add(tx_hash)
+            raw_inputs = item.get("input_addresses")
+            if not isinstance(raw_inputs, list):
+                continue
+            inputs = sorted({str(value).strip() for value in raw_inputs
+                             if isinstance(value, str) and value.strip()})
+            if expanded_address not in inputs or len(inputs) < 2:
+                continue
+            peers = [value for value in inputs if value != expanded_address]
+            for peer in peers:
+                pair = tuple(sorted((expanded_address, peer)))
+                links[pair][tx_hash] = {
+                    "tx_hash": tx_hash, "timestamp": item.get("timestamp"),
+                    "source": item.get("source") or page.get("source"),
+                    "block": item.get("block"),
+                }
+
+    adjacency: dict[str, set[str]] = defaultdict(set)
+    for left, right in links:
+        adjacency[left].add(right)
+        adjacency[right].add(left)
+    distance = {seed: 0}
+    queue = [seed]
+    for current in queue:
+        if distance[current] >= max_hops:
+            continue
+        for peer in sorted(adjacency.get(current, ())):
+            if peer not in distance and len(distance) < max_addresses:
+                distance[peer] = distance[current] + 1
+                queue.append(peer)
+
+    candidates = []
+    for peer, hop in distance.items():
+        if peer == seed:
+            continue
+        rows = []
+        for (left, right), txs in links.items():
+            if peer not in (left, right):
+                continue
+            rows.extend(txs.values())
+        rows.sort(key=lambda row: (row.get("timestamp") or "", row["tx_hash"]), reverse=True)
+        candidates.append({
+            "address": peer, "hop": hop, "relationship": "TRANSITIVE_CO_SPEND" if hop > 1 else "CO_SPENT_INPUT",
+            "classification": "HEURISTIC", "confidence": "low",
+            "shared_input_transaction_count": len({row["tx_hash"] for row in rows}),
+            "evidence": rows[:MAX_EVIDENCE_PER_ADDRESS],
+            "evidence_truncated": len(rows) > MAX_EVIDENCE_PER_ADDRESS,
+            "warning": "Co-spending and paths through co-spend links do not prove common ownership or control.",
+        })
+    candidates.sort(key=lambda row: (row["hop"], -row["shared_input_transaction_count"], row["address"]))
+    return {
+        "network": network, "address": seed, "method": "BOUNDED_UTXO_TRANSITIVE_CO_SPEND_HEURISTIC",
+        "classification": "HEURISTIC", "max_hops": max_hops,
+        "expanded_addresses": len(histories), "candidate_count": len(candidates),
+        "candidates": candidates,
+        "coverage": [{"address": address, "source": page.get("source"),
+                      "complete_history": page.get("complete_history"),
+                      "next_cursor": page.get("next_cursor"), "error": page.get("error")}
+                     for address, page in histories.items()],
+        "limitations": [
+            "Transitive links are generated only from the fetched history page for each expanded address.",
+            "Every edge is a low-confidence common-input heuristic; CoinJoin, collaborative and custodial activity can create false links.",
+            "Address-level input attribution is not outpoint-exact and does not establish ownership or control.",
+            "History cursors are reported but not automatically exhausted; results may omit older links.",
+        ],
+    }

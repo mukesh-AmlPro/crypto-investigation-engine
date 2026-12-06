@@ -101,9 +101,16 @@ def wallet_risk(*, sanctions: dict, exposure: dict, behaviour: dict | None, labe
             "data_coverage_weight": available_weight, "disclaimer": DISCLAIMER}
 
 
-def transaction_risk(transfers: list[dict], screening: dict[str, dict]) -> dict:
+def transaction_risk(transfers: list[dict], screening: dict[str, dict], participants: list[str] | set[str] | None = None) -> dict:
+    """Score every distinct transaction participant, including top-level tx parties.
+
+    Transfers may omit the transaction sender/recipient (for example, contract
+    calls with no decoded value movement), so callers can supply all parties.
+    """
     parties = {p for t in transfers for p in (t.get("from_address"), t.get("to_address")) if p}
-    hits = {p: s for p, s in screening.items() if p in parties and s["classification"] != "No match found"}
+    parties.update(p for p in (participants or []) if isinstance(p, str) and p)
+    hits = {p: s for p, s in screening.items() if p in parties and
+            s.get("classification") not in ("No match found", "Insufficient data")}
     confirmed = [p for p, s in hits.items() if s["classification"] == "Confirmed sanctions address match"]
     score = 95 if confirmed else 70 if hits else 0
     return {"score": score, "band": band(score) if parties else "Insufficient data", "parties_screened": len(parties),

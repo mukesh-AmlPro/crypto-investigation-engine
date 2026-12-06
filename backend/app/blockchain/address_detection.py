@@ -1,19 +1,11 @@
+from app.chains.evm_config import EVM_CONFIG
 import hashlib
 import re
 
 from app.blockchain.adapters.tron import TronAdapter
 
 
-EVM_NETWORKS = [
-    ("ethereum", "Ethereum", True),
-    ("bnb-smart-chain", "BNB Smart Chain", True),
-    ("polygon", "Polygon", True),
-    ("arbitrum-one", "Arbitrum One", True),
-    ("optimism", "Optimism", True),
-    ("avalanche-c", "Avalanche C-Chain", True),
-    ("base", "Base", True),
-    ("sonic", "Sonic", True),
-]
+EVM_NETWORKS = [(k, v[0], True) for k, v in EVM_CONFIG.items()]
 
 BASE58_ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
 
@@ -70,6 +62,10 @@ def detect_address_networks(address: str) -> dict:
             }
             for network_id, name, _ in EVM_NETWORKS
         ]
+    elif re.fullmatch(r"0x[0-9a-fA-F]{64}", value):
+        match_type, confidence = "move_address", "format_only"
+        candidates = [{"id": n, "name": label, "implementation_status": "implemented", "implemented": True}
+                      for n, label in (("sui", "Sui"), ("aptos", "Aptos"))]
     else:
         try:
             is_tron = TronAdapter.validate_tron_address(value)
@@ -98,6 +94,10 @@ def detect_address_networks(address: str) -> dict:
             match_type, confidence = "solana_base58_public_key", "format_only"
             candidates = [{"id": "solana", "name": "Solana", "implementation_status": "implemented", "implemented": True}]
 
+    from app.chains.registry import DISABLED
+    candidates = [c for c in candidates if c["id"] not in DISABLED]
+    if not candidates and match_type != "no_match":
+        match_type, confidence = "no_match", "none"
     return {
         "address": value,
         "match_type": match_type,

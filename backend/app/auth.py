@@ -30,6 +30,8 @@ LOGIN_FAILURE_LIMIT = int(os.getenv("AMLPRO_LOGIN_FAILURE_LIMIT", "5"))
 LOGIN_WINDOW_MINUTES = int(os.getenv("AMLPRO_LOGIN_WINDOW_MINUTES", "15"))
 LOGIN_LOCK_MINUTES = int(os.getenv("AMLPRO_LOGIN_LOCK_MINUTES", "15"))
 RESET_TOKEN_MINUTES = int(os.getenv("AMLPRO_PASSWORD_RESET_MINUTES", "20"))
+PASSWORD_RECOVERY_LIMIT = int(os.getenv("AMLPRO_PASSWORD_RECOVERY_LIMIT", "3"))
+PASSWORD_RECOVERY_WINDOW_MINUTES = int(os.getenv("AMLPRO_PASSWORD_RECOVERY_WINDOW_MINUTES", "15"))
 LAST_SEEN_WRITE_SECONDS = 60
 
 
@@ -187,6 +189,12 @@ def initialize_auth_store():
             used_at TEXT
         );
         CREATE INDEX IF NOT EXISTS idx_reset_user ON password_reset_tokens(user_id, expires_at);
+        CREATE TABLE IF NOT EXISTS password_recovery_limits (
+            key_hash TEXT PRIMARY KEY,
+            request_count INTEGER NOT NULL,
+            window_started_at TEXT NOT NULL,
+            blocked_until TEXT
+        );
         """)
         user_columns = {row["name"] for row in db.execute("PRAGMA table_info(users)")}
         if "tenant_id" not in user_columns:
@@ -342,6 +350,40 @@ def _record_failed_login(db: sqlite3.Connection, keys: list[str]):
 
 def _clear_login_failures(db: sqlite3.Connection, keys: list[str]):
     db.execute(f"DELETE FROM auth_rate_limits WHERE key_hash IN ({','.join('?' for _ in keys)})", keys)
+
+
+def _allow_password_recovery(db: sqlite3.Connection, email: str, ip: str) -> bool:
+    """Rate-limit recovery by hashed account and client IP without revealing account existence."""
+    timestamp = now()
+    cutoff = (timestamp - timedelta(minutes=PASSWORD_RECOVERY_WINDOW_MINUTES * 2)).isoformat()
+    db.execute("DELETE FROM password_recovery_limits WHERE window_started_at < ?", (cutoff,))
+    keys = [
+        hashlib.sha256(("recovery-email:" + email.lower()).encode()).hexdigest(),
+        hashlib.sha256(("recovery-ip:" + ip).encode()).hexdigest(),
+    ]
+    for key in keys:
+        row = db.execute("SELECT blocked_until FROM password_recovery_limits WHERE key_hash=?", (key,)).fetchone()
+        if row and row["blocked_until"] and row["blocked_until"] > timestamp.isoformat():
+            return False
+    allowed = True
+    for key in keys:
+        row = db.execute("SELECT * FROM password_recovery_limits WHERE key_hash=?", (key,)).fetchone()
+        if row is None or timestamp - datetime.fromisoformat(row["window_started_at"]) > timedelta(minutes=PASSWORD_RECOVERY_WINDOW_MINUTES):
+            count, started = 1, timestamp
+        else:
+            count, started = row["request_count"] + 1, datetime.fromisoformat(row["window_started_at"])
+        blocked_until = None
+        if count > PASSWORD_RECOVERY_LIMIT:
+            blocked_until = (timestamp + timedelta(minutes=PASSWORD_RECOVERY_WINDOW_MINUTES)).isoformat()
+            allowed = False
+        db.execute(
+            """INSERT INTO password_recovery_limits(key_hash,request_count,window_started_at,blocked_until)
+               VALUES(?,?,?,?) ON CONFLICT(key_hash) DO UPDATE SET
+               request_count=excluded.request_count,window_started_at=excluded.window_started_at,
+               blocked_until=excluded.blocked_until""",
+            (key, count, started.isoformat(), blocked_until),
+        )
+    return allowed
 
 
 def send_password_reset_email(email: str, token: str):
@@ -721,9 +763,16 @@ def change_password(payload: PasswordChange, request: Request, response: Respons
 
 
 @router.post("/password/recovery/request")
-def request_password_recovery(payload: PasswordRecoveryRequest):
+def request_password_recovery(payload: PasswordRecoveryRequest, request: Request):
     email = payload.email.lower()
     with db_connect() as db:
+        if not _allow_password_recovery(db, email, _client_ip(request)):
+            audit.record(
+                db, "auth.password_recovery_throttled", actor={"email": "system"}, outcome="denied",
+                target_type="account", target_id=hashlib.sha256(email.encode()).hexdigest()[:16],
+                details={"limit": PASSWORD_RECOVERY_LIMIT, "window_minutes": PASSWORD_RECOVERY_WINDOW_MINUTES},
+            )
+            return {"status": "accepted", "message": "If the account is eligible, password recovery instructions will be sent."}
         row = db.execute("SELECT * FROM users WHERE email=? AND is_active=1", (email,)).fetchone()
         if row:
             token = secrets.token_urlsafe(48)

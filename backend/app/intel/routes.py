@@ -16,6 +16,7 @@ from app.intel.labels import labels_for
 from app.intel.profile import build_profile, summarise
 from app.intel.trace import trace as run_trace
 from app.intel.evm_execution import trace_evm_execution
+from app.entitlements import reserve as reserve_search, finish as finish_search
 
 router = APIRouter(prefix="/intel", tags=["Investigation intelligence"])
 NET = Path(..., pattern=r"^[a-z0-9-]{2,40}$")
@@ -35,13 +36,26 @@ async def _guard(coro):
 @router.get("/wallet/{network}/{address}")
 async def wallet_intelligence(network: str = NET, address: str = Path(..., min_length=2, max_length=130),
                               pages: int = Query(default=2, ge=1, le=6), user=Depends(get_current_user)):
-    return await _guard(build_profile(network, address, pages, user.get("tenant_id", "default")))
+    reservation = reserve_search(user, "wallet_searches")
+    try:
+        result = await _guard(build_profile(network, address, pages, user.get("tenant_id", "default")))
+    except Exception:
+        finish_search(reservation, False)
+        raise
+    finish_search(reservation, True)
+    return result
 
 
 @router.get("/wallet/{network}/{address}/transfers.csv")
 async def wallet_csv(network: str = NET, address: str = Path(..., min_length=2, max_length=130),
                      pages: int = Query(default=2, ge=1, le=6), user=Depends(get_current_user)):
-    profile = await _guard(build_profile(network, address, pages, user.get("tenant_id", "default")))
+    reservation = reserve_search(user, "wallet_searches")
+    try:
+        profile = await _guard(build_profile(network, address, pages, user.get("tenant_id", "default")))
+    except Exception:
+        finish_search(reservation, False)
+        raise
+    finish_search(reservation, True)
     body = reports.transfers_csv(profile)
     return Response(body, media_type="text/csv", headers={
         "Content-Disposition": f'attachment; filename="amlpro-{network}-transfers.csv"',
@@ -56,13 +70,26 @@ async def contract_inspection(network: str = NET, address: str = Path(..., min_l
     if getattr(adapter, "family", None) != "EVM" or not callable(getattr(adapter, "inspect_contract", None)):
         raise HTTPException(status_code=501, detail={"code": "not_supported",
                             "message": "Verified contract ABI inspection is currently supported only on EVM adapters."})
-    return await _guard(adapter.inspect_contract(address))
+    reservation = reserve_search(user, "wallet_searches")
+    try:
+        result = await _guard(adapter.inspect_contract(address))
+    except BaseException:
+        finish_search(reservation, False)
+        raise
+    finish_search(reservation, True)
+    return result
 
 
 @router.get("/tx/{network}/{tx_hash}")
 async def transaction_investigation(network: str = NET, tx_hash: str = Path(..., min_length=8, max_length=160),
                                     user=Depends(get_current_user)):
-    tx = await _guard(get_adapter(network).transaction(tx_hash))
+    reservation = reserve_search(user, "transaction_searches")
+    try:
+        tx = await _guard(get_adapter(network).transaction(tx_hash))
+    except Exception:
+        finish_search(reservation, False)
+        raise
+    finish_search(reservation, True)
     parties = sorted({p for t in tx["transfers"] for p in (t.get("from_address"), t.get("to_address")) if p} |
                      ({tx["from"]} if tx.get("from") else set()) | ({tx["to"]} if tx.get("to") else set()))
     with connect() as db:
@@ -70,7 +97,7 @@ async def transaction_investigation(network: str = NET, tx_hash: str = Path(...,
         labels = labels_for(db, network, parties, user.get("tenant_id", "default"))
         dataset = sanctions.dataset_available(db)
     tx["parties"] = [{"address": p, "sanctions": screens[p]["classification"], "labels": labels.get(p, [])} for p in parties]
-    tx["risk"] = risk.transaction_risk(tx["transfers"], screens) if dataset else {
+    tx["risk"] = risk.transaction_risk(tx["transfers"], screens, participants=parties) if dataset else {
         "band": "Insufficient data", "explanation": "No sanctions dataset ingested yet.", "disclaimer": risk.DISCLAIMER}
     return tx
 
@@ -82,7 +109,13 @@ async def transaction_execution_trace(
     user=Depends(get_current_user),
 ):
     """Optional bounded EVM callTracer output; requires a provider that supports debug_traceTransaction."""
-    result = await _guard(trace_evm_execution(network, tx_hash))
+    reservation = reserve_search(user, "transaction_searches")
+    try:
+        result = await _guard(trace_evm_execution(network, tx_hash))
+    except Exception:
+        finish_search(reservation, False)
+        raise
+    finish_search(reservation, True)
     audit.record_standalone(
         "transaction.execution_trace",
         actor=user,
@@ -98,7 +131,14 @@ async def flow_node(network: str = NET, address: str = Path(..., min_length=2, m
                     cursor: str | None = Query(default=None, max_length=2000), user=Depends(get_current_user)):
     """One page of an address's transfers plus labels and sanctions screening for every
     counterparty: the building block of the interactive fund-flow canvas."""
-    return await _guard(_flow_node(network, address, cursor, user.get("tenant_id", "default")))
+    reservation = reserve_search(user, "wallet_searches")
+    try:
+        result = await _guard(_flow_node(network, address, cursor, user.get("tenant_id", "default")))
+    except Exception:
+        finish_search(reservation, False)
+        raise
+    finish_search(reservation, True)
+    return result
 
 
 async def _flow_node(network: str, address: str, cursor: str | None, tenant_id: str) -> dict:
@@ -141,10 +181,17 @@ class TraceIn(BaseModel):
 
 @router.post("/trace")
 async def trace_funds(payload: TraceIn, user=Depends(get_current_user)):
-    return await _guard(run_trace(payload.network, payload.seed, direction=payload.direction, max_hops=payload.max_hops,
-                                  max_addresses=payload.max_addresses, asset=payload.asset, min_amount=payload.min_amount,
-                                  date_from=payload.date_from, date_to=payload.date_to, exclude=payload.exclude,
-                                  target=payload.target, tenant_id=user.get("tenant_id", "default")))
+    reservation = reserve_search(user, "wallet_searches")
+    try:
+        result = await _guard(run_trace(payload.network, payload.seed, direction=payload.direction, max_hops=payload.max_hops,
+                                        max_addresses=payload.max_addresses, asset=payload.asset, min_amount=payload.min_amount,
+                                        date_from=payload.date_from, date_to=payload.date_to, exclude=payload.exclude,
+                                        target=payload.target, tenant_id=user.get("tenant_id", "default")))
+    except Exception:
+        finish_search(reservation, False)
+        raise
+    finish_search(reservation, True)
+    return result
 
 
 class CrossChainIn(BaseModel):
@@ -156,8 +203,15 @@ class CrossChainIn(BaseModel):
 
 @router.post("/crosschain")
 async def cross_chain(payload: CrossChainIn, user=Depends(get_current_user)):
-    return await _guard(crosschain.correlate(payload.source_network, payload.source_tx, payload.dest_network, payload.dest_tx,
-                                             user.get("tenant_id", "default")))
+    reservation = reserve_search(user, "transaction_searches")
+    try:
+        result = await _guard(crosschain.correlate(payload.source_network, payload.source_tx, payload.dest_network, payload.dest_tx,
+                                                   user.get("tenant_id", "default")))
+    except BaseException:
+        finish_search(reservation, False)
+        raise
+    finish_search(reservation, True)
+    return result
 
 
 # ------------------------------------------------------------------ sanctions
@@ -218,11 +272,23 @@ class ReportIn(BaseModel):
 @router.post("/reports/wallet")
 async def wallet_report(payload: ReportIn, user=Depends(get_current_user)):
     tenant = user.get("tenant_id", "default")
-    profile = await _guard(build_profile(payload.network, payload.address, payload.pages, tenant))
+    reservation = reserve_search(user, "wallet_searches")
+    try:
+        profile = await _guard(build_profile(payload.network, payload.address, payload.pages, tenant))
+    except Exception:
+        finish_search(reservation, False)
+        raise
+    finish_search(reservation, True)
     tr = None
     if payload.include_trace:
-        tr = await _guard(run_trace(payload.network, payload.address, direction=payload.trace_direction,
-                                    max_hops=payload.trace_hops, max_addresses=15, tenant_id=tenant))
+        trace_reservation = reserve_search(user, "wallet_searches")
+        try:
+            tr = await _guard(run_trace(payload.network, payload.address, direction=payload.trace_direction,
+                                        max_hops=payload.trace_hops, max_addresses=15, tenant_id=tenant))
+        except BaseException:
+            finish_search(trace_reservation, False)
+            raise
+        finish_search(trace_reservation, True)
     pdf, meta = reports.build_pdf(profile, trace=tr, notes=payload.notes, analyst=user["email"])
     audit.record_standalone("report.generated", actor=user, target_type="address", target_id=f"{payload.network}:{profile['address']}",
                             details=meta)
@@ -259,19 +325,56 @@ def data_sources(user=Depends(get_current_user)):
             "statement": "AMLPro shows no user counts, uptime or usage statistics. All results come from the sources listed here."}
 
 # ------------------------------------------------------------------ UTXO co-spend clustering
-async def _utxo_cluster(network: str, address: str, limit: int) -> dict:
+async def _utxo_cluster(network: str, address: str, limit: int, hops: int, max_addresses: int) -> dict:
     adapter = get_adapter(network)
     if adapter.family != "UTXO":
         raise HTTPException(status_code=501, detail="Co-spend clustering is supported only for UTXO networks")
     validated = adapter.validate(address)
-    page = await adapter.history(validated, limit)
-    return clustering.build_utxo_cluster(
-        network, validated, page.get("items", []),
-        source=page.get("source") or adapter.source_name(),
-        complete_history=page.get("complete_history"),
-        next_cursor=page.get("next_cursor"),
-        coverage_note=page.get("coverage_note") or adapter.history_note,
-    )
+    histories = {}
+    queue = [(validated, 0)]
+    queued = {validated}
+    errors = []
+    invalid_peer_addresses = 0
+    address_limit_reached = False
+    while queue and len(histories) < max_addresses:
+        current, depth = queue.pop(0)
+        try:
+            page = await adapter.history(current, limit)
+            histories[current] = page
+        except ChainError as exc:
+            histories[current] = {"items": [], "source": adapter.source_name(),
+                                  "complete_history": False, "error": str(exc)}
+            errors.append({"address": current, "error": str(exc), "code": exc.code})
+            continue
+        if depth >= hops:
+            continue
+        peers = set()
+        for item in page.get("items", []):
+            inputs = item.get("input_addresses")
+            if item.get("status") != "confirmed" or not isinstance(inputs, list) or current not in inputs:
+                continue
+            peers.update(value for value in inputs if isinstance(value, str) and value and value != current)
+        for peer in sorted(peers):
+            try:
+                peer = adapter.validate(peer)
+            except InvalidAddress:
+                invalid_peer_addresses += 1
+                continue
+            if peer not in queued:
+                if len(queued) >= max_addresses:
+                    address_limit_reached = True
+                    continue
+                queued.add(peer)
+                queue.append((peer, depth + 1))
+    result = clustering.build_utxo_cluster_graph(
+        network, validated, histories, max_hops=hops, max_addresses=max_addresses)
+    result["errors"] = errors
+    result["invalid_peer_addresses"] = invalid_peer_addresses
+    result["truncated"] = bool(queue) or address_limit_reached
+    result["coverage_status"] = "PARTIAL" if errors or result["truncated"] or any(
+        page.get("complete_history") is not True or page.get("next_cursor") for page in histories.values()
+    ) else "COMPLETE"
+    return result
 
 
 @router.get("/clusters/{network}/{address}")
@@ -279,7 +382,16 @@ async def utxo_address_cluster(
     network: str = NET,
     address: str = Path(..., min_length=2, max_length=130),
     limit: int = Query(default=50, ge=1, le=50),
+    hops: int = Query(default=1, ge=1, le=3),
+    max_addresses: int = Query(default=10, ge=2, le=25),
     user=Depends(get_current_user),
 ):
-    """Return evidence-backed, one-hop UTXO co-spend candidates (never ownership claims)."""
-    return await _guard(_utxo_cluster(network, address, limit))
+    """Return bounded, evidence-backed UTXO co-spend links; never infer ownership."""
+    reservation = reserve_search(user, "wallet_searches")
+    try:
+        result = await _guard(_utxo_cluster(network, address, limit, hops, max_addresses))
+    except BaseException:
+        finish_search(reservation, False)
+        raise
+    finish_search(reservation, True)
+    return result

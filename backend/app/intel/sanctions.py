@@ -8,6 +8,7 @@ dataset stays in force.
     python -m app.intel.sanctions update            # download from OFAC
     python -m app.intel.sanctions update --file SDN.XML
 """
+from app.chains.evm_config import EVM_CONFIG
 import hashlib
 import json
 import os
@@ -34,7 +35,7 @@ CURRENCY_NETWORKS = {
     "BSC": ["bnb-smart-chain"], "ARB": ["arbitrum-one"], "SOL": ["solana"], "ETC": [], "ZEC": [], "DASH": [],
     "BSV": [], "BTG": [], "XVG": [],
 }
-EVM = ["ethereum", "bnb-smart-chain", "polygon", "arbitrum-one", "optimism", "avalanche-c", "base", "sonic"]
+EVM = list(EVM_CONFIG)
 NO_MATCH_NOTE = ("No match found in the ingested official lists. No match does not mean an address is safe: "
                  "lists cover only explicitly published addresses.")
 

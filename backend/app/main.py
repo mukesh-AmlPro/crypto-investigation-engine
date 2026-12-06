@@ -15,6 +15,7 @@ from app.blockchain.ethereum_routes import router as ethereum_router
 from app.blockchain.evm_routes import router as evm_router
 from app.blockchain.tron_routes import router as tron_router
 from app.blockchain.solana_routes import router as solana_router
+from app.blockchain.metering import meter_blockchain_search
 from app.chains.routes import router as chains_router
 from app.intel.routes import router as intel_router
 from app.intel.labels import router as labels_router
@@ -24,8 +25,11 @@ from app.intel.playbooks import router as playbooks_router
 from app.intel.monitoring import router as monitoring_router
 from app.intel.scam_network import router as scam_router
 from app.intel.approvals import router as approvals_router
+from app.intel.safe_monitor import router as safe_router
 from app.intel.screening import router as screening_router
+from app.intel.evm_execution import router as execution_router
 from app.intel.canvas_export import router as canvas_router
+from app.intel.utilities import router as utilities_router
 from app.sharing import public_router as share_public_router, router as share_router
 from app.control_centre import router as control_router
 from app.case_report import router as case_report_router
@@ -36,6 +40,7 @@ from app.case_management import router as case_router, initialize_case_store
 from app.auth import router as auth_router, initialize_auth_store
 from app.audit import initialize_audit_store
 from app.audit_routes import router as audit_router
+from app.entitlements import router as entitlements_router, admin_router as entitlements_admin_router, initialize_entitlements
 from app.evidence_vault import router as evidence_router, initialize_vault_store
 from app.hardening import (CSRFMiddleware, RateLimitMiddleware, RequestContextMiddleware,
                            SecurityHeadersMiddleware, allowed_hosts, api_docs_enabled,
@@ -58,6 +63,7 @@ def startup_stores():
     apply_settings()
     initialize_audit_store()
     initialize_vault_store()
+    initialize_entitlements()
     from app.db import connect
     from app.intel.labels import load_official_packs
     with connect() as db:
@@ -95,15 +101,16 @@ if allowed_hosts():
 app.add_middleware(RequestContextMiddleware)
 
 investigation_guard = [Depends(audit_investigation_access)]
+blockchain_investigation_guard = [Depends(audit_investigation_access), Depends(meter_blockchain_search)]
 app.include_router(router)
-app.include_router(blockchain_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
-app.include_router(bitcoin_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
-app.include_router(ethereum_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
-app.include_router(evm_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
-app.include_router(tron_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
-app.include_router(solana_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
-app.include_router(investigation_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
-app.include_router(chains_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
+app.include_router(blockchain_router, prefix=settings.API_PREFIX, dependencies=blockchain_investigation_guard)
+app.include_router(bitcoin_router, prefix=settings.API_PREFIX, dependencies=blockchain_investigation_guard)
+app.include_router(ethereum_router, prefix=settings.API_PREFIX, dependencies=blockchain_investigation_guard)
+app.include_router(evm_router, prefix=settings.API_PREFIX, dependencies=blockchain_investigation_guard)
+app.include_router(tron_router, prefix=settings.API_PREFIX, dependencies=blockchain_investigation_guard)
+app.include_router(solana_router, prefix=settings.API_PREFIX, dependencies=blockchain_investigation_guard)
+app.include_router(investigation_router, prefix=settings.API_PREFIX, dependencies=blockchain_investigation_guard)
+app.include_router(chains_router, prefix=settings.API_PREFIX, dependencies=blockchain_investigation_guard)
 app.include_router(intel_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(labels_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(workspace_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
@@ -112,8 +119,11 @@ app.include_router(playbooks_router, prefix=settings.API_PREFIX, dependencies=in
 app.include_router(monitoring_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(scam_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(approvals_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
+app.include_router(safe_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(screening_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
+app.include_router(execution_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(canvas_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
+app.include_router(utilities_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(settings_router)
 app.include_router(share_router)
 app.include_router(share_public_router)
@@ -126,6 +136,8 @@ app.include_router(evidence_router)
 app.include_router(case_router)
 app.include_router(auth_router)
 app.include_router(audit_router)
+app.include_router(entitlements_router)
+app.include_router(entitlements_admin_router)
 
 
 # Serve the first-party dashboard from the same origin as the API.

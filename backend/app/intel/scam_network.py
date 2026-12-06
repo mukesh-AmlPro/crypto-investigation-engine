@@ -20,6 +20,7 @@ from pydantic import BaseModel, Field
 
 from app import audit
 from app.auth import get_current_user
+from app.entitlements import reserve as reserve_search, finish as finish_search
 from app.chains.base import ChainError
 from app.chains.registry import ORDER, UnknownNetwork, get_adapter
 from app.chains.validation import InvalidAddress
@@ -181,10 +182,39 @@ async def analyse(req: ScamNetworkIn, tenant_id: str = "default") -> dict:
 
 @router.post("")
 async def scam_network(payload: ScamNetworkIn, user=Depends(get_current_user)):
+    if payload.network not in ORDER:
+        raise HTTPException(status_code=404, detail="Unsupported network")
+    adapter = get_adapter(payload.network)
+    victims, invalid = [], []
+    for raw in payload.victims:
+        try:
+            normalized = adapter.validate(raw.strip())
+            if normalized not in victims:
+                victims.append(normalized)
+        except (InvalidAddress, ValueError) as exc:
+            invalid.append({"address": raw, "reason": str(exc)})
+    if invalid:
+        raise HTTPException(status_code=422, detail={"code": "invalid_addresses",
+                            "message": f"Some victim addresses are not valid {adapter.name} addresses.", "invalid": invalid})
+    if len(victims) < 2:
+        raise HTTPException(status_code=422, detail="Enter at least two different victim wallets")
+    reservations = []
+    try:
+        for _ in victims:
+            reservations.append(reserve_search(user, "wallet_searches"))
+    except BaseException:
+        for reservation in reservations:
+            finish_search(reservation, False)
+        raise
     try:
         result = await analyse(payload, user.get("tenant_id", "default"))
-    except UnknownNetwork:
-        raise HTTPException(status_code=404, detail="Unsupported network")
+    except BaseException:
+        for reservation in reservations:
+            finish_search(reservation, False)
+        raise
+    successful_victims = set(result["per_victim"])
+    for victim, reservation in zip(victims, reservations):
+        finish_search(reservation, victim in successful_victims)
     audit.record_standalone("scam_network.analysed", actor=user, target_type="network", target_id=payload.network,
                             details={"victims": result["victims"], "common_destinations": len(result["common_destinations"])})
     return result

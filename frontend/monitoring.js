@@ -2,7 +2,7 @@
 'use strict';
 (function () {
   const e = s => escapeHtml(s);
-  let rulesFor = null;
+  let rulesFor = null, alertCursor = null, alertCursorStack = [], alertHasMore = false;
   const sevClass = s => s === 'critical' || s === 'high' ? 'b-bad' : s === 'medium' ? 'b-warn' : 'b-ok';
 
   async function loadStatus() {
@@ -14,12 +14,21 @@
     } catch (err) { $('monStatus').textContent = err.message; }
   }
 
-  async function loadAlerts() {
+  async function loadAlerts(reset = false) {
     try {
+      if (reset) { alertCursor = null; alertCursorStack = []; }
       const st = $('alStatus').value;
-      const d = await api('/api/v1/monitoring/alerts' + (st ? '?status=' + st : ''));
+      const params = new URLSearchParams({limit: '50'});
+      if (st) params.set('status', st);
+      if (alertCursor) params.set('cursor', alertCursor);
+      const d = await api('/api/v1/monitoring/alerts?' + params.toString());
+      alertHasMore = !!d.has_more;
+      $('alPagination').innerHTML = '<button class="btn secondary" type="button" id="alPrev" ' +
+        (alertCursorStack.length ? '' : 'disabled') + '>Previous</button><span class="hint">Page ' +
+        (alertCursorStack.length + 1) + '</span><button class="btn secondary" type="button" id="alNext" ' +
+        (alertHasMore ? '' : 'disabled') + '>Next</button>';
       const me = signedInUser && signedInUser.email;
-      $('alTable').innerHTML = table(['Raised', 'Severity', 'Alert', 'Address', 'Transaction', 'Status', 'Actions'], d.items.map(a => [
+      $('alTable').innerHTML = d.items.length ? table(['Raised', 'Severity', 'Alert', 'Address', 'Transaction', 'Status', 'Actions'], d.items.map(a => [
         e(fmtTime(a.created_at)), `<span class="badge ${sevClass(a.severity)}">${e(a.severity)}</span>`,
         `${e(a.title)}<details><summary class="hint">Details</summary><pre class="message" style="max-height:200px;overflow:auto">${e(JSON.stringify(a.details, null, 2))}</pre></details>`,
         addrLink(a.network, a.address), a.tx_hash && a.tx_hash !== 'self' ? txLink(a.network, a.tx_hash) : '—',
@@ -29,7 +38,17 @@
           (a.status !== 'resolved' ? `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="resolved">Resolve</button>` :
             `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="open">Reopen</button>`) +
           `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="assign">Assign…</button>` +
-          (a.case_id ? '' : `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="case">Create case</button>`) + '</div>']));
+          (a.case_id ? '' : `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="case">Create case</button>`) + '</div>'])) : '<div class="empty">No alerts on this page</div>';
+      $('alPrev').addEventListener('click', () => {
+        alertCursor = alertCursorStack.pop() || null;
+        loadAlerts();
+      });
+      $('alNext').addEventListener('click', () => {
+        if (!d.next_cursor) return;
+        alertCursorStack.push(alertCursor);
+        alertCursor = d.next_cursor;
+        loadAlerts();
+      });
     } catch (err) { $('alTable').innerHTML = `<div class="message error">${e(err.message)}</div>`; }
   }
 
@@ -56,6 +75,9 @@
       rulesFor = id;
       $('monRulesFor').textContent = address;
       $('mrEnabled').checked = !!r.enabled; $('mrDirection').value = r.direction; $('mrThreshold').value = r.large_threshold || '';
+      $('monFreshness').textContent = r.last_success_at
+        ? 'Last successful check: ' + fmtTime(r.last_success_at) + (r.last_error ? ' · Latest attempt failed: ' + r.last_error : '')
+        : (r.last_error ? 'No successful check yet · Latest attempt failed: ' + r.last_error : 'No successful check recorded yet');
       $('mrAssets').value = r.assets || ''; $('mrSanctions').checked = !!r.alert_sanctions; $('mrHighRisk').checked = !!r.alert_high_risk;
       $('mrNewCp').checked = !!r.alert_new_counterparty; $('mrActivity').checked = !!r.alert_activity;
       $('monRulesMsg').classList.add('hidden');
@@ -105,7 +127,7 @@
     $('wlTable').addEventListener('click', ev => { const b = ev.target.closest('[data-wlrules]'); if (b) openRules(b.dataset.wlrules, b.dataset.addr); });
     $('monRulesForm').addEventListener('submit', saveRules);
     $('monRun').addEventListener('click', runNow);
-    $('alStatus').addEventListener('change', loadAlerts);
+    $('alStatus').addEventListener('change', () => loadAlerts(true));
     $('npForm').addEventListener('submit', savePrefs);
     const onPage = () => { if ((location.hash || '').slice(1) === 'watchlist' && signedInUser) { loadStatus(); loadAlerts(); loadPrefs(); } };
     window.addEventListener('hashchange', onPage);

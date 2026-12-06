@@ -31,3 +31,19 @@ Limitations:
 - EVM history from public explorers excludes internal (contract-initiated) native transfers, and some sources skip zero-value native transactions.
 - Label-based checks are only as good as the labels imported, with their sources.
 - Confidence levels are qualitative and explained per lead. AMLPro does not give a numeric probability.
+
+## Evidence register (methodology `assistant-0.2`, issue #140)
+
+- **Engine:** rules-based. The response carries `engine: {type: "rules", generative_ai: false}` and the page says "Rules-based (not generative AI)". No language model is used.
+- **Evidence register:** every retrieved transaction that a finding relies on becomes an evidence record `E<n>`, holding:
+  - the chain and transaction hash;
+  - the block and timestamp;
+  - the provider/source that returned it;
+  - the retrieval time (`retrieved_at_basis` says whether this is the retrieval time or the analysis time in the same request).
+- **Provenance per finding:** each finding lists its `evidence_ids` and a `provenance` block: network, sources, retrieval time, and coverage (transfers analysed, complete or partial history, more available, provider error).
+- **No unsupported statements:** a finding whose supporting transactions are not in the retrieved data is moved to `withheld` with a reason and is not shown as a lead.
+- **Failures are not clean results:**
+  - `status: "provider_failure"` when the source failed and nothing was retrieved;
+  - `status: "no_evidence"` when nothing was retrieved.
+  
+  Both show a notice instead of "no leads".

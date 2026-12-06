@@ -28,6 +28,17 @@ class CanvasIn(BaseModel):
     links: list[dict] = Field(default_factory=list, max_length=200)
 
 
+def _link_basis(link: dict) -> str:
+    """Rationale and counter-evidence recorded when the bridge link was checked (older canvases have neither)."""
+    counter = [c for c in (link.get("counter_evidence") or []) if isinstance(c, dict)]
+    text = _s(link.get("rationale"), 300) or "No rationale recorded."
+    if counter:
+        text += " Counter-evidence: " + "; ".join(f"{_s(c.get('type'), 40)} ({_s(c.get('severity'), 10)})" for c in counter[:5])
+    else:
+        text += " No counter-evidence recorded."
+    return text
+
+
 def _s(v, n=200):
     return str(v if v is not None else "")[:n]
 
@@ -114,9 +125,10 @@ def build_pdf(c: CanvasIn, user_email: str) -> tuple[bytes, str]:
                         [30 * mm, 20 * mm, 55 * mm, 55 * mm, 35 * mm, W - 195 * mm], styles))
     if c.links:
         story.append(_p("Bridge links (each passed AMLPro's bridge-evidence checks)", styles["Heading2"]))
-        story.append(_table([["From network", "To network", "Source tx", "Destination tx", "Confidence"]] +
-                            [[_s(l.get("source_network")), _s(l.get("dest_network")), _s(l.get("source_tx")), _s(l.get("dest_tx")), _s(l.get("confidence"))]
-                             for l in c.links], [30 * mm, 30 * mm, 80 * mm, 80 * mm, W - 220 * mm], styles))
+        story.append(_table([["From network", "To network", "Source tx", "Destination tx", "Confidence", "Rationale / counter-evidence"]] +
+                            [[_s(l.get("source_network")), _s(l.get("dest_network")), _s(l.get("source_tx")), _s(l.get("dest_tx")), _s(l.get("confidence")),
+                              _link_basis(l)]
+                             for l in c.links], [24 * mm, 24 * mm, 60 * mm, 60 * mm, 22 * mm, W - 190 * mm], styles))
     story.append(_p("Every line is a transfer retrieved from the listed network data source. Fund movement does not establish "
                     "ownership or control; labels carry their own source and classification.", styles["BodyText"]))
     doc.build(story)
