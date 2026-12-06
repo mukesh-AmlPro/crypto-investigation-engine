@@ -39,6 +39,7 @@ async def _collect_history_pages(adapter, address, *, page_budget, deadline):
     pages, items, errors, truncation_reasons = [], [], [], []
     requests = 0
     complete_history = None
+    seen_items, duplicates_removed = set(), 0
 
     while len(pages) < MAX_HISTORY_PAGES_PER_ADDRESS:
         if page_budget["remaining"] <= 0:
@@ -84,8 +85,24 @@ async def _collect_history_pages(adapter, address, *, page_budget, deadline):
             "provider_requests": page.get("provider_requests"),
             "provider_endpoints": page.get("provider_endpoints"),
         })
-        items.extend(item for item in page_items if isinstance(item, dict))
+        page_keys = set()
+        for item in page_items:
+            if not isinstance(item, dict):
+                continue
+            # Offset-paged providers shift when new transactions arrive, so a transfer can reappear on a later
+            # page. Drop only repeats of an earlier page (two identical movements inside one page can be real),
+            # and count them so the overlap is visible.
+            key = (item.get("tx_hash"), item.get("from_address"), item.get("to_address"), item.get("asset"),
+                   item.get("contract"), item.get("amount"), item.get("kind"))
+            if key in seen_items:
+                duplicates_removed += 1
+                continue
+            page_keys.add(key)
+            items.append(item)
+        seen_items |= page_keys
         complete_history = page.get("complete_history")
+        if page.get("history_coverage") == "bounded":
+            truncation_reasons.append("provider_record_limit")
 
         if next_cursor in (None, ""):
             cursor = None
@@ -114,6 +131,7 @@ async def _collect_history_pages(adapter, address, *, page_budget, deadline):
         "requests": requests,
         "errors": errors,
         "truncation_reasons": truncation_reasons,
+        "duplicates_removed": duplicates_removed,
         "complete_history": complete_history,
         "next_page_available": next_page_available,
         "source": last.get("source") or adapter.source_name(),
@@ -170,6 +188,7 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
             "page_count": len(collected["pages"]),
             "requests": collected["requests"],
             "truncation_reasons": collected["truncation_reasons"],
+            "duplicates_removed": collected["duplicates_removed"],
             "pages": collected["pages"],
         }
         history_pages.append(page_meta)

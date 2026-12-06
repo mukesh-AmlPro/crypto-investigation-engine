@@ -479,3 +479,35 @@ def test_trace_first_page_provider_error_does_not_claim_more_pages():
     ))
     assert collected["pages"] == [] and collected["truncation_reasons"] == ["provider_error"]
     assert collected["next_page_available"] is False
+
+
+def test_trace_history_collector_drops_cross_page_repeats_but_keeps_same_page_twins():
+    from app.chains.base import transfer
+
+    def mv(h, amount="1"):
+        return transfer("bitcoin", h, from_address=SEED, to_address="bc1qdest", amount=amount, asset="BTC", address=SEED)
+
+    class ShiftingBTC(FakeBTC):
+        async def history(self, address, limit=50, cursor=None):
+            if cursor is None:  # two identical movements in one tx are real and must both stay
+                return self.history_result(address, [mv("a"), mv("a"), mv("b")], next_cursor="p2", complete=False)
+            # page 2 repeats "b" because a new transaction shifted the offset window
+            return self.history_result(address, [mv("b"), mv("c")], next_cursor=None, complete=True)
+
+    collected = asyncio.run(trace._collect_history_pages(
+        ShiftingBTC(), SEED, page_budget={"remaining": 10}, deadline=trace.time.monotonic() + 10))
+    assert [t["tx_hash"] for t in collected["items"]] == ["a", "a", "b", "c"]
+    assert collected["duplicates_removed"] == 1
+
+
+def test_trace_history_collector_reports_provider_record_limit():
+    class BoundedBTC(FakeBTC):
+        async def history(self, address, limit=50, cursor=None):
+            page = self.history_result(address, [], next_cursor=None, complete=False)
+            page["history_coverage"] = "bounded"
+            return page
+
+    collected = asyncio.run(trace._collect_history_pages(
+        BoundedBTC(), SEED, page_budget={"remaining": 10}, deadline=trace.time.monotonic() + 10))
+    assert collected["truncation_reasons"] == ["provider_record_limit"]
+    assert collected["complete_history"] is False
