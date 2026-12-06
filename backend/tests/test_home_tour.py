@@ -23,3 +23,24 @@ def test_cinematic_hero_has_headline_prelaunch_badge_and_safe_fallbacks():
     assert "Pre-launch" in html and '<canvas id="constellation" aria-hidden="true">' in html
     js = (FRONTEND / "constellation.js").read_text()
     assert "prefers-reduced-motion" in js and "fallback" in js and "visibilitychange" in js
+
+
+def test_interactive_fund_flow_canvas_is_wired_labelled_and_licensed():
+    html = (FRONTEND / "home.html").read_text()
+    assert '<script type="module" src="/dashboard/fundflow3d.bundle.js"></script>' in html
+    for marker in ('id="ff3d"', 'class="ff-drawer"', 'class="ff-timeline"', "Illustrative visualisation · not live data",
+                   "Read-only · never holds funds or keys", 'id="searchForm"', "data-demo-trace"):
+        assert marker in html
+    src = (FRONTEND / "src" / "fundflow3d.js").read_text()
+    bundle = (FRONTEND / "fundflow3d.bundle.js").read_text()
+    assert "getElementById('q')" in src and "ff-drawer" in bundle
+    assert (FRONTEND / "vendor-licenses" / "three.js-LICENSE.txt").is_file()
+    assert all((FRONTEND / "fonts" / f).is_file() for f in (
+        "space-grotesk-latin-500-normal.woff2", "jetbrains-mono-latin-400-normal.woff2"))
+
+
+def test_large_static_assets_are_gzip_compressed():
+    from fastapi.testclient import TestClient
+    from app.main import app
+    r = TestClient(app).get("/dashboard/fundflow3d.bundle.js", headers={"Accept-Encoding": "gzip"})
+    assert r.status_code == 200 and r.headers.get("content-encoding") == "gzip"
