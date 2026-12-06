@@ -83,7 +83,8 @@ Earlier cycles (1–18: #136–#142 slices, PRs #146–#154, scorecard) are reco
 | Item | Why | Owner action |
 |---|---|---|
 | Production verification of PR #147 | Merged (`049453d`); URL https://amlpro-intelligence.up.railway.app is not reachable from the agent's environment | Owner: run the Super Admin network health check in production so statuses replace "NOT CHECKED"; previously required confirming that `/health` and `/api/v1/public/networks` (36 items, 4 disabled) respond |
-| Railway deploy of `6a940f3` (and later main) | The agent has no Railway access; auto-deploy did not trigger for earlier merges | Owner: Railway → Ctrl+K → Deploy Latest Commit |
+| Production check of `35e7ef2` | Auto deploy + Wait for CI are now ON; Railway reports success | Owner: open the site and confirm the "DeFi & mixer activity" card; send a screenshot |
+| Railway trial credit | $4.98 / 29 days left on the trial | Owner decision: choose a plan before the credit ends, or the service stops |
 | Older draft stack #66–#114 (DeFi: Uniswap V4, Balancer V2, Aave, Compound, ERC-4626; NFT; simulation; mempool) and #124/#131/#145/#149 | Stacked/duplicate drafts written against an old main; several superseded (see scorecard duplicates) | Agent: triage → rebase the non-duplicate DeFi intelligence onto main as fresh PRs, test, merge |
 | Polygon and Arbitrum full history on Railway without keys | Public Blockscout hosts may refuse cloud IPs with 403 | Optional: set a free `AMLPRO_BLOCKSCOUT_API_KEY` in Railway (free; already set in GitHub secrets) |
 | Aptos indexer volume | The anonymous tier is rate limited | Optional: a free Aptos Build key (not required; the fallback works) |
