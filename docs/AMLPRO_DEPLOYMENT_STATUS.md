@@ -12,9 +12,11 @@ Update 2026-12-06: PR #156 (website network count and docs) was merged as `29063
 
 Production incident and fix (2026-12-06): after the subdomain was renamed, the app returned "Invalid host header". The cause was `AMLPRO_ALLOWED_HOSTS` still listing the old hostname. The owner set it to `amlpro-intelligence.up.railway.app` and redeployed, and the API then responded.
 
+Update 2026-12-06 (later): `main` advanced to `6a940f3` (PRs #151, #133, #148, #152, #153, #154, #150, #146, #155 merged by the agent on the owner's instruction). CI green. **Not yet deployed**: production still runs `29063a2` until the owner runs "Deploy Latest Commit".
+
 ## Rules
 
-- Merges to `main` and production deploys need the owner's explicit authorization.
+- Production deploys are done by the owner. The agent merges CI-green PRs under the owner's instruction of 2026-12-06.
 - Production Railway variables and secrets are not changed by the agent.
 - A deployment is recorded here only with the deployed SHA and a check that was actually run.
 
