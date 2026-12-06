@@ -4,7 +4,7 @@
 |---|---|---|---|
 | Production (Railway) | `2a29c3e` (owner-recorded, Railway deployment `d6ee4b58`). It is behind `main` `4a68912` and does not include this branch | Owner spot-check: dashboard and JS returned 200, unauthenticated `/api/v1/auth/me` returned 401 | Running; **no feature from PR #147 deployed** |
 | Staging | none | — | Does not exist |
-| CI (GitHub Actions) | Every push to this branch | Backend tests, security checks, frontend syntax, live network matrix | Green on `0a17168` |
+| CI (GitHub Actions) | Every push to this branch | Backend tests, security checks, frontend syntax, live network matrix | Green on `2746714` (runs 47631467540–47631467552) |
 
 ## Rules
 

@@ -59,14 +59,14 @@ These directives define scope and limits for all work:
 | M7 | 15 keyless EVM networks, free RPC failover, per-host circuit breaker | `d18307a` | run 47629865736: keyless 27/35 LIVE | DONE |
 | M8 | Pruned-RPC transaction fallback (Blockscout / Routescan proxy), head margin, wider discovery | `b4da30f` | run 47630639608: Mantle, Fuse, Rootstock, Boba, Metis, Flare and Manta LIVE | DONE |
 | M9 | Sui and Aptos adapters (keyless) | `0a17168` | run 47630639608: Sui OFFLINE (JSON-RPC removed upstream), Aptos RATE_LIMITED (anonymous indexer 429) | DONE (code) / see M10 |
-| M10 | Sui disabled by default; Aptos node-API history fallback; persistent progress docs | this commit | 421 tests pass locally | TESTING |
-| M11 | Feature parity matrix (18 capabilities, evidence, gaps) | `b4da30f`, this commit | `AMLPRO_FEATURE_MATRIX.md` | DONE |
+| M10 | Sui disabled by default; Aptos node-API history fallback; persistent progress docs | `2746714` | run 47631467540: keyless 30/36 LIVE, keyed 34/36 LIVE; Aptos PARTIAL (not RATE_LIMITED) | DONE |
+| M11 | Feature parity matrix (18 capabilities, evidence, gaps) | `b4da30f`, `2746714` | `AMLPRO_FEATURE_MATRIX.md` | DONE |
 
 Earlier cycles (1–18: #136–#142 slices, PRs #146–#154, scorecard) are recorded in `AMLPRO_MASTER_EXECUTION_STATUS.md`.
 
 ## Next actionable tasks (in order)
 
-1. **Wait for CI on the M10 commit.** Record the matrix in `AMLPRO_TEST_RESULTS.md`. Confirm that the Aptos fallback gives PARTIAL rather than RATE_LIMITED.
+1. **Aptos LIVE.** Matrix discovery for Aptos was widened (any successful user transaction). Confirm in the next CI matrix that a real Aptos transaction and history are verified.
 2. **Migrate Sui to GraphQL.** Move the adapter to the public Sui GraphQL endpoint, verify it in the CI matrix, then remove `sui` from `DEFAULT_DISABLED`.
 3. **Find a keyless BSC history source.** Candidates are a self-hosted indexer and public BSC archive RPC log scans with a bounded range. Until then, keep BSC PARTIAL.
 4. **Fill the DeFi and mixer intelligence gaps (feature matrix #9 and #10).** Ship label packs sourced only from official or documented contract lists, with provenance.

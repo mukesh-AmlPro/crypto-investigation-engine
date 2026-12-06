@@ -107,11 +107,13 @@ async def discover(network: str, adapter) -> dict:
                     return {"address": validate(network, sender), "tx": digest, "how": f"checkpoint {latest - back}"}
         return {}
     if network == "aptos":
-        rows = await req("GET", f"{base}/transactions", params={"limit": 50}, cache=False) or []
-        for t in rows:
-            if t.get("type") == "user_transaction" and t.get("sender") and t.get("success") and \
-                    "transfer" in str((t.get("payload") or {}).get("function") or ""):
-                return {"address": validate(network, t["sender"]), "tx": t["hash"], "how": f"version {t.get('version')}"}
+        rows = await req("GET", f"{base}/transactions", params={"limit": 100}, cache=False) or []
+        users = [t for t in rows if t.get("type") == "user_transaction" and t.get("sender") and t.get("success")]
+        # Prefer an explicit coin transfer; otherwise any successful user transaction's sender.
+        users.sort(key=lambda t: "transfer" not in str((t.get("payload") or {}).get("function") or ""))
+        if users:
+            t = users[0]
+            return {"address": validate(network, t["sender"]), "tx": t["hash"], "how": f"version {t.get('version')}"}
         return {}
     if getattr(adapter, "family", "") == "EVM":
         # Sender of an ordinary transaction in a recent block (system senders such as 0x...0a4b05 are skipped).

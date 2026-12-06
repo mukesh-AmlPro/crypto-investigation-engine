@@ -4,7 +4,10 @@ Newest first. Only actual runs are recorded. Live checks are read-only and run a
 
 | Date | Commit | What ran | Result | Run / evidence |
 |---|---|---|---|---|
-| 2026-12-06 | M10 commit (Sui disabled, Aptos fallback, docs) | Local `pytest` (backend) | **421 passed** | local |
+| 2026-12-06 | `2746714` | CI: Backend Tests / Security / Frontend Syntax | success / success / success | runs 47631467543, 47631467544, 47631467552 |
+| 2026-12-06 | `2746714` | Live matrix, keyless (36 enabled) | **LIVE 30**, PARTIAL 5 (BSC, Polygon, Arbitrum, Sonic, Aptos), DEGRADED 1 (Cardano) | run 47631467540 |
+| 2026-12-06 | `2746714` | Live matrix, owner free keys | **LIVE 34**, PARTIAL 2 (BSC: no free indexed history; Aptos: no real tx sample found) | run 47631467540 |
+| 2026-12-06 | `2746714` | Local `pytest` (backend) | 421 passed | local |
 | 2026-12-06 | `0a17168` | CI: Backend Tests / Security / Frontend Syntax | success / success / success | runs 47630639619, 47630639673, 47630639605 |
 | 2026-12-06 | `0a17168` | Live matrix, keyless | LIVE 30, PARTIAL 4, DEGRADED 1 (Cardano), OFFLINE 1 (Sui), RATE_LIMITED 1 (Aptos), of 37 | run 47630639608 |
 | 2026-12-06 | `0a17168` | Live matrix, owner free keys | LIVE 32, PARTIAL 2 (BSC, Sonic), DEGRADED 1 (Cosmos), OFFLINE 1 (Sui), RATE_LIMITED 1 (Aptos), of 37 | run 47630639608 |
