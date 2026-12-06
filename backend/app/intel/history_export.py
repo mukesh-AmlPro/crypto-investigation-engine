@@ -57,6 +57,7 @@ EXPLORER_TX = {
     "monero": "https://xmrchain.net/tx/{}",
 }
 EXPLORER_TX.update(EVM_EXPLORER_TX)
+EXPLORER_TX.update({"sui": "https://suiscan.xyz/mainnet/tx/{}", "aptos": "https://explorer.aptoslabs.com/txn/{}?network=mainnet"})
 
 FIELDS = ["network", "wallet_address", "tx_hash", "timestamp", "sender", "receiver", "direction", "asset",
           "token_contract", "amount", "usd_value", "fee", "status", "block", "explorer_url", "data_source"]

@@ -445,7 +445,7 @@ def test_every_network_has_adapter_sources_and_valid_sample():
     from app.chains.health import _sample
     from app.chains.validation import validate
     from app.chains.registry import ALL_NETWORKS
-    assert len(ALL_NETWORKS) == 38 and len(ORDER) == 35  # 3 kept in code, disabled by default
+    assert len(ALL_NETWORKS) == 40 and len(ORDER) == 37  # 3 kept in code, disabled by default
     for network in ALL_NETWORKS:
         adapter = get_adapter(network, include_disabled=True)
         assert adapter.sources and adapter.history_note
@@ -469,7 +469,7 @@ def test_chains_api(mock):
     from app.main import app
     client = TestClient(app)
     listing = client.get("/api/v1/chains").json()
-    assert listing["count"] == 35 and listing["networks"][0]["runtime_status"] in ("UNVERIFIED", "LIVE", "PARTIAL", "DEGRADED", "OFFLINE")
+    assert listing["count"] == 37 and listing["networks"][0]["runtime_status"] in ("UNVERIFIED", "LIVE", "PARTIAL", "DEGRADED", "OFFLINE")
     assert client.get("/api/v1/chains/detect/rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh").json()["candidates"][0]["id"] == "xrp-ledger"
     assert client.get("/api/v1/chains/unknown-net").status_code == 404
     assert client.get("/api/v1/chains/bitcoin/address/notvalid/balance").status_code == 422

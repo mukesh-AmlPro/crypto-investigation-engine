@@ -79,6 +79,8 @@ VALID = {
     "near": ["alice.near", KEY.hex()],
     "stellar": [stellar(KEY)],
     "algorand": [algorand(KEY)],
+    "sui": ["0x" + KEY.hex()],
+    "aptos": ["0x" + KEY.hex()],
     # Checksum-valid generated standard address, and the public Monero General Fund subaddress.
     "monero": [MONERO_STANDARD, "888tNkZrPN6JsEgekjMnABU4TBzc2Dt29EPAvkRxbANsAnjyPbb3iQ1YBRk1UXcdRsiKc9dhwMVgN5S9cQUiyoogDavup3H"],
 }

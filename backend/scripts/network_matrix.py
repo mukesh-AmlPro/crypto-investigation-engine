@@ -54,8 +54,11 @@ def _corrupt(address: str) -> str:
 
 # Formats without a checksum: a one-character change can produce another valid address.
 NO_CHECKSUM = {"solana": "base58 public key, no checksum", "near": "named accounts and implicit hex have no checksum",
-               "ton": "raw 0:<hex> form has no checksum (user-friendly form does)"}
-EVM_NETWORKS = {"ethereum", "bnb-smart-chain", "polygon", "arbitrum-one", "optimism", "avalanche-c", "base", "sonic"}
+               "ton": "raw 0:<hex> form has no checksum (user-friendly form does)",
+               "sui": "0x + 64 hex, no checksum", "aptos": "0x + 64 hex, no checksum"}
+from app.chains.evm_config import EVM_CONFIG  # noqa: E402
+
+EVM_NETWORKS = set(EVM_CONFIG)
 
 
 def check_validation(network: str) -> str:
@@ -93,6 +96,23 @@ def _valid_candidates(network: str, blob) -> list[str]:
 async def discover(network: str, adapter) -> dict:
     """Find a real active address and/or transaction hash from the provider's recent data."""
     base, req = adapter.base_url, adapter.request
+    if network == "sui":
+        latest = int(await adapter.rpc("sui_getLatestCheckpointSequenceNumber", [], cache=False))
+        for back in (100, 150, 200):
+            cp = await adapter.rpc("sui_getCheckpoint", [str(latest - back)], cache=False) or {}
+            for digest in (cp.get("transactions") or [])[:10]:
+                tx = await adapter.rpc("sui_getTransactionBlock", [digest, {"showInput": True, "showBalanceChanges": True}], cache=False) or {}
+                sender = ((tx.get("transaction") or {}).get("data") or {}).get("sender")
+                if sender and len(tx.get("balanceChanges") or []) >= 2 and int(sender, 16) > 0xFFFF:
+                    return {"address": validate(network, sender), "tx": digest, "how": f"checkpoint {latest - back}"}
+        return {}
+    if network == "aptos":
+        rows = await req("GET", f"{base}/transactions", params={"limit": 50}, cache=False) or []
+        for t in rows:
+            if t.get("type") == "user_transaction" and t.get("sender") and t.get("success") and \
+                    "transfer" in str((t.get("payload") or {}).get("function") or ""):
+                return {"address": validate(network, t["sender"]), "tx": t["hash"], "how": f"version {t.get('version')}"}
+        return {}
     if getattr(adapter, "family", "") == "EVM":
         # Sender of an ordinary transaction in a recent block (system senders such as 0x...0a4b05 are skipped).
         # Sample a block ~300 blocks back so explorer indexers have caught up with it.

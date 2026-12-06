@@ -4,18 +4,19 @@ import os
 from app.chains.account import Algorand, Cosmos, Monero, Near, Polkadot, Solana, Stellar, Ton, Tron, XRPLedger
 from app.chains.base import ChainAdapter
 from app.chains.evm import EVM_CONFIG, EVMChain
+from app.chains.move import Aptos, Sui
 from app.chains.utxo import Bitcoin, BitcoinCash, Cardano, Dogecoin, Litecoin
 
 ADAPTERS = {
     "bitcoin": Bitcoin, "litecoin": Litecoin, "dogecoin": Dogecoin, "bitcoin-cash": BitcoinCash,
     "cardano": Cardano, "tron": Tron, "solana": Solana, "xrp-ledger": XRPLedger, "ton": Ton,
     "stellar": Stellar, "algorand": Algorand, "cosmos": Cosmos, "near": Near, "polkadot": Polkadot,
-    "monero": Monero,
+    "monero": Monero, "sui": Sui, "aptos": Aptos,
 }
 ALL_NETWORKS = ["bitcoin", "ethereum", "tron", "bnb-smart-chain", "polygon", "arbitrum-one", "optimism", "avalanche-c",
          "base", "sonic", "scroll", "celo", "mantle", "zksync-era", "unichain", "ink", "soneium", "worldchain",
          "rootstock", "fuse", "metis", "flare", "manta-pacific", "boba", "shape", "solana", "litecoin", "bitcoin-cash", "dogecoin", "xrp-ledger", "cardano", "ton",
-         "polkadot", "cosmos", "near", "stellar", "algorand", "monero"]
+         "polkadot", "cosmos", "near", "stellar", "algorand", "sui", "aptos", "monero"]
 
 # Networks switched off in this deployment. Their adapters stay in the code base and are
 # re-enabled by removing them from AMLPRO_DISABLED_NETWORKS (comma separated). Defaults:

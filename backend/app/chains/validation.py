@@ -292,6 +292,20 @@ def v_stellar(a: str) -> str:
     return a
 
 
+def v_sui(a: str) -> str:
+    value = a.strip().lower()
+    if not re.fullmatch(r"0x[0-9a-f]{64}", value):
+        raise InvalidAddress("Sui addresses are 0x followed by 64 hex characters")
+    return value
+
+
+def v_aptos(a: str) -> str:
+    value = a.strip().lower()
+    if not re.fullmatch(r"0x[0-9a-f]{1,64}", value):
+        raise InvalidAddress("Aptos addresses are 0x followed by up to 64 hex characters")
+    return "0x" + value[2:].rjust(64, "0")  # canonical long form (AIP-40)
+
+
 def v_algorand(a: str) -> str:
     if len(a) != 58:
         raise InvalidAddress("Algorand addresses have 58 characters")
@@ -358,7 +372,7 @@ VALIDATORS = {
     "bitcoin-cash": v_bitcoin_cash, "tron": v_tron, "solana": v_solana,
     "xrp-ledger": v_xrp, "cardano": v_cardano, "ton": v_ton, "polkadot": v_polkadot,
     "cosmos": v_cosmos, "near": v_near, "stellar": v_stellar, "algorand": v_algorand,
-    "monero": v_monero,
+    "monero": v_monero, "sui": v_sui, "aptos": v_aptos,
 }
 from app.chains.evm_config import EVM_CONFIG as _EVM_CONFIG  # noqa: E402
 

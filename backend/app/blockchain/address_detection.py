@@ -62,6 +62,10 @@ def detect_address_networks(address: str) -> dict:
             }
             for network_id, name, _ in EVM_NETWORKS
         ]
+    elif re.fullmatch(r"0x[0-9a-fA-F]{64}", value):
+        match_type, confidence = "move_address", "format_only"
+        candidates = [{"id": n, "name": label, "implementation_status": "implemented", "implemented": True}
+                      for n, label in (("sui", "Sui"), ("aptos", "Aptos"))]
     else:
         try:
             is_tron = TronAdapter.validate_tron_address(value)

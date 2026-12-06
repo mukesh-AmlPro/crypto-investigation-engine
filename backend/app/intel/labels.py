@@ -27,7 +27,7 @@ CLASSIFICATIONS = ["OFFICIALLY CONFIRMED", "INDEPENDENTLY VERIFIED", "PUBLICLY R
 CATEGORIES = ["sanctioned", "exchange", "bridge", "mixer", "scam", "ransomware", "darknet", "hack", "gambling",
               "defi", "custodian", "merchant", "law-enforcement-seizure", "other"]
 CASE_INSENSITIVE = {"ethereum", "bnb-smart-chain", "polygon", "arbitrum-one", "optimism", "avalanche-c", "base",
-                    "sonic", "near", "cosmos", "cardano", "bitcoin-cash"} | set(EVM_CONFIG)
+                    "sonic", "near", "cosmos", "cardano", "bitcoin-cash", "sui", "aptos"} | set(EVM_CONFIG)
 
 
 def norm(network: str, address: str) -> str:

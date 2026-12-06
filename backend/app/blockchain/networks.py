@@ -35,6 +35,8 @@ NETWORK_CATALOG = [
     {"id": "stellar", "name": "Stellar", "symbol": "XLM", "family": "Ledger"},
     {"id": "algorand", "name": "Algorand", "symbol": "ALGO", "family": "Account-based"},
     {"id": "monero", "name": "Monero", "symbol": "XMR", "family": "Privacy"},
+    {"id": "sui", "name": "Sui", "symbol": "SUI", "family": "Move"},
+    {"id": "aptos", "name": "Aptos", "symbol": "APT", "family": "Move"},
 ]
 NETWORK_CATALOG += [{"id": k, "name": v[0], "symbol": v[1], "family": "EVM"}
                     for k, v in EVM_CONFIG.items() if k not in {n["id"] for n in NETWORK_CATALOG}]
