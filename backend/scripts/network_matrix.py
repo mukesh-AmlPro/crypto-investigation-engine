@@ -163,10 +163,12 @@ async def discover(network: str, adapter) -> dict:
                 return {"address": t["predecessor_account_id"], "tx": t.get("transaction_hash"), "how": "recent NearBlocks transactions"}
         return {"tx": rows[0].get("transaction_hash"), "how": "recent NearBlocks transactions"} if rows else {}
     if network == "stellar":
-        d = await req("GET", f"{base}/payments", params={"order": "desc", "limit": 10}, cache=False)
+        d = await req("GET", f"{base}/payments", params={"order": "desc", "limit": 50}, cache=False)
         for r in d["_embedded"]["records"]:
-            if r.get("from"):
-                return {"address": r["from"], "tx": r.get("transaction_hash"), "how": "latest payments"}
+            # payment / path payments carry "from"; create_account carries "funder"; all carry source_account.
+            addr = r.get("from") or r.get("funder") or r.get("source_account")
+            if addr and r.get("transaction_hash"):
+                return {"address": addr, "tx": r["transaction_hash"], "how": f"latest payments ({r.get('type')})"}
         return {}
     if network == "algorand":
         d = await req("GET", f"{base}/v2/transactions", params={"limit": 5}, cache=False)
