@@ -91,6 +91,7 @@ The owner has committed publicly to this launch. A scheduled task (`trig_015Ejk3
 | L4c | Owner asked for a MetaSleuth/BlockSec/Arkham-style cinematic 3D website (original design, not copied) | Agent | MOSTLY DONE: gold theme site and dashboard (#179–#182), scroll-driven 3D sections (#183). Open: optional space/galaxy hero background (owner to confirm), 3D network-status constellation |
 | L2c | Production data may not persist across deploys: network status reset to NOT CHECKED and the Super Admin was missing. `GET /api/v1/info` now reports `persistent_storage` (PR #176) | Owner: open `/api/v1/info`; if false, set the Railway volume mount path to `/var/lib/amlpro` | DONE: owner confirmed `persistent_storage: true` on 2026-12-06; production smoke (below) now checks it after every deploy |
 | L9 | Payment collection stays disabled; no person/PEP screening; sanctions scope is blockchain only | Agent verifies | DONE: `tests/test_launch_scope_guard.py` fails the build if payment-provider code appears, billing is enabled, a non-blockchain screening route is added, or a signing/transfer route exists |
+| L3d | Broken internal links and assets on the public site and dashboard shell | Agent | DONE: `tests/test_internal_links.py` crawls from `/`, `/dashboard/`, legal, report, share and all 8 product pages; every internal link and asset must resolve (more than 40 URLs checked; external links are not fetched). Runs in CI on every PR |
 
 ## Next actionable tasks (in order)
 
