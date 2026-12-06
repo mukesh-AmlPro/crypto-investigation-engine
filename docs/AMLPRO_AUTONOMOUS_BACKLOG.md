@@ -36,3 +36,24 @@ This backlog is the execution queue for the repository's autonomous engineering 
 - Use a progress note for partial work; do not mark partially implemented capabilities complete.
 - Keep blocked tasks checked as open and record the exact dependency.
 - Never merge to the default branch or deploy production through the autonomous workflow.
+
+## Parity queue (owner directive, 2026-12-06)
+
+The owner supplied a master directive: build independent AMLPro equivalents of publicly documented MetaSleuth and BlockSec features (no copied code, data, branding or designs); done means working on the live site, not merged code. Exclusions stay: no Academy, no person/PEP/KYC screening, no JRA or STR/SMR studio, no signing or transfers, read-only. Agents take the first open item, one PR each, with tests, and update this list in the same PR.
+
+| ID | Module | Item | Status | Evidence |
+|---|---|---|---|---|
+| PQ1 | Website | Auto-playing product tour (6 scenes) and 8-module grid | DONE | PR #172, deployed `e51c6d5` |
+| PQ2 | Explorer | Receipt-based balance changes per address (ERC-20 Transfer, WETH Deposit/Withdrawal, NFT list, top-level value and gas fee); works on any standard RPC | IMPLEMENTED | PR #173, `tests/test_balance_changes.py`; live read added to `defi_live_check.py` |
+| PQ3 | Trace | EVM wallet clustering (account model, evidence-based, never claimed as ownership proof) | NOT_STARTED | |
+| PQ4 | Website | Dedicated public product pages `/products/<module>` linked to the workspace | NOT_STARTED | |
+| PQ5 | Workspace | Dashboard visual refresh: overview, cards, consistent components | NOT_STARTED | |
+| PQ6 | DeFi | MEV and sandwich indicators (heuristic, labelled as such) | NOT_STARTED | |
+| PQ7 | Explorer | Proxy contract detection (EIP-1967 slots) and implementation lookup | NOT_STARTED | |
+| PQ8 | Portfolio | USD valuation: only with a free, attributable price source; otherwise stays absent (never shown as zero) | BLOCKED: free source to be evaluated | |
+| PQ9 | Monitor | Event subscriptions where a free provider supports them, polling fallback, clearly labelled | NOT_STARTED | |
+| PQ10 | Labels | Larger sourced label set (licence-checked public sources only) | NOT_STARTED | |
+| PQ11 | Explorer | Transaction simulation: needs a free simulation-capable RPC; until then the API answers 501 not_supported | BLOCKED | |
+| PQ12 | Networks | BSC history, Sui GraphQL, Aptos resilience (see network table in the feature matrix) | NOT_STARTED | |
+
+Resume prompt for any agent: "Resume AMLPro. Read docs/AMLPRO_MASTER_PROGRESS.md and the parity queue in docs/AMLPRO_AUTONOMOUS_BACKLOG.md, check open PRs and CI on main, take the first open item, implement it with tests in one PR, update the queue, and continue. Follow every hard limit in the master progress document."

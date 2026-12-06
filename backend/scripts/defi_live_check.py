@@ -13,6 +13,7 @@ from app.chains.base import ChainError
 from app.chains.evm import EVMChain
 from app.db import connect
 from app.intel import defi
+from app.intel.balance_changes import balance_changes
 from app.intel.labels import PACK_DIR, load_official_packs
 
 NETWORKS = ["ethereum", "arbitrum-one", "optimism", "polygon", "avalanche-c", "unichain"]
@@ -50,7 +51,15 @@ async def check(network: str) -> dict:
         out = await defi.defi_activity(network, h)
         for e in out["events"]:
             levels[e["attribution"]["level"]] = levels.get(e["attribution"]["level"], 0) + 1
-        samples.append({"tx": h, "actions": out["actions"], "protocols": out["protocols"]})
+        sample = {"tx": h, "actions": out["actions"], "protocols": out["protocols"]}
+        if len(samples) == 0:  # one balance-changes read per network (same receipt, informational)
+            try:
+                bal = await balance_changes(network, h)
+                sample["balance_changes"] = {"accounts": len(bal["accounts"]), "tokens": bal["token_count"],
+                                             "scaled": sum(1 for a in bal["accounts"] for c in a["changes"] if c["delta"] is not None)}
+            except (ChainError, ValueError) as exc:
+                sample["balance_changes"] = {"error": f"{type(exc).__name__}: {exc}"}
+        samples.append(sample)
     return {"network": network, "discovery_contracts": len(addresses), "candidate_logs": len(logs), "levels": levels, "samples": samples}
 
 
