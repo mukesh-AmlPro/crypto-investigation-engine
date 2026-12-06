@@ -84,7 +84,14 @@ body.side-collapsed .brand{font-size:0;justify-content:center}body.side-collapse
 .wstab small{color:var(--muted)}.wstab button{background:none;border:0;color:#8ea2bd;cursor:pointer;font-size:14px;padding:0 4px}.wstab:hover{border-color:#3c5a80}
 #txDrawer{position:fixed;top:0;right:0;height:100vh;width:min(560px,96vw);background:#0c1a2c;border-left:1px solid var(--line);padding:18px;visibility:hidden;overflow:auto;transform:translateX(105%);transition:transform .18s ease;z-index:50}
 #txDrawer.open{transform:none;visibility:visible;box-shadow:-20px 0 50px #0008}#offlineBar{margin:-10px 0 14px}
-@media(max-width:950px){#globalSearch .field{width:100%}body.side-collapsed .shell{grid-template-columns:minmax(0,1fr)}}`;
+@media(max-width:950px){#globalSearch .field{width:100%}body.side-collapsed .shell{grid-template-columns:minmax(0,1fr)}
+.shell>.side{position:fixed!important;top:0;left:0;bottom:0;height:100vh!important;width:min(300px,86vw);z-index:80;overflow:auto!important;padding:22px 16px!important;gap:20px!important;transform:translateX(-105%);transition:transform .22s ease;visibility:hidden}
+body.mobile-nav-open .shell>.side{transform:none;visibility:visible;box-shadow:20px 0 60px #000a}
+.shell>.side .nav{display:flex;flex-direction:column;gap:2px;overflow:visible}.shell>.side .nav a{font-size:14px!important;padding:10px 12px}
+#sideScrim{position:fixed;inset:0;background:#0009;z-index:79;opacity:0;pointer-events:none;transition:opacity .2s}
+body.side-collapsed .shell>.side :is(.tx,.navlabel,.subbrand,.sidefoot){display:revert}body.side-collapsed .shell>.side .brand{font-size:19px;justify-content:flex-start}body.side-collapsed .shell>.side .nav a{justify-content:flex-start}
+header.top{flex-direction:row!important;flex-wrap:wrap;align-items:center!important;gap:10px}header.top>#sideToggle{margin-right:0!important}header.top>div:nth-child(2){flex:1;min-width:0}header.top>div:nth-child(2) h1{font-size:20px;margin:0}header.top .topright{width:100%}
+body.mobile-nav-open #sideScrim{opacity:1;pointer-events:auto}body.mobile-nav-open{overflow:hidden}}`;
     document.head.appendChild(css);
     prepareNav();
     setCollapsed(store.get('amlpro_side_collapsed', false));
@@ -92,7 +99,27 @@ body.side-collapsed .brand{font-size:0;justify-content:center}body.side-collapse
     renderTabs();
 
     window.AMLProShell = {setSidebarCollapsed: on => setCollapsed(on, true)};
-    $('sideToggle').addEventListener('click', () => setCollapsed(!document.body.classList.contains('side-collapsed')));
+    // Phones and narrow tablets: the sidebar becomes a slide-in menu instead of a block above the page.
+    const mobile = window.matchMedia('(max-width: 950px)');
+    document.body.insertAdjacentHTML('beforeend', '<div id="sideScrim" aria-hidden="true"></div>');
+    const setMobileOpen = on => {
+      document.body.classList.toggle('mobile-nav-open', on);
+      $('sideToggle').setAttribute('aria-expanded', String(on));
+      $('sideToggle').textContent = on ? '✕' : '☰';
+    };
+    const syncMode = () => {
+      if (mobile.matches) { document.body.classList.remove('side-collapsed'); $('sideToggle').setAttribute('aria-label', 'Open menu'); setMobileOpen(false); }
+      else { setMobileOpen(false); $('sideToggle').setAttribute('aria-label', 'Collapse sidebar'); setCollapsed(store.get('amlpro_side_collapsed', false), true); }
+    };
+    if (mobile.addEventListener) mobile.addEventListener('change', syncMode);
+    syncMode();
+    $('sideToggle').addEventListener('click', () => {
+      if (mobile.matches) setMobileOpen(!document.body.classList.contains('mobile-nav-open'));
+      else setCollapsed(!document.body.classList.contains('side-collapsed'));
+    });
+    $('sideScrim').addEventListener('click', () => setMobileOpen(false));
+    document.querySelector('.side').addEventListener('click', ev => { if (mobile.matches && ev.target.closest('.nav a')) setMobileOpen(false); });
+    document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && document.body.classList.contains('mobile-nav-open')) setMobileOpen(false); });
     $('globalSearch').addEventListener('submit', ev => {
       ev.preventDefault(); const q = $('globalQ').value.trim(); if (!q) return;
       location.hash = '#overview'; $('quickInput').value = q; $('quickForm').requestSubmit(); $('globalQ').value = '';
