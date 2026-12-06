@@ -41,6 +41,10 @@ def _hex_int(value, field: str) -> int:
     except (TypeError, ValueError) as exc:
         raise SourceUnavailable(f"Provider returned malformed {field} in execution trace") from exc
 
+def _optional_hex_int(value, field: str) -> int | None:
+    """Keep absent provider values unknown instead of presenting them as zero."""
+    return None if value in (None, "") else _hex_int(value, field)
+
 
 def _native_amount(value) -> str:
     return scaled(_hex_int(value, "call value"), 18) or "0"
@@ -116,8 +120,8 @@ def normalize_call_trace(trace: dict, network: str, tx_hash: str, source: str,
             "from": node.get("from"),
             "to": node.get("to"),
             "value_native": value,
-            "gas": _hex_int(node.get("gas"), "gas"),
-            "gas_used": _hex_int(node.get("gasUsed"), "gas used"),
+            "gas": _optional_hex_int(node.get("gas"), "gas"),
+            "gas_used": _optional_hex_int(node.get("gasUsed"), "gas used"),
             "method_id": _method_id(node.get("input")),
             "error": str(node.get("error"))[:160] if failed else None,
             "revert_reason": reason,
@@ -271,22 +275,25 @@ async def trace_evm_execution(network: str, tx_hash: str) -> dict:
     result["fee_asset"] = adapter.symbol
     result["fee_calculation"] = "Transaction receipt gas fields unavailable"
     if isinstance(receipt, dict):
-        try:
-            gas_used = _hex_int(receipt.get("gasUsed"), "receipt gas used")
-            result["receipt_gas_used"] = gas_used
-            effective_price = receipt.get("effectiveGasPrice")
-            if effective_price is None:
-                result["fee_calculation"] = "Effective gas price not supplied by receipt"
-            else:
-                price_wei = _hex_int(effective_price, "effective gas price")
-                result["effective_gas_price_wei"] = str(price_wei)
-                result["transaction_fee_native"] = scaled(gas_used * price_wei, 18)
-                result["fee_calculation"] = "receipt.gasUsed × receipt.effectiveGasPrice"
-        except SourceUnavailable:
-            result["receipt_gas_used"] = None
-            result["effective_gas_price_wei"] = None
-            result["transaction_fee_native"] = None
-            result["fee_calculation"] = "Receipt gas fields were malformed"
+        if receipt.get("gasUsed") in (None, ""):
+            result["fee_calculation"] = "Receipt gasUsed not supplied"
+        else:
+            try:
+                gas_used = _hex_int(receipt.get("gasUsed"), "receipt gas used")
+                result["receipt_gas_used"] = gas_used
+                effective_price = receipt.get("effectiveGasPrice")
+                if effective_price in (None, ""):
+                    result["fee_calculation"] = "Effective gas price not supplied by receipt"
+                else:
+                    price_wei = _hex_int(effective_price, "effective gas price")
+                    result["effective_gas_price_wei"] = str(price_wei)
+                    result["transaction_fee_native"] = scaled(gas_used * price_wei, 18)
+                    result["fee_calculation"] = "receipt.gasUsed × receipt.effectiveGasPrice"
+            except SourceUnavailable:
+                result["receipt_gas_used"] = None
+                result["effective_gas_price_wei"] = None
+                result["transaction_fee_native"] = None
+                result["fee_calculation"] = "Receipt gas fields were malformed"
     return result
 
 
