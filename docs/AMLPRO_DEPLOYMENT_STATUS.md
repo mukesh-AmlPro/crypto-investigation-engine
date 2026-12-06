@@ -2,7 +2,7 @@
 
 | Environment | What is deployed | Verified how | Status |
 |---|---|---|---|
-| Production (Railway) | PR #147 merged into `main` by the owner on 2026-12-06 09:43 UTC (merge commit `049453d`). Railway service `amlpro-trace-api` (project "AMLPro Trace", environment production) deploys from `main`. Public URL: **https://amlpro-intelligence.up.railway.app** (free Railway subdomain chosen by the owner) | Pending: the agent's environment cannot reach Railway hosts, so the owner checks `/health` and `/api/v1/public/networks` | Merged; **deployed SHA and production behaviour not yet verified** |
+| Production (Railway) | PR #147 merged into `main` by the owner on 2026-12-06 09:43 UTC (merge commit `049453d`). Railway service `amlpro-trace-api` (project "AMLPro Trace", environment production) deploys from `main`. Public URL: **https://amlpro-intelligence.up.railway.app** (free Railway subdomain chosen by the owner) | Owner screenshot of Railway (2026-12-06): deployment "Merge pull request #147 …" is ACTIVE with "Deployment successful", replacing `4a68912` (REMOVED). The deploy was triggered manually with "Deploy Latest Commit"; auto-deploy did not start on merge. Pending: an owner check of `/api/v1/public/networks` (the agent's environment cannot reach Railway hosts) | **Deployed and ACTIVE (`049453d`)**; API behaviour not yet verified |
 | Staging | none | — | Does not exist |
 | CI (GitHub Actions) | Every push to this branch | Backend tests, security checks, frontend syntax, live network matrix | Green on `2746714` (runs 47631467540–47631467552) |
 
