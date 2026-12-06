@@ -5,6 +5,8 @@ from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+from fastapi.exception_handlers import http_exception_handler
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.routes import router
 from app.config import settings
@@ -146,6 +148,17 @@ app.include_router(entitlements_admin_router)
 FRONTEND_DIR = Path(__file__).resolve().parents[2] / "frontend"
 if FRONTEND_DIR.is_dir():
     app.mount("/dashboard", StaticFiles(directory=str(FRONTEND_DIR), html=True), name="dashboard")
+
+
+@app.exception_handler(StarletteHTTPException)
+async def not_found_page(request: Request, exc: StarletteHTTPException):
+    """Browsers that open a missing page get a friendly 404 page; the API keeps its JSON errors."""
+    page = FRONTEND_DIR / "404.html"
+    if (exc.status_code == 404 and not request.url.path.startswith("/api/")
+            and "text/html" in request.headers.get("accept", "") and page.is_file()):
+        from fastapi.responses import HTMLResponse
+        return HTMLResponse(page.read_text(encoding="utf-8"), status_code=404)
+    return await http_exception_handler(request, exc)
 
 
 @app.get("/", include_in_schema=False)
