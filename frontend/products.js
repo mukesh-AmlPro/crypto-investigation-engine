@@ -4,7 +4,7 @@
 (function () {
   const A = 'Available', P = 'Partial', N = 'Not yet';
   const PRODUCTS = {
-    trace: {name: 'AMLPro Trace', acc: '#39c6d8', app: 'flow', tag: 'Fund-flow investigation',
+    trace: {name: 'AMLPro Trace', acc: '#f2b544', app: 'flow', tag: 'Fund-flow investigation',
       lead: 'Follow funds forward and backward, hop by hop, on an interactive canvas. Every edge is a real transfer with its transaction, source and time.',
       caps: [[A, 'Forward and backward multi-hop tracing', 'Bounded by hops and addresses, with asset, amount and date filters and exclusions.'],
         [A, 'Interactive fund-flow canvas', 'Expand from any node, select transfers, annotate, save and export the graph (PDF).'],
@@ -14,7 +14,7 @@
         [P, 'Wallet clustering', 'UTXO co-spend clustering exists; account-model (EVM) clustering is in development.']],
       steps: ['Paste an address and choose the network.', 'Run a trace with your hop and amount limits.', 'Expand, filter and annotate the graph.', 'Save it to a case and export the evidence.'],
       limits: ['Movement between addresses does not prove who controls them.', 'History depth depends on each network\'s public data source (see Networks).']},
-    explorer: {name: 'AMLPro Explorer', acc: '#4f8cff', app: 'transaction', tag: 'Transaction forensics',
+    explorer: {name: 'AMLPro Explorer', acc: '#e3893b', app: 'transaction', tag: 'Transaction forensics',
       lead: 'Open any transaction and see what it actually did: transfers, decoded events, internal calls and who gained or lost each token.',
       caps: [[A, 'Transaction details', 'Status, sender, receiver, value, fee, block and method id.'],
         [A, 'Balance changes', 'Per-address token and native changes computed from the receipt, on any standard RPC.'],
@@ -49,7 +49,7 @@
         [N, 'Natural-language questions', 'Not offered. No investigation data is sent to external AI providers.']],
       steps: ['Open a wallet.', 'Read the assistant\'s findings and their evidence.', 'Follow the suggested next steps or a playbook.', 'Record your own conclusion.'],
       limits: ['Findings are leads for an investigator, not conclusions.', 'They cover the transactions that were retrieved, not necessarily the full history.']},
-    suite: {name: 'AMLPro Suite', acc: '#4f8cff', app: 'transaction', tag: 'Explorer utilities',
+    suite: {name: 'AMLPro Suite', acc: '#e3893b', app: 'transaction', tag: 'Explorer utilities',
       lead: 'Everyday tools for investigators: call-data decoding, selector lookup, token approvals and explorer links.',
       caps: [[A, 'Call-data decoder', 'Standard selectors computed locally, or an ABI you paste. Unknown selectors are reported as unknown.'],
         [A, 'Token approvals', 'Approval and ApprovalForAll logs with a live allowance re-check (EVM).'],
