@@ -112,11 +112,15 @@ async def discover(network: str, adapter) -> dict:
         hashes = [h for r in rows for h in ([r["tx_hash"]] if r.get("tx_hash") else r.get("tx_hashes", []))]
         info = await req("POST", f"{base}/tx_info", json={"_tx_hashes": hashes[:1]}, cache=False)
         addrs = _valid_candidates(network, info)
+        # Prefer payment addresses (addr1…) over reward/stake addresses, whose history is not address-level.
+        addrs = sorted(addrs, key=lambda a: not str(a).startswith("addr1"))
         return {"address": addrs[0] if addrs else None, "tx": hashes[0], "how": f"block {tip[0].get('block_no')}"}
     if network == "ton":
         d = await req("GET", f"{base}/transactions", params={"limit": 10, "sort": "desc"}, cache=False)
         book = d.get("address_book") or {}
         for t in d.get("transactions", []):
+            if str(t.get("account", "")).startswith("-1:"):
+                continue  # masterchain system accounts (elector/config) are not representative wallets
             friendly = (book.get(t.get("account")) or {}).get("user_friendly")
             if friendly:
                 try:
@@ -189,6 +193,7 @@ async def verify(network: str) -> dict:
     except Exception as exc:
         c["status"] = _cap(exc)
     sample, sample_kind, tx_hash = _sample(network), "registry sample", None
+    history_hashes: list[str] = []
     if c["status"] == "ok":
         found = {}
         if network not in ("bitcoin", "ethereum", "tron", "bnb-smart-chain", "polygon", "arbitrum-one", "optimism",
@@ -221,7 +226,8 @@ async def verify(network: str) -> dict:
                 ev["history"] = (f"{len(items)} transfers on page 1 ({tokens} token), complete_history="
                                  f"{page.get('complete_history')}, next_cursor={'yes' if page.get('next_cursor') else 'no'}")
                 if items:
-                    tx_hash = tx_hash or items[0].get("tx_hash")
+                    history_hashes = list(dict.fromkeys(i.get("tx_hash") for i in items if i.get("tx_hash")))
+                    tx_hash = tx_hash or (history_hashes[0] if history_hashes else None)
                     ev["token_transfers"] = "seen" if tokens else ("none on page 1" if TOKEN_SUPPORT.get(network, True) else "n/a (no tokens on this chain)")
                 if page.get("next_cursor"):
                     try:
@@ -237,13 +243,31 @@ async def verify(network: str) -> dict:
                     c["pagination"] = "single page (provider reported no further page)" if items else "not testable (no history)"
             except Exception as exc:
                 c["history"] = _cap(exc)
-        if tx_hash:
-            try:
-                tx = await adapter.transaction(tx_hash)
-                c["transaction"] = "ok" + ("" if _provenance(tx) else " (no provenance!)")
-                ev["transaction"] = f"{tx_hash} status={tx.get('status')} block={tx.get('block')} transfers={len(tx.get('transfers') or [])}"
+        if not tx_hash and network == "solana" and sample and c["status"] == "ok":
+            try:  # history of the sample may hold no transfers; any real signature still proves tx lookup
+                sigs = await adapter.request("POST", adapter.base_url, json={
+                    "jsonrpc": "2.0", "id": 1, "method": "getSignaturesForAddress", "params": [sample, {"limit": 3}]}, cache=False)
+                found_sigs = [r.get("signature") for r in (sigs.get("result") or []) if r.get("signature") and not r.get("err")]
+                tx_hash = found_sigs[0] if found_sigs else None
+                ev["discovery"] = f"getSignaturesForAddress on sample: {len(found_sigs)} signatures"
             except Exception as exc:
-                c["transaction"] = _cap(exc)
+                ev["discovery"] = _cap(exc)
+        if tx_hash:
+            # Try up to three distinct real hashes so one provider-side gap is distinguishable from a broken lookup.
+            candidates = list(dict.fromkeys([tx_hash] + history_hashes))[:3]
+            attempts = []
+            for candidate in candidates:
+                try:
+                    tx = await adapter.transaction(candidate)
+                    c["transaction"] = "ok" + ("" if _provenance(tx) else " (no provenance!)")
+                    ev["transaction"] = (f"{candidate} status={tx.get('status')} block={tx.get('block')} "
+                                         f"transfers={len(tx.get('transfers') or [])}")
+                    break
+                except Exception as exc:
+                    c["transaction"] = _cap(exc)
+                    attempts.append(f"{candidate[:18]}…: {_cap(exc)[:80]}")
+            if attempts:
+                ev["transaction_attempts"] = attempts
         else:
             c["transaction"] = "unverified: no real transaction hash available from history or discovery"
     row["latency_ms"] = int((time.monotonic() - started) * 1000)
