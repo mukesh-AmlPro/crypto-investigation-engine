@@ -287,6 +287,8 @@ async function investigateTx(network, hash) {
     const t = await api(`/api/v1/intel/tx/${encodeURIComponent(network)}/${encodeURIComponent(hash)}`); TX = t;
     $('txExecutionBtn').classList.toggle('hidden', NET_BY[network]?.family !== 'EVM');
     $('txDefiBtn').classList.toggle('hidden', NET_BY[network]?.family !== 'EVM');
+    $('txBalBtn').classList.toggle('hidden', NET_BY[network]?.family !== 'EVM');
+    $('txBal').innerHTML = '<p class="hint">Per-address token and native-coin changes computed from the receipt. Works on any standard RPC.</p>';
     $('txDefi').innerHTML = '<p class="hint">Decodes standard DeFi events from the transaction receipt. Protocols are named only for official or factory-verified contracts.</p>';
     $('txExecution').innerHTML = '<p class="hint">Optional provider-backed call tracing. Requires debug_traceTransaction support on the configured RPC.</p>';
     $('txResult').classList.remove('hidden'); $('txMessage').classList.add('hidden'); $('txId').textContent = t.tx_hash;
@@ -317,6 +319,30 @@ function defiParties(e) {
   return ['sender', 'recipient', 'to', 'user', 'on_behalf_of', 'liquidator', 'initiator', 'owner', 'receiver', 'buyer', 'dst', 'src', 'token_in', 'token_out', 'token0', 'token1', 'reserve', 'asset', 'collateral_asset', 'debt_asset']
     .filter(k => f[k]).map(k => `${esc(k)}: ${addrLink(TX.network, f[k])}`).join('<br>');
 }
+function balDelta(c) {
+  const neg = String(c.raw_delta).startsWith('-');
+  const amt = c.delta != null ? c.delta : c.raw_delta + ' (raw)';
+  return `<span style="color:${neg ? 'var(--bad,#fa7185)' : 'var(--ok,#3dd598)'}">${neg ? '' : '+'}${esc(amt)}</span> ${esc(c.symbol || '')}`;
+}
+$('txBalBtn').addEventListener('click', async () => {
+  if (!TX) return;
+  const button = $('txBalBtn'), panel = $('txBal');
+  button.disabled = true; button.textContent = 'Loading…';
+  try {
+    const d = await api(`/api/v1/intel/balance-changes/${encodeURIComponent(TX.network)}/${encodeURIComponent(TX.tx_hash)}`);
+    const net = TX.network;
+    panel.innerHTML = (d.status === 'reverted' ? '<div class="message error">Transaction reverted: only the gas fee was charged.</div>' : '') +
+      `<p><b>${d.accounts.length}</b> address(es) changed · ${d.token_count} token(s) · gas fee ${esc(d.gas_fee || '0')}</p>` +
+      (d.accounts.length ? '<div class="tablewrap">' + table(['Address', 'Changes'], d.accounts.map(a => [
+        addrLink(net, a.address) + (a.is_sender ? ' <span class="badge">sender</span>' : ''),
+        a.changes.map(c => balDelta(c) + (c.asset !== 'native' ? `<br><span class="hint">${addrLink(net, c.asset)}</span>` : '')).join('<br>')])) + '</div>' : '') +
+      (d.nft_transfers.length ? '<h3 style="font-size:14px;margin-top:14px">NFT transfers</h3><div class="tablewrap">' + table(['Collection', 'Token ID', 'From', 'To'],
+        d.nft_transfers.map(n => [addrLink(net, n.contract), esc(n.token_id), addrLink(net, n.from_address), addrLink(net, n.to_address)])) + '</div>' : '') +
+      `<p class="hint">Source: ${esc(d.source)} · ${esc(d.method)} · Retrieved: ${esc(fmtTime(d.retrieved_at))}</p>` + d.limitations.map(x => `<p class="hint">• ${esc(x)}</p>`).join('');
+  } catch (err) {
+    panel.innerHTML = `<div class="message error">${esc(err.message)}</div>`;
+  } finally { button.disabled = false; button.textContent = 'Show balance changes'; }
+});
 $('txDefiBtn').addEventListener('click', async () => {
   if (!TX) return;
   const button = $('txDefiBtn'), panel = $('txDefi');
