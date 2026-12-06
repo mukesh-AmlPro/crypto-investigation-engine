@@ -182,10 +182,12 @@ OFFLINE_RECHECK_HOURS = 0.5
 
 
 def _offline_due(min_age_hours: float = OFFLINE_RECHECK_HOURS) -> list[str]:
-    """Networks whose last stored result is OFFLINE and at least min_age_hours old."""
+    """Networks never checked (for example newly enabled), plus those whose last stored result is OFFLINE and at
+    least min_age_hours old."""
     from datetime import datetime, timezone
-    now, due = datetime.now(timezone.utc), []
-    for network, row in load().items():
+    now, rows = datetime.now(timezone.utc), load()
+    due = [n for n in ORDER if n not in rows]
+    for network, row in rows.items():
         if row.get("status") != "OFFLINE" or network not in ORDER:
             continue
         try:
