@@ -15,3 +15,11 @@ def test_module_cards_link_to_every_product_page():
     from app.main import PRODUCT_PAGES
     links = re.findall(r'class="mod" href="/products/([a-z]+)"', (FRONTEND / "home.html").read_text())
     assert sorted(links) == sorted(PRODUCT_PAGES)
+
+
+def test_cinematic_hero_has_headline_prelaunch_badge_and_safe_fallbacks():
+    html = (FRONTEND / "home.html").read_text()
+    assert "Follow the Funds." in html and "Investigate Beyond Boundaries." in html
+    assert "Pre-launch" in html and '<canvas id="constellation" aria-hidden="true">' in html
+    js = (FRONTEND / "constellation.js").read_text()
+    assert "prefers-reduced-motion" in js and "fallback" in js and "visibilitychange" in js
