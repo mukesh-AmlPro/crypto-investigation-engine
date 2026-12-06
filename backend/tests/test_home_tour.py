@@ -65,6 +65,19 @@ def test_network_cards_hide_internal_capability_and_check_wording():
 
 def test_report_form_is_collapsed_and_limitations_live_on_legal_page():
     html = (FRONTEND / "home.html").read_text()
-    assert '<details class="card repbox">' in html and 'id="reportForm"' in html
+    assert 'id="reportForm"' not in html and 'href="/report"' in html
     assert "Known limitations" not in html
     assert 'id="limitations"' in (FRONTEND / "legal.html").read_text()
+
+
+def test_report_page_serves_the_form():
+    from fastapi.testclient import TestClient
+    from app.main import app
+    r = TestClient(app).get("/report")
+    assert r.status_code == 200 and 'id="reportForm"' in r.text and "/dashboard/report.js" in r.text
+
+
+def test_moving_rows_duplicate_items_without_extra_focus_targets():
+    html = (FRONTEND / "home.html").read_text()
+    assert html.count('class="cardmarq"') == 2 and 'aria-hidden="true" inert' in html
+    assert 'id="chainRow"' in html

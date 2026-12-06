@@ -1,12 +1,9 @@
-// AMLPro public website: network status, feature list, investigate entry and the public scam report form.
+// AMLPro public website: network status, feature list, investigate entry.
 'use strict';
 (function () {
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
-  const SCAM_TYPES = ['investment / pig-butchering', 'phishing / wallet drainer', 'fake exchange or app', 'impersonation', 'romance',
-                      'ransomware / extortion', 'address poisoning', 'rug pull', 'other'];
 
-  $('rType').innerHTML += SCAM_TYPES.map(t => `<option>${esc(t)}</option>`).join('');
 
   // ---------------------------------------------------------------- network coverage (real registry + last real check)
   const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -39,9 +36,10 @@
     countTo('netTotal', nets.length); countTo('netLive', live); countTo('netPartial', partial); countTo('netOther', nets.length - live - partial);
     renderNets('');
     const row = $('chainRow');
-    if (row) row.innerHTML = nets.slice(0, 15).map(n => `<span class="chainico" title="${esc(n.name)}"><b>${esc(chainCode(n))}</b></span>`).join('') +
-      (nets.length > 15 ? `<span class="chainico more">+${nets.length - 15}</span>` : '');
-    $('rNet').innerHTML += nets.map(n => `<option value="${esc(n.id)}">${esc(n.name)}</option>`).join('');
+    if (row) {
+      const icons = nets.map(n => `<span class="chainico"><b>${esc(chainCode(n))}</b><em>${esc(n.name)}</em></span>`).join('');
+      row.innerHTML = icons + icons.replace(/class="chainico"/g, 'class="chainico" aria-hidden="true"');
+    }
   }).catch(() => { $('netGrid').innerHTML = '<div class="muted">Network status is unavailable right now.</div>'; });
   document.querySelectorAll('.nf').forEach(b => b.addEventListener('click', () => {
     document.querySelectorAll('.nf').forEach(x => x.classList.toggle('on', x === b)); renderNets(b.dataset.f);
@@ -65,26 +63,4 @@
     location.href = '/dashboard/#overview';
   });
 
-  $('reportForm').addEventListener('submit', async ev => {
-    ev.preventDefault();
-    const msg = $('reportMsg'), btn = ev.submitter;
-    btn.disabled = true;
-    try {
-      const r = await fetch('/api/v1/public/scam-reports', {method: 'POST', credentials: 'omit', headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({network: $('rNet').value, address: $('rAddr').value.trim(), tx_hash: $('rTx').value.trim(), scam_type: $('rType').value,
-          description: $('rDesc').value, evidence_urls: $('rEvidence').value, amount_lost: $('rAmount').value, contact: $('rContact').value, website: $('rWebsite').value})});
-      const d = await r.json().catch(() => ({}));
-      msg.hidden = false;
-      if (r.ok) {
-        msg.className = 'msg ok';
-        msg.textContent = `Report received. Reference ${d.reference}. ${d.message || ''}`;
-        $('reportForm').reset();
-      } else {
-        msg.className = 'msg err';
-        const det = d.detail;
-        msg.textContent = typeof det === 'string' ? det : Array.isArray(det) ? det.map(x => x.msg).join('; ') : 'The report could not be sent.';
-      }
-    } catch { msg.hidden = false; msg.className = 'msg err'; msg.textContent = 'Could not reach AMLPro. Please try again.'; }
-    finally { btn.disabled = false; }
-  });
 })();

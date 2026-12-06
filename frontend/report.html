@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Report a cryptocurrency scam to AMLPro.">
+<meta name="theme-color" content="#050505">
+<title>AMLPro — Report a scam</title>
+<style>
+:root{color-scheme:dark;--bg:#050505;--panel:#22130b;--line:#40281a;--muted:#8a9bb5;--text:#eaf1fb;--cyan:#f2b544;--amber:#f5b942}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.7 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:var(--cyan)}.wrap{max-width:860px;margin:0 auto;padding:0 22px}
+header{border-bottom:1px solid var(--line);background:#050505d9;position:sticky;top:0;z-index:5;backdrop-filter:blur(12px)}
+.bar{max-width:860px;margin:0 auto;padding:14px 22px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;color:var(--text);text-decoration:none}
+.mark{height:30px;width:30px;border-radius:8px;background:linear-gradient(135deg,#ffe2a3,#d9772f);display:grid;place-items:center;color:#221307;font-weight:900}
+nav{display:flex;gap:14px;flex-wrap:wrap;margin-left:auto;font-size:14px}nav a{color:#c9bba2;text-decoration:none}nav a:hover{color:#fff}
+h1{font-size:30px;letter-spacing:-.6px;margin:34px 0 4px}h2{font-size:21px;margin:44px 0 8px;padding-top:10px;border-top:1px solid var(--line)}h3{font-size:15px;margin:22px 0 4px}
+.muted{color:var(--muted)}ul{padding-left:20px}li{margin:4px 0}
+.draft{margin:20px 0 0;padding:12px 14px;border-left:3px solid var(--amber);background:#30281966;color:#e2cf9f;border-radius:0 8px 8px 0;font-size:13.5px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:12px 0}
+footer{margin:60px 0 30px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:18px}
+.hidden{display:none}
+.field{width:100%;background:#0d0b07;border:1px solid #3a2e1c;border-radius:10px;color:var(--text);padding:12px 14px;font:inherit}.field:focus{outline:none;border-color:#f2b544}
+textarea.field{min-height:120px;resize:vertical}.grid{display:grid;gap:10px}.g2{grid-template-columns:1fr 1fr}@media(max-width:640px){.g2{grid-template-columns:1fr}}
+.btn{display:inline-flex;border:0;border-radius:10px;padding:12px 22px;font:inherit;font-weight:700;cursor:pointer;background:linear-gradient(120deg,#ffe7b0,#f2b544 40%,#d9772f);color:#1a1006}
+.notice{font-size:13px;color:#e2cf9f;border-left:3px solid var(--amber);padding:8px 12px;background:#30281966;border-radius:0 8px 8px 0}
+.msg{margin-top:12px;padding:10px 14px;border-radius:10px}.msg.ok{background:#14392f;color:#7ce1bb}.msg.err{background:#5a1f2c;color:#ff8fa3}
+.hp{position:absolute;left:-9999px}
+</style>
+</head>
+<body>
+<header><div class="bar"><a class="brand" href="/"><div class="mark">A</div>AMLPro</a>
+<nav><a href="/">Home</a><a href="/legal">Legal</a><a href="/dashboard/">Sign in</a></nav></div></header>
+<main class="wrap">
+<h1>Report a scam</h1>
+<p class="muted">Your report is stored as <b>UNVERIFIED</b> and reviewed by the AMLPro Super Admin before it is used in any way. It is never published. AMLPro cannot recover funds — please also report to your local police or cybercrime authority.</p>
+<div class="card"><form id="reportForm" class="grid" style="gap:10px"><div class="grid g2"><select class="field" id="rNet" required aria-label="Network"><option value="">Network…</option></select><select class="field" id="rType" required aria-label="Scam type"><option value="">Type of scam…</option></select></div>
+<input class="field" id="rAddr" required placeholder="Scammer's wallet address" maxlength="130"><input class="field" id="rTx" placeholder="Transaction hash (if you have one)" maxlength="160">
+<textarea class="field" id="rDesc" required minlength="20" rows="4" placeholder="What happened? (at least 20 characters)"></textarea><input class="field" id="rEvidence" placeholder="Evidence links (screenshots, website, messages) — optional" maxlength="2000">
+<div class="grid g2"><input class="field" id="rAmount" placeholder="Amount lost (optional)" maxlength="100"><input class="field" id="rContact" placeholder="Your email or phone (optional, only for follow-up)" maxlength="254"></div>
+<input id="rWebsite" name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-5000px" aria-hidden="true">
+<div class="notice">Never include seed phrases, private keys or passwords. AMLPro will never ask for them.</div><button class="btn" type="submit">Submit report</button></form><div id="reportMsg" class="msg" hidden></div></div>
+</main>
+<footer class="wrap">AMLPro is read-only. Indicators are leads, not proof. <a href="/legal">Privacy, terms and contact</a></footer>
+<script src="/dashboard/report.js" defer></script>
+</body>
+</html>
