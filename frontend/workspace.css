@@ -37,7 +37,7 @@ tr:hover td{background:#ffffff05}
 .auth-screen{background:radial-gradient(circle at 72% 12%,#173b61 0,transparent 42%),#080f1c}
 .auth-card{background:linear-gradient(155deg,#14243a,#0e192a);border-color:#304967;box-shadow:0 24px 90px #0009}
 @media(max-width:950px){
- .shell{grid-template-columns:1fr}.side{position:relative;height:auto;overflow:visible;padding:14px 16px;gap:12px}
+ .shell{grid-template-columns:minmax(0,1fr)}.main{min-width:0}.grid>*{min-width:0}.field{max-width:100%}.side{position:relative;height:auto;overflow:visible;padding:14px 16px;gap:12px}
  .nav{padding-bottom:3px}.nav a{font-size:11px}.top{position:relative;margin:-20px -16px 20px;padding:16px}
  .main{padding:20px 16px 40px}
 }
