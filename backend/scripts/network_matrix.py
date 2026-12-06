@@ -338,7 +338,7 @@ async def main() -> None:
         async with sem:
             return await verify(n)
     rows = await asyncio.gather(*(guarded(n) for n in ORDER))
-    Path("network-matrix.json").write_text(json.dumps({"networks": rows}, indent=2, default=str), encoding="utf-8")
+    Path(os.getenv("AMLPRO_MATRIX_OUT", "network-matrix.json")).write_text(json.dumps({"networks": rows}, indent=2, default=str), encoding="utf-8")
     cols = ("validation", "status", "balance", "history", "pagination", "transaction")
     print("NETWORK MATRIX (23 networks, default public sources, no keys unless configured)")
     for r in rows:
