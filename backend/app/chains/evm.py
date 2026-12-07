@@ -78,7 +78,7 @@ def _cursor_decode(cursor: str | None) -> dict:
 PROVIDER_REFUSAL = re.compile(r"unauthori[sz]ed|authenticate|api[ -]?key|forbidden|not whitelisted|rate.?limit|"
                               r"too many requests|capacity|quota|upgrade your plan|paid plan|method .{0,40}(not (allowed|"
                               r"supported|available|enabled)|disabled|unsupported)|block range|range (is )?too (large|wide)|"
-                              r"exceed(s|ed)? .{0,30}(limit|range|max)|limited to", re.I)
+                              r"exceed(s|ed)? .{0,30}(limit|range|max)|limited to|please specify an address in your request", re.I)
 
 
 BLOCKSCOUT_RESERVED = {"apikey", "api_key", "type", "address", "url", "filter"}
