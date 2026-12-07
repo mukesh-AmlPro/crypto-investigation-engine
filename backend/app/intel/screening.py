@@ -73,6 +73,7 @@ async def screen_one(network: str, address: str, adapter, *, check_exposure=True
         sanc = sanctions.screen_address(db, network, address)
         own_labels = labels_for(db, network, [address], tenant_id, include_pending=True).get(address, [])
         st = sanctions.status() if dataset else None
+    stale = st["stale"] if st else None
     retrieved_at, history_ok = None, None
     if check_exposure:
         try:
@@ -110,6 +111,8 @@ async def screen_one(network: str, address: str, adapter, *, check_exposure=True
     pending = [l for l in own_labels if (l.get("review_status") or "approved") == "pending"]
     if not dataset:
         gaps.append("No sanctions dataset has been ingested; official sanctions screening could not run.")
+    elif stale:
+        gaps.append("The last successful sanctions dataset update is over seven days old. Matches reflect that snapshot.")
     if sanc["classification"] == "Confirmed sanctions address match":
         status = STATUSES[0]
         reasons.append("Exact match on an official sanctions list for this network.")
@@ -128,7 +131,7 @@ async def screen_one(network: str, address: str, adapter, *, check_exposure=True
             reasons.append("Illicit-category label from a source that is not independently verified.")
         if pending:
             reasons.append("An intelligence record for this address is awaiting Super Admin review.")
-    elif not dataset or (check_exposure and history_ok is False):
+    elif not dataset or stale or (check_exposure and history_ok is False):
         status = STATUSES[5]
         reasons.append("Key data was unavailable, so a 'no match' result cannot be given.")
     else:
@@ -139,7 +142,7 @@ async def screen_one(network: str, address: str, adapter, *, check_exposure=True
         "network": network, "address": address, "status": status, "status_rank": STATUSES.index(status) + 1,
         "reasons": reasons,
         "sanctions": {"classification": sanc["classification"], "confirmed": sanc["confirmed"], "potential": sanc["potential"],
-                      "historical": sanc["historical"], "dataset_available": dataset,
+                      "historical": sanc["historical"], "dataset_available": dataset, "dataset_stale": stale,
                       "dataset_version": ((st or {}).get("last_successful_update") or {})},
         "labels": [_label_view(l) for l in own_labels], "entity_or_service": services,
         "direct_exposure": direct, "indirect_exposure": indirect,
