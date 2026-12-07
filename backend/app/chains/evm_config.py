@@ -33,7 +33,12 @@ EVM_CONFIG = {
 # limited or refuses the request. All are free and need no account.
 EVM_FALLBACK_RPCS = {
     "ethereum": ["https://eth.llamarpc.com", "https://rpc.mevblocker.io"],  # rpc.ankr.com/eth now requires a key (live probe 2026-12-07)
-    "bnb-smart-chain": ["https://bsc-dataseed.bnbchain.org", "https://bsc-dataseed1.defibit.io"],
+    "bnb-smart-chain": [
+        "https://bsc-dataseed.bnbchain.org",
+        "https://bsc-dataseed1.defibit.io",
+        # Alchemy publishes a no-key BNB endpoint; keep it as a best-effort public source.
+        "https://bnb-mainnet.g.alchemy.com/public",
+    ],
     "polygon": ["https://polygon-rpc.com"],
     "arbitrum-one": ["https://arb1.arbitrum.io/rpc"],
     "optimism": ["https://mainnet.optimism.io"],
