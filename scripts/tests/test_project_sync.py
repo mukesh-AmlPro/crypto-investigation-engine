@@ -154,6 +154,13 @@ class ProjectSyncTests(unittest.TestCase):
         self.assertNotIn("SENSITIVE123", str(exc.exception))
         self.assertNotIn("secret-token", str(exc.exception))
 
+    def test_graphql_error_messages_are_limited_to_three(self):
+        reply = {"errors": [{"type": "FORBIDDEN", "message": "unavailable"}] * 5}
+        with patch.object(sync, "api_json", return_value=reply):
+            with self.assertRaises(sync.SyncError) as exc:
+                sync.ProjectClient("secret-token").project()
+        self.assertEqual(str(exc.exception).count("FORBIDDEN:"), 3)
+
     def test_graphql_schema_error_is_not_misreported_as_token_scope(self):
         reply = {"errors": [{"type": "undefinedField", "message":
                 "Field 'field' doesn't exist on type 'ProjectV2'"}]}
