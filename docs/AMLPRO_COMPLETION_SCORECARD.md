@@ -30,7 +30,8 @@ Signed-in feature acceptance in production (wallet profile, trace, DeFi decode) 
 - The bounded call-frame gas profile and receipt-based fee fields from PR #197 are merged on main as `9a0c9fe`. Its feature tests and required CI passed before merge. No production acceptance is claimed.
 - PR #202 is merged on main as `fdd779e`; route-target tests, responsive desktop/mobile assertions, and all six workflows passed (runs 47756745485–47756745836). PQ5 remains PARTIAL until owner deployment and live acceptance.
 - PR #201 remains open. BSC public RPC history probing saw HTTP 429, and optional ChainGate verification was rate-limited; BSC remains PARTIAL. Do not count this as usable BSC history.
-- PR #203 implements BNB event-assisted checks with normal history-derived alerts and polling fallback. CI and live WebSocket evidence are pending; no real-time or production claim is made.
+- PR #205 merged as `36042e2`; six workflows are green on final head `762bec5` (runs 47867423027, 47867423029, 47867423037, 47867422944, 47867423073, 47867424993). Backend and entitlement suites each passed 721 tests. The CI smoke does not record a live WebSocket event, so PQ9 remains PARTIAL and no real-time or production claim is made.
+- PR #206 code head `126ded0` adds a pinned MIT Bitcoin mining-pool payout-address pack; all six workflows passed (runs 47870365816, 47870365914, 47870366136, 47870365867, 47870366071, 47870365783), with 722 backend tests passing. Entries remain community, medium-confidence, indirect evidence; the static snapshot does not close the broader label-coverage gap. Score totals are not recalculated.
 - Completion totals above have not been recalculated in this update.
 
 ## Scoring rules

@@ -139,12 +139,19 @@ PACK_DIR = __import__("pathlib").Path(__file__).with_name("label_packs")
 
 
 def load_official_packs(db) -> dict:
-    """Load bundled label packs (operator-published contract addresses with their documentation URL).
-    Idempotent: entries already present from the same pack are skipped."""
+    """Load bundled sourced label packs, preserving each pack's evidence strength and provenance.
+
+    Packs default to officially confirmed operator addresses for backward compatibility. A community
+    dataset must explicitly declare its lower confidence and relationship limits in its own metadata.
+    """
     ensure_schema(db)
     loaded, skipped = 0, 0
     for path in sorted(PACK_DIR.glob("*.json")):
         pack = json.loads(path.read_text(encoding="utf-8"))
+        classification = pack.get("classification", "OFFICIALLY CONFIRMED")
+        confidence = pack.get("confidence", "high")
+        if classification not in CLASSIFICATIONS or confidence not in {"high", "medium", "low"}:
+            raise ValueError(f"Invalid label pack evidence level: {path.name}")
         origin = "pack:" + pack["pack"]
         for e in pack["entries"]:
             addr = norm(e["network"], e["address"])
@@ -155,12 +162,17 @@ def load_official_packs(db) -> dict:
                                "AND (entity IS NULL OR entity='')", (e["entity"], e["network"], addr, origin, e["label"]))
                 skipped += 1
                 continue
-            add_label(db, network=e["network"], address=e["address"], label=e["label"], category=e.get("category", "bridge"),
+            add_label(db, network=e["network"], address=e["address"], label=e["label"],
+                      category=e.get("category", pack.get("category", "bridge")),
                       entity=e.get("entity", ""),
-                      classification="OFFICIALLY CONFIRMED", source=e["source"], source_url=e["source_url"],
-                      publication_date=pack.get("version"), confidence="high", origin=origin,
-                      analyst_notes=pack.get("analyst_notes", ""),
-                      evidence_reference=f"Listed on the operator's documentation page; bundled pack {pack['pack']} {pack.get('version', '')}")
+                      classification=e.get("classification", classification), source=e.get("source", pack.get("source", "")),
+                      source_url=e.get("source_url", pack.get("source_url", "")),
+                      publication_date=e.get("publication_date", pack.get("version")),
+                      confidence=e.get("confidence", confidence), origin=origin,
+                      relationship=e.get("relationship", pack.get("relationship", "direct")),
+                      analyst_notes=e.get("analyst_notes", pack.get("analyst_notes", "")),
+                      evidence_reference=e.get("evidence_reference") or
+                      f"Listed in bundled source pack {pack['pack']} {pack.get('version', '')}")
             loaded += 1
     return {"loaded": loaded, "already_present": skipped}
 

@@ -1,0 +1,1423 @@
+{
+  "pack": "bitcoin-mining-pool-payout-addresses",
+  "version": "2026-06-30",
+  "description": "Community-maintained Bitcoin coinbase payout-address labels. Entries indicate a documented pool payout association, not address ownership.",
+  "license": "MIT",
+  "source": "bitcoin-data/mining-pools (MIT; generated payout-address dataset)",
+  "source_url": "https://github.com/bitcoin-data/mining-pools/blob/0158b59ac47ac1b6f1df2704c98f2576f6d5391d/pools.json",
+  "source_commit": "0158b59ac47ac1b6f1df2704c98f2576f6d5391d",
+  "classification": "COMMUNITY LABEL",
+  "category": "other",
+  "confidence": "medium",
+  "relationship": "indirect",
+  "analyst_notes": "The source identifies this as a Bitcoin mining pool coinbase payout address. Association is not proof of ownership or exclusive control. Dataset snapshot pinned to upstream commit 0158b59ac47ac1b6f1df2704c98f2576f6d5391d.",
+  "entries": [
+    {
+      "network": "bitcoin",
+      "address": "11wC5KcbgrWRBb43cwADdVrxgyF8mndVC",
+      "label": "Bitcoin mining pool payout address: MiningCity",
+      "entity": "MiningCity",
+      "evidence_reference": "Listed as a payout address for MiningCity in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "122pN8zvqTxJaA8fRY1PDBu4QYodqE5m2X",
+      "label": "Bitcoin mining pool payout address: Binance Pool",
+      "entity": "Binance Pool",
+      "evidence_reference": "Listed as a payout address for Binance Pool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "125K2xfiBdae42gSKiCGwi85Frpy1vHmGj",
+      "label": "Bitcoin mining pool payout address: UKRPool",
+      "entity": "UKRPool",
+      "evidence_reference": "Listed as a payout address for UKRPool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "125m2H43pwKpSZjLhMQHneuTwTJN5qRyYu",
+      "label": "Bitcoin mining pool payout address: SpiderPool",
+      "entity": "SpiderPool",
+      "evidence_reference": "Listed as a payout address for SpiderPool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "12KKDt4Mj7N5UAkQMN7LtPZMayenXHa8KL",
+      "label": "Bitcoin mining pool payout address: Foundry USA",
+      "entity": "Foundry USA",
+      "evidence_reference": "Listed as a payout address for Foundry USA in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "12QVFmJH2b4455YUHkMpEnWLeRY3eJ4Jb5",
+      "label": "Bitcoin mining pool payout address: AAO Pool",
+      "entity": "AAO Pool",
+      "evidence_reference": "Listed as a payout address for AAO Pool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "12Taz8FFXQ3E2AGn3ZW1SZM5bLnYGX4xR6",
+      "label": "Bitcoin mining pool payout address: Tangpool",
+      "entity": "Tangpool",
+      "evidence_reference": "Listed as a payout address for Tangpool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "12cKiMNhCtBhZRUBCnYXo8A4WQzMUtYjmR",
+      "label": "Bitcoin mining pool payout address: Sigmapool.com",
+      "entity": "Sigmapool.com",
+      "evidence_reference": "Listed as a payout address for Sigmapool.com in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "12dRugNcdxK39288NjcDV4GX7rMsKCGn6B",
+      "label": "Bitcoin mining pool payout address: AntPool",
+      "entity": "AntPool",
+      "evidence_reference": "Listed as a payout address for AntPool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "12znnESiJ3bgCLftwwrg9wzQKN8fJtoBDa",
+      "label": "Bitcoin mining pool payout address: shawnp0wers",
+      "entity": "shawnp0wers",
+      "evidence_reference": "Listed as a payout address for shawnp0wers in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "13Sd8Y7nUao3z4bJFkZvCRXpFqHvLy49YY",
+      "label": "Bitcoin mining pool payout address: Telco 214",
+      "entity": "Telco 214",
+      "evidence_reference": "Listed as a payout address for Telco 214 in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "13hQVEstgo4iPQZv9C7VELnLWF7UWtF4Q3",
+      "label": "Bitcoin mining pool payout address: Bixin",
+      "entity": "Bixin",
+      "evidence_reference": "Listed as a payout address for Bixin in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "13vWXwzNF5Ef9SUXNTdr7de7MqiV4G1gnL",
+      "label": "Bitcoin mining pool payout address: Polmine",
+      "entity": "Polmine",
+      "evidence_reference": "Listed as a payout address for Polmine in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "147SwRQdpCfj5p8PnfsXV2SsVVpVcz3aPq",
+      "label": "Bitcoin mining pool payout address: 1THash",
+      "entity": "1THash",
+      "evidence_reference": "Listed as a payout address for 1THash in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "14M1pQ5KKeqmDrmqKyZEnaxAGJfBPrfWvQ",
+      "label": "Bitcoin mining pool payout address: Telco 214",
+      "entity": "Telco 214",
+      "evidence_reference": "Listed as a payout address for Telco 214 in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "14R2r9FkyDmyxGB9xUVwVLdgsX9YfdVamk",
+      "label": "Bitcoin mining pool payout address: BitcoinRussia",
+      "entity": "BitcoinRussia",
+      "evidence_reference": "Listed as a payout address for BitcoinRussia in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "14VkxDwSAUWrzYTxV49HnYhKLWTJ3pCoUS",
+      "label": "Bitcoin mining pool payout address: WhitePool",
+      "entity": "WhitePool",
+      "evidence_reference": "Listed as a payout address for WhitePool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "14hLEtxozmmih6Gg5xrGZLfx51bEMj21NW",
+      "label": "Bitcoin mining pool payout address: Titan",
+      "entity": "Titan",
+      "evidence_reference": "Listed as a payout address for Titan in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "14sA8jqYQgMRQV9zUtGFvpeMEw7YDn77SK",
+      "label": "Bitcoin mining pool payout address: Poolin",
+      "entity": "Poolin",
+      "evidence_reference": "Listed as a payout address for Poolin in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "14yfxkcpHnju97pecpM7fjuTkVdtbkcfE6",
+      "label": "Bitcoin mining pool payout address: BitFury",
+      "entity": "BitFury",
+      "evidence_reference": "Listed as a payout address for BitFury in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "151T7r1MhizzJV6dskzzUkUdr7V8JxV2Dx",
+      "label": "Bitcoin mining pool payout address: myBTCcoin Pool",
+      "entity": "myBTCcoin Pool",
+      "evidence_reference": "Listed as a payout address for myBTCcoin Pool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "152f1muMCNa7goXYhYAQC61hxEgGacmncB",
+      "label": "Bitcoin mining pool payout address: BTCC",
+      "entity": "BTCC",
+      "evidence_reference": "Listed as a payout address for BTCC in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "155fzsEBHy9Ri2bMQ8uuuR3tv1YzcDywd4",
+      "label": "Bitcoin mining pool payout address: BitClub",
+      "entity": "BitClub",
+      "evidence_reference": "Listed as a payout address for BitClub in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "15MdAHnkxt9TMC2Rj595hsg8Hnv693pPBB",
+      "label": "Bitcoin mining pool payout address: MARA Pool",
+      "entity": "MARA Pool",
+      "evidence_reference": "Listed as a payout address for MARA Pool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "15MxzsutVroEE9XiDckLxUHTCDAEZgPZJi",
+      "label": "Bitcoin mining pool payout address: BTCDig",
+      "entity": "BTCDig",
+      "evidence_reference": "Listed as a payout address for BTCDig in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "15kiNKfDWsq7UsPg87UwxA8rVvWAjzRkYS",
+      "label": "Bitcoin mining pool payout address: AntPool",
+      "entity": "AntPool",
+      "evidence_reference": "Listed as a payout address for AntPool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "15rQXUSBQRubShPpiJfDLxmwS8ze2RUm4z",
+      "label": "Bitcoin mining pool payout address: 21 Inc.",
+      "entity": "21 Inc.",
+      "evidence_reference": "Listed as a payout address for 21 Inc. in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "15vgygQ7ZsWdvZpctmTZK4673QBHsos6Sh",
+      "label": "Bitcoin mining pool payout address: 1THash",
+      "entity": "1THash",
+      "evidence_reference": "Listed as a payout address for 1THash in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "15xcAZ2HfaSwYbCV6GGbasBSAekBRRC5Q2",
+      "label": "Bitcoin mining pool payout address: OKMINER",
+      "entity": "OKMINER",
+      "evidence_reference": "Listed as a payout address for OKMINER in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "15xiShqUqerfjFdyfgBH1K7Gwp6cbYmsTW",
+      "label": "Bitcoin mining pool payout address: EclipseMC",
+      "entity": "EclipseMC",
+      "evidence_reference": "Listed as a payout address for EclipseMC in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "165GCEAx81wce33FWEnPCRhdjcXCrBJdKn",
+      "label": "Bitcoin mining pool payout address: BitcoinRussia",
+      "entity": "BitcoinRussia",
+      "evidence_reference": "Listed as a payout address for BitcoinRussia in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "167ApWWxUSFQmz2jdz9xop3oAKdLejvMML",
+      "label": "Bitcoin mining pool payout address: BATPOOL",
+      "entity": "BATPOOL",
+      "evidence_reference": "Listed as a payout address for BATPOOL in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "16GsNC3q6KgVXkUX7j7aPxSUdHrt1sN2yN",
+      "label": "Bitcoin mining pool payout address: Eobot",
+      "entity": "Eobot",
+      "evidence_reference": "Listed as a payout address for Eobot in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "16JHXJ7M2MubWNX9grnqbjUqJ5PHwcCWw2",
+      "label": "Bitcoin mining pool payout address: OKKONG",
+      "entity": "OKKONG",
+      "evidence_reference": "Listed as a payout address for OKKONG in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "16MdTdqmXusauybtXTmFEW4GNFPPgGxQYE",
+      "label": "Bitcoin mining pool payout address: AntPool",
+      "entity": "AntPool",
+      "evidence_reference": "Listed as a payout address for AntPool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "16cv7wyeG6RRqhvJpY21CnsjxuKj2gAoK2",
+      "label": "Bitcoin mining pool payout address: Polmine",
+      "entity": "Polmine",
+      "evidence_reference": "Listed as a payout address for Polmine in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "16jnC5hVyjk4gE6BJtLqkkyfZHqXCB5PBu",
+      "label": "Bitcoin mining pool payout address: Polmine",
+      "entity": "Polmine",
+      "evidence_reference": "Listed as a payout address for Polmine in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "16kUc5B48qnASbxeZTisCqTNx6G3DPXuKn",
+      "label": "Bitcoin mining pool payout address: AntPool",
+      "entity": "AntPool",
+      "evidence_reference": "Listed as a payout address for AntPool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "16moWjUJVRnDQKqhoCdcszfJg9wzBdoTHw",
+      "label": "Bitcoin mining pool payout address: Binance Pool",
+      "entity": "Binance Pool",
+      "evidence_reference": "Listed as a payout address for Binance Pool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "17JJ3oZyF4ShQMGukDjpMWhmooCjEvoVVB",
+      "label": "Bitcoin mining pool payout address: MegaBigPower",
+      "entity": "MegaBigPower",
+      "evidence_reference": "Listed as a payout address for MegaBigPower in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "17gVZssumiJqYMCHozHKXGyaAvyu6NCX6V",
+      "label": "Bitcoin mining pool payout address: AntPool",
+      "entity": "AntPool",
+      "evidence_reference": "Listed as a payout address for AntPool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "17judvK4AC2M6KhaBbAEGw8CTKc9Pg8wup",
+      "label": "Bitcoin mining pool payout address: HotPool",
+      "entity": "HotPool",
+      "evidence_reference": "Listed as a payout address for HotPool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "17kkmDx8eSwj2JTTULb3HkJhCmexfysExz",
+      "label": "Bitcoin mining pool payout address: Polmine",
+      "entity": "Polmine",
+      "evidence_reference": "Listed as a payout address for Polmine in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "17tUZLvy3X2557JGhceXRiij2TNYuhRr4r",
+      "label": "Bitcoin mining pool payout address: Poolin",
+      "entity": "Poolin",
+      "evidence_reference": "Listed as a payout address for Poolin in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "18EPLvrs2UE11kWBB3ABS7Crwj5tTBYPoa",
+      "label": "Bitcoin mining pool payout address: GoGreenLight",
+      "entity": "GoGreenLight",
+      "evidence_reference": "Listed as a payout address for GoGreenLight in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "18HEMWFXM9UGPVZHUMdBPD3CMFWYn2NPRX",
+      "label": "Bitcoin mining pool payout address: shawnp0wers",
+      "entity": "shawnp0wers",
+      "evidence_reference": "Listed as a payout address for shawnp0wers in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "18M9o2mXNjNR96yKe7eyY6pfP6Nx4Nso3d",
+      "label": "Bitcoin mining pool payout address: EclipseMC",
+      "entity": "EclipseMC",
+      "evidence_reference": "Listed as a payout address for EclipseMC in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "18Zcyxqna6h7Z7bRjhKvGpr8HSfieQWXqj",
+      "label": "Bitcoin mining pool payout address: Huobi Pool",
+      "entity": "Huobi Pool",
+      "evidence_reference": "Listed as a payout address for Huobi Pool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "18ikmzPqk721ZNvWhDos1UL4H29w352Kj5",
+      "label": "Bitcoin mining pool payout address: Telco 214",
+      "entity": "Telco 214",
+      "evidence_reference": "Listed as a payout address for Telco 214 in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "18xf3MQvdVzKhyRvog8Q5P5THWvSjJUkzf",
+      "label": "Bitcoin mining pool payout address: MegaBigPower",
+      "entity": "MegaBigPower",
+      "evidence_reference": "Listed as a payout address for MegaBigPower in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "18zRehBcA2YkYvsC7dfQiFJNyjmWvXsvon",
+      "label": "Bitcoin mining pool payout address: Bitsolo",
+      "entity": "Bitsolo",
+      "evidence_reference": "Listed as a payout address for Bitsolo in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "197miJmttpCt2ubVs6DDtGBYFDroxHmvVB",
+      "label": "Bitcoin mining pool payout address: Patels",
+      "entity": "Patels",
+      "evidence_reference": "Listed as a payout address for Patels in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "199EDJoCpqV672qESEkfFgEqNT1iR2gj3t",
+      "label": "Bitcoin mining pool payout address: 58COIN",
+      "entity": "58COIN",
+      "evidence_reference": "Listed as a payout address for 58COIN in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "19PkHafEN18mquJ9ChwZt5YEFoCdPP5vYB",
+      "label": "Bitcoin mining pool payout address: BitMinter",
+      "entity": "BitMinter",
+      "evidence_reference": "Listed as a payout address for BitMinter in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "19RE4mz2UbDxDVougc6GGdoT4x5yXxwFq2",
+      "label": "Bitcoin mining pool payout address: Patels",
+      "entity": "Patels",
+      "evidence_reference": "Listed as a payout address for Patels in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "19qa95rTbDziNCS9EexUbh2hVY4viUU9tt",
+      "label": "Bitcoin mining pool payout address: HAOZHUZHU",
+      "entity": "HAOZHUZHU",
+      "evidence_reference": "Listed as a payout address for HAOZHUZHU in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1A32KFEX7JNPmU1PVjrtiXRrTQcesT3Nf1",
+      "label": "Bitcoin mining pool payout address: MARA Pool",
+      "entity": "MARA Pool",
+      "evidence_reference": "Listed as a payout address for MARA Pool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1ACAgPuFFidYzPMXbiKptSrwT74Dg8hq2v",
+      "label": "Bitcoin mining pool payout address: DPOOL",
+      "entity": "DPOOL",
+      "evidence_reference": "Listed as a payout address for DPOOL in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1AJQ3jXhUF8WiisEcuVd8Xmfq4QJ7n1SdL",
+      "label": "Bitcoin mining pool payout address: AntPool",
+      "entity": "AntPool",
+      "evidence_reference": "Listed as a payout address for AntPool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1ALA5v7h49QT7WYLcRsxcXqXUqEqaWmkvw",
+      "label": "Bitcoin mining pool payout address: CloudHashing",
+      "entity": "CloudHashing",
+      "evidence_reference": "Listed as a payout address for CloudHashing in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1AM2fYfpY3ZeMeCKXmN66haoWxvB89pJUx",
+      "label": "Bitcoin mining pool payout address: DPOOL",
+      "entity": "DPOOL",
+      "evidence_reference": "Listed as a payout address for DPOOL in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1AZ6BkCo4zgTuuLpRStJH8iNsehXTMp456",
+      "label": "Bitcoin mining pool payout address: BitcoinIndia",
+      "entity": "BitcoinIndia",
+      "evidence_reference": "Listed as a payout address for BitcoinIndia in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1AajKXkaq2DsnDmP8ZPTrE5gH1HFo1x3AU",
+      "label": "Bitcoin mining pool payout address: Polmine",
+      "entity": "Polmine",
+      "evidence_reference": "Listed as a payout address for Polmine in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1AcAj9p6zJn4xLXdvmdiuPCtY7YkBPTAJo",
+      "label": "Bitcoin mining pool payout address: BitFury",
+      "entity": "BitFury",
+      "evidence_reference": "Listed as a payout address for BitFury in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1AePMyovoijxvHuKhTqWvpaAkRCF4QswC6",
+      "label": "Bitcoin mining pool payout address: Tricky's BTC Pool",
+      "entity": "Tricky's BTC Pool",
+      "evidence_reference": "Listed as a payout address for Tricky's BTC Pool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1AfPSq5ZbqBaxU5QAayLQJMcXV8HZt92eq",
+      "label": "Bitcoin mining pool payout address: Mining-Dutch",
+      "entity": "Mining-Dutch",
+      "evidence_reference": "Listed as a payout address for Mining-Dutch in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1Afcpc2FpPnREU6i52K3cicmHdvYRAH9Wo",
+      "label": "Bitcoin mining pool payout address: CANOE",
+      "entity": "CANOE",
+      "evidence_reference": "Listed as a payout address for CANOE in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1ApE99VM5RJzMRRtwd2JMgmkGabtJqoMEz",
+      "label": "Bitcoin mining pool payout address: CKPool",
+      "entity": "CKPool",
+      "evidence_reference": "Listed as a payout address for CKPool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1AqTMY7kmHZxBuLUR5wJjPFUvqGs23sesr",
+      "label": "Bitcoin mining pool payout address: Braiins Pool",
+      "entity": "Braiins Pool",
+      "evidence_reference": "Listed as a payout address for Braiins Pool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1ArTPjj6pV3aNRhLPjJVPYoxB98VLBzUmb",
+      "label": "Bitcoin mining pool payout address: KuCoin Pool",
+      "entity": "KuCoin Pool",
+      "evidence_reference": "Listed as a payout address for KuCoin Pool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1AsEJU4ht5wR7BzV6xsNQpwi5qRx4qH1ac",
+      "label": "Bitcoin mining pool payout address: Telco 214",
+      "entity": "Telco 214",
+      "evidence_reference": "Listed as a payout address for Telco 214 in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1BDbsWi3Mrcjp1wdop3PWFNCNZtu4R7Hjy",
+      "label": "Bitcoin mining pool payout address: EMCDPool",
+      "entity": "EMCDPool",
+      "evidence_reference": "Listed as a payout address for EMCDPool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1BGFwRzjCfRR7EvRHnzfHyFjGR8XiBDFKa",
+      "label": "Bitcoin mining pool payout address: Pega Pool",
+      "entity": "Pega Pool",
+      "evidence_reference": "Listed as a payout address for Pega Pool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1BM1sAcrfV6d4zPKytzziu4McLQDsFC2Qc",
+      "label": "Bitcoin mining pool payout address: SpiderPool",
+      "entity": "SpiderPool",
+      "evidence_reference": "Listed as a payout address for SpiderPool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1BRY8AD7vSNUEE75NjzfgiG18mWjGQSRuJ",
+      "label": "Bitcoin mining pool payout address: UNOMP",
+      "entity": "UNOMP",
+      "evidence_reference": "Listed as a payout address for UNOMP in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1BUhwvF9oo3qkaSjjPpWrUzQxXNjkHdMZF",
+      "label": "Bitcoin mining pool payout address: Telco 214",
+      "entity": "Telco 214",
+      "evidence_reference": "Listed as a payout address for Telco 214 in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1BWW3pg5jb6rxebrNeo9TATarwJ1rthnoe",
+      "label": "Bitcoin mining pool payout address: AntPool",
+      "entity": "AntPool",
+      "evidence_reference": "Listed as a payout address for AntPool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1BX5YoLwvqzvVwSrdD4dC32vbouHQn2tuF",
+      "label": "Bitcoin mining pool payout address: Cointerra",
+      "entity": "Cointerra",
+      "evidence_reference": "Listed as a payout address for Cointerra in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1Bf9sZvBHPFGVPX71WX2njhd1NXKv5y7v5",
+      "label": "Bitcoin mining pool payout address: BTC.com",
+      "entity": "BTC.com",
+      "evidence_reference": "Listed as a payout address for BTC.com in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1BwZeHJo7b7M2op7VDfYnsmcpXsUYEcVHm",
+      "label": "Bitcoin mining pool payout address: BTC Nuggets",
+      "entity": "BTC Nuggets",
+      "evidence_reference": "Listed as a payout address for BTC Nuggets in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1CK6KHY6MHgYvmRQ4PAafKYDrg1ejbH1cE",
+      "label": "Bitcoin mining pool payout address: Braiins Pool",
+      "entity": "Braiins Pool",
+      "evidence_reference": "Listed as a payout address for Braiins Pool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1CNq2FAw6S5JfBiDkjkYJUVNQwjoeY4Zfi",
+      "label": "Bitcoin mining pool payout address: Telco 214",
+      "entity": "Telco 214",
+      "evidence_reference": "Listed as a payout address for Telco 214 in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1Ca1KNQQo8akbrwTjjXuk8aikvC2pwodU2",
+      "label": "Bitcoin mining pool payout address: BTCPool (unidentified)",
+      "entity": "BTCPool (unidentified)",
+      "evidence_reference": "Listed as a payout address for BTCPool (unidentified) in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1CdJi2xRTXJF6CEJqNHYyQDNEcM3X7fUhD",
+      "label": "Bitcoin mining pool payout address: 21 Inc.",
+      "entity": "21 Inc.",
+      "evidence_reference": "Listed as a payout address for 21 Inc. in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1CjPR7Z5ZSyWk6WtXvSFgkptmpoi4UM9BC",
+      "label": "Bitcoin mining pool payout address: GHash.IO",
+      "entity": "GHash.IO",
+      "evidence_reference": "Listed as a payout address for GHash.IO in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1Cs5RT9SRk1hxsdzivAfkjesNmVVJqfqkw",
+      "label": "Bitcoin mining pool payout address: EkanemBTC",
+      "entity": "EkanemBTC",
+      "evidence_reference": "Listed as a payout address for EkanemBTC in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1CyB8GJNEsNVXtPutB36nrDY3fMXBTzXSX",
+      "label": "Bitcoin mining pool payout address: AntPool",
+      "entity": "AntPool",
+      "evidence_reference": "Listed as a payout address for AntPool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1D4UZG4qo8bF1MuZHSEyBHRZaxT8inatXS",
+      "label": "Bitcoin mining pool payout address: AntPool",
+      "entity": "AntPool",
+      "evidence_reference": "Listed as a payout address for AntPool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1DDXyKUT6q3H9e5QXm2Gv6BNNWgztFG55g",
+      "label": "Bitcoin mining pool payout address: AntPool",
+      "entity": "AntPool",
+      "evidence_reference": "Listed as a payout address for AntPool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1DSh7vX6ed2cgTeKPwufV5i4hSi4pp373h",
+      "label": "Bitcoin mining pool payout address: Binance Pool",
+      "entity": "Binance Pool",
+      "evidence_reference": "Listed as a payout address for Binance Pool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1DXRoTT67mCbhdHHL1it4J1xsSZHHnFxYR",
+      "label": "Bitcoin mining pool payout address: Telco 214",
+      "entity": "Telco 214",
+      "evidence_reference": "Listed as a payout address for Telco 214 in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1Dek9ArRHb9tyWb9gaaX8SWmkfi5V7U5Y6",
+      "label": "Bitcoin mining pool payout address: AntPool",
+      "entity": "AntPool",
+      "evidence_reference": "Listed as a payout address for AntPool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1DnPPFQPrfyNTiHPXhDFyqNnW9T62GEhB1",
+      "label": "Bitcoin mining pool payout address: GDPool",
+      "entity": "GDPool",
+      "evidence_reference": "Listed as a payout address for GDPool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1DyR7HPQWjM6Zrnk7SzHVY2GEpXRGNNH9o",
+      "label": "Bitcoin mining pool payout address: AntPool",
+      "entity": "AntPool",
+      "evidence_reference": "Listed as a payout address for AntPool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1E18BNyobcoiejcDYAz5SjbrzifNDEpM88",
+      "label": "Bitcoin mining pool payout address: BCMonster",
+      "entity": "BCMonster",
+      "evidence_reference": "Listed as a payout address for BCMonster in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1E8CZo2S3CqWg1VZSJNFCTbtT8hZPuQ2kB",
+      "label": "Bitcoin mining pool payout address: Poolin",
+      "entity": "Poolin",
+      "evidence_reference": "Listed as a payout address for Poolin in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1EMVSMe1VJUuqv7D7SFzctnVXk4KdjXATi",
+      "label": "Bitcoin mining pool payout address: Ultimus Pool",
+      "entity": "Ultimus Pool",
+      "evidence_reference": "Listed as a payout address for Ultimus Pool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1EepjXgvWUoRyNvuLSAxjiqZ1QqKGDANLW",
+      "label": "Bitcoin mining pool payout address: Huobi Pool",
+      "entity": "Huobi Pool",
+      "evidence_reference": "Listed as a payout address for Huobi Pool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1EowSPumj9D9AMTpE64Jr7vT3PJDNopVcz",
+      "label": "Bitcoin mining pool payout address: CKPool",
+      "entity": "CKPool",
+      "evidence_reference": "Listed as a payout address for CKPool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1F1xcRt8H8Wa623KqmkEontwAAVqDSAWCV",
+      "label": "Bitcoin mining pool payout address: 1Hash",
+      "entity": "1Hash",
+      "evidence_reference": "Listed as a payout address for 1Hash in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1FFxkVijzvUPUeHgkFjBk2Qw8j3wQY2cDw",
+      "label": "Bitcoin mining pool payout address: Foundry USA",
+      "entity": "Foundry USA",
+      "evidence_reference": "Listed as a payout address for Foundry USA in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1FLH1SoLv4U68yUERhDiWzrJn5TggMqkaZ",
+      "label": "Bitcoin mining pool payout address: Waterhole",
+      "entity": "Waterhole",
+      "evidence_reference": "Listed as a payout address for Waterhole in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1FdJkPdpXtK3t5utZHJAop3saLZWfPfgak",
+      "label": "Bitcoin mining pool payout address: AntPool",
+      "entity": "AntPool",
+      "evidence_reference": "Listed as a payout address for AntPool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1FeDtFhARLxjKUPPkQqEBL78tisenc9znS",
+      "label": "Bitcoin mining pool payout address: BitFury",
+      "entity": "BitFury",
+      "evidence_reference": "Listed as a payout address for BitFury in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1GBo1f2tzVx5jScV9kJXPUP9RjvYXuNzV7",
+      "label": "Bitcoin mining pool payout address: Nexious",
+      "entity": "Nexious",
+      "evidence_reference": "Listed as a payout address for Nexious in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1GC6HxDvnchDdb5cGkFXsJMZBFRsKAXfwi",
+      "label": "Bitcoin mining pool payout address: 21 Inc.",
+      "entity": "21 Inc.",
+      "evidence_reference": "Listed as a payout address for 21 Inc. in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1GNgwA8JfG7Kc8akJ8opdNWJUihqUztfPe",
+      "label": "Bitcoin mining pool payout address: Poolin",
+      "entity": "Poolin",
+      "evidence_reference": "Listed as a payout address for Poolin in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1GP8eWArgpwRum76saJS4cZKCHWJHs9PQo",
+      "label": "Bitcoin mining pool payout address: CanoePool",
+      "entity": "CanoePool",
+      "evidence_reference": "Listed as a payout address for CanoePool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1GRcX882sdBYCAWyG99iF2oz7j3nYzXhLM",
+      "label": "Bitcoin mining pool payout address: AntPool",
+      "entity": "AntPool",
+      "evidence_reference": "Listed as a payout address for AntPool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1GaKSh2t396nfSg5Ku2J3Yn1vfVsXrGuH5",
+      "label": "Bitcoin mining pool payout address: Telco 214",
+      "entity": "Telco 214",
+      "evidence_reference": "Listed as a payout address for Telco 214 in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1Gp7iCzDGMZiV55Kt8uKsux6VyoHe1aJaN",
+      "label": "Bitcoin mining pool payout address: AntPool",
+      "entity": "AntPool",
+      "evidence_reference": "Listed as a payout address for AntPool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1H3u6R813MHGYhmGW6v86EYYriawRtACYD",
+      "label": "Bitcoin mining pool payout address: AntPool",
+      "entity": "AntPool",
+      "evidence_reference": "Listed as a payout address for AntPool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1Hk9gD8xMo2XBUhE73y5zXEM8xqgffTB5f",
+      "label": "Bitcoin mining pool payout address: 8baochi",
+      "entity": "8baochi",
+      "evidence_reference": "Listed as a payout address for 8baochi in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1Hz96kJKF2HLPGY15JWLB5m9qGNxvt8tHJ",
+      "label": "Bitcoin mining pool payout address: BTC.TOP",
+      "entity": "BTC.TOP",
+      "evidence_reference": "Listed as a payout address for BTC.TOP in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1JBVrhSSDrZrRmm4RnoWouqgGGqJMvWHi8",
+      "label": "Bitcoin mining pool payout address: AntPool",
+      "entity": "AntPool",
+      "evidence_reference": "Listed as a payout address for AntPool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1JLRXD8rjRgQtTS9MvfQALfHgGWau9L9ky",
+      "label": "Bitcoin mining pool payout address: BWPool",
+      "entity": "BWPool",
+      "evidence_reference": "Listed as a payout address for BWPool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1JLc3JxvpdL1g5zoX8sKLP4BkJQiwnJftU",
+      "label": "Bitcoin mining pool payout address: 7pool",
+      "entity": "7pool",
+      "evidence_reference": "Listed as a payout address for 7pool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1JpKmtspBJQVXK67DJP64eBJcAPhDvJ9Er",
+      "label": "Bitcoin mining pool payout address: RigPool",
+      "entity": "RigPool",
+      "evidence_reference": "Listed as a payout address for RigPool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1JrYhdhP2jCY6JwuVzdk9jUwc4pctcSes7",
+      "label": "Bitcoin mining pool payout address: Polmine",
+      "entity": "Polmine",
+      "evidence_reference": "Listed as a payout address for Polmine in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1JvXhnHCi6XqcanvrZJ5s2Qiv4tsmm2UMy",
+      "label": "Bitcoin mining pool payout address: Binance Pool",
+      "entity": "Binance Pool",
+      "evidence_reference": "Listed as a payout address for Binance Pool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1JwUDWVSbAY5NeCBJhxQk1E8AfETfZuPj4",
+      "label": "Bitcoin mining pool payout address: AntPool",
+      "entity": "AntPool",
+      "evidence_reference": "Listed as a payout address for AntPool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1K7znxRfkS8R1hcmyMvHDum1hAQreS4VQ4",
+      "label": "Bitcoin mining pool payout address: MegaBigPower",
+      "entity": "MegaBigPower",
+      "evidence_reference": "Listed as a payout address for MegaBigPower in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1K8PNogxBZ6ts532DZnzxdbjgzJLjLdXqz",
+      "label": "Bitcoin mining pool payout address: AntPool",
+      "entity": "AntPool",
+      "evidence_reference": "Listed as a payout address for AntPool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1KFHE7w8BhaENAswwryaoccDb6qcT6DbYY",
+      "label": "Bitcoin mining pool payout address: F2Pool",
+      "entity": "F2Pool",
+      "evidence_reference": "Listed as a payout address for F2Pool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1KGG9kvV5zXiqyQAMfY32sGt9eFLMmgpgX",
+      "label": "Bitcoin mining pool payout address: F2Pool",
+      "entity": "F2Pool",
+      "evidence_reference": "Listed as a payout address for F2Pool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1KGbsDDAgJN2HDNBjmMHp9828qATo5B9c9",
+      "label": "Bitcoin mining pool payout address: CKPool",
+      "entity": "CKPool",
+      "evidence_reference": "Listed as a payout address for CKPool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1KPQkehgYAqwiC6UCcbojM3mbGjURrQJF2",
+      "label": "Bitcoin mining pool payout address: ConnectBTC",
+      "entity": "ConnectBTC",
+      "evidence_reference": "Listed as a payout address for ConnectBTC in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1KTNEBhQdj81UhDkJaoe3r8VtAsrnmpmnS",
+      "label": "Bitcoin mining pool payout address: MegaBigPower",
+      "entity": "MegaBigPower",
+      "evidence_reference": "Listed as a payout address for MegaBigPower in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1KsFhYKLs8qb1GHqrPxHoywNQpet2CtP9t",
+      "label": "Bitcoin mining pool payout address: Bixin",
+      "entity": "Bixin",
+      "evidence_reference": "Listed as a payout address for Bixin in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1LTGvTjDxiy5S9YcKEE9Lb7xSpZcPSqinw",
+      "label": "Bitcoin mining pool payout address: AntPool",
+      "entity": "AntPool",
+      "evidence_reference": "Listed as a payout address for AntPool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1LXWA3EEEwPixQcyFWXKX2hWHpkDoLknZW",
+      "label": "Bitcoin mining pool payout address: Telco 214",
+      "entity": "Telco 214",
+      "evidence_reference": "Listed as a payout address for Telco 214 in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1LsFmhnne74EmU4q4aobfxfrWY4wfMVd8w",
+      "label": "Bitcoin mining pool payout address: Tiger Pool",
+      "entity": "Tiger Pool",
+      "evidence_reference": "Listed as a payout address for Tiger Pool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1M1Xw2rczxkF3p3wiNHaTmxvbpZZ7M6vaa",
+      "label": "Bitcoin mining pool payout address: Poolin",
+      "entity": "Poolin",
+      "evidence_reference": "Listed as a payout address for Poolin in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1MFsp2txCPwMMBJjNNeKaduGGs8Wi1Ce7X",
+      "label": "Bitcoin mining pool payout address: A-XBT",
+      "entity": "A-XBT",
+      "evidence_reference": "Listed as a payout address for A-XBT in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1MPxhNkSzeTNTHSZAibMaS8HS1esmUL1ne",
+      "label": "Bitcoin mining pool payout address: Eobot",
+      "entity": "Eobot",
+      "evidence_reference": "Listed as a payout address for Eobot in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1MeffGLauEj2CZ18hRQqUauTXb9JAuLbGw",
+      "label": "Bitcoin mining pool payout address: Multipool",
+      "entity": "Multipool",
+      "evidence_reference": "Listed as a payout address for Multipool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1MimPd6LrPKGftPRHWdfk8S3KYBfN4ELnD",
+      "label": "Bitcoin mining pool payout address: digitalBTC",
+      "entity": "digitalBTC",
+      "evidence_reference": "Listed as a payout address for digitalBTC in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1MkCDCzHpBsYQivp8MxjY5AkTGG1f2baoe",
+      "label": "Bitcoin mining pool payout address: Luxor",
+      "entity": "Luxor",
+      "evidence_reference": "Listed as a payout address for Luxor in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1MoYfV4U61wqTPTHCyedzFmvf2o3uys2Ua",
+      "label": "Bitcoin mining pool payout address: Telco 214",
+      "entity": "Telco 214",
+      "evidence_reference": "Listed as a payout address for Telco 214 in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1MvYASoHjqynMaMnP7SBmenyEWiLsTqoU6",
+      "label": "Bitcoin mining pool payout address: Huobi Pool",
+      "entity": "Huobi Pool",
+      "evidence_reference": "Listed as a payout address for Huobi Pool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1NS4gbx1G2D5rc9PnvVsPys12nKxGiQg72",
+      "label": "Bitcoin mining pool payout address: AntPool",
+      "entity": "AntPool",
+      "evidence_reference": "Listed as a payout address for AntPool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1NY15MK947MLzmPUa2gL7UgyR8prLh2xfu",
+      "label": "Bitcoin mining pool payout address: digitalX Mintsy",
+      "entity": "digitalX Mintsy",
+      "evidence_reference": "Listed as a payout address for digitalX Mintsy in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1Nd99aNgYWpKkqcqSMgWtdtVDadewAS5F7",
+      "label": "Bitcoin mining pool payout address: BitFury",
+      "entity": "BitFury",
+      "evidence_reference": "Listed as a payout address for BitFury in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1Nh7uHdvY6fNwtQtM1G5EZAFPLC33B59rB",
+      "label": "Bitcoin mining pool payout address: AntPool",
+      "entity": "AntPool",
+      "evidence_reference": "Listed as a payout address for AntPool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1Nsvmnv8VcTMD643xMYAo35Aco3XA5YPpe",
+      "label": "Bitcoin mining pool payout address: Polmine",
+      "entity": "Polmine",
+      "evidence_reference": "Listed as a payout address for Polmine in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1P4B6rx1js8TaEDXvZvtrkiEb9XrJgMQ19",
+      "label": "Bitcoin mining pool payout address: Telco 214",
+      "entity": "Telco 214",
+      "evidence_reference": "Listed as a payout address for Telco 214 in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1PtT8a79X2CbFSqwX2nCZjrvqaGRgfLxbz",
+      "label": "Bitcoin mining pool payout address: Poolin",
+      "entity": "Poolin",
+      "evidence_reference": "Listed as a payout address for Poolin in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1PuJjnF476W3zXfVYmJfGnouzFDAXakkL4",
+      "label": "Bitcoin mining pool payout address: ViaBTC",
+      "entity": "ViaBTC",
+      "evidence_reference": "Listed as a payout address for ViaBTC in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1PzVut5X6Nx7Mv4JHHKPtVM9Jr9LJ4Rbry",
+      "label": "Bitcoin mining pool payout address: BlockFills",
+      "entity": "BlockFills",
+      "evidence_reference": "Listed as a payout address for BlockFills in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1QEiAhdHdMhBgVbDM7zUXWGkNhgEEJ6uLd",
+      "label": "Bitcoin mining pool payout address: ArkPool",
+      "entity": "ArkPool",
+      "evidence_reference": "Listed as a payout address for ArkPool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1Sjj2cPC3rTWcSTEYDeu2f3BavLosog4T",
+      "label": "Bitcoin mining pool payout address: AntPool",
+      "entity": "AntPool",
+      "evidence_reference": "Listed as a payout address for AntPool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1jKSjMLnDNup6NPgCjveeP9tUn4YpT94Y",
+      "label": "Bitcoin mining pool payout address: BTCMP",
+      "entity": "BTCMP",
+      "evidence_reference": "Listed as a payout address for BTCMP in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1jLVpwtNMfXWaHY4eiLDmGuBxokYLgv1X",
+      "label": "Bitcoin mining pool payout address: AntPool",
+      "entity": "AntPool",
+      "evidence_reference": "Listed as a payout address for AntPool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "1qtKetXKgqa7j1KrB19HbvfRiNUncmakk",
+      "label": "Bitcoin mining pool payout address: transactioncoinmining",
+      "entity": "transactioncoinmining",
+      "evidence_reference": "Listed as a payout address for transactioncoinmining in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "32BfKjhByDSxx3BM5vUkQ3NQq9csZR6nt6",
+      "label": "Bitcoin mining pool payout address: Luxor",
+      "entity": "Luxor",
+      "evidence_reference": "Listed as a payout address for Luxor in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "32P5KVSbZYAkVmSHxDd2oBXaSk372rbV7L",
+      "label": "Bitcoin mining pool payout address: Terra Pool",
+      "entity": "Terra Pool",
+      "evidence_reference": "Listed as a payout address for Terra Pool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "33SAB6pzbhEGPbfY6NVgRDV7jVfspZ3A3Z",
+      "label": "Bitcoin mining pool payout address: Carbon Negative (unidentified)",
+      "entity": "Carbon Negative (unidentified)",
+      "evidence_reference": "Listed as a payout address for Carbon Negative (unidentified) in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "33TbzA5AMiTKUCmeVEdsnTj3GiVXuavCAH",
+      "label": "Bitcoin mining pool payout address: Poolin",
+      "entity": "Poolin",
+      "evidence_reference": "Listed as a payout address for Poolin in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "34Jpa4Eu3ApoPVUKNTN2WeuXVVq1jzxgPi",
+      "label": "Bitcoin mining pool payout address: Lubian.com",
+      "entity": "Lubian.com",
+      "evidence_reference": "Listed as a payout address for Lubian.com in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "34qkc2iac6RsyxZVfyE2S5U5WcRsbg2dpK",
+      "label": "Bitcoin mining pool payout address: BTC.com",
+      "entity": "BTC.com",
+      "evidence_reference": "Listed as a payout address for BTC.com in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "35qGBQsRQb8CSUzcSWktMykeA6zm5iCEJJ",
+      "label": "Bitcoin mining pool payout address: Poolin",
+      "entity": "Poolin",
+      "evidence_reference": "Listed as a payout address for Poolin in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "35y82tEPDa2wm6tzkEacMG8GPPW7zbMj83",
+      "label": "Bitcoin mining pool payout address: Rawpool",
+      "entity": "Rawpool",
+      "evidence_reference": "Listed as a payout address for Rawpool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "36cWgjEtxQSFgbHTJDw5AB96ZX7fJk1URd",
+      "label": "Bitcoin mining pool payout address: BTC.com",
+      "entity": "BTC.com",
+      "evidence_reference": "Listed as a payout address for BTC.com in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "36n452uGq1x4mK7bfyZR8wgE47AnBb2pzi",
+      "label": "Bitcoin mining pool payout address: Poolin",
+      "entity": "Poolin",
+      "evidence_reference": "Listed as a payout address for Poolin in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "36r3YqAXWpyqNcczjCBdHrYZ3m8X56WDzx",
+      "label": "Bitcoin mining pool payout address: MaxiPool",
+      "entity": "MaxiPool",
+      "evidence_reference": "Listed as a payout address for MaxiPool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "38u1srayb1oybVB43UWKBJsrwJbdHGtPx2",
+      "label": "Bitcoin mining pool payout address: SpiderPool",
+      "entity": "SpiderPool",
+      "evidence_reference": "Listed as a payout address for SpiderPool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "39C7fxSzEACPjM78Z7xdPxhf7mKxJwvfMJ",
+      "label": "Bitcoin mining pool payout address: AntPool",
+      "entity": "AntPool",
+      "evidence_reference": "Listed as a payout address for AntPool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "39bitUyBcUu3y3hRTtYprKbTp712t4ZWqK",
+      "label": "Bitcoin mining pool payout address: Luxor",
+      "entity": "Luxor",
+      "evidence_reference": "Listed as a payout address for Luxor in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "39m5Wvn9ZqyhYmCYpsyHuGMt5YYw4Vmh1Z",
+      "label": "Bitcoin mining pool payout address: BytePool",
+      "entity": "BytePool",
+      "evidence_reference": "Listed as a payout address for BytePool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "3A2dwyVPbZc41vvmJVYxYsrkvNKnz2B4wN",
+      "label": "Bitcoin mining pool payout address: Poolin",
+      "entity": "Poolin",
+      "evidence_reference": "Listed as a payout address for Poolin in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "3Awm3FNpmwrbvAFVThRUFqgpbVuqWisni9",
+      "label": "Bitcoin mining pool payout address: SecPool",
+      "entity": "SecPool",
+      "evidence_reference": "Listed as a payout address for SecPool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "3Bmb9Jig8A5kHdDSxvDZ6eryj3AXd3swuJ",
+      "label": "Bitcoin mining pool payout address: NovaBlock",
+      "entity": "NovaBlock",
+      "evidence_reference": "Listed as a payout address for NovaBlock in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "3C9sAKXrBVpJVe3b738yik4LPHpPmceBgd",
+      "label": "Bitcoin mining pool payout address: Ultimus Pool",
+      "entity": "Ultimus Pool",
+      "evidence_reference": "Listed as a payout address for Ultimus Pool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "3CLigLYNkrtoNgNcUwTaKoUSHCwr9W851W",
+      "label": "Bitcoin mining pool payout address: Rawpool",
+      "entity": "Rawpool",
+      "evidence_reference": "Listed as a payout address for Rawpool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "3D72db1KMCnj7FL7MBsmxTw81z2bVu4UN5",
+      "label": "Bitcoin mining pool payout address: MARA Pool",
+      "entity": "MARA Pool",
+      "evidence_reference": "Listed as a payout address for MARA Pool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "3DXfeMBimuvN3TWnQXDhr47P8M8yxMy9Pd",
+      "label": "Bitcoin mining pool payout address: Poolin",
+      "entity": "Poolin",
+      "evidence_reference": "Listed as a payout address for Poolin in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "3EhLZarJUNSfV6TWMZY1Nh5mi3FMsdHa5U",
+      "label": "Bitcoin mining pool payout address: BTC.com",
+      "entity": "BTC.com",
+      "evidence_reference": "Listed as a payout address for BTC.com in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "3G7jcEELKh38L6kaSV8K35pTqsh5bgZW2D",
+      "label": "Bitcoin mining pool payout address: Binance Pool",
+      "entity": "Binance Pool",
+      "evidence_reference": "Listed as a payout address for Binance Pool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "3GdjWJdkJhtkxRZ3Ns1LstaoHNMBW8XsvU",
+      "label": "Bitcoin mining pool payout address: Mining Squared",
+      "entity": "Mining Squared",
+      "evidence_reference": "Listed as a payout address for Mining Squared in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "3GvEGtnvgeBJ3p3EpdZhvUkxY4pDARkbjd",
+      "label": "Bitcoin mining pool payout address: Bitfarms",
+      "entity": "Bitfarms",
+      "evidence_reference": "Listed as a payout address for Bitfarms in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "3HuobiNg2wHjdPU2mQczL9on8WF7hZmaGd",
+      "label": "Bitcoin mining pool payout address: Huobi Pool",
+      "entity": "Huobi Pool",
+      "evidence_reference": "Listed as a payout address for Huobi Pool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "3JP3zF7LoeoAotqkNGdvX5szUyNPwd937d",
+      "label": "Bitcoin mining pool payout address: BitFuFu",
+      "entity": "BitFuFu",
+      "evidence_reference": "Listed as a payout address for BitFuFu in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "3JQSigWTCHyBLRD979JWgEtWP5YiiFwcQB",
+      "label": "Bitcoin mining pool payout address: Poolin",
+      "entity": "Poolin",
+      "evidence_reference": "Listed as a payout address for Poolin in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "3KJrsjfg1dD6CrsTeHdHVH3KqMpvL2XWQn",
+      "label": "Bitcoin mining pool payout address: Poolin",
+      "entity": "Poolin",
+      "evidence_reference": "Listed as a payout address for Poolin in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "3KZDwmJHB6QJ13QPXHaW7SS3yTESFPZoxb",
+      "label": "Bitcoin mining pool payout address: Carbon Negative (unidentified)",
+      "entity": "Carbon Negative (unidentified)",
+      "evidence_reference": "Listed as a payout address for Carbon Negative (unidentified) in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "3L8Ck6bm3sve1vJGKo6Ht2k167YKSKi8TZ",
+      "label": "Bitcoin mining pool payout address: Binance Pool",
+      "entity": "Binance Pool",
+      "evidence_reference": "Listed as a payout address for Binance Pool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "3LC8dDKyBsrWPfzhXyt7aAyjXxGYkfDdHu",
+      "label": "Bitcoin mining pool payout address: MARA Pool",
+      "entity": "MARA Pool",
+      "evidence_reference": "Listed as a payout address for MARA Pool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "3NA8hsjfdgVkmmVS9moHmkZsVCoLxUkvvv",
+      "label": "Bitcoin mining pool payout address: BTC.com",
+      "entity": "BTC.com",
+      "evidence_reference": "Listed as a payout address for BTC.com in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "3P8sR3K8wAk3bom7tqpr5VrzCz9TVYNTQd",
+      "label": "Bitcoin mining pool payout address: CKPool",
+      "entity": "CKPool",
+      "evidence_reference": "Listed as a payout address for CKPool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "3QLeXx1J9Tp3TBnQyHrhVxne9KqkAS9JSR",
+      "label": "Bitcoin mining pool payout address: CN/TT",
+      "entity": "CN/TT",
+      "evidence_reference": "Listed as a payout address for CN/TT in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "3QYvfQoG9Gs9Vfvbpw6947muSqhoGagvF6",
+      "label": "Bitcoin mining pool payout address: Rawpool",
+      "entity": "Rawpool",
+      "evidence_reference": "Listed as a payout address for Rawpool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "3Qqp7LwxmSjPwRaKkDToysJsM3xA4ThqFk",
+      "label": "Bitcoin mining pool payout address: Terra Pool",
+      "entity": "Terra Pool",
+      "evidence_reference": "Listed as a payout address for Terra Pool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "bc1q75t4wewkmf3l9qg097zvtlh05v5pdz6699kv8k",
+      "label": "Bitcoin mining pool payout address: Innopolis Tech",
+      "entity": "Innopolis Tech",
+      "evidence_reference": "Listed as a payout address for Innopolis Tech in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "bc1q7wedv4zdu5smt3shljpu5mgns48jn299mukymc",
+      "label": "Bitcoin mining pool payout address: F2Pool",
+      "entity": "F2Pool",
+      "evidence_reference": "Listed as a payout address for F2Pool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "bc1qf274x7penhcd8hsv3jcmwa5xxzjl2a6pa9pxwm",
+      "label": "Bitcoin mining pool payout address: F2Pool",
+      "entity": "F2Pool",
+      "evidence_reference": "Listed as a payout address for F2Pool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "bc1qjl8uwezzlech723lpnyuza0h2cdkvxvh54v3dn",
+      "label": "Bitcoin mining pool payout address: BTC.com",
+      "entity": "BTC.com",
+      "evidence_reference": "Listed as a payout address for BTC.com in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "bc1qrm09asqsxh2l7pjxjlltm53tx689dp2amzupzq",
+      "label": "Bitcoin mining pool payout address: CleanIncentive",
+      "entity": "CleanIncentive",
+      "evidence_reference": "Listed as a payout address for CleanIncentive in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "bc1qvfzssz36y4gxcg9gh234rzem9k0vrdlx4kq5sg",
+      "label": "Bitcoin mining pool payout address: NiceHash",
+      "entity": "NiceHash",
+      "evidence_reference": "Listed as a payout address for NiceHash in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "bc1qwlrsvgtn99rqp3fgaxq6f6jkgms80rnej0a8tc",
+      "label": "Bitcoin mining pool payout address: TogetherPool",
+      "entity": "TogetherPool",
+      "evidence_reference": "Listed as a payout address for TogetherPool in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "bc1qwzrryqr3ja8w7hnja2spmkgfdcgvqwp5swz4af4ngsjecfz0w0pqud7k38",
+      "label": "Bitcoin mining pool payout address: Foundry USA",
+      "entity": "Foundry USA",
+      "evidence_reference": "Listed as a payout address for Foundry USA in the pinned upstream dataset (payout_addresses)."
+    },
+    {
+      "network": "bitcoin",
+      "address": "bc1qx9t2l3pyny2spqpqlye8svce70nppwtaxwdrp4",
+      "label": "Bitcoin mining pool payout address: Binance Pool",
+      "entity": "Binance Pool",
+      "evidence_reference": "Listed as a payout address for Binance Pool in the pinned upstream dataset (payout_addresses)."
+    }
+  ]
+}
