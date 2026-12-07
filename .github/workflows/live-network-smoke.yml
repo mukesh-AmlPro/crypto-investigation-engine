@@ -61,7 +61,7 @@ jobs:
       - name: Probe keyless Ethereum RPCs for eth_getLogs (informational)
         working-directory: backend
         continue-on-error: true
-        run: python scripts/rpc_logs_probe.py
+        run: PYTHONPATH=. python scripts/rpc_logs_probe.py
 
       - name: Verify the enabled-network capability matrix
         working-directory: backend
