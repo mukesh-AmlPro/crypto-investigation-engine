@@ -104,8 +104,17 @@ class ProjectClient:
     def graphql(self, query, operation, **variables):
         result = api_json("/graphql", self.token, operation, {"query": query, "variables": variables})
         if result.get("errors"):
-            raise SyncError(f"{operation}: GitHub rejected the GraphQL operation. "
-                            "Check the Project 4 access and token scope.")
+            # GitHub returns actionable errors with HTTP 200; never print request headers,
+            # variables, or tokens. Keep the diagnostic short and redact PAT-shaped text.
+            details = []
+            for error in result["errors"][:3]:
+                kind = str(error.get("type") or "GraphQL error")
+                message = str(error.get("message") or "No error message supplied")
+                message = re.sub(r"(?i)\\b(?:github_pat_|gh[pousr]_)[a-z0-9_]+", "[redacted]", message)
+                message = re.sub(r"\\s+", " ", message).strip()[:300]
+                details.append(f"{kind}: {message}")
+            raise SyncError(f"{operation}: GitHub GraphQL error: {'; '.join(details)}. "
+                            "Verify project token permissions and project ownership.")
         return result["data"]
 
     def project(self):
