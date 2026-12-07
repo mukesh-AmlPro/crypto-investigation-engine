@@ -15,7 +15,7 @@ import os
 import sys
 import uuid
 import xml.etree.ElementTree as ET
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import httpx
 
@@ -219,10 +219,14 @@ def status() -> dict:
     with connect() as db:
         ensure_schema(db)
         versions = [dict(r) for r in db.execute("SELECT * FROM sanctions_versions ORDER BY retrieved_at DESC LIMIT 20")]
+        last_ok = db.execute(
+            "SELECT * FROM sanctions_versions WHERE status='success' ORDER BY retrieved_at DESC LIMIT 1"
+        ).fetchone()
         active = db.execute("SELECT COUNT(*) FROM sanctions_addresses WHERE active=1").fetchone()[0]
-    last_ok = next((v for v in versions if v["status"] == "success"), None)
-    return {"source": SOURCE, "source_url": OFAC_URL, "active_addresses": active, "last_successful_update": last_ok,
-            "stale": last_ok is None or (datetime.now(timezone.utc) - datetime.fromisoformat(last_ok["retrieved_at"])).days > 7,
+    threshold = datetime.now(timezone.utc) - timedelta(days=7)
+    return {"source": SOURCE, "source_url": OFAC_URL, "active_addresses": active,
+            "last_successful_update": dict(last_ok) if last_ok else None,
+            "stale": last_ok is None or datetime.fromisoformat(last_ok["retrieved_at"]) < threshold,
             "versions": versions,
             "other_lists": "UN, EU and UK consolidated lists do not currently publish blockchain addresses as structured "
                            "identifiers; they are not ingested. Names are never converted to addresses."}
