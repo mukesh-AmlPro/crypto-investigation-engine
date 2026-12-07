@@ -71,7 +71,7 @@ These directives define scope and limits for all work:
 
 Earlier cycles (1–18: #136–#142 slices, PRs #146–#154, scorecard) are recorded in `AMLPRO_MASTER_EXECUTION_STATUS.md`.
 
-| M18 | BSC keyless history resilience: include a free public BNB RPC fallback and fail over on the exact broad `eth_getLogs` address-policy refusal; preserve partial coverage until real data confirms results | PR pending; tests in `backend/tests/test_chains.py` | Regression tests cover refusal failover and do not fail over on execution reverts. CI/live BSC history evidence pending; no production environment changes | IN PROGRESS |
+| M18 | BSC keyless history resilience: include a free public BNB RPC fallback and fail over on broad `eth_getLogs` policy refusals (address-specific and `limit exceeded`); preserve partial coverage until real data confirms results | PR pending; tests in `backend/tests/test_chains.py` | Regression tests cover refusal failover and do not fail over on execution reverts. CI/live BSC history evidence pending; no production environment changes | IN PROGRESS |
 
 ## Launch checklist (public launch target: within 48 hours of 2026-12-06 11:30 UTC)
 
