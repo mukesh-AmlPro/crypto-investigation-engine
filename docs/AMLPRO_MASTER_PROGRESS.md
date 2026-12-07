@@ -71,7 +71,7 @@ These directives define scope and limits for all work:
 
 Earlier cycles (1–18: #136–#142 slices, PRs #146–#154, scorecard) are recorded in `AMLPRO_MASTER_EXECUTION_STATUS.md`.
 
-| M19 | PQ5 workspace overview redesign: responsive investigation shortcuts to wallet, transaction, fund-flow, and screening workflows; remove stale hard-coded network count | PR pending; `scripts/ui_sweep.js` validates four destinations at desktop and mobile widths | Browser CI pending; overview links use existing authenticated workspace pages and expose no placeholder metrics | TESTING |
+| M19 | PQ5 workspace overview redesign: responsive investigation shortcuts to wallet, transaction, fund-flow, and screening workflows; remove stale hard-coded network count | PR #202; `backend/tests/test_internal_links.py` checks all destinations and header wording; `scripts/ui_sweep.js` asserts destination links at desktop/mobile widths | Backend/frontend/security CI pending; overview links use existing workspace pages and expose no placeholder metrics | TESTING |
 
 ## Launch checklist (public launch target: within 48 hours of 2026-12-06 11:30 UTC)
 
