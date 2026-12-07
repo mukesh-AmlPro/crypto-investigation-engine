@@ -143,6 +143,24 @@ class ProjectSyncTests(unittest.TestCase):
         with patch.object(sync, "paginated", return_value=rows):
             self.assertFalse(sync.pr_evidence(self.pull, "fixture-token")[0])
 
+    def test_graphql_failure_reports_redacted_actionable_error(self):
+        reply = {"errors": [{"type": "FORBIDDEN", "message":
+                "Resource not accessible by personal access token github_pat_SENSITIVE123"}]}
+        with patch.object(sync, "api_json", return_value=reply):
+            with self.assertRaises(sync.SyncError) as exc:
+                sync.ProjectClient("secret-token").project()
+        self.assertIn("FORBIDDEN", str(exc.exception))
+        self.assertIn("Resource not accessible", str(exc.exception))
+        self.assertNotIn("SENSITIVE123", str(exc.exception))
+        self.assertNotIn("secret-token", str(exc.exception))
+
+    def test_graphql_schema_error_is_not_misreported_as_token_scope(self):
+        reply = {"errors": [{"type": "undefinedField", "message":
+                "Field 'field' doesn't exist on type 'ProjectV2'"}]}
+        with patch.object(sync, "api_json", return_value=reply):
+            with self.assertRaisesRegex(sync.SyncError, "undefinedField"):
+                sync.ProjectClient("secret-token").project()
+
     def test_missing_status_option_blocks_before_mutation(self):
         class IncompleteBoard(MemoryProject):
             def project(self):
