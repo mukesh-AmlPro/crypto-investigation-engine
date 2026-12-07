@@ -74,7 +74,7 @@ Earlier cycles (1–18: #136–#142 slices, PRs #146–#154, scorecard) are reco
 | M19 | PQ5 workspace overview redesign: responsive investigation shortcuts to wallet, transaction, fund-flow, and screening workflows; remove stale hard-coded network count | PR #202 merged as `fdd779e`; `backend/tests/test_internal_links.py` and desktop/mobile `scripts/ui_sweep.js` assertions | All six workflows green (runs 47756745485–47756745836); code complete, owner deployment and live acceptance pending | DONE |
 
 | M18 | BSC keyless RPC history failover and broad-log refusal handling | PR #201, head `7cdc40b` | Core backend/security/browser/frontend/entitlement/live-smoke checks passed; live BSC source returned HTTP 429 and optional ChainGate probe was rate-limited (HTTP 429); keep BSC PARTIAL and PR open | TESTING |
-| M20 | PQ9 BNB event-assisted monitoring with history-derived alerts and polling fallback | PR #203 (branch `codex/bsc-monitor-websocket-events-pq9`) | Regression coverage for event validation, throttling, disclosure and disabled mode; CI and live WSS evidence pending | IN PROGRESS |
+| M20 | PQ9 BNB event-assisted monitoring with history-derived alerts and polling fallback | PR #205 (branch `codex/bsc-monitor-websocket-events-pq9`) | Regression coverage for event validation, throttling, disclosure and disabled mode; CI and live WSS evidence pending | IN PROGRESS |
 
 ## Launch checklist (public launch target: within 48 hours of 2026-12-06 11:30 UTC)
 
