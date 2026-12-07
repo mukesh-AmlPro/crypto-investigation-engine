@@ -77,6 +77,33 @@ def test_backup_manifest_rejects_path_traversal(populated, tmp_path):
     assert any("unsafe manifest path" in problem for problem in result["problems"])
 
 
+def test_legacy_windows_manifest_verifies_and_restores(populated, tmp_path):
+    client, case_id, item = populated
+    backup = create_backup(tmp_path / "backups")
+    manifest_path = backup / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    assert any(path.startswith("evidence/") for path in manifest["files"])
+    assert all("\\" not in path for path in manifest["files"])
+    manifest["files"] = {path.replace("/", "\\"): meta for path, meta in manifest["files"].items()}
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    assert verify_backup(backup)["valid"]
+    restore_backup(backup, force=True)
+    download = client.get(f"/api/v1/cases/{case_id}/evidence/files/{item['id']}/download")
+    assert download.status_code == 200 and download.content == b"evidence-bytes"
+
+
+def test_backup_rejects_duplicate_normalized_manifest_path(populated, tmp_path):
+    backup = create_backup(tmp_path / "backups")
+    manifest_path = backup / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    evidence_path = next(path for path in manifest["files"] if path.startswith("evidence/"))
+    manifest["files"][evidence_path.replace("/", "\\")] = manifest["files"][evidence_path]
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    result = verify_backup(backup)
+    assert not result["valid"]
+    assert any("unsafe manifest path" in problem for problem in result["problems"])
+
+
 def test_restore_replaces_external_checkpoint_from_backup(populated, tmp_path, monkeypatch):
     checkpoint_dir = tmp_path / "external-checkpoints"
     monkeypatch.setenv("AMLPRO_AUDIT_CHECKPOINT_DIR", str(checkpoint_dir))
@@ -118,7 +145,7 @@ def test_restore_rolls_back_previous_data_when_install_fails(populated, tmp_path
         return original_rename(source, target)
 
     monkeypatch.setattr(Path, "rename", fail_vault_install)
-    with pytest.raises(RuntimeError, match="previous data rollback attempted"):
+    with pytest.raises(RuntimeError, match="previous data rollback attempted: simulated evidence install failure"):
         restore_backup(backup, force=True)
 
     assert target_db.read_bytes() == original_db
@@ -148,3 +175,4 @@ def test_restore_cleans_partial_staging_when_evidence_copy_fails(populated, tmp_
     assert target_db.exists() and target_vault.exists()
     assert not list(target_db.parent.glob(target_db.name + ".restore-stage-*"))
     assert not list(target_vault.parent.glob(target_vault.name + ".restore-stage-*"))
+
