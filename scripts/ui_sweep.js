@@ -32,6 +32,14 @@ const SECTIONS = ['overview','wallet','transaction','graph','flow','history','cr
     await p.waitForTimeout(800); await p.click('#enrollDone'); await p.waitForTimeout(4000);
   }
   console.log('signed in:', await p.isVisible('#appShell'));
+  // Quick search: 0x + 64 hex is both a Sui/Aptos address and an EVM/Aptos transaction hash; both must be offered.
+  cur = 'quick-search'; await p.evaluate(() => { location.hash = '#overview'; }); await p.waitForTimeout(800);
+  await p.fill('#quickInput', '0x' + 'ab'.repeat(32)); await p.press('#quickInput', 'Enter'); await p.waitForTimeout(1200);
+  const qs = await p.evaluate(() => ({ wallets: [...document.querySelectorAll('#quickChoices [data-investigate]')].map(b => b.dataset.net),
+    txs: [...document.querySelectorAll('#quickChoices [data-tx]')].map(b => b.dataset.net) }));
+  console.log('quick search 0x+64hex:', JSON.stringify(qs));
+  if (!qs.wallets.includes('sui') || !qs.txs.includes('ethereum') || !qs.txs.includes('aptos')) add('QUICK SEARCH', 'transaction-hash choices missing: ' + JSON.stringify(qs));
+  await p.screenshot({ path: `${S}/sweep-quick-search.png` });
   // Phone menu: the sidebar slides in from the hamburger and closes after picking a section.
   await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(300); cur = 'mobile-menu';
   await p.click('#sideToggle'); await p.waitForTimeout(400);
