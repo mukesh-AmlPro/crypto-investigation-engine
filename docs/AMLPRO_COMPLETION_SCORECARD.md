@@ -29,7 +29,7 @@ Signed-in feature acceptance in production (wallet profile, trace, DeFi decode) 
 
 - The bounded call-frame gas profile and receipt-based fee fields are in PR #197 (`0b96de6`).
 - Feature tests and the full backend regression suite pass (702 tests); security, browser security, entitlements and frontend syntax checks pass.
-- The live network smoke workflow is still pending. This change does not claim production verification.
+- The live network smoke workflow also passed. No production deployment or production feature acceptance is claimed.
 
 ## Scoring rules
 
