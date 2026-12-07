@@ -1,5 +1,6 @@
 """Address screening statuses (section 15). All data is TEST FIXTURE data."""
 import json
+from datetime import datetime, timedelta, timezone
 
 import pytest
 from fastapi.testclient import TestClient
@@ -50,7 +51,7 @@ def load_dataset(with_data=True):
         if not with_data:
             return
         db.execute("INSERT INTO sanctions_versions (id,source,url,retrieved_at,publish_date,status) VALUES "
-                   "('v1','OFAC','test://','2026-12-02T00:00:00+00:00','12/02/2026','success')")
+                   "('v1','OFAC','test://',?,'12/02/2026','success')", (sanctions.now(),))
         db.execute("INSERT INTO sanctions_addresses (id,source,address,address_key,currency_code,networks,entity_name,programs,"
                    "first_version,last_version) VALUES ('s1','OFAC',?,?,'XBT',?, 'TEST FIXTURE ENTITY','[]','v1','v1')",
                    (SANCTIONED, sanctions.key_for(SANCTIONED), json.dumps(["bitcoin"])))
@@ -91,6 +92,39 @@ def test_missing_sanctions_dataset_gives_insufficient_data():
     load_dataset(with_data=False)
     r = screen([CLEAN])["results"][0]
     assert r["status"] == "Insufficient Data" and any("No sanctions dataset" in g for g in r["data_gaps"])
+    assert r["sanctions"]["dataset_stale"] is None
+
+
+def test_last_success_stays_visible_after_many_failed_refreshes():
+    load_dataset()
+    loaded = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()
+    with connect() as db:
+        db.execute("UPDATE sanctions_versions SET retrieved_at=? WHERE id='v1'", (loaded,))
+        db.executemany(
+            "INSERT INTO sanctions_versions (id, source, url, retrieved_at, status) VALUES (?, 'OFAC', 'test://', ?, 'failed')",
+            [(f"failed-{i}", sanctions.now()) for i in range(21)],
+        )
+    status = sanctions.status()
+    assert len(status["versions"]) == 20
+    assert all(row["status"] == "failed" for row in status["versions"])
+    assert status["last_successful_update"]["id"] == "v1"
+    assert status["stale"] is False
+    result = screen([CLEAN], check_exposure=False)["results"][0]
+    assert result["sanctions"]["dataset_version"]["id"] == "v1"
+    assert result["status"] == "No Direct Match Found"
+
+
+def test_old_sanctions_snapshot_retains_exact_matches_and_limits_negative_results():
+    load_dataset()
+    old = (datetime.now(timezone.utc) - timedelta(days=7, minutes=1)).isoformat()
+    with connect() as db:
+        db.execute("UPDATE sanctions_versions SET retrieved_at=? WHERE id='v1'", (old,))
+    rows = {row["address"]: row for row in screen([CLEAN, SANCTIONED], check_exposure=False)["results"]}
+    assert rows[CLEAN]["status"] == "Insufficient Data"
+    assert rows[SANCTIONED]["status"] == "Official Sanctions Match"
+    for row in rows.values():
+        assert row["sanctions"]["dataset_stale"] is True
+        assert any("over seven days old" in gap for gap in row["data_gaps"])
 
 
 def test_matching_is_exact_never_fuzzy():
