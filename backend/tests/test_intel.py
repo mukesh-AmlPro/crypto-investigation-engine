@@ -53,6 +53,22 @@ def test_wallet_history_exhaustion_and_repeated_cursor():
         assert coverage["complete_history"] is (not repeated)
         assert not coverage["next_cursor"]
         assert bool(coverage["history_error"]) is repeated
+
+
+def test_wallet_history_rejects_malformed_cursor():
+    class Adapter:
+        history_note = "History"
+
+        async def history(self, address, limit, cursor):
+            assert cursor is None
+            return {"items": [], "next_cursor": 0, "complete_history": True}
+
+    _, coverage = asyncio.run(profile.collect_history(Adapter(), "address", 5))
+    assert coverage["complete_history"] is False
+    assert coverage["next_cursor"] is None
+    assert "invalid or repeated cursor" in coverage["history_error"]
+
+
 SEED = base58check(0x00, bytes([1]) * 20)
 HOP1 = base58check(0x00, bytes([2]) * 20)
 HOP2 = base58check(0x00, bytes([3]) * 20)
