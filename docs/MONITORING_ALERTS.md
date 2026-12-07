@@ -4,8 +4,9 @@ Where: **Watchlist** page. Add an address as **Watch**, then use **Monitoring ru
 
 ## Coverage and latency (shown in the dashboard)
 - A background job checks monitored addresses every `AMLPRO_MONITOR_INTERVAL_MINUTES` (default **15**; `0` turns it off). Anyone can press **Check now**: Investigators check their own addresses; the Super Admin checks everyone's.
-- Each check reads the **most recent history page** (about 50 transfers). More than that between two checks can be missed, and source outages delay checks. This is **polling, not real-time monitoring**.
+- Each check reads the **most recent history page** (about 50 transfers). More than that between two checks can be missed, and source outages delay checks. BNB Smart Chain also uses PublicNode's free `newHeads` WebSocket subscription as a trigger for a history-based check, at most once every five minutes. This is still **not real-time monitoring**: the subscription does not carry transaction evidence, event support can be unavailable, and polling remains the completeness and reconnect fallback. The status card shows the active or fallback state.
 - The first check of an address records a **baseline**. Existing history raises no activity alerts.
+- BNB event triggers are limited to the `bnb-smart-chain` network; other chains use polling. A trigger re-reads normal address history so alerts preserve the adapter's source and coverage evidence.
 - Retrieval errors are stored on the rule (`last_error`). They are not turned into alerts.
 
 ## Rules (per watched address)
@@ -28,3 +29,7 @@ Filters: direction (in / out / both) and assets (symbols or token contracts). Ea
 
 ## Notifications
 In-app alerts are always on. Email is optional (minimum severity selectable) and is sent only when SMTP is configured on the server (`AMLPRO_SMTP_*`, the same settings as password recovery). The preferences card shows whether it is configured.
+
+
+## BNB event-assisted checks
+When enabled, AMLPro opens a free PublicNode BNB WebSocket subscription to `newHeads`. A new block is only a prompt to re-read the normal BNB address history source, at most once every five minutes. The event stream does not carry address-specific transactions or alert evidence. Subscription status is visible through the authenticated monitoring status endpoint; the endpoint continues to say `real_time: false`. Failed connections reconnect with backoff, and periodic history polling stays enabled as the completeness fallback. This is currently BNB-only and depends on the public endpoint's availability and limits.

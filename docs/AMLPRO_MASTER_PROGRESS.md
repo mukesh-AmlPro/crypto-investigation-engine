@@ -67,11 +67,14 @@ These directives define scope and limits for all work:
 | M16 | DeFi intelligence (matrix #9): receipt decoding of 17 events, evidence-based attribution, 183-entry official pack (Uniswap, Aave, Balancer), dashboard card | `3f056b9` (PR #158) | Live job 146053012609: 6 networks decoded on real transactions | DONE |
 | M11 | Feature parity matrix (18 capabilities, evidence, gaps) | `b4da30f`, `2746714` | `AMLPRO_FEATURE_MATRIX.md` | DONE |
 
-| M17 | Bounded EVM call-frame gas profile and receipt-level fee details; provider failure leaves fee unavailable | PR #197 (code `0b96de6`, checkpoint `550a3b6`) | 702 backend tests plus security, browser security, entitlements, frontend syntax and live network smoke passed (runs 47694199730–47694199781); PR open | TESTING |
+| M17 | Bounded EVM call-frame gas profile and receipt-level fee details; provider failure leaves fee unavailable | PR #197 merged as `9a0c9fe` | Feature regression tests and the six required CI workflows passed before merge; gas profiler is on main | DONE |
 
 Earlier cycles (1–18: #136–#142 slices, PRs #146–#154, scorecard) are recorded in `AMLPRO_MASTER_EXECUTION_STATUS.md`.
 
-| M19 | PQ5 workspace overview redesign: responsive investigation shortcuts to wallet, transaction, fund-flow, and screening workflows; remove stale hard-coded network count | PR #202; `backend/tests/test_internal_links.py` checks all destinations and header wording; `scripts/ui_sweep.js` asserts destination links at desktop/mobile widths | Backend/frontend/security CI pending; overview links use existing workspace pages and expose no placeholder metrics | TESTING |
+| M19 | PQ5 workspace overview redesign: responsive investigation shortcuts to wallet, transaction, fund-flow, and screening workflows; remove stale hard-coded network count | PR #202 merged as `fdd779e`; `backend/tests/test_internal_links.py` and desktop/mobile `scripts/ui_sweep.js` assertions | All six workflows green (runs 47756745485–47756745836); code complete, owner deployment and live acceptance pending | DONE |
+
+| M18 | BSC keyless RPC history failover and broad-log refusal handling | PR #201, head `7cdc40b` | Core backend/security/browser/frontend/entitlement/live-smoke checks passed; live BSC source returned HTTP 429 and optional ChainGate probe was rate-limited (HTTP 429); keep BSC PARTIAL and PR open | TESTING |
+| M20 | PQ9 BNB event-assisted monitoring with history-derived alerts and polling fallback | PR #203 (branch `codex/bsc-monitor-websocket-events-pq9`) | Regression coverage for event validation, throttling, disclosure and disabled mode; CI and live WSS evidence pending | IN PROGRESS |
 
 ## Launch checklist (public launch target: within 48 hours of 2026-12-06 11:30 UTC)
 
@@ -100,10 +103,10 @@ The owner has committed publicly to this launch. A scheduled task (`trig_015Ejk3
 ## Next actionable tasks (in order)
 
 1. ~~Aptos LIVE~~ and 2. ~~Sui GraphQL~~: DONE (production smoke: both LIVE).
-3. **Find a keyless BSC history source.** Candidates are a self-hosted indexer and public BSC archive RPC log scans with a bounded range. Until then, keep BSC PARTIAL.
+3. **BSC history remains PARTIAL.** PR #201 added free RPC failover and broad-log refusal handling, but the observed public endpoint returned HTTP 429 and optional ChainGate verification was HTTP 429. Do not claim indexed history; continue only after provider limits clear or owner supplies the free explorer key.
 4. ~~Mixer intelligence live verification~~: DONE (PR #199, CI job 146322362008). Same PR: the EVM RPC now fails over when a provider refuses a call inside a JSON-RPC error (key, plan, rate or range limits), and the keyed Ankr Ethereum fallback is replaced by rpc.mevblocker.io (live probe evidence). Earlier text: DeFi (#9) is done (M16). Mixer labels need official or documented sources only (for example, OFAC-listed Tornado Cash contracts are already covered by sanctions).
 5. ~~Sui/Aptos UI check~~: DONE (PR on 2026-12-07). Found and fixed a regression from re-enabling Sui: an EVM transaction hash (0x + 64 hex) was detected only as a Sui/Aptos wallet address, so quick search and the header search never offered the transaction. Both are now offered (wallet on Sui/Aptos, transaction on the EVM networks and Aptos). `scripts/ui_sweep.js` asserts it in the browser. Earlier text: Confirm the dashboard's network selector and address detection show the Move networks correctly, and take Playwright screenshots at 1366 and 390 px.
-6. **Update the scorecard** (`AMLPRO_COMPLETION_SCORECARD.md`) with the new network coverage.
+6. **Update the scorecard** (`AMLPRO_COMPLETION_SCORECARD.md`) with verified changes; do not recalculate completion totals without auditing every feature row.
 
 Merge authority: on 2026-12-06 the owner granted standing permission for the agent to merge CI-green PRs ("GIVING U FUTURE MERGE ACCESS OR CONTROL").
 
@@ -132,7 +135,7 @@ Merge authority: on 2026-12-06 the owner granted standing permission for the age
 - PR #199: mixer decoding live-verified. The EVM RPC fails over when a provider refuses a call inside a JSON-RPC error, and the keyed Ankr Ethereum fallback was replaced by MEV Blocker.
 - PR #200: search offers both wallet and transaction choices for `0x` + 64 hex values (fixes a regression from re-enabling Sui).
 - Provider error detail (this PR): HTTP 4xx refusals now carry the provider's own stated reason (for example "A maximum of 10 addresses is allowed") instead of a guessed one. Token-like strings are masked and messages are capped at 160 characters.
-- PR #201 (Codex, BSC fallback): not merged. Its live job reported BSC as DEGRADED (HTTP 429 from the added Alchemy public endpoint) instead of the honest PARTIAL. The evidence is posted on the PR.
+- PR #201 (Codex, BSC fallback): open; core CI passed, but live BSC probing reported HTTP 429 from public endpoints and optional ChainGate probe is rate-limited. The PR keeps BSC PARTIAL; do not merge until required CI is green.
 
 ## Launch readiness at the end of the 48-hour window (2026-12-07 ~09:30 UTC)
 

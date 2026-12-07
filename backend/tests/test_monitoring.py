@@ -203,3 +203,51 @@ def test_background_run_covers_all_users():
     watch(client)
     result = asyncio.run(monitoring.run_monitoring())
     assert result["checked"] == 2 and monitoring.STATE["last_run_at"]
+
+
+def test_status_discloses_bsc_event_subscription_and_polling_fallback(monkeypatch):
+    as_user(INV)
+    monkeypatch.setenv("AMLPRO_MONITOR_BSC_SUBSCRIPTIONS", "true")
+    monkeypatch.setenv("AMLPRO_MONITOR_INTERVAL_MINUTES", "15")
+    status = TestClient(app).get("/api/v1/monitoring/status").json()
+    assert status["real_time"] is False
+    assert status["mode"] == "websocket_accelerated_polling"
+    assert status["event_subscription"]["enabled"] is True
+    assert status["event_subscription"]["network"] == "bnb-smart-chain"
+    assert status["event_subscription"]["event"] == "newHeads"
+    assert status["event_subscription"]["provider"] == "bsc-rpc.publicnode.com"
+    assert status["event_subscription"]["fallback"] == "periodic address-history polling"
+    assert "does not stream transaction evidence directly" in status["coverage"]
+
+
+def test_new_head_subscription_triggers_only_bounded_bsc_history_checks(monkeypatch):
+    calls = []
+
+    async def fake_run_monitoring(owner_user_id=None, network_id=None):
+        calls.append(network_id)
+        return {"checked": 1, "alerts": 0, "errors": 0}
+
+    monkeypatch.setattr(monitoring, "run_monitoring", fake_run_monitoring)
+    sub = "0xsubscription"
+    def event(block_hash, number):
+        return {"jsonrpc": "2.0", "method": "eth_subscription",
+                "params": {"subscription": sub, "result": {"hash": block_hash, "number": number}}}
+
+    block, checked_at, handled = asyncio.run(monitoring.process_new_head(event("0xaaa", "0x1"), sub, None, 0, now=1000))
+    assert handled is True and block == "0xaaa" and checked_at == 1000
+    block, checked_at, handled = asyncio.run(monitoring.process_new_head(event("0xbbb", "0x2"), sub, block, checked_at, now=1100))
+    assert handled is True and block == "0xbbb" and checked_at == 1000
+    assert calls == ["bnb-smart-chain"]
+    block, checked_at, handled = asyncio.run(monitoring.process_new_head(event("0xccc", "0x3"), sub, block, checked_at, now=1301))
+    assert handled is True and checked_at == 1301
+    assert calls == ["bnb-smart-chain", "bnb-smart-chain"]
+
+
+def test_subscription_falls_back_to_polling_when_disabled(monkeypatch):
+    as_user(INV)
+    monkeypatch.setenv("AMLPRO_MONITOR_BSC_SUBSCRIPTIONS", "off")
+    status = TestClient(app).get("/api/v1/monitoring/status").json()
+    assert status["mode"] == "polling"
+    assert status["real_time"] is False
+    assert status["event_subscription"]["enabled"] is False
+    assert status["event_subscription"]["status"] == "disabled"

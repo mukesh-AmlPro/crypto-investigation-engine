@@ -150,7 +150,8 @@ def test_lagged_transfer_just_before_the_previous_check_is_still_read(client):
     assert out["pages_read"] == 2 and alert_types(client).count("activity") == 53
 
 
-def test_status_discloses_polling_and_recovery_bound(client):
+def test_status_discloses_polling_and_recovery_bound(client, monkeypatch):
+    monkeypatch.setenv("AMLPRO_MONITOR_BSC_SUBSCRIPTIONS", "off")
     s = client.get("/api/v1/monitoring/status").json()
     assert s["mode"] == "polling" and s["real_time"] is False
     assert s["missed_page_recovery"] == {"max_pages_per_check": 5, "page_size": 50}
