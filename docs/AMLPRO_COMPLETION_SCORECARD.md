@@ -25,6 +25,12 @@ The scores above are the audit snapshot of `4a68912` and are not recomputed here
 
 Signed-in feature acceptance in production (wallet profile, trace, DeFi decode) is still an owner step.
 
+## Update 2026-12-07 — EVM gas profiler
+
+- The bounded call-frame gas profile and receipt-based fee fields are in PR #197 (`0b96de6`).
+- Feature tests and the full backend regression suite pass (702 tests); security, browser security, entitlements and frontend syntax checks pass.
+- The live network smoke workflow also passed. No production deployment or production feature acceptance is claimed.
+
 ## Scoring rules
 
 Points are only awarded for code, tests or deployment evidence. Documentation-only PRs (#122, #123, #121, #145, #63, #64 and the status-doc part of #147) score 0. A green, unrelated test suite is not counted as proof of a feature; each feature cites its own tests.

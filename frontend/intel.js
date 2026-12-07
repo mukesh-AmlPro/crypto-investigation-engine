@@ -420,13 +420,19 @@ $('txExecutionBtn').addEventListener('click', async () => {
       addrLink(TX.network, c.from),
       addrLink(TX.network, c.to),
       esc(c.value_native),
-      c.gas_used,
+      c.gas_used ?? '—',
       esc(c.method_id || '—'),
       esc([c.error, c.revert_reason].filter(Boolean).join(': ') || '—') + (c.reverted && !c.error ? ' <span class="hint">(inside reverted frame)</span>' : '')
     ]);
     const net = TX.network;
     panel.innerHTML = (d.status === 'reverted' ? `<div class="message error">Transaction reverted${d.revert_reason ? ': ' + esc(d.revert_reason) : ''}. No value movement in it took effect.</div>` : '') +
       `<p><b>${d.call_count}</b> call frame(s) (${d.reverted_call_count || 0} reverted) · <b>${d.internal_transfer_count}</b> effective internal native-value movement(s) · ${d.truncated ? '<b>Truncated by safety limits</b>' : 'Within trace limits'}${d.malformed_nodes ? ` · ${d.malformed_nodes} malformed provider item(s) skipped` : ''}</p>` +
+      `<div class="kv"><div><small>Receipt gas used</small><b>${d.receipt_gas_used == null ? 'Unavailable' : Number(d.receipt_gas_used).toLocaleString()}</b></div><div><small>Transaction fee</small><b>${d.transaction_fee_native == null ? 'Unavailable' : esc(d.transaction_fee_native) + ' ' + esc(d.fee_asset || TX.fee_asset || '')}</b></div></div>` +
+      (d.gas_profile?.length ? '<h3 style="font-size:14px;margin-top:14px">Highest gas-reported call frames</h3>' +
+        '<div class="tablewrap">' + table(['Frame', 'Parent', 'Depth', 'Type', 'Contract', 'Method', 'Gas used', 'Gas limit'], d.gas_profile.map(x => [
+          x.index, x.parent_index == null ? '—' : x.parent_index, x.depth, esc(x.type), addrLink(TX.network, x.to),
+          esc(x.method_id || '—'), Number(x.gas_used).toLocaleString(), x.gas_limit == null ? '—' : Number(x.gas_limit).toLocaleString()
+        ])) + '</div>' + `<p class="hint">${esc(d.gas_profile_note)}</p>` : '<p class="hint">No provider-reported per-frame gas values are available.</p>') +
       '<div class="tablewrap">' + table(['#', 'Parent', 'Depth', 'Type', 'From', 'To', 'Native value', 'Gas used', 'Method', 'Error / revert'], rows) + '</div>' +
       (d.internal_transfers.length ? '<h3 style="font-size:14px;margin-top:14px">Internal native-value movements</h3>' +
         '<div class="tablewrap">' + table(['From', 'To', 'Amount', 'Call type', 'Method'], d.internal_transfers.map(x => [addrLink(TX.network, x.from_address), addrLink(TX.network, x.to_address), esc(x.amount), esc(x.type), esc(x.method_id || '—')])) + '</div>' : '') +
