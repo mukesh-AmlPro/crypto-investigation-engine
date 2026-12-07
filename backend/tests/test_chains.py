@@ -271,12 +271,13 @@ def test_etherscan_history_requires_key(mock, monkeypatch):
     assert hist["items"][0]["asset"] == "BNB" and hist["items"][0]["direction"] == "in"
 
 
-def test_evm_rpc_fails_over_when_provider_refuses_broad_log_query(mock):
+@pytest.mark.parametrize("message", ["Please specify an address in your request", "limit exceeded"])
+def test_evm_rpc_fails_over_when_provider_refuses_broad_log_query(mock, message):
     from app.chains.evm import EVMChain
 
     router = mock([
         ("POST", "bsc-rpc.publicnode.com", 'eth_getLogs',
-         {"jsonrpc": "2.0", "id": 1, "error": {"code": -32000, "message": "Please specify an address in your request"}}),
+         {"jsonrpc": "2.0", "id": 1, "error": {"code": -32000, "message": message}}),
         ("POST", "bsc-dataseed.bnbchain.org", 'eth_getLogs',
          {"jsonrpc": "2.0", "id": 1, "result": [{"blockNumber": "0x10"}]}),
     ])
