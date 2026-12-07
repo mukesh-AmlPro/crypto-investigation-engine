@@ -58,6 +58,11 @@ jobs:
           PYTHONDONTWRITEBYTECODE: "1"
         run: PYTHONPATH=. python scripts/defi_live_check.py
 
+      - name: Probe keyless Ethereum RPCs for eth_getLogs (informational)
+        working-directory: backend
+        continue-on-error: true
+        run: PYTHONPATH=. python scripts/rpc_logs_probe.py
+
       - name: Verify the enabled-network capability matrix
         working-directory: backend
         env:

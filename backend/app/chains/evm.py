@@ -4,6 +4,7 @@ Etherscan-compatible API."""
 import base64
 import json
 import os
+import re
 
 import httpx
 
@@ -70,6 +71,14 @@ def _cursor_decode(cursor: str | None) -> dict:
     if "rpc" in state and ("src" in state or "c" in state):
         raise InvalidCursor("EVM history cursor mixes incompatible pagination modes")
     return state
+
+
+# JSON-RPC error messages that mean "this provider will not serve the call", as opposed to an answer about the chain
+# (e.g. "execution reverted", "invalid argument"). Matching errors fail over to the next configured endpoint.
+PROVIDER_REFUSAL = re.compile(r"unauthori[sz]ed|authenticate|api[ -]?key|forbidden|not whitelisted|rate.?limit|"
+                              r"too many requests|capacity|quota|upgrade your plan|paid plan|method .{0,40}(not (allowed|"
+                              r"supported|available|enabled)|disabled|unsupported)|block range|range (is )?too (large|wide)|"
+                              r"exceed(s|ed)? .{0,30}(limit|range|max)|limited to", re.I)
 
 
 BLOCKSCOUT_RESERVED = {"apikey", "api_key", "type", "address", "url", "filter"}
@@ -205,10 +214,22 @@ class EVMChain(ChainAdapter):
             if not isinstance(data, dict):
                 last_exc = SourceUnavailable(f"{ep['name']} returned a malformed JSON-RPC response")
                 continue
+            if data.get("error"):
+                message = chaingate.redact(str((data["error"] or {}).get("message", "unknown")) if isinstance(data["error"], dict)
+                                           else str(data["error"]))
+                if PROVIDER_REFUSAL.search(message):
+                    # The provider refused to serve this call (missing key, plan limit, disabled method, range cap):
+                    # that is a property of this endpoint, not the chain's answer, so another endpoint may serve it.
+                    last_exc = SourceUnavailable(f"{self.name} RPC error: {message}")
+                    if not final:
+                        self.rpc_fallbacks.append({"from": ep["name"], "method": method, "reason": message[:200],
+                                                   "error": "ProviderRefusal"})
+                    continue
+                self.rpc_url = self.base_url = ep["url"]
+                self.served_rpc = ep["name"]
+                raise SourceUnavailable(f"{self.name} RPC error: {message}")
             self.rpc_url = self.base_url = ep["url"]
             self.served_rpc = ep["name"]
-            if data.get("error"):
-                raise SourceUnavailable(f"{self.name} RPC error: {chaingate.redact(data['error'].get('message', 'unknown'))}")
             return data.get("result")
         if isinstance(last_exc, NotFound):
             raise SourceUnavailable(f"{self.name} RPC endpoint not found ({chaingate.redact(str(last_exc))})")

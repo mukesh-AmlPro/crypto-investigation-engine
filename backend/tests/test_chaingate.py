@@ -248,3 +248,40 @@ def test_httpx_log_lines_are_redacted():
 
 def test_redact_helper():
     assert chaingate.redact(f"x?api_key={KEY}&y=1") == "x?api_key=REDACTED&y=1"
+
+
+@pytest.mark.parametrize("message", [
+    "Unauthorized: You must authenticate your request with an API key.",
+    "rate limit exceeded", "eth_getLogs block range is too large, max is 1000",
+    "this method is not available on the free plan",
+])
+def test_provider_refusal_in_json_rpc_error_fails_over_to_next_endpoint(with_key, no_cache, monkeypatch, message):
+    def handler(request):
+        if request.url.host == "api.chaingate.dev":
+            return httpx.Response(200, json={"jsonrpc": "2.0", "id": 1, "error": {"code": -32000, "message": message}})
+        return rpc_answer(request, [])
+
+    transport(monkeypatch, handler)
+    adapter = EVMChain("polygon")
+    assert asyncio.run(adapter.rpc("eth_getLogs", [{"fromBlock": "0x1", "toBlock": "0x2"}])) == []
+    assert adapter.served_rpc != adapter.rpc_endpoints[0]["name"]
+    assert adapter.rpc_fallbacks[-1]["error"] == "ProviderRefusal"
+
+
+@pytest.mark.parametrize("message", ["execution reverted", "invalid argument 0: hex string has odd length", "method not found"])
+def test_chain_answers_in_json_rpc_error_are_not_retried(with_key, no_cache, monkeypatch, message):
+    def handler(request):
+        if request.url.host == "api.chaingate.dev":
+            return httpx.Response(200, json={"jsonrpc": "2.0", "id": 1, "error": {"code": -32000, "message": message}})
+        raise AssertionError("must not fall back on a chain answer")
+
+    transport(monkeypatch, handler)
+    with pytest.raises(SourceUnavailable, match=message.split(":")[0]):
+        asyncio.run(EVMChain("polygon").rpc("eth_call", [{"to": ADDR}, "latest"]))
+
+
+def test_refusal_from_every_endpoint_still_raises(no_cache, monkeypatch):
+    transport(monkeypatch, lambda request: httpx.Response(
+        200, json={"jsonrpc": "2.0", "id": 1, "error": {"code": -32000, "message": "Unauthorized: API key required"}}))
+    with pytest.raises(SourceUnavailable, match="Unauthorized"):
+        asyncio.run(EVMChain("ethereum").rpc("eth_getLogs", [{}]))

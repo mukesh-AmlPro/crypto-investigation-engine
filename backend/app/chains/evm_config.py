@@ -32,7 +32,7 @@ EVM_CONFIG = {
 # Extra keyless public RPC endpoints tried in order when the primary one fails, is rate
 # limited or refuses the request. All are free and need no account.
 EVM_FALLBACK_RPCS = {
-    "ethereum": ["https://eth.llamarpc.com", "https://rpc.ankr.com/eth"],
+    "ethereum": ["https://eth.llamarpc.com", "https://rpc.mevblocker.io"],  # rpc.ankr.com/eth now requires a key (live probe 2026-12-07)
     "bnb-smart-chain": ["https://bsc-dataseed.bnbchain.org", "https://bsc-dataseed1.defibit.io"],
     "polygon": ["https://polygon-rpc.com"],
     "arbitrum-one": ["https://arb1.arbitrum.io/rpc"],
