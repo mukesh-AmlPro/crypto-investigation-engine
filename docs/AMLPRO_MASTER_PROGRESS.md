@@ -97,7 +97,7 @@ The owner has committed publicly to this launch. A scheduled task (`trig_015Ejk3
 
 1. ~~Aptos LIVE~~ and 2. ~~Sui GraphQL~~: DONE (production smoke: both LIVE).
 3. **Find a keyless BSC history source.** Candidates are a self-hosted indexer and public BSC archive RPC log scans with a bounded range. Until then, keep BSC PARTIAL.
-4. **Fill the mixer intelligence gap (feature matrix #10).** DeFi (#9) is done (M16). Mixer labels need official or documented sources only (for example, OFAC-listed Tornado Cash contracts are already covered by sanctions).
+4. ~~Mixer intelligence live verification~~: DONE (PR #199, CI job 146322362008). Same PR: the EVM RPC now fails over when a provider refuses a call inside a JSON-RPC error (key, plan, rate or range limits), and the keyed Ankr Ethereum fallback is replaced by rpc.mevblocker.io (live probe evidence). Earlier text: DeFi (#9) is done (M16). Mixer labels need official or documented sources only (for example, OFAC-listed Tornado Cash contracts are already covered by sanctions).
 5. **Sui/Aptos UI check.** Confirm the dashboard's network selector and address detection show the Move networks correctly, and take Playwright screenshots at 1366 and 390 px.
 6. **Update the scorecard** (`AMLPRO_COMPLETION_SCORECARD.md`) with the new network coverage.
 
