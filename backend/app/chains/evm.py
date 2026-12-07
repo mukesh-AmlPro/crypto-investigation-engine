@@ -126,7 +126,7 @@ def _abi_string(hex_data: str) -> str | None:
     return None
 
 
-def _is_restricted_log_query_error(exc: Exception) -> bool:
+def _is_restricted_log_query_error(exc: Exception | str) -> bool:
     """Recognise provider policy refusals for broad, topic-only eth_getLogs calls."""
     message = str(exc).lower()
     return any(marker in message for marker in (
@@ -217,7 +217,11 @@ class EVMChain(ChainAdapter):
             if data.get("error"):
                 message = chaingate.redact(str((data["error"] or {}).get("message", "unknown")) if isinstance(data["error"], dict)
                                            else str(data["error"]))
-                if PROVIDER_REFUSAL.search(message):
+                restricted_logs = (
+                    method == "eth_getLogs" and params and isinstance(params[0], dict)
+                    and "address" not in params[0] and _is_restricted_log_query_error(message)
+                )
+                if PROVIDER_REFUSAL.search(message) or restricted_logs:
                     # The provider refused to serve this call (missing key, plan limit, disabled method, range cap):
                     # that is a property of this endpoint, not the chain's answer, so another endpoint may serve it.
                     last_exc = SourceUnavailable(f"{self.name} RPC error: {message}")
