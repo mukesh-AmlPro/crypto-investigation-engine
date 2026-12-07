@@ -64,6 +64,10 @@ async def check(network: str) -> dict:
     return {"network": network, "discovery_contracts": len(addresses), "candidate_logs": len(logs), "levels": levels, "samples": samples}
 
 
+MIXER_WINDOW = 400       # blocks per eth_getLogs call
+MIXER_MAX_WINDOWS = 60   # bounded scan: about 24,000 blocks (~3.3 days)
+
+
 async def main() -> int:
     with connect() as db:
         print("packs", load_official_packs(db))
@@ -80,11 +84,25 @@ async def main() -> int:
         head = int(await adapter.rpc("eth_blockNumber", [], cache=False), 16) - 2
         pack = json.loads((PACK_DIR / "official_mixers.json").read_text())
         pools = [e["address"] for e in pack["entries"] if e["network"] == "ethereum" and "pool" in e["label"]]
-        logs = await adapter.rpc("eth_getLogs", [{"fromBlock": hex(head - 2000), "toBlock": hex(head), "address": pools}],
-                                 cache=False) or []
+        # Free RPCs refuse wide log ranges (a 2000-block query was rejected), and pool activity is sporadic:
+        # walk back in small windows until a pool log is found or the bounded scan ends.
+        logs, to_block, windows, window_errors = [], head, 0, []
+        while not logs and windows < MIXER_MAX_WINDOWS:
+            from_block = to_block - MIXER_WINDOW + 1
+            windows += 1
+            try:
+                logs = await adapter.rpc("eth_getLogs", [{"fromBlock": hex(from_block), "toBlock": hex(to_block),
+                                                          "address": pools}], cache=False) or []
+            except ChainError as exc:
+                window_errors.append(f"{type(exc).__name__}: {str(exc)[:120]}")
+                if len(window_errors) >= 3:
+                    break
+            to_block = from_block - 1
         hashes = list(dict.fromkeys(l["transactionHash"] for l in logs))[:2]
         mixer = [(await defi.defi_activity("ethereum", h))["mixer_interaction"] for h in hashes]
-        print(json.dumps({"mixer_check": "ethereum", "logs": len(logs), "decoded": mixer}))
+        print(json.dumps({"mixer_check": "ethereum", "pools": len(pools), "windows_scanned": windows,
+                          "blocks_scanned": head - to_block, "logs": len(logs), "tx_hashes": hashes,
+                          "decoded": mixer, "window_errors": window_errors}))
     except (ChainError, ValueError, KeyError) as exc:
         print(json.dumps({"mixer_check": "ethereum", "error": f"{type(exc).__name__}: {exc}"}))
     # Proxy and sandwich detection (informational): USDC is a long-standing upgradeable proxy on Ethereum.
