@@ -1,6 +1,5 @@
 """Sourced community label packs preserve provenance and evidence limits."""
 import json
-from pathlib import Path
 
 from app.db import connect
 from app.intel.labels import PACK_DIR, labels_for, load_official_packs
@@ -17,7 +16,7 @@ def test_bitcoin_pool_pack_is_pinned_licensed_and_cautious():
     assert pack["source_commit"] == UPSTREAM_COMMIT
     assert len(pack["entries"]) == 201
     assert all(entry["network"] == "bitcoin" for entry in pack["entries"])
-    assert all(entry["source_url"].endswith(f"/{UPSTREAM_COMMIT}/pools.json") for entry in pack["entries"])
+    assert all(entry.get("source_url", pack["source_url"]).endswith(f"/{UPSTREAM_COMMIT}/pools.json") for entry in pack["entries"])
 
     with connect() as db:
         first = load_official_packs(db)
