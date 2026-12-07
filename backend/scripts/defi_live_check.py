@@ -102,7 +102,8 @@ async def main() -> int:
         mixer = [(await defi.defi_activity("ethereum", h))["mixer_interaction"] for h in hashes]
         print(json.dumps({"mixer_check": "ethereum", "pools": len(pools), "windows_scanned": windows,
                           "blocks_scanned": head - to_block, "logs": len(logs), "tx_hashes": hashes,
-                          "decoded": mixer, "window_errors": window_errors}))
+                          "decoded": mixer, "window_errors": window_errors,
+                          "rpc_fallbacks": adapter.rpc_fallbacks[-6:], "served_rpc": getattr(adapter, "served_rpc", None)}))
     except (ChainError, ValueError, KeyError) as exc:
         print(json.dumps({"mixer_check": "ethereum", "error": f"{type(exc).__name__}: {exc}"}))
     # Proxy and sandwich detection (informational): USDC is a long-standing upgradeable proxy on Ethereum.
