@@ -66,6 +66,7 @@ async def check(network: str) -> dict:
 
 MIXER_WINDOW = 400       # blocks per eth_getLogs call
 MIXER_MAX_WINDOWS = 60   # bounded scan: about 24,000 blocks (~3.3 days)
+MIXER_ADDRESSES_PER_CALL = 10
 
 
 async def main() -> int:
@@ -91,8 +92,10 @@ async def main() -> int:
             from_block = to_block - MIXER_WINDOW + 1
             windows += 1
             try:
-                logs = await adapter.rpc("eth_getLogs", [{"fromBlock": hex(from_block), "toBlock": hex(to_block),
-                                                          "address": pools}], cache=False) or []
+                # Public RPCs cap the address list (publicnode: at most 10 per eth_getLogs call).
+                for i in range(0, len(pools), MIXER_ADDRESSES_PER_CALL):
+                    logs += await adapter.rpc("eth_getLogs", [{"fromBlock": hex(from_block), "toBlock": hex(to_block),
+                                                               "address": pools[i:i + MIXER_ADDRESSES_PER_CALL]}], cache=False) or []
             except ChainError as exc:
                 window_errors.append(f"{type(exc).__name__}: {str(exc)[:120]}")
                 if len(window_errors) >= 3:
