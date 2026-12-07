@@ -74,7 +74,11 @@ Earlier cycles (1–18: #136–#142 slices, PRs #146–#154, scorecard) are reco
 | M19 | PQ5 workspace overview redesign: responsive investigation shortcuts to wallet, transaction, fund-flow, and screening workflows; remove stale hard-coded network count | PR #202 merged as `fdd779e`; `backend/tests/test_internal_links.py` and desktop/mobile `scripts/ui_sweep.js` assertions | All six workflows green (runs 47756745485–47756745836); code complete, owner deployment and live acceptance pending | DONE |
 
 | M18 | BSC keyless RPC history failover and broad-log refusal handling | PR #201, head `7cdc40b` | Core backend/security/browser/frontend/entitlement/live-smoke checks passed; live BSC source returned HTTP 429 and optional ChainGate probe was rate-limited (HTTP 429); keep BSC PARTIAL and PR open | TESTING |
-| M20 | PQ9 BNB event-assisted monitoring with history-derived alerts and polling fallback | PR #203 (branch `codex/bsc-monitor-websocket-events-pq9`) | Regression coverage for event validation, throttling, disclosure and disabled mode; CI and live WSS evidence pending | IN PROGRESS |
+| M20 | PQ9 BNB event-assisted monitoring with history-derived alerts and polling fallback | PR #205 merged as `36042e2`; branch `codex/bsc-monitor-websocket-events-pq9` | Six CI workflows green on final PR head `762bec5`; backend and entitlement suites each passed 721 tests. No live WSS event or production acceptance recorded; PQ9 remains PARTIAL. | TESTING |
+
+| M21 | PQ10 sourced label expansion: Bitcoin mining-pool payout addresses | PR #206 (branch `codex/bitcoin-mining-pool-labels-pq10`) | 201 entries pinned to MIT upstream commit `0158b59`; imported as community labels, medium confidence, indirect association; tests and CI pending | IN PROGRESS |
+
+| M21 | PQ10 sourced label expansion: Bitcoin mining-pool payout addresses | PR #206 (branch `codex/bitcoin-mining-pool-labels-pq10`) | 201 entries pinned to MIT upstream commit `0158b59`; imported as community labels, medium confidence, indirect association; tests and CI pending | IN PROGRESS |
 
 ## Launch checklist (public launch target: within 48 hours of 2026-12-06 11:30 UTC)
 
@@ -175,3 +179,8 @@ Still open, all owner actions:
 **Unique work not on main yet (keep; port as fresh PRs against main, one at a time):** Hyperlane message-ID evidence (#98, #113), Compound V3 (#90, #91), call-frame gas profiler (#86), mempool alerts and wallet UI (#75–#77), analyst incident library (#103), Uniswap V4 pool history and Balancer pool history (#104–#112; `app/intel/defi.py` already decodes V4 and Balancer swaps), unified transaction evidence (#96), advanced provider health (#95), history provenance aggregation (#114; check against #192).
 
 **Owner decision:** read-only EVM simulation (#74, #93, #94, #131) conflicts with the execution-forensics "simulation not_supported" contract. The docs-only PRs #63, #64 and #145 are superseded by this tracker. Reviewed: #65 (health labels) is superseded, because main already maps legacy `UNAVAILABLE`/`RATE_LIMITED` rows to OFFLINE/DEGRADED in `health.py`. #68 (graph coverage UI) is superseded by the provenance table already on main, which now also has a "Why it stopped" column (plain-language truncation reasons and repeated transfers removed). Recommended action for both: close. PR #149 (security test matrix) is DONE and merged: every API operation must answer 401 anonymously unless it is on a reviewed public allowlist (15 operations), plus a CORS test, a secret scan in CI (0 findings) and a Chromium stored-XSS check against the real API.
+
+
+## Update 2026-12-07 — BNB event-assisted monitoring (PQ9)
+
+PR #205 is merged on main as `36042e2`. Six CI workflows passed on the final PR head; backend and entitlement suites each passed 721 tests. The polling fallback remains enabled, event data only triggers history checks, and the API still reports `real_time: false`. PQ9 remains PARTIAL until a live BNB WebSocket event and production acceptance are observed. No production deployment is claimed.
