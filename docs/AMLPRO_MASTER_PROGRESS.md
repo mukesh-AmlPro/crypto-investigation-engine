@@ -76,7 +76,7 @@ Earlier cycles (1–18: #136–#142 slices, PRs #146–#154, scorecard) are reco
 | M18 | BSC keyless RPC history failover and broad-log refusal handling | PR #201, head `7cdc40b` | Core backend/security/browser/frontend/entitlement/live-smoke checks passed; live BSC source returned HTTP 429 and optional ChainGate probe was rate-limited (HTTP 429); keep BSC PARTIAL and PR open | TESTING |
 | M20 | PQ9 BNB event-assisted monitoring with history-derived alerts and polling fallback | PR #205 merged as `36042e2`; branch `codex/bsc-monitor-websocket-events-pq9` | Six CI workflows green on final PR head `762bec5`; backend and entitlement suites each passed 721 tests. No live WSS event or production acceptance recorded; PQ9 remains PARTIAL. | TESTING |
 
-| M21 | PQ10 sourced label expansion: Bitcoin mining-pool payout addresses | PR #206 (branch `codex/bitcoin-mining-pool-labels-pq10`) | 201 entries pinned to MIT upstream commit `0158b59`; imported as community labels, medium confidence, indirect association; tests and CI pending | IN PROGRESS |
+| M21 | PQ10 sourced label expansion: Bitcoin mining-pool payout addresses | PR #206 code head `126ded0` (branch `codex/bitcoin-mining-pool-labels-pq10`) | All six workflows green (runs 47870365816, 47870365914, 47870366136, 47870365867, 47870366071, 47870365783); backend suite 722 passed. Static 2026-06-30 snapshot; the broader label-coverage gap remains. | TESTING |
 
 | M21 | PQ10 sourced label expansion: Bitcoin mining-pool payout addresses | PR #206 (branch `codex/bitcoin-mining-pool-labels-pq10`) | 201 entries pinned to MIT upstream commit `0158b59`; imported as community labels, medium confidence, indirect association; tests and CI pending | IN PROGRESS |
 
