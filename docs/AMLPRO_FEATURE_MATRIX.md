@@ -47,7 +47,7 @@ Live evidence comes from CI run 47630639608 at commit `0a17168`, "AMLPro Live Ne
 | Mantle | EVM | LIVE | LIVE (page 2 not verified in keyed run) | enabled | Routescan keyless; pruned-RPC transactions read through Routescan's proxy |
 | Polygon, Arbitrum One | EVM | PARTIAL | LIVE | enabled | Public Blockscout hosts return 403 to CI IPs; a free Blockscout PRO key makes them LIVE |
 | Sonic | EVM | PARTIAL | LIVE (run at b50354e) / PARTIAL (run at 0a17168, Etherscan 3 req/s limit) | enabled | History needs the free Etherscan key |
-| BNB Smart Chain | EVM | PARTIAL | PARTIAL | enabled | No free indexed history: the Etherscan free tier excludes chain 56. RPC, balance and transaction detail work |
+| BNB Smart Chain | EVM | PARTIAL | PARTIAL | enabled | No free indexed history: the Etherscan free tier excludes chain 56. RPC fallback includes free public BNB endpoints; bounded ERC-20/NFT RPC log scan is provider-dependent and remains partial. Full native history needs an indexed source |
 | TRON, Solana, TON, NEAR, Algorand | Account | LIVE | LIVE | enabled | |
 | XRP Ledger, Stellar | Ledger | LIVE | LIVE | enabled | |
 | Cardano | UTXO | DEGRADED (latest) / LIVE (earlier) | LIVE | enabled | Koios occasionally misses a transaction |
