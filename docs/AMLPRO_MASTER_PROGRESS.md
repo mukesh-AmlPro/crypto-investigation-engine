@@ -71,6 +71,8 @@ These directives define scope and limits for all work:
 
 Earlier cycles (1–18: #136–#142 slices, PRs #146–#154, scorecard) are recorded in `AMLPRO_MASTER_EXECUTION_STATUS.md`.
 
+| M19 | PQ5 workspace overview redesign: responsive investigation shortcuts to wallet, transaction, fund-flow, and screening workflows; remove stale hard-coded network count | PR pending; `scripts/ui_sweep.js` validates four destinations at desktop and mobile widths | Browser CI pending; overview links use existing authenticated workspace pages and expose no placeholder metrics | TESTING |
+
 ## Launch checklist (public launch target: within 48 hours of 2026-12-06 11:30 UTC)
 
 The owner has committed publicly to this launch. A scheduled task (`trig_015Ejk3ajAtC4y9Tz5rZVB5r`, every 3 hours, bound to the agent session) takes the first open agent item. "Zero error" means zero known errors after the checks below. It cannot be a guarantee.
