@@ -126,6 +126,12 @@ Merge authority: on 2026-12-06 the owner granted standing permission for the age
 - `app.chains.health.background_loop` re-checks every network 90 s after start and then every
   `AMLPRO_HEALTH_INTERVAL_HOURS` (default 6; 0 disables), skipping when a recent result exists. Read-only.
 
+### 2026-12-07 launch runs
+- PR #199: mixer decoding live-verified. The EVM RPC fails over when a provider refuses a call inside a JSON-RPC error, and the keyed Ankr Ethereum fallback was replaced by MEV Blocker.
+- PR #200: search offers both wallet and transaction choices for `0x` + 64 hex values (fixes a regression from re-enabling Sui).
+- Provider error detail (this PR): HTTP 4xx refusals now carry the provider's own stated reason (for example "A maximum of 10 addresses is allowed") instead of a guessed one. Token-like strings are masked and messages are capped at 160 characters.
+- PR #201 (Codex, BSC fallback): not merged. Its live job reported BSC as DEGRADED (HTTP 429 from the added Alchemy public endpoint) instead of the honest PARTIAL. The evidence is posted on the PR.
+
 ## Open PR triage (2026-12-06, checked against `main`)
 
 **Superseded: the feature is already on `main`. Recommended action: close. The agent was not permitted to close them; owner action needed.**
