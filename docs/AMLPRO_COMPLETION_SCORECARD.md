@@ -25,11 +25,13 @@ The scores above are the audit snapshot of `4a68912` and are not recomputed here
 
 Signed-in feature acceptance in production (wallet profile, trace, DeFi decode) is still an owner step.
 
-## Update 2026-12-07 — EVM gas profiler
+## Update 2026-12-07 — merged changes and current evidence
 
-- The bounded call-frame gas profile and receipt-based fee fields are in PR #197 (`0b96de6`).
-- Feature tests and the full backend regression suite pass (702 tests); security, browser security, entitlements and frontend syntax checks pass.
-- The live network smoke workflow also passed. No production deployment or production feature acceptance is claimed.
+- The bounded call-frame gas profile and receipt-based fee fields from PR #197 are merged on main as `9a0c9fe`. Its feature tests and required CI passed before merge. No production acceptance is claimed.
+- PR #202 is merged on main as `fdd779e`; route-target tests, responsive desktop/mobile assertions, and all six workflows passed (runs 47756745485–47756745836). PQ5 remains PARTIAL until owner deployment and live acceptance.
+- PR #201 remains open. BSC public RPC history probing saw HTTP 429, and optional ChainGate verification was rate-limited; BSC remains PARTIAL. Do not count this as usable BSC history.
+- PR #203 implements BNB event-assisted checks with normal history-derived alerts and polling fallback. CI and live WebSocket evidence are pending; no real-time or production claim is made.
+- Completion totals above have not been recalculated in this update.
 
 ## Scoring rules
 
@@ -71,7 +73,7 @@ All 23 adapters are on `main` (#29, `cf1e474`); none is removed or excluded. No 
 | 1 | bitcoin | UTXO | **LIVE** | 1.0 | 1.09 |  |
 | 2 | ethereum | EVM | **LIVE** | 1.0 | 1.09 |  |
 | 3 | tron | Account | **LIVE** | 1.0 | 1.09 |  |
-| 4 | bnb-smart-chain | EVM | **PARTIAL** | 0.7 | 0.76 | history needs Blockscout/Etherscan key |
+| 4 | bnb-smart-chain | EVM | **PARTIAL** | 0.7 | 0.76 | history remains unverified; public RPC probing rate-limited (HTTP 429) |
 | 5 | polygon | EVM | **PARTIAL** | 0.7 | 0.76 | history needs Blockscout/Etherscan key |
 | 6 | arbitrum-one | EVM | **PARTIAL** | 0.7 | 0.76 | history needs Blockscout/Etherscan key |
 | 7 | optimism | EVM | **LIVE** | 1.0 | 1.09 |  |
