@@ -40,6 +40,15 @@ const SECTIONS = ['overview','wallet','transaction','graph','flow','history','cr
   console.log('quick search 0x+64hex:', JSON.stringify(qs));
   if (!qs.wallets.includes('sui') || !qs.txs.includes('ethereum') || !qs.txs.includes('aptos')) add('QUICK SEARCH', 'transaction-hash choices missing: ' + JSON.stringify(qs));
   await p.screenshot({ path: `${S}/sweep-quick-search.png` });
+  cur = 'overview-workflows';
+  const expectedRoutes = ['#wallet', '#transaction', '#flow', '#screen'];
+  for (const width of [1366, 390]) {
+    await p.setViewportSize({ width, height: width > 500 ? 860 : 844 });
+    const routes = await p.$eval('[data-overview-route]', links => links.map(a => a.getAttribute('href')));
+    if (JSON.stringify(routes) !== JSON.stringify(expectedRoutes)) add('OVERVIEW', `workflow shortcuts mismatch @${width}: ` + JSON.stringify(routes));
+    const missingTargets = await p.evaluate(hrefs => hrefs.filter(h => !document.querySelector(`[data-page="${h.slice(1)}"]`)), routes);
+    if (missingTargets.length) add('OVERVIEW', `workflow sections missing @${width}: ` + JSON.stringify(missingTargets));
+  }
   // Phone menu: the sidebar slides in from the hamburger and closes after picking a section.
   await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(300); cur = 'mobile-menu';
   await p.click('#sideToggle'); await p.waitForTimeout(400);
