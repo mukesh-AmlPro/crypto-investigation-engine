@@ -25,6 +25,12 @@ The scores above are the audit snapshot of `4a68912` and are not recomputed here
 
 Signed-in feature acceptance in production (wallet profile, trace, DeFi decode) is still an owner step.
 
+## Update 2026-12-07 — BSC keyless RPC history resilience
+
+- Added a free public BNB RPC fallback and failover when a provider explicitly refuses broad topic-only `eth_getLogs` queries.
+- Regression coverage checks this refusal path and confirms execution reverts do not fail over.
+- Status remains **PARTIAL**: this is code/test evidence only; live BSC address-history results still need verification, and native transfers need an indexed source.
+
 ## Update 2026-12-07 — EVM gas profiler
 
 - The bounded call-frame gas profile and receipt-based fee fields are in PR #197 (`0b96de6`).
