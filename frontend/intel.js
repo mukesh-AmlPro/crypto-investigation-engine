@@ -110,20 +110,31 @@ async function loadOverview() {
   $('statWatch').textContent = `${wl.items.length} watched addresses`;
   $('statInv').textContent = inv.items.length;
 }
+// Networks whose transaction identifiers have the shape of q (EVM and Aptos: 0x + 64 hex; UTXO and others: 64 hex).
+function txNetworksFor(q) {
+  if (/^0x[0-9a-fA-F]{64}$/.test(q)) return NETS.filter(n => n.family === 'EVM' || n.id === 'aptos');
+  if (/^[0-9a-fA-F]{64}$/.test(q)) return NETS.filter(n => ['bitcoin', 'litecoin', 'dogecoin', 'bitcoin-cash', 'tron', 'cardano', 'xrp-ledger', 'stellar', 'cosmos', 'monero'].includes(n.id));
+  return NETS;
+}
 $('quickForm').addEventListener('submit', async e => {
   e.preventDefault(); const q = $('quickInput').value.trim(); $('quickChoices').innerHTML = '';
   try {
     const d = await api('/api/v1/chains/detect/' + encodeURIComponent(q));
-    if (d.candidates.length === 1) return investigateWallet(d.candidates[0].id, q);
+    const txNets = txNetworksFor(q);
+    const walletButtons = d.candidates.map(c => `<button class="btn secondary" type="button" data-investigate="${esc(q)}" data-net="${esc(c.id)}">${esc(c.name)}</button>`).join('');
+    const txButtons = txNets.map(n => `<button class="btn secondary" type="button" data-tx="${esc(q)}" data-net="${esc(n.id)}">${esc(n.name)}</button>`).join('');
+    // 0x + 64 hex is both a Sui/Aptos address and an EVM/Aptos transaction hash: offer both, never guess.
+    const ambiguousTx = d.candidates.length && /^0x[0-9a-fA-F]{64}$/.test(q);
+    if (d.candidates.length === 1 && !ambiguousTx) return investigateWallet(d.candidates[0].id, q);
     if (d.candidates.length) {
-      msg($('quickMessage'), 'This address format matches several networks. Choose one:', '');
-      $('quickChoices').innerHTML = d.candidates.map(c => `<button class="btn secondary" type="button" data-investigate="${esc(q)}" data-net="${esc(c.id)}">${esc(c.name)}</button>`).join('');
+      msg($('quickMessage'), ambiguousTx ? 'This value can be a wallet address or a transaction hash. Choose what to open:'
+        : 'This address format matches several networks. Choose one:', '');
+      $('quickChoices').innerHTML = ambiguousTx
+        ? `<p class="hint">Wallet address on:</p>${walletButtons}<p class="hint">Transaction hash on:</p>${txButtons}` : walletButtons;
       return;
     }
-    const evmTx = /^0x[0-9a-fA-F]{64}$/.test(q), hex64 = /^[0-9a-fA-F]{64}$/.test(q);
-    const nets = evmTx ? NETS.filter(n => n.family === 'EVM') : hex64 ? NETS.filter(n => ['bitcoin', 'litecoin', 'dogecoin', 'bitcoin-cash', 'tron', 'cardano', 'xrp-ledger', 'stellar', 'cosmos', 'monero'].includes(n.id)) : NETS;
     msg($('quickMessage'), 'Not a recognised wallet address. If this is a transaction hash, choose its network:', '');
-    $('quickChoices').innerHTML = nets.map(n => `<button class="btn secondary" type="button" data-tx="${esc(q)}" data-net="${esc(n.id)}">${esc(n.name)}</button>`).join('');
+    $('quickChoices').innerHTML = txButtons;
   } catch (err) { msg($('quickMessage'), err.message, 'error'); }
 });
 
