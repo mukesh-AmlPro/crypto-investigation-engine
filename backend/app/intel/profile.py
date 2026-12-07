@@ -47,7 +47,7 @@ async def collect_history(adapter, address: str, pages: int) -> tuple[list, dict
         if page.get("partial_source") or page.get("history_coverage") == "bounded":
             partial_note = partial_note or page.get("coverage_note") or "A source returned partial history."
         cursor = page.get("next_cursor")
-        if not cursor:
+        if cursor in (None, ""):
             break
         if not isinstance(cursor, str) or cursor in seen_cursors:
             error = "The history source returned an invalid or repeated cursor."
