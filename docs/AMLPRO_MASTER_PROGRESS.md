@@ -67,7 +67,7 @@ These directives define scope and limits for all work:
 | M16 | DeFi intelligence (matrix #9): receipt decoding of 17 events, evidence-based attribution, 183-entry official pack (Uniswap, Aave, Balancer), dashboard card | `3f056b9` (PR #158) | Live job 146053012609: 6 networks decoded on real transactions | DONE |
 | M11 | Feature parity matrix (18 capabilities, evidence, gaps) | `b4da30f`, `2746714` | `AMLPRO_FEATURE_MATRIX.md` | DONE |
 
-| M17 | Bounded EVM call-frame gas profile and receipt-level fee details; provider failure leaves fee unavailable | PR #197, head `0b96de6` | `backend/tests/test_evm_gas_profiler.py`; 702 backend tests, security, browser security, entitlements and frontend syntax pass; live smoke pending | TESTING |
+| M17 | Bounded EVM call-frame gas profile and receipt-level fee details; provider failure leaves fee unavailable | PR #197 (code `0b96de6`, checkpoint `550a3b6`) | 702 backend tests plus security, browser security, entitlements, frontend syntax and live network smoke passed (runs 47694199730–47694199781); PR open | TESTING |
 
 Earlier cycles (1–18: #136–#142 slices, PRs #146–#154, scorecard) are recorded in `AMLPRO_MASTER_EXECUTION_STATUS.md`.
 
