@@ -7,6 +7,7 @@ when a source cannot answer, they raise a typed error.
 """
 import asyncio
 import os
+import re
 import time
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
@@ -18,6 +19,27 @@ from app.chains.validation import validate
 
 USER_AGENT = "AMLPro-Crypto-Investigator/0.9 (read-only investigation)"
 
+
+
+_TOKENISH = re.compile(r"[A-Za-z0-9_\-]{24,}")
+
+
+def provider_message(response) -> str | None:
+    """The short reason a provider gave in a JSON error body ({"error": {"message": ...}}, {"message": ...} or
+    {"error": "..."}), so a refusal is reported as the provider stated it rather than guessed. Long token-like
+    strings are masked so a key echoed back by a provider never reaches a message; capped at 160 characters."""
+    try:
+        body = response.json()
+    except ValueError:
+        return None
+    if not isinstance(body, dict):
+        return None
+    error = body.get("error")
+    message = (error.get("message") if isinstance(error, dict) else error if isinstance(error, str) else None) \
+        or (body.get("message") if isinstance(body.get("message"), str) else None)
+    if not message:
+        return None
+    return _TOKENISH.sub("[redacted]", " ".join(str(message).split()))[:160] or None
 
 class ChainError(Exception):
     status_code = 502
@@ -274,13 +296,16 @@ class ChainAdapter:
                     return None
                 raise NotFound(f"Not found on {name}")
             if response.status_code in (401, 403):
-                raise NotConfigured(f"{name} rejected the request (HTTP {response.status_code}: API key missing/invalid or bot protection)")
+                detail = provider_message(response)
+                raise NotConfigured(f"{name} rejected the request (HTTP {response.status_code}: "
+                                    + (f"provider said: {detail})" if detail else "API key missing/invalid or bot protection)"))
             if response.status_code >= 500:
                 last_error = SourceUnavailable(f"{name} returned HTTP {response.status_code}")
                 await asyncio.sleep(0.5 * (attempt + 1) * RETRY_DELAY_SCALE)
                 continue
             if response.status_code >= 400:
-                raise SourceUnavailable(f"{name} returned HTTP {response.status_code}")
+                detail = provider_message(response)
+                raise SourceUnavailable(f"{name} returned HTTP {response.status_code}" + (f" (provider said: {detail})" if detail else ""))
             try:
                 data = response.json()
             except ValueError as exc:
