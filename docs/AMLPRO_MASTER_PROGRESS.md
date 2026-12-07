@@ -132,6 +132,25 @@ Merge authority: on 2026-12-06 the owner granted standing permission for the age
 - Provider error detail (this PR): HTTP 4xx refusals now carry the provider's own stated reason (for example "A maximum of 10 addresses is allowed") instead of a guessed one. Token-like strings are masked and messages are capped at 160 characters.
 - PR #201 (Codex, BSC fallback): not merged. Its live job reported BSC as DEGRADED (HTTP 429 from the added Alchemy public endpoint) instead of the honest PARTIAL. The evidence is posted on the PR.
 
+## Launch readiness at the end of the 48-hour window (2026-12-07 ~09:30 UTC)
+
+Evidence from production smoke run 47785825127 (deployed `42eaad9`, https://amlpro-intelligence.up.railway.app):
+- Public pages `/`, `/report`, `/legal`, `/products/trace`, `/dashboard/` and the 3D bundle: HTTP 200. `/health`, `/ready` and `/api/v1/info`: 200. `persistent_storage: true`.
+- Networks: 37 listed, 36 LIVE, 1 PARTIAL (bnb-smart-chain: "Needs an API key for history").
+- Signed-out API probe: the earlier check accepted 405 from a POST-only route, which does not prove sign-in is enforced. From this PR it requires exactly 401 from two GET routes that need a session.
+
+Agent launch-checklist items are done: L1, L3, L3b, L3c, L3d, L4 draft, L5, L6a, L8 public part, L9.
+
+Still open, all owner actions:
+- L2: signed-in acceptance in production (wallet profile, trace, DeFi decode).
+- L4: legal text approval and contact email (`AMLPRO_CONTACT_EMAIL`, `AMLPRO_LEGAL_APPROVED`).
+- L6: SMTP for password reset.
+- L7: Railway plan before the trial credit ends.
+- BSC history: needs `AMLPRO_ETHERSCAN_API_KEY` in Railway.
+- Close the superseded PRs.
+
+"Zero error" means zero known errors after these checks. It is not a guarantee.
+
 ## Open PR triage (2026-12-06, checked against `main`)
 
 **Superseded: the feature is already on `main`. Recommended action: close. The agent was not permitted to close them; owner action needed.**
