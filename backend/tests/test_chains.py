@@ -275,9 +275,9 @@ def test_evm_rpc_fails_over_when_provider_refuses_broad_log_query(mock):
     from app.chains.evm import EVMChain
 
     router = mock([
-        ("POST", "bsc-rpc.publicnode.com", '"method": "eth_getLogs"',
+        ("POST", "bsc-rpc.publicnode.com", 'eth_getLogs',
          {"jsonrpc": "2.0", "id": 1, "error": {"code": -32000, "message": "Please specify an address in your request"}}),
-        ("POST", "bsc-dataseed.bnbchain.org", '"method": "eth_getLogs"',
+        ("POST", "bsc-dataseed.bnbchain.org", 'eth_getLogs',
          {"jsonrpc": "2.0", "id": 1, "result": [{"blockNumber": "0x10"}]}),
     ])
     adapter = EVMChain("bnb-smart-chain")
@@ -295,7 +295,7 @@ def test_evm_rpc_fails_over_when_provider_refuses_broad_log_query(mock):
 
 def test_evm_rpc_does_not_fail_over_for_chain_execution_error(mock):
     router = mock([
-        ("POST", "bsc-rpc.publicnode.com", '"method": "eth_getLogs"',
+        ("POST", "bsc-rpc.publicnode.com", 'eth_getLogs',
          {"jsonrpc": "2.0", "id": 1, "error": {"code": 3, "message": "execution reverted"}}),
     ])
 
