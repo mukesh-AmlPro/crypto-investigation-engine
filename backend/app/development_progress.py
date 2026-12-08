@@ -57,9 +57,13 @@ def render(report):
             yield (f'<details><summary>{escape(entry["name"])} · {escape(counts)}</summary>'
                    f'<p>{escape(percentages)}</p><p>{escape(activity)} · {escape(entry["updated_at"])}</p>'
                    f'<ul>{"".join(rows)}</ul></details>')
-    sections = "".join(f'<details><summary>{escape(item["name"])} · {escape(item["status"])}</summary>'
-                       f'<p>{links(item["links"]) or "Verified evidence unavailable."}</p></details>'
-                       for item in report["sections"])
+    sections = []
+    for item in report["sections"]:
+        rows = "".join(f'<li>{escape(record["label"])} · {escape(record["detail"])} · {links([record["url"]])}</li>'
+                       for record in item.get("records", []))
+        observed = item.get("observed_at", "")
+        sections.append(f'<details><summary>{escape(item["name"])} · {escape(item["status"])}</summary>'
+                        f'<p>{escape(observed)}</p><ul>{rows}</ul><p>{links(item["links"])}</p></details>')
     current = ", ".join(report["current"]) or "No active slice recorded"
     candidate = report["next"]
     following = candidate["id"] if candidate else report["selection_status"]
@@ -75,7 +79,7 @@ def render(report):
         '<main><h1>AMLPro Development Progress</h1>'
         f'<p>Updated {escape(report["updated_at"])} · <a href="/api/v1/admin/development-progress/view">Refresh</a></p>'
         f'<p>Current work: {escape(current)} · Next eligible: {escape(following)}</p>'
-        f'<h2>Monitoring</h2>{sections}<h2>Execution history</h2>'
+        f'<h2>Monitoring</h2>{"".join(sections)}<h2>Execution history</h2>'
         f'{f"<ol>{history}</ol>" if history else "<p>No watchdog observations recorded.</p>"}'
         f'<h2>Milestones</h2>{"".join(groups(report["milestones"]))}'
         f'<h2>Product modules</h2>{"".join(groups(report["modules"]))}</main></html>'
