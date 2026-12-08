@@ -146,9 +146,10 @@ def test_password_recovery_is_generic_single_use_and_revokes_sessions(setup_auth
     monkeypatch.setattr(auth_module, "send_password_reset_email",
                         lambda email, token: sent.update(email=email, token=token))
     client = TestClient(app)
-    login_with_csrf(client, json={
+    login = login_with_csrf(client, json={
         "email": "admin@example.test", "password": "Admin-Password-2026!"
     })
+    assert login.json()["user"]["email_verified_at"] is None
     known = client.post("/api/v1/auth/password/recovery/request",
                         json={"email": "admin@example.test"})
     unknown = client.post("/api/v1/auth/password/recovery/request",
@@ -165,9 +166,11 @@ def test_password_recovery_is_generic_single_use_and_revokes_sessions(setup_auth
         "token": sent["token"], "new_password": "Another-Password-2029!"
     })
     assert reused.status_code == 400
-    assert login_with_csrf(client, json={
+    login = login_with_csrf(client, json={
         "email": "admin@example.test", "password": "Recovered-Password-2028!"
-    }).status_code == 200
+    })
+    assert login.status_code == 200
+    assert login.json()["user"]["email_verified_at"]
 
 
 def test_login_attempts_are_throttled_persistently(setup_auth):
@@ -231,7 +234,10 @@ def test_email_code_sign_in_works_once_and_reveals_nothing(setup_auth, monkeypat
     assert sent["email"] == "admin@example.test" and len(sent["code"]) == 6
     ok = client.post("/api/v1/auth/login/code/verify", json={"email": "admin@example.test", "code": sent["code"]})
     assert ok.status_code == 200
-    assert client.get("/api/v1/auth/me").status_code == 200
+    me = client.get("/api/v1/auth/me")
+    assert me.status_code == 200
+    verified_at = ok.json()["user"]["email_verified_at"]
+    assert verified_at and me.json()["user"]["email_verified_at"] == verified_at
     reused = TestClient(app).post("/api/v1/auth/login/code/verify", json={"email": "admin@example.test", "code": sent["code"]})
     assert reused.status_code == 401
 
