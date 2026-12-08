@@ -102,7 +102,10 @@
     const b = $('monRun'); b.disabled = true; b.textContent = 'Checking…';
     try {
       const r = await api('/api/v1/monitoring/run', {method: 'POST'});
-      notify(`${r.checked} address(es) checked · ${r.alerts} new alert(s)` + (r.errors ? ` · ${r.errors} could not be checked` : ''), r.alerts ? 'error' : 'success');
+      const summary = [`${r.checked} address(es) checked`, `${r.alerts} new alert(s)`];
+      if (r.errors) summary.push(`${r.errors} could not be checked`);
+      if (r.coverage_gaps) summary.push(`${r.coverage_gaps} with incomplete history`);
+      notify(summary.join(' · '), r.alerts || r.errors || r.coverage_gaps ? 'error' : 'success');
     } catch (err) { notify(err.message, 'error'); }
     finally { b.disabled = false; b.textContent = 'Check now'; loadAlerts(); loadStatus(); }
   }
