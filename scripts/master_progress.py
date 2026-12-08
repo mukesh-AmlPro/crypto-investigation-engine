@@ -28,6 +28,7 @@ SECTIONS = ("GitHub Project Board", "GitHub Actions", "Pull Requests", "Issues",
 def build(register, checkpoint, main_sha, proofs=None):
     canonical, slices = validate(register, checkpoint)
     selection = recover(register, checkpoint, main_sha)
+    actionable = [selection["candidate"], *selection.get("other_actionable", [])] if selection["candidate"] else []
     timestamp = datetime.now(timezone.utc).isoformat()
     proofs = proofs or {}
     tasks = {}
@@ -68,14 +69,14 @@ def build(register, checkpoint, main_sha, proofs=None):
         blocked = sum(t["state"] == "Blocked" for t in items)
         active = sum(t["state"] in {"In Progress", "QA Testing", "In Review"} for t in items)
         pending = total - counts["accepted"] - blocked - active
-        next_item = selection["candidate"]
         task_ids = [task["id"] for task in items]
+        next_item = next((item for item in actionable if item["task"] in task_ids), None)
         return {"name": name, "total": total, "completed": counts["accepted"], "pending": pending,
                 "in_progress": active, "blocked": blocked,
                 "percent": {key: round(100 * value / total, 1) for key, value in {**counts, "pending": pending}.items()},
                 "task_ids": task_ids, "updated_at": timestamp,
                 "current": [s["id"] for s in slices.values() if s["task"] in task_ids and s["state"] == "In Progress"],
-                "next": next_item["id"] if next_item and next_item["task"] in task_ids else None}
+                "next": next_item["id"] if next_item else None}
 
     links = sorted({url for item in tasks.values() for url in item["evidence"]})
     evidence = {"GitHub Actions": "/actions/runs/", "Pull Requests": "/pull/", "Commits": "/commit/"}
@@ -116,12 +117,13 @@ def markdown(report):
     lines = ["# AMLPro master progress", "", f"Updated {report['updated_at']}.",
              f"Verified main: `{report['main_sha']}`.", "",
              "Percentages use the mapped canonical tasks. Completed requires verified acceptance evidence.", "",
-             "| Group | Total | Completed | Pending | Active | Blocked | Implemented | Tested | Integrated | Accepted |",
-             "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
+             "| Group | Total | Completed | Pending | Active | Blocked | Implemented | Tested | Integrated | Accepted | Pending % | Current | Next eligible |",
+             "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---|"]
     for entry in [*report["milestones"], *report["modules"]]:
         counts = [entry[k] for k in ("total", "completed", "pending", "in_progress", "blocked")]
-        rates = [f"{entry['percent'][k]}%" for k in ("implemented", "tested", "integrated", "accepted")]
-        lines.append("| " + " | ".join(map(str, [entry["name"], *counts, *rates])) + " |")
+        rates = [f"{entry['percent'][k]}%" for k in ("implemented", "tested", "integrated", "accepted", "pending")]
+        execution = [", ".join(entry["current"]) or "—", entry["next"] or "—"]
+        lines.append("| " + " | ".join(map(str, [entry["name"], *counts, *rates, *execution])) + " |")
     lines += ["", "Live evidence availability appears in the authorized development dashboard.", ""]
     return "\n".join(lines)
 
