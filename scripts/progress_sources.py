@@ -21,7 +21,11 @@ def observe(read=urlopen):
     token = os.environ.get("GITHUB_TOKEN")
     headers = {"Accept": "application/vnd.github+json", "User-Agent": "AMLPro-Progress"}
     result = {}
+    rate_limited = False
     for name, path in ENDPOINTS.items():
+        if rate_limited:
+            result[name] = {"status": "Unavailable · GitHub rate limit reached", "records": []}
+            continue
         try:
             request = Request(API + path, headers=headers)
             if token:
@@ -47,8 +51,10 @@ def observe(read=urlopen):
                             "observed_at": datetime.now(timezone.utc).isoformat()}
         except HTTPError as exc:
             result[name] = {"status": f"Unavailable · HTTP {exc.code}", "records": []}
-            if exc.code in (403, 429) and exc.headers and exc.headers.get("x-ratelimit-remaining") == "0":
-                break
+            rate_limited = exc.code == 429 or (exc.code == 403 and exc.headers and (
+                exc.headers.get("x-ratelimit-remaining") == "0" or exc.headers.get("retry-after") is not None
+            ))
+            exc.close()
         except (URLError, TimeoutError, ValueError, KeyError, TypeError, IndexError):
             result[name] = {"status": "Unavailable · source read failed", "records": []}
     result["Live website and deployment health"] = observe_production(read)
