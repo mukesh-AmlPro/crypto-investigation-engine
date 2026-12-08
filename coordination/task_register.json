@@ -1,0 +1,94 @@
+{
+  "tasks": [
+    {
+      "id": "NVIDIA-001",
+      "title": "Initialize coordination infrastructure",
+      "owner": "NVIDIA",
+      "status": "In Progress",
+      "dependencies": [],
+      "checkpoint": null,
+      "created": "2026-12-08"
+    },
+    {
+      "id": "NVIDIA-002",
+      "title": "Atomic task locking mechanism",
+      "owner": "NVIDIA",
+      "status": "Backlog",
+      "dependencies": ["NVIDIA-001"],
+      "checkpoint": null,
+      "created": "2026-12-08"
+    },
+    {
+      "id": "NVIDIA-003",
+      "title": "Persistent checkpoint save/load",
+      "owner": "NVIDIA",
+      "status": "Backlog",
+      "dependencies": ["NVIDIA-002"],
+      "checkpoint": null,
+      "created": "2026-12-08"
+    },
+    {
+      "id": "NVIDIA-004",
+      "title": "Bounded retry with exponential backoff",
+      "owner": "NVIDIA",
+      "status": "Backlog",
+      "dependencies": ["NVIDIA-002"],
+      "checkpoint": null,
+      "created": "2026-12-08"
+    },
+    {
+      "id": "NVIDIA-005",
+      "title": "Codex‑NVIDIA automatic switching logic",
+      "owner": "NVIDIA",
+      "status": "Backlog",
+      "dependencies": ["NVIDIA-001", "NVIDIA-003"],
+      "checkpoint": null,
+      "created": "2026-12-08"
+    },
+    {
+      "id": "NVIDIA-006",
+      "title": "Windows watchdog script (interruption detection & restart)",
+      "owner": "NVIDIA",
+      "status": "Backlog",
+      "dependencies": ["NVIDIA-003"],
+      "checkpoint": null,
+      "created": "2026-12-08"
+    },
+    {
+      "id": "NVIDIA-007",
+      "title": "Free-model fallback (verified open‑source LLM) integration",
+      "owner": "NVIDIA",
+      "status": "Backlog",
+      "dependencies": ["NVIDIA-003"],
+      "checkpoint": null,
+      "created": "2026-12-08"
+    },
+    {
+      "id": "NVIDIA-008",
+      "title": "Recovery test: controlled interruption and resume",
+      "owner": "NVIDIA",
+      "status": "Backlog",
+      "dependencies": ["NVIDIA-004", "NVIDIA-006"],
+      "checkpoint": null,
+      "created": "2026-12-08"
+    },
+    {
+      "id": "NVIDIA-009",
+      "title": "Create feature branch and open PR for coordination code",
+      "owner": "NVIDIA",
+      "status": "Backlog",
+      "dependencies": ["NVIDIA-008"],
+      "checkpoint": null,
+      "created": "2026-12-08"
+    },
+    {
+      "id": "NVIDIA-010",
+      "title": "Run integration tests and verify no impact on Codex workspace",
+      "owner": "NVIDIA",
+      "status": "Backlog",
+      "dependencies": ["NVIDIA-009"],
+      "checkpoint": null,
+      "created": "2026-12-08"
+    }
+  ]
+}
