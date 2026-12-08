@@ -63,8 +63,11 @@ def render(report):
         rows = "".join(f'<li>{escape(record["label"])} · {escape(record["detail"])} · {links([record["url"]])}</li>'
                        for record in item.get("records", []))
         observed = item.get("observed_at", "")
+        confirmed = item.get("confirmed")
+        verified = (f'<p>{escape(confirmed["status"])} · {escape(confirmed["at"])} · {links(confirmed["links"])}</p>'
+                    if confirmed else "")
         sections.append(f'<details><summary>{escape(item["name"])} · {escape(item["status"])}</summary>'
-                        f'<p>{escape(observed)}</p><ul>{rows}</ul><p>{links(item["links"])}</p></details>')
+                        f'<p>{escape(observed)}</p>{verified}<ul>{rows}</ul><p>{links(item["links"])}</p></details>')
     current = ", ".join(report["current"]) or "No active slice recorded"
     candidate = report["next"]
     following = candidate["id"] if candidate else report["selection_status"]
