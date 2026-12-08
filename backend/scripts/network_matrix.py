@@ -258,6 +258,20 @@ def _provenance(result: dict) -> bool:
     return bool(isinstance(result, dict) and result.get("source") and result.get("retrieved_at"))
 
 
+def history_sample(page):
+    """Report whether the returned page contains attributable transfer evidence."""
+    items = page.get("items") or []
+    if not items:
+        return "unverified: no transfers in sample"
+    if any(not row.get("tx_hash") for row in items):
+        return "partial: sample includes transfers without transaction identifiers"
+    if not _provenance(page):
+        return "partial: sample has no source provenance"
+    if page.get("partial_source"):
+        return "partial: transfers observed through a limited history source"
+    return "ok"
+
+
 def pagination_sample(first, second):
     """Assess samples without claiming duplicate events when the provider omits their index."""
     def movement(row):
@@ -326,6 +340,7 @@ async def verify(network: str) -> dict:
             try:
                 page = await adapter.history(sample, 10)
                 items = page.get("items") or []
+                c["history_sample"] = history_sample(page)
                 tokens = sum(1 for i in items if i.get("kind") == "token")
                 if page.get("partial_source"):
                     c["history"] = "partial: " + " ".join(str(page.get("coverage_note") or "fallback source").split())[:150]
@@ -401,7 +416,7 @@ async def main() -> None:
             return await verify(n)
     rows = await asyncio.gather(*(guarded(n) for n in ORDER))
     Path(os.getenv("AMLPRO_MATRIX_OUT", "network-matrix.json")).write_text(json.dumps({"networks": rows}, indent=2, default=str), encoding="utf-8")
-    cols = ("validation", "status", "balance", "history", "pagination", "transaction")
+    cols = ("validation", "status", "balance", "history", "history_sample", "pagination", "transaction")
     print(f"NETWORK MATRIX ({len(ORDER)} enabled networks, default public sources, no keys unless configured)")
     for r in rows:
         print(f"== {r['network']} [{r['family']}] -> {r['status']} ({r['latency_ms']}ms)")
