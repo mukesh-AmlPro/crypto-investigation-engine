@@ -460,11 +460,13 @@
       "id": "dashboard-browser-access-verification",
       "task": "A23",
       "state": "Ready",
-      "next_action": "Read exact-head browser CI after adding real role, MFA, disclosure and unavailable-state checks. Diagnose failures while preserving the existing approval and access gates.",
+      "next_action": "Check the existing browser job on PR #233 after enabling its stacked base. Validate real dashboard roles and disclosure and record the hosted outcome.",
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/233",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48150794835",
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/ef679a9b5b6527a49028431836c9eb4615bcc5e1"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/ef679a9b5b6527a49028431836c9eb4615bcc5e1",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/c93adbde6d9c6f1c8d20592e6864144b1fa1d33b",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48151496188"
       ]
     }
   ],
