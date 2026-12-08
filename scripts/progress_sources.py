@@ -7,6 +7,7 @@ from urllib.request import Request, urlopen
 
 API = "https://api.github.com/repos/mukesh-AmlPro/crypto-investigation-engine"
 WEB = "https://github.com/mukesh-AmlPro/crypto-investigation-engine"
+PRODUCTION = "https://amlpro-intelligence.up.railway.app"
 ENDPOINTS = {
     "GitHub Actions": "/actions/runs?per_page=10",
     "Pull Requests": "/pulls?state=open&per_page=10",
@@ -50,4 +51,32 @@ def observe(read=urlopen):
                 break
         except (URLError, TimeoutError, ValueError, KeyError, TypeError, IndexError):
             result[name] = {"status": "Unavailable · source read failed", "records": []}
+    result["Live website and deployment health"] = observe_production(read)
     return result
+
+
+def observe_production(read=urlopen):
+    checks = (("Public website", "/", None), ("Health", "/health", "healthy"),
+              ("Readiness", "/ready", "ready"))
+    records = []
+    for label, path, expected in checks:
+        target = PRODUCTION + path
+        outcome = "Unavailable · source read failed"
+        try:
+            request = Request(target, headers={"User-Agent": "AMLPro-Progress",
+                                               "Accept": "application/json" if expected else "text/html"})
+            with read(request, timeout=5) as response:
+                if response.geturl() != target:
+                    outcome = "Unverified · redirected"
+                else:
+                    body = response.read(65536)
+                    matched = json.loads(body).get("status") == expected if expected else b"Follow the Funds" in body
+                    outcome = "Observed · passed" if matched else "Unverified · unexpected response"
+        except HTTPError as exc:
+            outcome = f"Observed · HTTP {exc.code}"
+        except (URLError, TimeoutError, ValueError, TypeError, AttributeError):
+            pass
+        records.append({"label": label, "detail": outcome, "url": target})
+    passed = sum(record["detail"] == "Observed · passed" for record in records)
+    return {"status": f"{passed}/{len(checks)} public probes verified · deployment metadata unverified",
+            "records": records, "observed_at": datetime.now(timezone.utc).isoformat()}
