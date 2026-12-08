@@ -26,6 +26,8 @@ def _transaction_parties(tx: dict) -> set[str]:
         parties.update(p for p in (transfer.get("from_address"), transfer.get("to_address")) if p)
     for movement in tx.get("nft_transfers", []):
         parties.update(p for p in (movement.get("from_address"), movement.get("to_address"), movement.get("contract")) if p)
+    for message in tx.get("bridge_messages", []):
+        parties.update(p for p in (message.get("mailbox_contract"),) if p)
     for swap in tx.get("defi_swaps", []):
         parties.update(p for p in (swap.get("sender"), swap.get("recipient"), swap.get("pool")) if p)
     for approval in tx.get("token_approvals", []):
@@ -40,6 +42,43 @@ def _transaction_parties(tx: dict) -> set[str]:
         ) if p)
     parties.update(p for p in (tx.get("from"), tx.get("to")) if p)
     return parties
+
+
+def _hyperlane_events_by_id(tx: dict, event_type: str) -> dict[str, list[dict]]:
+    events = {}
+    for event in tx.get("bridge_messages", []):
+        if event.get("event_type") == event_type and event.get("message_id"):
+            events.setdefault(event["message_id"].lower(), []).append(event)
+    return events
+
+
+def _hyperlane_message_matches(src: dict, dst: dict) -> tuple[list[dict], bool, bool]:
+    source_by_id = _hyperlane_events_by_id(src, "DispatchId")
+    destination_by_id = _hyperlane_events_by_id(dst, "ProcessId")
+    matches, ambiguous = [], False
+    for message_id in source_by_id:
+        if message_id not in destination_by_id:
+            continue
+        sources, destinations = source_by_id[message_id], destination_by_id[message_id]
+        if len(sources) != 1 or len(destinations) != 1:
+            ambiguous = True
+            continue
+        source, destination = sources[0], destinations[0]
+        matches.append({
+            "protocol": "Hyperlane",
+            "message_id": message_id,
+            "source_mailbox": source.get("mailbox_contract"),
+            "destination_mailbox": destination.get("mailbox_contract"),
+            "source_log_index": source.get("log_index"),
+            "destination_log_index": destination.get("log_index"),
+            "evidence_status": "exact_message_id_match",
+        })
+    return matches, bool(source_by_id and destination_by_id), ambiguous
+
+
+def _verified_mailboxes(bridges: list[dict]) -> set[str]:
+    return {bridge["address"].lower() for bridge in bridges
+            if any("hyperlane" in label.casefold() and "mailbox" in label.casefold() for label in bridge["labels"])}
 
 
 def _nft_candidates(src: dict, dst: dict) -> list[dict]:
@@ -73,13 +112,30 @@ async def correlate(source_network: str, source_tx: str, dest_network: str, dest
     src_parties = _transaction_parties(src)
     dst_parties = _transaction_parties(dst)
     nft_candidates = _nft_candidates(src, dst)
+    hyperlane_matches, hyperlane_pair_present, ambiguous = _hyperlane_message_matches(src, dst)
     with connect() as db:
         src_labels = labels_for(db, source_network, list(src_parties), tenant_id)
         dst_labels = labels_for(db, dest_network, list(dst_parties), tenant_id)
-    bridge_src = [{"address": a, "labels": [l["label"] for l in ls], "sources": [l["source_url"] or l["source"] for l in ls]}
-                  for a, ls in src_labels.items() if any(l["category"] == "bridge" for l in ls)]
-    bridge_dst = [{"address": a, "labels": [l["label"] for l in ls], "sources": [l["source_url"] or l["source"] for l in ls]}
-                  for a, ls in dst_labels.items() if any(l["category"] == "bridge" for l in ls)]
+    verified_bridge_classes = {"OFFICIALLY CONFIRMED", "INDEPENDENTLY VERIFIED"}
+    bridge_src = [{
+        "address": a,
+        "labels": [l["label"] for l in ls if l["category"] == "bridge" and l.get("classification") in verified_bridge_classes and l.get("source_url")],
+        "sources": [l["source_url"] for l in ls if l["category"] == "bridge" and l.get("classification") in verified_bridge_classes and l.get("source_url")],
+    } for a, ls in src_labels.items()
+      if any(l["category"] == "bridge" and l.get("classification") in verified_bridge_classes and l.get("source_url") for l in ls)]
+    bridge_dst = [{
+        "address": a,
+        "labels": [l["label"] for l in ls if l["category"] == "bridge" and l.get("classification") in verified_bridge_classes and l.get("source_url")],
+        "sources": [l["source_url"] for l in ls if l["category"] == "bridge" and l.get("classification") in verified_bridge_classes and l.get("source_url")],
+    } for a, ls in dst_labels.items()
+      if any(l["category"] == "bridge" and l.get("classification") in verified_bridge_classes and l.get("source_url") for l in ls)]
+
+    source_mailboxes, destination_mailboxes = _verified_mailboxes(bridge_src), _verified_mailboxes(bridge_dst)
+    for match in hyperlane_matches:
+        match["mailboxes_verified"] = ((match["source_mailbox"] or "").lower() in source_mailboxes
+                                         and (match["destination_mailbox"] or "").lower() in destination_mailboxes)
+    corroborated = any(match["mailboxes_verified"] for match in hyperlane_matches)
+    truncated = any((tx.get("bridge_flow") or {}).get("truncated") for tx in (src, dst))
 
     checks = []
     t_src = datetime.fromisoformat(src["timestamp"]) if src.get("timestamp") else None
@@ -114,19 +170,37 @@ async def correlate(source_network: str, source_tx: str, dest_network: str, dest
         "result": "candidate only" if nft_candidates else "none",
         "detail": nft_candidates or "No matching standard, token ID and raw quantity were observed on both transactions.",
     })
+    checks.append({
+        "check": "Hyperlane message ID",
+        "result": ("ambiguous" if ambiguous else "matched" if corroborated else "unverified emitters"
+                   if hyperlane_matches else "mismatch" if hyperlane_pair_present else "missing"),
+        "detail": hyperlane_matches or "No exact source DispatchId / destination ProcessId message-ID pair was found.",
+    })
+    if ambiguous or truncated:
+        checks.append({"check": "Hyperlane receipt coverage", "result": "incomplete",
+                       "detail": "Repeated message IDs or truncated receipt evidence limit correlation confidence."})
     if not bridge_src:
         confidence = "Insufficient evidence"
-    elif amount_ok and time_ok and bridge_dst:
+    elif corroborated and time_ok is True and not ambiguous and not truncated:
         confidence = "High"
+    elif corroborated:
+        confidence = "Medium"
+    elif hyperlane_pair_present:
+        confidence = "Low"
+    elif amount_ok and time_ok and bridge_dst:
+        confidence = "Medium"
     elif amount_ok and time_ok:
         confidence = "Medium"
     else:
         confidence = "Low"
     return {"source": {"network": source_network, "tx": src["tx_hash"], "timestamp": src.get("timestamp"),
-                        "transfers": src.get("transfers", []), "nft_transfers": src.get("nft_transfers", [])},
+                        "transfers": src.get("transfers", []), "nft_transfers": src.get("nft_transfers", []),
+                        "bridge_messages": src.get("bridge_messages", [])},
             "destination": {"network": dest_network, "tx": dst["tx_hash"], "timestamp": dst.get("timestamp"),
-                            "transfers": dst.get("transfers", []), "nft_transfers": dst.get("nft_transfers", [])},
+                            "transfers": dst.get("transfers", []), "nft_transfers": dst.get("nft_transfers", []),
+                            "bridge_messages": dst.get("bridge_messages", [])},
             "nft_candidates": nft_candidates,
+            "hyperlane_message_matches": hyperlane_matches,
             "checks": checks, "correlation_confidence": confidence,
-            "rule": "Bridge evidence is mandatory; similar amounts alone never establish a link. NFT token-ID similarity is candidate-only and does not raise confidence.",
-            "limitations": "Correlation is an analytical assessment, not proof that the same person controls both sides. NFT token IDs are not globally unique; without a verified collection/bridge mapping or message identifier, matching token IDs and quantities are not proof of the same asset."}
+            "rule": "Approved, independently verified bridge labels with source URLs are mandatory. Exact Hyperlane message-ID equality is strong protocol evidence only with both labelled mailboxes; amount/time similarity alone never establishes a link. NFT token-ID similarity is candidate-only.",
+            "limitations": "Correlation is an analytical assessment, not proof that the same person controls both sides or that the same asset moved. Hyperlane message IDs do not prove the underlying asset transfer. NFT token IDs are not globally unique; without a verified collection/bridge mapping, matching token IDs and quantities are not proof of the same asset."}

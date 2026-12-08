@@ -1,38 +1,343 @@
 {
   "pack": "official-bridge-contracts",
-  "version": "2026-12-04",
-  "description": "Canonical bridge contracts published by the bridge operators in their own documentation. Each entry carries the documentation page it was copied from.",
+  "version": "2026-12-05",
+  "description": "Canonical bridge contracts published by bridge operators in their own documentation or official registries. Each entry carries the exact documentation source used.",
   "entries": [
-    {"network": "ethereum", "address": "0x99C9fc46f92E8a1c0deC1b1747d010903E884bE1", "label": "OP Mainnet L1StandardBridge (proxy)", "source": "Optimism superchain-registry", "source_url": "https://github.com/ethereum-optimism/superchain-registry/blob/main/superchain/configs/mainnet/op.toml"},
-    {"network": "ethereum", "address": "0xbEb5Fc579115071764c7423A4f12eDde41f106Ed", "label": "OP Mainnet OptimismPortal (proxy)", "source": "Optimism superchain-registry", "source_url": "https://github.com/ethereum-optimism/superchain-registry/blob/main/superchain/configs/mainnet/op.toml"},
-    {"network": "ethereum", "address": "0x3154Cf16ccdb4C6d922629664174b904d80F2C35", "label": "Base L1StandardBridge", "source": "Base documentation", "source_url": "https://docs.base.org/base-chain/tools/onchain-registry-api"},
-    {"network": "ethereum", "address": "0x49048044D57e1C92A77f79988d21Fa8fAF74E97e", "label": "Base OptimismPortal", "source": "Base documentation", "source_url": "https://docs.base.org/base-chain/tools/onchain-registry-api"},
-    {"network": "ethereum", "address": "0x866E82a600A1414e583f7F13623F1aC5d58b0Afa", "label": "Base L1CrossDomainMessenger", "source": "Base documentation", "source_url": "https://docs.base.org/base-chain/tools/onchain-registry-api"},
-    {"network": "ethereum", "address": "0x608d94945A64503E642E6370Ec598e519a2C1E53", "label": "Base L1ERC721Bridge", "source": "Base documentation", "source_url": "https://docs.base.org/base-chain/tools/onchain-registry-api"},
-    {"network": "ethereum", "address": "0x8315177aB297bA92A06054cE80a67Ed4DBd7ed3a", "label": "Arbitrum One Bridge", "source": "Arbitrum documentation", "source_url": "https://docs.arbitrum.io/for-devs/dev-tools-and-resources/chain-info"},
-    {"network": "ethereum", "address": "0x4Dbd4fc535Ac27206064B68FfCf827b0A60BAB3f", "label": "Arbitrum One Delayed Inbox", "source": "Arbitrum documentation", "source_url": "https://docs.arbitrum.io/for-devs/dev-tools-and-resources/chain-info"},
-    {"network": "ethereum", "address": "0x72Ce9c846789fdB6fC1f34aC4AD25Dd9ef7031ef", "label": "Arbitrum One L1 Gateway Router", "source": "Arbitrum documentation", "source_url": "https://docs.arbitrum.io/for-devs/dev-tools-and-resources/chain-info"},
-    {"network": "ethereum", "address": "0xa3A7B6F88361F48403514059F1F16C8E78d60EeC", "label": "Arbitrum One L1 ERC20 Gateway", "source": "Arbitrum documentation", "source_url": "https://docs.arbitrum.io/for-devs/dev-tools-and-resources/chain-info"},
-    {"network": "ethereum", "address": "0xcEe284F754E854890e311e3280b767F80797180d", "label": "Arbitrum One L1 Arb-Custom Gateway", "source": "Arbitrum documentation", "source_url": "https://docs.arbitrum.io/for-devs/dev-tools-and-resources/chain-info"},
-    {"network": "ethereum", "address": "0xd92023E9d9911199a6711321D1277285e6d4e2db", "label": "Arbitrum One L1 WETH Gateway", "source": "Arbitrum documentation", "source_url": "https://docs.arbitrum.io/for-devs/dev-tools-and-resources/chain-info"},
-    {"network": "ethereum", "address": "0xA0c68C638235ee32657e8f720a23ceC1bFc77C77", "label": "Polygon PoS RootChainManager (proxy)", "source": "Polygon documentation", "source_url": "https://docs.polygon.technology/pos/how-to/bridging/l1-l2-communication/state-transfer"},
-    {"network": "ethereum", "address": "0x40ec5B33f54e0E8A33A975908C5BA1c14e5BbbDf", "label": "Polygon PoS ERC20Predicate (proxy)", "source": "Polygon documentation", "source_url": "https://docs.polygon.technology/pos/how-to/bridging/l1-l2-communication/state-transfer"},
-    {"network": "ethereum", "address": "0xE6F45376f64e1F568BD1404C155e5fFD2F80F7AD", "label": "Polygon PoS ERC721Predicate (proxy)", "source": "Polygon documentation", "source_url": "https://docs.polygon.technology/pos/how-to/bridging/l1-l2-communication/state-transfer"},
-    {"network": "ethereum", "address": "0x0B9020d4E32990D67559b1317c7BF0C15D6EB88f", "label": "Polygon PoS ERC1155Predicate (proxy)", "source": "Polygon documentation", "source_url": "https://docs.polygon.technology/pos/how-to/bridging/l1-l2-communication/state-transfer"},
-    {"network": "ethereum", "address": "0xfe5e5D361b2ad62c541bAb87C45a0B9B018389a2", "label": "Polygon FxRoot", "source": "Polygon documentation", "source_url": "https://docs.polygon.technology/pos/how-to/bridging/l1-l2-communication/state-transfer"},
-    {"network": "ethereum", "address": "0x0cc2caed31490b546c741bd93dbba8ab387f7f2c", "label": "Polygon FxERC20RootTunnel", "source": "Polygon documentation", "source_url": "https://docs.polygon.technology/pos/how-to/bridging/l1-l2-communication/state-transfer"},
-    {"network": "ethereum", "address": "0x28e4F3a7f651294B9564800b2D01f35189A5bFbE", "label": "Polygon PoS StateSender", "source": "Polygon documentation", "source_url": "https://docs.polygon.technology/pos/how-to/bridging/l1-l2-communication/state-transfer"},
-    {"network": "polygon", "address": "0xA6FA4fB5f76172d178d61B04b0ecd319C5d1C0aa", "label": "Polygon PoS ChildChainManager (proxy)", "source": "Polygon documentation", "source_url": "https://docs.polygon.technology/pos/how-to/bridging/l1-l2-communication/state-transfer"},
-    {"network": "polygon", "address": "0x8397259c983751DAf40400790063935a11afa28a", "label": "Polygon FxChild", "source": "Polygon documentation", "source_url": "https://docs.polygon.technology/pos/how-to/bridging/l1-l2-communication/state-transfer"},
-    {"network": "polygon", "address": "0xd531Cf2142D9b9Dc8b077dF3c4E93B46E7Cf879a", "label": "Polygon FxERC20ChildTunnel", "source": "Polygon documentation", "source_url": "https://docs.polygon.technology/pos/how-to/bridging/l1-l2-communication/state-transfer"},
-    {"network": "polygon", "address": "0x0000000000000000000000000000000000001001", "label": "Polygon PoS StateReceiver", "source": "Polygon documentation", "source_url": "https://docs.polygon.technology/pos/how-to/bridging/l1-l2-communication/state-transfer"},
-    {"network": "arbitrum-one", "address": "0x5288c571Fd7aD117beA99bF60FE0846C4E84F933", "label": "Arbitrum One L2 Gateway Router", "source": "Arbitrum documentation", "source_url": "https://docs.arbitrum.io/for-devs/dev-tools-and-resources/chain-info"},
-    {"network": "arbitrum-one", "address": "0x09e9222E96E7B4AE2a407B98d48e330053351EEe", "label": "Arbitrum One L2 ERC20 Gateway", "source": "Arbitrum documentation", "source_url": "https://docs.arbitrum.io/for-devs/dev-tools-and-resources/chain-info"},
-    {"network": "arbitrum-one", "address": "0x6c411aD3E74De3E7Bd422b94A27770f5B86C623B", "label": "Arbitrum One L2 WETH Gateway", "source": "Arbitrum documentation", "source_url": "https://docs.arbitrum.io/for-devs/dev-tools-and-resources/chain-info"},
-    {"network": "arbitrum-one", "address": "0x0000000000000000000000000000000000000064", "label": "Arbitrum ArbSys (withdrawals)", "source": "Arbitrum documentation", "source_url": "https://docs.arbitrum.io/for-devs/dev-tools-and-resources/chain-info"},
-    {"network": "optimism", "address": "0x4200000000000000000000000000000000000010", "label": "OP Mainnet L2StandardBridge (predeploy)", "source": "OP Stack specification", "source_url": "https://specs.optimism.io/protocol/predeploys.html"},
-    {"network": "optimism", "address": "0x4200000000000000000000000000000000000007", "label": "OP Mainnet L2CrossDomainMessenger (predeploy)", "source": "OP Stack specification", "source_url": "https://specs.optimism.io/protocol/predeploys.html"},
-    {"network": "base", "address": "0x4200000000000000000000000000000000000010", "label": "Base L2StandardBridge (predeploy)", "source": "Base documentation", "source_url": "https://docs.base.org/base-chain/tools/onchain-registry-api"},
-    {"network": "base", "address": "0x4200000000000000000000000000000000000007", "label": "Base L2CrossDomainMessenger (predeploy)", "source": "Base documentation", "source_url": "https://docs.base.org/base-chain/tools/onchain-registry-api"}
+    {
+      "network": "ethereum",
+      "address": "0x99C9fc46f92E8a1c0deC1b1747d010903E884bE1",
+      "label": "OP Mainnet L1StandardBridge (proxy)",
+      "source": "Optimism superchain-registry",
+      "source_url": "https://github.com/ethereum-optimism/superchain-registry/blob/main/superchain/configs/mainnet/op.toml"
+    },
+    {
+      "network": "ethereum",
+      "address": "0xbEb5Fc579115071764c7423A4f12eDde41f106Ed",
+      "label": "OP Mainnet OptimismPortal (proxy)",
+      "source": "Optimism superchain-registry",
+      "source_url": "https://github.com/ethereum-optimism/superchain-registry/blob/main/superchain/configs/mainnet/op.toml"
+    },
+    {
+      "network": "ethereum",
+      "address": "0x3154Cf16ccdb4C6d922629664174b904d80F2C35",
+      "label": "Base L1StandardBridge",
+      "source": "Base documentation",
+      "source_url": "https://docs.base.org/base-chain/tools/onchain-registry-api"
+    },
+    {
+      "network": "ethereum",
+      "address": "0x49048044D57e1C92A77f79988d21Fa8fAF74E97e",
+      "label": "Base OptimismPortal",
+      "source": "Base documentation",
+      "source_url": "https://docs.base.org/base-chain/tools/onchain-registry-api"
+    },
+    {
+      "network": "ethereum",
+      "address": "0x866E82a600A1414e583f7F13623F1aC5d58b0Afa",
+      "label": "Base L1CrossDomainMessenger",
+      "source": "Base documentation",
+      "source_url": "https://docs.base.org/base-chain/tools/onchain-registry-api"
+    },
+    {
+      "network": "ethereum",
+      "address": "0x608d94945A64503E642E6370Ec598e519a2C1E53",
+      "label": "Base L1ERC721Bridge",
+      "source": "Base documentation",
+      "source_url": "https://docs.base.org/base-chain/tools/onchain-registry-api"
+    },
+    {
+      "network": "ethereum",
+      "address": "0x8315177aB297bA92A06054cE80a67Ed4DBd7ed3a",
+      "label": "Arbitrum One Bridge",
+      "source": "Arbitrum documentation",
+      "source_url": "https://docs.arbitrum.io/for-devs/dev-tools-and-resources/chain-info"
+    },
+    {
+      "network": "ethereum",
+      "address": "0x4Dbd4fc535Ac27206064B68FfCf827b0A60BAB3f",
+      "label": "Arbitrum One Delayed Inbox",
+      "source": "Arbitrum documentation",
+      "source_url": "https://docs.arbitrum.io/for-devs/dev-tools-and-resources/chain-info"
+    },
+    {
+      "network": "ethereum",
+      "address": "0x72Ce9c846789fdB6fC1f34aC4AD25Dd9ef7031ef",
+      "label": "Arbitrum One L1 Gateway Router",
+      "source": "Arbitrum documentation",
+      "source_url": "https://docs.arbitrum.io/for-devs/dev-tools-and-resources/chain-info"
+    },
+    {
+      "network": "ethereum",
+      "address": "0xa3A7B6F88361F48403514059F1F16C8E78d60EeC",
+      "label": "Arbitrum One L1 ERC20 Gateway",
+      "source": "Arbitrum documentation",
+      "source_url": "https://docs.arbitrum.io/for-devs/dev-tools-and-resources/chain-info"
+    },
+    {
+      "network": "ethereum",
+      "address": "0xcEe284F754E854890e311e3280b767F80797180d",
+      "label": "Arbitrum One L1 Arb-Custom Gateway",
+      "source": "Arbitrum documentation",
+      "source_url": "https://docs.arbitrum.io/for-devs/dev-tools-and-resources/chain-info"
+    },
+    {
+      "network": "ethereum",
+      "address": "0xd92023E9d9911199a6711321D1277285e6d4e2db",
+      "label": "Arbitrum One L1 WETH Gateway",
+      "source": "Arbitrum documentation",
+      "source_url": "https://docs.arbitrum.io/for-devs/dev-tools-and-resources/chain-info"
+    },
+    {
+      "network": "ethereum",
+      "address": "0xA0c68C638235ee32657e8f720a23ceC1bFc77C77",
+      "label": "Polygon PoS RootChainManager (proxy)",
+      "source": "Polygon documentation",
+      "source_url": "https://docs.polygon.technology/pos/how-to/bridging/l1-l2-communication/state-transfer"
+    },
+    {
+      "network": "ethereum",
+      "address": "0x40ec5B33f54e0E8A33A975908C5BA1c14e5BbbDf",
+      "label": "Polygon PoS ERC20Predicate (proxy)",
+      "source": "Polygon documentation",
+      "source_url": "https://docs.polygon.technology/pos/how-to/bridging/l1-l2-communication/state-transfer"
+    },
+    {
+      "network": "ethereum",
+      "address": "0xE6F45376f64e1F568BD1404C155e5fFD2F80F7AD",
+      "label": "Polygon PoS ERC721Predicate (proxy)",
+      "source": "Polygon documentation",
+      "source_url": "https://docs.polygon.technology/pos/how-to/bridging/l1-l2-communication/state-transfer"
+    },
+    {
+      "network": "ethereum",
+      "address": "0x0B9020d4E32990D67559b1317c7BF0C15D6EB88f",
+      "label": "Polygon PoS ERC1155Predicate (proxy)",
+      "source": "Polygon documentation",
+      "source_url": "https://docs.polygon.technology/pos/how-to/bridging/l1-l2-communication/state-transfer"
+    },
+    {
+      "network": "ethereum",
+      "address": "0xfe5e5D361b2ad62c541bAb87C45a0B9B018389a2",
+      "label": "Polygon FxRoot",
+      "source": "Polygon documentation",
+      "source_url": "https://docs.polygon.technology/pos/how-to/bridging/l1-l2-communication/state-transfer"
+    },
+    {
+      "network": "ethereum",
+      "address": "0x0cc2caed31490b546c741bd93dbba8ab387f7f2c",
+      "label": "Polygon FxERC20RootTunnel",
+      "source": "Polygon documentation",
+      "source_url": "https://docs.polygon.technology/pos/how-to/bridging/l1-l2-communication/state-transfer"
+    },
+    {
+      "network": "ethereum",
+      "address": "0x28e4F3a7f651294B9564800b2D01f35189A5bFbE",
+      "label": "Polygon PoS StateSender",
+      "source": "Polygon documentation",
+      "source_url": "https://docs.polygon.technology/pos/how-to/bridging/l1-l2-communication/state-transfer"
+    },
+    {
+      "network": "polygon",
+      "address": "0xA6FA4fB5f76172d178d61B04b0ecd319C5d1C0aa",
+      "label": "Polygon PoS ChildChainManager (proxy)",
+      "source": "Polygon documentation",
+      "source_url": "https://docs.polygon.technology/pos/how-to/bridging/l1-l2-communication/state-transfer"
+    },
+    {
+      "network": "polygon",
+      "address": "0x8397259c983751DAf40400790063935a11afa28a",
+      "label": "Polygon FxChild",
+      "source": "Polygon documentation",
+      "source_url": "https://docs.polygon.technology/pos/how-to/bridging/l1-l2-communication/state-transfer"
+    },
+    {
+      "network": "polygon",
+      "address": "0xd531Cf2142D9b9Dc8b077dF3c4E93B46E7Cf879a",
+      "label": "Polygon FxERC20ChildTunnel",
+      "source": "Polygon documentation",
+      "source_url": "https://docs.polygon.technology/pos/how-to/bridging/l1-l2-communication/state-transfer"
+    },
+    {
+      "network": "polygon",
+      "address": "0x0000000000000000000000000000000000001001",
+      "label": "Polygon PoS StateReceiver",
+      "source": "Polygon documentation",
+      "source_url": "https://docs.polygon.technology/pos/how-to/bridging/l1-l2-communication/state-transfer"
+    },
+    {
+      "network": "arbitrum-one",
+      "address": "0x5288c571Fd7aD117beA99bF60FE0846C4E84F933",
+      "label": "Arbitrum One L2 Gateway Router",
+      "source": "Arbitrum documentation",
+      "source_url": "https://docs.arbitrum.io/for-devs/dev-tools-and-resources/chain-info"
+    },
+    {
+      "network": "arbitrum-one",
+      "address": "0x09e9222E96E7B4AE2a407B98d48e330053351EEe",
+      "label": "Arbitrum One L2 ERC20 Gateway",
+      "source": "Arbitrum documentation",
+      "source_url": "https://docs.arbitrum.io/for-devs/dev-tools-and-resources/chain-info"
+    },
+    {
+      "network": "arbitrum-one",
+      "address": "0x6c411aD3E74De3E7Bd422b94A27770f5B86C623B",
+      "label": "Arbitrum One L2 WETH Gateway",
+      "source": "Arbitrum documentation",
+      "source_url": "https://docs.arbitrum.io/for-devs/dev-tools-and-resources/chain-info"
+    },
+    {
+      "network": "arbitrum-one",
+      "address": "0x0000000000000000000000000000000000000064",
+      "label": "Arbitrum ArbSys (withdrawals)",
+      "source": "Arbitrum documentation",
+      "source_url": "https://docs.arbitrum.io/for-devs/dev-tools-and-resources/chain-info"
+    },
+    {
+      "network": "optimism",
+      "address": "0x4200000000000000000000000000000000000010",
+      "label": "OP Mainnet L2StandardBridge (predeploy)",
+      "source": "OP Stack specification",
+      "source_url": "https://specs.optimism.io/protocol/predeploys.html"
+    },
+    {
+      "network": "optimism",
+      "address": "0x4200000000000000000000000000000000000007",
+      "label": "OP Mainnet L2CrossDomainMessenger (predeploy)",
+      "source": "OP Stack specification",
+      "source_url": "https://specs.optimism.io/protocol/predeploys.html"
+    },
+    {
+      "network": "base",
+      "address": "0x4200000000000000000000000000000000000010",
+      "label": "Base L2StandardBridge (predeploy)",
+      "source": "Base documentation",
+      "source_url": "https://docs.base.org/base-chain/tools/onchain-registry-api"
+    },
+    {
+      "network": "base",
+      "address": "0x4200000000000000000000000000000000000007",
+      "label": "Base L2CrossDomainMessenger (predeploy)",
+      "source": "Base documentation",
+      "source_url": "https://docs.base.org/base-chain/tools/onchain-registry-api"
+    },
+    {
+      "network": "ethereum",
+      "address": "0xc005dc82818d67AF737725bD4bf75435d065D239",
+      "label": "Hyperlane Mailbox (Ethereum)",
+      "source": "Hyperlane Registry",
+      "source_url": "https://github.com/hyperlane-xyz/hyperlane-registry/blob/main/chains/ethereum/addresses.yaml"
+    },
+    {
+      "network": "base",
+      "address": "0xeA87ae93Fa0019a82A727bfd3eBd1cFCa8f64f1D",
+      "label": "Hyperlane Mailbox (Base)",
+      "source": "Hyperlane Registry",
+      "source_url": "https://github.com/hyperlane-xyz/hyperlane-registry/blob/main/chains/base/addresses.yaml"
+    },
+    {
+      "network": "arbitrum-one",
+      "address": "0x979Ca5202784112f4738403dBec5D0F3B9daabB9",
+      "label": "Hyperlane Mailbox (Arbitrum One)",
+      "source": "Hyperlane Registry",
+      "source_url": "https://github.com/hyperlane-xyz/hyperlane-registry/blob/main/chains/arbitrum/addresses.yaml"
+    },
+    {
+      "network": "optimism",
+      "address": "0xd4C1905BB1D26BC93DAC913e13CaCC278CdCC80D",
+      "label": "Hyperlane Mailbox (OP Mainnet)",
+      "source": "Hyperlane Registry",
+      "source_url": "https://github.com/hyperlane-xyz/hyperlane-registry/blob/main/chains/optimism/addresses.yaml"
+    },
+    {
+      "network": "polygon",
+      "address": "0x5d934f4e2f797775e53561bB72aca21ba36B96BB",
+      "label": "Hyperlane Mailbox (Polygon PoS)",
+      "source": "Hyperlane Registry",
+      "source_url": "https://github.com/hyperlane-xyz/hyperlane-registry/blob/main/chains/polygon/addresses.yaml"
+    },
+    {
+      "network": "ethereum",
+      "address": "0x81D40F21F12A8F0E3252Bccb954D722d4c464B64",
+      "label": "Circle CCTP V2 MessageTransmitter (Ethereum)",
+      "source": "Circle CCTP V2 contract registry",
+      "source_url": "https://developers.circle.com/cctp/references/contract-addresses"
+    },
+    {
+      "network": "ethereum",
+      "address": "0x28b5a0e9C621a5BadaA536219b3a228C8168cf5d",
+      "label": "Circle CCTP V2 TokenMessenger (Ethereum)",
+      "source": "Circle CCTP V2 contract registry",
+      "source_url": "https://developers.circle.com/cctp/references/contract-addresses"
+    },
+    {
+      "network": "avalanche-c",
+      "address": "0x81D40F21F12A8F0E3252Bccb954D722d4c464B64",
+      "label": "Circle CCTP V2 MessageTransmitter (Avalanche C-Chain)",
+      "source": "Circle CCTP V2 contract registry",
+      "source_url": "https://developers.circle.com/cctp/references/contract-addresses"
+    },
+    {
+      "network": "avalanche-c",
+      "address": "0x28b5a0e9C621a5BadaA536219b3a228C8168cf5d",
+      "label": "Circle CCTP V2 TokenMessenger (Avalanche C-Chain)",
+      "source": "Circle CCTP V2 contract registry",
+      "source_url": "https://developers.circle.com/cctp/references/contract-addresses"
+    },
+    {
+      "network": "optimism",
+      "address": "0x81D40F21F12A8F0E3252Bccb954D722d4c464B64",
+      "label": "Circle CCTP V2 MessageTransmitter (OP Mainnet)",
+      "source": "Circle CCTP V2 contract registry",
+      "source_url": "https://developers.circle.com/cctp/references/contract-addresses"
+    },
+    {
+      "network": "optimism",
+      "address": "0x28b5a0e9C621a5BadaA536219b3a228C8168cf5d",
+      "label": "Circle CCTP V2 TokenMessenger (OP Mainnet)",
+      "source": "Circle CCTP V2 contract registry",
+      "source_url": "https://developers.circle.com/cctp/references/contract-addresses"
+    },
+    {
+      "network": "arbitrum-one",
+      "address": "0x81D40F21F12A8F0E3252Bccb954D722d4c464B64",
+      "label": "Circle CCTP V2 MessageTransmitter (Arbitrum One)",
+      "source": "Circle CCTP V2 contract registry",
+      "source_url": "https://developers.circle.com/cctp/references/contract-addresses"
+    },
+    {
+      "network": "arbitrum-one",
+      "address": "0x28b5a0e9C621a5BadaA536219b3a228C8168cf5d",
+      "label": "Circle CCTP V2 TokenMessenger (Arbitrum One)",
+      "source": "Circle CCTP V2 contract registry",
+      "source_url": "https://developers.circle.com/cctp/references/contract-addresses"
+    },
+    {
+      "network": "base",
+      "address": "0x81D40F21F12A8F0E3252Bccb954D722d4c464B64",
+      "label": "Circle CCTP V2 MessageTransmitter (Base)",
+      "source": "Circle CCTP V2 contract registry",
+      "source_url": "https://developers.circle.com/cctp/references/contract-addresses"
+    },
+    {
+      "network": "base",
+      "address": "0x28b5a0e9C621a5BadaA536219b3a228C8168cf5d",
+      "label": "Circle CCTP V2 TokenMessenger (Base)",
+      "source": "Circle CCTP V2 contract registry",
+      "source_url": "https://developers.circle.com/cctp/references/contract-addresses"
+    },
+    {
+      "network": "polygon",
+      "address": "0x81D40F21F12A8F0E3252Bccb954D722d4c464B64",
+      "label": "Circle CCTP V2 MessageTransmitter (Polygon PoS)",
+      "source": "Circle CCTP V2 contract registry",
+      "source_url": "https://developers.circle.com/cctp/references/contract-addresses"
+    },
+    {
+      "network": "polygon",
+      "address": "0x28b5a0e9C621a5BadaA536219b3a228C8168cf5d",
+      "label": "Circle CCTP V2 TokenMessenger (Polygon PoS)",
+      "source": "Circle CCTP V2 contract registry",
+      "source_url": "https://developers.circle.com/cctp/references/contract-addresses"
+    }
   ]
 }

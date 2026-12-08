@@ -232,6 +232,25 @@ def build_transaction_evidence(tx):
                 "limitations": item.get("interpretation") or "Raw ERC-4626-compatible vault event; no asset/share normalization or valuation.",
             })
 
+    for index, item in enumerate(tx.get("bridge_messages") or []):
+        if isinstance(item, dict):
+            protocol_events.append({
+                "row_type": "bridge_message_event",
+                "event_type": "Hyperlane" + str(item.get("event_type") or "Message"),
+                "event_shape": "Hyperlane Mailbox message-ID event",
+                "contract_address": item.get("mailbox_contract"),
+                "participants": _unique_addresses(item.get("mailbox_contract")),
+                "from_address": None,
+                "to_address": None,
+                "state": "dispatched" if item.get("event_type") == "DispatchId" else "processed",
+                "message_id": item.get("message_id"),
+                "raw_value": None,
+                "event_index": item.get("log_index"),
+                "evidence_source": "receipt_log",
+                "source_index": index,
+                "limitations": "Exact Hyperlane message-ID event; emitting contract identity still requires independently sourced bridge labels.",
+            })
+
     for index, item in enumerate(tx.get("balancer_liquidity_events") or []):
         if isinstance(item, dict):
             provider = item.get("liquidity_provider") or item.get("asset_manager")
@@ -272,6 +291,7 @@ def build_transaction_evidence(tx):
     liquidity_flow = tx.get("defi_liquidity_flow") or {}
     initialization_flow = tx.get("defi_pool_initialization_flow") or {}
     balancer_liquidity_flow = tx.get("balancer_liquidity_flow") or {}
+    bridge_flow = tx.get("bridge_flow") or {}
 
     coverage = [
         _coverage("native_and_erc20_movements", token_flow, "transfer_count",
@@ -291,6 +311,8 @@ def build_transaction_evidence(tx):
                   sum(1 for item in tx.get("lending_events") or [] if isinstance(item, dict))),
         _coverage("balancer_v2_liquidity", balancer_liquidity_flow, "pool_balance_changed_row_count",
                   sum(1 for item in tx.get("balancer_liquidity_events") or [] if isinstance(item, dict))),
+        _coverage("hyperlane_bridge_messages", bridge_flow, "message_event_count",
+                  sum(1 for item in tx.get("bridge_messages") or [] if isinstance(item, dict))),
         _coverage("erc4626_vault_flows", vault_flow, "event_count",
                   sum(1 for item in tx.get("vault_events") or [] if isinstance(item, dict))),
     ]
@@ -332,6 +354,7 @@ def build_transaction_evidence(tx):
             "lending_event_count": sum(1 for row in (tx.get("lending_events") or []) if isinstance(row, dict)),
             "vault_event_count": sum(1 for row in protocol_events if row.get("event_type") in ("VaultDeposit", "VaultWithdraw")),
             "balancer_v2_liquidity_event_count": sum(1 for row in protocol_events if row.get("event_shape") == "Balancer-V2-compatible" and row.get("event_type") in ("PoolBalanceChanged", "PoolBalanceManaged")),
+            "bridge_message_event_count": sum(1 for row in protocol_events if row.get("row_type") == "bridge_message_event"),
         },
         "interpretation": "Unified index of typed evidence returned by this transaction investigation. Protocol events are not added to asset movements; rows are not a complete historical balance or ownership ledger, and amounts from different standards must not be summed.",
     }

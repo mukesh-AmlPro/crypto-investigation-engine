@@ -313,7 +313,7 @@ def test_crosschain_nft_parties_enable_bridge_evidence_but_token_match_is_candid
                   classification="INDEPENDENTLY VERIFIED", source="test fixture", source_url="test://destination-bridge")
 
     result = asyncio.run(crosschain.correlate("ethereum", "NFT-SOURCE", "base", "NFT-DEST"))
-    assert result["correlation_confidence"] == "High"
+    assert result["correlation_confidence"] == "Medium"
     assert result["nft_candidates"][0]["token_id"] == "42"
     assert result["nft_candidates"][0]["evidence_status"] == "candidate_only_unverified_contract_mapping"
     checks = {item["check"]: item["result"] for item in result["checks"]}
@@ -343,3 +343,156 @@ def test_nft_token_id_similarity_never_replaces_bridge_evidence(monkeypatch):
     assert result["correlation_confidence"] == "Insufficient evidence"
     assert len(result["nft_candidates"]) == 1
     assert {item["check"]: item["result"] for item in result["checks"]}["NFT movement similarity (candidate only)"] == "candidate only"
+
+
+
+@pytest.mark.parametrize(("variant", "confidence", "match_status"), [
+    ("verified", "High", "matched"),
+    ("duplicate", "Low", "ambiguous"),
+    ("unrelated_emitter", "Low", "unverified emitters"),
+    ("truncated", "Medium", "matched"),
+])
+def test_crosschain_hyperlane_requires_unique_corroborated_events(monkeypatch, variant, confidence, match_status):
+    source_mailbox = "0x" + "a1" * 20
+    destination_mailbox = "0x" + "b2" * 20
+    message_id = "0x" + "c3" * 32
+    src = {
+        "tx_hash": "HL-S", "timestamp": "2026-01-01T00:00:00+00:00", "transfers": [],
+        "bridge_messages": [{"event_type": "DispatchId", "message_id": message_id,
+                             "mailbox_contract": source_mailbox, "log_index": 5}],
+    }
+    dst = {
+        "tx_hash": "HL-D", "timestamp": "2026-01-01T00:12:00+00:00", "transfers": [],
+        "bridge_messages": [{"event_type": "ProcessId", "message_id": message_id,
+                             "mailbox_contract": destination_mailbox, "log_index": 9}],
+    }
+    if variant == "duplicate":
+        dst["bridge_messages"].append({**dst["bridge_messages"][0], "log_index": 10})
+    if variant == "unrelated_emitter":
+        dst["from"] = destination_mailbox
+        dst["bridge_messages"][0]["mailbox_contract"] = "0x" + "e5" * 20
+    if variant == "truncated":
+        dst["bridge_flow"] = {"truncated": True}
+    monkeypatch.setattr(crosschain, "get_adapter", lambda n: FakeEVM({"HL-S": src, "HL-D": dst}))
+    with connect() as db:
+        add_label(db, network="ethereum", address=source_mailbox, label="Hyperlane source mailbox",
+                  category="bridge", classification="INDEPENDENTLY VERIFIED",
+                  source="Hyperlane docs", source_url="https://docs.hyperlane.xyz/")
+        add_label(db, network="base", address=destination_mailbox, label="Hyperlane destination mailbox",
+                  category="bridge", classification="INDEPENDENTLY VERIFIED",
+                  source="Hyperlane docs", source_url="https://docs.hyperlane.xyz/")
+
+    result = asyncio.run(crosschain.correlate("ethereum", "HL-S", "base", "HL-D"))
+
+    assert result["correlation_confidence"] == confidence
+    matches = result["hyperlane_message_matches"]
+    if variant == "duplicate":
+        assert matches == []
+    else:
+        assert matches[0]["message_id"] == message_id
+        assert matches[0]["mailboxes_verified"] is (variant != "unrelated_emitter")
+    checks = {item["check"]: item["result"] for item in result["checks"]}
+    assert checks["Hyperlane message ID"] == match_status
+    assert checks["bridge contract evidence (source)"] == "present"
+    assert checks["bridge evidence (destination)"] == "present"
+
+
+def test_hyperlane_message_id_without_independent_bridge_labels_is_insufficient(monkeypatch):
+    message_id = "0x" + "d4" * 32
+    src = {"tx_hash": "HL-NOLABEL-S", "timestamp": "2026-01-01T00:00:00+00:00", "transfers": [],
+           "bridge_messages": [{"event_type": "DispatchId", "message_id": message_id,
+                                "mailbox_contract": "0x" + "a1" * 20}]}
+    dst = {"tx_hash": "HL-NOLABEL-D", "timestamp": "2026-01-01T00:10:00+00:00", "transfers": [],
+           "bridge_messages": [{"event_type": "ProcessId", "message_id": message_id,
+                                "mailbox_contract": "0x" + "b2" * 20}]}
+    monkeypatch.setattr(crosschain, "get_adapter", lambda n: FakeEVM({"HL-NOLABEL-S": src, "HL-NOLABEL-D": dst}))
+
+    result = asyncio.run(crosschain.correlate("ethereum", "HL-NOLABEL-S", "base", "HL-NOLABEL-D"))
+
+    assert result["correlation_confidence"] == "Insufficient evidence"
+    assert result["hyperlane_message_matches"][0]["evidence_status"] == "exact_message_id_match"
+
+
+def test_hyperlane_message_id_mismatch_prevents_amount_time_only_high_confidence(monkeypatch):
+    source_mailbox = "0x" + "a1" * 20
+    destination_mailbox = "0x" + "b2" * 20
+    src = {"tx_hash": "HL-MISMATCH-S", "timestamp": "2026-01-01T00:00:00+00:00",
+           "transfers": [], "bridge_messages": [{"event_type": "DispatchId", "message_id": "0x" + "11" * 32,
+                                                "mailbox_contract": source_mailbox}]}
+    dst = {"tx_hash": "HL-MISMATCH-D", "timestamp": "2026-01-01T00:10:00+00:00",
+           "transfers": [], "bridge_messages": [{"event_type": "ProcessId", "message_id": "0x" + "22" * 32,
+                                                "mailbox_contract": destination_mailbox}]}
+    monkeypatch.setattr(crosschain, "get_adapter", lambda n: FakeEVM({"HL-MISMATCH-S": src, "HL-MISMATCH-D": dst}))
+    with connect() as db:
+        add_label(db, network="ethereum", address=source_mailbox, label="Hyperlane source mailbox",
+                  category="bridge", classification="INDEPENDENTLY VERIFIED", source="Hyperlane docs",
+                  source_url="https://docs.hyperlane.xyz/")
+        add_label(db, network="base", address=destination_mailbox, label="Hyperlane destination mailbox",
+                  category="bridge", classification="INDEPENDENTLY VERIFIED", source="Hyperlane docs",
+                  source_url="https://docs.hyperlane.xyz/")
+
+    result = asyncio.run(crosschain.correlate("ethereum", "HL-MISMATCH-S", "base", "HL-MISMATCH-D"))
+
+    assert result["correlation_confidence"] == "Low"
+    assert {item["check"]: item["result"] for item in result["checks"]}["Hyperlane message ID"] == "mismatch"
+
+
+
+def test_official_hyperlane_mailbox_pack_contains_sourced_verified_addresses():
+    from app.intel import labels
+
+    mailbox = "0xc005dc82818d67AF737725bD4bf75435d065D239"
+    with connect() as db:
+        labels.load_official_packs(db)
+        records = labels.labels_for(db, "ethereum", [mailbox]).get(mailbox, [])
+
+    match = next(x for x in records if x["label"] == "Hyperlane Mailbox (Ethereum)")
+    assert match["classification"] == "OFFICIALLY CONFIRMED"
+    assert match["category"] == "bridge"
+    assert match["source"] == "Hyperlane Registry"
+    assert match["source_url"].endswith("/chains/ethereum/addresses.yaml")
+
+
+
+def test_official_circle_cctp_v2_contract_pack_is_sourced_and_verified():
+    from app.intel import labels
+
+    transmitter = "0x81D40F21F12A8F0E3252Bccb954D722d4c464B64"
+    messenger = "0x28b5a0e9C621a5BadaA536219b3a228C8168cf5d"
+    with connect() as db:
+        labels.load_official_packs(db)
+        ethereum = labels.labels_for(db, "ethereum", [transmitter, messenger])
+        base = labels.labels_for(db, "base", [transmitter, messenger])
+
+    for records in (ethereum, base):
+        assert any(x["label"].startswith("Circle CCTP V2 MessageTransmitter") and
+                   x["classification"] == "OFFICIALLY CONFIRMED" and x["source_url"].endswith("/references/contract-addresses")
+                   for rows in records.values() for x in rows)
+        assert any(x["label"].startswith("Circle CCTP V2 TokenMessenger") and
+                   x["classification"] == "OFFICIALLY CONFIRMED" and x["source_url"].endswith("/references/contract-addresses")
+                   for rows in records.values() for x in rows)
+
+
+def test_amount_and_time_similarity_with_two_bridge_labels_is_not_high_without_exact_message_id(monkeypatch):
+    source_mailbox = "0x" + "a1" * 20
+    destination_mailbox = "0x" + "b2" * 20
+    from_address = "0x" + "11" * 20
+    to_address = "0x" + "22" * 20
+    from app.chains.base import transfer
+    src = {"tx_hash": "NO-ID-S", "timestamp": "2026-01-01T00:00:00+00:00",
+           "transfers": [transfer("ethereum", "NO-ID-S", from_address=from_address, to_address=source_mailbox, amount="10", asset="USDC")],
+           "bridge_messages": []}
+    dst = {"tx_hash": "NO-ID-D", "timestamp": "2026-01-01T00:10:00+00:00",
+           "transfers": [transfer("base", "NO-ID-D", from_address=destination_mailbox, to_address=to_address, amount="10", asset="USDC")],
+           "bridge_messages": []}
+    monkeypatch.setattr(crosschain, "get_adapter", lambda n: FakeEVM({"NO-ID-S": src, "NO-ID-D": dst}))
+    with connect() as db:
+        add_label(db, network="ethereum", address=source_mailbox, label="Source bridge",
+                  category="bridge", classification="INDEPENDENTLY VERIFIED", source="official", source_url="https://bridge.example/source")
+        add_label(db, network="base", address=destination_mailbox, label="Destination bridge",
+                  category="bridge", classification="INDEPENDENTLY VERIFIED", source="official", source_url="https://bridge.example/destination")
+
+    result = asyncio.run(crosschain.correlate("ethereum", "NO-ID-S", "base", "NO-ID-D"))
+
+    assert result["correlation_confidence"] == "Medium"
+    assert result["hyperlane_message_matches"] == []

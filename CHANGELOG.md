@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-05 — Hyperlane message-ID cross-chain correlation
+
+- Decode Hyperlane Mailbox DispatchId and ProcessId receipt events into typed bridge-message evidence.
+- Correlate source and destination transactions only on exact message-ID equality, and require independently sourced bridge labels before treating a match as strong evidence.
+- Keep message IDs separate from asset movements; mismatches prevent amount/time-only escalation to high confidence.
+- Add official Circle CCTP V2 MessageTransmitter/TokenMessenger labels for six EVM networks; amount/time-only CCTP candidates remain Medium at most because this release does not decode an exact CCTP message identifier.
+- Tighten confidence so amount/time similarity plus bridge labels cannot produce High confidence without an exact Hyperlane message-ID match.
+- Add transaction evidence indexing, UI match details, regression tests and documented limitations.
+
+
 ## 2026-12-05 — Balancer V2 pool history and registry evidence
 
 - Added authenticated bounded pool history by explicit Vault address and pool ID, with a 2,000-block range and 500-log cap.
