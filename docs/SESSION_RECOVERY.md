@@ -14,3 +14,19 @@ The [milestone register](https://github.com/mukesh-AmlPro/crypto-investigation-e
 The selector reads files and emits JSON. It never runs instructions from the checkpoint or modifies branches, issues or the Project Board. A waiting queue is a checkpoint state, not evidence that the M0–M12 mission has finished. Protected main merges and production deployment remain owner-authorized.
 
 Run the offline test with `python -m unittest discover -s scripts/tests -p test_mission_recovery.py -v`. It verifies deterministic recovery across independent processes, stale-main rejection, dependency validation and acceptance gates.
+
+## Windows watchdog
+
+The watchdog uses the existing authenticated ChatGPT CLI session and defers task selection to the same repository queue. An OS-held lock allows one scheduled execution at a time and is released when its process exits. A tick ends when the queue is empty or a checkpoint has not advanced. It waits two hours after recognized usage limits and 30 minutes after a failed verification or resume. Its JSON state and event log contain status, queue revision, slice, and retry time. Codex transcripts and credentials are excluded.
+
+From the authorized Windows user's shell, run the PowerShell runner from a stable checkout containing this PR. Use the exact local session ID already associated with the active Goal. The scheduled user must have a supported execution policy for the runner and a valid ChatGPT login. Use one execution host for this Goal to avoid simultaneous turns.
+
+```powershell
+.\scripts\amlpro-watchdog.ps1 -Action Install -SessionId <SESSION_ID>
+```
+
+The task uses a five-minute trigger and a logon trigger, with `IgnoreNew` and limited privileges. The interactive-token principal can resume after the authorized user signs in following a reboot. The task does not store a Windows password. Use `-Action Stop` to create the emergency marker, disable the task and stop it. Use `-Action Enable` to clear the marker and re-enable the installed task.
+
+Run `python -m unittest discover -s scripts/tests -p test_amlpro_watchdog.py -v` to verify independent OS lock release after a child process is killed, next-batch selection, usage backoff, emergency stop and CLI argument handling. A real deployment also requires a successful authenticated session resume and Task Scheduler run history showing separate eligible launches.
+
+The managed runner test exercised the native CLI and Windows interfaces. Codex CLI 0.174.0 could report its version and resume options but returned `Error finding codex home` on session resume. PowerShell blocked script execution, Task Scheduler's CIM provider returned `0x80041003` (access denied), and the Git HTTPS origin was unreachable from the shell. Installation and an unattended Windows launch therefore remain unverified. The in-app M0–M12 Goal continued across execution batches independently of the Windows task.
