@@ -517,13 +517,23 @@
     {
       "id": "network-pagination-hosted-readback",
       "task": "A05",
-      "state": "Ready",
-      "next_action": "Read the existing exact-head live capability run. Hosted backend logs show 729 tests passed, including all seven pagination regressions. Record the default and keyed matrix results once available.",
+      "state": "In Review",
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/236",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48153967596",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48153967238",
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48153967596/job/147788215370"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48153967596/job/147788215370",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48153967238/job/147788215046"
+      ]
+    },
+    {
+      "id": "network-history-sample-evidence",
+      "task": "A05",
+      "state": "Ready",
+      "next_action": "Distinguish successful empty history responses from verified transfer evidence in the capability matrix. Preserve network uptime indicators and test empty, partial, and nonempty results against the existing schema.",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/236",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48153967238/job/147788215046"
       ]
     }
   ],
