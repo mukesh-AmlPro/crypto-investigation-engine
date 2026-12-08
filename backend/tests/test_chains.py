@@ -755,7 +755,7 @@ def test_evm_rpc_preserves_rate_limit_after_all_configured_endpoints(monkeypatch
     with pytest.raises(base.RateLimited, match="retry later"):
         run(adapter.rpc("eth_getLogs", [{"topics": []}]))
     assert request.await_count == 2
-    assert adapter.rpc_provenance()["rpc_fallbacks"][0]["error"] == "RateLimited"
+    assert adapter.rpc_provenance()["rpc_fallbacks"][0]["error"] == "ProviderRefusal"
 
 
 def test_evm_rpc_log_provider_restriction_is_reported_as_missing_history_configuration(monkeypatch):
