@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 import sys
 import unittest
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from progress_sources import ENDPOINTS, PRODUCTION, observe, observe_production
@@ -38,6 +38,22 @@ class SourceTests(unittest.TestCase):
         report = observe(read)
         self.assertTrue(all(report[name]["status"].startswith("Unavailable") for name in ENDPOINTS))
         self.assertTrue(report["Live website and deployment health"]["status"].startswith("0/3"))
+
+    def test_rate_limit_stops_github_probes_and_preserves_section_statuses(self):
+        calls = []
+
+        def read(request, timeout):
+            calls.append(request.full_url)
+            if request.full_url.startswith(PRODUCTION):
+                raise URLError("production fixture offline")
+            raise HTTPError(request.full_url, 429, "rate limited", None, BytesIO())
+
+        report = observe(read)
+        self.assertEqual(len([url for url in calls if not url.startswith(PRODUCTION)]), 1)
+        self.assertEqual(len([url for url in calls if url.startswith(PRODUCTION)]), 3)
+        self.assertEqual(report["GitHub Actions"]["status"], "Unavailable · HTTP 429")
+        for name in list(ENDPOINTS)[1:]:
+            self.assertEqual(report[name]["status"], "Unavailable · GitHub rate limit reached")
 
     def test_production_distinguishes_readiness_from_deployment_metadata(self):
         bodies = iter([b"Follow the Funds", b'{"status":"healthy"}', b'{"status":"not_ready"}'])
