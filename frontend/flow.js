@@ -19,6 +19,7 @@ const FC_CSS = `
 .fce.hl path.ln{stroke:#ffd166;opacity:1;stroke-width:4}.fcn.hl rect.card{stroke:#ffd166;stroke-width:2.6}.fc-dim{opacity:.25}
 .fc-day{margin:14px 0 4px;font-weight:800;color:#c9bba2;font-size:12px}.fc-step{display:grid;grid-template-columns:70px minmax(0,1fr) auto;gap:8px;padding:6px 8px;border-left:3px solid #4a3820;margin-left:6px;font-size:12px}
 .fcn.sel rect.card{stroke:#ffd166;stroke-width:2.6}.fcn.msel rect.card{stroke:#ffd166;stroke-dasharray:5 3;stroke-width:2.4}.fce.hot path.ln{stroke:#ff9f43;opacity:1}.fcn .col{fill:#ffd166;font:800 11px Inter,system-ui,sans-serif}
+.fcn:focus-visible rect.card,.fce:focus-visible path.ln{stroke:#fff;stroke-width:4;opacity:1}.fc-dim:focus-visible{opacity:1}
 #fcBand{position:absolute;border:1px dashed #ffd166;background:#ffd16614;pointer-events:none;display:none}.fcn text{pointer-events:none}.fcn .t1{fill:#eaf3ff;font:700 12px Inter,system-ui,sans-serif}
 .fcn .t2{fill:#8fa6c4;font:10.5px ui-monospace,Menlo,monospace}.fcn .sym{fill:#221307;font:800 8.5px Inter,system-ui,sans-serif}
 .fcn .flag{fill:#ff8fa3;font:800 13px Inter,system-ui,sans-serif}.fcn .note{fill:#ffd166;font:12px sans-serif}
@@ -192,14 +193,16 @@ function fcRender() {
     let hl = FC.hl ? (FC.hl.edges.has(e.key) ? 'hl' : 'fc-dim') : '';
     if (!FC.hl && FC.hlMode === 'risk') hl = [a, b].some(n => ['bad', 'risk'].includes(fcNodeClass(n))) ? 'hot' : 'fc-dim';
     if (!FC.hl && hot.size) hl = hot.has(e.key) ? 'hot' : 'fc-dim';
-    es += `<g class="fce ${hl} ${FC.selEdge === e.key ? 'sel' : ''}" data-edge="${escapeHtml(e.key)}"><path class="ln" d="${c.d}" stroke-width="${w.toFixed(1)}" marker-end="url(#fcArrow)"></path><path class="hit" d="${c.d}"></path>` +
+    const name = `Transfers from ${fcTitle(a)} to ${fcTitle(b)}: ${label}`;
+    es += `<g class="fce ${hl} ${FC.selEdge === e.key ? 'sel' : ''}" data-edge="${escapeHtml(e.key)}" role="button" tabindex="0" aria-controls="fcPanel" aria-label="${escapeHtml(name)}"><path class="ln" d="${c.d}" stroke-width="${w.toFixed(1)}" marker-end="url(#fcArrow)"></path><path class="hit" d="${c.d}"></path>` +
       `<rect class="lb" x="${mx - lw / 2}" y="${my - 10}" width="${lw}" height="19"></rect><text x="${mx}" y="${my + 3.5}" text-anchor="middle">${escapeHtml(label)}</text></g>`;
   }
   FC.links.forEach((l, i) => {
     const a = FC.nodes.get(l.from), b = FC.nodes.get(l.to); if (!a || !b) return;
     const c = fcCurve(a, b, 0), mx = bez(0.5, c.sx, c.c1, c.c2, c.ex), my = bez(0.5, c.sy, c.sy, c.ey, c.ey);
     const label = `Bridge → ${netName(b.net)} · ${l.confidence}`, lw = label.length * 6.1 + 14;
-    es += `<g class="fce fcl ${FC.selEdge === 'link:' + i ? 'sel' : ''}" data-edge="link:${i}"><path class="ln" d="${c.d}" stroke-width="2.4" marker-end="url(#fcArrow)"></path><path class="hit" d="${c.d}"></path>` +
+    const name = `Bridge correlation from ${fcTitle(a)} to ${fcTitle(b)}: ${l.confidence}`;
+    es += `<g class="fce fcl ${FC.selEdge === 'link:' + i ? 'sel' : ''}" data-edge="link:${i}" role="button" tabindex="0" aria-controls="fcPanel" aria-label="${escapeHtml(name)}"><path class="ln" d="${c.d}" stroke-width="2.4" marker-end="url(#fcArrow)"></path><path class="hit" d="${c.d}"></path>` +
       `<rect class="lb" x="${mx - lw / 2}" y="${my - 10}" width="${lw}" height="19"></rect><text x="${mx}" y="${my + 3.5}" text-anchor="middle">${escapeHtml(label)}</text></g>`;
   });
   let ns = '';
@@ -209,13 +212,16 @@ function fcRender() {
       FC.hl ? (FC.hl.nodes.has(a) ? 'hl' : 'fc-dim') : (!FC.hl && FC.hlMode === 'risk' && !['bad', 'risk'].includes(fcNodeClass(n)) && a !== FC.seed ? 'fc-dim' : '')].join(' ');
     const fill = n.color ? ` style="fill:${escapeHtml(n.color)}"` : '';
     const sub = (n.alias || (n.labels || []).length) ? short(n.address) : (n.sanctions && !/No match|Insufficient/.test(n.sanctions) ? n.sanctions : netName(n.net));
-    ns += `<g class="${cls}" data-node="${escapeHtml(a)}" transform="translate(${n.x},${n.y})"><rect class="card" x="${-FC_W / 2}" y="${-FC_H / 2}" width="${FC_W}" height="${FC_H}" rx="11"${fill}></rect>` +
+    const name = `${fcTitle(n)} · ${netName(n.net)} · ${n.address}`;
+    ns += `<g class="${cls}" data-node="${escapeHtml(a)}" role="button" tabindex="0" aria-controls="fcPanel" aria-label="${escapeHtml(name)}" transform="translate(${n.x},${n.y})"><rect class="card" x="${-FC_W / 2}" y="${-FC_H / 2}" width="${FC_W}" height="${FC_H}" rx="11"${fill}></rect>` +
       `<circle cx="${-FC_W / 2 + 20}" cy="0" r="12" fill="${n.net === FC.net ? '#f2b544' : '#c79bff'}"></circle><text class="sym" x="${-FC_W / 2 + 20}" y="3" text-anchor="middle">${escapeHtml(fcSym(n.net))}</text>` +
       `<text class="t1" x="${-FC_W / 2 + 40}" y="-4">${escapeHtml(fcTitle(n).slice(0, 22))}</text><text class="t2" x="${-FC_W / 2 + 40}" y="13">${escapeHtml(String(sub).slice(0, 26))}</text>` +
       (fcNodeClass(n) === 'bad' ? `<text class="flag" x="${FC_W / 2 - 16}" y="-6">⚠</text>` : fcIsBridge(n) ? `<text class="flag br" x="${FC_W / 2 - 18}" y="-6">⇄</text>` : '') + (n.note ? `<text class="note" x="${FC_W / 2 - 16}" y="16">✎</text>` : '') + (FC.collapsed.has(a) ? `<text class="col" x="${FC_W / 2 - 4}" y="4" text-anchor="end" transform="translate(16,0)">⊕</text>` : '') +
       `<title>${escapeHtml(netName(n.net) + ': ' + n.address + (n.sanctions ? '\nSanctions: ' + n.sanctions : '') + (n.labels || []).map(l => '\n' + l.label + ' (' + l.source + ')').join('') + (n.note ? '\nNote: ' + n.note : ''))}</title></g>`;
   });
+  const focus = document.activeElement?.closest('#fcSvg [data-node], #fcSvg [data-edge]');
   $('fcEdges').innerHTML = es; $('fcNodes').innerHTML = ns;
+  if (focus) fcRestoreGraphFocus(focus.dataset.node, focus.dataset.edge);
   if (typeof fcAfterRender === 'function') fcAfterRender(visibleNodes);
   $('fcEmpty').classList.toggle('hidden', FC.nodes.size > 0);
   fcApplyView(); fcRenderTable(); fcRefreshAssets();
@@ -310,12 +316,24 @@ async function fcSearchPath(target) {
 }
 
 // ------------------------------------------------------------------ side panel
+function fcRestoreGraphFocus(node, edge) {
+  const kind = node ? 'node' : 'edge', id = node || edge;
+  const target = [...$('fcSvg').querySelectorAll(`[data-${kind}]`)].find(el => el.dataset[kind] === id);
+  (target || $('fcFind')).focus();
+}
+function fcCloseEvidence() {
+  const {sel, selEdge} = FC;
+  FC.sel = FC.selEdge = null;
+  $('fcPanel').classList.add('hidden');
+  fcRender();
+  fcRestoreGraphFocus(sel, selEdge);
+}
 async function fcSelectNode(id) {
   FC.sel = id; FC.selEdge = null; fcRender(); const n = FC.nodes.get(id), a = n.address; const p = $('fcPanel'); p.classList.remove('hidden');
   const head = () => `<div class="sectionhead"><div><h2 style="font-size:15px">${escapeHtml(fcTitle(n))}</h2><small>${escapeHtml(netName(n.net))}</small><br><small class="mono">${escapeHtml(a)}</small></div><button class="btn secondary" data-fc="close">✕</button></div>
     <p><span class="${sancClass(n.sanctions)}">${escapeHtml(n.sanctions || 'Not screened yet')}</span> ${(n.labels || []).map(l => `<span class="badge b-warn" title="${escapeHtml(l.classification + ' · ' + l.source + (l.source_url ? ' · ' + l.source_url : ''))}">${escapeHtml(l.label)}</span>`).join(' ')}</p>`;
   p.innerHTML = head() + '<p class="hint">Retrieving transfers…</p>';
-  let d; try { d = await fcLoad(id); } catch (e) { p.innerHTML = head() + `<div class="message error">${escapeHtml(e.message)}</div>` + fcBridgeTools(n) + fcNodeTools(n); return; }
+  let d; try { d = await fcLoad(id); } catch (e) { if (FC.sel === id) p.innerHTML = head() + `<div class="message error">${escapeHtml(e.message)}</div>` + fcBridgeTools(n) + fcNodeTools(n); return; }
   if (FC.sel !== id) return; fcRender();
   const list = d.transfers.filter(t => FC.panelDir === 'all' || (FC.panelDir === 'in' ? t.to_address === a : t.from_address === a)).slice(0, 300);
   const ins = d.transfers.filter(t => t.to_address === a).length, outs = d.transfers.filter(t => t.from_address === a).length;
@@ -417,7 +435,7 @@ $('fcPanel').addEventListener('click', async e => {
   const rm = e.target.closest('[data-fcrmtx]'); if (rm) { fcPush(); FC.tx.delete(rm.dataset.fcrmtx); return FC.selEdge && fcSelectEdge(FC.selEdge); }
   const act = e.target.closest('[data-fc]')?.dataset.fc; if (!act) return;
   try {
-    if (act === 'close') { FC.sel = FC.selEdge = null; $('fcPanel').classList.add('hidden'); return fcRender(); }
+    if (act === 'close') return fcCloseEvidence();
     if (act === 'in' || act === 'out') { await fcExpand(id, act, Math.max(1, Math.min(50, Number($('fcN').value) || 5))); return fcSelectNode(id); }
     if (act === 'more') { await fcLoad(id, true); return fcSelectNode(id); }
     if (act === 'bridge') return await fcFollowBridge(n);
@@ -449,6 +467,27 @@ $('fcPanel').addEventListener('change', e => {
 // ------------------------------------------------------------------ canvas interaction
 (function fcInteractions() {
   const svg = $('fcSvg'); let drag = null;
+  svg.setAttribute('role', 'group');
+  const panel = $('fcPanel');
+  panel.tabIndex = -1;
+  panel.setAttribute('aria-label', 'Fund flow evidence');
+  const openEvidence = target => {
+    const item = target.closest('[data-node], [data-edge]');
+    if (!item) return false;
+    if (item.dataset.node) fcSelectNode(item.dataset.node);
+    else fcSelectEdge(item.dataset.edge);
+    panel.focus();
+    return true;
+  };
+  svg.addEventListener('keydown', e => {
+    if ((e.key === 'Enter' || e.key === ' ') && openEvidence(e.target)) e.preventDefault();
+  });
+  svg.addEventListener('click', e => { if (e.detail === 0) openEvidence(e.target); });
+  panel.addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || e.defaultPrevented) return;
+    e.stopPropagation();
+    fcCloseEvidence();
+  });
   const pt = e => { const r = svg.getBoundingClientRect(); return {x: (e.clientX - r.left - FC.view.x) / FC.view.k, y: (e.clientY - r.top - FC.view.y) / FC.view.k}; };
   svg.addEventListener('wheel', e => { e.preventDefault(); const f = e.deltaY < 0 ? 1.12 : 1 / 1.12; const r = svg.getBoundingClientRect(); const mx = e.clientX - r.left, my = e.clientY - r.top;
     const k = Math.max(0.15, Math.min(3, FC.view.k * f)); const g = k / FC.view.k; FC.view.x = mx - g * (mx - FC.view.x); FC.view.y = my - g * (my - FC.view.y); FC.view.k = k; fcApplyView(); }, {passive: false});
