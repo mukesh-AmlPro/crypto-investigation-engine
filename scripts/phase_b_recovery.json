@@ -158,10 +158,22 @@
     {
       "id": "case-reviewer-workspace",
       "task": "A21",
-      "state": "Ready",
-      "next_action": "Extend the existing reviewer PR with Super Admin assignment and removal controls, and a read-only reviewer case view that retains evidence download and report export. Verify in the workspace browser fixture.",
+      "state": "QA Testing",
+      "next_action": "Read the exact-head Chromium job and resolve any reviewer workspace regression before review.",
       "evidence": [
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/229"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/229",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/154af06f68c86dd103fd401c0703335142790016",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/47993014520"
+      ]
+    },
+    {
+      "id": "bridge-message-corroboration",
+      "task": "A12",
+      "state": "Ready",
+      "next_action": "Compare the open Hyperlane message-ID implementations against main. Verify confidence is downgraded when chain, message or transfer evidence conflicts, and select a nonduplicative correction.",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/98",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/113"
       ]
     }
   ]
