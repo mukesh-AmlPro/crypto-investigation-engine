@@ -75,7 +75,9 @@ def build(register, checkpoint, main_sha, proofs=None):
         urls = [url for url in links if name in evidence and evidence[name] in url]
         if name == "Issues":
             urls = sorted({f"https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/{t['issue']}" for t in tasks.values()})
-        sections.append({"name": name, "status": "Recorded evidence" if urls else "Unverified", "links": urls})
+        saved = checkpoint.get("observations", {}).get(name)
+        sections.append({"name": name, "status": "Recorded evidence" if urls or saved else "Unverified",
+                         "links": urls, "confirmed": saved})
     return {"schema_version": 1, "updated_at": timestamp, "main_sha": main_sha,
             "milestones": [group(f"M{i} {name}", ids) for i, (name, ids) in enumerate(MILESTONES)],
             "modules": [group(f"AMLPro {name}", ids) for name, ids in MODULES.items()], "tasks": tasks,
