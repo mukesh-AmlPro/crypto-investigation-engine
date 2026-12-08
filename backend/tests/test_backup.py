@@ -1,6 +1,9 @@
 import json
 import os
 import sqlite3
+import subprocess
+import sys
+from contextlib import closing
 from pathlib import Path
 
 import pytest
@@ -176,3 +179,50 @@ def test_restore_cleans_partial_staging_when_evidence_copy_fails(populated, tmp_
     assert not list(target_db.parent.glob(target_db.name + ".restore-stage-*"))
     assert not list(target_vault.parent.glob(target_vault.name + ".restore-stage-*"))
 
+
+
+def test_legacy_case_schema_restores_and_migrates_in_a_fresh_process(populated, tmp_path):
+    _, case_id, _ = populated
+    db_path = database_path()
+    with closing(sqlite3.connect(db_path)) as db, db:
+        for index in ("idx_cases_tenant_updated", "idx_cases_owner", "idx_cases_assignee"):
+            db.execute(f"DROP INDEX {index}")
+        for column in ("tenant_id", "owner_user_id", "assigned_user_id"):
+            db.execute(f"ALTER TABLE cases DROP COLUMN {column}")
+    backend = Path(__file__).resolve().parents[1]
+
+    def run(*args):
+        completed = subprocess.run([sys.executable, *map(str, args)], cwd=backend,
+                                   capture_output=True, text=True, timeout=60)
+        assert completed.returncode == 0, completed.stdout + completed.stderr
+        return completed.stdout
+
+    created = json.loads(run("-m", "app.backup", "create", "--output", tmp_path / "legacy-backups"))
+    backup = created["backup"]
+    assert created["valid"]
+    assert json.loads(run("-m", "app.backup", "verify", backup))["valid"]
+    db_path.unlink()
+    run("-m", "app.backup", "restore", backup, "--force")
+
+    with closing(sqlite3.connect(db_path)) as db:
+        assert "tenant_id" not in {row[1] for row in db.execute("PRAGMA table_info(cases)")}
+
+    run("-c", """
+from contextlib import closing
+import sqlite3
+import sys
+from fastapi.testclient import TestClient
+from app import audit
+from app.db import database_path
+from app.main import app
+
+with TestClient(app) as client:
+    response = client.get('/ready')
+    assert response.status_code == 200, response.text
+    assert response.json()['status'] == 'ready'
+    with closing(sqlite3.connect(database_path())) as db:
+        case = db.execute('SELECT title, tenant_id FROM cases WHERE id=?', (sys.argv[1],)).fetchone()
+        assert case == ('Backup case', 'default'), case
+        assert db.execute('PRAGMA integrity_check').fetchone()[0] == 'ok'
+    assert audit.verify_chain()['valid']
+""", case_id)
