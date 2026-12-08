@@ -19,11 +19,13 @@ from app.intel.labels import labels_for
 
 MAX_DELAY_MINUTES = 24 * 60
 FAILED_STATES = {"failed", "fail", "reverted", "error"}
+PENDING_STATES = {"pending", "unconfirmed"}
 
 
 def _d(v):
     try:
-        return Decimal(str(v))
+        amount = Decimal(str(v))
+        return amount if amount.is_finite() else None
     except (InvalidOperation, TypeError):
         return None
 
@@ -58,6 +60,20 @@ def assess(src: dict, dst: dict, source_network: str, dest_network: str, bridge_
     entity_networks = entity_networks or {}
     checks, evidence, counter = [], [], []
 
+    if source_network == dest_network:
+        counter.append({"type": "same_network", "severity": "hard",
+                        "detail": "Both transactions are on the same network."})
+    for side, tx, network in (("source", src, source_network), ("destination", dst, dest_network)):
+        returned_networks = {item.get("network") for item in [tx, *tx.get("transfers", [])] if item.get("network")}
+        if returned_networks - {network}:
+            counter.append({"type": f"{side}_network_mismatch", "severity": "hard",
+                            "detail": f"The {side} provider returned records from outside the requested {network} network."})
+    if counter:
+        return {"checks": [{"check": "transaction network provenance", "result": "inconsistent",
+                            "detail": "Both legs must contain evidence from their respective requested networks."}],
+                "evidence": [], "counter_evidence": counter, "correlation_confidence": "Insufficient evidence",
+                "rationale": "The returned transaction evidence cannot establish a cross-chain link.", "same_bridge": None}
+
     # -- timing
     t_src = datetime.fromisoformat(src["timestamp"]) if src.get("timestamp") else None
     t_dst = datetime.fromisoformat(dst["timestamp"]) if dst.get("timestamp") else None
@@ -83,7 +99,7 @@ def assess(src: dict, dst: dict, source_network: str, dest_network: str, bridge_
     for s in src.get("transfers", []):
         for d in dst.get("transfers", []):
             sa, da = _d(s.get("amount")), _d(d.get("amount"))
-            if sa and da and sa > 0:
+            if sa and da and sa > 0 and da > 0:
                 ratio = da / sa
                 same_asset = (s.get("asset") or "").upper() == (d.get("asset") or "").upper()
                 key = (not same_asset, abs(1 - ratio))  # prefer same-asset pairs, then the closest ratio
@@ -111,6 +127,9 @@ def assess(src: dict, dst: dict, source_network: str, dest_network: str, bridge_
         status = str(tx.get("status") or "").lower()
         if status in FAILED_STATES:
             counter.append({"type": f"{side}_failed", "severity": "hard", "detail": f"The {side} transaction status is '{status}'."})
+        elif status in PENDING_STATES:
+            counter.append({"type": f"{side}_pending", "severity": "hard",
+                            "detail": f"The {side} transaction has not been confirmed."})
 
     # -- bridge evidence
     checks.append({"check": "bridge contract evidence (source)", "result": "present" if bridge_src else "absent",
