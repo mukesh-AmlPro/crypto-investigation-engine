@@ -252,7 +252,7 @@ def update_case(case_id: str, payload: CaseUpdate, user=Depends(get_current_user
         raise HTTPException(status_code=400, detail="No case fields supplied for update")
     with connect() as db:
         old = ensure_case(db, case_id, user)
-        if old["status"] == "closed" and changes.get("status") != "open":
+        if old["status"] == "closed" and changes.get("status") != "open" and set(changes) != {"reviewer_email"}:
             raise HTTPException(status_code=409, detail="Closed cases must be reopened before editing")
         if "assigned_to" in changes:
             if user["role"] != SUPER_ADMIN:
