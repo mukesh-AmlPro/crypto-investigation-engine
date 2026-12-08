@@ -184,3 +184,38 @@ Still open, all owner actions:
 ## Update 2026-12-07 — BNB event-assisted monitoring (PQ9)
 
 PR #205 is merged on main as `36042e2`. Six CI workflows passed on the final PR head; backend and entitlement suites each passed 721 tests. The polling fallback remains enabled, event data only triggers history checks, and the API still reports `real_time: false`. PQ9 remains PARTIAL until a live BNB WebSocket event and production acceptance are observed. No production deployment is claimed.
+
+## Current evidence-based dashboard baseline
+
+Updated 2026-12-08T19:45:19.219440+00:00.
+Verified main: `49e6ec4767c22c54a15337242828e72d1730c275`.
+
+Percentages use the mapped canonical tasks. Completed requires verified acceptance evidence.
+
+| Group | Total | Completed | Pending | Active | Blocked | Implemented | Tested | Integrated | Accepted |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| M0 Repository audit | 3 | 0 | 1 | 1 | 1 | 0.0% | 0.0% | 0.0% | 0.0% |
+| M1 Architecture | 4 | 0 | 1 | 3 | 0 | 0.0% | 0.0% | 0.0% | 0.0% |
+| M2 Investigation workspace | 2 | 0 | 0 | 2 | 0 | 0.0% | 0.0% | 0.0% | 0.0% |
+| M3 Authentication | 1 | 0 | 0 | 1 | 0 | 0.0% | 0.0% | 0.0% | 0.0% |
+| M4 Backend and storage | 3 | 0 | 0 | 3 | 0 | 0.0% | 0.0% | 0.0% | 0.0% |
+| M5 Blockchain networks | 3 | 0 | 1 | 2 | 0 | 0.0% | 0.0% | 0.0% | 0.0% |
+| M6 Fund tracing | 4 | 0 | 1 | 3 | 0 | 0.0% | 0.0% | 0.0% | 0.0% |
+| M7 Explorer | 5 | 0 | 3 | 2 | 0 | 0.0% | 0.0% | 0.0% | 0.0% |
+| M8 Intelligence and screening | 3 | 0 | 1 | 2 | 0 | 0.0% | 0.0% | 0.0% | 0.0% |
+| M9 Monitoring | 2 | 0 | 0 | 2 | 0 | 0.0% | 0.0% | 0.0% | 0.0% |
+| M10 Trace AI and Toolkit | 3 | 0 | 0 | 3 | 0 | 0.0% | 0.0% | 0.0% | 0.0% |
+| M11 Security and governance | 3 | 0 | 1 | 2 | 0 | 0.0% | 0.0% | 0.0% | 0.0% |
+| M12 Release readiness | 3 | 0 | 0 | 2 | 1 | 0.0% | 0.0% | 0.0% | 0.0% |
+| AMLPro Trace | 3 | 0 | 0 | 3 | 0 | 0.0% | 0.0% | 0.0% | 0.0% |
+| AMLPro Explorer | 5 | 0 | 3 | 2 | 0 | 0.0% | 0.0% | 0.0% | 0.0% |
+| AMLPro Intel | 2 | 0 | 2 | 0 | 0 | 0.0% | 0.0% | 0.0% | 0.0% |
+| AMLPro Screen | 2 | 0 | 0 | 2 | 0 | 0.0% | 0.0% | 0.0% | 0.0% |
+| AMLPro Monitor | 2 | 0 | 0 | 2 | 0 | 0.0% | 0.0% | 0.0% | 0.0% |
+| AMLPro Trace AI | 1 | 0 | 0 | 1 | 0 | 0.0% | 0.0% | 0.0% | 0.0% |
+| AMLPro Toolkit | 3 | 0 | 1 | 2 | 0 | 0.0% | 0.0% | 0.0% | 0.0% |
+| AMLPro Workspace | 4 | 0 | 0 | 4 | 0 | 0.0% | 0.0% | 0.0% | 0.0% |
+
+Live evidence availability appears in the authorized development dashboard.
+
+The Super Admin dashboard is available at `/api/v1/admin/development-progress/view` when `AMLPRO_DEVELOPMENT_PROGRESS_PATH` points to the generated private JSON outside the public frontend. The watchdog writes updated JSON and Markdown snapshots in its private state directory. Current live Project 4, billing, and deployment access remain unverified.
