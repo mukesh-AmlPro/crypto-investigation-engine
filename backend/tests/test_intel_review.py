@@ -86,3 +86,29 @@ def test_screening_reports_pending_records_as_under_review(monkeypatch):
     r = client.post("/api/v1/intel/screen", json={"network": "bitcoin", "addresses": ["tb1-pending-addr"], "check_exposure": False}).json()
     assert r["results"][0]["status"] == "Suspicious / Under Review"
     assert any("awaiting Super Admin review" in x for x in r["results"][0]["reasons"])
+
+
+def test_super_admin_can_withdraw_false_positive_with_a_reason():
+    client = TestClient(app)
+    as_user(SUPER)
+    record = client.post("/api/v1/labels", json=RECORD).json()
+    url = f"/api/v1/labels/records/{record['id']}"
+    decision = {"decision": "reject", "comment": "Source corrected its address attribution"}
+    assert [row["id"] for row in in_use()] == [record["id"]]
+    assert client.post(f"{url}/review", json={"decision": "reject", "comment": "  "}).status_code == 422
+    assert client.post(f"{url}/review", json={**decision, "classification": "COMMUNITY LABEL"}).status_code == 422
+    as_user(INV)
+    assert client.post(f"{url}/review", json=decision).status_code == 403
+    as_user(SUPER)
+    response = client.post(f"{url}/review", json=decision)
+    assert response.status_code == 200
+    assert response.json()["classification"] == record["classification"]
+    assert response.json()["review_status"] == "rejected"
+    assert in_use() == []
+    with connect() as db:
+        assert labels_for(db, "bitcoin", [ADDR], "default", include_pending=True).get(ADDR, []) == []
+    assert client.post(f"{url}/review", json=decision).status_code == 404
+    history = client.get(f"{url}/history").json()["history"]
+    assert [entry["action"] for entry in history] == ["created", "rejected"]
+    assert history[-1]["comment"] == decision["comment"]
+    assert history[-1]["details"]["previous_review_status"] == "approved"
