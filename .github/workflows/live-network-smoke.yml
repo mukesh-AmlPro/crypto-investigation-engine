@@ -50,6 +50,13 @@ jobs:
           PYTHONDONTWRITEBYTECODE: "1"
         run: PYTHONPATH=. python scripts/live_network_smoke.py
 
+      - name: Observe priority-chain block evidence
+        working-directory: backend
+        env:
+          AMLPRO_CHAIN_TIMEOUT_SECONDS: "6"
+          AMLPRO_CHAIN_CACHE_SECONDS: "0"
+        run: PYTHONPATH=. python scripts/live_block_smoke.py
+
       - name: Decode real DeFi transactions (read-only)
         working-directory: backend
         env:
@@ -110,6 +117,7 @@ jobs:
           name: amlpro-live-network-health
           path: |
             backend/network-health.json
+            backend/block-evidence-smoke.json
             backend/network-matrix.json
             backend/network-matrix-with-keys.json
             backend/candidate-networks.json
