@@ -420,7 +420,7 @@
       "id": "screening-disposition-hosted-readback",
       "task": "A14",
       "state": "Ready",
-      "next_action": "Read exact-head PR #235 browser and backend checks. Diagnose actual failures without weakening required checks. Record completed outcomes and proceed to the next eligible milestone task.",
+      "next_action": "Verify PR #235 at the latest head after the browser fixture was updated to complete required Super Admin MFA enrollment. Keep security checks in force and record actual run results.",
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/235",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/dccf54f36f7e8dcb239d4f2358b31ebf1eb4a497",
@@ -429,7 +429,8 @@
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48150200927",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48150200882",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48150201133",
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48150200893"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48150200893",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/7b0137dd050aa638830e19e5daa4e8ee8074b498"
       ]
     },
     {
