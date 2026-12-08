@@ -43,6 +43,7 @@ def tron_b58(hex_addr: str | None) -> str | None:
 
 class Tron(ChainAdapter):
     id, name, symbol, decimals, family = "tron", "TRON", "TRX", 6, "Account"
+    capabilities = (*ChainAdapter.capabilities, "block")
     env_url, default_url = "TRON_API_BASE_URL", "https://api.trongrid.io"
     api_key_env = "TRON_API_KEY"
     history_note = "TronGrid: native TRX and TRC-20 transfers, newest first (confirmed only)."
@@ -59,6 +60,20 @@ class Tron(ChainAdapter):
     async def status(self):
         d = await self.request("POST", f"{self.base_url}/wallet/getnowblock", json={}, cache=False)
         return {"latest_block": d.get("block_header", {}).get("raw_data", {}).get("number")}
+
+    async def block(self, height: int) -> dict:
+        response = await self.request("POST", f"{self.base_url}/wallet/getblockbynum", json={"num": height}, cache=False)
+        if response == {}:
+            raise NotFound("No block at that height was returned by the TRON node")
+        header = response.get("block_header") if isinstance(response, dict) else None
+        raw = header.get("raw_data") if isinstance(header, dict) else None
+        if not isinstance(raw, dict):
+            raise SourceUnavailable("The TRON node returned an invalid block header")
+        txs = response.get("transactions", [])
+        # Protocol buffer JSON omits the genesis height and empty transaction lists.
+        return self.block_result(height, height=raw.get("number", 0), block_hash=response.get("blockID"),
+                                 timestamp=raw.get("timestamp"), previous_hash=raw.get("parentHash"),
+                                 transaction_count=len(txs) if isinstance(txs, list) else None)
 
     async def balance(self, address):
         a = self.validate(address)
