@@ -346,7 +346,13 @@ def test_nft_token_id_similarity_never_replaces_bridge_evidence(monkeypatch):
 
 
 
-def test_crosschain_hyperlane_exact_message_id_and_both_bridge_labels_produce_high_confidence(monkeypatch):
+@pytest.mark.parametrize(("variant", "confidence", "match_status"), [
+    ("verified", "High", "matched"),
+    ("duplicate", "Low", "ambiguous"),
+    ("unrelated_emitter", "Low", "unverified emitters"),
+    ("truncated", "Medium", "matched"),
+])
+def test_crosschain_hyperlane_requires_unique_corroborated_events(monkeypatch, variant, confidence, match_status):
     source_mailbox = "0x" + "a1" * 20
     destination_mailbox = "0x" + "b2" * 20
     message_id = "0x" + "c3" * 32
@@ -360,6 +366,13 @@ def test_crosschain_hyperlane_exact_message_id_and_both_bridge_labels_produce_hi
         "bridge_messages": [{"event_type": "ProcessId", "message_id": message_id,
                              "mailbox_contract": destination_mailbox, "log_index": 9}],
     }
+    if variant == "duplicate":
+        dst["bridge_messages"].append({**dst["bridge_messages"][0], "log_index": 10})
+    if variant == "unrelated_emitter":
+        dst["from"] = destination_mailbox
+        dst["bridge_messages"][0]["mailbox_contract"] = "0x" + "e5" * 20
+    if variant == "truncated":
+        dst["bridge_flow"] = {"truncated": True}
     monkeypatch.setattr(crosschain, "get_adapter", lambda n: FakeEVM({"HL-S": src, "HL-D": dst}))
     with connect() as db:
         add_label(db, network="ethereum", address=source_mailbox, label="Hyperlane source mailbox",
@@ -371,10 +384,15 @@ def test_crosschain_hyperlane_exact_message_id_and_both_bridge_labels_produce_hi
 
     result = asyncio.run(crosschain.correlate("ethereum", "HL-S", "base", "HL-D"))
 
-    assert result["correlation_confidence"] == "High"
-    assert result["hyperlane_message_matches"][0]["message_id"] == message_id
+    assert result["correlation_confidence"] == confidence
+    matches = result["hyperlane_message_matches"]
+    if variant == "duplicate":
+        assert matches == []
+    else:
+        assert matches[0]["message_id"] == message_id
+        assert matches[0]["mailboxes_verified"] is (variant != "unrelated_emitter")
     checks = {item["check"]: item["result"] for item in result["checks"]}
-    assert checks["Hyperlane message ID"] == "matched"
+    assert checks["Hyperlane message ID"] == match_status
     assert checks["bridge contract evidence (source)"] == "present"
     assert checks["bridge evidence (destination)"] == "present"
 
