@@ -18,6 +18,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Run screening CSV import regressions
+        run: node --test scripts/tests/test_screening_import_ui.cjs
       - name: Check frontend JavaScript syntax
         run: |
           for file in frontend/*.js; do
