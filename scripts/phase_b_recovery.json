@@ -409,11 +409,21 @@
     {
       "id": "screening-disposition-browser-integration",
       "task": "A14",
-      "state": "Ready",
-      "next_action": "Exercise the authenticated Intel withdrawal workflow in the existing browser suite and confirm independently sourced sanctions matches survive withdrawal. Integrate the new Node fixtures into the appropriate existing CI job without duplicate workflows.",
+      "state": "In Review",
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/235",
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/214"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/214",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/dccf54f36f7e8dcb239d4f2358b31ebf1eb4a497"
+      ]
+    },
+    {
+      "id": "screening-disposition-hosted-readback",
+      "task": "A14",
+      "state": "Ready",
+      "next_action": "Read exact-head PR #235 browser and backend checks. Diagnose actual failures without weakening required checks. Record completed outcomes and proceed to the next eligible milestone task.",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/235",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/dccf54f36f7e8dcb239d4f2358b31ebf1eb4a497"
       ]
     }
   ],
