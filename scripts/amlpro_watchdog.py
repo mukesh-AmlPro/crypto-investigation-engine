@@ -15,6 +15,7 @@ from uuid import UUID
 
 from recover_mission import recover
 from master_progress import build as build_progress, markdown
+from progress_sources import observe
 ORIGINS = {
     "https://github.com/mukesh-amlpro/crypto-investigation-engine",
     "https://github.com/mukesh-amlpro/crypto-investigation-engine.git",
@@ -73,18 +74,26 @@ def read_queue(repo, directory):
     proof_file = directory / "verified-acceptances.json"
     proofs = json.loads(proof_file.read_text(encoding="utf-8")) if proof_file.is_file() else None
     report = build_progress(register, checkpoint, main, proofs)
+    source_file = directory / "progress-sources.json"
+    if not source_file.exists() or datetime.now(timezone.utc).timestamp() - source_file.stat().st_mtime >= 900:
+        staged_sources = source_file.with_suffix(".tmp")
+        staged_sources.write_text(json.dumps(observe()) + "\n", encoding="utf-8")
+        staged_sources.replace(source_file)
+    observations = json.loads(source_file.read_text(encoding="utf-8"))
+    for section in report["sections"]:
+        section.update(observations.get(section["name"], {}))
     history_file = directory / "events.jsonl"
     if history_file.is_file():
         with history_file.open(encoding="utf-8") as history:
-            observations = []
+            events = []
             for line in deque(history, maxlen=25):
                 try:
                     entry = json.loads(line)
                 except ValueError:
                     continue
                 if isinstance(entry, dict) and {"at", "status", "slice"} <= entry.keys():
-                    observations.append({key: entry[key] for key in ("at", "status", "slice")})
-            report["history"] = observations
+                    events.append({key: entry[key] for key in ("at", "status", "slice")})
+            report["history"] = events
     temporary = directory / "master-progress.tmp"
     temporary.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     temporary.replace(directory / "master-progress.json")
