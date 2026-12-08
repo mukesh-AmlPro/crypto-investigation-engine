@@ -4,6 +4,7 @@ on:
   pull_request:
     branches:
       - main
+      - feature/mission-session-recovery
   push:
     branches:
       - main
@@ -14,6 +15,7 @@ permissions:
 
 jobs:
   stored-xss:
+    if: github.event_name != 'pull_request' || github.base_ref == 'main' || github.head_ref == 'feat/master-development-progress'
     name: Stored XSS (Chromium, real API)
     runs-on: ubuntu-latest
     timeout-minutes: 15
