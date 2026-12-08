@@ -505,11 +505,21 @@
     {
       "id": "network-pagination-proof-quality",
       "task": "A05",
-      "state": "Ready",
-      "next_action": "Improve the network capability verifier so duplicate, empty or nonadvancing pages cannot be recorded as verified pagination. Use actual normalized transfer identity and tests covering legitimate identical-looking events and provider overlap. Keep the existing network set and record the distinction between adapter reachability and verified data.",
+      "state": "In Review",
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48150794646/job/147778207013",
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/ddd0d87899ccae1bc931193923e480f437b9fbdb"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/ddd0d87899ccae1bc931193923e480f437b9fbdb",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/236",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/8f4bb7b6d32a5b93ad908524db6e3c3e7029fa86"
+      ]
+    },
+    {
+      "id": "network-pagination-hosted-readback",
+      "task": "A05",
+      "state": "Ready",
+      "next_action": "Verify PR #236 hosted capability matrix at its exact head. Inspect paging regressions and whether live overlap and missing samples are explicitly reported.",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/236"
       ]
     }
   ],
