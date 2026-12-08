@@ -501,6 +501,16 @@
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/225",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/ddd0d87899ccae1bc931193923e480f437b9fbdb"
       ]
+    },
+    {
+      "id": "network-pagination-proof-quality",
+      "task": "A05",
+      "state": "Ready",
+      "next_action": "Improve the network capability verifier so duplicate, empty or nonadvancing pages cannot be recorded as verified pagination. Use actual normalized transfer identity and tests covering legitimate identical-looking events and provider overlap. Keep the existing network set and record the distinction between adapter reachability and verified data.",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48150794646/job/147778207013",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/ddd0d87899ccae1bc931193923e480f437b9fbdb"
+      ]
     }
   ],
   "observations": {
