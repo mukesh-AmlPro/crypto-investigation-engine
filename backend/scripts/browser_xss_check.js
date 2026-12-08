@@ -1,6 +1,7 @@
 // Stored-XSS check: user-controlled text is saved through the real API, then every page that renders it
 // is opened; the DOM must contain no element or attribute created from the payloads.
 const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
 const BASE = process.env.BASE || 'http://localhost:8765';
 const EMAIL = process.env.AMLPRO_BROWSER_TEST_EMAIL, PASSWORD = process.env.AMLPRO_BROWSER_TEST_PASSWORD;
 const P = n => `"><img data-xss="${n}" src=x onerror="window.__xss='${n}'"><svg data-xss="${n}" onload="window.__xss='${n}'"></svg>'`;
@@ -44,6 +45,38 @@ const ETH = '0x5aaeb6053f3e94c9b9a09f33669435e7ef1beaed';
   await p.goto(`${BASE}/dashboard/#cases`); await p.waitForTimeout(800);
   const caseBtn = p.locator(`[data-case-id="${caseId}"]`).first();
   if (await caseBtn.count()) { await caseBtn.click(); await p.waitForTimeout(1000); await inspect('case-detail'); }
+  await p.goto(`${BASE}/dashboard/#flow`);
+  await p.waitForSelector('.page.active[data-page="flow"]');
+  await p.evaluate(({address, alias}) => {
+    const network = 'ethereum';
+    const destination = '0x' + '22'.repeat(20);
+    const transfer = {tx_hash: '0x' + 'ab'.repeat(32), from_address: address, to_address: destination, amount: '2', asset: 'ETH'};
+    FC.net = network;
+    const seed = fcEnsureNode(network, address);
+    FC.seed = seed.id;
+    seed.alias = alias;
+    FC.cache.set(seed.id, {network, transfers: [transfer]});
+    fcAddTransfers([transfer], seed.id);
+    fcRender();
+  }, {address: ETH, alias: P('graph-alias')});
+  const graph = p.getByRole('group', {name: 'Fund flow canvas'});
+  const transfer = graph.getByRole('button', {name: /Transfers from/});
+  const address = graph.getByRole('button', {name: new RegExp(ETH + '$')});
+  const panel = p.getByRole('complementary', {name: 'Fund flow evidence'});
+  await transfer.focus();
+  await p.keyboard.press('Enter');
+  assert.equal(await panel.evaluate(el => document.activeElement === el), true);
+  assert.match(await panel.innerText(), /1 transfer\(s\) on canvas/);
+  await p.keyboard.press('Escape');
+  assert.equal(await transfer.evaluate(el => document.activeElement === el), true);
+  await p.keyboard.press('Tab');
+  assert.equal(await address.evaluate(el => document.activeElement === el), true);
+  await p.keyboard.press('Space');
+  await panel.getByText('1 transfers retrieved', {exact: false}).waitFor();
+  assert.equal(await panel.evaluate(el => document.activeElement === el), true);
+  await inspect('flow-evidence');
+  await p.keyboard.press('Escape');
+  assert.equal(await address.evaluate(el => document.activeElement === el), true);
   const rendered = await p.evaluate(() => document.body.innerText.includes('data-xss='));
   console.log(JSON.stringify({payloadTextVisibleAsText: rendered, findings}));
   await b.close();
