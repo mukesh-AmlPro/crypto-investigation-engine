@@ -225,8 +225,11 @@ def sanctions_screen(network: str = NET, address: str = Path(..., min_length=2, 
     if network not in ORDER:
         raise HTTPException(status_code=404, detail="Unsupported network")
     with connect() as db:
-        result = sanctions.screen_address(db, network, address)
-        result["dataset_available"] = sanctions.dataset_available(db)
+        snapshot = sanctions.snapshot_state(db)
+        result = sanctions.screen_address(db, network, address, snapshot=snapshot)
+        result["dataset_available"] = snapshot["last_successful_update"] is not None
+        result["dataset_stale"] = snapshot["stale"]
+        result["dataset_version"] = snapshot["last_successful_update"] or {}
     return result
 
 
