@@ -709,7 +709,10 @@ def test_health_marks_rpc_fallback_history_as_partial(monkeypatch):
 @pytest.mark.parametrize(("method", "params", "message", "fails_over"), [
     ("eth_getLogs", [{"topics": []}], "Please specify an address in your request", True),
     ("eth_getLogs", [{"address": ETH}], "Please specify an address in your request", False),
+    ("eth_getLogs", [{"topics": []}], "limit exceeded", True),
+    ("eth_call", [{"to": ETH}, "latest"], "limit exceeded", False),
     ("eth_call", [{"to": ETH}, "latest"], "execution reverted", False),
+    ("eth_call", [{"to": ETH}, "latest"], "execution reverted: quota exceeded", False),
 ])
 def test_evm_rpc_only_retries_broad_log_policy_refusal(monkeypatch, method, params, message, fails_over):
     adapter = get_adapter("bnb-smart-chain")
@@ -734,6 +737,25 @@ def test_evm_rpc_only_retries_broad_log_policy_refusal(monkeypatch, method, para
         with pytest.raises(base.SourceUnavailable, match=message):
             run(adapter.rpc(method, params))
         assert len(calls) == 1
+
+
+def test_evm_rpc_preserves_rate_limit_after_all_configured_endpoints(monkeypatch):
+    from unittest.mock import AsyncMock
+
+    adapter = get_adapter("bnb-smart-chain")
+    adapter.rpc_endpoints = [
+        {"url": "https://node-one.test", "params": None, "name": "First", "timeout": None},
+        {"url": "https://node-two.test", "params": None, "name": "Second", "timeout": None},
+    ]
+    request = AsyncMock(side_effect=[
+        {"error": {"code": -32005, "message": "too many requests"}},
+        {"error": {"code": 429, "message": "retry later"}},
+    ])
+    monkeypatch.setattr(adapter, "request", request)
+    with pytest.raises(base.RateLimited, match="retry later"):
+        run(adapter.rpc("eth_getLogs", [{"topics": []}]))
+    assert request.await_count == 2
+    assert adapter.rpc_provenance()["rpc_fallbacks"][0]["error"] == "RateLimited"
 
 
 def test_evm_rpc_log_provider_restriction_is_reported_as_missing_history_configuration(monkeypatch):
