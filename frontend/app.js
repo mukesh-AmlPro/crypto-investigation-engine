@@ -136,7 +136,8 @@ async function bootAuthenticatedWorkspace(){
   const data=await api('/api/v1/auth/me');signedInUser=data.user;
   if(data.mfa_enrollment_required){enrollReturnsToApp=false;showAuth('enroll');return;}
   $('authScreen').classList.add('hidden');$('appShell').classList.remove('hidden');
-  $('currentUser').textContent=signedInUser.display_name+' · '+(signedInUser.role_label||signedInUser.role.replaceAll('_',' '));
+  $('currentUser').textContent=signedInUser.display_name+' · '+(signedInUser.role_label||signedInUser.role.replaceAll('_',' '))+
+   (signedInUser.email_verified_at?' · Email verified':'');
   $('noteAuthor').value=signedInUser.email;$('evidenceAuthor').value=signedInUser.email;
   $('noteAuthor').readOnly=true;$('evidenceAuthor').readOnly=true;
   $('planUsage').onclick=event=>{if(event.target.closest('#planUsageRefresh'))refreshEntitlements();};
