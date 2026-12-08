@@ -125,3 +125,16 @@ The five workflow deltas from #209, #210, #217, #218 and #219 applied to the exa
 The CSV import tests were linked to the existing frontend workflow in #221, and the new step passed on head `3db43c7ecf4599d7f9b554d9ce8f9b0e93d33e2d`. The isolated six-workflow contract assertions passed. Combined hosted CI and effective main protections remain unverified. The open historical issue documents a disabled ruleset and HTTP 403 on the classic protection endpoint, and the current rules page was unavailable through this session. No settings changed.
 
 [CSV import CI](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48087616151) · [Branch protection issue](https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/117)
+
+### Combined provider and block verification
+
+The isolated Windows checkout combined #211, #219, #224 and #225. It retained bounded fallback, terminal execution errors, block lookup, provider-pinned page cursors, and unsupported-capability reporting. All 134 backend tests and the block explorer Node test passed. The combined EVM adapter and chain test blobs are `931688357426cfe5a1ceb836518fb52638537614` and `47b01d3f1edf8e690e1d8148cae18dce616c550f`.
+
+| Exact-head smoke run | Keyless summary, 37 enabled networks |
+|---|---|
+| [#211](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/47989895775) | 33 LIVE, 3 PARTIAL, 1 DEGRADED |
+| [#219](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/47983415599) | 33 LIVE, 4 PARTIAL |
+| [#224](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/47988354677) | 33 LIVE, 4 PARTIAL |
+| [#225](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/47988721185) | 31 LIVE, 5 PARTIAL, 1 DEGRADED |
+
+The separate [#211 ChainGate probe](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/47989895734) observed four reachable RPC sources, one rate-limited source, and zero indexed history sources. These results reflect individual hosted heads and provider conditions at run time. The combined checkout has local regression evidence.
