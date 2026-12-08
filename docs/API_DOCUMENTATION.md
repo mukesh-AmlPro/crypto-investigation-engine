@@ -168,7 +168,12 @@ Search quota is enforced server-side. Batch address screening reserves one walle
 | GET | `/api/v1/chains/{network}/address/{address}/balance` | Address Balance |
 | GET | `/api/v1/chains/{network}/address/{address}/history` | Address History |
 | GET | `/api/v1/chains/{network}/tx/{tx_hash}` | Transaction |
+| GET | `/api/v1/chains/{network}/block/{height}` | Provider-observed block summary |
 | GET | `/api/v1/chains/{network}/validate/{address}` | Validate Address |
+
+The authenticated block route accepts integer heights from 0 to `2^53 - 1`. The network registry exposes a `block` capability for enabled Esplora, EVM and TRON adapters. Responses include the observed height, hashes, timestamp, transaction count when available, source, retrieval time and coverage note. A missing block returns `404`, an unavailable capability returns `501`, and a mismatched provider height returns `502`. Explorer utilities exposes the same evidence and distinguishes missing metadata from zero. Finality and individual transactions require separate verification.
+
+Provider contracts are documented by [Esplora](https://github.com/Blockstream/esplora/blob/master/API.md), [Ethereum JSON-RPC](https://ethereum.org/developers/docs/apis/json-rpc/#eth_getblockbynumber), and [TRON GetBlockByNum](https://developers.tron.network/reference/wallet-getblockbynum).
 
 ## Other
 
