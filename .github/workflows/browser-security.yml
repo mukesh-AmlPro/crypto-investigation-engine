@@ -23,6 +23,7 @@ jobs:
       AMLPRO_BOOTSTRAP_ADMIN_PASSWORD: ci-test-only-Admin-123
       AMLPRO_BROWSER_TEST_EMAIL: ci-investigator@example.test
       AMLPRO_BROWSER_TEST_PASSWORD: ci-test-only-Investigator-123
+      AMLPRO_DEVELOPMENT_PROGRESS_PATH: /tmp/amlpro-browser-progress.json
       PYTHONDONTWRITEBYTECODE: "1"
     steps:
       - name: Checkout repository
@@ -49,6 +50,12 @@ jobs:
           mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm install --no-audit --no-fund playwright@1
           npx --prefix /tmp/pw playwright install --with-deps chromium
 
+      - name: Generate a private progress snapshot without external requests
+        run: |
+          python scripts/master_progress.py --register scripts/phase_b_project_tasks.json \
+            --checkpoint scripts/phase_b_recovery.json --output "$AMLPRO_DEVELOPMENT_PROGRESS_PATH" \
+            --main-sha "$(python -c 'import json; print(json.load(open("scripts/phase_b_recovery.json"))["main_sha"])')"
+
       - name: Start AMLPro with an ephemeral database
         working-directory: backend
         run: |
@@ -59,6 +66,9 @@ jobs:
 
       - name: Store HTML payloads through the API and inspect every rendering page
         run: NODE_PATH=/tmp/pw/node_modules node backend/scripts/browser_xss_check.js
+
+      - name: Verify private development dashboard access and disclosure
+        run: NODE_PATH=/tmp/pw/node_modules node backend/scripts/browser_development_progress_check.cjs
 
       - name: Server log on failure
         if: failure()
