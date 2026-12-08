@@ -472,10 +472,20 @@
     {
       "id": "windows-backup-restart-readback",
       "task": "A03",
-      "state": "Ready",
-      "next_action": "Reconcile PR #209 with current main and existing restore evidence. Run an isolated Windows backup and restore drill using an older compatible database and verify records and application readiness after process restart. Preserve normal owner approval gates.",
+      "state": "In Review",
       "evidence": [
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/209"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/209",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/4c56c5f96f50acc12a1a45f68204b92501c6b9ab"
+      ]
+    },
+    {
+      "id": "windows-restore-hosted-readback",
+      "task": "A03",
+      "state": "Ready",
+      "next_action": "Read exact-head Windows and Linux backend jobs for PR #209 and verify the legacy restore test ran in both. Diagnose any startup or platform-specific failure and record evidence.",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/209",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/4c56c5f96f50acc12a1a45f68204b92501c6b9ab"
       ]
     }
   ],
