@@ -116,11 +116,22 @@
     {
       "id": "screening-snapshot-freshness",
       "task": "A17",
-      "state": "Ready",
-      "next_action": "Compare the existing official sanctions snapshot and screening work with main. Verify that a stale or unavailable snapshot cannot be presented as a current no-match and preserve the last confirmed snapshot on refresh failures.",
+      "state": "In Review",
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/217",
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/144"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/144",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/214",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/7f726ec745c65fc767bdc6aab5c1bc68c3c96074"
+      ]
+    },
+    {
+      "id": "assistant-evidence-completeness",
+      "task": "A18",
+      "state": "Ready",
+      "next_action": "Verify assistant findings against all supporting transaction references, including mixed retrieved and absent evidence. Reconcile open provenance PRs and preserve deterministic export behavior.",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/140",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/212"
       ]
     }
   ]
