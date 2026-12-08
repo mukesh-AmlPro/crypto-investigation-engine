@@ -79,6 +79,7 @@ PROVIDER_REFUSAL = re.compile(r"unauthori[sz]ed|authenticate|api[ -]?key|forbidd
                               r"too many requests|capacity|quota|upgrade your plan|paid plan|method .{0,40}(not (allowed|"
                               r"supported|available|enabled)|disabled|unsupported)|block range|range (is )?too (large|wide)|"
                               r"exceed(s|ed)? .{0,30}(limit|range|max)|limited to", re.I)
+RPC_RATE_LIMIT = re.compile(r"rate[ -]?limit|too many requests|requests? per (?:second|minute)", re.I)
 
 
 BLOCKSCOUT_RESERVED = {"apikey", "api_key", "type", "address", "url", "filter"}
@@ -215,19 +216,26 @@ class EVMChain(ChainAdapter):
                 last_exc = SourceUnavailable(f"{ep['name']} returned a malformed JSON-RPC response")
                 continue
             if data.get("error"):
-                message = chaingate.redact(str((data["error"] or {}).get("message", "unknown")) if isinstance(data["error"], dict)
-                                           else str(data["error"]))
+                error = data["error"]
+                code = error.get("code") if isinstance(error, dict) else None
+                message = chaingate.redact(str(error.get("message", "unknown") if isinstance(error, dict) else error))
                 restricted_logs = (
                     method == "eth_getLogs" and params and isinstance(params[0], dict)
                     and "address" not in params[0] and _is_restricted_log_query_error(message)
                 )
-                if PROVIDER_REFUSAL.search(message) or restricted_logs:
+                log_limit = method == "eth_getLogs" and message.strip().lower() == "limit exceeded"
+                rate_limited = code == 429 or RPC_RATE_LIMIT.search(message)
+                reverted = code == 3 or "execution reverted" in message.lower()
+                if not reverted and (rate_limited or PROVIDER_REFUSAL.search(message) or restricted_logs or log_limit):
                     # The provider refused to serve this call (missing key, plan limit, disabled method, range cap):
                     # that is a property of this endpoint, not the chain's answer, so another endpoint may serve it.
-                    last_exc = SourceUnavailable(f"{self.name} RPC error: {message}")
+                    if rate_limited:
+                        last_exc = RateLimited(f"{self.name} RPC rate limit: {message}")
+                    else:
+                        last_exc = SourceUnavailable(f"{self.name} RPC error: {message}")
                     if not final:
                         self.rpc_fallbacks.append({"from": ep["name"], "method": method, "reason": message[:200],
-                                                   "error": "ProviderRefusal"})
+                                                   "error": "RateLimited" if rate_limited else "ProviderRefusal"})
                     continue
                 self.rpc_url = self.base_url = ep["url"]
                 self.served_rpc = ep["name"]
