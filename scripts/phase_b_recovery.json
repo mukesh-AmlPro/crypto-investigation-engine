@@ -387,11 +387,22 @@
     {
       "id": "screening-source-disposition-reconcile",
       "task": "A14",
-      "state": "Ready",
-      "next_action": "Reconcile disputed-label and source-freshness handling against main and open screening pull requests. Select an uncovered regression, implement it on the appropriate feature branch and record exact-head tests.",
+      "state": "In Review",
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/217",
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/221"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/221",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/214",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/235",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/35b864df266f3978296389350386befc060d1f40"
+      ]
+    },
+    {
+      "id": "approved-label-withdrawal-ui",
+      "task": "A14",
+      "state": "Ready",
+      "next_action": "Add Super Admin withdrawal controls to the existing Intel review UI on PR #235. Require a reason, preserve the displayed review history, and test successful and denied transitions.",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/235"
       ]
     }
   ],
