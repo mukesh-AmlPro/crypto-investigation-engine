@@ -22,9 +22,10 @@
       "id": "board-live-verification",
       "task": "A23",
       "state": "Blocked",
-      "blocker": "The authenticated Project 4 preview and write read-back remain unverified.",
+      "blocker": "Scheduled run 48002360435 was denied at the Project 4 GraphQL read. The workflow did not reach a mutation. The exact distinction between token scope and Project access is unverified.",
       "evidence": [
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/215"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/215",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48002360435/job/147260376051"
       ]
     },
     {
@@ -213,11 +214,21 @@
     {
       "id": "combined-receipt-evidence-regression",
       "task": "A08",
-      "state": "Ready",
-      "next_action": "Integrate exact heads from #216 and #223 on an isolated copy of current main. Verify receipt provenance, contract creation, valid NFT zero and rejection of malformed logs. Preserve branch and production approval gates.",
+      "state": "In Review",
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/216",
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/223"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/223",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/0650004c3808d0c8f7a9fae3b2fa724e2cc2a888"
+      ]
+    },
+    {
+      "id": "windows-restore-current-base",
+      "task": "A20",
+      "state": "Ready",
+      "next_action": "Reconcile #209 against current main, compare the existing Windows compatibility fixes before adding any work, and execute the existing backup/restore and evidence integrity checks in isolation.",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/209",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/228"
       ]
     }
   ]
