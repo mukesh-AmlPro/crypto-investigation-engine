@@ -23,6 +23,16 @@
     return csvEscape(/^(?:[\t\r\n]|\s*[=+\-@＝＋－＠])/.test(text) ? "'" + text : text);
   }
 
+  const snapshotColumns = ['sanctions_snapshot_id', 'sanctions_snapshot_source', 'sanctions_snapshot_sha256',
+    'sanctions_snapshot_retrieved_at', 'sanctions_snapshot_status'];
+
+  function snapshotCells(sanctions) {
+    const version = sanctions.dataset_version || {};
+    const status = !version.id ? 'unavailable' : sanctions.dataset_stale === true ? 'stale' :
+      sanctions.dataset_stale === false ? 'current' : 'freshness unverified';
+    return [version.id, version.source, version.sha256, version.retrieved_at, status];
+  }
+
   function render(d) {
     const net = d.network;
     const counts = Object.entries(d.counts).filter(([, n]) => n).map(([k, n]) => `<span class="badge ${cls(k)}">${e(k)}: ${n}</span>`).join(' ');
@@ -43,19 +53,21 @@
   }
 
   function csv() {
-    const rows = [['network', 'address', 'status', 'reasons', 'sanctions', 'labels', 'direct_exposure', 'data_gaps', 'screened_at']]
+    const rows = [['network', 'address', 'status', 'reasons', 'sanctions', 'labels', 'direct_exposure', 'data_gaps', 'screened_at', ...snapshotColumns]]
       .concat(last.results.map(r => [r.network, r.address, r.status, r.reasons.join(' '), r.sanctions.classification,
         r.labels.map(l => `${l.label} [${l.classification}; ${l.source}]`).join(' | '), r.direct_exposure.map(x => x.address).join(' '),
-        r.data_gaps.join(' '), r.freshness.screened_at]));
+        r.data_gaps.join(' '), r.freshness.screened_at, ...snapshotCells(r.sanctions)]));
     download(`amlpro-screening-${last.network}.csv`, rows.map(r => r.map(csvCell).join(',')).join('\n'), 'text/csv');
   }
 
   function transactionCsv() {
     if (!lastTx) return;
-    const rows = [['network', 'tx_hash', 'address', 'status', 'reasons', 'sanctions', 'labels', 'data_gaps', 'screened_at']]
+    const rows = [['network', 'tx_hash', 'address', 'status', 'reasons', 'sanctions', 'labels', 'data_gaps', 'screened_at',
+      ...snapshotColumns, 'transaction_source', 'transaction_source_url']]
       .concat(lastTx.results.map(r => [r.network, lastTx.tx_hash, r.address, r.status, r.reasons.join(' '),
         r.sanctions.classification, r.labels.map(l => l.label + ' [' + l.classification + '; ' + l.source + ']').join(' | '),
-        (r.data_gaps || []).join(' '), r.freshness.screened_at]));
+        (r.data_gaps || []).join(' '), r.freshness.screened_at, ...snapshotCells(r.sanctions),
+        lastTx.transaction?.source, lastTx.transaction?.source_url]));
     download('amlpro-transaction-screening-' + lastTx.network + '.csv',
       rows.map(row => row.map(csvCell).join(',')).join('\n'), 'text/csv');
   }
