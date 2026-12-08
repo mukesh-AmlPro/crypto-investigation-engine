@@ -54,7 +54,7 @@ const ETH = '0x5aaeb6053f3e94c9b9a09f33669435e7ef1beaed';
     const response = await route.fetch();
     return route.fulfill({response, json: {...await response.json(), can_edit: editable, reviewer_email: reviewer}});
   });
-  await caseBtn.click();
+  await p.evaluate(id => openCase(id), caseId);
   await p.waitForFunction(() => document.querySelector('#selectedCaseMeta')?.textContent.includes('Read-only review')
     && document.querySelector('#cdForm button[type=submit]')?.disabled);
   if (await p.locator('#caseReviewerForm').isVisible() || !(await p.locator('#addCaseNote').isDisabled())
@@ -63,7 +63,7 @@ const ETH = '0x5aaeb6053f3e94c9b9a09f33669435e7ef1beaed';
   }
   editable = true;
   await p.evaluate(() => { signedInUser = {...signedInUser, role: 'super_admin'}; });
-  await caseBtn.click();
+  await p.evaluate(id => openCase(id), caseId);
   const reviewerField = p.getByRole('textbox', {name: 'Case reviewer'});
   await reviewerField.fill('replacement@example.test');
   await p.getByRole('button', {name: 'Save reviewer'}).click();
