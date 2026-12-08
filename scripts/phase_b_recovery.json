@@ -224,11 +224,33 @@
     {
       "id": "windows-restore-current-base",
       "task": "A20",
-      "state": "Ready",
-      "next_action": "Reconcile #209 against current main, compare the existing Windows compatibility fixes before adding any work, and execute the existing backup/restore and evidence integrity checks in isolation.",
+      "state": "In Review",
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/209",
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/228"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/228",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/94411e7ab7ccd79b1dda73ed343235122ed4ff14"
+      ]
+    },
+    {
+      "id": "windows-watchdog-installation",
+      "task": "A03",
+      "state": "Blocked",
+      "blocker": "Managed Windows identity codexsandboxoffline lacks Task Scheduler CIM access (0x80041003). PowerShell file execution is blocked, local Codex CLI cannot resolve its home, and shell Git HTTPS cannot reach the authorized origin. Host-side installation and real restart remain unverified.",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/222",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/f9377c82a02e32f34a86c45f7790d73dd3262f6c",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48085582034"
+      ]
+    },
+    {
+      "id": "combined-case-and-browser-regression",
+      "task": "A21",
+      "state": "Ready",
+      "next_action": "Verify the case evidence integrity and reviewer changes together with keyboard graph browser coverage. Reconcile the shared workspace JS and Chromium fixture paths from #226, #228 and #229 before production-readiness review.",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/226",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/228",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/229"
       ]
     }
   ]
