@@ -529,11 +529,21 @@
     {
       "id": "network-history-sample-evidence",
       "task": "A05",
-      "state": "Ready",
-      "next_action": "Distinguish successful empty history responses from verified transfer evidence in the capability matrix. Preserve network uptime indicators and test empty, partial, and nonempty results against the existing schema.",
+      "state": "In Review",
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/236",
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48153967238/job/147788215046"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48153967238/job/147788215046",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/efe4cd2cf1c613b7817f3dbec2c4c2d84a9e418e"
+      ]
+    },
+    {
+      "id": "network-history-sample-hosted-readback",
+      "task": "A05",
+      "state": "Ready",
+      "next_action": "Verify hosted backend and capability matrices on the new PR #236 head. Confirm the reported history sample field distinguishes empty responses and missing attribution from observed transfers.",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/236",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/efe4cd2cf1c613b7817f3dbec2c4c2d84a9e418e"
       ]
     }
   ],
