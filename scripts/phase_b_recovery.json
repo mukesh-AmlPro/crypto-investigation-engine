@@ -245,12 +245,23 @@
     {
       "id": "combined-case-and-browser-regression",
       "task": "A21",
-      "state": "Ready",
-      "next_action": "Verify the case evidence integrity and reviewer changes together with keyboard graph browser coverage. Reconcile the shared workspace JS and Chromium fixture paths from #226, #228 and #229 before production-readiness review.",
+      "state": "In Review",
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/226",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/228",
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/229"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/229",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/d249910022c065d98c839ec484a7cb8e4f14aa00"
+      ]
+    },
+    {
+      "id": "combined-screening-regression",
+      "task": "A17",
+      "state": "Ready",
+      "next_action": "Verify the screening freshness, CSV source evidence and batch import changes from #214, #217 and #221 on a pinned isolated checkout. Run backend and frontend regression tests together.",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/214",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/217",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/221"
       ]
     }
   ]
