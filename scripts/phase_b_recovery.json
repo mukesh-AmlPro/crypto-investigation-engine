@@ -332,12 +332,22 @@
     {
       "id": "master-progress-source-collection",
       "task": "A23",
-      "state": "Ready",
-      "next_action": "Connect repository read-only observations to the existing private dashboard. Verify Actions, PR, issue, branch and commit data against exact heads, retain explicit Project 4, billing and deployment availability, and run a complete rendered-dashboard fixture with generated data.",
+      "state": "In Review",
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/233",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/215",
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/222"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/222",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/7b41be1aebe93f9ffd855700080eb394bee6aa02"
+      ]
+    },
+    {
+      "id": "master-progress-host-readback",
+      "task": "A23",
+      "state": "Blocked",
+      "blocker": "The managed Windows CLI could not access GitHub REST and Task Scheduler is unavailable. Project 4, billing and deployment still need authenticated read-back on a supported host.",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/233",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48002360435"
       ]
     }
   ]
