@@ -57,6 +57,33 @@ def test_nft_transfers_are_listed_not_summed_and_malformed_logs_skipped():
     assert not any(k[1] in (NFT, USDC) for k in c["deltas"]) and c["skipped_logs"] == 1
 
 
+def test_malformed_provider_logs_cannot_create_token_evidence():
+    nft = {"address": NFT, "topics": [bc.TRANSFER, t(A), t(B), "0x" + w(0)], "data": "0x"}
+    movement = transfer(USDC, A, B, 5)
+    logs = [
+        None,
+        {**movement, "topics": bc.TRANSFER},
+        {**movement, "address": "0x" + "z" * 40},
+        {**movement, "data": 5},
+        {**movement, "data": "xx" + w(5)},
+        {**movement, "topics": [bc.TRANSFER, "0x1" + t(A)[3:], t(B)]},
+        {**nft, "topics": [bc.TRANSFER, t(A), t(B), "0xinvalid"]},
+        {**nft, "data": "0x" + w(5)},
+        nft,
+    ]
+    result = bc.compute_changes(TXOBJ, receipt(logs))
+    assert result["skipped_logs"] == len(logs) - 1
+    assert result["nfts"] == [{"contract": NFT, "from_address": A, "to_address": B, "token_id": "0"}]
+    assert all(asset == bc.NATIVE for _, asset in result["deltas"])
+
+
+def test_malformed_logs_collection_preserves_native_evidence():
+    result = bc.compute_changes(TXOBJ, receipt({"unexpected": "object"}))
+    assert result["skipped_logs"] == 1
+    assert result["log_count"] == 0
+    assert result["deltas"][(POOL, bc.NATIVE)] == 10**18
+
+
 class FakeAdapter:
     async def rpc(self, method, params, cache=True):
         if method == "eth_getTransactionReceipt":
