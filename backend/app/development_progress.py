@@ -14,6 +14,7 @@ router = APIRouter(prefix="/api/v1/admin/development-progress", tags=["Developme
 admin = Depends(require_roles(SUPER_ADMIN))
 HEADERS = {"Cache-Control": "no-store"}
 REPO = "https://github.com/mukesh-AmlPro/crypto-investigation-engine/"
+PUBLIC_HEALTH = {"https://amlpro-intelligence.up.railway.app" + path for path in ("/", "/health", "/ready")}
 COLORS = {"Done": "done", "Blocked": "blocked", "In Progress": "active", "QA Testing": "active", "In Review": "active"}
 
 
@@ -37,7 +38,7 @@ def progress(_user=admin):
 
 def links(urls):
     return " ".join(f'<a href="{escape(url)}">{escape(url.removeprefix(REPO))}</a>'
-                    for url in urls if url.startswith(REPO))
+                    for url in urls if url.startswith(REPO) or url in PUBLIC_HEALTH)
 
 
 def render(report):
