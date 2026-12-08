@@ -6,7 +6,7 @@ import unittest
 from urllib.error import URLError
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from progress_sources import ENDPOINTS, observe
+from progress_sources import ENDPOINTS, PRODUCTION, observe, observe_production
 
 
 class SourceTests(unittest.TestCase):
@@ -21,11 +21,13 @@ class SourceTests(unittest.TestCase):
         calls = []
 
         def read(request, timeout):
+            if request.full_url.startswith(PRODUCTION):
+                raise URLError("public production is offline in this fixture")
             calls.append((request.get_method(), timeout))
             return BytesIO(json.dumps(fixtures.pop(0)).encode())
 
         report = observe(read)
-        self.assertEqual(set(report), set(ENDPOINTS))
+        self.assertEqual(set(report) - {"Live website and deployment health"}, set(ENDPOINTS))
         self.assertEqual(calls, [("GET", 5)] * 5)
         self.assertEqual(len(report["Issues"]["records"]), 1)
         self.assertEqual(report["Commits"]["records"][0]["detail"], "Headline")
@@ -33,4 +35,20 @@ class SourceTests(unittest.TestCase):
     def test_unavailable_source_is_not_reported_as_empty_success(self):
         def read(_request, timeout):
             raise URLError("offline")
-        self.assertTrue(all(section["status"].startswith("Unavailable") for section in observe(read).values()))
+        report = observe(read)
+        self.assertTrue(all(report[name]["status"].startswith("Unavailable") for name in ENDPOINTS))
+        self.assertTrue(report["Live website and deployment health"]["status"].startswith("0/3"))
+
+    def test_production_distinguishes_readiness_from_deployment_metadata(self):
+        bodies = iter([b"Follow the Funds", b'{"status":"healthy"}', b'{"status":"not_ready"}'])
+
+        def read(request, timeout):
+            assert request.get_header("Authorization") is None
+            response = BytesIO(next(bodies))
+            response.geturl = lambda: request.full_url
+            return response
+
+        report = observe_production(read)
+        self.assertTrue(report["status"].startswith("2/3"))
+        self.assertIn("deployment metadata unverified", report["status"])
+        self.assertEqual(report["records"][-1]["detail"], "Unverified · unexpected response")
