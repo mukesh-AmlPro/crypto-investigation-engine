@@ -490,6 +490,17 @@
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48152412210/job/147782744223",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/compare/5f5d16384cd72d468b8a8ce1cbd5817d39eb0b0c...4c56c5f96f50acc12a1a45f68204b92501c6b9ab"
       ]
+    },
+    {
+      "id": "default-network-repeatability-evidence",
+      "task": "A05",
+      "state": "Ready",
+      "next_action": "Reconcile the hosted default-source live network summary with capability samples from the same commit. Record per-network operation gaps across repeated or strict modes, prioritize where legitimate no-cost public fallbacks can be tested, and preserve all network coverage.",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48150794646/job/147778207013",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/211",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/225"
+      ]
     }
   ],
   "observations": {
