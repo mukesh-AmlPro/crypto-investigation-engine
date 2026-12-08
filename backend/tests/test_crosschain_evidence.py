@@ -77,6 +77,36 @@ def test_same_bridge_both_sides_with_consistent_amount_and_time_is_high_with_exa
     assert "address_continuity" in ev
 
 
+@pytest.mark.parametrize("wrong_leg", ["source", "destination"])
+def test_wrong_network_transfer_cannot_supply_bridge_evidence(wrong_leg):
+    src, dst = dict(SRC), dict(DST)
+    leg = src if wrong_leg == "source" else dst
+    leg["transfers"] = [{**leg["transfers"][0], "network": "polygon"}]
+    result = assess(src, dst, "ethereum", "base", [bridge(L1_BASE)], [bridge(L2_BASE)], SERVES)
+    assert result["correlation_confidence"] == "Insufficient evidence"
+    assert f"{wrong_leg}_network_mismatch" in kinds(result["counter_evidence"])
+    assert not result["evidence"]
+
+
+def test_same_network_is_not_a_cross_chain_link():
+    result = assess(SRC, SRC, "ethereum", "ethereum", [bridge(L1_BASE)], [bridge(L1_BASE)])
+    assert result["correlation_confidence"] == "Insufficient evidence"
+    assert kinds(result["counter_evidence"]) == {"same_network"}
+
+
+def test_pending_execution_cannot_receive_high_confidence():
+    result = assess(SRC, {**DST, "status": "pending"}, "ethereum", "base", [bridge(L1_BASE)], [bridge(L2_BASE)], SERVES)
+    assert result["correlation_confidence"] == "Low"
+    assert "destination_pending" in kinds(result["counter_evidence"])
+
+
+def test_non_finite_provider_amount_is_not_comparable():
+    dst = {**DST, "transfers": [{**DST["transfers"][0], "amount": "NaN"}]}
+    result = assess(SRC, dst, "ethereum", "base", [bridge(L1_BASE)], [bridge(L2_BASE)], SERVES)
+    assert result["correlation_confidence"] == "Low"
+    assert "amount" not in kinds(result["evidence"])
+
+
 def test_destination_labelled_without_entity_cannot_be_high():
     r = assess(SRC, DST, "ethereum", "base", [bridge(L1_BASE)], [bridge(L2_BASE, entity=None)], SERVES)
     assert r["correlation_confidence"] == "Medium"
