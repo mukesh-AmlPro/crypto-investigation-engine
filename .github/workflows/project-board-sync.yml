@@ -11,6 +11,9 @@ on:
       - 'scripts/recover_mission.py'
       - 'scripts/phase_b_recovery.json'
       - 'scripts/tests/test_mission_recovery.py'
+      - 'scripts/amlpro-watchdog.ps1'
+      - 'scripts/amlpro_watchdog.py'
+      - 'scripts/tests/test_amlpro_watchdog.py'
   schedule:
     - cron: '13,43 * * * *'
   workflow_dispatch:
@@ -36,7 +39,9 @@ jobs:
       - run: python -m unittest discover -s scripts/tests -p test_project_sync.py -v
       - name: Verify deterministic mission recovery
         if: github.event_name == 'pull_request'
-        run: python -m unittest discover -s scripts/tests -p test_mission_recovery.py -v
+        run: |
+          python -m unittest discover -s scripts/tests -p test_mission_recovery.py -v
+          python -m unittest discover -s scripts/tests -p test_amlpro_watchdog.py -v
 
   sync:
     if: >-
