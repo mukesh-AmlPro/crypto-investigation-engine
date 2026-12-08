@@ -1,7 +1,10 @@
 """Monitoring and alerts (section 28). All chain data here is TEST FIXTURE data."""
 import asyncio
+from concurrent.futures import ThreadPoolExecutor
+from threading import Event
 
 import pytest
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
 from app.auth import get_current_user
@@ -129,6 +132,45 @@ def test_empty_continuation_is_read_and_repeated_cursor_is_a_gap():
     result = asyncio.run(monitoring.read_since_last_check(adapter, W, set(), None, False))
     assert adapter.cursors == [None, "older"]
     assert result["gap"] and "repeated history cursor" in result["gap_reason"]
+
+def test_parallel_alert_case_requests_create_one_case(monkeypatch):
+    as_user(INV)
+    client = TestClient(app)
+    watch(client)
+    client.post("/api/v1/monitoring/run")
+    FakeChain.rows.append(("new1", W, "tb1-new-peer", "5"))
+    client.post("/api/v1/monitoring/run")
+    alert_id = alerts(client)[0]["id"]
+    initial_read, other_read = Event(), Event()
+    original = monitoring._get_alert
+
+    def spot_crossing_reads(db, identifier, user):
+        row = original(db, identifier, user)
+        if initial_read.is_set():
+            other_read.set()
+        else:
+            initial_read.set()
+            other_read.wait(1)
+        return row
+
+    monkeypatch.setattr(monitoring, "_get_alert", spot_crossing_reads)
+
+    def create():
+        try:
+            return monitoring.case_from_alert(alert_id, INV)
+        except HTTPException as exc:
+            return exc.status_code
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        first = executor.submit(create)
+        assert initial_read.wait(5)
+        second = executor.submit(create)
+        results = [first.result(timeout=10), second.result(timeout=10)]
+    assert sum(isinstance(result, dict) for result in results) == 1
+    assert 409 in results
+    with connect() as db:
+        assert db.execute("SELECT COUNT(*) FROM cases").fetchone()[0] == 1
+
 
 def test_direction_and_asset_filters():
     as_user(INV)
