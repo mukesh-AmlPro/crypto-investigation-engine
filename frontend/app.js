@@ -75,11 +75,33 @@ async function refreshCases(){
  $('caseRows').querySelectorAll('[data-case-id]').forEach(b=>b.addEventListener('click',()=>openCase(b.dataset.caseId)));
  }catch(e){$('caseRows').innerHTML='<tr><td colspan="7" class="empty">'+escapeHtml(e.message)+'</td></tr>';}
 }
+const caseEditorActions=['caseStatus','saveCaseStatus','caseNote','noteAuthor','addCaseNote','evidenceLabel',
+ 'evidenceType','evidenceRef','evidenceAuthor','addCaseEvidence','evidenceFile','evidenceFileLabel','uploadEvidenceFile','verifyAllEvidence'];
+$('selectedCaseMeta').parentElement.insertAdjacentHTML('beforeend',
+ '<form id="caseReviewerForm" class="formrow mt hidden"><label for="caseReviewerEmail">Case reviewer</label>'+
+ '<input class="field" id="caseReviewerEmail" type="email" maxlength="254">'+
+ '<button class="btn secondary" type="submit">Save reviewer</button>'+
+ '<button class="btn secondary" id="removeCaseReviewer" type="button">Remove reviewer</button></form>');
+async function setCaseReviewer(email){
+ const id=selectedCaseId;
+ try{
+  await api('/api/v1/cases/'+encodeURIComponent(id),{method:'PATCH',body:JSON.stringify({reviewer_email:email})});
+  if(selectedCaseId===id){await openCase(id);msg($('caseMessage'),email?'Reviewer saved.':'Reviewer removed.','success');}
+ }catch(e){msg($('caseMessage'),e.message,'error');}
+}
+$('caseReviewerForm').addEventListener('submit',e=>{e.preventDefault();const email=$('caseReviewerEmail').value.trim();if(email)setCaseReviewer(email);});
+$('removeCaseReviewer').addEventListener('click',()=>setCaseReviewer(''));
 async function openCase(id){
  try{const x=await api('/api/v1/cases/'+encodeURIComponent(id));selectedCaseId=id;$('caseDetail').classList.remove('hidden');$('selectedCaseTitle').textContent=x.title;$('selectedCaseMeta').textContent=x.id+' · '+x.network+' · '+x.subject_address;$('caseStatus').value=x.status;
+ if(x.can_edit===false)$('selectedCaseMeta').textContent+=' · Read-only review';
+ $('caseReviewerForm').classList.toggle('hidden',signedInUser?.role!=='super_admin');
+ $('caseReviewerEmail').value=x.reviewer_email||'';
+ $('removeCaseReviewer').disabled=!x.reviewer_email;
+ caseEditorActions.forEach(id=>{$(id).disabled=x.can_edit===false;});
  $('caseNotes').textContent=(x.notes||[]).map(n=>caseDate(n.created_at)+' · '+n.author+(n.kind&&n.kind!=='note'?' · '+({fact:'Verified fact',automated:'Automated finding',unverified:'Source-backed but unverified',hypothesis:'Hypothesis',conclusion:'Investigator conclusion'}[n.kind]||n.kind).toUpperCase():'')+'\n'+n.body).join('\n\n')||'No notes yet';
  $('caseEvidence').textContent=(x.evidence||[]).map(v=>v.label+' ['+v.evidence_type+']\n'+v.reference+'\n'+v.description).join('\n\n')||'No evidence references yet';
  renderEvidenceFiles(x.evidence_files||[]);
+ if(x.can_edit===false)$('evidenceFiles').querySelectorAll('[data-verify]').forEach(button=>button.disabled=true);
  $('caseEvents').textContent=(x.events||[]).map(v=>caseDate(v.created_at)+' · '+v.event_type+' · '+v.actor+' · '+JSON.stringify(v.details)).join('\n')||'No events yet';
  }catch(e){msg($('caseMessage'),e.message,'error');}
 }
