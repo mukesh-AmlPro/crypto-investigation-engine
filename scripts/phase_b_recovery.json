@@ -293,11 +293,22 @@
     {
       "id": "combined-monitoring-recovery",
       "task": "A15",
-      "state": "Ready",
-      "next_action": "Combine wallet polling checkpoint recovery and Safe lifecycle fixes on current main. Verify alert persistence, deduplication, provider outages, and state recovery across both monitors.",
+      "state": "In Review",
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/220",
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/231"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/231",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/3d002dc55fcefe736114e49340664e2a52b9f73e"
+      ]
+    },
+    {
+      "id": "hyperlane-current-main-integration",
+      "task": "A12",
+      "state": "Ready",
+      "next_action": "Extract only the documented Hyperlane receipt and mailbox corroboration from #113 onto the verified current architecture. Preserve generic bridge network provenance from #230 and avoid the unrelated legacy stack.",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/98",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/113",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/230"
       ]
     }
   ]
