@@ -44,27 +44,41 @@ def _transaction_parties(tx: dict) -> set[str]:
     return parties
 
 
-def _hyperlane_message_matches(src: dict, dst: dict) -> tuple[list[dict], bool]:
-    source_events = [event for event in src.get("bridge_messages", [])
-                     if event.get("event_type") == "DispatchId" and event.get("message_id")]
-    destination_events = [event for event in dst.get("bridge_messages", [])
-                          if event.get("event_type") == "ProcessId" and event.get("message_id")]
-    matches = []
-    destination_by_id = {}
-    for event in destination_events:
-        destination_by_id.setdefault(event["message_id"].lower(), []).append(event)
-    for source in source_events:
-        for destination in destination_by_id.get(source["message_id"].lower(), []):
-            matches.append({
-                "protocol": "Hyperlane",
-                "message_id": source["message_id"].lower(),
-                "source_mailbox": source.get("mailbox_contract"),
-                "destination_mailbox": destination.get("mailbox_contract"),
-                "source_log_index": source.get("log_index"),
-                "destination_log_index": destination.get("log_index"),
-                "evidence_status": "exact_message_id_match",
-            })
-    return matches, bool(source_events and destination_events)
+def _hyperlane_events_by_id(tx: dict, event_type: str) -> dict[str, list[dict]]:
+    events = {}
+    for event in tx.get("bridge_messages", []):
+        if event.get("event_type") == event_type and event.get("message_id"):
+            events.setdefault(event["message_id"].lower(), []).append(event)
+    return events
+
+
+def _hyperlane_message_matches(src: dict, dst: dict) -> tuple[list[dict], bool, bool]:
+    source_by_id = _hyperlane_events_by_id(src, "DispatchId")
+    destination_by_id = _hyperlane_events_by_id(dst, "ProcessId")
+    matches, ambiguous = [], False
+    for message_id in source_by_id:
+        if message_id not in destination_by_id:
+            continue
+        sources, destinations = source_by_id[message_id], destination_by_id[message_id]
+        if len(sources) != 1 or len(destinations) != 1:
+            ambiguous = True
+            continue
+        source, destination = sources[0], destinations[0]
+        matches.append({
+            "protocol": "Hyperlane",
+            "message_id": message_id,
+            "source_mailbox": source.get("mailbox_contract"),
+            "destination_mailbox": destination.get("mailbox_contract"),
+            "source_log_index": source.get("log_index"),
+            "destination_log_index": destination.get("log_index"),
+            "evidence_status": "exact_message_id_match",
+        })
+    return matches, bool(source_by_id and destination_by_id), ambiguous
+
+
+def _verified_mailboxes(bridges: list[dict]) -> set[str]:
+    return {bridge["address"].lower() for bridge in bridges
+            if any("hyperlane" in label.casefold() and "mailbox" in label.casefold() for label in bridge["labels"])}
 
 
 def _nft_candidates(src: dict, dst: dict) -> list[dict]:
@@ -98,7 +112,7 @@ async def correlate(source_network: str, source_tx: str, dest_network: str, dest
     src_parties = _transaction_parties(src)
     dst_parties = _transaction_parties(dst)
     nft_candidates = _nft_candidates(src, dst)
-    hyperlane_matches, hyperlane_pair_present = _hyperlane_message_matches(src, dst)
+    hyperlane_matches, hyperlane_pair_present, ambiguous = _hyperlane_message_matches(src, dst)
     with connect() as db:
         src_labels = labels_for(db, source_network, list(src_parties), tenant_id)
         dst_labels = labels_for(db, dest_network, list(dst_parties), tenant_id)
@@ -115,6 +129,13 @@ async def correlate(source_network: str, source_tx: str, dest_network: str, dest
         "sources": [l["source_url"] for l in ls if l["category"] == "bridge" and l.get("classification") in verified_bridge_classes and l.get("source_url")],
     } for a, ls in dst_labels.items()
       if any(l["category"] == "bridge" and l.get("classification") in verified_bridge_classes and l.get("source_url") for l in ls)]
+
+    source_mailboxes, destination_mailboxes = _verified_mailboxes(bridge_src), _verified_mailboxes(bridge_dst)
+    for match in hyperlane_matches:
+        match["mailboxes_verified"] = ((match["source_mailbox"] or "").lower() in source_mailboxes
+                                         and (match["destination_mailbox"] or "").lower() in destination_mailboxes)
+    corroborated = any(match["mailboxes_verified"] for match in hyperlane_matches)
+    truncated = any((tx.get("bridge_flow") or {}).get("truncated") for tx in (src, dst))
 
     checks = []
     t_src = datetime.fromisoformat(src["timestamp"]) if src.get("timestamp") else None
@@ -151,16 +172,20 @@ async def correlate(source_network: str, source_tx: str, dest_network: str, dest
     })
     checks.append({
         "check": "Hyperlane message ID",
-        "result": "matched" if hyperlane_matches else "mismatch" if hyperlane_pair_present else "missing",
+        "result": ("ambiguous" if ambiguous else "matched" if corroborated else "unverified emitters"
+                   if hyperlane_matches else "mismatch" if hyperlane_pair_present else "missing"),
         "detail": hyperlane_matches or "No exact source DispatchId / destination ProcessId message-ID pair was found.",
     })
+    if ambiguous or truncated:
+        checks.append({"check": "Hyperlane receipt coverage", "result": "incomplete",
+                       "detail": "Repeated message IDs or truncated receipt evidence limit correlation confidence."})
     if not bridge_src:
         confidence = "Insufficient evidence"
-    elif bridge_src and bridge_dst and hyperlane_matches and time_ok is True:
+    elif corroborated and time_ok is True and not ambiguous and not truncated:
         confidence = "High"
-    elif bridge_src and bridge_dst and hyperlane_matches:
+    elif corroborated:
         confidence = "Medium"
-    elif hyperlane_pair_present and not hyperlane_matches:
+    elif hyperlane_pair_present:
         confidence = "Low"
     elif amount_ok and time_ok and bridge_dst:
         confidence = "Medium"
