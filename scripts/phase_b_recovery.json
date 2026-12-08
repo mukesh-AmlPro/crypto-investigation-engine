@@ -482,10 +482,13 @@
       "id": "windows-restore-hosted-readback",
       "task": "A03",
       "state": "Ready",
-      "next_action": "Read exact-head Windows and Linux backend jobs for PR #209 and verify the legacy restore test ran in both. Diagnose any startup or platform-specific failure and record evidence.",
+      "next_action": "Read the existing Windows backend job 147782744223 and record its terminal result. Linux logs confirmed the legacy restore regression and 725 passes; current main adds disjoint Project Board files relative to the PR merge base.",
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/209",
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/4c56c5f96f50acc12a1a45f68204b92501c6b9ab"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/4c56c5f96f50acc12a1a45f68204b92501c6b9ab",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48152412210/job/147782743744",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48152412210/job/147782744223",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/compare/5f5d16384cd72d468b8a8ce1cbd5817d39eb0b0c...4c56c5f96f50acc12a1a45f68204b92501c6b9ab"
       ]
     }
   ],
