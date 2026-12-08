@@ -138,3 +138,9 @@ The isolated Windows checkout combined #211, #219, #224 and #225. It retained bo
 | [#225](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/47988721185) | 31 LIVE, 5 PARTIAL, 1 DEGRADED |
 
 The separate [#211 ChainGate probe](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/47989895734) observed four reachable RPC sources, one rate-limited source, and zero indexed history sources. These results reflect individual hosted heads and provider conditions at run time. The combined checkout has local regression evidence.
+
+### Combined monitoring recovery verification
+
+An isolated Windows checkout combined #220 and #231 and passed all 41 monitoring, Safe and case tests. Both monitoring JavaScript files passed syntax checks. A concurrent alert-to-case test reproduced two successful case creations before the transaction fix. After the fix, the first request created one case and the second returned the existing duplicate response. The test checks that only one case exists. No new monitor provider or scheduler was introduced.
+
+[Wallet monitoring head](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/5237f1332c7fd34c5ad9c824a7fdfbbbe1744aed) · [Safe monitoring head](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/1b6edd2944b9cabedf14aa56f7c7fb873b3b7b81)
