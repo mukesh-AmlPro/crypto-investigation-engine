@@ -21,12 +21,13 @@
     {
       "id": "board-live-verification",
       "task": "A23",
-      "state": "Blocked",
-      "blocker": "Project diagnostic PR #215 merged on current main. A scheduled run at that exact head has not yet been observed. Project read/write access still needs successful read-back.",
+      "state": "In Review",
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/215",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48002360435/job/147260376051",
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/5f5d16384cd72d468b8a8ce1cbd5817d39eb0b0c"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/5f5d16384cd72d468b8a8ce1cbd5817d39eb0b0c",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48147029992",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48146470331"
       ]
     },
     {
@@ -346,7 +347,7 @@
       "id": "master-progress-host-readback",
       "task": "A23",
       "state": "Blocked",
-      "blocker": "The managed Windows CLI could not access GitHub REST and Task Scheduler is unavailable. Project 4, billing and deployment still need authenticated read-back on a supported host.",
+      "blocker": "The managed Windows runner cannot access Task Scheduler or the GitHub REST origin. Hosted Project 4 read/write and Railway deployment metadata were separately verified. Billing read-back and an unattended Windows launch remain unverified.",
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/233",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48002360435"
@@ -355,11 +356,39 @@
     {
       "id": "production-health-readback",
       "task": "A22",
-      "state": "Ready",
-      "next_action": "Check public production health through authorized read-only access. Distinguish health and readiness from authenticated feature acceptance and deployment metadata. Record exact observed signals in the progress report.",
+      "state": "In Review",
       "evidence": [
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/233"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/233",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48146769719",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/5f5d16384cd72d468b8a8ce1cbd5817d39eb0b0c"
+      ]
+    },
+    {
+      "id": "progress-proof-acceptance-ledger",
+      "task": "A23",
+      "state": "Ready",
+      "next_action": "Link authoritative Project confirmations and hosted production evidence to the dashboard, and verify the task acceptance proof register distinguishes exact-head tests from owned acceptance.",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/233",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48147029992",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48146769719"
       ]
     }
-  ]
+  ],
+  "observations": {
+    "GitHub Project Board": {
+      "status": "Hosted apply verified · 10 statuses read back after six writes",
+      "at": "2026-12-08T19:52:21Z",
+      "links": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48147029992"
+      ]
+    },
+    "Live website and deployment health": {
+      "status": "Railway deployment SUCCESS at 5f5d163 · hosted production smoke passed",
+      "at": "2026-12-08T19:51:31Z",
+      "links": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48146769719"
+      ]
+    }
+  }
 }
