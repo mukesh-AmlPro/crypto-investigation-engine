@@ -8,7 +8,7 @@ One result status per address, decided in this order (the first that applies):
 4. Suspicious / Under Review     weaker evidence: potential or historical sanctions match, illicit labels with lower
                                  classifications, or a record awaiting Super Admin review.
 5. No Direct Match Found         the checks ran and found nothing. This is NOT a low-risk finding.
-6. Insufficient Data             no sanctions dataset, or the address's transactions could not be retrieved.
+6. Insufficient Data             missing or stale sanctions dataset, or transactions could not be retrieved.
 Matching is exact and network-aware; addresses are never fuzzy-matched.
 """
 from fastapi import APIRouter, Depends, HTTPException
@@ -69,11 +69,11 @@ async def screen_one(network: str, address: str, adapter, *, check_exposure=True
                      tenant_id="default") -> dict:
     reasons, direct, indirect, gaps = [], [], [], []
     with connect() as db:
-        dataset = sanctions.dataset_available(db)
-        sanc = sanctions.screen_address(db, network, address)
+        snapshot = sanctions.snapshot_state(db)
+        dataset_version = snapshot["last_successful_update"]
+        dataset_stale = snapshot["stale"]
+        sanc = sanctions.screen_address(db, network, address, snapshot=snapshot)
         own_labels = labels_for(db, network, [address], tenant_id, include_pending=True).get(address, [])
-        st = sanctions.status() if dataset else None
-    stale = st["stale"] if st else None
     retrieved_at, history_ok = None, None
     if check_exposure:
         try:
@@ -109,13 +109,11 @@ async def screen_one(network: str, address: str, adapter, *, check_exposure=True
 
     strong, weak = _strong(own_labels), _weak(own_labels)
     pending = [l for l in own_labels if (l.get("review_status") or "approved") == "pending"]
-    if not dataset:
-        gaps.append("No sanctions dataset has been ingested; official sanctions screening could not run.")
-    elif stale:
-        gaps.append("The last successful sanctions dataset update is over seven days old. Matches reflect that snapshot.")
+    if dataset_stale:
+        gaps.append(sanc["note"])
     if sanc["classification"] == "Confirmed sanctions address match":
         status = STATUSES[0]
-        reasons.append("Exact match on an official sanctions list for this network.")
+        reasons.append("Exact match for this network in the last verified official sanctions snapshot.")
     elif strong:
         status = STATUSES[1]
         reasons.append("Labelled with an illicit category from an officially confirmed or independently verified source.")
@@ -131,7 +129,7 @@ async def screen_one(network: str, address: str, adapter, *, check_exposure=True
             reasons.append("Illicit-category label from a source that is not independently verified.")
         if pending:
             reasons.append("An intelligence record for this address is awaiting Super Admin review.")
-    elif not dataset or stale or (check_exposure and history_ok is False):
+    elif dataset_stale or (check_exposure and history_ok is False):
         status = STATUSES[5]
         reasons.append("Key data was unavailable, so a 'no match' result cannot be given.")
     else:
@@ -142,8 +140,8 @@ async def screen_one(network: str, address: str, adapter, *, check_exposure=True
         "network": network, "address": address, "status": status, "status_rank": STATUSES.index(status) + 1,
         "reasons": reasons,
         "sanctions": {"classification": sanc["classification"], "confirmed": sanc["confirmed"], "potential": sanc["potential"],
-                      "historical": sanc["historical"], "dataset_available": dataset, "dataset_stale": stale,
-                      "dataset_version": ((st or {}).get("last_successful_update") or {})},
+                      "historical": sanc["historical"], "dataset_available": dataset_version is not None,
+                      "dataset_stale": dataset_stale if dataset_version else None, "dataset_version": dataset_version or {}},
         "labels": [_label_view(l) for l in own_labels], "entity_or_service": services,
         "direct_exposure": direct, "indirect_exposure": indirect,
         "freshness": {"screened_at": now_iso(), "transactions_retrieved_at": retrieved_at},
