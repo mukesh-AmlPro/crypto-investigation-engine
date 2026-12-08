@@ -267,14 +267,27 @@
     {
       "id": "combined-ci-check-contract",
       "task": "A03",
-      "state": "Ready",
-      "next_action": "Combine the CI changes from #209, #210, #217, #218 and #219 in an isolated checkout. Verify trigger coverage, job dependencies and preservation of established check names before reporting any deduplication.",
+      "state": "In Review",
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/209",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/210",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/217",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/218",
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/219"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/219",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/11b0c84f50fb8edd882764128213dad2569254dd",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48087616151"
+      ]
+    },
+    {
+      "id": "combined-evm-provider-regression",
+      "task": "A05",
+      "state": "Ready",
+      "next_action": "Verify the BSC refusal and throttling, block lookup, provider-pinned history cursors and PARTIAL network health changes together. Resolve overlaps in evm.py and chain tests in isolation, and read back actual live-provider evidence.",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/211",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/219",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/224",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/225"
       ]
     }
   ]
