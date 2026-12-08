@@ -73,8 +73,17 @@
     {
       "id": "history-cursor-provenance",
       "task": "A07",
+      "state": "In Review",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/224",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/c295ee43a9a74837c46cb0139029d3f90bfd890e"
+      ]
+    },
+    {
+      "id": "provider-limited-network-readback",
+      "task": "A06",
       "state": "Ready",
-      "next_action": "Compare open history and provider PRs with main. Verify provider-specific cursor provenance and terminal-page behavior with fixtures before changing any adapter. Preserve existing network coverage."
+      "next_action": "Read exact-head keyless live network results and compare provider-limited history coverage with open PRs. Separate provider restrictions from protocol privacy limits. Test the highest-priority independent adapter gap with fixtures before changing reported capability."
     }
   ]
 }
