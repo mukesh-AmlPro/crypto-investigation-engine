@@ -319,6 +319,26 @@
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/143"
       ]
+    },
+    {
+      "id": "authorized-master-progress-dashboard",
+      "task": "A23",
+      "state": "In Review",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/233",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/34ad25a721dcc23557a4e3a65bec72839cd5b7f3"
+      ]
+    },
+    {
+      "id": "master-progress-source-collection",
+      "task": "A23",
+      "state": "Ready",
+      "next_action": "Connect repository read-only observations to the existing private dashboard. Verify Actions, PR, issue, branch and commit data against exact heads, retain explicit Project 4, billing and deployment availability, and run a complete rendered-dashboard fixture with generated data.",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/233",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/215",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/222"
+      ]
     }
   ]
 }
