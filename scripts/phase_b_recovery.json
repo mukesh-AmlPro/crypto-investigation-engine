@@ -423,7 +423,22 @@
       "next_action": "Read exact-head PR #235 browser and backend checks. Diagnose actual failures without weakening required checks. Record completed outcomes and proceed to the next eligible milestone task.",
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/235",
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/dccf54f36f7e8dcb239d4f2358b31ebf1eb4a497"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/dccf54f36f7e8dcb239d4f2358b31ebf1eb4a497",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48150200889",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48150200885",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48150200927",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48150200882",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48150201133",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48150200893"
+      ]
+    },
+    {
+      "id": "group-progress-next-eligible",
+      "task": "A23",
+      "state": "In Review",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/233",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/364317e814a3f3cb4ea3f732a5ae1b1456a2fd31"
       ]
     }
   ],
