@@ -92,11 +92,21 @@
     {
       "id": "bsc-free-provider-failover",
       "task": "A05",
-      "state": "Ready",
-      "next_action": "Reconcile the open BSC failover work with the latest live evidence and main. Verify bounded source calls and preservation of typed rate limits and genuine execution reverts before proposing any further change.",
+      "state": "In Review",
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/211",
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/47987896996"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/47987896996",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/72b45c5ba7a079ff45b78a6d1fa9e89c52ccf451",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/47890289042"
+      ]
+    },
+    {
+      "id": "graph-keyboard-evidence",
+      "task": "A13",
+      "state": "Ready",
+      "next_action": "Verify keyboard and accessible navigation in the existing graph workspace using the focused browser fixtures. Improve a reproducible graph usability gap while preserving evidence, filters and exports.",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/138"
       ]
     }
   ]
