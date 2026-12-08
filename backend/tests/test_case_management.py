@@ -164,7 +164,10 @@ def test_designated_reviewer_can_read_export_and_download_without_edit_access(cl
         assert client.get(file_url + "/download").status_code == 404
         reviewer["tenant_id"] = "default"
 
-    assert client.patch(url, json={"reviewer_email": ""}).status_code == 200
+    assert client.patch(url, json={"status": "closed"}).status_code == 200
+    revoked = client.patch(url, json={"reviewer_email": ""})
+    assert revoked.status_code == 200
+    assert revoked.json()["status"] == "closed" and revoked.json()["reviewer_user_id"] is None
     monkeypatch.setitem(app.dependency_overrides, get_current_user, lambda: reviewer)
     assert client.get(url).status_code == 404
     assert client.get("/api/v1/cases").json()["total"] == 0
