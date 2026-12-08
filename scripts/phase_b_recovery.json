@@ -127,11 +127,21 @@
     {
       "id": "assistant-evidence-completeness",
       "task": "A18",
-      "state": "Ready",
-      "next_action": "Verify assistant findings against all supporting transaction references, including mixed retrieved and absent evidence. Reconcile open provenance PRs and preserve deterministic export behavior.",
+      "state": "In Review",
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/140",
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/212"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/212",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/227",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/9672560180441f1afc8e644bdd8f49250aec92f2"
+      ]
+    },
+    {
+      "id": "case-evidence-review-boundaries",
+      "task": "A21",
+      "state": "Ready",
+      "next_action": "Review case evidence download, export and review operations across investigator and reviewer roles. Reconcile related pull requests. Fix one verified permission or audit-trail gap with local regression coverage.",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/143"
       ]
     }
   ]
