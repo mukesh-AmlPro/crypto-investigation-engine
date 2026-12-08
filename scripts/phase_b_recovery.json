@@ -138,8 +138,18 @@
     {
       "id": "case-evidence-review-boundaries",
       "task": "A21",
+      "state": "In Review",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/143",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/228",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/045cb18bad533e5fe09907a029699c2278e3f571"
+      ]
+    },
+    {
+      "id": "case-reviewer-permissions",
+      "task": "A21",
       "state": "Ready",
-      "next_action": "Review case evidence download, export and review operations across investigator and reviewer roles. Reconcile related pull requests. Fix one verified permission or audit-trail gap with local regression coverage.",
+      "next_action": "Reconcile case reviewer support against existing two-role authentication architecture and issue #143. Verify owner, assignee, reviewer and tenant boundaries, then introduce an explicit case-level review permission if no existing implementation covers it.",
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/143"
       ]
