@@ -97,18 +97,20 @@
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/211",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/47987896996",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/72b45c5ba7a079ff45b78a6d1fa9e89c52ccf451",
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/47890289042"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/47890289042",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/5d5e62f1f75097752a90b15019d07bab117c03ff",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/47989079210"
       ]
     },
     {
       "id": "graph-keyboard-evidence",
       "task": "A13",
-      "state": "QA Testing",
-      "next_action": "Verify the keyboard regression in the exact-head Chromium job. Then confirm the review evidence for the graph slice.",
+      "state": "In Review",
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/138",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/226",
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/18b9ad1ca86a641c892c8566a85565d00ff06b23"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/18b9ad1ca86a641c892c8566a85565d00ff06b23",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/47989635727"
       ]
     },
     {
