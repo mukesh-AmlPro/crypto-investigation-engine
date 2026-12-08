@@ -377,11 +377,21 @@
     {
       "id": "competitor-capability-evidence-refresh",
       "task": "A02",
-      "state": "Ready",
-      "next_action": "Compare current public competitor documentation against the existing feature matrix and test evidence. Refresh M0–M12 capability gaps without claiming tested or accepted parity for unverified features.",
+      "state": "In Review",
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/145",
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/208"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/208",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/0734654e85ff6c28d996f22a04342561752c5cf4"
+      ]
+    },
+    {
+      "id": "screening-source-disposition-reconcile",
+      "task": "A14",
+      "state": "Ready",
+      "next_action": "Reconcile disputed-label and source-freshness handling against main and open screening pull requests. Select an uncovered regression, implement it on the appropriate feature branch and record exact-head tests.",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/217",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/221"
       ]
     }
   ],
