@@ -692,6 +692,7 @@ def case_from_alert(alert_id: str, user=Depends(get_current_user)):
     from datetime import datetime, timezone
     with connect() as db:
         ensure_schema(db)
+        db.execute("BEGIN IMMEDIATE")
         row = _get_alert(db, alert_id, user)
         if row["case_id"]:
             raise HTTPException(status_code=409, detail=f"A case already exists for this alert: {row['case_id']}")
