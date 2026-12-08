@@ -19,12 +19,13 @@ ENDPOINTS = {
 def observe(read=urlopen):
     token = os.environ.get("GITHUB_TOKEN")
     headers = {"Accept": "application/vnd.github+json", "User-Agent": "AMLPro-Progress"}
-    if token:
-        headers["Authorization"] = "Bearer " + token
     result = {}
     for name, path in ENDPOINTS.items():
         try:
-            with read(Request(API + path, headers=headers), timeout=5) as response:
+            request = Request(API + path, headers=headers)
+            if token:
+                request.add_unredirected_header("Authorization", "Bearer " + token)
+            with read(request, timeout=5) as response:
                 payload = json.load(response)
             if name == "GitHub Actions":
                 records = [{"label": item["name"], "detail": item["conclusion"] or item["status"],
@@ -45,7 +46,7 @@ def observe(read=urlopen):
                             "observed_at": datetime.now(timezone.utc).isoformat()}
         except HTTPError as exc:
             result[name] = {"status": f"Unavailable · HTTP {exc.code}", "records": []}
-            if exc.code in (403, 429) and exc.headers.get("x-ratelimit-remaining") == "0":
+            if exc.code in (403, 429) and exc.headers and exc.headers.get("x-ratelimit-remaining") == "0":
                 break
         except (URLError, TimeoutError, ValueError, KeyError, TypeError, IndexError):
             result[name] = {"status": "Unavailable · source read failed", "records": []}
