@@ -1,5 +1,6 @@
 """Run one AMLPro watchdog tick with a verified queue and a persisted Codex session."""
 import argparse
+from collections import deque
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 import hashlib
@@ -13,6 +14,7 @@ import sys
 from uuid import UUID
 
 from recover_mission import recover
+from master_progress import build as build_progress, markdown
 ORIGINS = {
     "https://github.com/mukesh-amlpro/crypto-investigation-engine",
     "https://github.com/mukesh-amlpro/crypto-investigation-engine.git",
@@ -58,7 +60,7 @@ def git(repo, *args):
     return runner(repo, ["git", *args], check=True, timeout=35).stdout.strip()
 
 
-def read_queue(repo):
+def read_queue(repo, directory):
     if git(repo, "remote", "get-url", "origin").lower() not in ORIGINS:
         raise ValueError("Unexpected repository origin")
     refs = dict(line.split()[::-1] for line in git(repo, "ls-remote", "--exit-code", "origin", MAIN, QUEUE).splitlines())
@@ -68,6 +70,25 @@ def read_queue(repo):
     git(repo, "fetch", "--no-tags", "--no-write-fetch-head", "origin", main, queue)
     register = json.loads(git(repo, "show", f"{main}:scripts/phase_b_project_tasks.json"))
     checkpoint = json.loads(git(repo, "show", f"{queue}:scripts/phase_b_recovery.json"))
+    proof_file = directory / "verified-acceptances.json"
+    proofs = json.loads(proof_file.read_text(encoding="utf-8")) if proof_file.is_file() else None
+    report = build_progress(register, checkpoint, main, proofs)
+    history_file = directory / "events.jsonl"
+    if history_file.is_file():
+        with history_file.open(encoding="utf-8") as history:
+            observations = []
+            for line in deque(history, maxlen=25):
+                try:
+                    entry = json.loads(line)
+                except ValueError:
+                    continue
+                if isinstance(entry, dict) and {"at", "status", "slice"} <= entry.keys():
+                    observations.append({key: entry[key] for key in ("at", "status", "slice")})
+            report["history"] = observations
+    temporary = directory / "master-progress.tmp"
+    temporary.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    temporary.replace(directory / "master-progress.json")
+    (directory / "AMLPRO_MASTER_PROGRESS.md").write_text(markdown(report), encoding="utf-8")
     return queue, recover(register, checkpoint, main)
 
 
@@ -115,7 +136,7 @@ def tick(repo, directory, session, *, now=None):
         fingerprint = None
         queue = None
         try:
-            queue, selection = read_queue(repo)
+            queue, selection = read_queue(repo, directory)
             candidate = selection.get("candidate")
             if candidate:
                 fingerprint = hashlib.sha256(json.dumps(
