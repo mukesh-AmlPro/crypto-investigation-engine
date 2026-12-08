@@ -256,12 +256,25 @@
     {
       "id": "combined-screening-regression",
       "task": "A17",
-      "state": "Ready",
-      "next_action": "Verify the screening freshness, CSV source evidence and batch import changes from #214, #217 and #221 on a pinned isolated checkout. Run backend and frontend regression tests together.",
+      "state": "In Review",
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/214",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/217",
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/221"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/221",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/42e55775aacbf2a6d30d6697b24d40a0969a3db0"
+      ]
+    },
+    {
+      "id": "combined-ci-check-contract",
+      "task": "A03",
+      "state": "Ready",
+      "next_action": "Combine the CI changes from #209, #210, #217, #218 and #219 in an isolated checkout. Verify trigger coverage, job dependencies and preservation of established check names before reporting any deduplication.",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/209",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/210",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/217",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/218",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/219"
       ]
     }
   ]
