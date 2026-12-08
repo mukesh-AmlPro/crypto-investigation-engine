@@ -258,6 +258,30 @@ def _provenance(result: dict) -> bool:
     return bool(isinstance(result, dict) and result.get("source") and result.get("retrieved_at"))
 
 
+def pagination_sample(first, second):
+    """Assess samples without claiming duplicate events when the provider omits their index."""
+    def movement(row):
+        return tuple(row.get(field) for field in (
+            "network", "tx_hash", "from_address", "to_address", "amount", "asset",
+            "contract", "kind", "log_index", "event_index", "output_index",
+        ))
+
+    first_items = first.get("items") or []
+    second_items = second.get("items") or []
+    first_keys = {movement(row) for row in first_items}
+    overlap = sum(movement(row) in first_keys for row in second_items)
+    detail = f"page 2: {len(second_items)} transfers, {overlap} matching page 1"
+    if second.get("next_cursor") == first["next_cursor"]:
+        return "partial: cursor did not advance", detail
+    if not first_items or not second_items:
+        return "unverified: both pages need transfer samples", detail
+    if any(not row.get("tx_hash") for row in [*first_items, *second_items]):
+        return "unverified: a sample lacks a transaction identifier", detail
+    if overlap:
+        return "partial: overlapping transfer evidence", detail
+    return "ok", detail
+
+
 async def verify(network: str) -> dict:
     adapter = get_adapter(network)
     info = describe(network)
@@ -316,11 +340,7 @@ async def verify(network: str) -> dict:
                 if page.get("next_cursor"):
                     try:
                         page2 = await adapter.history(sample, 10, page["next_cursor"])
-                        keys1 = {(i.get("tx_hash"), i.get("asset"), i.get("from_address"), i.get("to_address")) for i in items}
-                        overlap = sum((i.get("tx_hash"), i.get("asset"), i.get("from_address"), i.get("to_address")) in keys1
-                                      for i in page2.get("items") or [])
-                        c["pagination"] = "ok"
-                        ev["pagination"] = f"page 2: {len(page2.get('items') or [])} transfers, {overlap} overlapping with page 1"
+                        c["pagination"], ev["pagination"] = pagination_sample(page, page2)
                     except Exception as exc:
                         c["pagination"] = _cap(exc)
                 else:
