@@ -93,3 +93,13 @@ GitHub returned 78 open pull requests. The 52 legacy heads listed below match th
 8. Review #230 on main. #98 and #113 overlap on Hyperlane message-ID correlation and target older stacks. Prefer the corroboration rules in #113 when extracting the feature onto a current integration candidate. Preserve #230's network verification, current bridge confidence checks, and independent protocol tests.
 
 Next evidence for M12 is a combined branch or isolated checkout at a pinned base, with exact merge-conflict and regression results. Owner authorization still applies to protected merges and production deployment.
+
+### Combined receipt verification
+
+The isolated Windows checkout used main `49e6ec4767c22c54a15337242828e72d1730c275`, PR #216 head `b03f5d2f3433e1d3f888ca16ebf396f145c6400f`, and PR #223 head `3071190517033463ebeafd410d8ad5c9cc5694cf`. Both branches add an address validator at the same location. The tested resolution uses one address validator and retains contract creation attribution, malformed-log handling, and both sets of regression tests. The resulting Git blob IDs were `35abcbbc637bb17556024eac075e6e209d325ecd` for the module and `ba1d5c4b7d3a132b3c380c0a3e02d43b650eec75` for its tests.
+
+All 82 tests passed across balance changes, execution forensics, EVM execution, and the chain API. The suite covered successful and reverted contract creation, malformed receipt entries and valid NFT token ID zero. This was a local combined checkout. [#216](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/216) · [#223](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/223)
+
+### Project 4 scheduled read-back
+
+The scheduled run on main passed its validation job and failed during the first Project 4 GraphQL read with a token-scope/access diagnostic. The run never reached board mutations. The response does not distinguish a missing Project scope from a credential lacking access to the private project. [Scheduled run](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48002360435/job/147260376051)
