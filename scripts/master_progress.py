@@ -35,11 +35,18 @@ def build(register, checkpoint, main_sha, proofs=None):
         related = [s for s in slices.values() if s["task"] == key]
         proof = proofs.get(key, {})
         def link(field, pattern):
-            return bool(re.fullmatch(re.escape(REPO) + pattern, proof.get(field, "")))
-        implemented = link("implementation", r"commit/[0-9a-f]{40}")
-        tested = implemented and link("tests", r"actions/runs/\d+(?:/job/\d+)?")
-        integrated = tested and link("merge", r"commit/[0-9a-f]{40}")
-        accepted = integrated and proof.get("acceptance_verified") is True and link("acceptance", r"issues/\d+(?:#issuecomment-\d+)?")
+            value = proof.get(field)
+            return value if isinstance(value, str) and re.fullmatch(re.escape(REPO) + pattern, value) else None
+
+        implementation = link("implementation", r"commit/[0-9a-f]{40}")
+        tests = link("tests", r"actions/runs/\d+(?:/job/\d+)?")
+        merge = link("merge", r"commit/[0-9a-f]{40}")
+        acceptance = link("acceptance", rf"issues/{task['issue']}#issuecomment-\d+")
+        head = implementation.rsplit("/", 1)[-1] if implementation else None
+        implemented = implementation is not None
+        tested = implemented and tests is not None and proof.get("tested_head") == head and proof.get("test_result") == "success"
+        integrated = tested and merge is not None and proof.get("merged_head") == head
+        accepted = integrated and acceptance is not None and proof.get("acceptance_verified") is True
         states = {s["state"] for s in related}
         state = ("Done" if accepted else "In Progress" if "In Progress" in states
                  else "QA Testing" if "QA Testing" in states else "In Review" if states & {"In Review", "Done"}
@@ -48,7 +55,9 @@ def build(register, checkpoint, main_sha, proofs=None):
             "id": key, "title": task["title"], "priority": task["priority"], "issue": task["issue"],
             "state": state, "acceptance_criteria": task["acceptance_and_tests"], "dependencies": task["dependencies"],
             "implemented": implemented, "tested": tested, "integrated": integrated, "accepted": accepted,
-            "evidence": sorted({url for s in related for url in s.get("evidence", [])}),
+            "evidence": sorted({url for s in related for url in s.get("evidence", [])}
+                               | {url for valid, url in ((implemented, implementation), (tested, tests),
+                                                         (integrated, merge), (accepted, acceptance)) if valid}),
             "slices": related,
         }
 
