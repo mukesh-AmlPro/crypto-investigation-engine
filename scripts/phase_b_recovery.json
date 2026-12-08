@@ -460,10 +460,11 @@
       "id": "dashboard-browser-access-verification",
       "task": "A23",
       "state": "Ready",
-      "next_action": "Add and verify a real Chromium journey for the private dashboard on PR #233 using the existing browser workflow. Check anonymous and investigator denial, authorized Super Admin view, expandable milestone and module details, and unavailable-source states.",
+      "next_action": "Read exact-head browser CI after adding real role, MFA, disclosure and unavailable-state checks. Diagnose failures while preserving the existing approval and access gates.",
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/233",
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48150794835"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48150794835",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/ef679a9b5b6527a49028431836c9eb4615bcc5e1"
       ]
     }
   ],
