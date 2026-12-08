@@ -303,12 +303,21 @@
     {
       "id": "hyperlane-current-main-integration",
       "task": "A12",
-      "state": "Ready",
-      "next_action": "Extract only the documented Hyperlane receipt and mailbox corroboration from #113 onto the verified current architecture. Preserve generic bridge network provenance from #230 and avoid the unrelated legacy stack.",
+      "state": "In Review",
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/98",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/113",
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/230"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/230",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/510bcc0f81c5b14e0ca25faa8e06cf38b9c6d67f"
+      ]
+    },
+    {
+      "id": "account-verification-lifecycle",
+      "task": "A21",
+      "state": "Ready",
+      "next_action": "Audit account enrollment, email verification, password recovery and session revocation against current main and existing PRs. Reproduce an independent lifecycle gap with offline fixtures and retain established authentication controls.",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/143"
       ]
     }
   ]
