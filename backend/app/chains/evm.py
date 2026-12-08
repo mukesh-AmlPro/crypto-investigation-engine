@@ -235,7 +235,7 @@ class EVMChain(ChainAdapter):
                         last_exc = SourceUnavailable(f"{self.name} RPC error: {message}")
                     if not final:
                         self.rpc_fallbacks.append({"from": ep["name"], "method": method, "reason": message[:200],
-                                                   "error": "RateLimited" if rate_limited else "ProviderRefusal"})
+                                                   "error": "ProviderRefusal"})
                     continue
                 self.rpc_url = self.base_url = ep["url"]
                 self.served_rpc = ep["name"]
