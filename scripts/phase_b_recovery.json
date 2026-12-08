@@ -103,10 +103,22 @@
     {
       "id": "graph-keyboard-evidence",
       "task": "A13",
-      "state": "Ready",
-      "next_action": "Verify keyboard and accessible navigation in the existing graph workspace using the focused browser fixtures. Improve a reproducible graph usability gap while preserving evidence, filters and exports.",
+      "state": "QA Testing",
+      "next_action": "Verify the keyboard regression in the exact-head Chromium job. Then confirm the review evidence for the graph slice.",
       "evidence": [
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/138"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/138",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/226",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/18b9ad1ca86a641c892c8566a85565d00ff06b23"
+      ]
+    },
+    {
+      "id": "screening-snapshot-freshness",
+      "task": "A17",
+      "state": "Ready",
+      "next_action": "Compare the existing official sanctions snapshot and screening work with main. Verify that a stale or unavailable snapshot cannot be presented as a current no-match and preserve the last confirmed snapshot on refresh failures.",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/217",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/144"
       ]
     }
   ]
