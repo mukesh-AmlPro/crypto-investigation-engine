@@ -137,6 +137,10 @@ def record_event(db: sqlite3.Connection, case_id: str, event_type: str,
                  target_type="case", target_id=case_id, details=details)
 
 
+def can_edit_case(row: sqlite3.Row, user: dict) -> bool:
+    return user["role"] == SUPER_ADMIN or user["id"] in (row["owner_user_id"], row["assigned_user_id"])
+
+
 def ensure_case(db: sqlite3.Connection, case_id: str,
                 user: dict | None = None, *, allow_reviewer: bool = False) -> sqlite3.Row:
     row = db.execute("SELECT * FROM cases WHERE id = ?", (case_id,)).fetchone()
@@ -144,7 +148,7 @@ def ensure_case(db: sqlite3.Connection, case_id: str,
         raise HTTPException(status_code=404, detail="Investigation case not found")
     if user is not None:
         tenant_id = user.get("tenant_id", "default")
-        can_edit = user["role"] == SUPER_ADMIN or user["id"] in (row["owner_user_id"], row["assigned_user_id"])
+        can_edit = can_edit_case(row, user)
         can_review = allow_reviewer and user["id"] == row["reviewer_user_id"]
         denied = row["tenant_id"] != tenant_id or not (can_edit or can_review)
         if denied:
@@ -239,7 +243,7 @@ def get_case(case_id: str, user=Depends(get_current_user)):
         from app.evidence_vault import list_case_files
         files = list_case_files(db, case_id)
     result = case_payload(row)
-    result.update({"notes": [dict(x) for x in notes], "evidence_files": files,
+    result.update({"can_edit": can_edit_case(row, user), "notes": [dict(x) for x in notes], "evidence_files": files,
                    "evidence": [dict(x) for x in evidence],
                    "events": [{**dict(x), "details": json.loads(x["details_json"])} for x in events]})
     return result
