@@ -82,8 +82,22 @@
     {
       "id": "provider-limited-network-readback",
       "task": "A06",
+      "state": "In Review",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/47987896996",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/225",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/4998f45b5de36ae7f0bb937a0ccc5ed0174473f9"
+      ]
+    },
+    {
+      "id": "bsc-free-provider-failover",
+      "task": "A05",
       "state": "Ready",
-      "next_action": "Read exact-head keyless live network results and compare provider-limited history coverage with open PRs. Separate provider restrictions from protocol privacy limits. Test the highest-priority independent adapter gap with fixtures before changing reported capability."
+      "next_action": "Reconcile the open BSC failover work with the latest live evidence and main. Verify bounded source calls and preservation of typed rate limits and genuine execution reverts before proposing any further change.",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/211",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/47987896996"
+      ]
     }
   ]
 }
