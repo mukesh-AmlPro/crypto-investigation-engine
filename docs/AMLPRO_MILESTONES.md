@@ -103,3 +103,11 @@ All 82 tests passed across balance changes, execution forensics, EVM execution, 
 ### Project 4 scheduled read-back
 
 The scheduled run on main passed its validation job and failed during the first Project 4 GraphQL read with a token-scope/access diagnostic. The run never reached board mutations. The response does not distinguish a missing Project scope from a credential lacking access to the private project. [Scheduled run](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48002360435/job/147260376051)
+
+### Combined case and browser verification
+
+On the isolated Windows checkout, #226 and #228 applied before #229. The #229 browser fixture conflicted with the graph fixture from #226 because both insert coverage at the same point. The local resolution runs the reviewer fixture before the keyboard graph fixture and leaves both intact. The integrated script blob is `aaaa92891382f74b063908ffe503f3e1d46bef15`.
+
+Case management, case reporting, the evidence vault and the security perimeter passed all 29 selected tests. The local evidence-vault fixture retained the Windows platform guard from #209. Node syntax passed on all four combined JavaScript files. The two Chromium fixtures passed on their separate PR heads. Chromium execution on the combined code remains pending.
+
+Exact PR heads: [#226](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/18b9ad1ca86a641c892c8566a85565d00ff06b23) · [#228](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/045cb18bad533e5fe09907a029699c2278e3f571) · [#229](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/0ca82db5127be72af5fce5973e71a1c026863aea).
