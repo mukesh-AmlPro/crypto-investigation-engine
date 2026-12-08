@@ -459,14 +459,23 @@
     {
       "id": "dashboard-browser-access-verification",
       "task": "A23",
-      "state": "Ready",
-      "next_action": "Check the existing browser job on PR #233 after enabling its stacked base. Validate real dashboard roles and disclosure and record the hosted outcome.",
+      "state": "In Review",
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/233",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48150794835",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/ef679a9b5b6527a49028431836c9eb4615bcc5e1",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/c93adbde6d9c6f1c8d20592e6864144b1fa1d33b",
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48151496188"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48151496188",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48151496188/job/147779524844"
+      ]
+    },
+    {
+      "id": "windows-backup-restart-readback",
+      "task": "A03",
+      "state": "Ready",
+      "next_action": "Reconcile PR #209 with current main and existing restore evidence. Run an isolated Windows backup and restore drill using an older compatible database and verify records and application readiness after process restart. Preserve normal owner approval gates.",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/209"
       ]
     }
   ],
