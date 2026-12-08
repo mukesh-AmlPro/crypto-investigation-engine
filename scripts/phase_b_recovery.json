@@ -281,13 +281,23 @@
     {
       "id": "combined-evm-provider-regression",
       "task": "A05",
-      "state": "Ready",
-      "next_action": "Verify the BSC refusal and throttling, block lookup, provider-pinned history cursors and PARTIAL network health changes together. Resolve overlaps in evm.py and chain tests in isolation, and read back actual live-provider evidence.",
+      "state": "In Review",
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/211",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/219",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/224",
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/225"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/225",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/d33faa124e48f560c2d08631ff1affc37ffb58cc"
+      ]
+    },
+    {
+      "id": "combined-monitoring-recovery",
+      "task": "A15",
+      "state": "Ready",
+      "next_action": "Combine wallet polling checkpoint recovery and Safe lifecycle fixes on current main. Verify alert persistence, deduplication, provider outages, and state recovery across both monitors.",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/220",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/231"
       ]
     }
   ]
