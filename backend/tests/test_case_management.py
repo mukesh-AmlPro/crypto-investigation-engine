@@ -154,7 +154,9 @@ def test_designated_reviewer_can_read_export_and_download_without_edit_access(cl
     with monkeypatch.context() as context:
         context.setitem(app.dependency_overrides, get_current_user, lambda: reviewer)
         assert client.get("/api/v1/cases").json()["total"] == 1
-        assert any(event["event_type"] == "reviewer_changed" for event in client.get(url).json()["events"])
+        detail = client.get(url).json()
+        assert detail["can_edit"] is False
+        assert any(event["event_type"] == "reviewer_changed" for event in detail["events"])
         assert client.get(url + "/report?format=json").status_code == 200
         assert client.get(file_url + "/download").content == b"test evidence"
         assert client.patch(url, json={"title": "Attempted edit"}).status_code == 404
