@@ -44,6 +44,34 @@ const ETH = '0x5aaeb6053f3e94c9b9a09f33669435e7ef1beaed';
   await p.goto(`${BASE}/dashboard/#cases`); await p.waitForTimeout(800);
   const caseBtn = p.locator(`[data-case-id="${caseId}"]`).first();
   if (await caseBtn.count()) { await caseBtn.click(); await p.waitForTimeout(1000); await inspect('case-detail'); }
+  // The case API's authorization is covered in backend tests. This fixture exercises its workspace controls.
+  let editable = false, reviewer = 'reviewer@example.test';
+  await p.route(`**/api/v1/cases/${caseId}`, async route => {
+    if (route.request().method() === 'PATCH') {
+      reviewer = route.request().postDataJSON().reviewer_email;
+      return route.fulfill({json: {id: caseId, reviewer_email: reviewer}});
+    }
+    const response = await route.fetch();
+    return route.fulfill({response, json: {...await response.json(), can_edit: editable, reviewer_email: reviewer}});
+  });
+  await caseBtn.click();
+  await p.waitForFunction(() => document.querySelector('#selectedCaseMeta')?.textContent.includes('Read-only review')
+    && document.querySelector('#cdForm button[type=submit]')?.disabled);
+  if (await p.locator('#caseReviewerForm').isVisible() || !(await p.locator('#addCaseNote').isDisabled())
+      || !(await p.locator('#verifyAllEvidence').isDisabled()) || !(await p.locator('#crJson').isEnabled())) {
+    findings.push({where: 'case-reviewer', problem: 'Incorrect read-only workspace controls'});
+  }
+  editable = true;
+  await p.evaluate(() => { signedInUser = {...signedInUser, role: 'super_admin'}; });
+  await caseBtn.click();
+  const reviewerField = p.getByRole('textbox', {name: 'Case reviewer'});
+  await reviewerField.fill('replacement@example.test');
+  await p.getByRole('button', {name: 'Save reviewer'}).click();
+  await p.getByText('Reviewer saved.', {exact: true}).waitFor();
+  if (reviewer !== 'replacement@example.test') findings.push({where: 'case-reviewer', problem: 'Reviewer was not saved'});
+  await p.getByRole('button', {name: 'Remove reviewer'}).click();
+  await p.getByText('Reviewer removed.', {exact: true}).waitFor();
+  if (reviewer !== '') findings.push({where: 'case-reviewer', problem: 'Reviewer was not removed'});
   const rendered = await p.evaluate(() => document.body.innerText.includes('data-xss='));
   console.log(JSON.stringify({payloadTextVisibleAsText: rendered, findings}));
   await b.close();
