@@ -399,10 +399,21 @@
     {
       "id": "approved-label-withdrawal-ui",
       "task": "A14",
-      "state": "Ready",
-      "next_action": "Add Super Admin withdrawal controls to the existing Intel review UI on PR #235. Require a reason, preserve the displayed review history, and test successful and denied transitions.",
+      "state": "In Review",
       "evidence": [
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/235"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/235",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/759ec0e9e3587a654a8dfd504ba18d523374f8e8",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48149839124"
+      ]
+    },
+    {
+      "id": "screening-disposition-browser-integration",
+      "task": "A14",
+      "state": "Ready",
+      "next_action": "Exercise the authenticated Intel withdrawal workflow in the existing browser suite and confirm independently sourced sanctions matches survive withdrawal. Integrate the new Node fixtures into the appropriate existing CI job without duplicate workflows.",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/235",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/214"
       ]
     }
   ],
