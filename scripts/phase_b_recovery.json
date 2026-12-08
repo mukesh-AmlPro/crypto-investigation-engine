@@ -6,54 +6,75 @@
       "id": "phase-a-evidence",
       "task": "A02",
       "state": "In Review",
-      "evidence": ["https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/207"]
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/207"
+      ]
     },
     {
       "id": "windows-backup",
       "task": "A20",
       "state": "In Review",
-      "evidence": ["https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/209"]
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/209"
+      ]
     },
     {
       "id": "board-live-verification",
       "task": "A23",
       "state": "Blocked",
       "blocker": "The authenticated Project 4 preview and write read-back remain unverified.",
-      "evidence": ["https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/215"]
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/215"
+      ]
     },
     {
       "id": "ci-deduplication",
       "task": "A03",
       "state": "In Review",
-      "evidence": ["https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/218"]
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/218"
+      ]
     },
     {
       "id": "block-explorer",
       "task": "A19",
       "state": "In Review",
-      "evidence": ["https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/219"]
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/219"
+      ]
     },
     {
       "id": "monitoring-poll-recovery",
       "task": "A15",
       "state": "In Review",
-      "evidence": ["https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/220"]
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/220"
+      ]
     },
     {
       "id": "screening-csv-import",
       "task": "A22",
       "state": "In Review",
-      "evidence": ["https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/221"]
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/221"
+      ]
     },
     {
       "id": "receipt-log-validation",
       "task": "A08",
-      "state": "Ready",
-      "next_action": "Compare existing receipt and NFT PRs against main, then verify malformed receipt logs cannot create false token movements. Use isolated fixtures and preserve the contract creation work in review.",
+      "state": "In Review",
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/83",
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/216"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/216",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/223",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/3071190517033463ebeafd410d8ad5c9cc5694cf"
       ]
+    },
+    {
+      "id": "history-cursor-provenance",
+      "task": "A07",
+      "state": "Ready",
+      "next_action": "Compare open history and provider PRs with main. Verify provider-specific cursor provenance and terminal-page behavior with fixtures before changing any adapter. Preserve existing network coverage."
     }
   ]
 }
