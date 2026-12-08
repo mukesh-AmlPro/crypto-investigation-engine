@@ -148,10 +148,20 @@
     {
       "id": "case-reviewer-permissions",
       "task": "A21",
-      "state": "Ready",
-      "next_action": "Reconcile case reviewer support against existing two-role authentication architecture and issue #143. Verify owner, assignee, reviewer and tenant boundaries, then introduce an explicit case-level review permission if no existing implementation covers it.",
+      "state": "In Review",
       "evidence": [
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/143"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/143",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/229",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/a250381f2b5fa09c477400083c87740cce002724"
+      ]
+    },
+    {
+      "id": "case-reviewer-workspace",
+      "task": "A21",
+      "state": "Ready",
+      "next_action": "Extend the existing reviewer PR with Super Admin assignment and removal controls, and a read-only reviewer case view that retains evidence download and report export. Verify in the workspace browser fixture.",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/229"
       ]
     }
   ]
