@@ -121,10 +121,19 @@ def test_old_sanctions_snapshot_retains_exact_matches_and_limits_negative_result
         db.execute("UPDATE sanctions_versions SET retrieved_at=? WHERE id='v1'", (old,))
     rows = {row["address"]: row for row in screen([CLEAN, SANCTIONED], check_exposure=False)["results"]}
     assert rows[CLEAN]["status"] == "Insufficient Data"
+    assert rows[CLEAN]["sanctions"]["classification"] == "Insufficient data"
     assert rows[SANCTIONED]["status"] == "Official Sanctions Match"
     for row in rows.values():
         assert row["sanctions"]["dataset_stale"] is True
         assert any("over seven days old" in gap for gap in row["data_gaps"])
+    client = TestClient(app)
+    clean = client.get(f"/api/v1/intel/sanctions/screen/bitcoin/{CLEAN}")
+    matched = client.get(f"/api/v1/intel/sanctions/screen/bitcoin/{SANCTIONED}")
+    assert clean.status_code == matched.status_code == 200
+    assert clean.json()["classification"] == "Insufficient data"
+    assert matched.json()["classification"] == "Confirmed sanctions address match"
+    assert matched.json()["dataset_stale"] is True
+    assert matched.json()["dataset_version"]["id"] == "v1"
 
 
 def test_matching_is_exact_never_fuzzy():
