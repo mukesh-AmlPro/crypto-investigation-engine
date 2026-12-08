@@ -67,7 +67,7 @@
       "id": "NVIDIA-008",
       "title": "Recovery test: controlled interruption and resume",
       "owner": "NVIDIA",
-      "status": "Backlog",
+      "status": "Completed",
       "dependencies": ["NVIDIA-004", "NVIDIA-006"],
       "checkpoint": null,
       "created": "2026-12-08"
@@ -76,7 +76,7 @@
       "id": "NVIDIA-009",
       "title": "Create feature branch and open PR for coordination code",
       "owner": "NVIDIA",
-      "status": "Backlog",
+      "status": "In Progress",
       "dependencies": ["NVIDIA-008"],
       "checkpoint": null,
       "created": "2026-12-08"
