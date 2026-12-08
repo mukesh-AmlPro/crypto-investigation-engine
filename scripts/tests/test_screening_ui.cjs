@@ -59,7 +59,8 @@ const row = {
   status: 'Insufficient Data',
   status_rank: 6,
   reasons: [' =free-text'],
-  sanctions: { classification: 'No match found', confirmed: [] },
+  sanctions: { classification: 'Insufficient data', confirmed: [], dataset_stale: true,
+    dataset_version: {id: 'snapshot-1', source: 'Fixture SDN', sha256: 'a'.repeat(64), retrieved_at: '2026-11-28T00:00:00Z'} },
   labels: [{ label: 'Fixture, "quoted"', source: 'fixture label', classification: 'Review',
     source_url: 'javascript:void(0)' }],
   direct_exposure: [],
@@ -78,10 +79,12 @@ test('transaction export has separate records, plain-text cells and data gaps', 
   element('scTxCsv').listeners.click();
   const [header, record] = downloads[0].data.split('\n');
   assert.match(header, /"data_gaps"/);
+  assert.match(header, /"sanctions_snapshot_status","transaction_source","transaction_source_url"$/);
   assert.ok(record);
   assert.ok(record.includes('"\' =free-text"'));
   assert.ok(record.includes('"Stale dataset"'));
   assert.ok(record.includes('""quoted""'));
+  assert.ok(record.includes('"snapshot-1","Fixture SDN","' + 'a'.repeat(64) + '","2026-11-28T00:00:00Z","stale","provider"'));
 });
 
 test('failed address screening invalidates the previous export', async () => {
@@ -91,6 +94,8 @@ test('failed address screening invalidates the previous export', async () => {
   assert.doesNotMatch(element('scResult').innerHTML, /href="javascript:/);
   element('scCsv').listeners.click();
   assert.equal(downloads.length, 1);
+  assert.match(downloads[0].data, /"sanctions_snapshot_id"/);
+  assert.match(downloads[0].data, /"snapshot-1".*"stale"/);
   await element('scForm').listeners.submit(submit);
   assert.equal(element('scCsv').classList.contains('hidden'), true);
   element('scCsv').listeners.click();
