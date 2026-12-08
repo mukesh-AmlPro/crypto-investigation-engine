@@ -163,17 +163,31 @@
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/229",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/154af06f68c86dd103fd401c0703335142790016",
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/47993014520"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/47993014520",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/0ca82db5127be72af5fce5973e71a1c026863aea",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/47993428463"
       ]
     },
     {
       "id": "bridge-message-corroboration",
       "task": "A12",
-      "state": "Ready",
-      "next_action": "Compare the open Hyperlane message-ID implementations against main. Verify confidence is downgraded when chain, message or transfer evidence conflicts, and select a nonduplicative correction.",
+      "state": "In Review",
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/98",
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/113"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/113",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/230",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/7205c80e51c42e6194e203eadb982f58ce4109a8"
+      ]
+    },
+    {
+      "id": "hyperlane-message-uniqueness",
+      "task": "A12",
+      "state": "Ready",
+      "next_action": "Use the more conservative existing Hyperlane PR as the candidate. Verify uniqueness and corroboration of origin and destination message events using documented protocol fields and fixtures. Reuse existing work and record which competing PR is redundant.",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/98",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/113",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/230"
       ]
     }
   ]
