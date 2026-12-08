@@ -137,3 +137,34 @@ def test_analyst_case_ownership_and_tenant_isolation(client):
     }
     assert client.get(f"/api/v1/cases/{owned_id}").status_code == 404
     app.dependency_overrides.pop(get_current_user, None)
+
+
+def test_designated_reviewer_can_read_export_and_download_without_edit_access(client, monkeypatch):
+    case = client.post("/api/v1/cases", json={"title": "Case for external review"}).json()
+    url = f"/api/v1/cases/{case['id']}"
+    upload = client.post(url + "/evidence/files", files={"file": ("review.txt", b"test evidence", "text/plain")})
+    assert upload.status_code == 201
+    file_url = url + "/evidence/files/" + upload.json()["id"]
+    assert client.patch(url, json={"reviewer_email": "unknown@example.test"}).status_code == 400
+    granted = client.patch(url, json={"reviewer_email": "analyst@example.test"})
+    assert granted.status_code == 200
+    assert granted.json()["reviewer_user_id"] == "analyst-1"
+
+    reviewer = {"id": "analyst-1", "email": "analyst@example.test", "role": "investigator", "tenant_id": "default"}
+    with monkeypatch.context() as context:
+        context.setitem(app.dependency_overrides, get_current_user, lambda: reviewer)
+        assert client.get("/api/v1/cases").json()["total"] == 1
+        assert any(event["event_type"] == "reviewer_changed" for event in client.get(url).json()["events"])
+        assert client.get(url + "/report?format=json").status_code == 200
+        assert client.get(file_url + "/download").content == b"test evidence"
+        assert client.patch(url, json={"title": "Attempted edit"}).status_code == 404
+        assert client.post(url + "/notes", json={"body": "Attempted edit"}).status_code == 404
+        assert client.post(url + "/evidence/verify").status_code == 404
+        reviewer["tenant_id"] = "other"
+        assert client.get(file_url + "/download").status_code == 404
+        reviewer["tenant_id"] = "default"
+
+    assert client.patch(url, json={"reviewer_email": ""}).status_code == 200
+    monkeypatch.setitem(app.dependency_overrides, get_current_user, lambda: reviewer)
+    assert client.get(url).status_code == 404
+    assert client.get("/api/v1/cases").json()["total"] == 0
