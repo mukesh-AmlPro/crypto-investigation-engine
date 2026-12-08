@@ -494,12 +494,12 @@
     {
       "id": "default-network-repeatability-evidence",
       "task": "A05",
-      "state": "Ready",
-      "next_action": "Reconcile the hosted default-source live network summary with capability samples from the same commit. Record per-network operation gaps across repeated or strict modes, prioritize where legitimate no-cost public fallbacks can be tested, and preserve all network coverage.",
+      "state": "In Review",
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48150794646/job/147778207013",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/211",
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/225"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/225",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/ddd0d87899ccae1bc931193923e480f437b9fbdb"
       ]
     }
   ],
