@@ -111,3 +111,9 @@ On the isolated Windows checkout, #226 and #228 applied before #229. The #229 br
 Case management, case reporting, the evidence vault and the security perimeter passed all 29 selected tests. The local evidence-vault fixture retained the Windows platform guard from #209. Node syntax passed on all four combined JavaScript files. The two Chromium fixtures passed on their separate PR heads. Chromium execution on the combined code remains pending.
 
 Exact PR heads: [#226](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/18b9ad1ca86a641c892c8566a85565d00ff06b23) · [#228](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/045cb18bad533e5fe09907a029699c2278e3f571) · [#229](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/0ca82db5127be72af5fce5973e71a1c026863aea).
+
+### Combined screening verification
+
+The changes from #214, #217, and #221 applied cleanly to the isolated main baseline. The combined Windows run passed 41 backend tests and six Node tests for CSV import and export. Both screening scripts passed syntax checks. The existing CSV branch now exports the sanctions snapshot ID, source, digest, retrieval time and freshness state. Transaction exports also include the provider and source URL. Older result payloads with a snapshot but missing freshness evidence export `freshness unverified`.
+
+[Freshness head](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/7f726ec745c65fc767bdc6aab5c1bc68c3c96074) · [CSV head](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/716a1e084be023337c4bd4bb3a82701c29258b9e) · [Import head](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/a4a0098e77d1f383ed4758756d9e4295dc70bff5)
