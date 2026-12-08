@@ -219,3 +219,9 @@ Percentages use the mapped canonical tasks. Completed requires verified acceptan
 Live evidence availability appears in the authorized development dashboard.
 
 The Super Admin dashboard is available at `/api/v1/admin/development-progress/view` when `AMLPRO_DEVELOPMENT_PROGRESS_PATH` points to the generated private JSON outside the public frontend. The watchdog writes updated JSON and Markdown snapshots in its private state directory. Current live Project 4, billing, and deployment access remain unverified.
+
+### Verified hosted observations
+
+The Project 4 preview succeeded. The apply job read back 10 item statuses after six writes. [Preview](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48146470331) · [Apply and read-back](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48147029992)
+
+Railway reported production `SUCCESS` at `5f5d16384cd72d468b8a8ce1cbd5817d39eb0b0c`. The read-only smoke run passed and observed persistent storage. Direct transport from the Windows sandbox was unavailable. Billing remains unverified. [Hosted smoke run](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48146769719)
