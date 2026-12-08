@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "main_sha": "49e6ec4767c22c54a15337242828e72d1730c275",
+  "main_sha": "5f5d16384cd72d468b8a8ce1cbd5817d39eb0b0c",
   "slices": [
     {
       "id": "phase-a-evidence",
@@ -22,10 +22,11 @@
       "id": "board-live-verification",
       "task": "A23",
       "state": "Blocked",
-      "blocker": "Scheduled run 48002360435 was denied at the Project 4 GraphQL read. The workflow did not reach a mutation. The exact distinction between token scope and Project access is unverified.",
+      "blocker": "Project diagnostic PR #215 merged on current main. A scheduled run at that exact head has not yet been observed. Project read/write access still needs successful read-back.",
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/215",
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48002360435/job/147260376051"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48002360435/job/147260376051",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/5f5d16384cd72d468b8a8ce1cbd5817d39eb0b0c"
       ]
     },
     {
@@ -314,10 +315,11 @@
     {
       "id": "account-verification-lifecycle",
       "task": "A21",
-      "state": "Ready",
-      "next_action": "Audit account enrollment, email verification, password recovery and session revocation against current main and existing PRs. Reproduce an independent lifecycle gap with offline fixtures and retain established authentication controls.",
+      "state": "In Review",
       "evidence": [
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/143"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/143",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/234",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/4b4193e15a92d99a77f784064669fd613677ba03"
       ]
     },
     {
@@ -348,6 +350,15 @@
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/233",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48002360435"
+      ]
+    },
+    {
+      "id": "production-health-readback",
+      "task": "A22",
+      "state": "Ready",
+      "next_action": "Check public production health through authorized read-only access. Distinguish health and readiness from authenticated feature acceptance and deployment metadata. Record exact observed signals in the progress report.",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/233"
       ]
     }
   ]
