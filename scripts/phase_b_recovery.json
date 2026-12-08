@@ -366,12 +366,22 @@
     {
       "id": "progress-proof-acceptance-ledger",
       "task": "A23",
-      "state": "Ready",
-      "next_action": "Link authoritative Project confirmations and hosted production evidence to the dashboard, and verify the task acceptance proof register distinguishes exact-head tests from owned acceptance.",
+      "state": "In Review",
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/233",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48147029992",
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48146769719"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48146769719",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/e388de58e36981a2c43f545e29fa873752be0b4d"
+      ]
+    },
+    {
+      "id": "competitor-capability-evidence-refresh",
+      "task": "A02",
+      "state": "Ready",
+      "next_action": "Compare current public competitor documentation against the existing feature matrix and test evidence. Refresh M0–M12 capability gaps without claiming tested or accepted parity for unverified features.",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/145",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/208"
       ]
     }
   ],
