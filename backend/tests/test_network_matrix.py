@@ -1,6 +1,6 @@
 import pytest
 
-from scripts.network_matrix import pagination_sample
+from scripts.network_matrix import classify, history_sample, pagination_sample
 
 
 def page(items, cursor=None):
@@ -23,3 +23,18 @@ def test_pagination_sample(first, second, expected):
     status, detail = pagination_sample(first, second)
     assert status == expected
     assert f"page 2: {len(second['items'])} transfers" in detail
+
+
+@pytest.mark.parametrize(("sample", "expected"), [
+    ({"items": []}, "unverified: no transfers in sample"),
+    ({"items": [{"asset": "ETH"}]}, "partial: sample includes transfers without transaction identifiers"),
+    ({"items": [TRANSFER]}, "partial: sample has no source provenance"),
+    ({"items": [TRANSFER], "source": "Fixture", "retrieved_at": "2026-12-08T00:00:00Z", "partial_source": True},
+     "partial: transfers observed through a limited history source"),
+    ({"items": [TRANSFER], "source": "Fixture", "retrieved_at": "2026-12-08T00:00:00Z"}, "ok"),
+])
+def test_history_sample_separates_transfer_evidence_from_reachability(sample, expected):
+    checks = dict.fromkeys(("status", "balance", "history", "transaction"), "ok")
+    checks["history_sample"] = history_sample(sample)
+    assert checks["history_sample"] == expected
+    assert classify("ethereum", checks) == "LIVE"
