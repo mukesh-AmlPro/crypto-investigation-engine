@@ -20,6 +20,7 @@ from app.intel.labels import labels_for
 MAX_DELAY_MINUTES = 24 * 60
 FAILED_STATES = {"failed", "fail", "reverted", "error"}
 PENDING_STATES = {"pending", "unconfirmed"}
+VERIFIED_LABELS = {"OFFICIALLY CONFIRMED", "INDEPENDENTLY VERIFIED"}
 
 
 def _d(v):
@@ -39,6 +40,10 @@ def _bridge_entries(labels: dict) -> list[dict]:
                         "labels": [r["label"] for r in bridge],
                         "entities": sorted({(r.get("entity") or "").strip() for r in bridge if (r.get("entity") or "").strip()}),
                         "classifications": sorted({r.get("classification") or "" for r in bridge} - {""}),
+                        "verified_hyperlane_mailbox": any(
+                            r.get("entity") == "Hyperlane" and "mailbox" in r["label"].casefold()
+                            and r.get("classification") in VERIFIED_LABELS and r.get("source_url") for r in bridge
+                        ),
                         "sources": [r.get("source_url") or r.get("source") for r in bridge]})
     return out
 
@@ -52,6 +57,38 @@ def _entity_networks(db, entities: set[str], tenant_id: str) -> dict[str, set[st
                           (entity, tenant_id)).fetchall()
         out[entity] = {r["network"] for r in rows}
     return out
+
+
+def _hyperlane_events(tx: dict, event_type: str) -> dict[str, list[dict]]:
+    events = {}
+    for event in tx.get("bridge_messages", []):
+        if event.get("event_type") == event_type and event.get("message_id"):
+            events.setdefault(event["message_id"].lower(), []).append(event)
+    return events
+
+
+def _hyperlane_check(src: dict, dst: dict, bridge_src: list, bridge_dst: list) -> dict | None:
+    sent, received = _hyperlane_events(src, "DispatchId"), _hyperlane_events(dst, "ProcessId")
+    if not sent and not received:
+        return None
+    source_mailboxes = {b["address"].lower() for b in bridge_src if b.get("verified_hyperlane_mailbox")}
+    dest_mailboxes = {b["address"].lower() for b in bridge_dst if b.get("verified_hyperlane_mailbox")}
+    matches, ambiguous = [], False
+    for message_id in sorted(sent.keys() & received.keys()):
+        dispatches, deliveries = sent[message_id], received[message_id]
+        if len(dispatches) != 1 or len(deliveries) != 1:
+            ambiguous = True
+            continue
+        dispatch, delivery = dispatches[0], deliveries[0]
+        source_mailbox, dest_mailbox = dispatch["mailbox_contract"].lower(), delivery["mailbox_contract"].lower()
+        if source_mailbox in source_mailboxes and dest_mailbox in dest_mailboxes:
+            matches.append({"message_id": message_id, "source_mailbox": source_mailbox, "destination_mailbox": dest_mailbox,
+                            "source_log_index": dispatch.get("log_index"), "destination_log_index": delivery.get("log_index")})
+    truncated = any((tx.get("bridge_flow") or {}).get("truncated") for tx in (src, dst))
+    status = ("ambiguous" if ambiguous else "incomplete" if truncated else "matched" if matches
+              else "unverified emitters" if sent.keys() & received.keys() else "mismatch" if sent and received else "missing")
+    return {"check": "Hyperlane message ID", "result": status,
+            "detail": matches if matches else "A unique ID from verified emitting mailboxes is required on both networks."}
 
 
 def assess(src: dict, dst: dict, source_network: str, dest_network: str, bridge_src: list, bridge_dst: list,
@@ -176,6 +213,17 @@ def assess(src: dict, dst: dict, source_network: str, dest_network: str, bridge_
         evidence.append({"type": "address_continuity", "strength": "weak",
                          "detail": "The source sender also receives on the destination chain."})
 
+    message = _hyperlane_check(src, dst, bridge_src, bridge_dst)
+    if message:
+        checks.append(message)
+        if message["result"] == "matched":
+            evidence.append({"type": "hyperlane_message_id", "strength": "strong",
+                             "detail": "Verified mailboxes emitted the same message ID. Asset movement needs separate evidence.",
+                             "messages": message["detail"]})
+        elif message["result"] in ("ambiguous", "mismatch", "unverified emitters"):
+            counter.append({"type": "hyperlane_message_unconfirmed", "severity": "hard",
+                            "detail": f"Hyperlane message evidence is {message['result']}."})
+
     # -- decision
     hard = [c for c in counter if c["severity"] == "hard"]
     if not bridge_src:
@@ -191,10 +239,15 @@ def assess(src: dict, dst: dict, source_network: str, dest_network: str, bridge_
         confidence = "Medium"
         rationale = ("Source bridge contract plus consistent amount and timing, but the destination is not matched to the same "
                      "bridge, so the link is not exclusive.")
+    elif message and message["result"] == "matched" and time_ok is True:
+        confidence = "Medium"
+        rationale = "Verified Hyperlane message delivery with consistent timing. The asset transfer is unverified."
     else:
         confidence = "Low"
         rationale = "Source bridge contract present, but amount and/or timing are not consistent."
     # Invariant: High is unreachable without bridge evidence on both sides of the same bridge.
+    if confidence == "High" and message and message["result"] == "incomplete":
+        confidence, rationale = "Medium", rationale + " (receipt coverage is incomplete)"
     if confidence == "High" and not (bridge_src and bridge_dst and same_bridge):
         confidence, rationale = "Medium", rationale + " (capped: the same bridge is not evidenced on both sides)"
     return {"checks": checks, "evidence": evidence, "counter_evidence": counter, "correlation_confidence": confidence,
@@ -205,9 +258,11 @@ async def correlate(source_network: str, source_tx: str, dest_network: str, dest
     src = await get_adapter(source_network).transaction(source_tx)
     dst = await get_adapter(dest_network).transaction(dest_tx)
     src_parties = {p for t in src["transfers"] for p in (t.get("from_address"), t.get("to_address")) if p}
+    src_parties.update(event["mailbox_contract"] for event in src.get("bridge_messages", []))
     if src.get("to"):
         src_parties.add(src["to"])
     dst_parties = {p for t in dst["transfers"] for p in (t.get("from_address"), t.get("to_address")) if p}
+    dst_parties.update(event["mailbox_contract"] for event in dst.get("bridge_messages", []))
     if dst.get("from"):
         dst_parties.add(dst["from"])
     with connect() as db:
