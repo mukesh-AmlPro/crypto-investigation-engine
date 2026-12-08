@@ -46,5 +46,22 @@ class ProgressTests(unittest.TestCase):
         self.assertIn("M12 Release readiness", markdown(report))
 
 
+    def test_each_group_reports_its_highest_ranked_eligible_task(self):
+        register = json.loads((ROOT / "phase_b_project_tasks.json").read_text(encoding="utf-8"))
+        checkpoint = json.loads((ROOT / "phase_b_recovery.json").read_text(encoding="utf-8"))
+        checkpoint["slices"] = [
+            {"id": "audit-refresh", "task": "A01", "state": "In Progress", "next_action": "Verify audit"},
+            {"id": "monitor-refresh", "task": "A15", "state": "Ready", "next_action": "Verify monitoring"},
+        ]
+        report = build(register, checkpoint, checkpoint["main_sha"])
+        self.assertEqual(report["next"]["id"], "audit-refresh")
+        self.assertEqual(report["milestones"][0]["current"], ["audit-refresh"])
+        self.assertEqual(report["milestones"][9]["next"], "monitor-refresh")
+        self.assertEqual(next(group for group in report["modules"] if group["name"] == "AMLPro Monitor")["next"],
+                         "monitor-refresh")
+        self.assertIn("Pending % | Current | Next eligible", markdown(report))
+        self.assertIn("audit-refresh | audit-refresh", markdown(report))
+
+
 if __name__ == "__main__":
     unittest.main()
