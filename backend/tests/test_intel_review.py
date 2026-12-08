@@ -112,3 +112,27 @@ def test_super_admin_can_withdraw_false_positive_with_a_reason():
     assert [entry["action"] for entry in history] == ["created", "rejected"]
     assert history[-1]["comment"] == decision["comment"]
     assert history[-1]["details"]["previous_review_status"] == "approved"
+
+
+def test_withdrawing_an_intelligence_label_preserves_an_official_match(monkeypatch):
+    from app.intel import screening
+    from app.intel.labels import add_label
+    from tests.test_screening import Fake, SANCTIONED, load_dataset, screen
+
+    load_dataset()
+    monkeypatch.setattr(screening, "get_adapter", lambda network: Fake())
+    with connect() as db:
+        label = add_label(db, network="bitcoin", address=SANCTIONED, label="Disputed fixture",
+                          category="scam", classification="INDEPENDENTLY VERIFIED", source="TEST FIXTURE",
+                          source_url="https://example.test", tenant_id="default")
+    as_user(SUPER)
+    before = screen([SANCTIONED], check_exposure=False)["results"][0]
+    assert before["status"] == "Official Sanctions Match"
+    assert any(row["label"] == label["label"] for row in before["labels"])
+    response = TestClient(app).post(f"/api/v1/labels/records/{label['id']}/review",
+                                    json={"decision": "reject", "comment": "Publisher corrected its label"})
+    assert response.status_code == 200
+    after = screen([SANCTIONED], check_exposure=False)["results"][0]
+    assert after["status"] == "Official Sanctions Match"
+    assert after["sanctions"]["confirmed"] == before["sanctions"]["confirmed"]
+    assert all(row["label"] != label["label"] for row in after["labels"])
