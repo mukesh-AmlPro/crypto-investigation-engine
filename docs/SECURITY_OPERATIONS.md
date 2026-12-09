@@ -99,6 +99,15 @@ python -m app.backup restore /backups/amlpro-backup-… --force   # service stop
 - A successful CLI restore is not a completed disaster-recovery drill: start the restored service in an isolated staging environment, run `/ready`, `GET /api/v1/audit/verify` and `POST /api/v1/cases/{id}/evidence/verify` on sample cases, then test a representative evidence download.
 - Perform and record a restore drill at least quarterly, including measured recovery time and the newest successfully restored backup timestamp.
 
+### Isolated restore drill checklist
+
+1. Record the approved target, release commit, backup timestamp, and drill start time. Use a separate database, vault, and checkpoint path.
+2. Have an authorized operator recover the original audit signing key and current encryption key from independent escrow. Retrieve any previous encryption keys required by evidence in the backup and configure them through `AMLPRO_ENCRYPTION_KEYS_PREVIOUS`. Record key versions and recovery results only.
+3. Verify the backup manifest and SQLite integrity before restoring. Stop the target service. Run the restore command and record the location of the pre-restore data if an existing target was replaced.
+4. Start a fresh application process. Check readiness and audit integrity. Verify and download representative evidence, including a file encrypted before key rotation where applicable. Check its content hash against the recorded evidence hash.
+5. If validation fails, stop the target service and retain the failed restore separately for investigation. Use the preserved pre-restore data to recover the prior target, then repeat readiness, audit and evidence verification.
+6. Record drill end time, elapsed recovery time, newest successfully recovered backup, and evidence links. Keep the operator record restricted. A fixture or hosted regression verifies the tested scenario. A release drill additionally requires the authorized staging environment and its escrow procedure.
+
 ## 6. Incident runbooks
 
 **Suspected account compromise** — Deactivate the user (`PATCH /api/v1/auth/users/{id}` `{"is_active": false}`), which revokes sessions. If the second factor may be compromised, reset MFA (`POST /api/v1/auth/users/{id}/mfa/reset`). Review the user's actions with `GET /api/v1/audit/events?actor_user_id=…`.
