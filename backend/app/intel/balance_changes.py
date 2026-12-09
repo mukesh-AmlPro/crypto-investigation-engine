@@ -21,6 +21,7 @@ from app.chains.registry import ORDER
 router = APIRouter(prefix="/intel/balance-changes", tags=["Execution forensics"])
 
 TX_HASH_RE = re.compile(r"^0x[0-9a-fA-F]{64}$")
+ADDRESS_RE = re.compile(r"^0x[0-9a-fA-F]{40}$")
 TRANSFER = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
 WETH_DEPOSIT = "0xe1fffcc4923d04b559f4d29a8bfc6cda04eb5b0d3c460751c2402c5c5cc9109c"     # Deposit(address,uint256)
 WETH_WITHDRAWAL = "0x7fcf532c15f0a6db0bd6d0e038bea71d30d808c7d98cb3bf7268a95bf5081b65"  # Withdrawal(address,uint256)
@@ -66,7 +67,11 @@ def compute_changes(tx: dict, receipt: dict) -> dict:
 
     success = _hex(receipt.get("status", "0x1")) == 1
     sender = (tx.get("from") or receipt.get("from") or "").lower()
-    to = (tx.get("to") or receipt.get("to") or "")
+    to = tx.get("to") or receipt.get("to")
+    if not to:
+        created = receipt.get("contractAddress")
+        if isinstance(created, str) and ADDRESS_RE.fullmatch(created):
+            to = created
     to = to.lower() if to else None
     gas_price = _hex(receipt.get("effectiveGasPrice") or tx.get("gasPrice"))
     fee = _hex(receipt.get("gasUsed")) * gas_price
@@ -103,6 +108,7 @@ def compute_changes(tx: dict, receipt: dict) -> dict:
                     continue
                 add(who, contract, amount if t0 == WETH_DEPOSIT else -amount)
     return {"success": success, "sender": sender, "fee": fee, "value": value, "deltas": deltas, "nfts": nfts,
+            "value_attributed": bool(success and value and to),
             "skipped_logs": skipped, "log_count": len(logs), "logs_truncated": len(logs) > MAX_LOGS}
 
 
@@ -146,6 +152,9 @@ async def balance_changes(network: str, tx_hash: str, adapter: EVMChain | None =
                    "change balances without these events (for example rebasing tokens) are not reflected."]
     if not c["success"]:
         limitations.insert(0, "The transaction reverted: no token or value movement took effect; only the gas fee was charged.")
+    elif c["value"] and not c["value_attributed"]:
+        limitations.append("The provider returned top-level value without a recipient or a valid created contract address, "
+                           "so the value movement is missing from these balance changes.")
     if len(tokens) > MAX_TOKENS_WITH_METADATA:
         limitations.append(f"Token symbol/decimals were looked up for the first {MAX_TOKENS_WITH_METADATA} tokens only; others show raw amounts.")
     if c["logs_truncated"]:

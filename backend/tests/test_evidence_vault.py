@@ -40,7 +40,8 @@ def test_upload_is_encrypted_hashed_and_downloadable(client_case):
     stored = [p for p in vault_root().rglob("*.enc")]
     assert len(stored) == 1
     assert PAYLOAD[:20] not in stored[0].read_bytes()  # ciphertext at rest
-    assert oct(stored[0].stat().st_mode)[-3:] == "600"
+    if os.name == "posix":
+        assert oct(stored[0].stat().st_mode)[-3:] == "600"
 
     download = client.get(f"/api/v1/cases/{case_id}/evidence/files/{item['id']}/download")
     assert download.status_code == 200
@@ -147,3 +148,4 @@ def test_closed_case_rejects_new_evidence(client_case):
     client, case_id = client_case
     client.patch(f"/api/v1/cases/{case_id}", json={"status": "closed"})
     assert _upload(client, case_id).status_code == 409
+
