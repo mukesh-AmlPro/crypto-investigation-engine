@@ -699,12 +699,22 @@
       "id": "monitoring-alert-replay-evidence",
       "task": "A15",
       "state": "Ready",
-      "next_action": "Read hosted test results for the new fresh-worker recovery scenario. In local Windows a later-page outage left the watermark unchanged, and a separate worker recovered only the remaining 30 of 80 unique alerts.",
+      "next_action": "Read the current hosted backend run. Local Windows passed 29 monitoring, restart, case and role tests.",
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/220",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/139",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48218576438/job/148012598649",
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/b10463ee7d69878b4cf45c030bb43b2a613a522d"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/b10463ee7d69878b4cf45c030bb43b2a613a522d",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48218854286/job/148013547241"
+      ]
+    },
+    {
+      "id": "graph-evidence-path-handoff",
+      "task": "A13",
+      "state": "Ready",
+      "next_action": "Reconcile trace graph evidence links with the current graph keyboard PR and verify that opening a transaction or case from an edge preserves source, network and direction context across navigation.",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/138"
       ]
     }
   ],
