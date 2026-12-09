@@ -5,7 +5,7 @@ FRONTEND = Path(__file__).resolve().parents[2] / "frontend"
 
 
 def test_tour_scenes_match_tabs_and_are_labelled_illustrative():
-    html = (FRONTEND / "home.html").read_text()
+    html = (FRONTEND / "home.html").read_text(encoding="utf-8")
     assert html.count('class="ttab"') == html.count('<div class="scene ') == 6
     assert "Illustrative demo data" in html
     assert '<script src="/dashboard/tour.js" defer></script>' in html
@@ -13,26 +13,26 @@ def test_tour_scenes_match_tabs_and_are_labelled_illustrative():
 
 def test_module_cards_link_to_every_product_page():
     from app.main import PRODUCT_PAGES
-    links = re.findall(r'class="mod" href="/products/([a-z]+)"', (FRONTEND / "home.html").read_text())
+    links = re.findall(r'class="mod" href="/products/([a-z]+)"', (FRONTEND / "home.html").read_text(encoding="utf-8"))
     assert sorted(links) == sorted(PRODUCT_PAGES)
 
 
 def test_cinematic_hero_has_headline_prelaunch_badge_and_safe_fallbacks():
-    html = (FRONTEND / "home.html").read_text()
+    html = (FRONTEND / "home.html").read_text(encoding="utf-8")
     assert "Follow the Funds." in html and "Investigate Beyond Boundaries." in html
     assert "Pre-launch" in html and '<canvas id="constellation" aria-hidden="true">' in html
-    js = (FRONTEND / "constellation.js").read_text()
+    js = (FRONTEND / "constellation.js").read_text(encoding="utf-8")
     assert "prefers-reduced-motion" in js and "fallback" in js and "visibilitychange" in js
 
 
 def test_interactive_fund_flow_canvas_is_wired_labelled_and_licensed():
-    html = (FRONTEND / "home.html").read_text()
+    html = (FRONTEND / "home.html").read_text(encoding="utf-8")
     assert '<script type="module" src="/dashboard/fundflow3d.bundle.js"></script>' in html
     for marker in ('id="ff3d"', 'class="ff-drawer"', 'class="ff-timeline"', "Illustrative visualisation · not live data",
                    "Read-only · never holds funds or keys", 'id="searchForm"', "data-demo-trace"):
         assert marker in html
-    src = (FRONTEND / "src" / "fundflow3d.js").read_text()
-    bundle = (FRONTEND / "fundflow3d.bundle.js").read_text()
+    src = (FRONTEND / "src" / "fundflow3d.js").read_text(encoding="utf-8")
+    bundle = (FRONTEND / "fundflow3d.bundle.js").read_text(encoding="utf-8")
     assert "getElementById('q')" in src and "ff-drawer" in bundle
     assert (FRONTEND / "vendor-licenses" / "three.js-LICENSE.txt").is_file()
     assert all((FRONTEND / "fonts" / f).is_file() for f in (
@@ -47,8 +47,8 @@ def test_large_static_assets_are_gzip_compressed():
 
 
 def test_gold_home_sections_and_no_not_checked_wording():
-    html = (FRONTEND / "home.html").read_text()
-    js = (FRONTEND / "home.js").read_text()
+    html = (FRONTEND / "home.html").read_text(encoding="utf-8")
+    js = (FRONTEND / "home.js").read_text(encoding="utf-8")
     for marker in ('id="chainRow"', 'id="labelcats"', 'id="features"', 'class="ctaband', 'class="scen"'):
         assert marker in html
     assert "Data source not checked yet" not in js
@@ -58,16 +58,16 @@ def test_gold_home_sections_and_no_not_checked_wording():
 
 
 def test_network_cards_hide_internal_capability_and_check_wording():
-    js = (FRONTEND / "home.js").read_text()
+    js = (FRONTEND / "home.js").read_text(encoding="utf-8")
     for text in ("Address check", "Data source not checked", "class=\"caps\""):
         assert text not in js
 
 
 def test_report_form_is_collapsed_and_limitations_live_on_legal_page():
-    html = (FRONTEND / "home.html").read_text()
+    html = (FRONTEND / "home.html").read_text(encoding="utf-8")
     assert 'id="reportForm"' not in html and 'href="/report"' in html
     assert "Known limitations" not in html
-    assert 'id="limitations"' in (FRONTEND / "legal.html").read_text()
+    assert 'id="limitations"' in (FRONTEND / "legal.html").read_text(encoding="utf-8")
 
 
 def test_report_page_serves_the_form():
@@ -78,13 +78,14 @@ def test_report_page_serves_the_form():
 
 
 def test_moving_rows_duplicate_items_without_extra_focus_targets():
-    html = (FRONTEND / "home.html").read_text()
+    html = (FRONTEND / "home.html").read_text(encoding="utf-8")
     assert html.count('class="cardmarq"') == 2 and 'aria-hidden="true" inert' in html
     assert 'id="chainRow"' in html
 
 
 def test_scroll_3d_is_loaded_and_respects_reduced_motion():
-    html = (FRONTEND / "home.html").read_text()
-    js = (FRONTEND / "scroll3d.js").read_text()
+    html = (FRONTEND / "home.html").read_text(encoding="utf-8")
+    js = (FRONTEND / "scroll3d.js").read_text(encoding="utf-8")
     assert '<script src="/dashboard/scroll3d.js" defer></script>' in html and ".has-s3d .s3d>*" in html
     assert "prefers-reduced-motion: reduce" in js
+
