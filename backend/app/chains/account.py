@@ -73,7 +73,9 @@ class Tron(ChainAdapter):
         # Protocol buffer JSON omits the genesis height and empty transaction lists.
         return self.block_result(height, height=raw.get("number", 0), block_hash=response.get("blockID"),
                                  timestamp=raw.get("timestamp"), previous_hash=raw.get("parentHash"),
-                                 transaction_count=len(txs) if isinstance(txs, list) else None)
+                                 transaction_count=len(txs) if isinstance(txs, list) else None,
+                                 transaction_hashes=[tx.get("txID") for tx in txs[:25] if isinstance(tx, dict)]
+                                 if isinstance(txs, list) else None)
 
     async def balance(self, address):
         a = self.validate(address)
