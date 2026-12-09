@@ -722,10 +722,11 @@
       "id": "graph-export-provenance-roundtrip",
       "task": "A13",
       "state": "Ready",
-      "next_action": "Verify serialized graph export and re-import preserve per-transfer source, retrieval time, and directional endpoints. Reuse existing export and import validators and add a targeted regression if provenance is lost.",
+      "next_action": "Read hosted Chromium results for the trace-to-canvas and JSON round trip. Verify retained network, directional addresses, source and retrieval timestamp.",
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/226",
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/138"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/138",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/24a9cc278e3e24aecb6425ba7c3eda60661a0d1d"
       ]
     }
   ],
