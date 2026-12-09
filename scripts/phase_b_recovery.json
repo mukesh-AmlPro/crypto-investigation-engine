@@ -733,12 +733,13 @@
       "id": "trace-assistant-report-evidence-roundtrip",
       "task": "A18",
       "state": "Ready",
-      "next_action": "Read hosted CI for the current Trace AI PR, and verify the browser save action with a repeatable fixture. Local Windows passed 10 assistant evidence and case report tests, including JSON and PDF content.",
+      "next_action": "Read the exact-head hosted Chromium save and export journey. Verify the uploaded fixture appears as Automated finding with the expected provenance and coverage.",
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/227",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/140",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/58f37d389b38dd9a89e145abc0b0762e741eeafd",
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/0391fb82654938b7b51f0e4c813c4915341317e4"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/0391fb82654938b7b51f0e4c813c4915341317e4",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/a37bb58a3e98e922e7137f6fb1af52357ed9ba09"
       ]
     }
   ],
