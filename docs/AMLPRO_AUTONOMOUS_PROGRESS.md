@@ -212,3 +212,9 @@
 - New monitor rule `alert_pending` (default off; additive column migration). After the confirmed-history check, a Bitcoin or Litecoin watch reads the provider's mempool snapshot and raises one medium `pending_transaction` alert per new unconfirmed transfer (`pending:<txid>`, deduplicated by the existing `UNIQUE(watch_id, alert_type, tx_hash)`), honouring the direction rule and carrying the spent inputs for a lifecycle check. Snapshot failures are reported, never fail the watch; other networks report `not_supported`. Monitoring rules UI gains the toggle.
 - This ports the intent of draft #77 onto the current monitoring and pending APIs.
 - Tests: `tests/test_monitoring.py` (3 new: opt-in, dedup and inputs; direction filter and provider failure; unsupported network); monitoring UI regression and full backend suite passed.
+
+## 2026-12-10 — DeFi token metadata read at the transaction block (Phase B A11)
+
+- `EVMChain._token_meta_at(contract, block)` reads `decimals()`/`symbol()` at the transaction's block and falls back to the latest block when the provider cannot serve that state (for example BNB's pruned public RPC, see the A09 matrix), returning which block answered.
+- DeFi receipt decoding uses it, so `tokens[<address>].read_at` states "transaction block" or "latest block"; the existing `_token_meta` callers (balance changes, approvals, history) are unchanged.
+- Tests: `tests/test_defi.py` 20 passed (transaction-block read, pruned-node fallback, no block, and the recorded `read_at` in decoding); full backend suite passed.

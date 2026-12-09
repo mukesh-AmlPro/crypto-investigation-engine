@@ -337,6 +337,20 @@ class EVMChain(ChainAdapter):
         except Exception:
             return None, None
 
+    async def _token_meta_at(self, contract: str, block: str | None) -> tuple[str | None, int | None, str]:
+        """Token symbol and decimals at a transaction's block; the latest block when the provider cannot serve that
+        state (pruned node). The third value says which block answered."""
+        if isinstance(block, str) and block.startswith("0x") and block != "latest":
+            try:
+                dec = await self.rpc("eth_call", [{"to": contract, "data": "0x313ce567"}, block])
+                if dec and dec != "0x":
+                    sym = await self.rpc("eth_call", [{"to": contract, "data": "0x95d89b41"}, block])
+                    return _abi_string(sym), int(dec, 16), "transaction block"
+            except Exception:  # noqa: BLE001 - fall back to the latest block below
+                pass
+        symbol, decimals = await self._token_meta(contract)
+        return symbol, decimals, "latest block"
+
     async def transaction(self, tx_hash):
         from app.chains.base import ChainError, RateLimited  # local: keeps the shared import line untouched
         try:

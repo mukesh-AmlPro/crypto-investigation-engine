@@ -1,3 +1,4 @@
+import asyncio
 import json
 from unittest.mock import patch
 
@@ -304,3 +305,38 @@ async def test_comet_lookalike_is_decoded_but_not_attributed(packs):
     event = out["events"][0]
     assert event["attribution"]["level"] == "SIGNATURE ONLY" and event["attribution"]["protocol"] is None
     assert out["protocols"] == []
+
+
+# ---------------------------------------------------------------- token metadata at the transaction block (A11)
+def test_token_metadata_is_read_at_the_transaction_block_with_latest_fallback(monkeypatch):
+    from app.chains.base import SourceUnavailable
+    from app.chains.evm import EVMChain
+    symbol_word = "0x" + word(32) + word(4) + "55534443".ljust(64, "0")   # ABI string "USDC"
+    calls = []
+
+    async def rpc(self, method, params, cache=True):
+        to, data, block = params[0]["to"], params[0]["data"], params[1]
+        calls.append(block)
+        if block == "0x10":
+            raise SourceUnavailable("Ethereum RPC error: missing trie node")
+        return "0x" + word(6) if data == "0x313ce567" else symbol_word
+
+    monkeypatch.setattr(EVMChain, "rpc", rpc)
+    chain = EVMChain("ethereum")
+    assert asyncio.run(chain._token_meta_at(USDC, "0x1234")) == ("USDC", 6, "transaction block")
+    assert calls[:2] == ["0x1234", "0x1234"]
+    assert asyncio.run(chain._token_meta_at(USDC, "0x10")) == ("USDC", 6, "latest block")
+    assert asyncio.run(chain._token_meta_at(USDC, None))[2] == "latest block"
+
+
+@pytest.mark.asyncio
+async def test_decoded_tokens_record_where_their_metadata_was_read(packs):
+    class BlockAware(CometAdapter):
+        async def _token_meta_at(self, token, block):
+            symbol, decimals = await self._token_meta(token)
+            return symbol, decimals, "transaction block" if block == BLOCK else "latest block"
+
+    out = await defi.decode_receipt("ethereum", comet_receipt(comet_supply()), BlockAware())
+    assert out["tokens"][USDC] == {"symbol": "USDC", "decimals": 6, "read_at": "transaction block"}
+    legacy = await defi.decode_receipt("ethereum", comet_receipt(comet_supply()), CometAdapter())
+    assert legacy["tokens"][USDC]["read_at"] == "latest block"

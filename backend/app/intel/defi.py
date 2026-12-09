@@ -259,10 +259,15 @@ async def decode_receipt(network: str, receipt: dict, adapter: EVMChain | None =
                 wanted += [pool_info[e["contract"]]["token0"], pool_info[e["contract"]]["token1"]]
             if e["action"] in ("wrap", "unwrap"):
                 wanted.append(e["contract"])
+        at_block = getattr(adapter, "_token_meta_at", None)
+        block = receipt.get("blockNumber")
         for tok in list(dict.fromkeys(t for t in wanted if t))[:MAX_TOKEN_LOOKUPS]:
-            symbol, decimals = await adapter._token_meta(tok)
+            if callable(at_block):
+                symbol, decimals, read_at = await at_block(tok, block)
+            else:
+                (symbol, decimals), read_at = await adapter._token_meta(tok), "latest block"
             if decimals is not None:
-                token_meta[tok] = {"symbol": symbol, "decimals": decimals}
+                token_meta[tok] = {"symbol": symbol, "decimals": decimals, "read_at": read_at}
 
     for e in events:
         f, c = e["fields"], e["contract"]
@@ -305,7 +310,8 @@ async def decode_receipt(network: str, receipt: dict, adapter: EVMChain | None =
             "limitations": [
                 "Only the standard events listed in the catalogue are decoded; other protocol activity is not shown.",
                 "SIGNATURE ONLY events can come from forks or lookalike contracts and are not attributed to a protocol.",
-                "Amounts are raw on-chain integers; scaled values appear only where the token's decimals() answered.",
+                "Amounts are raw on-chain integers; scaled values appear only where the token's decimals() answered "
+                "(read at the transaction's block when the provider serves that state, otherwise at the latest block).",
                 "A reverted transaction emits no events, so nothing is decoded for it.",
                 "Compound V3 value fields are in the market's price-feed unit with 8 decimals (not always USD).",
             ]}
