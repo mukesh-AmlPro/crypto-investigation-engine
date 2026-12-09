@@ -234,14 +234,14 @@ async def upload_evidence_file(case_id: str, file: UploadFile = File(...),
 @router.get("/{case_id}/evidence/files")
 def list_evidence_files(case_id: str, user=Depends(get_current_user)):
     with connect() as db:
-        ensure_case(db, case_id, user)
+        ensure_case(db, case_id, user, allow_reviewer=True)
         return {"items": list_case_files(db, case_id)}
 
 
 @router.get("/{case_id}/evidence/files/{file_id}/download")
 def download_evidence_file(case_id: str, file_id: str, user=Depends(get_current_user)):
     with connect() as db:
-        ensure_case(db, case_id, user)
+        ensure_case(db, case_id, user, allow_reviewer=True)
         row = _file_row(db, case_id, file_id)
         if row["deleted_at"]:
             raise HTTPException(status_code=410, detail="Evidence file was deleted after its retention period")
