@@ -53,12 +53,19 @@ jobs:
         working-directory: backend
         run: |
           PYTHONPATH=. python scripts/seed_browser_test_user.py
+          PYTHONPATH=. python scripts/seed_monitor_case_browser.py
           nohup python -m uvicorn app.main:app --port 8765 > /tmp/uvicorn.log 2>&1 &
           for i in $(seq 1 30); do curl -fsS http://localhost:8765/ready >/dev/null && break; sleep 1; done
           curl -fsS http://localhost:8765/ready
 
       - name: Store HTML payloads through the API and inspect every rendering page
         run: NODE_PATH=/tmp/pw/node_modules node backend/scripts/browser_xss_check.js
+
+      - name: Verify Trace AI finding save and case export
+        run: NODE_PATH=/tmp/pw/node_modules node backend/scripts/browser_trace_case_check.cjs
+
+      - name: Verify monitoring alert-to-case navigation
+        run: NODE_PATH=/tmp/pw/node_modules node backend/scripts/browser_monitor_case_check.cjs
 
       - name: Verify Explorer block-to-transaction navigation
         run: NODE_PATH=/tmp/pw/node_modules node backend/scripts/browser_block_handoff.cjs

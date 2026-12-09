@@ -47,6 +47,29 @@ def test_unsupported_claims_are_withheld_not_shown():
     assert out["withheld"][0]["id"] == "invented" and "withheld" in out["withheld"][0]["reason"]
 
 
+def test_mixed_or_wrong_network_references_withhold_the_entire_claim():
+    rows = [tx("a", FRIEND, ME, "1"), {**tx("b", ME, FRIEND, "2"), "network": "polygon"}]
+    result = {"findings": [
+        {"id": "mixed", "title": "Mixed references", "supporting_transactions": ["a", "not-retrieved"]},
+        {"id": "cross-network", "title": "Wrong network", "supporting_transactions": ["a", "b"]},
+        {"id": "nested", "title": "Missing grouped reference", "supporting_transactions": ["a"],
+         "evidence": [{"txs": ["a", "missing-group-member"]}]},
+    ]}
+    out = assistant.attach_evidence(result, rows, "ethereum", {}, None)
+    assert not out["findings"] and not out["evidence"]
+    assert [item["id"] for item in out["withheld"]] == ["mixed", "cross-network", "nested"]
+
+
+def test_retrieved_grouped_references_get_stable_evidence_ids():
+    rows = [tx("a", FRIEND, ME, "1"), tx("b", ME, FRIEND, "2")]
+    result = {"findings": [{"id": "group", "title": "Grouped evidence", "supporting_transactions": ["a"],
+                            "evidence": [{"txs": ["a", "b"]}]}]}
+    out = assistant.attach_evidence(result, rows, "ethereum", {}, "2026-12-06T10:00:00+00:00")
+    assert out["findings"][0]["supporting_transactions"] == ["a", "b"]
+    assert out["findings"][0]["evidence_ids"] == ["E1", "E2"]
+    assert [e["tx_hash"] for e in out["evidence"]] == ["a", "b"]
+
+
 def test_missing_evidence_and_provider_failure_are_not_a_clean_result():
     failed = assistant.analyse([], ME, "ethereum", coverage={"history_error": "Etherscan is unreachable"})
     assert failed["status"] == "provider_failure" and failed["findings"] == []

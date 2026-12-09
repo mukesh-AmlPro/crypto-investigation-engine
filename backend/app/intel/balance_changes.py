@@ -21,7 +21,8 @@ from app.chains.registry import ORDER
 router = APIRouter(prefix="/intel/balance-changes", tags=["Execution forensics"])
 
 TX_HASH_RE = re.compile(r"^0x[0-9a-fA-F]{64}$")
-ADDRESS_RE = re.compile(r"^0x[0-9a-fA-F]{40}$")
+ADDRESS_RE = re.compile(r"0x[0-9a-fA-F]{40}")
+ADDRESS_TOPIC_RE = re.compile(r"0x0{24}[0-9a-fA-F]{40}")
 TRANSFER = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
 WETH_DEPOSIT = "0xe1fffcc4923d04b559f4d29a8bfc6cda04eb5b0d3c460751c2402c5c5cc9109c"     # Deposit(address,uint256)
 WETH_WITHDRAWAL = "0x7fcf532c15f0a6db0bd6d0e038bea71d30d808c7d98cb3bf7268a95bf5081b65"  # Withdrawal(address,uint256)
@@ -30,21 +31,16 @@ MAX_TOKENS_WITH_METADATA = 40
 NATIVE = "native"
 
 
-def _addr_from_topic(t: str) -> str | None:
-    if not isinstance(t, str) or len(t) != 66:
+def _addr_from_topic(t: object) -> str | None:
+    if not isinstance(t, str) or not ADDRESS_TOPIC_RE.fullmatch(t):
         return None
     return "0x" + t[-40:].lower()
 
 
-def _word(data: str, i: int) -> int | None:
-    body = (data or "0x")[2:]
-    chunk = body[i * 64:(i + 1) * 64]
-    if len(chunk) != 64:
+def _word(data: object) -> int | None:
+    if not isinstance(data, str) or not TX_HASH_RE.fullmatch(data):
         return None
-    try:
-        return int(chunk, 16)
-    except ValueError:
-        return None
+    return int(data, 16)
 
 
 def _hex(v) -> int:
@@ -81,16 +77,28 @@ def compute_changes(tx: dict, receipt: dict) -> dict:
         add(sender, NATIVE, -value)
         add(to, NATIVE, value)
     skipped = 0
-    logs = receipt.get("logs") or []
+    logs = receipt.get("logs", [])
+    if not isinstance(logs, list):
+        logs = []
+        skipped = 1
     if success:
         for log in logs[:MAX_LOGS]:
-            topics = log.get("topics") or []
-            contract = (log.get("address") or "").lower()
-            if not topics or not contract or log.get("removed"):
+            if not isinstance(log, dict):
+                skipped += 1
                 continue
+            if log.get("removed"):
+                continue
+            topics = log.get("topics")
+            contract = log.get("address")
+            if not isinstance(topics, list) or not isinstance(contract, str) or not ADDRESS_RE.fullmatch(contract):
+                skipped += 1
+                continue
+            if not topics:
+                continue
+            contract = contract.lower()
             t0 = str(topics[0]).lower()
             if t0 == TRANSFER and len(topics) == 3:
-                amount = _word(log.get("data"), 0)
+                amount = _word(log.get("data"))
                 src, dst = _addr_from_topic(topics[1]), _addr_from_topic(topics[2])
                 if amount is None or not src or not dst:
                     skipped += 1
@@ -99,9 +107,13 @@ def compute_changes(tx: dict, receipt: dict) -> dict:
                 add(dst, contract, amount)
             elif t0 == TRANSFER and len(topics) == 4:
                 src, dst = _addr_from_topic(topics[1]), _addr_from_topic(topics[2])
-                nfts.append({"contract": contract, "from_address": src, "to_address": dst, "token_id": str(_hex(topics[3]))})
+                token_id = _word(topics[3])
+                if token_id is None or not src or not dst or log.get("data") != "0x":
+                    skipped += 1
+                    continue
+                nfts.append({"contract": contract, "from_address": src, "to_address": dst, "token_id": str(token_id)})
             elif t0 in (WETH_DEPOSIT, WETH_WITHDRAWAL) and len(topics) == 2:
-                amount = _word(log.get("data"), 0)
+                amount = _word(log.get("data"))
                 who = _addr_from_topic(topics[1])
                 if amount is None or not who:
                     skipped += 1

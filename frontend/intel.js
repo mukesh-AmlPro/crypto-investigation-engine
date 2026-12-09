@@ -208,7 +208,7 @@ function renderWallet(p) {
   const engine = ast.engine && ast.engine.type === 'rules' ? 'Rules-based (not generative AI)' : '';
   $('wAssistant').innerHTML = `<p class="hint">${esc(ast.notice)} · ${esc(engine)} · ${esc(ast.methodology_version || '')}</p>` +
     (ast.status && ast.status !== 'ok' ? `<div class="message error">${esc(ast.status_note)}</div>` : '') +
-    (ast.findings.length ? ast.findings.map(f => `<details class="ind on"><summary>${esc(f.title)} <span class="badge ${confClass(f.confidence)}">${esc(f.confidence)} confidence</span></summary>` +
+    (ast.findings.length ? ast.findings.map((f, index) => `<details class="ind on"><summary>${esc(f.title)} <span class="badge ${confClass(f.confidence)}">${esc(f.confidence)} confidence</span></summary>` +
       `<p><b>Why flagged:</b> ${esc(f.why)}</p><p><b>Rule:</b> ${esc(f.rule)}</p><p><b>Confidence basis:</b> ${esc(f.confidence_basis)}</p>` +
       `<p><b>Supporting transactions:</b> ${f.supporting_transactions.map(h => txLink(p.network, h)).join(', ') || '—'}</p>` +
       (f.provenance ? `<p class="hint"><b>Evidence:</b> ${esc((f.evidence_ids || []).join(', '))} · ${esc(f.provenance.network)} · ` +
@@ -216,6 +216,7 @@ function renderWallet(p) {
         `${esc(f.provenance.coverage.transfers_analysed)} transfers analysed${f.provenance.coverage.complete_history ? ' (full history)' : ' (partial history)'}</p>` : '') +
       `<p><b>Alternative explanations:</b> ${esc(f.alternative_explanations.join(' '))}</p>` +
       (f.data_gaps.length ? `<p><b>Data gaps:</b> ${esc(f.data_gaps.join(' '))}</p>` : '') +
+      (f.evidence_ids?.length ? `<p><button class="btn secondary" type="button" data-save-assistant="${index}">Add finding to case</button></p>` : '') +
       `<details><summary class="hint">Evidence (${f.evidence.length})</summary><pre class="message" style="max-height:220px;overflow:auto">${esc(JSON.stringify(f.evidence, null, 2))}</pre></details></details>`).join('')
       : '<div class="empty">No leads in the retrieved sample.</div>') +
     ((ast.withheld || []).length ? `<p class="hint">Withheld (no supporting data): ${esc(ast.withheld.map(w => w.title).join(', '))}</p>` : '') +
@@ -270,6 +271,47 @@ $('wMore').addEventListener('click', async () => {
 });
 $('wWatch').addEventListener('click', () => addToWatch(W.profile.network, W.profile.address, 'watch'));
 $('wBookmark').addEventListener('click', () => addToWatch(W.profile.network, W.profile.address, 'bookmark'));
+$('wAssistant').addEventListener('click', async event => {
+  const button = event.target.closest('[data-save-assistant]');
+  if (!button || button.disabled) return;
+  const caseId = selectedCaseId;
+  if (!caseId) return notify('Open a case before adding a finding.', 'error');
+  const assistant = W.profile?.assistant;
+  const finding = assistant?.findings[Number(button.dataset.saveAssistant)];
+  if (!finding?.evidence_ids?.length || !finding.provenance) return;
+  const records = new Map((assistant.evidence || []).map(record => [record.id, record]));
+  if (finding.evidence_ids.some(id => !records.has(id))) return notify('The evidence register is incomplete.', 'error');
+
+  const coverage = finding.provenance.coverage || {};
+  const body = [
+    finding.title,
+    `Rules-based lead · ${assistant.methodology_version || 'methodology unverified'} · ${finding.provenance.network}`,
+    finding.why,
+    `Rule: ${finding.rule}`,
+    `Confidence: ${finding.confidence} · ${finding.confidence_basis}`,
+    `Coverage: ${coverage.transfers_analysed ?? 'unknown'} transfers · ${coverage.complete_history === true ? 'full history' : 'partial or unverified history'}`,
+    ...finding.evidence_ids.map(id => {
+      const record = records.get(id);
+      return `${id} · ${record.tx_hash} · ${record.source || 'source unverified'} · retrieved ${record.retrieved_at || 'time unverified'}`;
+    }),
+    ...((finding.data_gaps || []).map(gap => `Data gap: ${gap}`)),
+    ...((finding.alternative_explanations || []).map(reason => `Alternative: ${reason}`)),
+    assistant.notice,
+  ].filter(Boolean).join('\n');
+  if (body.length > 10000) return notify('The finding exceeds the case note limit. Preserve the full evidence in a separate attachment.', 'error');
+  button.disabled = true;
+  try {
+    await api(`/api/v1/cases/${encodeURIComponent(caseId)}/findings`, {
+      method: 'POST', body: JSON.stringify({kind: 'automated', body})
+    });
+    notify('Automated finding added to case', 'success');
+    if (selectedCaseId === caseId) await openCase(caseId);
+  } catch (error) {
+    notify(error.message, 'error');
+  } finally {
+    button.disabled = false;
+  }
+});
 $('wCase').addEventListener('click', () => addReferenceToCase('wallet_address', W.profile.network + ' wallet', W.profile.address,
   `Risk ${W.profile.risk.band}; sanctions ${W.profile.sanctions.classification}; retrieved ${W.profile.generated_at}`));
 $('wNewCase').addEventListener('click', () => { $('caseAddress').value = W.profile.address; $('caseNetwork').value = W.profile.network;

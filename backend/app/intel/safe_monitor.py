@@ -217,9 +217,19 @@ def _flatten(call: dict) -> list[dict]:
 
 # ------------------------------------------------------------------ lifecycle + findings
 
+UNKNOWN_STATES = {"execution_outcome_unknown", "status_unknown"}
+EXECUTION_ALERTS = {"executed_success": "safe_executed", "executed_failed": "safe_execution_failed"}
+
+
 def lifecycle(tx: dict, safe_nonce: int | None) -> str:
-    if tx.get("isExecuted"):
-        return "executed_success" if tx.get("isSuccessful") else "executed_failed"
+    executed = tx.get("isExecuted")
+    if executed is True:
+        success = tx.get("isSuccessful")
+        if not isinstance(success, bool):
+            return "execution_outcome_unknown"
+        return "executed_success" if success else "executed_failed"
+    if executed is not False:
+        return "status_unknown"
     nonce = _int(tx.get("nonce"))
     if safe_nonce is not None and nonce is not None and nonce < safe_nonce:
         return "replaced"   # another transaction with this nonce was executed; this one can no longer run
@@ -396,6 +406,7 @@ async def inspect(network: str, safe: str, limit: int = 20, offset: int = 0, db=
         "pagination": {"limit": limit, "offset": offset, "total": _int(page.get("count")),
                        "next_offset": offset + limit if page.get("next") else None},
         "pending_count": sum(t["state"] in ("proposed", "awaiting_execution") for t in txs),
+        "unknown_count": sum(t["state"] in UNKNOWN_STATES for t in txs),
         "screening_note": screening_note, "coverage": COVERAGE, **prov,
     }
 
@@ -459,6 +470,8 @@ async def check_safe_watch(watch_id: str) -> dict:
             if not isinstance(h, str) or not h:
                 continue
             state, before = tx["state"], previous.get(h)
+            if state in UNKNOWN_STATES:
+                continue  # retain the last definite observation until the service resolves the transaction
             if before != state:
                 db.execute("INSERT INTO safe_tx_state (watch_id, safe_tx_hash, state, updated_at) VALUES (?,?,?,?) "
                            "ON CONFLICT(watch_id, safe_tx_hash) DO UPDATE SET state=excluded.state, updated_at=excluded.updated_at",
@@ -476,14 +489,14 @@ async def check_safe_watch(watch_id: str) -> dict:
                 kind = "safe_pending_high_risk" if risky else "safe_pending_transaction"
                 alerts += _raise(db, watch, kind, f"New Safe proposal #{tx['nonce']}"
                                  + (" with high-risk review points" if risky else ""), details, h)
-            if before in (None, "proposed", "awaiting_execution") and state.startswith("executed"):
-                kind = "safe_executed" if state == "executed_success" else "safe_execution_failed"
+            if before in (None, "proposed", "awaiting_execution") and state in EXECUTION_ALERTS:
+                kind = EXECUTION_ALERTS[state]
                 alerts += _raise(db, watch, kind, f"Safe transaction #{tx['nonce']} {state.replace('_', ' ')}",
                                  {**details, "execution_tx_hash": tx["execution_tx_hash"]}, h)
         db.execute("UPDATE safe_watches SET config_json=?, baseline_done=1, last_checked_at=?, last_error=NULL WHERE id=?",
                    (json.dumps(config), now_iso(), watch_id))
     return {"watch_id": watch_id, "status": "ok", "baseline": baseline, "alerts": alerts,
-            "pending": report["pending_count"], "checked_at": now_iso()}
+            "pending": report["pending_count"], "unknown": report["unknown_count"], "checked_at": now_iso()}
 
 
 async def run_safe_monitoring(owner_user_id: str | None = None) -> dict:
