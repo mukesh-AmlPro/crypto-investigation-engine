@@ -153,3 +153,37 @@
 - `Safe.checkSignatures` reads the Safe's `threshold` at execution time, and `checkNSignatures` rejects a signer that is no longer an owner (GS026) (safe-global/safe-smart-account `contracts/Safe.sol` at `ec12a35`). AMLPro previously compared confirmations with the threshold recorded on the proposal, so a proposal could show `awaiting_execution` after the threshold was raised or a signer was removed.
 - `safe_monitor.lifecycle()` now counts only distinct confirmations from current owners against the Safe's current threshold when both are known; each pending transaction carries a `threshold_note` when the recorded threshold differs or stale signers are present, and the Safe page shows it.
 - Tests: `tests/test_safe_monitor.py` 25 passed (threshold raised and lowered, removed and repeated signers, inspect API note); full backend suite passed.
+
+
+## 2026-12-10 — Advanced EVM provider capability matrix (Phase B A09)
+
+- `backend/app/chains/evm_capabilities.py` probes, read-only and bounded, what the configured providers serve after endpoint failover; `scripts/evm_capability_matrix.py` runs it for all 22 enabled EVM networks in the live smoke workflow (informational, `continue-on-error`, artifact `evm-capabilities.json`). Results never change network status.
+- First hosted observation: live smoke job in run 48400310539 on PR #243 head `b59350c`, keyless public providers. `ok` = well-formed answer, `no` = method refused, `pruned` = no archive state, `key` = provider answered HTTP 401/403, `down` = no answer.
+
+| Network | Code | Storage | Address logs | eth_call | Gas estimate | Archive state (−100k blocks) | debug_traceCall | debug_traceTransaction |
+|---|---|---|---|---|---|---|---|---|
+| ethereum | ok | ok | ok | ok | ok | ok | down | no |
+| bnb-smart-chain | ok | ok | ok | ok | ok | pruned | down | no |
+| polygon | ok | ok | ok | ok | ok | key | key | no |
+| arbitrum-one | ok | ok | ok | ok | ok | ok | no | no |
+| optimism | ok | ok | ok | ok | ok | ok | key | no |
+| avalanche-c | ok | ok | ok | ok | ok | ok | no | no |
+| sonic | ok | ok | ok | ok | ok | ok | no | no |
+| scroll | ok | ok | ok | ok | ok | ok | no | no |
+| celo | ok | ok | ok | ok | ok | ok | key | no |
+| mantle | ok | ok | ok | ok | ok | ok | key | no |
+| zksync-era | ok | ok | ok | ok | ok | ok | ok | ok |
+| unichain | ok | ok | ok | ok | ok | ok | key | no |
+| ink | ok | ok | ok | ok | ok | ok | key | no |
+| soneium | ok | ok | ok | ok | ok | ok | key | no |
+| worldchain | ok | ok | ok | ok | ok | ok | key | key |
+| rootstock | ok | ok | no | ok | ok | ok | no | no |
+| fuse | ok | ok | ok | ok | ok | down | down | down |
+| metis | ok | ok | ok | ok | ok | ok | no | no |
+| flare | ok | ok | ok | ok | ok | down | no | no |
+| manta-pacific | ok | ok | ok | ok | ok | ok | ok | ok |
+| boba | ok | ok | ok | ok | ok | ok | key | key |
+| shape | ok | ok | ok | ok | ok | ok | ok | ok |
+
+- Reading: basic reads (code, storage, eth_call, gas) work on every enabled EVM network. Call/transaction tracing is served keylessly only on zkSync Era, Manta Pacific and Shape, so `/intel/execution` call traces stay provider-dependent elsewhere. BNB Smart Chain's public RPC has no archive state at −100k blocks; Rootstock refuses address-scoped `eth_getLogs`. `key` and `down` are point-in-time provider answers, not permanent properties.
+- Tests: `tests/test_evm_capabilities.py` 8 passed (full node, pruned node without debug, malformed vs oversized >2 MB, rate limit / key / outage classification, missing block reference or sample transaction). Full backend suite 820 passed.
