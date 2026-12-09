@@ -3,9 +3,14 @@
 (function () {
   const e = s => escapeHtml(s);
 
+  const isSuperAdmin = () => signedInUser?.role === 'super_admin';
+  let historyRequest = 0;
+
   async function history(id) {
+    const request = ++historyRequest;
     try {
       const d = await api(`/api/v1/labels/records/${encodeURIComponent(id)}/history`);
+      if (request !== historyRequest) return;
       const r = d.record;
       $('lbHistory').classList.remove('hidden');
       $('lbHistory').innerHTML = `<h3 style="font-size:14px">${e(r.label)} <span class="hint mono">${e(r.network)}:${e(r.address)}</span></h3>` +
@@ -14,8 +19,45 @@
           ['First identified', r.first_identified], ['Effective date', r.effective_date], ['Last verified', r.last_reviewed], ['Removal date', r.removal_date],
           ['Relationship', r.relationship], ['Confidence', r.confidence], ['Analyst notes', r.analyst_notes]].map(([k, v]) => [e(k), e(v || '—')])) +
         '<p class="hint">Review history</p>' + table(['When', 'Action', 'By', 'Comment'], d.history.map(h => [e(fmtTime(h.at)), e(h.action), e(h.actor), e(h.comment || '—')]));
+      if (isSuperAdmin() && r.review_status === 'approved' && r.active && !r.removal_date) {
+        $('lbHistory').insertAdjacentHTML('beforeend', `<form class="mt" data-withdraw-label="${e(id)}">
+          <label class="hint">Reason for withdrawing this label
+            <textarea class="field" name="reason" maxlength="2000" required></textarea>
+          </label>
+          <p class="hint">Withdrawal removes the label from active screening while preserving its review history.</p>
+          <button class="btn secondary" type="submit">Withdraw label</button>
+        </form>`);
+      }
       $('lbHistory').scrollIntoView({behavior: 'smooth'});
     } catch (err) { notify(err.message, 'error'); }
+  }
+
+  async function withdraw(form) {
+    if (!isSuperAdmin()) return;
+    const reason = form.elements.namedItem('reason');
+    const comment = reason.value.trim();
+    if (!comment) {
+      notify('Enter a reason for withdrawing this label', 'error');
+      reason.focus();
+      return;
+    }
+    const button = form.querySelector('button[type="submit"]');
+    if (button.disabled) return;
+    button.disabled = true;
+    const request = historyRequest;
+    const id = form.dataset.withdrawLabel;
+    try {
+      await api(`/api/v1/labels/records/${encodeURIComponent(id)}/review`, {
+        method: 'POST', body: JSON.stringify({decision: 'reject', comment})
+      });
+      notify('Label withdrawn', 'success');
+      if (request === historyRequest) await history(id);
+      if (typeof loadLabels === 'function') await loadLabels();
+    } catch (err) {
+      notify(err.message, 'error');
+    } finally {
+      button.disabled = false;
+    }
   }
 
   async function loadQueue() {
@@ -73,6 +115,11 @@
     $('srTable').addEventListener('click', ev => { const b = ev.target.closest('[data-sr]'); if (b) reviewReport(b.dataset.sr, b.dataset.decision); });
     $('srStatus').addEventListener('change', loadReports);
     $('lbTable').addEventListener('click', ev => { const b = ev.target.closest('[data-lbhist]'); if (b) history(b.dataset.lbhist); });
+    $('lbHistory').addEventListener('submit', ev => {
+      if (!ev.target.matches('[data-withdraw-label]')) return;
+      ev.preventDefault();
+      withdraw(ev.target);
+    });
     $('lbQueue').addEventListener('click', ev => { const b = ev.target.closest('[data-rq]'); if (b) decide(b.dataset.rq, b.dataset.decision); });
     $('lbQueueRefresh').addEventListener('click', loadQueue);
     const onPage = () => { if ((location.hash || '').slice(1) === 'labels') { loadQueue(); loadReports(); } };

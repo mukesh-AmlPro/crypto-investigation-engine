@@ -61,6 +61,11 @@ jobs:
       - name: Store HTML payloads through the API and inspect every rendering page
         run: NODE_PATH=/tmp/pw/node_modules node backend/scripts/browser_xss_check.js
 
+      - name: Verify Intel withdrawal controls
+        run: |
+          node --test scripts/tests/test_intel_review_ui.cjs
+          NODE_PATH=/tmp/pw/node_modules node backend/scripts/browser_label_withdrawal_check.cjs
+
       - name: Verify Trace AI finding save and case export
         run: NODE_PATH=/tmp/pw/node_modules node backend/scripts/browser_trace_case_check.cjs
 

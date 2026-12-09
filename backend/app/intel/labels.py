@@ -237,14 +237,26 @@ def review_record(label_id: str, payload: ReviewIn, user=Depends(require_roles(S
     with connect() as db:
         ensure_schema(db)
         row = db.execute("SELECT * FROM address_labels WHERE id=? AND active=1", (label_id,)).fetchone()
-        if row is None or row["review_status"] != "pending":
-            raise HTTPException(status_code=404, detail="No pending record with this id")
+        if row is None:
+            raise HTTPException(status_code=404, detail="No reviewable record with this id")
+        previous_status = row["review_status"]
+        retracting = previous_status == "approved" and payload.decision == "reject"
+        if previous_status != "pending" and not retracting:
+            raise HTTPException(status_code=404, detail="No reviewable record with this id")
+        if retracting and (not payload.comment.strip() or payload.classification is not None):
+            raise HTTPException(status_code=422, detail="Withdrawing an approved label requires a reason and preserves its classification")
         status = "approved" if payload.decision == "approve" else "rejected"
         classification = payload.classification or row["classification"]
-        db.execute("UPDATE address_labels SET review_status=?, classification=?, reviewed_by=?, last_reviewed=? WHERE id=?",
-                   (status, classification, user["email"], now(), label_id))
+        update = db.execute(
+            "UPDATE address_labels SET review_status=?, classification=?, reviewed_by=?, last_reviewed=? "
+            "WHERE id=? AND active=1 AND review_status=?",
+            (status, classification, user["email"], now(), label_id, previous_status),
+        )
+        if update.rowcount != 1:
+            raise HTTPException(status_code=409, detail="The record changed during review")
         log_review(db, label_id, status, user["email"], payload.comment,
-                   {"classification": classification, "previous_classification": row["classification"]})
+                   {"classification": classification, "previous_classification": row["classification"],
+                    "previous_review_status": previous_status})
         audit.record(db, "label.reviewed", actor=user, target_type="label", target_id=label_id,
                      details={"decision": status, "classification": classification})
         return dict(db.execute("SELECT * FROM address_labels WHERE id=?", (label_id,)).fetchone())
