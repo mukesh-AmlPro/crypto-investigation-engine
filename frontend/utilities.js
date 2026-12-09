@@ -66,7 +66,12 @@
     if (!button) return;
     ev.preventDefault();
     ev.stopPropagation();
-    investigateTx(button.dataset.net, button.dataset.tx);
+    const network = button.dataset.net, hash = button.dataset.tx;
+    window.location.hash = '#transaction';
+    $('txNetwork').value = network;
+    $('txHash').value = hash;
+    if (typeof window.investigateTx !== 'function') throw new Error('Transaction investigation is unavailable.');
+    window.investigateTx(network, hash);
   });
 
   $('utBlockForm').addEventListener('submit', async ev => {
