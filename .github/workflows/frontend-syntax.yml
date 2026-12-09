@@ -36,3 +36,6 @@ jobs:
 
       - name: Run DeFi pool history UI regressions
         run: node --test scripts/tests/test_pool_history_ui.cjs
+
+      - name: Run case intake UI regressions
+        run: node --test scripts/tests/test_case_intake_ui.cjs
