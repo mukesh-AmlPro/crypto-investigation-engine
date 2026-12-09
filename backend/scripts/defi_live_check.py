@@ -67,6 +67,8 @@ async def check(network: str) -> dict:
 MIXER_WINDOW = 400       # blocks per eth_getLogs call
 MIXER_MAX_WINDOWS = 60   # bounded scan: about 24,000 blocks (~3.3 days)
 MIXER_ADDRESSES_PER_CALL = 10
+COMET_WINDOW = 200        # blocks per eth_getLogs call for the Compound check
+COMET_MAX_WINDOWS = 10    # bounded scan: about 2,000 blocks (~7 hours)
 
 
 async def main() -> int:
@@ -109,6 +111,35 @@ async def main() -> int:
                           "rpc_fallbacks": adapter.rpc_fallbacks[-6:], "served_rpc": getattr(adapter, "served_rpc", None)}))
     except (ChainError, ValueError, KeyError) as exc:
         print(json.dumps({"mixer_check": "ethereum", "error": f"{type(exc).__name__}: {exc}"}))
+    # Compound V3 (Comet) decoding (informational): find recent market events on the official Ethereum markets
+    # and decode them, so attribution and base-token scaling are observed on real receipts.
+    try:
+        adapter = EVMChain("ethereum")
+        head = int(await adapter.rpc("eth_blockNumber", [], cache=False), 16) - 2
+        pack = json.loads((PACK_DIR / "official_defi.json").read_text())
+        markets = [e["address"] for e in pack["entries"] if e["network"] == "ethereum" and e["entity"] == "Compound"]
+        comet_topics = [defi.topic(sig) for sig, family, *_ in defi.EVENTS if family == defi.COMET_FAMILY]
+        logs, to_block, windows = [], head, 0
+        while not logs and windows < COMET_MAX_WINDOWS:
+            from_block = to_block - COMET_WINDOW + 1
+            windows += 1
+            logs = await adapter.rpc("eth_getLogs", [{"fromBlock": hex(from_block), "toBlock": hex(to_block),
+                                                      "address": markets[:MIXER_ADDRESSES_PER_CALL],
+                                                      "topics": [comet_topics]}], cache=False) or []
+            to_block = from_block - 1
+        decoded = []
+        for h in list(dict.fromkeys(l["transactionHash"] for l in logs))[:2]:
+            out = await defi.defi_activity("ethereum", h)
+            decoded.append({"tx": h, "events": [
+                {"event": e["event"], "action": e["action"], "level": e["attribution"]["level"],
+                 "protocol": e["attribution"]["protocol"], "base_token": e["fields"].get("base_token"),
+                 "base_token_read_at": e["fields"].get("base_token_read_at"),
+                 "scaled": {k: v.get("symbol") for k, v in e["scaled"].items()}}
+                for e in out["events"] if e["family"] == defi.COMET_FAMILY]})
+        print(json.dumps({"compound_check": "ethereum", "markets": len(markets), "windows_scanned": windows,
+                          "logs": len(logs), "decoded": decoded, "served_rpc": getattr(adapter, "served_rpc", None)}))
+    except (ChainError, ValueError, KeyError) as exc:
+        print(json.dumps({"compound_check": "ethereum", "error": f"{type(exc).__name__}: {exc}"}))
     # Proxy and sandwich detection (informational): USDC is a long-standing upgradeable proxy on Ethereum.
     try:
         p = await detect_proxy("ethereum", "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48")
