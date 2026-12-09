@@ -50,7 +50,8 @@ const ETH = '0x5aaeb6053f3e94c9b9a09f33669435e7ef1beaed';
   await p.evaluate(({address, alias}) => {
     const network = 'ethereum';
     const destination = '0x' + '22'.repeat(20);
-    const transfer = {tx_hash: '0x' + 'ab'.repeat(32), from_address: address, to_address: destination, amount: '2', asset: 'ETH'};
+    const transfer = {tx_hash: '0x' + 'ab'.repeat(32), from_address: address, to_address: destination, amount: '2', asset: 'ETH', source: 'Browser fixture provider',
+      retrieved_at: '2026-12-09T00:00:00Z'};
     FC.net = network;
     const seed = fcEnsureNode(network, address);
     FC.seed = seed.id;
@@ -67,6 +68,11 @@ const ETH = '0x5aaeb6053f3e94c9b9a09f33669435e7ef1beaed';
   await p.keyboard.press('Enter');
   assert.equal(await panel.evaluate(el => document.activeElement === el), true);
   assert.match(await panel.innerText(), /1 transfer\(s\) on canvas/);
+  await panel.getByText('Browser fixture provider', {exact: true}).waitFor();
+  const transferLink = panel.locator('[data-tx]');
+  assert.equal(await transferLink.getAttribute('data-net'), 'ethereum');
+  assert.equal(await transferLink.getAttribute('data-tx'), '0x' + 'ab'.repeat(32));
+  assert.match(await panel.getByRole('heading').innerText(), /→/);
   await p.keyboard.press('Escape');
   assert.equal(await transfer.evaluate(el => document.activeElement === el), true);
   await p.keyboard.press('Tab');
