@@ -38,7 +38,8 @@
           (a.status !== 'resolved' ? `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="resolved">Resolve</button>` :
             `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="open">Reopen</button>`) +
           `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="assign">Assign…</button>` +
-          (a.case_id ? '' : `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="case">Create case</button>`) + '</div>'])) : '<div class="empty">No alerts on this page</div>';
+          (a.case_id ? `<button class="btn secondary" type="button" data-open-alert-case="${e(a.case_id)}">Open case</button>` :
+            `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="case">Create case</button>`) + '</div>'])) : '<div class="empty">No alerts on this page</div>';
       $('alPrev').addEventListener('click', () => {
         alertCursor = alertCursorStack.pop() || null;
         loadAlerts();
@@ -102,7 +103,10 @@
     const b = $('monRun'); b.disabled = true; b.textContent = 'Checking…';
     try {
       const r = await api('/api/v1/monitoring/run', {method: 'POST'});
-      notify(`${r.checked} address(es) checked · ${r.alerts} new alert(s)` + (r.errors ? ` · ${r.errors} could not be checked` : ''), r.alerts ? 'error' : 'success');
+      const summary = [`${r.checked} address(es) checked`, `${r.alerts} new alert(s)`];
+      if (r.errors) summary.push(`${r.errors} could not be checked`);
+      if (r.coverage_gaps) summary.push(`${r.coverage_gaps} with incomplete history`);
+      notify(summary.join(' · '), r.alerts || r.errors || r.coverage_gaps ? 'error' : 'success');
     } catch (err) { notify(err.message, 'error'); }
     finally { b.disabled = false; b.textContent = 'Check now'; loadAlerts(); loadStatus(); }
   }
@@ -123,7 +127,17 @@
   }
 
   document.addEventListener('DOMContentLoaded', () => {
-    $('alTable').addEventListener('click', ev => { const b = ev.target.closest('[data-al]'); if (b) alertAction(b.dataset.al, b.dataset.act); });
+    $('alTable').addEventListener('click', ev => {
+      const linked = ev.target.closest('[data-open-alert-case]');
+      if (linked) {
+        location.hash = '#cases';
+        $('caseDetail').classList.add('hidden');
+        openCase(linked.dataset.openAlertCase);
+        return;
+      }
+      const action = ev.target.closest('[data-al]');
+      if (action) alertAction(action.dataset.al, action.dataset.act);
+    });
     $('wlTable').addEventListener('click', ev => { const b = ev.target.closest('[data-wlrules]'); if (b) openRules(b.dataset.wlrules, b.dataset.addr); });
     $('monRulesForm').addEventListener('submit', saveRules);
     $('monRun').addEventListener('click', runNow);
