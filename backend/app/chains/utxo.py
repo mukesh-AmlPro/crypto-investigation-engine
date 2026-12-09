@@ -3,7 +3,8 @@ Bitcoin Cash (Blockchair) and Cardano (Koios)."""
 import re
 from collections import defaultdict
 
-from app.chains.base import ChainAdapter, NotFound, scaled, transfer, ts_iso
+from app.chains.base import (ChainAdapter, InvalidCursor, NotConfigured, NotFound, RateLimited, SourceUnavailable,
+                             scaled, transfer, ts_iso)
 
 UTXO_NOTE = ("UTXO attribution: for received funds the counterparty is the transaction's input "
              "address(es); co-spent inputs are not proof of common ownership.")
@@ -219,35 +220,78 @@ class BitcoinCash(ChainAdapter):
         return x if x is None or ":" in x or x[:1] in "13" else "bitcoincash:" + x
 
     async def _try(self, primary, fallback):
-        from app.chains.base import RateLimited, SourceUnavailable, NotConfigured
+        """Blockchair first, Blockbook on failure. When both fail, report both reasons; report NotFound only when
+        both providers agree the record is absent."""
         try:
             return await primary()
-        except (RateLimited, SourceUnavailable, NotConfigured):
+        except (RateLimited, SourceUnavailable, NotConfigured, NotFound) as primary_error:
             if not self.blockbook:
                 raise
-            return await fallback()
+            try:
+                return await fallback()
+            except (RateLimited, SourceUnavailable, NotConfigured, NotFound) as fallback_error:
+                if isinstance(primary_error, NotFound) and isinstance(fallback_error, NotFound):
+                    raise NotFound("Bitcoin Cash record was not found on Blockchair or Blockbook") from fallback_error
+                raise SourceUnavailable(f"Blockchair failed ({primary_error}); Blockbook fallback failed ({fallback_error})") \
+                    from fallback_error
+
+    @staticmethod
+    def _malformed(provider: str, what: str) -> SourceUnavailable:
+        return SourceUnavailable(f"{provider} returned malformed Bitcoin Cash {what}")
+
+    @staticmethod
+    def _height(value, provider: str) -> int:
+        if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+            raise BitcoinCash._malformed(provider, "status")
+        return value
 
     # ---------------- Blockchair
     async def status(self):
         async def bc():
             d = await self.request("GET", f"{self.base_url}/stats", params=self._p(), cache=False)
-            return {"latest_block": (d.get("data") or {}).get("best_block_height")}
+            data = d.get("data") if isinstance(d, dict) else None
+            return {"latest_block": self._height((data or {}).get("best_block_height") if isinstance(data, dict) else None,
+                                                 "Blockchair")}
 
         async def bb():
             d = await self.request("GET", f"{self.blockbook}/api", cache=False, source="Blockbook")
-            return {"latest_block": (d.get("blockbook") or {}).get("bestHeight") or (d.get("backend") or {}).get("blocks")}
+            if not isinstance(d, dict):
+                raise self._malformed("Blockbook", "status")
+            bb_info, backend = d.get("blockbook") or {}, d.get("backend") or {}
+            height = (bb_info.get("bestHeight") if isinstance(bb_info, dict) else None) \
+                or (backend.get("blocks") if isinstance(backend, dict) else None)
+            return {"latest_block": self._height(height, "Blockbook")}
         return await self._try(bc, bb)
 
     async def _dashboard(self, address, limit=25, offset=0):
         url = f"{self.base_url}/dashboards/address/{address}"
         d = await self.request("GET", url, params=self._p({"limit": min(limit, 100), "offset": offset}))
-        data = d.get("data") or {}
-        key = next(iter(data), None)
-        if key is None:
+        data = d.get("data") if isinstance(d, dict) else None
+        if data in (None, {}, []):
             raise NotFound("Address not found on Blockchair")
-        return url, data[key]
+        if not isinstance(data, dict):
+            raise self._malformed("Blockchair", "address data")
+        # Blockchair keys the entry by the address it resolved; prefer the requested form.
+        key = address if address in data else (next(iter(data)) if len(data) == 1 else None)
+        entry = data.get(key) if key is not None else None
+        if (not isinstance(entry, dict) or not isinstance(entry.get("address"), dict)
+                or not isinstance(entry.get("transactions", []), list)
+                or any(not isinstance(h, str) for h in entry.get("transactions", []))):
+            raise self._malformed("Blockchair", "address data")
+        try:
+            int(entry["address"]["balance"])
+            if int(entry["address"].get("transaction_count") or 0) < 0:
+                raise ValueError
+        except (KeyError, TypeError, ValueError):
+            raise self._malformed("Blockchair", "address totals") from None
+        return url, entry
 
     def _bc_normalise(self, tx_data, address):
+        if (not isinstance(tx_data, dict) or not isinstance(tx_data.get("transaction"), dict)
+                or not isinstance(tx_data["transaction"].get("hash"), str)
+                or not isinstance(tx_data.get("inputs"), list) or not isinstance(tx_data.get("outputs"), list)
+                or any(not isinstance(item, dict) for item in tx_data["inputs"] + tx_data["outputs"])):
+            raise self._malformed("Blockchair", "transaction data")
         tx = tx_data.get("transaction", {})
         inputs = [(self._norm(i.get("recipient")), i.get("value")) for i in tx_data.get("inputs", [])]
         outputs = [(self._norm(o.get("recipient")), o.get("value")) for o in tx_data.get("outputs", [])]
@@ -260,11 +304,20 @@ class BitcoinCash(ChainAdapter):
         for i in range(0, len(hashes), 10):
             chunk = hashes[i:i + 10]
             d = await self.request("GET", f"{self.base_url}/dashboards/transactions/{','.join(chunk)}", params=self._p())
-            out.update(d.get("data") or {})
+            data = d.get("data") if isinstance(d, dict) else None
+            if data in (None, []):
+                data = {}
+            if not isinstance(data, dict):
+                raise self._malformed("Blockchair", "transaction data")
+            out.update(data)
         return out
 
     # ---------------- Blockbook
     def _bb_normalise(self, tx, address):
+        if (not isinstance(tx, dict) or not isinstance(tx.get("txid"), str)
+                or not isinstance(tx.get("vin", []), list) or not isinstance(tx.get("vout", []), list)
+                or any(not isinstance(item, dict) for item in tx.get("vin", []) + tx.get("vout", []))):
+            raise self._malformed("Blockbook", "transaction data")
         inputs = [((v.get("addresses") or [None])[0], int(v.get("value") or 0)) for v in tx.get("vin", [])]
         outputs = [((v.get("addresses") or [None])[0], int(v.get("value") or 0)) for v in tx.get("vout", [])]
         inputs = [(self._norm(x), v) for x, v in inputs]
@@ -276,7 +329,16 @@ class BitcoinCash(ChainAdapter):
 
     async def _bb_address(self, address, page=1, size=25):
         url = f"{self.blockbook}/api/v2/address/{address}"
-        return url, await self.request("GET", url, params={"details": "txs", "page": page, "pageSize": size}, source="Blockbook")
+        d = await self.request("GET", url, params={"details": "txs", "page": page, "pageSize": size}, source="Blockbook")
+        if (not isinstance(d, dict) or isinstance(d.get("balance"), bool) or not isinstance(d.get("balance"), (str, int))
+                or not isinstance(d.get("transactions", []), list)
+                or not isinstance(d.get("totalPages", 0), int) or d.get("totalPages", 0) < 0):
+            raise self._malformed("Blockbook", "address data")
+        try:
+            int(d["balance"])
+        except (TypeError, ValueError):
+            raise self._malformed("Blockbook", "balance") from None
+        return url, d
 
     # ---------------- interface
     async def balance(self, address):
@@ -298,28 +360,54 @@ class BitcoinCash(ChainAdapter):
             return r
         return await self._try(bc, bb)
 
+    @staticmethod
+    def _parse_cursor(cursor):
+        """Cursors are bound to the provider that issued them: Blockchair pages by record offset ("bc:<offset>"),
+        Blockbook by page number ("bb:<page>"). A bare number is a legacy Blockchair offset."""
+        if not cursor:
+            return None, None
+        provider, _, value = str(cursor).rpartition(":")
+        provider = provider or "bc"
+        if provider not in ("bc", "bb") or not value.isdigit():
+            raise InvalidCursor("Bitcoin Cash history cursor is malformed")
+        number = int(value)
+        if provider == "bb" and number < 1:
+            raise InvalidCursor("Bitcoin Cash history cursor is malformed")
+        return provider, number
+
     async def history(self, address, limit=25, cursor=None):
         a = self.validate(address)
         limit = min(max(limit, 1), 25)
+        provider, position = self._parse_cursor(cursor)
 
         async def bc():
-            offset = int(cursor or 0)
+            offset = position or 0
             url, entry = await self._dashboard(a, limit, offset)
             hashes = entry.get("transactions", [])[:limit]
             details = await self._bc_batch(hashes) if hashes else {}
-            items = [t for h in hashes if h in details for t in self._bc_normalise(details[h], a)]
-            total = (entry.get("address") or {}).get("transaction_count") or 0
-            nxt = str(offset + limit) if offset + limit < total else None
+            if any(h not in details for h in hashes):
+                raise SourceUnavailable("Blockchair returned incomplete Bitcoin Cash transaction details")
+            items = [t for h in hashes for t in self._bc_normalise(details[h], a)]
+            total = int(entry["address"].get("transaction_count") or 0)
+            nxt = f"bc:{offset + limit}" if offset + limit < total else None
             return self.history_result(a, items, next_cursor=nxt, complete=nxt is None, url=url)
 
         async def bb():
-            page = int(cursor or 1) if cursor and int(cursor) > 0 else 1
+            page = position or 1
             url, d = await self._bb_address(a, page, limit)
             items = [t for tx in d.get("transactions", []) for t in self._bb_normalise(tx, a)]
-            nxt = str(page + 1) if page < (d.get("totalPages") or 1) else None
+            nxt = f"bb:{page + 1}" if page < (d.get("totalPages") or 1) else None
             r = self.history_result(a, items, next_cursor=nxt, complete=nxt is None, url=url)
             r["source"] = "Blockbook"
             return r
+        # A continuation page must come from the provider that issued the cursor: offsets and page numbers are not
+        # interchangeable, so switching providers mid-history would skip or repeat records.
+        if provider == "bb":
+            if not self.blockbook:
+                raise InvalidCursor("Bitcoin Cash history cursor refers to Blockbook, which is not configured")
+            return await bb()
+        if provider == "bc":
+            return await bc()
         return await self._try(bc, bb)
 
     async def transaction(self, tx_hash):
@@ -329,6 +417,7 @@ class BitcoinCash(ChainAdapter):
             data = await self._bc_batch([h])
             if h not in data:
                 raise NotFound("Transaction not found on Blockchair")
+            self._bc_normalise(data[h], None)  # validate before reading fields
             tx = data[h].get("transaction", {})
             return self.tx_result(tx.get("hash"), timestamp=ts_iso(tx.get("time")), block=tx.get("block_id"),
                                   status="confirmed" if tx.get("block_id", -1) >= 0 else "pending",
@@ -338,6 +427,7 @@ class BitcoinCash(ChainAdapter):
         async def bb():
             url = f"{self.blockbook}/api/v2/tx/{h}"
             tx = await self.request("GET", url, source="Blockbook")
+            self._bb_normalise(tx, None)  # validate before reading fields
             return self.tx_result(tx["txid"], timestamp=ts_iso(tx.get("blockTime")), block=tx.get("blockHeight"),
                                   status="confirmed" if (tx.get("confirmations") or 0) > 0 else "pending",
                                   fee=scaled(tx.get("fees"), 8), transfers=self._bb_normalise(tx, None), url=url)

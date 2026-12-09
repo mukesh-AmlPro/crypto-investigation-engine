@@ -167,6 +167,120 @@ def test_bitcoin_cash_rate_limit_surfaces_when_fallback_is_disabled(mock):
         run(bch.balance(addr))
 
 
+BCH_ADDR = "bitcoincash:qpm2qsznhks23z7629mms6s4cwef74vcwvy22gdx6a"
+BB_HOST = "blockbook.bch.zelcore.io"
+BB_EMPTY = {"balance": "100000000", "totalReceived": "100000000", "totalSent": "0", "txs": 0, "transactions": [], "totalPages": 0}
+
+
+def _bch_tx(h):
+    return {"transaction": {"hash": h, "block_id": 850000, "time": "2024-05-01 10:00:00", "fee": 500},
+            "inputs": [{"recipient": "qsender000", "value": 1500}], "outputs": [{"recipient": BCH_ADDR[12:], "value": 1000}]}
+
+
+def _bch_dashboard(hashes, total):
+    return {"data": {BCH_ADDR: {"address": {"balance": 1000, "transaction_count": total, "received": 1000, "spent": 0},
+                                "transactions": hashes}}}
+
+
+def test_bitcoin_cash_empty_blockchair_payload_falls_back_to_blockbook(mock, monkeypatch):
+    monkeypatch.delenv("AMLPRO_SOURCE_BITCOIN_CASH_BLOCKBOOK_URL", raising=False)
+    mock([("GET", "/dashboards/address/", None, {}),
+          ("GET", BB_HOST + "/api/v2/address/", None, {**BB_EMPTY, "balance": "125000000"})])
+    assert run(get_adapter("bitcoin-cash").balance(BCH_ADDR))["balance"] == "1.25"
+
+
+def test_bitcoin_cash_malformed_blockchair_entry_is_not_treated_as_data(mock):
+    mock([("GET", "/dashboards/address/", None, {"data": {BCH_ADDR: {"address": "oops", "transactions": []}}})])
+    bch = get_adapter("bitcoin-cash")
+    bch.blockbook = ""
+    with pytest.raises(base.SourceUnavailable, match="malformed Bitcoin Cash address data"):
+        run(bch.balance(BCH_ADDR))
+
+
+def test_bitcoin_cash_reports_both_failures_when_fallback_is_malformed(mock):
+    mock([("GET", "blockchair", None, Status(430)),
+          ("GET", BB_HOST + "/api/v2/address/", None, {"transactions": []})])
+    with pytest.raises(base.SourceUnavailable, match=r"Blockchair failed \(.*430.*\); Blockbook fallback failed \(.*malformed"):
+        run(get_adapter("bitcoin-cash").balance(BCH_ADDR))
+
+
+def test_bitcoin_cash_falls_back_on_forbidden_and_on_timeout(mock):
+    mock([("GET", "blockchair", None, Status(403)), ("GET", BB_HOST + "/api/v2/address/", None, BB_EMPTY)])
+    assert run(get_adapter("bitcoin-cash").balance(BCH_ADDR))["source"] == "Blockbook"
+
+    def timeout(_request):
+        raise httpx.ReadTimeout("fixture timeout")
+    mock([("GET", "blockchair", None, timeout), ("GET", BB_HOST + "/api/v2/address/", None, BB_EMPTY)])
+    assert run(get_adapter("bitcoin-cash").balance(BCH_ADDR))["balance"] == "1"
+
+
+def test_bitcoin_cash_not_found_only_when_both_providers_agree(mock):
+    mock([("GET", "blockchair", None, Status(404)), ("GET", BB_HOST, None, Status(404))])
+    with pytest.raises(base.NotFound, match="Blockchair or Blockbook"):
+        run(get_adapter("bitcoin-cash").balance(BCH_ADDR))
+    mock([("GET", "blockchair", None, Status(404)), ("GET", BB_HOST, None, Status(503))])
+    with pytest.raises(base.SourceUnavailable, match="Blockbook fallback failed"):
+        run(get_adapter("bitcoin-cash").balance(BCH_ADDR))
+
+
+def test_bitcoin_cash_incomplete_blockchair_details_are_not_reported_as_history(mock):
+    h1, h2 = "d1" * 32, "d2" * 32
+    mock([("GET", "/dashboards/address/", None, _bch_dashboard([h1, h2], 2)),
+          ("GET", "/dashboards/transactions/", None, {"data": {h1: _bch_tx(h1)}})])
+    bch = get_adapter("bitcoin-cash")
+    bch.blockbook = ""
+    with pytest.raises(base.SourceUnavailable, match="incomplete"):
+        run(bch.history(BCH_ADDR))
+
+
+def test_bitcoin_cash_history_cursor_stays_on_issuing_provider(mock):
+    h = "d3" * 32
+    router = mock([("GET", "/dashboards/address/", None, _bch_dashboard([h], 60)),
+                   ("GET", "/dashboards/transactions/", None, {"data": {h: _bch_tx(h)}})])
+    bch = get_adapter("bitcoin-cash")
+    first = run(bch.history(BCH_ADDR, limit=25))
+    assert first["next_cursor"] == "bc:25" and first["complete_history"] is False
+    # Blockchair fails on the continuation: no silent switch to Blockbook with an incompatible page number.
+    router = mock([("GET", "blockchair", None, Status(430)), ("GET", BB_HOST, None, BB_EMPTY)])
+    with pytest.raises(base.RateLimited):
+        run(bch.history(BCH_ADDR, limit=25, cursor=first["next_cursor"]))
+    assert not any(BB_HOST in url for _, url, _ in router.calls)
+    # Legacy numeric cursors are Blockchair offsets.
+    router = mock([("GET", "/dashboards/address/", None, _bch_dashboard([h], 60)),
+                   ("GET", "/dashboards/transactions/", None, {"data": {h: _bch_tx(h)}})])
+    assert run(bch.history(BCH_ADDR, limit=25, cursor="25"))["next_cursor"] == "bc:50"
+    assert httpx.URL(router.calls[0][1]).params.get("offset") == "25"
+
+
+def test_bitcoin_cash_blockbook_cursor_pages_blockbook_only(mock):
+    tx = {"txid": "ab" * 32, "blockHeight": 900000, "blockTime": 1730000000, "fees": "300", "confirmations": 9,
+          "vin": [{"addresses": ["qsender111"], "value": "200000300"}], "vout": [{"addresses": [BCH_ADDR], "value": "200000000"}]}
+    router = mock([("GET", "blockchair", None, Status(430)),
+                   ("GET", BB_HOST + "/api/v2/address/", None, {**BB_EMPTY, "transactions": [tx], "totalPages": 3})])
+    bch = get_adapter("bitcoin-cash")
+    first = run(bch.history(BCH_ADDR))
+    assert first["source"] == "Blockbook" and first["next_cursor"] == "bb:2"
+    router = mock([("GET", BB_HOST + "/api/v2/address/", None, {**BB_EMPTY, "transactions": [tx], "totalPages": 3})])
+    second = run(bch.history(BCH_ADDR, cursor=first["next_cursor"]))
+    assert second["next_cursor"] == "bb:3"
+    assert not any("blockchair" in url for _, url, _ in router.calls)
+    assert httpx.URL(router.calls[0][1]).params.get("page") == "2"
+
+
+@pytest.mark.parametrize("cursor", ["bb:0", "xx:5", "bc:-1", "bc:abc"])
+def test_bitcoin_cash_rejects_malformed_history_cursor(mock, cursor):
+    mock([])
+    with pytest.raises(base.InvalidCursor):
+        run(get_adapter("bitcoin-cash").history(BCH_ADDR, cursor=cursor))
+
+
+def test_bitcoin_cash_malformed_status_heights_are_rejected(mock):
+    mock([("GET", "blockchair", None, {"data": {"best_block_height": "900000"}}),
+          ("GET", BB_HOST + "/api", None, {"blockbook": {"bestHeight": True}})])
+    with pytest.raises(base.SourceUnavailable, match="Blockchair failed.*Blockbook fallback failed"):
+        run(get_adapter("bitcoin-cash").status())
+
+
 # ------------------------------------------------------------------ Cardano (Koios)
 def test_cardano(mock):
     addr = VALID["cardano"][0]
