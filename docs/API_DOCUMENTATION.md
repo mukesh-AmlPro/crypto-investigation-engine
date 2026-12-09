@@ -247,3 +247,5 @@ Canvas graphs are saved through `POST/PATCH /api/v1/workspace/investigations` wi
 ### DeFi: bounded Uniswap V4 pool history
 
 `GET /api/v1/intel/defi/{network}/v4-pool/{pool_id}?blocks=5000` (1,000–10,000 blocks; counts as a wallet search) returns the pool's Initialize, ModifyLiquidity, Donate and Swap events from the official PoolManager in the bundled pack, newest first, read in 1,000-block windows. A failed window stops the scan and the result says `complete_for_range: false` with the error; at most 200 events are returned (`truncated`). Amounts are raw pool deltas. Networks without an official PoolManager answer 422.
+
+`GET /api/v1/intel/defi/{network}/balancer-pool/{pool_id}?blocks=5000` works the same way for Balancer V2 pools: `Swap` events from the official Balancer V2 Vault (7 networks in the bundled pack) for the exact pool id.

@@ -159,6 +159,25 @@ async def main() -> int:
             print(json.dumps({"v4_pool_history": "ethereum", "note": "no V4 swap in the last 20 blocks"}))
     except (ChainError, ValueError, KeyError, TypeError) as exc:
         print(json.dumps({"v4_pool_history": "ethereum", "error": f"{type(exc).__name__}: {exc}"}))
+    # Balancer V2 pool history (informational): a pool id from a recent Vault swap, then its history.
+    try:
+        adapter = EVMChain("ethereum")
+        head = int(await adapter.rpc("eth_blockNumber", [], cache=False), 16) - 2
+        vault = defi._official_pool_manager("ethereum", "Balancer V2 Vault")["address"]
+        swaps = await adapter.rpc("eth_getLogs", [{"fromBlock": hex(head - 200), "toBlock": hex(head), "address": vault,
+                                                   "topics": [defi.topic("Swap(bytes32,address,address,uint256,uint256)")]}],
+                                  cache=False) or []
+        if swaps:
+            pool_id = swaps[0]["topics"][1]
+            history = await defi.pool_history("ethereum", "balancer-v2", pool_id, 5_000, adapter)
+            print(json.dumps({"balancer_pool_history": "ethereum", "pool_id": pool_id, "actions": history["actions"],
+                              "events": len(history["events"]), "complete_for_range": history["complete_for_range"],
+                              "range": [history["scanned_from_block"], history["scanned_to_block"]],
+                              "error": history["error"]}))
+        else:
+            print(json.dumps({"balancer_pool_history": "ethereum", "note": "no Vault swap in the last 200 blocks"}))
+    except (ChainError, ValueError, KeyError, TypeError) as exc:
+        print(json.dumps({"balancer_pool_history": "ethereum", "error": f"{type(exc).__name__}: {exc}"}))
     # Proxy and sandwich detection (informational): USDC is a long-standing upgradeable proxy on Ethereum.
     try:
         p = await detect_proxy("ethereum", "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48")
