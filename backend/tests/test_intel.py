@@ -12,6 +12,63 @@ from app.intel import behaviour, crosschain, profile, risk, sanctions, trace
 from app.intel.labels import add_label
 from app.main import app
 
+
+def test_wallet_history_keeps_partial_provenance_across_pages():
+    class Adapter:
+        history_note = "History"
+
+        async def history(self, address, limit, cursor):
+            if cursor is None:
+                return {"items": [{}], "source": "RPC", "next_cursor": "next", "complete_history": False,
+                        "partial_source": "rpc_logs", "coverage_note": "Token-only history",
+                        "scanned_range": {"from_block": 10, "to_block": 20}}
+            return {"items": [{}], "source": "Explorer", "complete_history": True}
+
+    items, coverage = asyncio.run(profile.collect_history(Adapter(), "address", 2))
+    assert len(items) == 2
+    assert coverage["complete_history"] is False
+    assert coverage["coverage_note"] == "Token-only history"
+    assert [row["page"] for row in coverage["source_retrievals"]] == [1, 2]
+    assert coverage["source_retrievals"][0]["scanned_range"] == {"from_block": 10, "to_block": 20}
+
+
+def test_wallet_history_exhaustion_and_repeated_cursor():
+    class Adapter:
+        history_note = "History"
+
+        def __init__(self, repeated):
+            self.repeated = repeated
+            self.cursors = []
+
+        async def history(self, address, limit, cursor):
+            self.cursors.append(cursor)
+            if cursor is None or self.repeated:
+                return {"items": [], "next_cursor": "next", "complete_history": False}
+            return {"items": [], "complete_history": True}
+
+    for repeated in (False, True):
+        adapter = Adapter(repeated)
+        _, coverage = asyncio.run(profile.collect_history(adapter, "address", 5))
+        assert adapter.cursors == [None, "next"]
+        assert coverage["complete_history"] is (not repeated)
+        assert not coverage["next_cursor"]
+        assert bool(coverage["history_error"]) is repeated
+
+
+def test_wallet_history_rejects_malformed_cursor():
+    class Adapter:
+        history_note = "History"
+
+        async def history(self, address, limit, cursor):
+            assert cursor is None
+            return {"items": [], "next_cursor": 0, "complete_history": True}
+
+    _, coverage = asyncio.run(profile.collect_history(Adapter(), "address", 5))
+    assert coverage["complete_history"] is False
+    assert coverage["next_cursor"] is None
+    assert "invalid or repeated cursor" in coverage["history_error"]
+
+
 SEED = base58check(0x00, bytes([1]) * 20)
 HOP1 = base58check(0x00, bytes([2]) * 20)
 HOP2 = base58check(0x00, bytes([3]) * 20)
