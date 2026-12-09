@@ -7,12 +7,17 @@
   async function loadExtras(id) {
     try {
       const [links, c] = await Promise.all([api(`/api/v1/cases/${encodeURIComponent(id)}/links`), api('/api/v1/cases/' + encodeURIComponent(id))]);
+      if (selectedCaseId !== id) return;
+      for (const formId of ['clForm', 'cfForm', 'cdForm']) {
+        for (const control of $(formId).elements) control.disabled = c.can_edit === false;
+      }
+      if ($('clKind').value === 'investigation') $('clNet').disabled = true;
       if (!decisionsLoaded) { $('cdDecision').innerHTML = links.decisions.map(d => `<option>${e(d)}</option>`).join(''); decisionsLoaded = true; }
       if (!$('clNet').options.length && typeof NETS !== 'undefined') fillNetworkSelect('clNet', false);
       $('clTable').innerHTML = table(['Type', 'Network', 'Reference', 'Note', 'Added by', ''], links.items.map(l => [e(l.kind), e(l.network ? netName(l.network) : '—'),
         l.kind === 'wallet' ? addrLink(l.network, l.reference, l.reference) : l.kind === 'transaction' ? txLink(l.network, l.reference) : `<span class="mono">${e(l.reference)}</span>`,
         e(l.note || '—'), e(l.added_by) + `<br><span class="hint">${e(fmtTime(l.added_at))}</span>`,
-        `<button class="btn secondary" type="button" data-clrm="${e(l.id)}">Remove</button>`]));
+        c.can_edit === false ? '' : `<button class="btn secondary" type="button" data-clrm="${e(l.id)}">Remove</button>`]));
       $('cdCurrent').textContent = c.final_decision ? `${c.final_decision} — by ${c.decision_by}, ${fmtTime(c.decision_at)}` : 'Not recorded';
     } catch (err) { $('clTable').innerHTML = `<div class="message error">${e(err.message)}</div>`; }
   }

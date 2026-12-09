@@ -185,9 +185,9 @@ def test_legacy_case_schema_restores_and_migrates_in_a_fresh_process(populated, 
     _, case_id, _ = populated
     db_path = database_path()
     with closing(sqlite3.connect(db_path)) as db, db:
-        for index in ("idx_cases_tenant_updated", "idx_cases_owner", "idx_cases_assignee"):
+        for index in ("idx_cases_tenant_updated", "idx_cases_owner", "idx_cases_assignee", "idx_cases_reviewer"):
             db.execute(f"DROP INDEX {index}")
-        for column in ("tenant_id", "owner_user_id", "assigned_user_id"):
+        for column in ("tenant_id", "owner_user_id", "assigned_user_id", "reviewer_user_id", "reviewer_email"):
             db.execute(f"ALTER TABLE cases DROP COLUMN {column}")
     backend = Path(__file__).resolve().parents[1]
 
