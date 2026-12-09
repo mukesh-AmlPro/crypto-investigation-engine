@@ -139,7 +139,7 @@ Merge authority: on 2026-12-06 the owner granted standing permission for the age
 - PR #199: mixer decoding live-verified. The EVM RPC fails over when a provider refuses a call inside a JSON-RPC error, and the keyed Ankr Ethereum fallback was replaced by MEV Blocker.
 - PR #200: search offers both wallet and transaction choices for `0x` + 64 hex values (fixes a regression from re-enabling Sui).
 - Provider error detail (this PR): HTTP 4xx refusals now carry the provider's own stated reason (for example "A maximum of 10 addresses is allowed") instead of a guessed one. Token-like strings are masked and messages are capped at 160 characters.
-- PR #201 (Codex, BSC fallback): open; core CI passed, but live BSC probing reported HTTP 429 from public endpoints and optional ChainGate probe is rate-limited. The PR keeps BSC PARTIAL; do not merge until required CI is green.
+- PR #201 (Codex, BSC fallback): merged 2026-12-10 after required CI passed. It adds a free public BNB RPC fallback; the broad-log refusal handling it proposed is covered by the narrower logic from PR #211. Live BSC probing reported HTTP 429 and the optional ChainGate probe is rate-limited, so BSC stays PARTIAL.
 
 ## Launch readiness at the end of the 48-hour window (2026-12-07 ~09:30 UTC)
 

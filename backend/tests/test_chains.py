@@ -337,6 +337,42 @@ def test_etherscan_history_requires_key(mock, monkeypatch):
     assert hist["items"][0]["asset"] == "BNB" and hist["items"][0]["direction"] == "in"
 
 
+@pytest.mark.parametrize("message", ["Please specify an address in your request", "limit exceeded"])
+def test_evm_rpc_fails_over_when_provider_refuses_broad_log_query(mock, message):
+    from app.chains.evm import EVMChain
+
+    router = mock([
+        ("POST", "bsc-rpc.publicnode.com", 'eth_getLogs',
+         {"jsonrpc": "2.0", "id": 1, "error": {"code": -32000, "message": message}}),
+        ("POST", "bsc-dataseed.bnbchain.org", 'eth_getLogs',
+         {"jsonrpc": "2.0", "id": 1, "result": [{"blockNumber": "0x10"}]}),
+    ])
+    adapter = EVMChain("bnb-smart-chain")
+
+    result = run(adapter.rpc(
+        "eth_getLogs", [{"fromBlock": "0x1", "toBlock": "0x10", "topics": ["0x" + "1" * 64]}],
+        cache=False,
+    ))
+
+    assert result == [{"blockNumber": "0x10"}]
+    assert len(router.calls) == 2
+    assert adapter.rpc_fallbacks[0]["method"] == "eth_getLogs"
+    assert adapter.rpc_fallbacks[0]["error"] == "ProviderRefusal"
+
+
+def test_evm_rpc_does_not_fail_over_for_chain_execution_error(mock):
+    router = mock([
+        ("POST", "bsc-rpc.publicnode.com", 'eth_getLogs',
+         {"jsonrpc": "2.0", "id": 1, "error": {"code": 3, "message": "execution reverted"}}),
+    ])
+
+    with pytest.raises(base.SourceUnavailable, match="execution reverted"):
+        run(get_adapter("bnb-smart-chain").rpc(
+            "eth_getLogs", [{"fromBlock": "0x1", "toBlock": "0x10"}], cache=False,
+        ))
+    assert len(router.calls) == 1
+
+
 # ------------------------------------------------------------------ TRON
 def test_tron(mock):
     addr = "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"
