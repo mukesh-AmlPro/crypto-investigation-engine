@@ -172,12 +172,61 @@ def _value(name: str, word: str):
     return str(n)
 
 
+# Events with dynamic-array data, decoded by a bounded ABI reader. Balancer V2 IVault.sol (balancer-v2-monorepo).
+BALANCER_BALANCE_CHANGED = "PoolBalanceChanged(bytes32,address,address[],int256[],uint256[])"
+MAX_ARRAY_ITEMS = 16
+
+
+def _dynamic_arrays(data: str, count: int) -> list[list[str]] | None:
+    """Read ``count`` dynamic arrays of 32-byte words; None unless every offset, length and word is in bounds."""
+    total = len(data) // 64
+    if len(data) % 64 or total < count:
+        return None
+    arrays = []
+    for i in range(count):
+        offset = int(data[i * 64:(i + 1) * 64], 16)
+        if offset % 32 or offset // 32 >= total:
+            return None
+        start = offset // 32
+        length = int(data[start * 64:(start + 1) * 64], 16)
+        if length > MAX_ARRAY_ITEMS or start + 1 + length > total:
+            return None
+        arrays.append([data[(start + 1 + j) * 64:(start + 2 + j) * 64] for j in range(length)])
+    return arrays
+
+
+def _decode_balance_changed(log: dict, topics: list[str]) -> dict | None:
+    if len(topics) != 3:
+        return None
+    arrays = _dynamic_arrays(str(log.get("data") or "0x")[2:].lower(), 3)
+    if arrays is None or len({len(a) for a in arrays}) != 1:
+        return None
+    tokens, deltas, fees = arrays
+    signed = [int(w, 16) - (1 << 256) if int(w, 16) >= 1 << 255 else int(w, 16) for w in deltas]
+    return {"log_index": int(log["logIndex"], 16) if isinstance(log.get("logIndex"), str) else log.get("logIndex"),
+            "contract": str(log.get("address") or "").lower(), "event": "PoolBalanceChanged",
+            "signature": BALANCER_BALANCE_CHANGED, "family": "Balancer V2-style vault", "action": "liquidity_change",
+            "fields": {"pool_id": topics[1], "liquidity_provider": "0x" + topics[2][-40:],
+                       "tokens": ["0x" + w[-40:] for w in tokens], "deltas": [str(v) for v in signed],
+                       "protocol_fee_amounts": [str(int(w, 16)) for w in fees],
+                       "direction": ("join" if all(v >= 0 for v in signed) else
+                                     "exit" if all(v <= 0 for v in signed) else "mixed")}}
+
+
+DYNAMIC_EVENTS = {topic(BALANCER_BALANCE_CHANGED): _decode_balance_changed}
+
+
 def decode_log(log: dict) -> dict | None:
     """Decode one receipt log against the catalogue. Returns None for anything that does not match exactly
     (wrong topic count or short data), so a lookalike event is never half-decoded."""
     topics = [str(t).lower() for t in (log.get("topics") or [])]
     if not topics:
         return None
+    if topics[0] in DYNAMIC_EVENTS:
+        try:
+            return DYNAMIC_EVENTS[topics[0]](log, topics)
+        except (TypeError, ValueError):
+            return None
     spec = BY_TOPIC.get((topics[0], len(topics)))
     if not spec:
         return None
@@ -408,7 +457,7 @@ POOL_HISTORY_MAX_EVENTS = 200
 POOL_PROTOCOLS = {
     "uniswap-v4": {"name": "Uniswap V4", "label": "Uniswap V4 PoolManager", "events": V4_POOL_EVENTS},
     "balancer-v2": {"name": "Balancer V2", "label": "Balancer V2 Vault",
-                    "events": ("Swap(bytes32,address,address,uint256,uint256)",)},
+                    "events": ("Swap(bytes32,address,address,uint256,uint256)", BALANCER_BALANCE_CHANGED)},
 }
 
 
@@ -526,6 +575,9 @@ def catalogue(user=Depends(get_current_user)):
     coverage: dict[str, set] = {}
     for e in pack["entries"]:
         coverage.setdefault(e["entity"], set()).add(e["network"])
-    return {"events": [{"signature": s, "family": fam, "action": act, "topic0": topic(s)} for s, fam, act, _, _ in EVENTS],
+    events = [{"signature": s, "family": fam, "action": act, "topic0": topic(s)} for s, fam, act, _, _ in EVENTS]
+    events.append({"signature": BALANCER_BALANCE_CHANGED, "family": "Balancer V2-style vault",
+                   "action": "liquidity_change", "topic0": topic(BALANCER_BALANCE_CHANGED)})
+    return {"events": events,
             "label_pack": {"version": pack["version"], "entries": len(pack["entries"]),
                            "protocols": {k: sorted(v) for k, v in sorted(coverage.items())}}}
