@@ -579,6 +579,16 @@
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/144",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/52a14a299538739d2ef6ef2563693f504d826cb9"
       ]
+    },
+    {
+      "id": "restore-rotated-keyring-coverage",
+      "task": "A20",
+      "state": "Ready",
+      "next_action": "Extend the existing backup and restore test with evidence encrypted before and after key rotation. Verify a separate restore destination needs the retained old key to read both records and that new writes use the current key. Local Windows audit and sharing regressions passed 17.",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/209",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/3e4c07b42d10e3c1c4d86d302476e313fd3e9688"
+      ]
     }
   ],
   "observations": {
