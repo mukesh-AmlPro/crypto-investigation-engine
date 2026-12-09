@@ -9,7 +9,8 @@ does not need to understand every setting.
     python -m app.setup_env --admin-email a@b.com --domain amlpro.example.com --non-interactive
 
 The admin password is either entered (hidden) or generated and shown once.
-The file is written with owner-only permissions. Never commit it.
+The file uses owner-only mode on POSIX and inherits the directory's ACL on
+Windows. On Windows, use a directory with restricted access. Never commit it.
 """
 import argparse
 import base64
@@ -161,7 +162,10 @@ def main(argv=None) -> int:
         print(str(exc), file=sys.stderr)
         return 1
 
-    print(f"\nCreated {output} (owner-only permissions).")
+    if os.name == "posix":
+        print(f"\nCreated {output} (owner-only permissions).")
+    else:
+        print(f"\nCreated {output} (inherits directory permissions).")
     if generated:
         print(f"Administrator password (shown once, store it in a password manager): {password}")
     print("""
