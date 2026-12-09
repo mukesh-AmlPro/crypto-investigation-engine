@@ -255,3 +255,11 @@
 - Wallet profiles gain `defi_exposure`: counterparties carrying a `defi` label are grouped by protocol (entity) with interaction, in/out counts, assets and each contract's label and source link. The wallet page shows it as "DeFi protocol exposure (sample)".
 - The note states the limits: retrieved sample only, direct transfers only (unlabelled routers, aggregators and pools are not counted), and no ownership or intent is implied.
 - Tests: `tests/test_intel.py` 2 new (profile integration with a labelled counterparty; grouping, merging and non-DeFi labels ignored); full backend suite 859 passed.
+
+## 2026-12-10 — Case intake from an address, hash or narrative (Phase B A18)
+
+- `backend/app/case_intake.py`: `POST /api/v1/case-intake/preview` finds address- and transaction-hash-shaped tokens in pasted text (≤20,000 characters, ≤50 candidates, de-duplicated, offline) and lists the supported networks whose validators accept each one. `POST /api/v1/case-intake/case` opens a case, stores the text as an analyst note prefixed "Intake narrative (unverified, as provided)", and links only the selected references after server-side validation (wallet validator per network; transaction format per network family). The first selected wallet becomes the case subject.
+- Claims in the text (for example "this address is sanctioned" or instructions aimed at the system) never become findings, risk or labels; they stay inside the unverified note.
+- Cases page: a "Start a case from pasted text" panel (`frontend/caseintake.js`) with per-reference checkboxes and network choice.
+- Tests: `tests/test_case_intake.py` 7 passed (ordered de-duplicated candidates with adversarial text, bounds, authentication, case creation with unverified note and validated links, three refused selections with no case created); `scripts/tests/test_case_intake_ui.cjs` 3 passed (in the frontend workflow); full backend suite passed.
+- Remaining for A18: evidence report generation from intake candidates and deterministic exports.
