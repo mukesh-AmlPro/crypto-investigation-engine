@@ -216,6 +216,11 @@ def validate_runtime_config() -> dict[str, list[str]]:
             warnings.append("AMLPRO_EVIDENCE_SCANNER is not configured; evidence uploads are not malware-scanned")
         if not os.getenv("AMLPRO_SMTP_HOST") or not os.getenv("AMLPRO_PASSWORD_RESET_URL"):
             warnings.append("SMTP/password reset URL not configured; password recovery emails will not be delivered")
+        workers = os.getenv("WEB_CONCURRENCY", "").strip()
+        if workers.isdigit() and int(workers) > 1:
+            warnings.append(f"WEB_CONCURRENCY is {workers}: the API rate limit is kept in each worker's memory, so the "
+                            f"effective limit per client can be up to {workers} times AMLPRO_API_RATE_LIMIT_PER_MINUTE. "
+                            "Sign-in throttling is stored in the database and is shared")
         evidence_dir = os.getenv("AMLPRO_EVIDENCE_DIR", "").strip()
         frontend_dir = Path(__file__).resolve().parents[2] / "frontend"
         if evidence_dir:

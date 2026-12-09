@@ -187,3 +187,10 @@
 
 - Reading: basic reads (code, storage, eth_call, gas) work on every enabled EVM network. Call/transaction tracing is served keylessly only on zkSync Era, Manta Pacific and Shape, so `/intel/execution` call traces stay provider-dependent elsewhere. BNB Smart Chain's public RPC has no archive state at −100k blocks; Rootstock refuses address-scoped `eth_getLogs`. `key` and `down` are point-in-time provider answers, not permanent properties.
 - Tests: `tests/test_evm_capabilities.py` 8 passed (full node, pruned node without debug, malformed vs oversized >2 MB, rate limit / key / outage classification, missing block reference or sample transaction). Full backend suite 820 passed.
+
+## 2026-12-10 — Rate-limit boundary across workers (Phase B A21, limiter part)
+
+- Verified: sign-in throttling and lockouts live in SQLite (`auth_rate_limits`) and are shared across workers; the per-client API limiter (`RateLimitMiddleware`) is an in-memory deque per process. The Dockerfile starts `--workers 1`, so the deployed limit is as configured.
+- `validate_runtime_config()` now warns in production when `WEB_CONCURRENCY` is above 1, stating that the effective API limit can multiply by the worker count; the security runbook records the boundary.
+- Tests: `tests/test_hardening.py` 13 passed (unset, 1, 4 and non-numeric worker values).
+- Remaining for A21: URL trust/egress and tenancy policy record, alert deduplication across workers, enterprise identity evaluation with the owner.
