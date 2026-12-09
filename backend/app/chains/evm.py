@@ -141,6 +141,7 @@ def _is_restricted_log_query_error(exc: Exception | str) -> bool:
 class EVMChain(ChainAdapter):
     family = "EVM"
     decimals = 18
+    capabilities = (*ChainAdapter.capabilities, "block")
 
     def __init__(self, network_id: str):
         name, symbol, chain_id, prefix, rpc, kind, hist = EVM_CONFIG[network_id]
@@ -279,6 +280,23 @@ class EVMChain(ChainAdapter):
         if int(chain, 16) != self.chain_id:
             raise SourceUnavailable(f"RPC chain id {int(chain, 16)} does not match {self.name} ({self.chain_id})")
         return {"latest_block": int(block, 16), "chain_id": self.chain_id, **self.rpc_provenance()}
+
+    async def block(self, height: int) -> dict:
+        block = await self.rpc("eth_getBlockByNumber", [hex(height), False], cache=False)
+        if block is None:
+            raise NotFound("No block at that height was returned by the EVM node")
+        if not isinstance(block, dict):
+            raise SourceUnavailable("The EVM node returned an invalid block")
+        try:
+            number = int(block["number"], 16)
+            timestamp = int(block["timestamp"], 16)
+        except (KeyError, TypeError, ValueError) as exc:
+            raise SourceUnavailable("The EVM node returned an invalid block number or timestamp") from exc
+        txs = block.get("transactions")
+        return self.block_result(height, height=number, block_hash=block.get("hash"), timestamp=timestamp,
+                                 previous_hash=block.get("parentHash"),
+                                 transaction_count=len(txs) if isinstance(txs, list) else None,
+                                 transaction_hashes=txs if isinstance(txs, list) else None)
 
     async def balance(self, address):
         a = self.validate(address)

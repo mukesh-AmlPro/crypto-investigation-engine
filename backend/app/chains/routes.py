@@ -111,3 +111,8 @@ async def address_history(network: str = NETWORK, address: str = ADDRESS,
 @router.get("/{network}/tx/{tx_hash}")
 async def transaction(network: str = NETWORK, tx_hash: str = TXHASH):
     return await _call(_adapter(network).transaction(tx_hash))
+
+
+@router.get("/{network}/block/{height}")
+async def block_summary(network: str = NETWORK, height: int = Path(ge=0, le=2**53 - 1)):
+    return await _call(_adapter(network).block(height))
