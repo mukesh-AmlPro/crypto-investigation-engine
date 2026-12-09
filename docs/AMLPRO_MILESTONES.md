@@ -162,3 +162,29 @@ Compared these published heads with their target branches. GitHub returned the w
 The priority is to review governance and the independently scoped backup, network and provider work first. Then reconcile CI deduplication with the Windows job and the selected live-network workflow. The dashboard follows the recovery runner because both edit its integration points. The automatic file lists returned no overlap with the current target branches for #218 and #233 despite GitHub reporting mergeability false. Recheck the resolved merge base and the complete resulting diff before treating either PR as mergeable.
 
 GitHub later reported both #218 and #233 mergeable. The inspected #233 test merge `2c27f609825327a3ea3ddc1ec07701a8d0653e8c` included dashboard head `083c0a75f0053ccf592d4d9fc038e8056c089761` and recovery commit `210276edddb61c4176a3eb7d53887fb2d236f9d4`. The target branch had advanced four commits by readback, all confined to the recovery queue JSON. The hosted browser pass verifies the dashboard head against the tested base. Refresh the combined queue and dashboard verification before integration. [Dashboard browser job](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48216745658/job/148006401752)
+
+### Integration candidate on current main · 2026-12-09
+
+Branch [`claude/m0-m12-resume-2026-12-09`](https://github.com/mukesh-AmlPro/crypto-investigation-engine/tree/claude/m0-m12-resume-2026-12-09) at [`f6b0f2c`](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/f6b0f2c57615c667702c7ec62c01851b12d662fb) merges 23 product PR heads onto main `5f5d163`: #209, #210, #218, #211, #224, #225, #219, #216, #223, #212, #227, #226, #228, #229, #214, #217, #221, #220, #231, #230, #234, #235 and #236. Governance and automation PRs (#208, #222, #232, #233) and legacy draft stacks are excluded. Each PR stays open for its own review. The candidate is not a merge request into main without owner approval.
+
+Conflict resolution, all recorded as merge commits on the branch:
+
+- #223 with #216 in `balance_changes.py`: one anchored `ADDRESS_RE` plus #223's `ADDRESS_TOPIC_RE`. Both are used only through `fullmatch`.
+- #227, #220 and #235 in `browser-security.yml` and `frontend-syntax.yml`: additive steps, all kept.
+- #229 with #226 in `browser_xss_check.js`: the reviewer fixture runs before the keyboard graph fixture, the same order as the earlier combined case check.
+- Cross-PR test defect: #209's legacy-restore test dropped tenant columns while #229's `idx_cases_reviewer` still referenced `tenant_id`. The fixture now emulates the full pre-reviewer schema and asserts that migration recreates the reviewer columns and index ([`0909387`](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/0909387)). The production migration order was already correct.
+
+Explorer browser failure (M7). The Chromium job failed on #219 heads `28a362d` and `cad4a61`. Root cause: `shell.js` intercepts every `[data-tx]` click in the capture phase and opens the preview drawer, so the block-sample handler never ran and the page stayed on `#utilities`. Fixed on the #219 branch in [`55a35eb`](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/55a35eb): block samples carry `data-tx-open="investigation"`, the shell skips them, and a unit guard covers the opt-out. `cad4a61` had also broken `test_block_lookup_ui.cjs`; that is fixed too.
+
+Local evidence on Windows 11, Python 3.14.10 with fresh PyPI requirements, Node 26.13.1 and Playwright Chromium:
+
+| Check | main `5f5d163` | Candidate `f6b0f2c` |
+|---|---|---|
+| Backend pytest (full) | 714 passed, 8 failed (6 backup and 2 POSIX-mode, Windows) | 790 passed, 0 failed (measured at `0909387`; later commits change only frontend files) |
+| `node --check frontend/*.js` | n/a | 32/32 |
+| `node --test scripts/tests/*.cjs` | n/a | 12 passed, 0 failed |
+| Chromium: stored XSS, block handoff, Trace AI case export, monitor-to-case, label withdrawal | n/a | 5/5 passed on a fresh ephemeral DB |
+
+Hosted CI for the combined head has not run: workflows trigger on PRs into main, and this session had no authenticated GitHub API access to open one. Live provider checks, production and Project 4 read-back remain unverified from this environment.
+
+The pre-existing uncommitted NVIDIA-agent provider-hardening patch on the owner's local `fix/network-provider-reliability-2026-12` (base `bfe7ac6`) is preserved unpushed as local branch `preserve/nvidia-provider-hardening-bfe7ac6` (`ec844e5`). It predates 432 main commits and needs porting before review. An untracked local file containing a provider API key was excluded from every commit.
