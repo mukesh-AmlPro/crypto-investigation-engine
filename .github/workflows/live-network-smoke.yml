@@ -5,6 +5,11 @@ on:
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      include_configured_providers:
+        description: Also run against configured provider credentials
+        type: boolean
+        default: false
   schedule:
     - cron: "17 3 * * *"
 
@@ -72,9 +77,9 @@ jobs:
           PYTHONDONTWRITEBYTECODE: "1"
         run: PYTHONPATH=. python scripts/network_matrix.py
 
-      # Same matrix with the owner's provider keys from repository secrets (Settings > Secrets and variables >
-      # Actions). The keyless run above stays the public baseline. Values are never printed; GitHub masks them.
+      # Credentialed checks run only after an explicit manual request.
       - name: Report which provider-key secrets are configured
+        if: github.event_name == 'workflow_dispatch' && inputs.include_configured_providers
         env:
           BLOCKSCOUT_KEY: ${{ secrets.AMLPRO_BLOCKSCOUT_API_KEY }}
           ETHERSCAN_KEY: ${{ secrets.AMLPRO_ETHERSCAN_API_KEY }}
@@ -83,7 +88,7 @@ jobs:
           echo "AMLPRO_ETHERSCAN_API_KEY configured: $([ -n "$ETHERSCAN_KEY" ] && echo yes || echo no)"
 
       - name: Verify the enabled-network matrix with owner provider keys
-        if: always()
+        if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.include_configured_providers }}
         working-directory: backend
         env:
           AMLPRO_BLOCKSCOUT_API_KEY: ${{ secrets.AMLPRO_BLOCKSCOUT_API_KEY }}
@@ -99,8 +104,8 @@ jobs:
         if: always()
         working-directory: backend
         env:
-          AMLPRO_BLOCKSCOUT_API_KEY: ${{ secrets.AMLPRO_BLOCKSCOUT_API_KEY }}
-          AMLPRO_ETHERSCAN_API_KEY: ${{ secrets.AMLPRO_ETHERSCAN_API_KEY }}
+          AMLPRO_BLOCKSCOUT_API_KEY: ${{ github.event_name == 'workflow_dispatch' && inputs.include_configured_providers && secrets.AMLPRO_BLOCKSCOUT_API_KEY || '' }}
+          AMLPRO_ETHERSCAN_API_KEY: ${{ github.event_name == 'workflow_dispatch' && inputs.include_configured_providers && secrets.AMLPRO_ETHERSCAN_API_KEY || '' }}
         run: python scripts/candidate_networks_probe.py
 
       - name: Upload live network evidence
