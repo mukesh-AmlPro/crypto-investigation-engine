@@ -62,6 +62,53 @@ async def wallet_csv(network: str = NET, address: str = Path(..., min_length=2, 
         "X-Content-SHA256": reports.hashlib.sha256(body.encode()).hexdigest()})
 
 
+@router.get("/pending/{network}/{address}")
+async def pending_snapshot(network: str = NET, address: str = Path(..., min_length=2, max_length=130),
+                           limit: int = Query(50, ge=1, le=50), user=Depends(get_current_user)):
+    """Point-in-time unconfirmed transactions for an address (Esplora-compatible networks)."""
+    adapter = await _guard(_pending_adapter(network))
+    reservation = reserve_search(user, "wallet_searches")
+    try:
+        result = await _guard(adapter.pending(address, limit))
+    except Exception:
+        finish_search(reservation, False)
+        raise
+    finish_search(reservation, True)
+    audit.record_standalone("pending.snapshot_viewed", actor=user, target_type="address", target_id=result["address"],
+                            details={"network": network, "transactions": result["transaction_count"]})
+    return result
+
+
+@router.get("/tx-lifecycle/{network}/{txid}")
+async def transaction_lifecycle(network: str = NET, txid: str = Path(..., min_length=64, max_length=64),
+                                inputs: str = Query("", max_length=800,
+                                                    description="Comma-separated <txid>:<vout> inputs from an earlier observation"),
+                                user=Depends(get_current_user)):
+    """Confirmed, unconfirmed, replaced, not found or unavailable, with the evidence for the phase."""
+    adapter = await _guard(_pending_adapter(network))
+    watched = [x for x in inputs.split(",") if x.strip()]
+    if len(watched) > 10:
+        raise HTTPException(status_code=422, detail="At most 10 watched inputs")
+    reservation = reserve_search(user, "transaction_searches")
+    try:
+        result = await _guard(adapter.tx_lifecycle(txid, watched))
+    except Exception:
+        finish_search(reservation, False)
+        raise
+    finish_search(reservation, result["phase"] != "UNAVAILABLE")
+    audit.record_standalone("pending.lifecycle_checked", actor=user, target_type="transaction", target_id=result["txid"],
+                            details={"network": network, "phase": result["phase"]})
+    return result
+
+
+async def _pending_adapter(network: str):
+    adapter = get_adapter(network)
+    if not callable(getattr(adapter, "tx_lifecycle", None)):
+        raise HTTPException(status_code=501, detail={"code": "not_supported", "message":
+                            "Pending-transaction lifecycle is available only on Esplora-compatible networks (Bitcoin, Litecoin)."})
+    return adapter
+
+
 @router.get("/contract/{network}/{address}")
 async def contract_inspection(network: str = NET, address: str = Path(..., min_length=2, max_length=130),
                               user=Depends(get_current_user)):

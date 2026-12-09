@@ -3,7 +3,7 @@ Bitcoin Cash (Blockchair) and Cardano (Koios)."""
 import re
 from collections import defaultdict
 
-from app.chains.base import ChainAdapter, NotFound, SourceUnavailable, scaled, transfer, ts_iso
+from app.chains.base import ChainAdapter, NotFound, RateLimited, SourceUnavailable, now_iso, scaled, transfer, ts_iso
 
 UTXO_NOTE = ("UTXO attribution: for received funds the counterparty is the transaction's input "
              "address(es); co-spent inputs are not proof of common ownership.")
@@ -125,6 +125,88 @@ class EsploraAdapter(ChainAdapter):
                                                  "coinbase": bool(v.get("is_coinbase"))} for v in tx.get("vin", [])],
                                      "outputs": [{"address": o.get("scriptpubkey_address"),
                                                   "amount": scaled(o.get("value"), 8)} for o in tx.get("vout", [])]})
+
+
+    # ------------------------------------------------------------ pending transactions (Phase B A16)
+    PENDING_LIMITATIONS = [
+        "A point-in-time provider observation, not a real-time feed and not confirmed ledger history.",
+        "Esplora returns at most 50 unconfirmed transactions per address, without paging.",
+        "Pending transactions can be replaced, dropped or confirmed later; recheck before relying on them.",
+    ]
+
+    async def pending(self, address, limit=50):
+        """Unconfirmed transactions for an address from the provider's mempool view."""
+        a = self.validate(address)
+        limit = min(max(int(limit), 1), 50)
+        url = f"{self.base_url}/address/{a}/txs/mempool"
+        txs = await self.request("GET", url, cache=False)
+        if not isinstance(txs, list):
+            raise SourceUnavailable("Esplora returned an invalid mempool list")
+        txs = [tx for tx in txs if isinstance(tx, dict) and isinstance(tx.get("txid"), str)][:limit]
+        observed = now_iso()
+        return {"network": self.id, "address": a, "phase": "UNCONFIRMED", "observed_at": observed,
+                "transaction_count": len(txs), "transactions": [
+                    {"txid": tx["txid"], "fee": scaled(tx.get("fee"), 8), "inputs": self._outpoints(tx),
+                     "transfers": self._normalise(tx, a)} for tx in txs],
+                "complete": len(txs) < 50, "source": self.source_name(), "source_url": url, "retrieved_at": observed,
+                "limitations": self.PENDING_LIMITATIONS}
+
+    @staticmethod
+    def _outpoints(tx) -> list[str]:
+        return [f"{vin['txid']}:{vin['vout']}" for vin in tx.get("vin", [])
+                if not vin.get("is_coinbase") and isinstance(vin.get("txid"), str) and isinstance(vin.get("vout"), int)]
+
+    async def tx_lifecycle(self, txid: str, watched_inputs: list[str] | None = None) -> dict:
+        """Classify a transaction as CONFIRMED, UNCONFIRMED, REPLACED, NOT_FOUND or UNAVAILABLE.
+
+        REPLACED needs the inputs the transaction spent, because a provider forgets a transaction once it is
+        evicted. Inputs come from the transaction itself while it is still known, or from an earlier observation
+        (``watched_inputs``, as returned by ``pending`` or a previous lifecycle check)."""
+        txid = (txid or "").strip().lower()
+        if not re.fullmatch(r"[0-9a-f]{64}", txid):
+            raise ValueError("Bitcoin transaction id must be 64 hexadecimal characters")
+        watched = []
+        for item in (watched_inputs or [])[:10]:
+            m = re.fullmatch(r"([0-9a-fA-F]{64}):(\d{1,6})", str(item).strip())
+            if not m:
+                raise ValueError("Each watched input must be <txid>:<vout>")
+            watched.append(f"{m.group(1).lower()}:{int(m.group(2))}")
+        status_url = f"{self.base_url}/tx/{txid}/status"
+        result = {"network": self.id, "txid": txid, "observed_at": now_iso(), "source": self.source_name(),
+                  "source_url": status_url, "limitations": self.PENDING_LIMITATIONS}
+        try:
+            status = await self.request("GET", status_url, cache=False, not_found_ok=True)
+            if isinstance(status, dict) and status.get("confirmed"):
+                tip = await self.request("GET", f"{self.base_url}/blocks/tip/height", cache=False)
+                height = status.get("block_height")
+                confirmations = int(tip) - int(height) + 1 if isinstance(height, int) and isinstance(tip, int) else None
+                return {**result, "phase": "CONFIRMED", "block_height": height, "block_hash": status.get("block_hash"),
+                        "confirmations": confirmations}
+            if isinstance(status, dict):
+                tx = await self.request("GET", f"{self.base_url}/tx/{txid}", cache=False, not_found_ok=True)
+                inputs = self._outpoints(tx) if isinstance(tx, dict) else watched
+                return {**result, "phase": "UNCONFIRMED", "inputs": inputs,
+                        "note": "Seen in the provider's mempool. Keep the inputs to detect a later replacement."}
+            if status is not None:
+                raise SourceUnavailable("Esplora returned an invalid transaction status")
+            for outpoint in watched:
+                prev, vout = outpoint.split(":")
+                spend = await self.request("GET", f"{self.base_url}/tx/{prev}/outspend/{vout}", cache=False)
+                if isinstance(spend, dict) and spend.get("spent") and spend.get("txid") and spend["txid"] != txid:
+                    spender_status = spend.get("status") or {}
+                    return {**result, "phase": "REPLACED", "inputs": watched, "conflicting_input": outpoint,
+                            "replacement": {"txid": spend["txid"], "confirmed": bool(spender_status.get("confirmed")),
+                                            "block_height": spender_status.get("block_height")},
+                            "note": ("Another transaction spends an input this transaction used, so this one can no "
+                                     "longer confirm. This is chain evidence of a conflicting spend; it does not say "
+                                     "who sent the replacement or why.")}
+            return {**result, "phase": "NOT_FOUND", "inputs": watched,
+                    "note": ("The provider knows no such transaction. It may have been dropped, never broadcast, or "
+                             "not yet propagated to this provider." + ("" if watched else
+                             " Provide the inputs from an earlier observation to check for a replacement."))}
+        except (SourceUnavailable, RateLimited) as exc:
+            return {**result, "phase": "UNAVAILABLE", "reason": str(exc),
+                    "note": "The provider did not answer, so no phase is claimed."}
 
 
 class Bitcoin(EsploraAdapter):
