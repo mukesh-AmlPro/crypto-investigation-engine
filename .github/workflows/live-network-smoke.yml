@@ -75,6 +75,17 @@ jobs:
         continue-on-error: true
         run: PYTHONPATH=. python scripts/rpc_logs_probe.py
 
+      - name: Record advanced EVM provider capabilities (informational)
+        working-directory: backend
+        continue-on-error: true
+        env:
+          AMLPRO_CASES_DB_PATH: /tmp/amlpro-evm-capabilities.sqlite3
+          AMLPRO_CHAIN_TIMEOUT_SECONDS: "12"
+          AMLPRO_CHAIN_CACHE_SECONDS: "0"
+          EVM_CAPABILITIES_OUT: evm-capabilities.json
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: PYTHONPATH=. python scripts/evm_capability_matrix.py
+
       - name: Verify the enabled-network capability matrix
         working-directory: backend
         env:
@@ -126,6 +137,7 @@ jobs:
             backend/network-matrix.json
             backend/network-matrix-with-keys.json
             backend/candidate-networks.json
+            backend/evm-capabilities.json
           if-no-files-found: ignore
           retention-days: 14
 
