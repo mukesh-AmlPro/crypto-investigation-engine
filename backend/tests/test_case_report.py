@@ -73,3 +73,31 @@ def test_authorization_and_closed_cases():
     client.patch(f"/api/v1/cases/{cid}", json={"status": "closed"})
     assert client.post(f"/api/v1/cases/{cid}/findings", json={"kind": "fact", "body": "late"}).status_code == 409
     assert client.get(f"/api/v1/cases/{cid}/report?format=json").status_code == 200  # reports still available for closed cases
+
+
+def test_trace_assistant_finding_context_survives_report_exports(monkeypatch):
+    from reportlab import rl_config
+
+    monkeypatch.setattr(rl_config, "pageCompression", 0)
+    setup()
+    as_user(INV)
+    client = TestClient(app)
+    cid = make_case(client)
+    finding = (
+        "Rules-based lead from bitcoin\n"
+        "E1 | tx-fixture-1 | Source fixture node | retrieved 2026-12-09T00:00:00Z\n"
+        "Coverage: 1 transfer, partial history\n"
+        "Data gap: next page unavailable"
+    )
+    route = f"/api/v1/cases/{cid}"
+    saved = client.post(f"{route}/findings", json={"kind": "automated", "body": finding})
+    assert saved.status_code == 201
+    report = client.get(f"{route}/report?format=json").json()
+    assert report["findings"]["Automated finding"][0]["text"] == finding
+    assert report["findings"]["Verified fact"] == []
+    pdf = client.get(f"{route}/report")
+    assert pdf.status_code == 200
+    assert pdf.content.startswith(b"%PDF")
+    for text in (b"Automated finding", b"tx-fixture-1", b"Source fixture node",
+                 b"partial history", b"next page unavailable"):
+        assert text in pdf.content

@@ -73,7 +73,8 @@ def analyse(transfers: list[dict], address: str, network: str, counterparty_labe
             coverage: dict | None = None, behaviour: dict | None = None, retrieved_at: str | None = None) -> dict:
     labels = counterparty_labels or {}
     coverage = coverage or {}
-    rows = [t for t in transfers if t.get("direction") in ("in", "out", "self")]
+    rows = [t for t in transfers if t.get("direction") in ("in", "out", "self")
+            and (t.get("network") or network) == network and t.get("tx_hash")]
     gaps = []
     if coverage.get("more_available") or coverage.get("complete_history") is False:
         gaps.append("Only part of the wallet's history was retrieved; earlier or later activity may change this finding.")
@@ -281,7 +282,7 @@ def attach_evidence(result: dict, rows: list[dict], network: str, coverage: dict
     register, by_tx = [], {}
     for t in rows:
         h = t.get("tx_hash")
-        if not h or h in by_tx:
+        if not h or h in by_tx or (t.get("network") or network) != network:
             continue
         by_tx[h] = f"E{len(register) + 1}"
         register.append({"id": by_tx[h], "network": t.get("network") or network, "tx_hash": h,
@@ -293,11 +294,18 @@ def attach_evidence(result: dict, rows: list[dict], network: str, coverage: dict
            sorted({e["source"] for e in register})}
     supported, withheld = [], []
     for f in result["findings"]:
-        ids = [by_tx[h] for h in f.get("supporting_transactions", []) if h in by_tx]
-        if not ids:
+        references = dict.fromkeys(f.get("supporting_transactions", []))
+        for item in f.get("evidence", []):
+            for field in ("tx", "first_tx"):
+                if field in item:
+                    references[item[field]] = None
+            references.update(dict.fromkeys(item.get("txs", [])))
+        if not references or any(h not in by_tx for h in references):
             withheld.append({"id": f["id"], "title": f["title"],
-                             "reason": "No supporting transaction exists in the retrieved data, so the statement is withheld."})
+                             "reason": "The statement is withheld because its transaction references are missing or incomplete."})
             continue
+        ids = [by_tx[h] for h in references]
+        f["supporting_transactions"] = list(references)
         f["evidence_ids"] = ids
         f["provenance"] = {"network": network, "sources": sorted({register[int(i[1:]) - 1]["source"] for i in ids}),
                            "retrieved_at": when, "coverage": cov}

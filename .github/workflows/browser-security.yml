@@ -62,6 +62,8 @@ jobs:
 
       - name: Verify Explorer block-to-transaction navigation
         run: NODE_PATH=/tmp/pw/node_modules node backend/scripts/browser_block_handoff.cjs
+      - name: Verify Trace AI finding save and case export
+        run: NODE_PATH=/tmp/pw/node_modules node backend/scripts/browser_trace_case_check.cjs
 
       - name: Server log on failure
         if: failure()
