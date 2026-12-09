@@ -194,3 +194,9 @@
 - `validate_runtime_config()` now warns in production when `WEB_CONCURRENCY` is above 1, stating that the effective API limit can multiply by the worker count; the security runbook records the boundary.
 - Tests: `tests/test_hardening.py` 13 passed (unset, 1, 4 and non-numeric worker values).
 - Remaining for A21: URL trust/egress and tenancy policy record, alert deduplication across workers, enterprise identity evaluation with the owner.
+
+## 2026-12-10 — Compound V3 decoding observed on real Ethereum receipts (Phase B A11)
+
+- `scripts/defi_live_check.py` now scans the six official Ethereum Comet markets in bounded 200-block windows and decodes up to two recent transactions (informational; the check's pass/fail rule is unchanged).
+- First hosted observation, live smoke run 48403620509 on PR #245: 19 Comet logs in the first window; transactions `0xb94ba364…f019` and `0x0baf2ec6…ced1` decoded. Every Comet event was OFFICIAL CONTRACT / Compound. The USDC market's `baseToken()` read at the transaction block returned the USDC contract `0xa0b86991…eb48`, the USDT market's returned USDT `0xdac17f95…1ec7`; base amounts scaled as USDC/USDT and collateral as WBTC/WETH.
+- This closes the "fixture evidence only" gap recorded for PR #239. Price-feed values (absorb events) were not present in this sample.
