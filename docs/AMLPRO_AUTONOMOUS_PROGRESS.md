@@ -133,3 +133,11 @@
 - `official_defi.json` gains 24 Comet market proxies on Ethereum, Arbitrum, Optimism, Polygon, Scroll, Mantle, Unichain and Base, copied from `compound-finance/comet` deployment roots pinned to `f766f51`. Linea and Ronin markets are skipped because AMLPro does not support those networks.
 - Tests: `tests/test_defi.py` 18 passed (decode, Aave/Comet separation, short-data lookalike, official attribution, transaction-block and latest-block base token, lookalike contract stays SIGNATURE ONLY). Full backend suite 798 passed.
 - Remaining: no live Compound transaction has been decoded in CI yet; this is fixture evidence only.
+
+## 2026-12-10 — Pending Bitcoin transaction lifecycle (Phase B A16, Bitcoin part)
+
+- `EsploraAdapter.pending()` returns the provider's unconfirmed transactions for an address (Esplora `/address/:a/txs/mempool`, max 50, no paging), each with its spent inputs as `<txid>:<vout>`.
+- `EsploraAdapter.tx_lifecycle()` classifies a transaction: CONFIRMED (block, hash, confirmations from `/blocks/tip/height`), UNCONFIRMED (with inputs to watch), REPLACED (a watched input is now spent by a different transaction, read from `/tx/:prev/outspend/:vout`), NOT_FOUND (dropped, never broadcast or not propagated; no replacement claimed) and UNAVAILABLE (provider error or rate limit; no phase claimed).
+- Routes: `GET /api/v1/intel/pending/{network}/{address}` (wallet search) and `GET /api/v1/intel/tx-lifecycle/{network}/{txid}` (transaction search, released when UNAVAILABLE); both audited; other networks answer 501 `not_supported`.
+- Endpoint shapes follow Blockstream Esplora `API.md` (checked at `4600844`). Tests: `tests/test_pending_lifecycle.py` 11 passed with documented-shape fixtures; full backend suite 809 passed.
+- Remaining for A16: workspace UI for the phases, the Safe threshold/MultiSend part, and a live provider observation of a replaced transaction.

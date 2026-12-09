@@ -145,6 +145,8 @@ Search quota is enforced server-side. Batch address screening reserves one walle
 | POST | `/api/v1/intel/sanctions/update` | Sanctions Update |
 | POST | `/api/v1/intel/trace` | Trace Funds |
 | GET | `/api/v1/intel/tx/{network}/{tx_hash}` | Transaction Investigation |
+| GET | `/api/v1/intel/pending/{network}/{address}` | Unconfirmed transactions for an address (Bitcoin, Litecoin; Esplora mempool, max 50; counts as a wallet search) |
+| GET | `/api/v1/intel/tx-lifecycle/{network}/{txid}?inputs=<txid>:<vout>,…` | CONFIRMED, UNCONFIRMED, REPLACED, NOT_FOUND or UNAVAILABLE with evidence; up to 10 watched inputs from an earlier observation detect a conflicting spend (counts as a transaction search, released when UNAVAILABLE) |
 | GET | `/api/v1/intel/wallet/{network}/{address}` | Wallet Intelligence |
 | GET | `/api/v1/intel/wallet/{network}/{address}/transfers.csv` | Wallet Csv |
 
