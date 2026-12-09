@@ -99,6 +99,14 @@ python -m app.backup restore /backups/amlpro-backup-… --force   # service stop
 - A successful CLI restore is not a completed disaster-recovery drill: start the restored service in an isolated staging environment, run `/ready`, `GET /api/v1/audit/verify` and `POST /api/v1/cases/{id}/evidence/verify` on sample cases, then test a representative evidence download.
 - Perform and record a restore drill at least quarterly, including measured recovery time and the newest successfully restored backup timestamp.
 
+### Windows storage access checks
+
+Provision the database, evidence vault, backup output and external checkpoint beneath directories with NTFS access rules appropriate to each role. Assign the service identity only the access it requires and keep operator, checkpoint and backup permissions separate. Configure and verify these rules before copying evidence or keys onto the host.
+
+Check the effective inherited and explicit entries with `Get-Acl -LiteralPath <directory>` or `icacls <directory>`. Verify with the intended service and operator identities that required access succeeds and that an unrelated standard account cannot list, read, modify or delete protected material. Repeat the checks on a newly generated backup and on restored paths before returning a service to use. Record the result and identities by role in the restricted release record.
+
+On the isolated Windows backup test paths, the backup root and copied evidence directory inherited their access rules. A mode change to `0700` on a separate test directory also left its inherited rules in place. Provisioned NTFS permissions and identity-based checks are the release evidence for Windows. POSIX mode tests cover Linux.
+
 ### Isolated restore drill checklist
 
 1. Record the approved target, release commit, backup timestamp, and drill start time. Use a separate database, vault, and checkpoint path.
