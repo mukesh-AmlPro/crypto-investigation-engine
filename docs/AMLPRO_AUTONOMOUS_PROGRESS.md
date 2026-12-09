@@ -224,3 +224,10 @@
 - DeFi decoding adds Uniswap V4 `Initialize`, `ModifyLiquidity` and `Donate` from `IPoolManager.sol` (Uniswap/v4-core `bea7f6d`); topic hashes match the published V4 events. `PoolId` decodes as bytes32, `Currency`/`IHooks` as addresses (address(0) = native currency), ticks and liquidity deltas as signed integers, `salt` as bytes32.
 - A pool initialised with a non-zero hooks contract carries a `hooks_note`: hooks run custom code on swaps and liquidity changes and should be reviewed. Events from the official PoolManager are OFFICIAL CONTRACT; amounts stay raw because pool currencies are not resolved for later transactions.
 - Tests: `tests/test_defi.py` 22 passed; full backend suite passed. This covers the event-decoding part of drafts #105/#106 on current main; bounded pool history (#107) remains open.
+
+## 2026-12-10 — Bounded Uniswap V4 pool history (Phase B A11)
+
+- `defi.v4_pool_history()` and `GET /api/v1/intel/defi/{network}/v4-pool/{pool_id}` read one pool's Initialize, ModifyLiquidity, Donate and Swap events from the official PoolManager (bundled pack, 12 networks), newest 1,000-block window first, within a 1,000–10,000 block budget and 200 events. Events are matched on the official manager address and the exact pool id; a failed window stops the scan with `complete_for_range: false` and the provider's error. Metered as a wallet search.
+- `scripts/defi_live_check.py` takes a pool id from a recent Ethereum V4 swap and reads 2,000 blocks of its history (informational).
+- Tests: `tests/test_defi.py` 26 passed (newest-first windows, official manager and exact pool only, lookalike and other pools ignored, failed window, event and block bounds, input validation, unsupported network, route metering); full backend suite 849 passed.
+- First hosted observation, live smoke run 48409170261 on PR #251: Ethereum pool `0x883fe4b1…5100` (taken from a recent PoolManager swap), blocks 26,593,312–26,595,311 read completely in two windows: 170 events (168 swaps, 1 liquidity change, 1 initialize), no provider error, via the public Ethereum JSON-RPC.

@@ -140,6 +140,25 @@ async def main() -> int:
                           "logs": len(logs), "decoded": decoded, "served_rpc": getattr(adapter, "served_rpc", None)}))
     except (ChainError, ValueError, KeyError) as exc:
         print(json.dumps({"compound_check": "ethereum", "error": f"{type(exc).__name__}: {exc}"}))
+    # Uniswap V4 pool history (informational): take a pool id from a recent PoolManager swap and read its history.
+    try:
+        adapter = EVMChain("ethereum")
+        head = int(await adapter.rpc("eth_blockNumber", [], cache=False), 16) - 2
+        manager = defi._official_pool_manager("ethereum")["address"]
+        swap_topic = defi.topic("Swap(bytes32,address,int128,int128,uint160,uint128,int24,uint24)")
+        swaps = await adapter.rpc("eth_getLogs", [{"fromBlock": hex(head - 20), "toBlock": hex(head), "address": manager,
+                                                   "topics": [swap_topic]}], cache=False) or []
+        if swaps:
+            pool_id = swaps[0]["topics"][1]
+            history = await defi.v4_pool_history("ethereum", pool_id, 2_000, adapter)
+            print(json.dumps({"v4_pool_history": "ethereum", "pool_id": pool_id, "actions": history["actions"],
+                              "events": len(history["events"]), "complete_for_range": history["complete_for_range"],
+                              "range": [history["scanned_from_block"], history["scanned_to_block"]],
+                              "error": history["error"], "source": history["source"]}))
+        else:
+            print(json.dumps({"v4_pool_history": "ethereum", "note": "no V4 swap in the last 20 blocks"}))
+    except (ChainError, ValueError, KeyError, TypeError) as exc:
+        print(json.dumps({"v4_pool_history": "ethereum", "error": f"{type(exc).__name__}: {exc}"}))
     # Proxy and sandwich detection (informational): USDC is a long-standing upgradeable proxy on Ethereum.
     try:
         p = await detect_proxy("ethereum", "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48")

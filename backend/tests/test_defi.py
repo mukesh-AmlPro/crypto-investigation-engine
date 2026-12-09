@@ -381,3 +381,84 @@ async def test_v4_events_are_attributed_to_the_official_pool_manager_and_hooks_a
     plain = await defi.decode_receipt("ethereum", receipt(v4_initialize()), FakeAdapter())
     assert "hooks_note" not in plain["events"][0]["fields"]
     assert out["actions"] == {"pool_initialize": 1, "liquidity_change": 1}
+
+
+# ---------------------------------------------------------------- bounded V4 pool history (A11)
+class PoolHistoryRPC:
+    def __init__(self, logs_by_window=None, fail_after=None, head=50_000):
+        self.head, self.ranges, self.fail_after = head, [], fail_after
+        self.logs_by_window = logs_by_window or {}
+
+    async def rpc(self, method, params, cache=True):
+        if method == "eth_blockNumber":
+            return hex(self.head)
+        query = params[0]
+        start, end = int(query["fromBlock"], 16), int(query["toBlock"], 16)
+        self.ranges.append((start, end, query["address"], query["topics"][1]))
+        if self.fail_after is not None and len(self.ranges) > self.fail_after:
+            from app.chains.base import SourceUnavailable
+            raise SourceUnavailable("Ethereum RPC error: block range is too wide")
+        return [l for (s, e), logs in self.logs_by_window.items() if start <= s and e <= end for l in logs]
+
+    def source_name(self):
+        return "test RPC"
+
+
+def at_block(log, block, tx="0x" + "77" * 32):
+    return {**log, "blockNumber": hex(block), "transactionHash": tx}
+
+
+def test_pool_history_scans_newest_windows_from_the_official_manager_only():
+    other_pool = {**v4_modify(), "topics": [v4_modify()["topics"][0], "0x" + "11" * 32, addr_topic(USER)]}
+    lookalike = {**v4_modify(), "address": "0x" + "66" * 20}
+    rpc = PoolHistoryRPC({(49_500, 49_500): [at_block(v4_modify(), 49_500)],
+                          (48_200, 48_200): [at_block(v4_initialize(HOOKS), 48_200), at_block(other_pool, 48_200),
+                                             at_block(lookalike, 48_200)]})
+    out = asyncio.run(defi.v4_pool_history("ethereum", POOL_ID, 2_000, rpc))
+    assert rpc.ranges[0][:2] == (49_001, 50_000) and rpc.ranges[1][:2] == (48_001, 49_000)
+    assert all(r[2] == V4_POOL_MANAGER and r[3] == POOL_ID for r in rpc.ranges)
+    assert [e["action"] for e in out["events"]] == ["liquidity_change", "pool_initialize"]
+    assert out["events"][0]["block"] == 49_500 and out["complete_for_range"] is True
+    assert (out["scanned_from_block"], out["scanned_to_block"]) == (48_001, 50_000)
+    assert out["attribution"] == "OFFICIAL CONTRACT" and "hooks_note" not in out["events"][1]["fields"]
+
+
+def test_pool_history_marks_a_failed_window_incomplete_and_keeps_earlier_events():
+    rpc = PoolHistoryRPC({(49_900, 49_900): [at_block(v4_modify(), 49_900)]}, fail_after=1)
+    out = asyncio.run(defi.v4_pool_history("ethereum", POOL_ID, 5_000, rpc))
+    assert out["complete_for_range"] is False and "range is too wide" in out["error"]
+    assert len(out["events"]) == 1 and out["scanned_from_block"] == 49_001
+
+
+def test_pool_history_is_bounded_and_validates_input():
+    many = [at_block({**v4_modify(), "logIndex": hex(i)}, 49_999) for i in range(defi.POOL_HISTORY_MAX_EVENTS + 5)]
+    out = asyncio.run(defi.v4_pool_history("ethereum", POOL_ID, 99_999, PoolHistoryRPC({(49_999, 49_999): many})))
+    assert out["truncated"] is True and len(out["events"]) == defi.POOL_HISTORY_MAX_EVENTS
+    assert out["requested_blocks"] == defi.POOL_HISTORY_MAX_BLOCKS and out["complete_for_range"] is False
+    with pytest.raises(ValueError):
+        asyncio.run(defi.v4_pool_history("ethereum", "0x1234", 1_000, PoolHistoryRPC()))
+    with pytest.raises(defi.NotSupported):
+        asyncio.run(defi.v4_pool_history("fuse", POOL_ID, 1_000, PoolHistoryRPC()))
+
+
+def test_pool_history_route_meters_and_rejects_bad_requests(monkeypatch):
+    from app.auth import get_current_user
+    async def fake_history(network, pool_id, blocks):
+        return {"network": network, "pool_id": pool_id, "events": [], "blocks": blocks}
+    monkeypatch.setattr(defi, "v4_pool_history", fake_history)
+    previous = app.dependency_overrides.get(get_current_user)
+    app.dependency_overrides[get_current_user] = lambda: {"id": "admin-1", "email": "admin@example.test",
+                                                          "role": "super_admin", "tenant_id": "default", "is_active": True}
+    try:
+        client = TestClient(app)
+        ok = client.get(f"/api/v1/intel/defi/ethereum/v4-pool/{POOL_ID}", params={"blocks": 2000})
+        assert ok.status_code == 200 and ok.json()["blocks"] == 2000
+        assert client.get(f"/api/v1/intel/defi/ethereum/v4-pool/{POOL_ID}", params={"blocks": 50}).status_code == 422
+        with connect() as db:
+            statuses = [r[0] for r in db.execute("SELECT status FROM search_usage WHERE user_id='admin-1'")]
+        assert "consumed" in statuses
+    finally:
+        if previous is None:
+            app.dependency_overrides.pop(get_current_user, None)
+        else:
+            app.dependency_overrides[get_current_user] = previous

@@ -14,7 +14,7 @@ Nothing here is inferred from names, and no signing or transaction is ever sent.
 """
 import re
 
-from fastapi import APIRouter, Depends, HTTPException, Path
+from fastapi import APIRouter, Depends, HTTPException, Path, Query
 
 from app.auth import get_current_user
 from app.chains.base import ChainError, NotFound, NotSupported, now_iso, scaled
@@ -390,6 +390,101 @@ async def transaction_defi(network: str = Path(pattern=r"^[a-z0-9-]{2,40}$"),
         raise HTTPException(status_code=404, detail=str(exc))
     except ChainError as exc:
         raise HTTPException(status_code=503, detail=str(exc))
+
+
+# ------------------------------------------------------------------ bounded Uniswap V4 pool history (Phase B A11)
+POOL_ID_RE = re.compile(r"^0x[0-9a-fA-F]{64}$")
+V4_POOL_EVENTS = ("Initialize(bytes32,address,address,uint24,int24,address,uint160,int24)",
+                  "ModifyLiquidity(bytes32,address,int24,int24,int256,bytes32)",
+                  "Donate(bytes32,address,uint256,uint256)",
+                  "Swap(bytes32,address,int128,int128,uint160,uint128,int24,uint24)")
+POOL_HISTORY_CHUNK = 1_000      # blocks per eth_getLogs call (public RPCs cap log ranges)
+POOL_HISTORY_MAX_BLOCKS = 10_000
+POOL_HISTORY_MAX_EVENTS = 200
+
+
+def _official_pool_manager(network: str) -> dict | None:
+    from app.intel.labels import PACK_DIR
+    import json
+    pack = json.loads((PACK_DIR / "official_defi.json").read_text(encoding="utf-8"))
+    return next(({"address": e["address"].lower(), "source": e["source"], "source_url": e["source_url"]}
+                 for e in pack["entries"] if e["network"] == network and e["label"] == "Uniswap V4 PoolManager"), None)
+
+
+async def v4_pool_history(network: str, pool_id: str, blocks: int = 5_000, adapter: EVMChain | None = None) -> dict:
+    """Recent events of one Uniswap V4 pool from the official PoolManager, newest window first, within a block
+    budget. A failed window stops the scan and marks the result incomplete; nothing outside the scanned range is
+    claimed."""
+    if network not in EVM_CONFIG or network not in ORDER:
+        raise NotSupported("Uniswap V4 pool history is available for enabled EVM networks")
+    if not POOL_ID_RE.fullmatch(pool_id or ""):
+        raise ValueError("Pool id must be a 32-byte 0x-prefixed hex value")
+    manager = _official_pool_manager(network)
+    if manager is None:
+        raise NotSupported("No official Uniswap V4 PoolManager is listed for this network")
+    blocks = max(POOL_HISTORY_CHUNK, min(int(blocks), POOL_HISTORY_MAX_BLOCKS))
+    adapter = adapter or EVMChain(network)
+    head = int(await adapter.rpc("eth_blockNumber", [], cache=False), 16)
+    topics = [[topic(sig) for sig in V4_POOL_EVENTS], pool_id.lower()]
+    events, scanned_to, error = [], head, None
+    lowest = max(head - blocks + 1, 0)
+    while scanned_to >= lowest and len(events) < POOL_HISTORY_MAX_EVENTS:
+        start = max(scanned_to - POOL_HISTORY_CHUNK + 1, lowest)
+        try:
+            logs = await adapter.rpc("eth_getLogs", [{"fromBlock": hex(start), "toBlock": hex(scanned_to),
+                                                      "address": manager["address"], "topics": topics}], cache=False)
+        except ChainError as exc:
+            error = str(exc)[:300]
+            break
+        if not isinstance(logs, list):
+            error = "The provider returned a malformed log list"
+            break
+        for log in sorted((l for l in logs if isinstance(l, dict)), key=lambda l: (
+                int(str(l.get("blockNumber") or "0x0"), 16), int(str(l.get("logIndex") or "0x0"), 16)), reverse=True):
+            decoded = decode_log(log)
+            if decoded and decoded["fields"].get("pool_id", "").lower() == pool_id.lower() \
+                    and decoded["contract"] == manager["address"]:
+                decoded.update(block=int(str(log.get("blockNumber") or "0x0"), 16), tx_hash=log.get("transactionHash"))
+                events.append(decoded)
+        scanned_to = start - 1
+    truncated = len(events) >= POOL_HISTORY_MAX_EVENTS
+    complete = error is None and not truncated and scanned_to < lowest
+    events = events[:POOL_HISTORY_MAX_EVENTS]
+    summary: dict[str, int] = {}
+    for e in events:
+        summary[e["action"]] = summary.get(e["action"], 0) + 1
+    return {"network": network, "pool_id": pool_id.lower(), "pool_manager": manager,
+            "attribution": "OFFICIAL CONTRACT", "latest_block": head,
+            "scanned_from_block": scanned_to + 1, "scanned_to_block": head, "requested_blocks": blocks,
+            "complete_for_range": complete, "truncated": truncated, "error": error,
+            "actions": summary, "events": events, "retrieved_at": now_iso(), "source": adapter.source_name(),
+            "limitations": [
+                "Only the scanned block range is covered; older pool activity is not shown.",
+                f"At most {POOL_HISTORY_MAX_EVENTS} events and {POOL_HISTORY_MAX_BLOCKS} blocks per request.",
+                "Amounts are raw pool deltas; token decimals are not applied.",
+                "Events are read only from the official PoolManager listed in the bundled pack.",
+            ]}
+
+
+@router.get("/{network}/v4-pool/{pool_id}")
+async def v4_pool(network: str = Path(pattern=r"^[a-z0-9-]{2,40}$"), pool_id: str = Path(min_length=66, max_length=66),
+                  blocks: int = Query(5_000, ge=POOL_HISTORY_CHUNK, le=POOL_HISTORY_MAX_BLOCKS),
+                  user=Depends(get_current_user)):
+    from app.entitlements import finish, reserve
+    reservation = reserve(user, "wallet_searches")
+    try:
+        result = await v4_pool_history(network, pool_id, blocks)
+    except NotSupported as exc:
+        finish(reservation, False)
+        raise HTTPException(status_code=422, detail=str(exc))
+    except ValueError as exc:
+        finish(reservation, False)
+        raise HTTPException(status_code=422, detail=str(exc))
+    except ChainError as exc:
+        finish(reservation, False)
+        raise HTTPException(status_code=503, detail=str(exc))
+    finish(reservation, True)
+    return result
 
 
 @router.get("/catalogue")
