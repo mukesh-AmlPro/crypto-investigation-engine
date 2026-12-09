@@ -597,11 +597,12 @@
     {
       "id": "project-sync-scheduled-readback",
       "task": "A23",
-      "state": "Ready",
-      "next_action": "Verify whether the default-branch Project 4 schedule has actually executed and distinguish it from verified manual apply. Surface stale or unavailable scheduled sync evidence and investigate supported no-cost trigger issues if needed.",
+      "state": "In Review",
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/blob/main/.github/workflows/project-board-sync.yml",
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48147029992"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48147029992",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/233",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/083c0a75f0053ccf592d4d9fc038e8056c089761"
       ]
     }
   ],
