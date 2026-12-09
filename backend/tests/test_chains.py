@@ -56,6 +56,72 @@ def run(coro):
     return asyncio.run(coro)
 
 
+@pytest.mark.parametrize("network,method,path,needle,payload", [
+    ("bitcoin", "GET", "/blocks/8", None,
+     [{"height": 8, "id": "ab" * 32, "previousblockhash": "cd" * 32, "timestamp": 1700000000, "tx_count": 1}]),
+    ("ethereum", "POST", "/", "eth_getBlockByNumber",
+     {"result": {"number": "0x8", "hash": "0x" + "ab" * 32, "parentHash": "0x" + "cd" * 32,
+                 "timestamp": hex(1700000000), "transactions": ["0x" + "aa" * 32]}}),
+    ("tron", "POST", "/wallet/getblockbynum", '"num":8',
+     {"blockID": "ab" * 32, "block_header": {"raw_data": {"number": 8, "parentHash": "cd" * 32,
+                                                           "timestamp": 1700000000000}}, "transactions": [{}]}),
+])
+def test_priority_chains_return_normalized_block_evidence(mock, network, method, path, needle, payload):
+    from fastapi.testclient import TestClient
+    from app.main import app
+
+    provider = mock([(method, path, needle, payload)])
+    adapter = get_adapter(network)
+    response = TestClient(app).get(f"/api/v1/chains/{network}/block/8")
+    assert response.status_code == 200
+    block = response.json()
+    assert block["network"] == network and block["height"] == 8
+    assert block["block_hash"].removeprefix("0x") == "ab" * 32
+    assert block["previous_hash"].removeprefix("0x") == "cd" * 32
+    assert block["timestamp"] == "2023-11-14T22:13:20+00:00" and block["transaction_count"] == 1
+    assert block["source"] and block["retrieved_at"] and "source_url" not in block
+    assert "block" in adapter.capabilities and "Finality" in block["coverage_note"]
+    assert len(provider.calls) == 1
+    if network == "ethereum":
+        assert json.loads(provider.calls[0][2])["params"] == ["0x8", False]
+        assert block["transaction_hashes"] == ["0x" + "aa" * 32]
+    else:
+        assert block["transaction_hashes"] == []
+
+
+def test_block_transaction_sample_is_bounded_and_validated():
+    adapter = get_adapter("ethereum")
+    hashes = ["malformed", "0x" + "AB" * 32, "ab" * 32] + [f"{i:064x}" for i in range(30)]
+    block = adapter.block_result(8, height=8, block_hash="ab" * 32, timestamp=1700000000,
+                                 previous_hash=None, transaction_count=len(hashes), transaction_hashes=hashes)
+    assert len(block["transaction_hashes"]) == 23
+    assert block["transaction_hashes"][0] == "0x" + "ab" * 32
+    assert block["transaction_count"] == 33
+
+
+def test_tron_genesis_preserves_omitted_zero_fields(mock):
+    mock([("POST", "/wallet/getblockbynum", '"num":0',
+           {"blockID": "00" * 8 + "ab" * 24, "block_header": {"raw_data": {"timestamp": 1700000000000}}})])
+    block = run(get_adapter("tron").block(0))
+    assert block["height"] == 0 and block["transaction_count"] == 0
+
+
+def test_block_route_reports_missing_invalid_and_unsupported_data(mock):
+    from fastapi.testclient import TestClient
+    from app.main import app
+
+    mock([("GET", "/blocks/9", None, []),
+          ("GET", "/blocks/8", None, [{"id": "ab" * 32, "height": 7}])])
+    client = TestClient(app)
+    assert client.get("/api/v1/chains/bitcoin/block/-1").status_code == 422
+    assert client.get("/api/v1/chains/bitcoin/block/9").json()["detail"]["code"] == "not_found"
+    wrong = client.get("/api/v1/chains/bitcoin/block/8")
+    assert wrong.status_code == 502 and "different" in wrong.json()["detail"]["message"]
+    unsupported = client.get("/api/v1/chains/solana/block/8")
+    assert unsupported.status_code == 501 and unsupported.json()["detail"]["code"] == "not_supported"
+    assert client.get("/api/v1/chains/base/block/8").status_code == 404
+
+
 # ------------------------------------------------------------------ Bitcoin / Litecoin (Esplora)
 BTC_ADDR = "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa"
 ESPLORA_TX = {"txid": "aa" * 32, "fee": 1000, "status": {"confirmed": True, "block_height": 800000, "block_time": 1700000000},
