@@ -124,3 +124,12 @@
 - Every workflow run warned that `actions/checkout@v4` and `actions/setup-python@v5` target Node.js 20 and are being forced onto Node.js 24.
 - Bumped to the first major versions whose `action.yml` declares `using: node24`: `actions/checkout@v5`, `actions/setup-python@v6`, `actions/setup-node@v5`, `actions/upload-artifact@v6` (checked in each tag's `action.yml`). Job names, steps and required check names are unchanged.
 - Validation: all workflow files parse; the six required checks must pass on the PR head before merge.
+
+## 2026-12-10 — Compound V3 (Comet) market events in DeFi intelligence
+
+- `backend/app/intel/defi.py` decodes the eight Comet market events from `CometMainInterface.sol` (Supply, Withdraw, SupplyCollateral, WithdrawCollateral, TransferCollateral, AbsorbDebt, AbsorbCollateral, BuyCollateral). Comet's `Transfer` is skipped because it shares the ERC-20 Transfer signature. Only the public event signatures are used; no Comet source (BUSL-1.1) is copied.
+- Base-asset amounts are scaled with the market's `baseToken()`, read at the transaction's block; if the provider cannot serve that state, the latest block is used and `base_token_read_at` says so.
+- Absorb value fields are reported as `value_price_feed_units` (8 decimals). Comet computes them with the market's price feed, which is USD for most markets and ETH for ETH-denominated ones, so they are never labelled as dollars.
+- `official_defi.json` gains 24 Comet market proxies on Ethereum, Arbitrum, Optimism, Polygon, Scroll, Mantle, Unichain and Base, copied from `compound-finance/comet` deployment roots pinned to `f766f51`. Linea and Ronin markets are skipped because AMLPro does not support those networks.
+- Tests: `tests/test_defi.py` 18 passed (decode, Aave/Comet separation, short-data lookalike, official attribution, transaction-block and latest-block base token, lookalike contract stays SIGNATURE ONLY). Full backend suite 798 passed.
+- Remaining: no live Compound transaction has been decoded in CI yet; this is fixture evidence only.

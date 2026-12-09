@@ -30,6 +30,8 @@ MAX_LOGS = 400
 MAX_POOL_LOOKUPS = 12
 MAX_TOKEN_LOOKUPS = 16
 FACTORY_SELECTOR, TOKEN0_SELECTOR, TOKEN1_SELECTOR = "0xc45a0155", "0x0dfe1681", "0xd21220a7"
+BASE_TOKEN_SELECTOR = "0xc55dae63"   # Compound V3 Comet baseToken()
+COMET_FAMILY = "Compound V3-style market (Comet)"
 
 
 # --------------------------------------------------------------------------- keccak-256 (Ethereum variant)
@@ -108,6 +110,23 @@ EVENTS = [
      ["sender", "receiver", "owner"], ["assets", "shares"]),
     ("Deposit(address,uint256)", "Wrapped native token", "wrap", ["dst"], ["amount"]),
     ("Withdrawal(address,uint256)", "Wrapped native token", "unwrap", ["src"], ["amount"]),
+    # Compound V3 (Comet) markets, signatures from CometMainInterface.sol. Base-asset amounts are in the market's
+    # base token (baseToken()); value fields are in the market's price-feed unit with 8 decimals (USD for most
+    # markets, ETH for ETH-denominated markets), so they are never presented as dollars.
+    ("Supply(address,address,uint256)", COMET_FAMILY, "supply", ["from", "dst"], ["amount"]),
+    ("Withdraw(address,address,uint256)", COMET_FAMILY, "withdraw", ["src", "to"], ["amount"]),
+    ("SupplyCollateral(address,address,address,uint256)", COMET_FAMILY, "supply_collateral",
+     ["from", "dst", "asset"], ["amount"]),
+    ("WithdrawCollateral(address,address,address,uint256)", COMET_FAMILY, "withdraw_collateral",
+     ["src", "to", "asset"], ["amount"]),
+    ("TransferCollateral(address,address,address,uint256)", COMET_FAMILY, "transfer_collateral",
+     ["from", "to", "asset"], ["amount"]),
+    ("AbsorbDebt(address,address,uint256,uint256)", COMET_FAMILY, "liquidation",
+     ["absorber", "borrower"], ["base_paid_out", "value_price_feed_units"]),
+    ("AbsorbCollateral(address,address,address,uint256,uint256)", COMET_FAMILY, "liquidation",
+     ["absorber", "borrower", "asset"], ["collateral_absorbed", "value_price_feed_units"]),
+    ("BuyCollateral(address,address,uint256,uint256)", COMET_FAMILY, "collateral_purchase",
+     ["buyer", "asset"], ["base_amount", "collateral_amount"]),
     # Mixer pools: a deposit stores a commitment; a withdrawal pays out to a fresh address, often via a relayer.
     ("Deposit(bytes32,uint32,uint256)", "Tornado Cash-style mixer pool", "mixer_deposit",
      ["commitment"], ["leaf_index", "timestamp"]),
@@ -117,7 +136,7 @@ EVENTS = [
 SIGNED = {"amount0", "amount1", "tick", "sold_id", "bought_id"}
 ADDRESS_FIELDS = {"sender", "to", "recipient", "token_in", "token_out", "reserve", "on_behalf_of", "user",
                   "repayer", "collateral_asset", "debt_asset", "liquidator", "target", "asset", "initiator",
-                  "token", "owner", "receiver", "buyer", "dst", "src", "relayer"}
+                  "token", "owner", "receiver", "buyer", "dst", "src", "relayer", "from", "absorber", "borrower"}
 HEX_FIELDS = {"pool_id", "commitment", "nullifier_hash"}
 ATTRIBUTED_CATEGORIES = {"defi", "mixer"}
 BY_TOPIC: dict[tuple[str, int], tuple] = {}
@@ -170,9 +189,9 @@ def decode_log(log: dict) -> dict | None:
             "family": family, "action": action, "fields": fields}
 
 
-async def _call(adapter: EVMChain, to: str, data: str) -> str | None:
+async def _call(adapter: EVMChain, to: str, data: str, block: str = "latest") -> str | None:
     try:
-        out = await adapter.rpc("eth_call", [{"to": to, "data": data}, "latest"])
+        out = await adapter.rpc("eth_call", [{"to": to, "data": data}, block])
     except ChainError:
         return None
     return out if isinstance(out, str) and len(out) >= 66 else None
@@ -216,9 +235,23 @@ async def decode_receipt(network: str, receipt: dict, adapter: EVMChain | None =
                 pool_info[pool] = {"factory": factory.lower(), "factory_label": factory_labels[factory.lower()],
                                    "token0": "0x" + t0[-40:] if t0 else None, "token1": "0x" + t1[-40:] if t1 else None}
 
+    # A Comet market reports base-asset amounts in its base token. Read baseToken() at the transaction's block;
+    # if the provider cannot serve historical state, fall back to the latest block and say so.
+    comet_base: dict[str, dict] = {}
+    comets = list(dict.fromkeys(e["contract"] for e in events if e["family"] == COMET_FAMILY and e["contract"]))
+    if adapter and comets:
+        block = receipt.get("blockNumber")
+        block = block if isinstance(block, str) and block.startswith("0x") else "latest"
+        for market in comets[:MAX_POOL_LOOKUPS]:
+            raw, at = (await _call(adapter, market, BASE_TOKEN_SELECTOR, block), block) if block != "latest" else (None, None)
+            if not raw:
+                raw, at = await _call(adapter, market, BASE_TOKEN_SELECTOR), "latest"
+            if raw and int(raw[-40:], 16):
+                comet_base[market] = {"token": "0x" + raw[-40:], "read_at": "transaction block" if at != "latest" else "latest block"}
+
     token_meta: dict[str, dict] = {}
     if adapter:
-        wanted = []
+        wanted = [b["token"] for b in comet_base.values()]
         for e in events:
             f = e["fields"]
             wanted += [f.get(k) for k in ("token_in", "token_out", "reserve", "asset", "token")]
@@ -247,6 +280,9 @@ async def decode_receipt(network: str, receipt: dict, adapter: EVMChain | None =
         else:
             e["attribution"] = {"level": "SIGNATURE ONLY", "protocol": None,
                                 "note": f"Standard {e['family']} event; the contract is not attributed to a named protocol"}
+        if c in comet_base:
+            f["base_token"] = comet_base[c]["token"]
+            f["base_token_read_at"] = comet_base[c]["read_at"]
         e["scaled"] = _scale(e, token_meta)
 
     summary: dict[str, int] = {}
@@ -271,6 +307,7 @@ async def decode_receipt(network: str, receipt: dict, adapter: EVMChain | None =
                 "SIGNATURE ONLY events can come from forks or lookalike contracts and are not attributed to a protocol.",
                 "Amounts are raw on-chain integers; scaled values appear only where the token's decimals() answered.",
                 "A reverted transaction emits no events, so nothing is decoded for it.",
+                "Compound V3 value fields are in the market's price-feed unit with 8 decimals (not always USD).",
             ]}
 
 
@@ -284,6 +321,18 @@ def _scale(event: dict, meta: dict) -> dict:
 
     for amt, tok in (("amount_in", f.get("token_in")), ("amount_out", f.get("token_out"))):
         put(amt, tok)
+    if event["family"] == COMET_FAMILY:
+        if event["action"] in ("supply", "withdraw"):
+            put("amount", f.get("base_token"))
+        put("base_paid_out", f.get("base_token"))
+        put("base_amount", f.get("base_token"))
+        if event["action"] in ("supply_collateral", "withdraw_collateral", "transfer_collateral"):
+            put("amount", f.get("asset"))
+        put("collateral_absorbed", f.get("asset"))
+        put("collateral_amount", f.get("asset"))
+        if f.get("value_price_feed_units") is not None:
+            out["value_price_feed_units"] = {"value": scaled(f["value_price_feed_units"], 8), "symbol": "price-feed unit"}
+        return out
     if event["action"] in ("supply", "withdraw", "borrow", "repay"):
         put("amount", f.get("reserve"))
     if event["action"] == "flash_loan":
