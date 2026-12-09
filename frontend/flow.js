@@ -622,7 +622,7 @@ $('fcClear').addEventListener('click', () => { if (FC.nodes.size && !confirm('Cl
 function fcExportObject() {
   return {kind: 'canvas', version: 2, network: FC.net, seed: FC.seed, exported_at: new Date().toISOString(),
     nodes: [...FC.nodes.values()], transfers: [...FC.tx.values()], links: FC.links, view: FC.view, collapsed: [...FC.collapsed],
-    statement: 'Every transfer was retrieved from the network data source listed per record. Bridge links require bridge-contract evidence. Fund movement does not establish ownership or control.'};
+    statement: 'Transfer source and retrieval time are recorded when available. Imported records require independent verification. Bridge links require bridge-contract evidence. Fund movement does not establish ownership or control.'};
 }
 $('fcJson').addEventListener('click', () => FC.seed && download(`amlpro-canvas-${FC.net}-${short(splitId(FC.seed)[1])}.json`, JSON.stringify(fcExportObject(), null, 2), 'application/json'));
 $('fcImport').addEventListener('click', () => $('fcFile').click());
@@ -645,7 +645,8 @@ function openCanvasFromInvestigation(i) { fcLoadObject(i.graph); FC.invId = i.id
 function openCanvasFromTrace(network, seed, edges) {
   location.hash = '#flow'; FC.net = network; $('fcNet').value = network; $('fcAddr').value = seed;
   FC.nodes = new Map(); FC.tx = new Map(); FC.links = []; FC.cache = new Map(); FC.undo = []; FC.invId = null; FC.seed = fcEnsureNode(network, seed).id;
-  edges.forEach(e => { const t = {net: network, tx_hash: e.tx_hash, from_address: e.from, to_address: e.to, amount: e.amount, asset: e.asset, timestamp: e.timestamp};
+  edges.forEach(e => { const t = {net: network, tx_hash: e.tx_hash, from_address: e.from, to_address: e.to, amount: e.amount, asset: e.asset, timestamp: e.timestamp,
+      source: e.source, retrieved_at: e.retrieved_at};
     fcEnsureNode(network, e.from); fcEnsureNode(network, e.to); FC.tx.set(fcKey(t), t); });
   if (typeof G !== 'undefined') G.nodes.forEach((n, a) => { const m = FC.nodes.get(nid(network, a)); if (m) { m.labels = (n.labels || []).map(l => typeof l === 'string' ? {label: l} : l); m.sanctions = n.sanctions; } });
   setTimeout(fcLayout, 30);
