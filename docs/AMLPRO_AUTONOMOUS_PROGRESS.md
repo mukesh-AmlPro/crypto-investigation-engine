@@ -231,3 +231,10 @@
 - `scripts/defi_live_check.py` takes a pool id from a recent Ethereum V4 swap and reads 2,000 blocks of its history (informational).
 - Tests: `tests/test_defi.py` 26 passed (newest-first windows, official manager and exact pool only, lookalike and other pools ignored, failed window, event and block bounds, input validation, unsupported network, route metering); full backend suite 849 passed.
 - First hosted observation, live smoke run 48409170261 on PR #251: Ethereum pool `0x883fe4b1…5100` (taken from a recent PoolManager swap), blocks 26,593,312–26,595,311 read completely in two windows: 170 events (168 swaps, 1 liquidity change, 1 initialize), no provider error, via the public Ethereum JSON-RPC.
+
+## 2026-12-10 — Bounded Balancer V2 pool history (Phase B A11)
+
+- Pool history is now protocol-driven (`defi.POOL_PROTOCOLS`): Uniswap V4 (PoolManager lifecycle and swaps) and Balancer V2 (`Swap` from the official Vault, 7 networks). New route `GET /api/v1/intel/defi/{network}/balancer-pool/{pool_id}`; same windows, budgets, metering and incompleteness rules as the V4 route.
+- The live DeFi check reads 5,000 blocks of a Balancer pool taken from a recent Ethereum Vault swap (informational).
+- Tests: `tests/test_defi.py` 27 passed (Vault and exact pool only, lookalike vault and other pools ignored, unsupported network and protocol); full backend suite 850 passed. Pool-balance changes (`PoolBalanceChanged`, dynamic arrays) are not decoded yet.
+- First hosted observation, live smoke run 48411197124 on PR #252: Balancer V2 pool `0x3e5fa951…0052` on Ethereum, blocks 26,590,365–26,595,364 read completely: 46 swaps, no provider error. In the same run a busy Uniswap V4 pool hit the 200-event budget within one 1,000-block window and was correctly reported `complete_for_range: false` (truncated).

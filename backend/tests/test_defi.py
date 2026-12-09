@@ -462,3 +462,27 @@ def test_pool_history_route_meters_and_rejects_bad_requests(monkeypatch):
             app.dependency_overrides.pop(get_current_user, None)
         else:
             app.dependency_overrides[get_current_user] = previous
+
+
+BALANCER_VAULT = "0xba12222222228d8ba445958a75a0704d566bf2c8"   # bundled pack (Balancer deployments)
+
+
+def balancer_swap(pool=POOL_ID, contract=BALANCER_VAULT):
+    return {"address": contract, "logIndex": "0x2",
+            "topics": [defi.topic("Swap(bytes32,address,address,uint256,uint256)"), pool, addr_topic(TOKEN0), addr_topic(TOKEN1)],
+            "data": "0x" + word(10**6) + word(4 * 10**14)}
+
+
+def test_balancer_pool_history_reads_vault_swaps_for_the_pool_only():
+    rpc = PoolHistoryRPC({(49_800, 49_800): [at_block(balancer_swap(), 49_800),
+                                             at_block(balancer_swap("0x" + "11" * 32), 49_800),
+                                             at_block(balancer_swap(contract="0x" + "66" * 20), 49_800)]})
+    out = asyncio.run(defi.pool_history("ethereum", "balancer-v2", POOL_ID, 1_000, rpc))
+    assert rpc.ranges[0][2] == BALANCER_VAULT and rpc.ranges[0][3] == POOL_ID
+    assert out["protocol"] == "balancer-v2" and out["pool_manager"]["label"] == "Balancer V2 Vault"
+    assert [e["fields"]["token_in"] for e in out["events"]] == [TOKEN0] and out["actions"] == {"swap": 1}
+    assert any("Balancer V2 Vault" in x for x in out["limitations"])
+    with pytest.raises(defi.NotSupported):
+        asyncio.run(defi.pool_history("celo", "balancer-v2", POOL_ID, 1_000, PoolHistoryRPC()))
+    with pytest.raises(defi.NotSupported):
+        asyncio.run(defi.pool_history("ethereum", "curve", POOL_ID, 1_000, PoolHistoryRPC()))
