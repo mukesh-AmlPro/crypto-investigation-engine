@@ -28,9 +28,9 @@ async function checkBlockHandoff() {
     await page.getByText('Showing 1 of 30 transactions.', {exact: false}).waitFor();
     const loaded = page.waitForRequest(request =>
       new URL(request.url()).pathname === '/api/v1/intel/tx/ethereum/' + hash);
-    await page.getByRole('button', {name: hash, exact: true}).press('Enter');
+    await page.getByRole('button', {name: hash, exact: true}).click();
     await loaded;
-    assert.equal(new URL(page.url()).hash, '#transaction');
+    await page.waitForURL('**/#transaction');
     assert.equal(await page.locator('#txNetwork').inputValue(), 'ethereum');
     await page.locator('#txResult:not(.hidden)').getByText(hash, {exact: true}).waitFor();
   } finally {
