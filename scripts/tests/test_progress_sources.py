@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 from io import BytesIO
 import json
 from pathlib import Path
@@ -6,17 +7,18 @@ import unittest
 from urllib.error import HTTPError, URLError
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from progress_sources import ENDPOINTS, PRODUCTION, observe, observe_production
+from progress_sources import ENDPOINTS, PRODUCTION, observe, observe_production, scheduled_project_observation
 
 
 class SourceTests(unittest.TestCase):
-    def test_five_bounded_read_only_endpoints_and_issue_filter(self):
+    def test_six_bounded_read_only_endpoints_and_issue_filter(self):
         fixtures = [
             {"workflow_runs": [{"id": 2, "name": "CI", "conclusion": None, "status": "queued"}]},
             [{"number": 3, "title": "PR", "state": "open"}],
             [{"number": 4, "title": "Issue", "state": "open"}, {"pull_request": {}}],
             [{"name": "main", "commit": {"sha": "a" * 40}}],
             [{"sha": "a" * 40, "commit": {"message": "Headline\nFull text"}}],
+            {"workflow_runs": []},
         ]
         calls = []
 
@@ -28,9 +30,21 @@ class SourceTests(unittest.TestCase):
 
         report = observe(read)
         self.assertEqual(set(report) - {"Live website and deployment health"}, set(ENDPOINTS))
-        self.assertEqual(calls, [("GET", 5)] * 5)
+        self.assertEqual(calls, [("GET", 5)] * 6)
         self.assertEqual(len(report["Issues"]["records"]), 1)
         self.assertEqual(report["Commits"]["records"][0]["detail"], "Headline")
+
+    def test_missing_and_stale_scheduled_runs_have_distinct_states(self):
+        now = datetime(2026, 12, 9, 12, tzinfo=timezone.utc)
+        status, records = scheduled_project_observation({"workflow_runs": []}, now)
+        self.assertEqual((status, records), ("Unverified · no scheduled run returned", []))
+        run = {"id": 45, "created_at": "2026-12-09T10:00:00Z", "conclusion": "success"}
+        status, records = scheduled_project_observation({"workflow_runs": [run]}, now)
+        self.assertEqual(status, "Stale · scheduled workflow success")
+        self.assertTrue(records[0]["url"].endswith("/45"))
+        run["created_at"] = "2026-12-09T11:30:00Z"
+        self.assertEqual(scheduled_project_observation({"workflow_runs": [run]}, now)[0],
+                         "Observed · scheduled workflow success")
 
     def test_unavailable_source_is_not_reported_as_empty_success(self):
         def read(_request, timeout):
