@@ -81,6 +81,7 @@ async function initIntel() {
   try {
     const d = await api('/api/v1/chains');
     NETS = d.networks; NET_BY = Object.fromEntries(NETS.map(n => [n.id, n]));
+    window.dispatchEvent(new Event('amlpro:networks-ready'));
     $('apiState').textContent = 'API connected';
     ['txNetwork', 'trNetwork', 'ccSrcNet', 'ccDstNet', 'wlNetwork', 'lbNetwork', 'snNetwork'].forEach(id => fillNetworkSelect(id, false));
     fillNetworkSelect('walletNetwork', true);

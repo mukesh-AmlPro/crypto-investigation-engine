@@ -136,6 +136,8 @@ def test_lifecycle_states():
     assert sm.lifecycle(tx(8, confirmations=2), 7) == "awaiting_execution"
     assert sm.lifecycle(tx(6, executed=True, successful=True), 7) == "executed_success"
     assert sm.lifecycle(tx(6, executed=True, successful=False), 7) == "executed_failed"
+    assert sm.lifecycle(tx(6, executed=True), 7) == "execution_outcome_unknown"
+    assert sm.lifecycle({**tx(6), "isExecuted": "false"}, 7) == "status_unknown"
     assert sm.lifecycle(tx(5, confirmations=1), 7) == "replaced"
 
 
@@ -240,6 +242,31 @@ def test_watch_lifecycle_alerts_with_baseline_and_dedup(service):
 
     assert client.delete(f"/api/v1/intel/safe/watches/{watch['id']}").status_code == 204
     assert client.get("/api/v1/intel/safe/watches").json()["items"] == []
+
+
+def test_watch_retains_pending_state_through_unverified_execution_and_provider_failure(service):
+    client = TestClient(app)
+    service["txs"] = [tx(7)]
+    watch = client.post("/api/v1/intel/safe/watches", json={"network": "ethereum", "address": SAFE}).json()
+    url = f"/api/v1/intel/safe/watches/{watch['id']}/check"
+    assert client.post(url).json()["baseline"] is True
+
+    service["txs"] = [tx(7, executed=True)]
+    report = client.get(f"/api/v1/intel/safe/ethereum/{SAFE}").json()
+    assert report["unknown_count"] == 1
+    assert report["transactions"][0]["state"] == "execution_outcome_unknown"
+    assert client.post(url).json()["alerts"] == 0
+    service["status"] = 503
+    assert client.post(url).json()["status"] == "error"
+    with connect() as db:
+        row = db.execute("SELECT state FROM safe_tx_state WHERE watch_id=?", (watch["id"],)).fetchone()
+    assert row["state"] == "proposed"
+
+    service["status"] = 200
+    service["txs"] = [tx(7, executed=True, successful=True)]
+    assert client.post(url).json()["alerts"] == 1
+    assert client.post(url).json()["alerts"] == 0
+    assert [alert["alert_type"] for alert in _alerts(watch["id"])] == ["safe_executed"]
 
 
 def test_watch_check_records_provider_error_without_alerts(service):

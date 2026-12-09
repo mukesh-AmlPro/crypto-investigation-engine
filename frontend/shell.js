@@ -134,8 +134,10 @@ body.mobile-nav-open #sideScrim{opacity:1;pointer-events:auto}body.mobile-nav-op
       const t = ev.target.closest('[data-tab]'); if (t) { const tab = tabs.find(x => x.key === t.dataset.tab); if (tab) openTab(tab); }
     });
     // Transaction links open the drawer; Ctrl/Cmd+click opens the full transaction page.
+    // Links marked data-tx-open="investigation" (Explorer block samples) go straight to the full page.
     document.addEventListener('click', ev => {
-      const t = ev.target.closest('[data-tx]'); if (!t || ev.ctrlKey || ev.metaKey || t.closest('#txDrawer')) return;
+      const t = ev.target.closest('[data-tx]');
+      if (!t || ev.ctrlKey || ev.metaKey || t.closest('#txDrawer') || t.dataset.txOpen === 'investigation') return;
       ev.preventDefault(); ev.stopPropagation(); openDrawer(t.dataset.net, t.dataset.tx);
     }, true);
     $('txDrawer').addEventListener('click', ev => {
