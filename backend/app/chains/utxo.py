@@ -3,7 +3,7 @@ Bitcoin Cash (Blockchair) and Cardano (Koios)."""
 import re
 from collections import defaultdict
 
-from app.chains.base import ChainAdapter, NotFound, scaled, transfer, ts_iso
+from app.chains.base import ChainAdapter, NotFound, SourceUnavailable, scaled, transfer, ts_iso
 
 UTXO_NOTE = ("UTXO attribution: for received funds the counterparty is the transaction's input "
              "address(es); co-spent inputs are not proof of common ownership.")
@@ -50,12 +50,24 @@ def utxo_transfers(adapter: ChainAdapter, tx_hash: str, inputs: list, outputs: l
 class EsploraAdapter(ChainAdapter):
     family = "UTXO"
     decimals = 8
+    capabilities = (*ChainAdapter.capabilities, "block")
     history_note = ("Esplora returns 25 transactions per page (newest first); use next_cursor for older pages. "
                     + UTXO_NOTE)
 
     async def status(self):
         height = await self.request("GET", f"{self.base_url}/blocks/tip/height", cache=False)
         return {"latest_block": int(height)}
+
+    async def block(self, height: int) -> dict:
+        page = await self.request("GET", f"{self.base_url}/blocks/{height}", cache=False)
+        if page == []:
+            raise NotFound("No block at that height was returned by Esplora")
+        if not isinstance(page, list) or not isinstance(page[0], dict):
+            raise SourceUnavailable("Esplora returned an invalid block page")
+        block = page[0]
+        return self.block_result(height, height=block.get("height"), block_hash=block.get("id"),
+                                 timestamp=block.get("timestamp"), previous_hash=block.get("previousblockhash"),
+                                 transaction_count=block.get("tx_count"))
 
     async def balance(self, address):
         a = self.validate(address)

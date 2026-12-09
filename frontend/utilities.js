@@ -9,7 +9,12 @@
   page.className = 'page';
   page.dataset.page = 'utilities';
   page.innerHTML = `
-<div class="card"><div class="sectionhead"><div><h2>Call data decoder</h2><small>Offline · standard ERC-20 / ERC-721 / ERC-1155 / EIP-2612 / Safe interfaces, or an ABI you paste</small></div><span class="tag">OFFLINE</span></div>
+<div class="card"><div class="sectionhead"><div><h2>Block lookup</h2><small>Current provider header and transaction count by height</small></div></div>
+<form id="utBlockForm" class="formrow"><label>Network <select class="field" id="utBlockNet" required></select></label>
+<label>Block height <input class="field" id="utBlockHeight" type="number" min="0" max="9007199254740991" step="1" required></label>
+<button class="btn" id="utBlockBtn" type="submit" disabled>Look up block</button></form>
+<div id="utBlockOut" class="mt" role="status" aria-live="polite"></div></div>
+<div class="card mt"><div class="sectionhead"><div><h2>Call data decoder</h2><small>Offline · standard ERC-20 / ERC-721 / ERC-1155 / EIP-2612 / Safe interfaces, or an ABI you paste</small></div><span class="tag">OFFLINE</span></div>
 <form id="utDecodeForm" class="grid" style="gap:10px">
 <label style="display:grid;gap:6px">EVM call data (hex)<textarea class="field" id="utCalldata" rows="4" style="width:100%;box-sizing:border-box;font-family:monospace" maxlength="131074" placeholder="0xa9059cbb…" spellcheck="false" required></textarea></label>
 <details><summary class="hint">Optional: contract ABI (JSON array) for non-standard functions</summary><textarea class="field mt" id="utAbi" rows="4" style="width:100%;box-sizing:border-box;font-family:monospace" spellcheck="false" placeholder='[{"type":"function","name":"…","inputs":[…]}]'></textarea></details>
@@ -42,14 +47,55 @@
     if (sel.options.length || !Array.isArray(NETS) || !NETS.length) return;
     sel.innerHTML = NETS.map(n => `<option value="${e(n.id)}">${e(n.name)}</option>`).join('');
     $('utProxyNet').innerHTML = NETS.filter(n => n.family === 'EVM').map(n => `<option value="${e(n.id)}">${e(n.name)}</option>`).join('');
+    const blockNetworks = NETS.filter(n => n.capabilities?.includes('block'));
+    $('utBlockNet').innerHTML = blockNetworks.map(n => `<option value="${e(n.id)}">${e(n.name)}</option>`).join('');
+    $('utBlockBtn').disabled = !blockNetworks.length;
+    if (!blockNetworks.length) $('utBlockOut').textContent = 'Block lookup is unavailable on the enabled networks.';
   }
   window.addEventListener('hashchange', () => { if (location.hash === '#utilities') fillNetworks(); });
+  window.addEventListener('amlpro:networks-ready', fillNetworks);
   document.addEventListener('DOMContentLoaded', () => setTimeout(fillNetworks, 0));
 
   function argValue(v) {
     if (Array.isArray(v)) return v.length ? v.map(argValue).join('<br>') : '[]';
     return `<code style="word-break:break-all;overflow-wrap:anywhere">${e(String(v))}</code>`;
   }
+
+  $('utBlockOut').addEventListener('click', ev => {
+    const button = ev.target.closest('button[data-net][data-tx][data-tx-open="investigation"]');
+    if (!button) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    // investigateTx (intel.js) switches to #transaction and fills the form itself.
+    investigateTx(button.dataset.net, button.dataset.tx);
+  });
+
+  $('utBlockForm').addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const out = $('utBlockOut'), button = $('utBlockBtn'), net = $('utBlockNet').value;
+    const height = $('utBlockHeight').value;
+    button.disabled = true;
+    out.textContent = 'Looking up the block…';
+    try {
+      const block = await api(`/api/v1/chains/${encodeURIComponent(net)}/block/${encodeURIComponent(height)}`);
+      const fields = [
+        ['Block hash', block.block_hash], ['Previous block hash', block.previous_hash ?? 'Unavailable'],
+        ['Time', block.timestamp ? fmtTime(block.timestamp) : 'Unavailable'],
+        ['Transactions', block.transaction_count ?? 'Unavailable'],
+      ];
+      const hashes = block.transaction_hashes || [];
+      const transactions = hashes.length
+        ? `<h4>Provider transaction sample</h4><p class="hint">Showing ${hashes.length} of ${e(block.transaction_count ?? 'unknown')} transactions. Open a hash to inspect its details.</p><ul>` +
+          hashes.map(hash => `<li><button type="button" class="btn secondary mono" data-net="${e(net)}" data-tx="${e(hash)}" data-tx-open="investigation">${e(hash)}</button></li>`).join('') + '</ul>'
+        : (block.transaction_count === 0 ? '' : '<p class="hint">Transaction identifiers are unavailable for this block lookup.</p>');
+      out.innerHTML = `<h3>Block ${e(block.height)}</h3><dl>` + fields.map(([key, value]) =>
+        `<dt>${e(key)}</dt><dd style="overflow-wrap:anywhere">${e(value)}</dd>`).join('') +
+        `</dl><p class="hint">Source: ${e(block.source)} · Retrieved: ${e(fmtTime(block.retrieved_at))}</p>` +
+        `<p class="hint">${e(block.coverage_note)}</p>` + transactions;
+    } catch (err) {
+      out.innerHTML = `<div class="message error">${e(err.message)}</div>`;
+    } finally { button.disabled = false; }
+  });
 
   $('utDecodeForm').addEventListener('submit', async ev => {
     ev.preventDefault();

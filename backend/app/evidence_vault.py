@@ -158,7 +158,7 @@ def _read_and_verify(row: sqlite3.Row) -> tuple[bytes | None, dict[str, Any]]:
 def _record_verification(db: sqlite3.Connection, row: sqlite3.Row, result: dict[str, Any], user: dict, action: str):
     db.execute("UPDATE evidence_files SET last_verified_at=?, last_verification_result=? WHERE id=?",
                (utc_now(), result["status"], row["id"]))
-    audit.record(db, action, actor=user, outcome="success" if result["intact"] in (True, None) else "failure",
+    audit.record(db, action, actor=user, outcome="success" if result["intact"] is True else "failure",
                  target_type="evidence_file", target_id=row["id"],
                  details={"case_id": row["case_id"], "status": result["status"], "sha256": row["sha256"]})
 
@@ -279,9 +279,11 @@ def verify_case_evidence(case_id: str, user=Depends(get_current_user)):
             _, result = _read_and_verify(row)
             _record_verification(db, row, result, user, "evidence.verified")
             results.append(result)
-    failures = [r for r in results if r["intact"] is False]
-    return {"case_id": case_id, "files_checked": len(results), "failures": len(failures),
-            "all_intact": not failures, "results": results, "verified_at": utc_now()}
+    failures = sum(r["intact"] is False for r in results)
+    unavailable = sum(r["intact"] is None for r in results)
+    return {"case_id": case_id, "files_checked": len(results), "failures": failures,
+            "unavailable": unavailable, "all_intact": bool(results) and failures == unavailable == 0,
+            "results": results, "verified_at": utc_now()}
 
 
 class LegalHold(BaseModel):

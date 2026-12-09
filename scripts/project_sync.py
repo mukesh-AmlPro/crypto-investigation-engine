@@ -24,25 +24,26 @@ TASK_LINE = re.compile(r"^AMLPro-Tasks:[ \t]*(A\d{2}(?:[ \t]*,[ \t]*A\d{2})*)[ \
 PROTECTED_STATES = {"Blocked", "QA Testing", "Done"}
 
 PROJECT_QUERY = """
-query {
+query($after: String) {
   user(login: "mukesh-AmlPro") {
     projectV2(number: 4) {
-      id url
-      status: field(name: "Status") {
-        ... on ProjectV2SingleSelectField { id options { id name } }
-      }
-      evidence: field(name: "AMLPro Evidence") {
-        ... on ProjectV2Field { id dataType }
+      id url viewerCanUpdate
+      fields(first: 50, after: $after) {
+        pageInfo { hasNextPage endCursor }
+        nodes {
+          ... on ProjectV2FieldCommon { id name dataType }
+          ... on ProjectV2SingleSelectField { options { id name } }
+        }
       }
     }
   }
 }
 """
 ITEMS_QUERY = """
-query($id: ID!, $after: String) {
+query($id: ID!, $after: String, $includeEvidence: Boolean!) {
   node(id: $id) {
     ... on ProjectV2 {
-      items(first: 100, after: $after) {
+      items(first: 100, after: $after, archivedStates: [ARCHIVED, NOT_ARCHIVED]) {
         pageInfo { hasNextPage endCursor }
         nodes {
           id isArchived
@@ -50,7 +51,7 @@ query($id: ID!, $after: String) {
           status: fieldValueByName(name: "Status") {
             ... on ProjectV2ItemFieldSingleSelectValue { name }
           }
-          evidence: fieldValueByName(name: "AMLPro Evidence") {
+          evidence: fieldValueByName(name: "AMLPro Evidence") @include(if: $includeEvidence) {
             ... on ProjectV2ItemFieldTextValue { text }
           }
         }
@@ -100,25 +101,52 @@ def api_json(path, token, operation, payload=None):
 class ProjectClient:
     def __init__(self, token):
         self.token = token
+        self.include_evidence = False
 
     def graphql(self, query, operation, **variables):
         result = api_json("/graphql", self.token, operation, {"query": query, "variables": variables})
         if result.get("errors"):
-            raise SyncError(f"{operation}: GitHub rejected the GraphQL operation. "
-                            "Check the Project 4 access and token scope.")
+            # GitHub returns actionable errors with HTTP 200; never print request headers,
+            # variables, or tokens. Keep the diagnostic short and redact PAT-shaped text.
+            details = []
+            for error in result["errors"][:3]:
+                kind = self.redact(error.get("type") or "GraphQL error")
+                message = self.redact(error.get("message") or "No error message supplied")
+                details.append(f"{kind}: {message}")
+            raise SyncError(f"{operation}: GitHub GraphQL error: {'; '.join(details)}. "
+                            "Verify project token permissions and project ownership.")
         return result["data"]
 
+    def redact(self, value):
+        text = str(value)
+        if self.token:
+            text = text.replace(self.token, "[redacted]")
+        text = re.sub(r"(?i)\b(?:github_pat_|gh[pousr]_)[a-z0-9_]+", "[redacted]", text)
+        return re.sub(r"[\s\x00-\x1f\x7f]+", " ", text).strip()[:300]
+
     def project(self):
-        data = self.graphql(PROJECT_QUERY, "Read Project 4")
-        project = (data.get("user") or {}).get("projectV2")
-        if not project or project["url"].lower() != PROJECT.lower():
-            raise SyncError("Project 4 could not be read. The token needs read:project and access to this project.")
-        return project
+        fields = {}
+        after = None
+        while True:
+            data = self.graphql(PROJECT_QUERY, "Read Project 4", after=after)
+            project = (data.get("user") or {}).get("projectV2")
+            if not project or project["url"].lower() != PROJECT.lower():
+                raise SyncError("Project 4 could not be read. The token needs read:project and access to this project.")
+            page = project["fields"]
+            fields.update((field["name"], field) for field in page["nodes"] if field and field.get("name"))
+            if not page["pageInfo"]["hasNextPage"]:
+                break
+            after = page["pageInfo"]["endCursor"]
+        evidence = fields.get("AMLPro Evidence")
+        self.include_evidence = bool(evidence and evidence.get("dataType") == "TEXT")
+        return {"id": project["id"], "viewerCanUpdate": project["viewerCanUpdate"],
+                "status": fields.get("Status"), "evidence": evidence}
 
     def items(self, project):
         after = None
         while True:
-            data = self.graphql(ITEMS_QUERY, "Read project items", id=project, after=after)
+            data = self.graphql(ITEMS_QUERY, "Read project items", id=project, after=after,
+                                includeEvidence=self.include_evidence)
             page = data["node"]["items"]
             yield from page["nodes"]
             if not page["pageInfo"]["hasNextPage"]:
@@ -228,6 +256,8 @@ def report(text):
 
 def synchronize(client, token, tasks, apply):
     project = client.project()
+    if apply and not project["viewerCanUpdate"]:
+        raise SyncError("Project 4 is readable, but this token cannot update it. Apply requires project scope and edit access.")
     options = {o["name"]: o["id"] for o in (project.get("status") or {}).get("options", [])}
     missing = set(STATES) - options.keys()
     if missing:
