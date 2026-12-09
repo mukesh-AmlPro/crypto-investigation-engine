@@ -230,7 +230,7 @@ Railway reported production `SUCCESS` at `5f5d16384cd72d468b8a8ce1cbd5817d39eb0b
 
 Owner instruction (chat, 2026-12-09 23:31 IST): follow the repository workflow, work for several hours, and merge everything ("sab kuch tum karoge, merge bhi"). Merges used squash, only after the six required checks passed on the exact head; nothing bypassed branch protection, nothing was deployed, and no production variables or secrets were touched.
 
-**Base:** `main` at `3c1d549` (updated after #252). Every push to `main` in this run finished with zero failed workflows.
+**Base:** `main` at `d344b51` (updated after #257). Every push to `main` in this run finished with zero failed workflows.
 
 **Merged open PRs (28 + #237):** #201, #207–#212, #214, #216–#231, #233–#236. Conflicts that needed real fixes, not only keeping both CI steps:
 - #229 × #209: the legacy-schema backup test dropped `tenant_id` under the new reviewer index; the fixture now drops the reviewer index and columns too.
@@ -252,14 +252,18 @@ Owner instruction (chat, 2026-12-09 23:31 IST): follow the repository workflow, 
 | #249 | A11 | DeFi token decimals/symbols read at the transaction block (latest-block fallback recorded) | `test_defi.py` |
 | #250 | A11 | Uniswap V4 Initialize / ModifyLiquidity / Donate decoding with hooks flag | v4-core `bea7f6d` |
 | #251, #252 | A11 | Bounded Uniswap V4 and Balancer V2 pool history from the official singleton contracts | live runs 48409170261, 48411197124 |
+| #254 | A11 | Balancer V2 `PoolBalanceChanged` (joins/exits) with a bounded dynamic-array reader | `test_defi.py` |
+| #255 | A11 | DeFi pool history card on the Explorer utilities page (network lists tested against the pack) | `test_pool_history_ui.cjs` |
+| #256 | A11 | Wallet-level DeFi protocol exposure summary and card | `test_intel.py` |
+| #257 | A18 | Case intake: format-only candidates from pasted text, case with unverified narrative note and validated links | `test_case_intake.py`, `test_case_intake_ui.cjs` |
 
 Board: merged PRs #226 (A13), #230 (A12), #227/#228/#229 (A18) and #231 (A16) were tagged with `AMLPro-Tasks`; a manual apply run moved #138 and #140 to In Review (read back, 2 writes).
 
-Verified commands: `cd backend && python -m pytest tests/ -q` (850 passed on the last local run), `node --test scripts/tests/*.cjs` for the changed UI files, and the six required GitHub checks on every merged head.
+Verified commands: `cd backend && python -m pytest tests/ -q` (866 passed on the last local run), `node --test scripts/tests/*.cjs` for the changed UI files, and the six required GitHub checks on every merged head.
 
 **Owner actions still needed**
 1. Close the superseded PRs listed in "Open PR triage" above (#14, #63–#69, #71, #72, #78, #124, #145). The agent's attempt to close them was refused by its own safety controls, so they remain open.
 2. Decide on read-only EVM simulation (#74, #93, #94, #131); A10 stays blocked on that decision.
 3. Deploy `main` on Railway when ready, then run the signed-in acceptance steps (L2).
 
-**Next agent tasks:** A13 (2D/3D multi-hop case, exports, accessible fallback), A18 (structured case from address/hash/narrative), the rest of A21 (URL trust/egress and tenancy policy record), Balancer `PoolBalanceChanged` (dynamic arrays) decoding, a workspace UI for pool history, and the analyst incident library (#103). Alert deduplication across workers is already database-enforced (`UNIQUE(watch_id, alert_type, tx_hash)` with `INSERT OR IGNORE`).
+**Next agent tasks:** A13 (2D/3D multi-hop case, exports, accessible fallback), A18 (evidence report from intake candidates and deterministic exports), the rest of A21 (URL trust/egress and tenancy policy record), and the analyst incident library (#103). Alert deduplication across workers is already database-enforced (`UNIQUE(watch_id, alert_type, tx_hash)` with `INSERT OR IGNORE`).
