@@ -350,3 +350,69 @@ def test_subscription_falls_back_to_polling_when_disabled(monkeypatch):
     assert status["real_time"] is False
     assert status["event_subscription"]["enabled"] is False
     assert status["event_subscription"]["status"] == "disabled"
+
+
+# ------------------------------------------------------------------ opt-in pending (mempool) alerts, Phase B A16
+PENDING_TXID = "ab" * 32
+
+
+def pending_snapshot(direction="in"):
+    peer = "tb1-mempool-peer"
+    frm, to = (peer, W) if direction == "in" else (W, peer)
+    return {"observed_at": "2026-12-10T00:00:00+00:00", "source": "TEST FIXTURE", "transaction_count": 1,
+            "transactions": [{"txid": PENDING_TXID, "fee": "0.000007", "inputs": ["cd" * 32 + ":1"],
+                              "transfers": [transfer("bitcoin", PENDING_TXID, from_address=frm, to_address=to,
+                                                     amount="0.5", asset="BTC", address=W, status="pending",
+                                                     source="TEST FIXTURE")]}]}
+
+
+def test_pending_alerts_are_opt_in_deduplicated_and_carry_inputs(monkeypatch):
+    calls = []
+
+    async def pending(self, address, limit=50):
+        calls.append(address)
+        return pending_snapshot()
+
+    monkeypatch.setattr(FakeChain, "pending", pending, raising=False)
+    as_user(INV)
+    client = TestClient(app)
+    wid = watch(client)
+    client.post("/api/v1/monitoring/run")                       # baseline
+    assert client.post("/api/v1/monitoring/run").json()["alerts"] == 0 and calls == []   # off by default
+    rules = client.put(f"/api/v1/monitoring/rules/{wid}", json={"alert_pending": True}).json()
+    assert rules["alert_pending"] == 1
+    assert client.post("/api/v1/monitoring/run").json()["alerts"] == 1
+    alert = next(a for a in alerts(client) if a["alert_type"] == "pending_transaction")
+    assert alert["severity"] == "medium" and alert["tx_hash"] == "pending:" + PENDING_TXID
+    assert alert["details"]["inputs"] == ["cd" * 32 + ":1"] and "not confirmed" in alert["details"]["note"]
+    assert client.post("/api/v1/monitoring/run").json()["alerts"] == 0   # same transaction is not alerted twice
+
+
+def test_pending_alerts_respect_direction_and_never_fail_the_watch(monkeypatch):
+    async def outgoing(self, address, limit=50):
+        return pending_snapshot("out")
+
+    monkeypatch.setattr(FakeChain, "pending", outgoing, raising=False)
+    as_user(INV)
+    client = TestClient(app)
+    wid = watch(client)
+    client.post("/api/v1/monitoring/run")
+    client.put(f"/api/v1/monitoring/rules/{wid}", json={"alert_pending": True, "direction": "in"})
+    assert client.post("/api/v1/monitoring/run").json()["alerts"] == 0
+
+    async def broken(self, address, limit=50):
+        raise SourceUnavailable("mempool endpoint down")
+
+    monkeypatch.setattr(FakeChain, "pending", broken, raising=False)
+    result = client.post("/api/v1/monitoring/run").json()["results"][0]
+    assert result["status"] == "checked" and result["pending"]["status"] == "error"
+
+
+def test_pending_rule_is_ignored_on_networks_without_a_mempool_snapshot():
+    as_user(INV)
+    client = TestClient(app)
+    wid = watch(client)
+    client.post("/api/v1/monitoring/run")
+    client.put(f"/api/v1/monitoring/rules/{wid}", json={"alert_pending": True})
+    result = client.post("/api/v1/monitoring/run").json()["results"][0]
+    assert result["pending"]["status"] == "not_supported" and result["alerts"] == 0
