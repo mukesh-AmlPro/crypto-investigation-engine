@@ -65,6 +65,32 @@ class WatchdogTests(unittest.TestCase):
                 process.wait(timeout=5)
         self.assertEqual(self.tick(), "waiting")
 
+    @patch.object(watchdog, "run_codex", return_value="turn_completed")
+    @patch.object(watchdog, "read_queue", return_value=("next-queue", {"candidate": {"id": "second"}, "status": "ready"}))
+    def test_process_exit_during_turn_recovers_from_latest_queue(self, _queue, run):
+        child = """
+import os
+from pathlib import Path
+import sys
+from uuid import UUID
+import amlpro_watchdog as watchdog
+
+watchdog.read_queue = lambda repo: ("first-queue", {"candidate": {"id": "first"}, "status": "ready"})
+def interrupted_turn(repo, session, candidate):
+    assert candidate["id"] == "first"
+    os._exit(73)
+
+watchdog.run_codex = interrupted_turn
+watchdog.tick(Path.cwd(), Path(sys.argv[1]), UUID(sys.argv[2]))
+"""
+        process = subprocess.run([sys.executable, "-c", child, str(self.state), str(SESSION)],
+                                 cwd=SCRIPTS, capture_output=True, text=True, timeout=15)
+        self.assertEqual(process.returncode, 73, process.stderr)
+        self.assertEqual(self.tick(), "turn_completed")
+        run.assert_called_once_with(SCRIPTS, SESSION, {"id": "second"})
+        state = json.loads((self.state / "state.json").read_text(encoding="utf-8"))
+        self.assertEqual((state["queue"], state["slice"]), ("next-queue", "second"))
+
     @patch.object(watchdog.shutil, "which", return_value="codex")
     @patch.object(watchdog, "runner")
     def test_cli_uses_explicit_persisted_session_and_existing_chatgpt_login(self, call, _which):
