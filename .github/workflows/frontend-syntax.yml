@@ -3,7 +3,7 @@ name: AMLPro Frontend Syntax Checks
 on:
   push:
     branches:
-      - "**"
+      - main
   pull_request:
     branches:
       - main
@@ -23,3 +23,6 @@ jobs:
           for file in frontend/*.js; do
             node --check "$file"
           done
+
+      - name: Run screening UI regressions
+        run: node --test scripts/tests/test_screening_ui.cjs
