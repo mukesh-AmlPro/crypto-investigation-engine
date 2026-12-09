@@ -8,7 +8,7 @@ const { runInNewContext } = require('node:vm');
 
 test('block lookup advertises only supported networks and renders observed or unavailable data', async () => {
   const elements = new Map(), listeners = new Map();
-  const calls = [];
+  const calls = [], investigations = [];
   let fail = false;
   function element(id) {
     if (!elements.has(id)) elements.set(id, {
@@ -26,6 +26,7 @@ test('block lookup advertises only supported networks and renders observed or un
     document: { querySelector: () => ({ after() {} }), createElement: () => ({ dataset: {} }),
       getElementById: () => null, addEventListener() {} },
     window: { addEventListener: (event, handler) => listeners.set(event, handler) },
+    investigateTx: (network, hash) => investigations.push([network, hash]),
     api: async path => {
       calls.push(path);
       if (fail) throw new Error('Provider unavailable');
@@ -48,6 +49,13 @@ test('block lookup advertises only supported networks and renders observed or un
   assert.match(element('utBlockOut').innerHTML, /Finality is unverified/);
   assert.match(element('utBlockOut').innerHTML, /data-net="bitcoin" data-tx="fixture-tx"/);
   assert.match(element('utBlockOut').innerHTML, /Showing 1 of 1 transactions/);
+  let prevented = false, stopped = false;
+  await element('utBlockOut').click({target: {closest: selector => selector === 'button[data-net][data-tx]'
+    ? {dataset: {net: 'bitcoin', tx: 'fixture-tx'}} : null},
+    preventDefault() { prevented = true; }, stopPropagation() { stopped = true; }});
+  assert.deepEqual(investigations, [['bitcoin', 'fixture-tx']]);
+  assert.equal(prevented, true);
+  assert.equal(stopped, true);
   fail = true;
   await element('utBlockForm').submit({ preventDefault() {} });
   assert.match(element('utBlockOut').innerHTML, /Provider unavailable/);
