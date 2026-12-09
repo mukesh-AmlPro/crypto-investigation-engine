@@ -185,9 +185,10 @@ def test_legacy_case_schema_restores_and_migrates_in_a_fresh_process(populated, 
     _, case_id, _ = populated
     db_path = database_path()
     with closing(sqlite3.connect(db_path)) as db, db:
-        for index in ("idx_cases_tenant_updated", "idx_cases_owner", "idx_cases_assignee"):
-            db.execute(f"DROP INDEX {index}")
-        for column in ("tenant_id", "owner_user_id", "assigned_user_id"):
+        # Emulate a database created before tenant, assignee and reviewer columns existed.
+        for index in ("idx_cases_tenant_updated", "idx_cases_owner", "idx_cases_assignee", "idx_cases_reviewer"):
+            db.execute(f"DROP INDEX IF EXISTS {index}")
+        for column in ("tenant_id", "owner_user_id", "assigned_user_id", "reviewer_user_id", "reviewer_email"):
             db.execute(f"ALTER TABLE cases DROP COLUMN {column}")
     backend = Path(__file__).resolve().parents[1]
 
@@ -223,6 +224,10 @@ with TestClient(app) as client:
     with closing(sqlite3.connect(database_path())) as db:
         case = db.execute('SELECT title, tenant_id FROM cases WHERE id=?', (sys.argv[1],)).fetchone()
         assert case == ('Backup case', 'default'), case
+        columns = {row[1] for row in db.execute('PRAGMA table_info(cases)')}
+        assert {'reviewer_user_id', 'reviewer_email'} <= columns, columns
+        indexes = {row[1] for row in db.execute('PRAGMA index_list(cases)')}
+        assert 'idx_cases_reviewer' in indexes, indexes
         assert db.execute('PRAGMA integrity_check').fetchone()[0] == 'ok'
     assert audit.verify_chain()['valid']
 """, case_id)
