@@ -226,3 +226,28 @@ with TestClient(app) as client:
         assert db.execute('PRAGMA integrity_check').fetchone()[0] == 'ok'
     assert audit.verify_chain()['valid']
 """, case_id)
+
+
+def test_restore_evidence_requires_separately_recovered_keys(populated, tmp_path, monkeypatch):
+    from cryptography.fernet import Fernet
+    from app.crypto_utils import audit_signing_key, decrypt_bytes
+
+    source_dir = database_path().parent
+    encryption_key = (source_dir / ".amlpro_dev_encryption.key").read_text().strip()
+    signing_key = audit_signing_key().decode()
+    backup = create_backup(tmp_path / "backups")
+    assert not list(backup.rglob("*.key"))
+
+    destination = tmp_path / "restore-host"
+    destination.mkdir()
+    monkeypatch.setenv("AMLPRO_CASES_DB_PATH", str(destination / "database.sqlite3"))
+    monkeypatch.setenv("AMLPRO_AUDIT_SIGNING_KEY", signing_key)
+    monkeypatch.setenv("AMLPRO_ENCRYPTION_KEY", Fernet.generate_key().decode())
+    restore_backup(backup)
+    ciphertext = next(vault_root().rglob("*.enc")).read_bytes()
+    with pytest.raises(ValueError, match="unknown key"):
+        decrypt_bytes(ciphertext)
+
+    monkeypatch.setenv("AMLPRO_ENCRYPTION_KEY", encryption_key)
+    assert decrypt_bytes(ciphertext) == b"evidence-bytes"
+    assert audit.verify_chain()["valid"]
