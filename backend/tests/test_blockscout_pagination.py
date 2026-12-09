@@ -10,6 +10,26 @@ from app.chains.base import InvalidCursor
 ADDRESS = "0x" + "11" * 20
 
 
+def test_explorer_cursor_keeps_provider_when_configuration_changes(monkeypatch):
+    adapter = EVMChain("ethereum")
+    primary = ("blockscout", "https://primary.example.invalid/api/v2")
+    secondary = ("blockscout", "https://secondary.example.invalid/api/v2")
+    candidates = [primary, secondary]
+    monkeypatch.setattr(adapter, "history_candidates", lambda: list(candidates))
+    fetch = AsyncMock(side_effect=[{"next_cursor": "page-two"}, {"next_cursor": None}])
+    monkeypatch.setattr(adapter, "_blockscout_history", fetch)
+    first = asyncio.run(adapter._history(ADDRESS))
+    candidates.reverse()
+    second = asyncio.run(adapter._history(ADDRESS, cursor=first["next_cursor"]))
+    fetch.assert_awaited_with(ADDRESS, 50, "page-two", primary[1])
+    assert second["next_cursor"] is None
+
+    candidates.remove(primary)
+    with pytest.raises(InvalidCursor, match="unavailable provider"):
+        asyncio.run(adapter._history(ADDRESS, cursor=first["next_cursor"]))
+    assert fetch.await_count == 2
+
+
 def test_blockscout_second_page_preserves_independent_streams(monkeypatch):
     adapter = EVMChain("ethereum")
     monkeypatch.setattr(adapter, "history_candidates", lambda: [("blockscout", "https://example.invalid/api/v2")])

@@ -2,6 +2,7 @@
 any provider), address history from Blockscout (open source explorer) or an
 Etherscan-compatible API."""
 import base64
+import hashlib
 import json
 import os
 import re
@@ -60,7 +61,7 @@ def _cursor_encode(params: dict | None) -> str | None:
 
 def _cursor_decode(cursor: str | None) -> dict:
     state = decode_json_cursor(cursor)
-    if set(state) - {"src", "c", "rpc"}:
+    if set(state) - {"src", "provider", "c", "rpc"}:
         raise InvalidCursor("EVM history cursor contains unsupported fields")
     if "src" in state and (not isinstance(state["src"], int) or isinstance(state["src"], bool) or state["src"] < 0):
         raise InvalidCursor("EVM history cursor source index is invalid")
@@ -68,9 +69,17 @@ def _cursor_decode(cursor: str | None) -> dict:
         raise InvalidCursor("EVM history cursor block position is invalid")
     if "c" in state and not isinstance(state["c"], (str, int, dict)):
         raise InvalidCursor("EVM explorer cursor has an invalid type")
+    if "provider" in state:
+        provider = state["provider"]
+        if set(state) != {"provider", "c"} or not isinstance(provider, str) or not re.fullmatch(r"[0-9a-f]{64}", provider):
+            raise InvalidCursor("EVM history cursor provider is invalid")
     if "rpc" in state and ("src" in state or "c" in state):
         raise InvalidCursor("EVM history cursor mixes incompatible pagination modes")
     return state
+
+
+def _history_provider_id(chain_id: int, kind: str, url: str) -> str:
+    return hashlib.sha256(json.dumps([chain_id, kind, url]).encode()).hexdigest()
 
 
 # JSON-RPC error messages that mean "this provider will not serve the call", as opposed to an answer about the chain
@@ -499,30 +508,37 @@ class EVMChain(ChainAdapter):
     async def _history(self, address, limit=50, cursor=None):
         a = self.validate(address)
         state = _cursor_decode(cursor)
-        candidates = self.history_candidates()
-        if state.get("src") is not None and state["src"] >= len(candidates):
-            raise InvalidCursor("EVM history cursor references an unavailable provider")
-        if state.get("src") is not None and state["src"] < len(candidates):
-            candidates = [candidates[state["src"]]]
-            index_offset = state["src"]
-        else:
-            index_offset = 0
         if "rpc" in state:  # block 0 is a valid position, not "start again at the head"
             return await self._rpc_history(a, limit, state, ["(continuing)"])
+        candidates = self.history_candidates()
+        continuing = "provider" in state or "src" in state
+        if "provider" in state:
+            candidates = [
+                (kind, url) for kind, url in candidates
+                if _history_provider_id(self.chain_id, kind, url) == state["provider"]
+            ]
+        elif "src" in state:
+            index = state["src"]
+            candidates = candidates[index:index + 1]
+        if continuing and not candidates:
+            raise InvalidCursor("EVM history cursor references an unavailable provider")
         if not candidates:
             return await self._rpc_history(a, limit, {}, ["no explorer API configured"])
         errors = []
-        for i, (kind, url) in enumerate(candidates):
+        for kind, url in candidates:
             try:
                 if kind == "blockscout":
                     result = await self._blockscout_history(a, limit, state.get("c"), url)
                 else:
                     result = await self._etherscan_history(a, limit, state.get("c"), url)
                 if result.get("next_cursor"):
-                    result["next_cursor"] = _cursor_encode({"src": i + index_offset, "c": result["next_cursor"]})
+                    result["next_cursor"] = _cursor_encode({
+                        "provider": _history_provider_id(self.chain_id, kind, url),
+                        "c": result["next_cursor"],
+                    })
                 return result
             except (NotConfigured, SourceUnavailable) as exc:
-                if "src" in state:
+                if continuing:
                     # A continuation page must come from the same provider; falling back to a fresh RPC scan here
                     # would silently restart the history from the newest block.
                     raise SourceUnavailable(f"{self.name} history page could not be continued from "
