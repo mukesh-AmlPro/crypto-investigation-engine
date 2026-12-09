@@ -97,7 +97,7 @@ function fcAddTransfers(list, parentId) {
     if (other) fcEnsureNode(t.net, other, p, t.to_address === p.address ? 'in' : 'out');
     else { fcEnsureNode(t.net, t.from_address, p, 'in'); fcEnsureNode(t.net, t.to_address, p, 'out'); }
     FC.tx.set(k, {net: t.net, tx_hash: t.tx_hash, from_address: t.from_address, to_address: t.to_address, amount: t.amount, asset: t.asset,
-      timestamp: t.timestamp, block: t.block, contract: t.contract, source: t.source}); added++;
+      timestamp: t.timestamp, block: t.block, contract: t.contract, source: t.source, retrieved_at: t.retrieved_at}); added++;
   }
   return added;
 }
@@ -406,7 +406,9 @@ function fcSelectEdge(key) {
   const fn = FC.nodes.get(e.from), tn = FC.nodes.get(e.to);
   p.innerHTML = `<div class="sectionhead"><div><h2 style="font-size:15px">${escapeHtml(fcTitle(fn))} → ${escapeHtml(fcTitle(tn))}</h2><small>${e.txs.length} transfer(s) on canvas · ${escapeHtml(netName(fn.net))}</small></div><button class="btn secondary" data-fc="close">✕</button></div>` +
     table(['Asset', 'Total', 'Count'], Object.entries(e.assets).map(([s, v]) => [escapeHtml(s), escapeHtml(fcAmt(v.sum)), v.count])) +
-    `<div class="mt">${table(['Time', 'Amount', 'Transaction', ''], e.txs.map(t => [escapeHtml(fmtTime(t.timestamp)), escapeHtml(t.amount + ' ' + t.asset), txLink(tNet(t), t.tx_hash), `<button class="btn secondary" data-fcrmtx="${escapeHtml(fcKey(t))}">✕</button>`]))}</div>` +
+    `<div class="mt">${table(['Time', 'Amount', 'Transaction', 'Source', 'Retrieved', ''], e.txs.map(t => [
+      escapeHtml(fmtTime(t.timestamp)), escapeHtml(t.amount + ' ' + t.asset), txLink(tNet(t), t.tx_hash),
+      escapeHtml(t.source || 'Unverified'), escapeHtml(t.retrieved_at ? fmtTime(t.retrieved_at) : 'Unverified'), `<button class="btn secondary" data-fcrmtx="${escapeHtml(fcKey(t))}">✕</button>`]))}</div>` +
     `<div class="formrow mt"><button class="btn secondary" data-fc="rmedge">Remove edge</button></div><p class="hint">Edges show retrieved transfers only. A transfer does not establish ownership or control.</p>`;
 }
 async function fcExpand(id, dir, count) {
@@ -586,7 +588,7 @@ async function openCanvasFromTx(net, hash) {
     FC.net = net; FC.nodes = new Map(); FC.tx = new Map(); FC.links = []; FC.cache = new Map(); FC.undo = []; FC.sel = FC.selEdge = null; FC.invId = null; FC.hl = null;
     const sender = t.from || transfers[0].from_address; const root = fcEnsureNode(net, sender); FC.seed = root.id;
     FC.cache.set('tx|' + hash, {network: net, transfers: [], counterparties: [], node_info: Object.fromEntries((t.parties || []).map(q => [q.address, {labels: q.labels, sanctions: q.sanctions}]))});
-    transfers.forEach(x => { const tr = {...x, net}; fcEnsureNode(net, x.from_address, root, 'in'); fcEnsureNode(net, x.to_address, root, 'out'); FC.tx.set(fcKey(tr), {net, tx_hash: t.tx_hash || hash, from_address: x.from_address, to_address: x.to_address, amount: x.amount, asset: x.asset, timestamp: x.timestamp || t.timestamp, source: x.source}); });
+    transfers.forEach(x => { const tr = {...x, net}; fcEnsureNode(net, x.from_address, root, 'in'); fcEnsureNode(net, x.to_address, root, 'out'); FC.tx.set(fcKey(tr), {net, tx_hash: t.tx_hash || hash, from_address: x.from_address, to_address: x.to_address, amount: x.amount, asset: x.asset, timestamp: x.timestamp || t.timestamp, source: x.source, retrieved_at: x.retrieved_at}); });
     FC.nodes.forEach(n => { const i = fcInfo(net, n.address); if (i.labels) { n.labels = i.labels; n.sanctions = i.sanctions; } });
     fcLayout(); FC.undo = []; notify(`Transaction ${short(hash)}: ${transfers.length} transfer(s). Click any address to keep tracing.`, 'success');
   } catch (err) { setFcStatus(''); notify(err.message, 'error'); }
