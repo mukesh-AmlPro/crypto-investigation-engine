@@ -2,6 +2,8 @@
 import os
 import sqlite3
 
+import pytest
+
 from fastapi.testclient import TestClient
 
 from app import provider_config
@@ -53,3 +55,28 @@ def test_adapters_pick_up_dashboard_values(monkeypatch):
     TestClient(app).put("/api/v1/admin/providers/AMLPRO_ETHERSCAN_API_KEY", json={"value": "ETHERSCANKEY123456"})
     assert get_adapter("bnb-smart-chain").etherscan_key == "ETHERSCANKEY123456"
     TestClient(app).delete("/api/v1/admin/providers/AMLPRO_ETHERSCAN_API_KEY")
+
+
+@pytest.mark.parametrize("url", [
+    "https://169.254.169.254/latest/meta-data", "https://localhost:8545", "https://127.0.0.1", "https://10.0.0.5:8545",
+    "https://192.168.1.20", "https://[::1]:8545", "https://[::ffff:169.254.169.254]", "https://metadata.google.internal",
+    "https://esplora", "https://node.local", "https://0.0.0.0", "https://100.64.0.1",
+])
+def test_dashboard_provider_urls_refuse_local_private_and_metadata_hosts(url, monkeypatch):
+    monkeypatch.delenv("AMLPRO_ALLOW_PRIVATE_PROVIDER_URLS", raising=False)
+    response = TestClient(app).put("/api/v1/admin/providers/SOLANA_RPC_URL", json={"value": url})
+    assert response.status_code == 422 and "public host" in response.json()["detail"]
+
+
+def test_provider_urls_refuse_embedded_credentials_and_allow_public_hosts(monkeypatch):
+    client = TestClient(app)
+    refused = client.put("/api/v1/admin/providers/SOLANA_RPC_URL", json={"value": "https://user:pass@rpc.example.com"})
+    assert refused.status_code == 422 and "credentials" in refused.json()["detail"]
+    assert client.put("/api/v1/admin/providers/SOLANA_RPC_URL", json={"value": "https://rpc.example.com/v1"}).status_code == 200
+    assert client.put("/api/v1/admin/providers/SOLANA_RPC_URL", json={"value": "https://8.8.8.8"}).status_code == 200
+
+
+def test_operator_can_allow_a_self_hosted_private_node(monkeypatch):
+    monkeypatch.setenv("AMLPRO_ALLOW_PRIVATE_PROVIDER_URLS", "1")
+    response = TestClient(app).put("/api/v1/admin/providers/AMLPRO_SOURCE_NEAR_RPC_URL", json={"value": "https://10.0.0.5:3030"})
+    assert response.status_code == 200
