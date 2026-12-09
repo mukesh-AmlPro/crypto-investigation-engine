@@ -85,7 +85,8 @@ USERS_TABLE_SQL = """CREATE TABLE {name} (
             is_active INTEGER NOT NULL DEFAULT 1,
             created_at TEXT NOT NULL,
             updated_at TEXT NOT NULL,
-            tenant_id TEXT NOT NULL DEFAULT 'default'
+            tenant_id TEXT NOT NULL DEFAULT 'default',
+            email_verified_at TEXT
         )"""
 SINGLE_SUPER_ADMIN_INDEX = (
     "CREATE UNIQUE INDEX IF NOT EXISTS uq_single_super_admin ON users(role) WHERE role='super_admin'"
@@ -120,6 +121,7 @@ def migrate_legacy_roles():
             return None
         columns = {row["name"] for row in db.execute("PRAGMA table_info(users)")}
         tenant_expr = "tenant_id" if "tenant_id" in columns else "'default'"
+        verification_expr = "email_verified_at" if "email_verified_at" in columns else "NULL"
         keeper = db.execute(
             "SELECT id, email FROM users WHERE role='admin' ORDER BY is_active DESC, created_at ASC, id ASC LIMIT 1"
         ).fetchone()
@@ -130,10 +132,10 @@ def migrate_legacy_roles():
         db.execute(USERS_TABLE_SQL.format(name="users_two_roles"))
         db.execute(
             f"""INSERT INTO users_two_roles
-                (id,email,display_name,password_salt,password_hash,role,is_active,created_at,updated_at,tenant_id)
+                (id,email,display_name,password_salt,password_hash,role,is_active,created_at,updated_at,tenant_id,email_verified_at)
                 SELECT id,email,display_name,password_salt,password_hash,
                        CASE WHEN id=? THEN 'super_admin' ELSE 'investigator' END,
-                       is_active,created_at,updated_at,{tenant_expr} FROM users""",
+                       is_active,created_at,updated_at,{tenant_expr},{verification_expr} FROM users""",
             (keeper["id"] if keeper else "",),
         )
         after = db.execute("SELECT COUNT(*) FROM users_two_roles").fetchone()[0]
@@ -208,6 +210,10 @@ def initialize_auth_store():
             db.execute("ALTER TABLE users ADD COLUMN tenant_id TEXT NOT NULL DEFAULT 'default'")
     migrate_legacy_roles()
     with db_connect() as db:
+        db.execute("BEGIN IMMEDIATE")
+        user_columns = {row["name"] for row in db.execute("PRAGMA table_info(users)")}
+        if "email_verified_at" not in user_columns:
+            db.execute("ALTER TABLE users ADD COLUMN email_verified_at TEXT")
         db.execute(SINGLE_SUPER_ADMIN_INDEX)
         session_columns = {row["name"] for row in db.execute("PRAGMA table_info(auth_sessions)")}
         for name, declaration in {
@@ -314,10 +320,21 @@ def public_user(row, mfa_enabled: bool | None = None):
             "role": row["role"], "role_label": ROLE_LABELS.get(row["role"], row["role"]),
             "is_active": bool(row["is_active"]),
             "tenant_id": row["tenant_id"] if "tenant_id" in row.keys() else "default",
-            "created_at": row["created_at"]}
+            "created_at": row["created_at"],
+            "email_verified_at": row["email_verified_at"] if "email_verified_at" in row.keys() else None}
     if mfa_enabled is not None:
         data["mfa_enabled"] = mfa_enabled
     return data
+
+
+def _record_email_verification(db, user_id: str, timestamp: str, method: str):
+    changed = db.execute("UPDATE users SET email_verified_at=? WHERE id=? AND email_verified_at IS NULL",
+                         (timestamp, user_id)).rowcount
+    row = db.execute("SELECT * FROM users WHERE id=?", (user_id,)).fetchone()
+    if changed:
+        audit.record(db, "auth.email_verified", actor=public_user(row), target_type="user", target_id=user_id,
+                     details={"method": method})
+    return row
 
 
 def _client_ip(request: Request) -> str:
@@ -693,6 +710,7 @@ def verify_login_code(payload: LoginCodeVerify, request: Request, response: Resp
     email = payload.email.lower()
     keys = _rate_limit_keys(email, _client_ip(request))
     with db_connect() as db:
+        db.execute("BEGIN IMMEDIATE")
         _assert_not_throttled(db, keys)
         row = db.execute("SELECT * FROM users WHERE email=? AND is_active=1", (email,)).fetchone()
         stored = db.execute("SELECT * FROM login_codes WHERE user_id=?", (row["id"],)).fetchone() if row else None
@@ -708,6 +726,7 @@ def verify_login_code(payload: LoginCodeVerify, request: Request, response: Resp
             db.commit()
             raise HTTPException(status_code=401, detail="Invalid or expired code")
         db.execute("DELETE FROM login_codes WHERE user_id=?", (row["id"],))
+        row = _record_email_verification(db, row["id"], now().isoformat(), "email_code")
         return _after_first_factor(db, row, keys, request, response, "email_code")
 
 
@@ -926,6 +945,7 @@ def complete_password_recovery(payload: PasswordRecoveryComplete):
     token_hash = hashlib.sha256(payload.token.encode()).hexdigest()
     timestamp = now()
     with db_connect() as db:
+        db.execute("BEGIN IMMEDIATE")
         token_row = db.execute("""
             SELECT t.*,u.password_salt,u.password_hash FROM password_reset_tokens t
             JOIN users u ON u.id=t.user_id
@@ -941,7 +961,7 @@ def complete_password_recovery(payload: PasswordRecoveryComplete):
         db.execute("UPDATE password_reset_tokens SET used_at=? WHERE user_id=? AND used_at IS NULL",
                    (timestamp.isoformat(), token_row["user_id"]))
         _revoke_sessions(db, token_row["user_id"])
-        user_row = db.execute("SELECT * FROM users WHERE id=?", (token_row["user_id"],)).fetchone()
+        user_row = _record_email_verification(db, token_row["user_id"], timestamp.isoformat(), "password_recovery")
         audit.record(db, "auth.password_reset_completed", actor=public_user(user_row), target_type="user",
                      target_id=token_row["user_id"], details={"sessions_revoked": "all", "mfa_still_required": True})
     return {"status": "password_reset", "sessions_revoked": "all"}
