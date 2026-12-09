@@ -64,7 +64,7 @@ docker run -d --name amlpro -p 8000:8000 \
 
 `docker-compose.yml` runs AMLPro together with a ClamAV daemon (`docker compose up -d`; put secrets in `amlpro.env`). ClamAV needs several minutes and ~1.5 GB RAM to load signatures on first start; uploads return 503 until it is ready.
 
-Run exactly **one** instance (SQLite and the rate limiter are process-local). Terminate TLS at a reverse proxy and set `FORWARDED_ALLOW_IPS` to that proxy's address.
+Run exactly **one** instance (SQLite and the rate limiter are process-local). The image starts one uvicorn worker. Sign-in throttling and lockouts are stored in the database and shared by every worker, but the per-client API rate limit is kept in each worker's memory; in production a `WEB_CONCURRENCY` above 1 raises a configuration warning because the effective API limit multiplies by the worker count. Terminate TLS at a reverse proxy and set `FORWARDED_ALLOW_IPS` to that proxy's address.
 
 Health endpoints: `/health` (process alive), `/ready` (database, evidence storage and configuration OK; 503 otherwise).
 
