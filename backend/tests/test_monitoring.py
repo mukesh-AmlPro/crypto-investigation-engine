@@ -1,11 +1,14 @@
 """Monitoring and alerts (section 28). All chain data here is TEST FIXTURE data."""
 import asyncio
+from concurrent.futures import ThreadPoolExecutor
+from threading import Event
 
 import pytest
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
 from app.auth import get_current_user
-from app.chains.base import ChainAdapter, transfer
+from app.chains.base import ChainAdapter, SourceUnavailable, transfer
 from app.db import connect
 from app.intel import monitoring
 from app.main import app
@@ -76,6 +79,99 @@ def test_baseline_then_new_counterparty_and_large_transfer():
     assert client.post("/api/v1/monitoring/run").json()["alerts"] == 0
 
 
+def test_partial_poll_retries_past_alerted_rows_and_keeps_success_boundary(monkeypatch):
+    as_user(INV)
+    client = TestClient(app)
+    wid = watch(client)
+    assert client.put(f"/api/v1/monitoring/rules/{wid}", json={
+        "alert_activity": True, "alert_new_counterparty": False,
+        "alert_high_risk": False, "alert_sanctions": False,
+    }).status_code == 200
+    assert client.post("/api/v1/monitoring/run").json()["results"][0]["status"] == "baseline"
+
+    def rules():
+        return client.get(f"/api/v1/monitoring/rules/{wid}").json()
+
+    checkpoint = rules()["last_success_at"]
+    calls = []
+    flaky = True
+
+    async def history(self, address, limit=50, cursor=None):
+        calls.append(cursor)
+        if cursor and flaky:
+            raise SourceUnavailable("temporary provider failure")
+        rows = ["new2", "old1"] if cursor else ["new1"]
+        items = [transfer("bitcoin", h, from_address="tb1-old-peer", to_address=W, amount="1", asset="BTC",
+                          timestamp=monitoring.now_iso(), address=address, source="TEST FIXTURE") for h in rows]
+        return self.history_result(address, items, next_cursor=None if cursor else "older")
+
+    monkeypatch.setattr(FakeChain, "history", history)
+    partial = client.post("/api/v1/monitoring/run").json()
+    assert partial["results"][0]["coverage_gap"] and partial["coverage_gaps"] == 1
+    assert rules()["last_success_at"] == checkpoint and "temporary provider failure" in rules()["last_error"]
+    assert client.post("/api/v1/monitoring/run").json()["alerts"] == 0
+    assert calls == [None, "older", None, "older"]
+    assert sum(a["alert_type"] == "coverage_gap" for a in alerts(client)) == 1
+
+    flaky = False
+    resumed = client.post("/api/v1/monitoring/run").json()
+    assert not resumed["results"][0]["coverage_gap"] and resumed["coverage_gaps"] == 0 and resumed["alerts"] == 1
+    assert rules()["last_success_at"] != checkpoint and rules()["last_error"] is None
+    assert {a["tx_hash"] for a in alerts(client) if a["alert_type"] == "activity"} == {"new1", "new2"}
+
+
+def test_empty_continuation_is_read_and_repeated_cursor_is_a_gap():
+    class EmptyPages:
+        cursors = []
+
+        async def history(self, address, limit, cursor=None):
+            self.cursors.append(cursor)
+            return {"items": [], "next_cursor": "older"}
+
+    adapter = EmptyPages()
+    result = asyncio.run(monitoring.read_since_last_check(adapter, W, set(), None, False))
+    assert adapter.cursors == [None, "older"]
+    assert result["gap"] and "repeated history cursor" in result["gap_reason"]
+
+def test_parallel_alert_case_requests_create_one_case(monkeypatch):
+    as_user(INV)
+    client = TestClient(app)
+    watch(client)
+    client.post("/api/v1/monitoring/run")
+    FakeChain.rows.append(("new1", W, "tb1-new-peer", "5"))
+    client.post("/api/v1/monitoring/run")
+    alert_id = alerts(client)[0]["id"]
+    initial_read, other_read = Event(), Event()
+    original = monitoring._get_alert
+
+    def spot_crossing_reads(db, identifier, user):
+        row = original(db, identifier, user)
+        if initial_read.is_set():
+            other_read.set()
+        else:
+            initial_read.set()
+            other_read.wait(1)
+        return row
+
+    monkeypatch.setattr(monitoring, "_get_alert", spot_crossing_reads)
+
+    def create():
+        try:
+            return monitoring.case_from_alert(alert_id, INV)
+        except HTTPException as exc:
+            return exc.status_code
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        first = executor.submit(create)
+        assert initial_read.wait(5)
+        second = executor.submit(create)
+        results = [first.result(timeout=10), second.result(timeout=10)]
+    assert sum(isinstance(result, dict) for result in results) == 1
+    assert 409 in results
+    with connect() as db:
+        assert db.execute("SELECT COUNT(*) FROM cases").fetchone()[0] == 1
+
+
 def test_direction_and_asset_filters():
     as_user(INV)
     client = TestClient(app)
@@ -133,7 +229,10 @@ def test_alert_workflow_privacy_and_case_creation():
     assert len(alerts(client)) == 1
     assert client.patch(f"/api/v1/monitoring/alerts/{alert['id']}", json={"assigned_to": "inv2@example.test"}).status_code == 200
     as_user(INV2)
-    assert len(alerts(client)) == 1  # now visible to the assignee
+    linked = alerts(client)
+    assert len(linked) == 1  # now visible to the assignee
+    assert linked[0]["case_id"] == case["id"]
+    assert client.get(f"/api/v1/cases/{case['id']}").status_code == 404
 
 
 def test_rules_validation_status_and_preferences():

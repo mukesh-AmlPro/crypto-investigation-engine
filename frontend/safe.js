@@ -4,7 +4,8 @@
   const e = s => escapeHtml(s);
   const SEV = {critical: 'b-bad', high: 'b-warn', medium: 'b-warn', low: '', info: ''};
   const STATE = {proposed: 'Proposed', awaiting_execution: 'Ready to execute', executed_success: 'Executed',
-                 executed_failed: 'Executed – failed', replaced: 'Replaced (nonce used)'};
+                 executed_failed: 'Executed – failed', replaced: 'Replaced (nonce used)',
+                 execution_outcome_unknown: 'Executed – outcome unknown', status_unknown: 'Status unknown'};
 
   function findingsHtml(list) {
     if (!list || !list.length) return '<span class="hint">No review points</span>';
@@ -33,6 +34,7 @@
       out.innerHTML = `<div class="kv"><div><span class="hint">Threshold</span><br><strong>${e(c.threshold)} of ${e(c.owners.length)}</strong></div>` +
         `<div><span class="hint">Nonce</span><br><strong>${e(c.nonce)}</strong></div><div><span class="hint">Version</span><br><strong>${e(c.version || '—')}</strong></div>` +
         `<div><span class="hint">Pending in this page</span><br><strong>${e(d.pending_count)}</strong></div></div>` +
+        (d.unknown_count ? `<p class="hint">${e(d.unknown_count)} transaction(s) have an unknown status or outcome.</p>` : '') +
         `<p class="hint">Owners: ${c.owners.map(o => addrLink(net, o)).join(', ')}</p>` +
         (d.config_findings.length ? `<div class="mt">${findingsHtml(d.config_findings)}</div>` : '') +
         `<div class="tablewrap mt">${table(['Nonce', 'State', 'Call (decoded by AMLPro)', 'Confirmations', 'Review points', 'Execution tx'], rows)}</div>` +
@@ -77,7 +79,8 @@
     try {
       if (check) {
         const r = await api(`/api/v1/intel/safe/watches/${check.dataset.sfCheck}/check`, {method: 'POST'});
-        notify(r.status === 'ok' ? `${r.baseline ? 'Baseline recorded' : 'Checked'} · ${r.alerts} new alert(s)` : r.error, r.status === 'ok' ? '' : 'error');
+        const unknown = r.unknown ? ` · ${r.unknown} with unknown status or outcome` : '';
+        notify(r.status === 'ok' ? `${r.baseline ? 'Baseline recorded' : 'Checked'} · ${r.alerts} new alert(s)${unknown}` : r.error, r.status === 'ok' ? '' : 'error');
         loadWatches();
       } else if (remove) {
         await api(`/api/v1/intel/safe/watches/${remove.dataset.sfRemove}`, {method: 'DELETE'}); loadWatches();

@@ -1,5 +1,9 @@
 """Monitoring missed-page recovery, outages, replay and idempotency (#139). Chain data is TEST FIXTURE data."""
 import asyncio
+import json
+from pathlib import Path
+import subprocess
+import sys
 
 import pytest
 from fastapi.testclient import TestClient
@@ -156,3 +160,37 @@ def test_status_discloses_polling_and_recovery_bound(client, monkeypatch):
     assert s["mode"] == "polling" and s["real_time"] is False
     assert s["missed_page_recovery"] == {"max_pages_per_check": 5, "page_size": 50}
     assert "coverage gap" in s["coverage"] and "not real-time" in s["coverage"]
+
+
+def test_restart_finishes_incomplete_history_without_duplicate_alerts(client):
+    wid = setup_watch(client)
+    rule_url = f"/api/v1/monitoring/rules/{wid}"
+    baseline = client.get(rule_url).json()["last_success_at"]
+    PagedChain.rows = rows("restart", 80) + PagedChain.rows
+    PagedChain.fail_on_page = 2
+    failed = asyncio.run(monitoring.check_watch(wid))
+    assert failed["coverage_gap"]
+    assert client.get(rule_url).json()["last_success_at"] == baseline
+
+    child = """
+import asyncio
+import json
+import sys
+from tests.test_monitoring_recovery import PagedChain, monitoring
+
+PagedChain.rows = json.loads(sys.argv[2])
+monitoring.get_adapter = lambda network: PagedChain()
+print(json.dumps(asyncio.run(monitoring.check_watch(sys.argv[1]))))
+"""
+    restarted = subprocess.run(
+        [sys.executable, "-c", child, wid, json.dumps(PagedChain.rows)],
+        cwd=Path(__file__).resolve().parents[1], capture_output=True, text=True, timeout=30,
+    )
+    assert restarted.returncode == 0, restarted.stderr
+    completed = json.loads(restarted.stdout.strip().splitlines()[-1])
+    assert completed["coverage_gap"] is False
+    assert completed["alerts"] == 30
+    assert client.get(rule_url).json()["last_success_at"] > baseline
+    items = client.get("/api/v1/monitoring/alerts", params={"limit": 500}).json()["items"]
+    hashes = [item["tx_hash"] for item in items if item["alert_type"] == "activity"]
+    assert len(hashes) == len(set(hashes)) == 80
