@@ -559,8 +559,7 @@
     {
       "id": "release-restore-key-recovery-ci",
       "task": "A20",
-      "state": "Ready",
-      "next_action": "Read the still-running Windows job for 7334c4a. The previous head 2530f2f passed 726 tests on hosted Windows and Linux. The current head passed 726 hosted Linux tests and 43 focused local Windows tests.",
+      "state": "In Review",
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/2530f2f70b73f750316c64991b3c3a09b8cbbd3c",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/209",
@@ -656,7 +655,18 @@
       "state": "In Review",
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/222",
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/e6757b2a0f210582782a05dee399c199f0d811a7"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/e6757b2a0f210582782a05dee399c199f0d811a7",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/0b6761f2568ad13fc883d39acc333bca46259814"
+      ]
+    },
+    {
+      "id": "account-verification-exact-head-qa",
+      "task": "A21",
+      "state": "Ready",
+      "next_action": "Reconcile PR #234 against latest main and authentication acceptance criteria. Verify exact-head hosted checks and inspect email verification lifecycle coverage for expired, reused and invalid tokens. Extend missing tests without weakening account controls.",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/234",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/143"
       ]
     }
   ],
