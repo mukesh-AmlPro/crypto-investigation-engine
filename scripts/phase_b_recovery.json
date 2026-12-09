@@ -621,12 +621,13 @@
     {
       "id": "dashboard-stack-mergeability-reconcile",
       "task": "A23",
-      "state": "Ready",
-      "next_action": "Diagnose PR #233 mergeability using the actual recovery branch and dashboard head. Reconcile conflicting integration files on the feature branch if verified, preserving queue histories and rerunning private dashboard tests.",
+      "state": "In Review",
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/222",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/233",
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/ca543366065e98e48886981a49e0073796e80bf6"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/ca543366065e98e48886981a49e0073796e80bf6",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/2c27f609825327a3ea3ddc1ec07701a8d0653e8c",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/75c0e9fe8d68885645f0ea859c6e1e60b99036d7"
       ]
     }
   ],
