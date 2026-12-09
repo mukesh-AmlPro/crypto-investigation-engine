@@ -643,8 +643,7 @@
     {
       "id": "release-ci-workflow-overlap",
       "task": "A03",
-      "state": "Ready",
-      "next_action": "Build a combined verification snapshot for the latest #209, #210 and #218 workflow changes. Compare resultant required job names, event routing and Windows regression coverage before proposing an update.",
+      "state": "In Review",
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/209",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/210",
