@@ -549,11 +549,21 @@
     {
       "id": "release-restore-checklist",
       "task": "A20",
-      "state": "Ready",
-      "next_action": "Reconcile verified Windows and Linux restore coverage with the existing operator recovery instructions. Identify gaps around independent encryption-key recovery, rollback and readiness evidence, then verify the next implementation against the canonical restore process.",
+      "state": "In Review",
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/209",
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48152412210"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48152412210",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/2530f2f70b73f750316c64991b3c3a09b8cbbd3c"
+      ]
+    },
+    {
+      "id": "release-restore-key-recovery-ci",
+      "task": "A20",
+      "state": "Ready",
+      "next_action": "Verify the new separate-key restore test on the PR head. Update the operating checklist to record original and rotated decryption keys, staged verification, and actual recovery time.",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/2530f2f70b73f750316c64991b3c3a09b8cbbd3c",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/209"
       ]
     }
   ],
