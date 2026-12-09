@@ -243,3 +243,7 @@ Canvas graphs are saved through `POST/PATCH /api/v1/workspace/investigations` wi
 ### Monitoring: pending (mempool) alerts
 
 `PUT /api/v1/monitoring/rules/{watch_id}` accepts `alert_pending` (default `false`). When enabled on a Bitcoin or Litecoin watch, each check also reads the provider's mempool snapshot and raises one `pending_transaction` alert (severity medium, `tx_hash` = `pending:<txid>`) per new unconfirmed transfer, honouring the rule's direction. The alert details include the spent inputs for a later `/api/v1/intel/tx-lifecycle` check. A failed snapshot is reported in the run result and never fails the confirmed-history check; other networks report `not_supported`.
+
+### DeFi: bounded Uniswap V4 pool history
+
+`GET /api/v1/intel/defi/{network}/v4-pool/{pool_id}?blocks=5000` (1,000–10,000 blocks; counts as a wallet search) returns the pool's Initialize, ModifyLiquidity, Donate and Swap events from the official PoolManager in the bundled pack, newest first, read in 1,000-block windows. A failed window stops the scan and the result says `complete_for_range: false` with the error; at most 200 events are returned (`truncated`). Amounts are raw pool deltas. Networks without an official PoolManager answer 422.
