@@ -13,6 +13,7 @@ from app.chains import chaingate
 from app.chains.base import (ChainAdapter, InvalidCursor, NotConfigured, NotFound, RateLimited, SourceUnavailable,
                              decode_json_cursor, scaled, transfer, ts_iso)
 from app.chains.abi import function_selector, function_signature
+from app.intel.evm_bridge import decode_hyperlane_message_logs
 
 TRANSFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
 ERC1155_SINGLE_TOPIC = "0xc3d58168c5ae7397731d063d5bbf3d657854427343f4c083240f7aacaa2d0f62"
@@ -438,7 +439,11 @@ class EVMChain(ChainAdapter):
         if int(tx.get("value", "0x0"), 16):
             transfers.append(transfer(self.id, h, from_address=tx.get("from"), to_address=tx.get("to"),
                                       amount=scaled(int(tx["value"], 16), 18), asset=self.symbol, fee=fee, **common))
-        for log in receipt.get("logs", []) or []:
+        logs = receipt.get("logs") or []
+        bridge = decode_hyperlane_message_logs(logs if status == "success" else [])
+        for log in logs if isinstance(logs, list) else []:
+            if not isinstance(log, dict) or log.get("removed"):
+                continue
             topics = log.get("topics") or []
             if len(topics) == 4 and topics[0].lower() == ERC1155_SINGLE_TOPIC:
                 decoded = _decode_erc1155_single(log.get("data"))
@@ -476,7 +481,8 @@ class EVMChain(ChainAdapter):
                               url=self.rpc_url, extra={"from": tx.get("from"), "to": tx.get("to"),
                                                        "contract_interaction": bool(tx.get("input") and tx["input"] != "0x"),
                                                        "method_id": tx["input"][:10] if tx.get("input") and tx["input"] != "0x" else None,
-                                                       "contract_created": receipt.get("contractAddress")})
+                                                       "contract_created": receipt.get("contractAddress"),
+                                                       "bridge_messages": bridge["events"], "bridge_flow": bridge["summary"]})
 
     # ----------------------------------------------------------- history
     def history_candidates(self) -> list[tuple[str, str]]:
