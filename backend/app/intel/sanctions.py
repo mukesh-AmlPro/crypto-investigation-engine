@@ -15,7 +15,7 @@ import os
 import sys
 import uuid
 import xml.etree.ElementTree as ET
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import httpx
 
@@ -215,20 +215,26 @@ def update_from_source(url: str = OFAC_URL) -> dict:
     return ingest(download(url), url)
 
 
+def snapshot_state(db) -> dict:
+    ensure_schema(db)
+    row = db.execute("SELECT * FROM sanctions_versions WHERE status='success' ORDER BY retrieved_at DESC LIMIT 1").fetchone()
+    return {
+        "last_successful_update": dict(row) if row else None,
+        "stale": row is None or datetime.now(timezone.utc) - datetime.fromisoformat(row["retrieved_at"]) > timedelta(days=7),
+    }
+
+
 def status() -> dict:
     with connect() as db:
-        ensure_schema(db)
+        snapshot = snapshot_state(db)
         versions = [dict(r) for r in db.execute("SELECT * FROM sanctions_versions ORDER BY retrieved_at DESC LIMIT 20")]
         active = db.execute("SELECT COUNT(*) FROM sanctions_addresses WHERE active=1").fetchone()[0]
-    last_ok = next((v for v in versions if v["status"] == "success"), None)
-    return {"source": SOURCE, "source_url": OFAC_URL, "active_addresses": active, "last_successful_update": last_ok,
-            "stale": last_ok is None or (datetime.now(timezone.utc) - datetime.fromisoformat(last_ok["retrieved_at"])).days > 7,
-            "versions": versions,
+    return {"source": SOURCE, "source_url": OFAC_URL, "active_addresses": active, **snapshot, "versions": versions,
             "other_lists": "UN, EU and UK consolidated lists do not currently publish blockchain addresses as structured "
                            "identifiers; they are not ingested. Names are never converted to addresses."}
 
 
-def screen_address(db, network: str, address: str) -> dict:
+def screen_address(db, network: str, address: str, *, snapshot: dict | None = None) -> dict:
     """Exact screening of one address. Returns classification and matches."""
     ensure_schema(db)
     k = key_for(address)
@@ -254,8 +260,14 @@ def screen_address(db, network: str, address: str) -> dict:
         cls = "Historical exposure"
     else:
         cls = "No match found"
+    note = NO_MATCH_NOTE if cls == "No match found" else None
+    if snapshot is not None and snapshot["stale"]:
+        note = ("The last successful sanctions dataset update is over seven days old. Matches reflect that snapshot."
+                if snapshot["last_successful_update"] else "No sanctions dataset has been ingested; official sanctions screening could not run.")
+        if cls == "No match found":
+            cls = "Insufficient data"
     return {"network": network, "address": address, "classification": cls, "confirmed": confirmed,
-            "potential": potential, "historical": historical, "note": NO_MATCH_NOTE if cls == "No match found" else None}
+            "potential": potential, "historical": historical, "note": note}
 
 
 def dataset_available(db) -> bool:
