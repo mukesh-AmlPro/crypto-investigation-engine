@@ -6,6 +6,33 @@
   const cls = s => ({'Official Sanctions Match': 'b-bad', 'Verified Illicit Attribution': 'b-bad', 'High-Risk Exposure': 'b-bad',
                      'Suspicious / Under Review': 'b-warn', 'Insufficient Data': 'b-warn'}[s] || 'b-ok');
 
+  function sourceLink(label, url) {
+    if (url) {
+      try {
+        const parsed = new URL(url);
+        if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+          return `<a class="link" href="${e(parsed.href)}" target="_blank" rel="noopener">${e(label)}</a>`;
+        }
+      } catch { /* Render the source label when the URL is invalid. */ }
+    }
+    return e(label);
+  }
+
+  function csvCell(value) {
+    const text = String(value ?? '');
+    return csvEscape(/^(?:[\t\r\n]|\s*[=+\-@＝＋－＠])/.test(text) ? "'" + text : text);
+  }
+
+  const snapshotColumns = ['sanctions_snapshot_id', 'sanctions_snapshot_source', 'sanctions_snapshot_sha256',
+    'sanctions_snapshot_retrieved_at', 'sanctions_snapshot_status'];
+
+  function snapshotCells(sanctions) {
+    const version = sanctions.dataset_version || {};
+    const status = !version.id ? 'unavailable' : sanctions.dataset_stale === true ? 'stale' :
+      sanctions.dataset_stale === false ? 'current' : 'freshness unverified';
+    return [version.id, version.source, version.sha256, version.retrieved_at, status];
+  }
+
   function render(d) {
     const net = d.network;
     const counts = Object.entries(d.counts).filter(([, n]) => n).map(([k, n]) => `<span class="badge ${cls(k)}">${e(k)}: ${n}</span>`).join(' ');
@@ -16,7 +43,7 @@
         `<p><b>Sanctions:</b> ${e(r.sanctions.classification)}` + (r.sanctions.confirmed.length ? ` — ${e(r.sanctions.confirmed.map(m => m.entity_name + ' (' + m.source + ')').join('; '))}` : '') +
         (r.sanctions.dataset_version && r.sanctions.dataset_version.retrieved_at ? ` · dataset retrieved ${e(fmtTime(r.sanctions.dataset_version.retrieved_at))}` : '') + '</p>' +
         (r.labels.length ? '<p><b>Labels (with source reliability):</b></p>' + table(['Label', 'Category', 'Classification', 'Source', 'Reviewed'], r.labels.map(l => [e(l.label), e(l.category), e(l.classification),
-          l.source_url ? `<a class="link" href="${e(l.source_url)}" target="_blank" rel="noopener">${e(l.source)}</a>` : e(l.source), e(fmtTime(l.last_reviewed))])) : '<p class="hint">No labels for this address.</p>') +
+          sourceLink(l.source, l.source_url), e(fmtTime(l.last_reviewed))])) : '<p class="hint">No labels for this address.</p>') +
         (r.direct_exposure.length ? '<p><b>Direct exposure:</b></p>' + table(['Counterparty', 'Sanctions', 'Labels', 'Transactions'], r.direct_exposure.map(x => [addrLink(net, x.address), e(x.sanctions),
           e(x.labels.map(l => l.label).join(', ') || '—'), x.transactions.map(h => txLink(net, h)).join(', ')])) : '') +
         (r.indirect_exposure.length ? '<p><b>Indirect exposure:</b></p>' + table(['Address', 'Hop', 'Path'], r.indirect_exposure.map(x => [addrLink(net, x.address), e(x.hop), e((x.path || []).map(short).join(' → '))])) : '') +
@@ -26,23 +53,23 @@
   }
 
   function csv() {
-    const q = v => '"' + String(v ?? '').replaceAll('"', '""') + '"';
-    const rows = [['network', 'address', 'status', 'reasons', 'sanctions', 'labels', 'direct_exposure', 'data_gaps', 'screened_at']]
+    const rows = [['network', 'address', 'status', 'reasons', 'sanctions', 'labels', 'direct_exposure', 'data_gaps', 'screened_at', ...snapshotColumns]]
       .concat(last.results.map(r => [r.network, r.address, r.status, r.reasons.join(' '), r.sanctions.classification,
         r.labels.map(l => `${l.label} [${l.classification}; ${l.source}]`).join(' | '), r.direct_exposure.map(x => x.address).join(' '),
-        r.data_gaps.join(' '), r.freshness.screened_at]));
-    download(`amlpro-screening-${last.network}.csv`, rows.map(r => r.map(q).join(',')).join('\n'), 'text/csv');
+        r.data_gaps.join(' '), r.freshness.screened_at, ...snapshotCells(r.sanctions)]));
+    download(`amlpro-screening-${last.network}.csv`, rows.map(r => r.map(csvCell).join(',')).join('\n'), 'text/csv');
   }
 
   function transactionCsv() {
     if (!lastTx) return;
-    const q = v => '"' + String(v ?? '').replaceAll('"', '""') + '"';
-    const rows = [['network', 'tx_hash', 'address', 'status', 'reasons', 'sanctions', 'labels', 'screened_at']]
+    const rows = [['network', 'tx_hash', 'address', 'status', 'reasons', 'sanctions', 'labels', 'data_gaps', 'screened_at',
+      ...snapshotColumns, 'transaction_source', 'transaction_source_url']]
       .concat(lastTx.results.map(r => [r.network, lastTx.tx_hash, r.address, r.status, r.reasons.join(' '),
         r.sanctions.classification, r.labels.map(l => l.label + ' [' + l.classification + '; ' + l.source + ']').join(' | '),
-        r.freshness.screened_at]));
+        (r.data_gaps || []).join(' '), r.freshness.screened_at, ...snapshotCells(r.sanctions),
+        lastTx.transaction?.source, lastTx.transaction?.source_url]));
     download('amlpro-transaction-screening-' + lastTx.network + '.csv',
-      rows.map(row => row.map(q).join(',')).join('\\n'), 'text/csv');
+      rows.map(row => row.map(csvCell).join(',')).join('\n'), 'text/csv');
   }
 
   async function goTransaction(ev) {
@@ -61,16 +88,15 @@
       const txMeta = [d.transaction.status, d.transaction.block != null ? 'Block ' + d.transaction.block : '',
         d.transaction.timestamp ? fmtTime(d.transaction.timestamp) : '',
         d.transaction.fee != null ? 'Fee ' + d.transaction.fee + ' ' + (d.transaction.fee_asset || '') : ''].filter(Boolean).join(' · ');
-      const txSource = d.transaction.source_url
-        ? '<a class="link" href="' + e(d.transaction.source_url) + '" target="_blank" rel="noopener">' + e(d.transaction.source || 'Transaction source') + '</a>'
-        : e(d.transaction.source || 'Source unavailable');
+      const txSource = sourceLink(d.transaction.source || (d.transaction.source_url ? 'Transaction source' : 'Source unavailable'),
+        d.transaction.source_url);
       $('scTxResult').innerHTML = '<p>' + txLink(network, d.tx_hash) + ' · ' + d.addresses_screened +
         ' participants screened' + (d.addresses_truncated ? ' · <span class="badge b-warn">Participant cap reached</span>' : '') + '</p>' +
         '<p class="hint">' + e(txMeta) + ' · ' + txSource + '</p>' +
         '<p>' + (counts || 'No screening results') + '</p>' +
         (d.results.length ? table(['Address', 'Screening result', 'Reason'], d.results.map(r => [
           addrLink(network, r.address, r.address), '<span class="badge ' + cls(r.status) + '">' + e(r.status) + '</span>',
-          e(r.reasons.join(' '))
+          e(r.reasons.concat(r.data_gaps || []).join(' '))
         ])) : '') +
         (d.invalid_addresses.length ? '<p class="hint">Skipped invalid participant addresses: ' +
           e(d.invalid_addresses.map(x => x.address).join(', ')) + '</p>' : '') +
@@ -81,6 +107,7 @@
 
   async function go(ev) {
     ev.preventDefault();
+    last = null; $('scCsv').classList.add('hidden');
     const addresses = $('scAddrs').value.split(/[\s,;]+/).map(x => x.trim()).filter(Boolean);
     const b = $('scGo'); b.disabled = true; b.textContent = 'Screening…';
     try {

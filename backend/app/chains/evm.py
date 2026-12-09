@@ -79,6 +79,7 @@ PROVIDER_REFUSAL = re.compile(r"unauthori[sz]ed|authenticate|api[ -]?key|forbidd
                               r"too many requests|capacity|quota|upgrade your plan|paid plan|method .{0,40}(not (allowed|"
                               r"supported|available|enabled)|disabled|unsupported)|block range|range (is )?too (large|wide)|"
                               r"exceed(s|ed)? .{0,30}(limit|range|max)|limited to", re.I)
+RPC_RATE_LIMIT = re.compile(r"rate[ -]?limit|too many requests|requests? per (?:second|minute)", re.I)
 
 
 BLOCKSCOUT_RESERVED = {"apikey", "api_key", "type", "address", "url", "filter"}
@@ -126,7 +127,7 @@ def _abi_string(hex_data: str) -> str | None:
     return None
 
 
-def _is_restricted_log_query_error(exc: Exception) -> bool:
+def _is_restricted_log_query_error(exc: Exception | str) -> bool:
     """Recognise provider policy refusals for broad, topic-only eth_getLogs calls."""
     message = str(exc).lower()
     return any(marker in message for marker in (
@@ -140,6 +141,7 @@ def _is_restricted_log_query_error(exc: Exception) -> bool:
 class EVMChain(ChainAdapter):
     family = "EVM"
     decimals = 18
+    capabilities = (*ChainAdapter.capabilities, "block")
 
     def __init__(self, network_id: str):
         name, symbol, chain_id, prefix, rpc, kind, hist = EVM_CONFIG[network_id]
@@ -215,12 +217,23 @@ class EVMChain(ChainAdapter):
                 last_exc = SourceUnavailable(f"{ep['name']} returned a malformed JSON-RPC response")
                 continue
             if data.get("error"):
-                message = chaingate.redact(str((data["error"] or {}).get("message", "unknown")) if isinstance(data["error"], dict)
-                                           else str(data["error"]))
-                if PROVIDER_REFUSAL.search(message):
+                error = data["error"]
+                code = error.get("code") if isinstance(error, dict) else None
+                message = chaingate.redact(str(error.get("message", "unknown") if isinstance(error, dict) else error))
+                restricted_logs = (
+                    method == "eth_getLogs" and params and isinstance(params[0], dict)
+                    and "address" not in params[0] and _is_restricted_log_query_error(message)
+                )
+                log_limit = method == "eth_getLogs" and message.strip().lower() == "limit exceeded"
+                rate_limited = code == 429 or RPC_RATE_LIMIT.search(message)
+                reverted = code == 3 or "execution reverted" in message.lower()
+                if not reverted and (rate_limited or PROVIDER_REFUSAL.search(message) or restricted_logs or log_limit):
                     # The provider refused to serve this call (missing key, plan limit, disabled method, range cap):
                     # that is a property of this endpoint, not the chain's answer, so another endpoint may serve it.
-                    last_exc = SourceUnavailable(f"{self.name} RPC error: {message}")
+                    if rate_limited:
+                        last_exc = RateLimited(f"{self.name} RPC rate limit: {message}")
+                    else:
+                        last_exc = SourceUnavailable(f"{self.name} RPC error: {message}")
                     if not final:
                         self.rpc_fallbacks.append({"from": ep["name"], "method": method, "reason": message[:200],
                                                    "error": "ProviderRefusal"})
@@ -267,6 +280,23 @@ class EVMChain(ChainAdapter):
         if int(chain, 16) != self.chain_id:
             raise SourceUnavailable(f"RPC chain id {int(chain, 16)} does not match {self.name} ({self.chain_id})")
         return {"latest_block": int(block, 16), "chain_id": self.chain_id, **self.rpc_provenance()}
+
+    async def block(self, height: int) -> dict:
+        block = await self.rpc("eth_getBlockByNumber", [hex(height), False], cache=False)
+        if block is None:
+            raise NotFound("No block at that height was returned by the EVM node")
+        if not isinstance(block, dict):
+            raise SourceUnavailable("The EVM node returned an invalid block")
+        try:
+            number = int(block["number"], 16)
+            timestamp = int(block["timestamp"], 16)
+        except (KeyError, TypeError, ValueError) as exc:
+            raise SourceUnavailable("The EVM node returned an invalid block number or timestamp") from exc
+        txs = block.get("transactions")
+        return self.block_result(height, height=number, block_hash=block.get("hash"), timestamp=timestamp,
+                                 previous_hash=block.get("parentHash"),
+                                 transaction_count=len(txs) if isinstance(txs, list) else None,
+                                 transaction_hashes=txs if isinstance(txs, list) else None)
 
     async def balance(self, address):
         a = self.validate(address)

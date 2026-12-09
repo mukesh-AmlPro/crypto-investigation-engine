@@ -64,6 +64,9 @@ jobs:
       - name: Verify monitoring alert-to-case navigation
         run: NODE_PATH=/tmp/pw/node_modules node backend/scripts/browser_monitor_case_check.cjs
 
+      - name: Verify Explorer block-to-transaction navigation
+        run: NODE_PATH=/tmp/pw/node_modules node backend/scripts/browser_block_handoff.cjs
+
       - name: Server log on failure
         if: failure()
         run: tail -n 100 /tmp/uvicorn.log

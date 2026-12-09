@@ -23,6 +23,8 @@ async def collect_history(adapter, address: str, pages: int) -> tuple[list, dict
     items, cursor, fetched, complete, note, error = [], None, 0, None, adapter.history_note, None
     sources = set()
     source_retrievals = []
+    seen_cursors = set()
+    partial_note = None
     for _ in range(pages):
         try:
             page = await adapter.history(address, 50, cursor)
@@ -38,11 +40,24 @@ async def collect_history(adapter, address: str, pages: int) -> tuple[list, dict
         retrieval = {key: page.get(key) for key in ("source", "source_url", "retrieved_at")}
         retrieval["data_kind"] = "history"
         if any(retrieval.get(key) for key in ("source", "source_url", "retrieved_at")):
+            retrieval.update(page=fetched, scanned_range=page.get("scanned_range"),
+                             returned_transfers=len(page["items"]))
             source_retrievals.append(retrieval)
         complete, note = page.get("complete_history"), page.get("coverage_note") or note
+        if page.get("partial_source") or page.get("history_coverage") == "bounded":
+            partial_note = partial_note or page.get("coverage_note") or "A source returned partial history."
         cursor = page.get("next_cursor")
-        if not cursor:
+        if cursor in (None, ""):
             break
+        if not isinstance(cursor, str) or cursor in seen_cursors:
+            error = "The history source returned an invalid or repeated cursor."
+            cursor = None
+            break
+        seen_cursors.add(cursor)
+    if partial_note:
+        note = partial_note
+    if fetched and (partial_note or error or cursor):
+        complete = False
     return items, {"pages_fetched": fetched, "complete_history": complete if fetched else None, "more_available": bool(cursor),
                    "next_cursor": cursor, "coverage_note": note, "history_error": error, "sources": sorted(s for s in sources if s),
                    "source_retrievals": source_retrievals}
