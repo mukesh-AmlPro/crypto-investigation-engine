@@ -610,12 +610,23 @@
     {
       "id": "release-pr-order-current-heads",
       "task": "A02",
-      "state": "Ready",
-      "next_action": "Reconcile exact current heads, CI and overlap for foundational release PRs #208–#211, #218, #222 and #233. Update the existing reconciliation document with their dependency order and outstanding approval or staging checks.",
+      "state": "In Review",
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/208",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/222",
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/233"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/233",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/ca543366065e98e48886981a49e0073796e80bf6"
+      ]
+    },
+    {
+      "id": "dashboard-stack-mergeability-reconcile",
+      "task": "A23",
+      "state": "Ready",
+      "next_action": "Diagnose PR #233 mergeability using the actual recovery branch and dashboard head. Reconcile conflicting integration files on the feature branch if verified, preserving queue histories and rerunning private dashboard tests.",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/222",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/233",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/ca543366065e98e48886981a49e0073796e80bf6"
       ]
     }
   ],
