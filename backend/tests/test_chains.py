@@ -687,6 +687,34 @@ def test_evm_history_falls_back_to_rpc_token_logs_and_says_it_is_partial(mock, m
     assert hist["next_cursor"]  # older blocks can be loaded
 
 
+def test_health_marks_unsupported_history_as_partial(monkeypatch):
+    from unittest.mock import AsyncMock
+    from app.chains import health
+    from app.chains.base import NotSupported
+
+    adapter = AsyncMock()
+    adapter.status.return_value = {"latest_block": 100}
+    adapter.history.side_effect = NotSupported("history unavailable")
+    monkeypatch.setattr(health, "get_adapter", lambda network: adapter)
+    result = run(health.check("polygon"))
+    assert result["status"] == "PARTIAL"
+    assert result["checks"] == {"status": "ok", "balance": "ok", "history": "not supported"}
+
+
+def test_health_reports_monero_privacy_limits_without_querying_address_data(monkeypatch):
+    from unittest.mock import AsyncMock
+    from app.chains import health
+
+    adapter = AsyncMock()
+    adapter.status.return_value = {"latest_block": 100}
+    monkeypatch.setattr(health, "get_adapter", lambda network: adapter)
+    result = run(health.check("monero"))
+    assert result["status"] == "PARTIAL"
+    assert result["checks"] == {"status": "ok", "balance": "not supported", "history": "not supported"}
+    adapter.balance.assert_not_awaited()
+    adapter.history.assert_not_awaited()
+
+
 def test_health_marks_rpc_fallback_history_as_partial(monkeypatch):
     from app.chains import health
 
