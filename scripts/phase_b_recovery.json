@@ -560,12 +560,24 @@
       "id": "release-restore-key-recovery-ci",
       "task": "A20",
       "state": "Ready",
-      "next_action": "Read PR #209 hosted Linux and Windows backend results at the separate-key-test head. The operator checklist is published on the governance branch. Record results and keep an actual staging escrow drill pending approval.",
+      "next_action": "Read the still-running Windows job 148003589904. Linux completed with 726 passes and explicitly passed separate-key restore. Local Windows backup, evidence vault and rekey tests passed 26.",
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/2530f2f70b73f750316c64991b3c3a09b8cbbd3c",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/209",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/3e4c07b42d10e3c1c4d86d302476e313fd3e9688",
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48215922879"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48215922879",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48215922879/job/148003590389",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48215922879/job/148003589904"
+      ]
+    },
+    {
+      "id": "backup-windows-acl-contract",
+      "task": "A20",
+      "state": "Ready",
+      "next_action": "Audit actual Windows ownership and access behavior of backup and evidence paths against the A20 permissions criteria. Test with non-production paths and document or fix any verified differences without assuming POSIX chmod enforces Windows ACLs.",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/209",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/144"
       ]
     }
   ],
