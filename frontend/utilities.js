@@ -61,6 +61,14 @@
     return `<code style="word-break:break-all;overflow-wrap:anywhere">${e(String(v))}</code>`;
   }
 
+  $('utBlockOut').addEventListener('click', ev => {
+    const button = ev.target.closest('button[data-net][data-tx]');
+    if (!button) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    investigateTx(button.dataset.net, button.dataset.tx);
+  });
+
   $('utBlockForm').addEventListener('submit', async ev => {
     ev.preventDefault();
     const out = $('utBlockOut'), button = $('utBlockBtn'), net = $('utBlockNet').value;
