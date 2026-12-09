@@ -662,8 +662,7 @@
     {
       "id": "account-verification-exact-head-qa",
       "task": "A21",
-      "state": "Ready",
-      "next_action": "Read the running hosted backend and security jobs for the mailbox regression. Local Windows authentication, MFA, session and migration tests passed 35.",
+      "state": "In Review",
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/234",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/143",
@@ -686,10 +685,11 @@
       "id": "monitoring-case-authorization-qa",
       "task": "A15",
       "state": "Ready",
-      "next_action": "Verify the live browser alert-to-case journey and backend role isolation. Check that access denial leaves no stale case visible, and connect the focused Node regression to an existing workflow if appropriate.",
+      "next_action": "Verify current monitoring PR hosted results, including the existing frontend job and role-isolation test. Run a real browser handoff against an isolated database if feasible.",
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/220",
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/7d655caaff224561f131e1a122cb554ceda4fb2a"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/7d655caaff224561f131e1a122cb554ceda4fb2a",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/4ebefd781d6d615cbb666061f2aa199181919f29"
       ]
     }
   ],
