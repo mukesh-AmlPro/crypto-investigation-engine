@@ -629,6 +629,15 @@
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/2c27f609825327a3ea3ddc1ec07701a8d0653e8c",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/75c0e9fe8d68885645f0ea859c6e1e60b99036d7"
       ]
+    },
+    {
+      "id": "watchdog-process-exit-next-task",
+      "task": "A03",
+      "state": "In Review",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/222",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/826b45f6507926f796e41af967a9a2b89b3e0bbe"
+      ]
     }
   ],
   "observations": {
