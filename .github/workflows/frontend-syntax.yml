@@ -28,3 +28,5 @@ jobs:
 
       - name: Run screening UI regressions
         run: node --test scripts/tests/test_screening_ui.cjs
+      - name: Run monitoring case navigation regression
+        run: node --test scripts/tests/test_monitor_case_ui.cjs
