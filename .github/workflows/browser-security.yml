@@ -61,6 +61,9 @@ jobs:
       - name: Store HTML payloads through the API and inspect every rendering page
         run: NODE_PATH=/tmp/pw/node_modules node backend/scripts/browser_xss_check.js
 
+      - name: Verify Trace AI finding save and case export
+        run: NODE_PATH=/tmp/pw/node_modules node backend/scripts/browser_trace_case_check.cjs
+
       - name: Verify monitoring alert-to-case navigation
         run: NODE_PATH=/tmp/pw/node_modules node backend/scripts/browser_monitor_case_check.cjs
 
