@@ -84,6 +84,19 @@ def test_priority_chains_return_normalized_block_evidence(mock, network, method,
     assert len(provider.calls) == 1
     if network == "ethereum":
         assert json.loads(provider.calls[0][2])["params"] == ["0x8", False]
+        assert block["transaction_hashes"] == ["0x" + "aa" * 32]
+    else:
+        assert block["transaction_hashes"] == []
+
+
+def test_block_transaction_sample_is_bounded_and_validated():
+    adapter = get_adapter("ethereum")
+    hashes = ["malformed", "0x" + "AB" * 32, "ab" * 32] + [f"{i:064x}" for i in range(30)]
+    block = adapter.block_result(8, height=8, block_hash="ab" * 32, timestamp=1700000000,
+                                 previous_hash=None, transaction_count=len(hashes), transaction_hashes=hashes)
+    assert len(block["transaction_hashes"]) == 23
+    assert block["transaction_hashes"][0] == "0x" + "ab" * 32
+    assert block["transaction_count"] == 33
 
 
 def test_tron_genesis_preserves_omitted_zero_fields(mock):
