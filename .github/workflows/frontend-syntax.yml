@@ -23,3 +23,5 @@ jobs:
           for file in frontend/*.js; do
             node --check "$file"
           done
+      - name: Run monitoring case navigation regression
+        run: node --test scripts/tests/test_monitor_case_ui.cjs
