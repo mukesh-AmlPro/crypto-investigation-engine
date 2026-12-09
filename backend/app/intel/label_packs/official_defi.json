@@ -1,7 +1,7 @@
 {
  "pack": "official-defi-contracts",
- "version": "2026-12-06",
- "description": "DeFi protocol contracts copied from each protocol's own published deployment list (Uniswap docs, Aave address book, Balancer deployments). Each entry links the exact file.",
+ "version": "2026-12-10",
+ "description": "DeFi protocol contracts copied from each protocol's own published deployment list (Uniswap docs, Aave address book, Balancer deployments, Compound comet deployment roots). Each entry links the exact file.",
  "entries": [
   {
    "network": "arbitrum-one",
@@ -1649,6 +1649,222 @@
    "entity": "Uniswap",
    "source": "Uniswap documentation",
    "source_url": "https://github.com/Uniswap/docs/blob/main/content/protocols/v3/deployments/v3-zksync-deployments.mdx"
+  },
+  {
+   "network": "arbitrum-one",
+   "address": "0xA5EDBDD9646f8dFF606d7448e414884C7d905dCA",
+   "label": "Compound V3 USDC.E market (Comet)",
+   "category": "defi",
+   "entity": "Compound",
+   "source": "Compound comet repository deployment roots",
+   "source_url": "https://github.com/compound-finance/comet/blob/f766f51583c23acc33b2a7824654ef2029a96804/deployments/arbitrum/usdc.e/roots.json"
+  },
+  {
+   "network": "arbitrum-one",
+   "address": "0x9c4ec768c28520B50860ea7a15bd7213a9fF58bf",
+   "label": "Compound V3 USDC market (Comet)",
+   "category": "defi",
+   "entity": "Compound",
+   "source": "Compound comet repository deployment roots",
+   "source_url": "https://github.com/compound-finance/comet/blob/f766f51583c23acc33b2a7824654ef2029a96804/deployments/arbitrum/usdc/roots.json"
+  },
+  {
+   "network": "arbitrum-one",
+   "address": "0xd98Be00b5D27fc98112BdE293e487f8D4cA57d07",
+   "label": "Compound V3 USDT market (Comet)",
+   "category": "defi",
+   "entity": "Compound",
+   "source": "Compound comet repository deployment roots",
+   "source_url": "https://github.com/compound-finance/comet/blob/f766f51583c23acc33b2a7824654ef2029a96804/deployments/arbitrum/usdt/roots.json"
+  },
+  {
+   "network": "arbitrum-one",
+   "address": "0x6f7D514bbD4aFf3BcD1140B7344b32f063dEe486",
+   "label": "Compound V3 WETH market (Comet)",
+   "category": "defi",
+   "entity": "Compound",
+   "source": "Compound comet repository deployment roots",
+   "source_url": "https://github.com/compound-finance/comet/blob/f766f51583c23acc33b2a7824654ef2029a96804/deployments/arbitrum/weth/roots.json"
+  },
+  {
+   "network": "base",
+   "address": "0x784efeB622244d2348d4F2522f8860B96fbEcE89",
+   "label": "Compound V3 AERO market (Comet)",
+   "category": "defi",
+   "entity": "Compound",
+   "source": "Compound comet repository deployment roots",
+   "source_url": "https://github.com/compound-finance/comet/blob/f766f51583c23acc33b2a7824654ef2029a96804/deployments/base/aero/roots.json"
+  },
+  {
+   "network": "base",
+   "address": "0x9c4ec768c28520B50860ea7a15bd7213a9fF58bf",
+   "label": "Compound V3 USDBC market (Comet)",
+   "category": "defi",
+   "entity": "Compound",
+   "source": "Compound comet repository deployment roots",
+   "source_url": "https://github.com/compound-finance/comet/blob/f766f51583c23acc33b2a7824654ef2029a96804/deployments/base/usdbc/roots.json"
+  },
+  {
+   "network": "base",
+   "address": "0xb125E6687d4313864e53df431d5425969c15Eb2F",
+   "label": "Compound V3 USDC market (Comet)",
+   "category": "defi",
+   "entity": "Compound",
+   "source": "Compound comet repository deployment roots",
+   "source_url": "https://github.com/compound-finance/comet/blob/f766f51583c23acc33b2a7824654ef2029a96804/deployments/base/usdc/roots.json"
+  },
+  {
+   "network": "base",
+   "address": "0x2c776041CCFe903071AF44aa147368a9c8EEA518",
+   "label": "Compound V3 USDS market (Comet)",
+   "category": "defi",
+   "entity": "Compound",
+   "source": "Compound comet repository deployment roots",
+   "source_url": "https://github.com/compound-finance/comet/blob/f766f51583c23acc33b2a7824654ef2029a96804/deployments/base/usds/roots.json"
+  },
+  {
+   "network": "base",
+   "address": "0x46e6b214b524310239732D51387075E0e70970bf",
+   "label": "Compound V3 WETH market (Comet)",
+   "category": "defi",
+   "entity": "Compound",
+   "source": "Compound comet repository deployment roots",
+   "source_url": "https://github.com/compound-finance/comet/blob/f766f51583c23acc33b2a7824654ef2029a96804/deployments/base/weth/roots.json"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xc3d688B66703497DAA19211EEdff47f25384cdc3",
+   "label": "Compound V3 USDC market (Comet)",
+   "category": "defi",
+   "entity": "Compound",
+   "source": "Compound comet repository deployment roots",
+   "source_url": "https://github.com/compound-finance/comet/blob/f766f51583c23acc33b2a7824654ef2029a96804/deployments/mainnet/usdc/roots.json"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x5D409e56D886231aDAf00c8775665AD0f9897b56",
+   "label": "Compound V3 USDS market (Comet)",
+   "category": "defi",
+   "entity": "Compound",
+   "source": "Compound comet repository deployment roots",
+   "source_url": "https://github.com/compound-finance/comet/blob/f766f51583c23acc33b2a7824654ef2029a96804/deployments/mainnet/usds/roots.json"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x3Afdc9BCA9213A35503b077a6072F3D0d5AB0840",
+   "label": "Compound V3 USDT market (Comet)",
+   "category": "defi",
+   "entity": "Compound",
+   "source": "Compound comet repository deployment roots",
+   "source_url": "https://github.com/compound-finance/comet/blob/f766f51583c23acc33b2a7824654ef2029a96804/deployments/mainnet/usdt/roots.json"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xe85Dc543813B8c2CFEaAc371517b925a166a9293",
+   "label": "Compound V3 WBTC market (Comet)",
+   "category": "defi",
+   "entity": "Compound",
+   "source": "Compound comet repository deployment roots",
+   "source_url": "https://github.com/compound-finance/comet/blob/f766f51583c23acc33b2a7824654ef2029a96804/deployments/mainnet/wbtc/roots.json"
+  },
+  {
+   "network": "ethereum",
+   "address": "0xA17581A9E3356d9A858b789D68B4d866e593aE94",
+   "label": "Compound V3 WETH market (Comet)",
+   "category": "defi",
+   "entity": "Compound",
+   "source": "Compound comet repository deployment roots",
+   "source_url": "https://github.com/compound-finance/comet/blob/f766f51583c23acc33b2a7824654ef2029a96804/deployments/mainnet/weth/roots.json"
+  },
+  {
+   "network": "ethereum",
+   "address": "0x3D0bb1ccaB520A66e607822fC55BC921738fAFE3",
+   "label": "Compound V3 WSTETH market (Comet)",
+   "category": "defi",
+   "entity": "Compound",
+   "source": "Compound comet repository deployment roots",
+   "source_url": "https://github.com/compound-finance/comet/blob/f766f51583c23acc33b2a7824654ef2029a96804/deployments/mainnet/wsteth/roots.json"
+  },
+  {
+   "network": "mantle",
+   "address": "0x606174f62cd968d8e684c645080fa694c1D7786E",
+   "label": "Compound V3 USDE market (Comet)",
+   "category": "defi",
+   "entity": "Compound",
+   "source": "Compound comet repository deployment roots",
+   "source_url": "https://github.com/compound-finance/comet/blob/f766f51583c23acc33b2a7824654ef2029a96804/deployments/mantle/usde/roots.json"
+  },
+  {
+   "network": "optimism",
+   "address": "0x2e44e174f7D53F0212823acC11C01A11d58c5bCB",
+   "label": "Compound V3 USDC market (Comet)",
+   "category": "defi",
+   "entity": "Compound",
+   "source": "Compound comet repository deployment roots",
+   "source_url": "https://github.com/compound-finance/comet/blob/f766f51583c23acc33b2a7824654ef2029a96804/deployments/optimism/usdc/roots.json"
+  },
+  {
+   "network": "optimism",
+   "address": "0x995E394b8B2437aC8Ce61Ee0bC610D617962B214",
+   "label": "Compound V3 USDT market (Comet)",
+   "category": "defi",
+   "entity": "Compound",
+   "source": "Compound comet repository deployment roots",
+   "source_url": "https://github.com/compound-finance/comet/blob/f766f51583c23acc33b2a7824654ef2029a96804/deployments/optimism/usdt/roots.json"
+  },
+  {
+   "network": "optimism",
+   "address": "0xE36A30D249f7761327fd973001A32010b521b6Fd",
+   "label": "Compound V3 WETH market (Comet)",
+   "category": "defi",
+   "entity": "Compound",
+   "source": "Compound comet repository deployment roots",
+   "source_url": "https://github.com/compound-finance/comet/blob/f766f51583c23acc33b2a7824654ef2029a96804/deployments/optimism/weth/roots.json"
+  },
+  {
+   "network": "polygon",
+   "address": "0xF25212E676D1F7F89Cd72fFEe66158f541246445",
+   "label": "Compound V3 USDC market (Comet)",
+   "category": "defi",
+   "entity": "Compound",
+   "source": "Compound comet repository deployment roots",
+   "source_url": "https://github.com/compound-finance/comet/blob/f766f51583c23acc33b2a7824654ef2029a96804/deployments/polygon/usdc/roots.json"
+  },
+  {
+   "network": "polygon",
+   "address": "0xaeB318360f27748Acb200CE616E389A6C9409a07",
+   "label": "Compound V3 USDT market (Comet)",
+   "category": "defi",
+   "entity": "Compound",
+   "source": "Compound comet repository deployment roots",
+   "source_url": "https://github.com/compound-finance/comet/blob/f766f51583c23acc33b2a7824654ef2029a96804/deployments/polygon/usdt/roots.json"
+  },
+  {
+   "network": "scroll",
+   "address": "0xB2f97c1Bd3bf02f5e74d13f02E3e26F93D77CE44",
+   "label": "Compound V3 USDC market (Comet)",
+   "category": "defi",
+   "entity": "Compound",
+   "source": "Compound comet repository deployment roots",
+   "source_url": "https://github.com/compound-finance/comet/blob/f766f51583c23acc33b2a7824654ef2029a96804/deployments/scroll/usdc/roots.json"
+  },
+  {
+   "network": "unichain",
+   "address": "0x2c7118c4C88B9841FCF839074c26Ae8f035f2921",
+   "label": "Compound V3 USDC market (Comet)",
+   "category": "defi",
+   "entity": "Compound",
+   "source": "Compound comet repository deployment roots",
+   "source_url": "https://github.com/compound-finance/comet/blob/f766f51583c23acc33b2a7824654ef2029a96804/deployments/unichain/usdc/roots.json"
+  },
+  {
+   "network": "unichain",
+   "address": "0x6C987dDE50dB1dcDd32Cd4175778C2a291978E2a",
+   "label": "Compound V3 WETH market (Comet)",
+   "category": "defi",
+   "entity": "Compound",
+   "source": "Compound comet repository deployment roots",
+   "source_url": "https://github.com/compound-finance/comet/blob/f766f51583c23acc33b2a7824654ef2029a96804/deployments/unichain/weth/roots.json"
   }
  ]
 }

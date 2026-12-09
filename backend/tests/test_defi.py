@@ -148,9 +148,10 @@ def test_pack_entries_are_sourced_valid_and_unique():
     seen = set()
     assert len(pack["entries"]) > 100
     for e in pack["entries"]:
-        assert e["category"] == "defi" and e["entity"] in {"Uniswap", "Aave", "Balancer"}
+        assert e["category"] == "defi" and e["entity"] in {"Uniswap", "Aave", "Balancer", "Compound"}
         assert e["source_url"].startswith(("https://github.com/Uniswap/docs/", "https://github.com/bgd-labs/aave-address-book/",
-                                           "https://github.com/balancer/balancer-deployments/"))
+                                           "https://github.com/balancer/balancer-deployments/",
+                                           "https://github.com/compound-finance/comet/blob/f766f51583c23acc33b2a7824654ef2029a96804/deployments/"))
         assert len(e["address"]) == 42 and int(e["address"], 16) >= 0
         key = (e["network"], e["address"].lower())
         assert key not in seen
@@ -215,3 +216,91 @@ def test_mixer_pack_is_sourced_pinned_and_labels_carry_the_sanctions_caveat(pack
     with connect() as db:
         row = labels_for(db, "ethereum", [TORNADO_ETH_01])[TORNADO_ETH_01][0]
     assert row["category"] == "mixer" and "not a sanctions designation" in row["analyst_notes"]
+
+
+# ---------------------------------------------------------------- Compound V3 (Comet)
+COMET_USDC = "0xc3d688b66703497daa19211eedff47f25384cdc3"   # comet deployments/mainnet/usdc/roots.json
+USDC = "0x" + "a0" * 20
+WETH = "0x" + "c0" * 20
+BLOCK = "0x1234"
+
+
+class CometAdapter:
+    """baseToken() answers at the transaction block unless historical state is unavailable."""
+    def __init__(self, historical=True):
+        self.historical, self.calls = historical, []
+
+    async def rpc(self, method, params, cache=True):
+        to, data, block = params[0]["to"], params[0]["data"], params[1]
+        self.calls.append((to, data, block))
+        if data == defi.BASE_TOKEN_SELECTOR and (block == "latest" or self.historical):
+            return addr_topic(USDC)
+        return "0x"
+
+    async def _token_meta(self, token):
+        return {USDC: ("USDC", 6), WETH: ("WETH", 18)}.get(token, (None, None))
+
+    def source_name(self):
+        return "test RPC"
+
+
+def comet_supply(contract=COMET_USDC, amount=2500 * 10**6):
+    return {"address": contract, "logIndex": "0x1",
+            "topics": [defi.topic("Supply(address,address,uint256)"), addr_topic(USER), addr_topic(USER)],
+            "data": "0x" + word(amount)}
+
+
+def comet_absorb_collateral(contract=COMET_USDC):
+    absorber = "0x" + "66" * 20
+    return {"address": contract, "logIndex": "0x2",
+            "topics": [defi.topic("AbsorbCollateral(address,address,address,uint256,uint256)"),
+                       addr_topic(absorber), addr_topic(USER), addr_topic(WETH)],
+            "data": "0x" + word(3 * 10**18) + word(9_000 * 10**8)}
+
+
+def comet_receipt(*logs):
+    return {**receipt(*logs), "blockNumber": BLOCK}
+
+
+def test_comet_events_decode_with_their_own_fields_and_differ_from_aave():
+    supply = defi.decode_log(comet_supply())
+    assert (supply["family"], supply["action"]) == (defi.COMET_FAMILY, "supply")
+    assert supply["fields"] == {"from": USER, "dst": USER, "amount": str(2500 * 10**6)}
+    absorb = defi.decode_log(comet_absorb_collateral())
+    assert absorb["action"] == "liquidation" and absorb["fields"]["borrower"] == USER and absorb["fields"]["asset"] == WETH
+    aave = {"address": AAVE_V3_POOL, "topics": [defi.topic("Supply(address,address,address,uint256,uint16)"),
+            addr_topic(TOKEN0), addr_topic(USER), addr_topic(USER)], "data": "0x" + word(int(USER, 16)) + word(5)}
+    assert defi.decode_log(aave)["family"].startswith("Aave")
+    short = {**comet_absorb_collateral(), "data": "0x" + word(1)}
+    assert defi.decode_log(short) is None
+
+
+@pytest.mark.asyncio
+async def test_official_comet_market_is_attributed_and_base_amounts_use_its_base_token(packs):
+    adapter = CometAdapter()
+    out = await defi.decode_receipt("ethereum", comet_receipt(comet_supply(), comet_absorb_collateral()), adapter)
+    supply, absorb = out["events"]
+    assert supply["attribution"]["level"] == "OFFICIAL CONTRACT" and supply["attribution"]["protocol"] == "Compound"
+    assert supply["fields"]["base_token"] == USDC and supply["fields"]["base_token_read_at"] == "transaction block"
+    assert supply["scaled"]["amount"] == {"value": "2500", "symbol": "USDC"}
+    assert absorb["scaled"]["collateral_absorbed"] == {"value": "3", "symbol": "WETH"}
+    assert absorb["scaled"]["value_price_feed_units"] == {"value": "9000", "symbol": "price-feed unit"}
+    assert "USD" not in json.dumps(absorb["scaled"])
+    assert (COMET_USDC, defi.BASE_TOKEN_SELECTOR, BLOCK) in adapter.calls
+    assert out["protocols"] == ["Compound"] and out["actions"] == {"supply": 1, "liquidation": 1}
+
+
+@pytest.mark.asyncio
+async def test_comet_base_token_falls_back_to_latest_block_and_says_so(packs):
+    out = await defi.decode_receipt("ethereum", comet_receipt(comet_supply()), CometAdapter(historical=False))
+    assert out["events"][0]["fields"]["base_token_read_at"] == "latest block"
+    assert out["events"][0]["scaled"]["amount"]["symbol"] == "USDC"
+
+
+@pytest.mark.asyncio
+async def test_comet_lookalike_is_decoded_but_not_attributed(packs):
+    lookalike = "0x" + "77" * 20
+    out = await defi.decode_receipt("ethereum", comet_receipt(comet_supply(lookalike)), CometAdapter())
+    event = out["events"][0]
+    assert event["attribution"]["level"] == "SIGNATURE ONLY" and event["attribution"]["protocol"] is None
+    assert out["protocols"] == []
