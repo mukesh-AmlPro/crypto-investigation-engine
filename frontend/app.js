@@ -99,7 +99,9 @@ async function downloadEvidence(fileId,name){
 }
 async function verifyEvidence(fileId){
  try{const v=await api('/api/v1/cases/'+encodeURIComponent(selectedCaseId)+'/evidence/files/'+encodeURIComponent(fileId)+'/verify');
-  msg($('caseMessage'),v.intact?'Integrity verified: stored file matches recorded SHA-256.':'INTEGRITY FAILURE: '+v.status,v.intact?'success':'error');await openCase(selectedCaseId);
+  const summary=v.intact?'Integrity verified: stored file matches recorded SHA-256.':
+   v.intact===null?'Evidence file is unavailable for verification: '+v.status:'Integrity failure: '+v.status;
+  msg($('caseMessage'),summary,v.intact?'success':'error');await openCase(selectedCaseId);
  }catch(e){msg($('caseMessage'),e.message,'error');}
 }
 $('uploadEvidenceFile').addEventListener('click',async()=>{
@@ -111,7 +113,15 @@ $('uploadEvidenceFile').addEventListener('click',async()=>{
 });
 $('verifyAllEvidence').addEventListener('click',async()=>{
  if(!selectedCaseId)return;
- try{const r=await api('/api/v1/cases/'+encodeURIComponent(selectedCaseId)+'/evidence/verify',{method:'POST'});msg($('caseMessage'),r.files_checked+' file(s) checked · '+(r.all_intact?'all intact':r.failures+' INTEGRITY FAILURE(S)'),r.all_intact?'success':'error');await openCase(selectedCaseId);}
+ try{
+  const r=await api('/api/v1/cases/'+encodeURIComponent(selectedCaseId)+'/evidence/verify',{method:'POST'});
+  const details=[r.files_checked+' file record(s) checked'];
+  if(r.all_intact)details.push('all intact');
+  if(r.failures)details.push(r.failures+' integrity failure(s)');
+  if(r.unavailable)details.push(r.unavailable+' unavailable for verification');
+  msg($('caseMessage'),r.files_checked?details.join(' · '):'No evidence files to verify.',r.all_intact?'success':r.files_checked?'error':'');
+  await openCase(selectedCaseId);
+ }
  catch(e){msg($('caseMessage'),e.message,'error');}
 });
 $('caseForm').addEventListener('submit',async e=>{e.preventDefault();const payload={title:$('caseTitle').value,description:$('caseDescription').value,subject_address:$('caseAddress').value,network:$('caseNetwork').value,priority:$('casePriority').value,assigned_to:$('caseAssignee').value};

@@ -72,6 +72,8 @@ async def check(network: str, deep: bool = True) -> dict:
     except Exception as exc:  # network stack errors
         checks["status"] = f"failed: {type(exc).__name__}"
         error = type(exc).__name__
+    if deep and network == "monero":
+        checks.update(balance="not supported", history="not supported")
     sample = _sample(network)
     if deep and checks["status"] == "ok" and sample:
         for capability in ("balance", "history"):
@@ -104,7 +106,7 @@ async def check(network: str, deep: bool = True) -> dict:
         status = "PARTIAL"
     elif any(str(v).startswith("failed") for v in checks.values()):
         status = "DEGRADED"
-    elif any(str(v).startswith(("needs key", "partial")) for v in checks.values()):
+    elif any(str(v).startswith(("needs key", "partial", "not supported")) for v in checks.values()):
         status = "PARTIAL"
     else:
         status = "LIVE"
