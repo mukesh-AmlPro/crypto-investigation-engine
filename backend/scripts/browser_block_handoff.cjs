@@ -30,13 +30,7 @@ async function checkBlockHandoff() {
       new URL(request.url()).pathname === '/api/v1/intel/tx/ethereum/' + hash);
     await page.getByRole('button', {name: hash, exact: true}).click();
     await loaded;
-    await page.waitForTimeout(100);
-    const navigation = await page.evaluate(() => ({hash: location.hash,
-      transactionPage: document.querySelector('.page[data-page="transaction"]')?.className || null,
-      txHash: document.querySelector('#txHash')?.value || null,
-      txResultVisible: !!document.querySelector('#txResult:not(.hidden)')}));
-    console.log('Block handoff state:', JSON.stringify(navigation));
-    assert.equal(navigation.hash, '#transaction');
+    assert.equal(new URL(page.url()).hash, '#transaction');
     assert.equal(await page.locator('#txNetwork').inputValue(), 'ethereum');
     await page.locator('#txResult:not(.hidden)').getByText(hash, {exact: true}).waitFor();
   } finally {
