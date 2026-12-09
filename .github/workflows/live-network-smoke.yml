@@ -24,10 +24,10 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.12"
 
@@ -117,7 +117,7 @@ jobs:
 
       - name: Upload live network evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: amlpro-live-network-health
           path: |
@@ -146,8 +146,8 @@ jobs:
       AMLPRO_MATRIX_OUT: all-registered-network-matrix.json
       PYTHONDONTWRITEBYTECODE: "1"
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - name: Install backend dependencies
@@ -155,7 +155,7 @@ jobs:
       - name: Record capability matrix including default-disabled adapters
         run: PYTHONPATH=. python scripts/network_matrix.py
       - name: Upload all-registered-network evidence
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: amlpro-all-registered-network-matrix
           path: backend/all-registered-network-matrix.json
