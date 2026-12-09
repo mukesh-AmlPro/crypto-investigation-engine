@@ -147,3 +147,9 @@
 - Bitcoin and Litecoin wallet pages show a "Pending transactions" card (`frontend/pending.js`). It loads the provider's mempool snapshot on request and offers "Check status" per transaction, which calls the lifecycle API with the inputs seen in the snapshot so a later replacement is still detectable after eviction.
 - Phases are shown as text (Confirmed, Unconfirmed, Replaced by a conflicting spend, Not found, Provider unavailable: no phase claimed) with source and observation time; provider text is escaped.
 - Tests: `scripts/tests/test_pending_ui.cjs` 4 passed (network gating, inputs forwarded, REPLACED and UNAVAILABLE rendering, escaping and empty state), added to the frontend workflow; backend suite passed.
+
+## 2026-12-10 — Safe pending transactions use the current threshold and owners (Phase B A16, Safe part)
+
+- `Safe.checkSignatures` reads the Safe's `threshold` at execution time, and `checkNSignatures` rejects a signer that is no longer an owner (GS026) (safe-global/safe-smart-account `contracts/Safe.sol` at `ec12a35`). AMLPro previously compared confirmations with the threshold recorded on the proposal, so a proposal could show `awaiting_execution` after the threshold was raised or a signer was removed.
+- `safe_monitor.lifecycle()` now counts only distinct confirmations from current owners against the Safe's current threshold when both are known; each pending transaction carries a `threshold_note` when the recorded threshold differs or stale signers are present, and the Safe page shows it.
+- Tests: `tests/test_safe_monitor.py` 25 passed (threshold raised and lowered, removed and repeated signers, inspect API note); full backend suite passed.

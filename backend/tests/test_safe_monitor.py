@@ -303,3 +303,35 @@ def test_no_write_methods_exist_on_the_safe_client():
     """Read-only guarantee: the client exposes only GET helpers."""
     public = {n for n in dir(sm.SafeService) if not n.startswith("_")} - set(dir(base.ChainAdapter))
     assert public == {"about", "safe_info", "transactions"}
+
+
+# ------------------------------------------------------------------ current threshold and owners (Phase B A16)
+def signed_by(nonce, *owners, recorded=2):
+    return {**tx(nonce), "confirmationsRequired": recorded,
+            "confirmations": [{"owner": o, "submissionDate": "2026-12-01T00:00:00Z"} for o in owners]}
+
+
+def test_lifecycle_uses_the_current_threshold_not_the_recorded_one():
+    proposal = signed_by(8, OWNER_A, OWNER_B, recorded=2)
+    assert sm.lifecycle(proposal, 7) == "awaiting_execution"
+    assert sm.lifecycle(proposal, 7, safe_threshold=3, owners=[OWNER_A, OWNER_B, NEW_OWNER]) == "proposed"
+    lowered = signed_by(8, OWNER_A, recorded=2)
+    assert sm.lifecycle(lowered, 7, safe_threshold=1, owners=[OWNER_A, OWNER_B]) == "awaiting_execution"
+
+
+def test_confirmations_from_removed_or_repeated_owners_do_not_count():
+    proposal = signed_by(8, OWNER_A, OWNER_B, OWNER_A)
+    assert sm.valid_confirmations(proposal, [OWNER_A, OWNER_B]) == 2
+    assert sm.valid_confirmations(proposal, [OWNER_A, NEW_OWNER]) == 1
+    assert sm.lifecycle(proposal, 7, safe_threshold=2, owners=[OWNER_A, NEW_OWNER]) == "proposed"
+
+
+def test_inspect_explains_threshold_change_and_stale_signers(service):
+    service["info"] = {**INFO, "threshold": 3, "owners": [OWNER_A, NEW_OWNER, RECIPIENT]}
+    service["txs"] = [signed_by(8, OWNER_A, OWNER_B, recorded=2), tx(6, executed=True, successful=True)]
+    body = TestClient(app).get(f"/api/v1/intel/safe/ethereum/{SAFE.lower()}").json()
+    pending, executed = body["transactions"]
+    assert pending["state"] == "proposed" and pending["confirmations_required"] == 2
+    assert "threshold is now 3; this proposal recorded 2" in pending["threshold_note"]
+    assert "1 confirmation(s) came from addresses that are no longer owners" in pending["threshold_note"]
+    assert executed["state"] == "executed_success" and executed["threshold_note"] is None
