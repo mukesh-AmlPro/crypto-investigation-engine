@@ -30,7 +30,7 @@ test('block lookup advertises only supported networks and renders observed or un
       calls.push(path);
       if (fail) throw new Error('Provider unavailable');
       return { height: 0, block_hash: 'observed-hash', previous_hash: null, timestamp: null,
-        transaction_count: 0, source: '<Provider>', retrieved_at: '2026-12-08T00:00:00Z',
+        transaction_count: 1, transaction_hashes: ['fixture-tx'], source: '<Provider>', retrieved_at: '2026-12-08T00:00:00Z',
         coverage_note: 'Finality is unverified.' };
     },
   });
@@ -43,9 +43,11 @@ test('block lookup advertises only supported networks and renders observed or un
   await element('utBlockForm').submit({ preventDefault() {} });
   assert.deepEqual(calls, ['/api/v1/chains/bitcoin/block/0']);
   assert.match(element('utBlockOut').innerHTML, /observed-hash/);
-  assert.match(element('utBlockOut').innerHTML, /Transactions<\/dt><dd[^>]*>0</);
+  assert.match(element('utBlockOut').innerHTML, /Transactions<\/dt><dd[^>]*>1</);
   assert.match(element('utBlockOut').innerHTML, /&lt;Provider&gt;/);
   assert.match(element('utBlockOut').innerHTML, /Finality is unverified/);
+  assert.match(element('utBlockOut').innerHTML, /data-net="bitcoin" data-tx="fixture-tx"/);
+  assert.match(element('utBlockOut').innerHTML, /Showing 1 of 1 transactions/);
   fail = true;
   await element('utBlockForm').submit({ preventDefault() {} });
   assert.match(element('utBlockOut').innerHTML, /Provider unavailable/);
