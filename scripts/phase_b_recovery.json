@@ -733,10 +733,11 @@
       "id": "trace-assistant-report-evidence-roundtrip",
       "task": "A18",
       "state": "Ready",
-      "next_action": "Reconcile PR #227 and the existing case report pipeline. Verify that deterministic Trace AI statements preserve evidence identifiers and incomplete-data disclosures in a case export, and fill any verified gap.",
+      "next_action": "Verify Trace AI findings survive real case API JSON and PDF export. The UI now sends automated findings containing evidence IDs, transactions, sources, coverage and gaps. Add repeatable CI regression spanning save and export.",
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/227",
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/140"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/140",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/58f37d389b38dd9a89e145abc0b0762e741eeafd"
       ]
     }
   ],
