@@ -732,14 +732,24 @@
     {
       "id": "trace-assistant-report-evidence-roundtrip",
       "task": "A18",
-      "state": "Ready",
-      "next_action": "Read the exact-head hosted Chromium save and export journey. Verify the uploaded fixture appears as Automated finding with the expected provenance and coverage.",
+      "state": "In Review",
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/227",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/140",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/58f37d389b38dd9a89e145abc0b0762e741eeafd",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/0391fb82654938b7b51f0e4c813c4915341317e4",
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/a37bb58a3e98e922e7137f6fb1af52357ed9ba09"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/a37bb58a3e98e922e7137f6fb1af52357ed9ba09",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48220266416/job/148018352478"
+      ]
+    },
+    {
+      "id": "block-explorer-evidence-navigation",
+      "task": "A09",
+      "state": "Ready",
+      "next_action": "Review the current block explorer PR and verify that opening a block transaction preserves its network and transfers into the regular Explorer detail. Check the bounded result and unsupported-provider states before adding UI functionality.",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/219",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/137"
       ]
     }
   ],
