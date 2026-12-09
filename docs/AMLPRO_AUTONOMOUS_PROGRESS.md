@@ -218,3 +218,9 @@
 - `EVMChain._token_meta_at(contract, block)` reads `decimals()`/`symbol()` at the transaction's block and falls back to the latest block when the provider cannot serve that state (for example BNB's pruned public RPC, see the A09 matrix), returning which block answered.
 - DeFi receipt decoding uses it, so `tokens[<address>].read_at` states "transaction block" or "latest block"; the existing `_token_meta` callers (balance changes, approvals, history) are unchanged.
 - Tests: `tests/test_defi.py` 20 passed (transaction-block read, pruned-node fallback, no block, and the recorded `read_at` in decoding); full backend suite passed.
+
+## 2026-12-10 — Uniswap V4 pool lifecycle events (Phase B A11)
+
+- DeFi decoding adds Uniswap V4 `Initialize`, `ModifyLiquidity` and `Donate` from `IPoolManager.sol` (Uniswap/v4-core `bea7f6d`); topic hashes match the published V4 events. `PoolId` decodes as bytes32, `Currency`/`IHooks` as addresses (address(0) = native currency), ticks and liquidity deltas as signed integers, `salt` as bytes32.
+- A pool initialised with a non-zero hooks contract carries a `hooks_note`: hooks run custom code on swaps and liquidity changes and should be reviewed. Events from the official PoolManager are OFFICIAL CONTRACT; amounts stay raw because pool currencies are not resolved for later transactions.
+- Tests: `tests/test_defi.py` 22 passed; full backend suite passed. This covers the event-decoding part of drafts #105/#106 on current main; bounded pool history (#107) remains open.

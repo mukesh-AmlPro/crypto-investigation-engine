@@ -84,6 +84,14 @@ EVENTS = [
      ["sender", "recipient"], ["amount0", "amount1", "sqrt_price_x96", "liquidity", "tick"]),
     ("Swap(bytes32,address,int128,int128,uint160,uint128,int24,uint24)", "Uniswap V4-style pool manager", "swap",
      ["pool_id", "sender"], ["amount0", "amount1", "sqrt_price_x96", "liquidity", "tick", "fee"]),
+    # Uniswap V4 PoolManager pool lifecycle (IPoolManager.sol in Uniswap/v4-core). PoolId is bytes32; Currency and
+    # IHooks are addresses (address(0) is the chain's native currency).
+    ("Initialize(bytes32,address,address,uint24,int24,address,uint160,int24)", "Uniswap V4-style pool manager",
+     "pool_initialize", ["pool_id", "currency0", "currency1"], ["fee", "tick_spacing", "hooks", "sqrt_price_x96", "tick"]),
+    ("ModifyLiquidity(bytes32,address,int24,int24,int256,bytes32)", "Uniswap V4-style pool manager", "liquidity_change",
+     ["pool_id", "sender"], ["tick_lower", "tick_upper", "liquidity_delta", "salt"]),
+    ("Donate(bytes32,address,uint256,uint256)", "Uniswap V4-style pool manager", "donate",
+     ["pool_id", "sender"], ["amount0", "amount1"]),
     ("Swap(bytes32,address,address,uint256,uint256)", "Balancer V2-style vault", "swap",
      ["pool_id", "token_in", "token_out"], ["amount_in", "amount_out"]),
     ("TokenExchange(address,int128,uint256,int128,uint256)", "Curve-style pool", "swap",
@@ -133,11 +141,13 @@ EVENTS = [
     ("Withdrawal(address,bytes32,address,uint256)", "Tornado Cash-style mixer pool", "mixer_withdrawal",
      ["relayer"], ["to", "nullifier_hash", "fee"]),
 ]
-SIGNED = {"amount0", "amount1", "tick", "sold_id", "bought_id"}
+SIGNED = {"amount0", "amount1", "tick", "sold_id", "bought_id", "tick_spacing", "tick_lower", "tick_upper",
+          "liquidity_delta"}
 ADDRESS_FIELDS = {"sender", "to", "recipient", "token_in", "token_out", "reserve", "on_behalf_of", "user",
                   "repayer", "collateral_asset", "debt_asset", "liquidator", "target", "asset", "initiator",
-                  "token", "owner", "receiver", "buyer", "dst", "src", "relayer", "from", "absorber", "borrower"}
-HEX_FIELDS = {"pool_id", "commitment", "nullifier_hash"}
+                  "token", "owner", "receiver", "buyer", "dst", "src", "relayer", "from", "absorber", "borrower",
+                  "currency0", "currency1", "hooks"}
+HEX_FIELDS = {"pool_id", "commitment", "nullifier_hash", "salt"}
 ATTRIBUTED_CATEGORIES = {"defi", "mixer"}
 BY_TOPIC: dict[tuple[str, int], tuple] = {}
 for _sig, _family, _action, _indexed, _data in EVENTS:
@@ -285,6 +295,9 @@ async def decode_receipt(network: str, receipt: dict, adapter: EVMChain | None =
         else:
             e["attribution"] = {"level": "SIGNATURE ONLY", "protocol": None,
                                 "note": f"Standard {e['family']} event; the contract is not attributed to a named protocol"}
+        if e["action"] == "pool_initialize" and int(f.get("hooks") or "0x0", 16):
+            f["hooks_note"] = ("This pool calls a hooks contract on swaps and liquidity changes; its code can change "
+                               "how the pool behaves. Review the hooks contract before relying on the pool.")
         if c in comet_base:
             f["base_token"] = comet_base[c]["token"]
             f["base_token_read_at"] = comet_base[c]["read_at"]
