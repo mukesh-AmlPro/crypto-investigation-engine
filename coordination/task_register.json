@@ -18,12 +18,12 @@
       "checkpoint": null,
       "created": "2026-12-08"
     },
-    {
-      "id": "NVIDIA-003",
-      "title": "Persistent checkpoint save/load",
+{
+      "id": "NVIDIA-010",
+      "title": "Run integration tests and verify no impact on Codex workspace",
       "owner": "NVIDIA",
-      "status": "Backlog",
-      "dependencies": ["NVIDIA-002"],
+      "status": "Completed",
+      "dependencies": ["NVIDIA-009"],
       "checkpoint": null,
       "created": "2026-12-08"
     },
