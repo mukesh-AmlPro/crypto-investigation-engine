@@ -1,7 +1,7 @@
 """Tenant-aware AMLPro investigation case management API.
 
-Case access is enforced server-side. Analysts can access only cases they own
-or are assigned. Senior analysts and admins can access cases in their tenant.
+Investigators edit cases they own or are assigned. A designated reviewer can
+read the case. The Super Admin manages assignments within their tenant.
 """
 import json
 import os
@@ -65,6 +65,8 @@ def initialize_case_store() -> None:
             "tenant_id": "TEXT NOT NULL DEFAULT 'default'",
             "owner_user_id": "TEXT NOT NULL DEFAULT ''",
             "assigned_user_id": "TEXT",
+            "reviewer_user_id": "TEXT",
+            "reviewer_email": "TEXT NOT NULL DEFAULT ''",
         }
         for name, declaration in migrations.items():
             if name not in columns:
@@ -72,6 +74,7 @@ def initialize_case_store() -> None:
         db.execute("CREATE INDEX IF NOT EXISTS idx_cases_tenant_updated ON cases(tenant_id, updated_at DESC)")
         db.execute("CREATE INDEX IF NOT EXISTS idx_cases_owner ON cases(tenant_id, owner_user_id)")
         db.execute("CREATE INDEX IF NOT EXISTS idx_cases_assignee ON cases(tenant_id, assigned_user_id)")
+        db.execute("CREATE INDEX IF NOT EXISTS idx_cases_reviewer ON cases(tenant_id, reviewer_user_id)")
         db.execute("CREATE INDEX IF NOT EXISTS idx_notes_case ON case_notes(case_id, created_at)")
         db.execute("CREATE INDEX IF NOT EXISTS idx_evidence_case ON case_evidence(case_id, created_at)")
         db.execute("CREATE INDEX IF NOT EXISTS idx_events_case ON case_events(case_id, created_at)")
@@ -107,6 +110,7 @@ class CaseUpdate(BaseModel):
     status: str | None = Field(default=None, pattern="^(open|in_progress|pending_review|closed)$")
     priority: str | None = Field(default=None, pattern="^(low|medium|high|critical)$")
     assigned_to: str | None = Field(default=None, max_length=254)
+    reviewer_email: str | None = Field(default=None, max_length=254)
 
 
 class NoteCreate(BaseModel):
@@ -133,16 +137,20 @@ def record_event(db: sqlite3.Connection, case_id: str, event_type: str,
                  target_type="case", target_id=case_id, details=details)
 
 
+def can_edit_case(row: sqlite3.Row, user: dict) -> bool:
+    return user["role"] == SUPER_ADMIN or user["id"] in (row["owner_user_id"], row["assigned_user_id"])
+
+
 def ensure_case(db: sqlite3.Connection, case_id: str,
-                user: dict | None = None) -> sqlite3.Row:
+                user: dict | None = None, *, allow_reviewer: bool = False) -> sqlite3.Row:
     row = db.execute("SELECT * FROM cases WHERE id = ?", (case_id,)).fetchone()
     if row is None:
         raise HTTPException(status_code=404, detail="Investigation case not found")
     if user is not None:
         tenant_id = user.get("tenant_id", "default")
-        denied = row["tenant_id"] != tenant_id or (
-            user["role"] != SUPER_ADMIN and user["id"] not in (row["owner_user_id"], row["assigned_user_id"])
-        )
+        can_edit = can_edit_case(row, user)
+        can_review = allow_reviewer and user["id"] == row["reviewer_user_id"]
+        denied = row["tenant_id"] != tenant_id or not (can_edit or can_review)
         if denied:
             # Record the denial durably, then answer exactly like a missing case
             # so case identifiers cannot be enumerated across permission boundaries.
@@ -160,15 +168,16 @@ def case_payload(row: sqlite3.Row) -> dict[str, Any]:
     return dict(row)
 
 
-def resolve_assignee(db: sqlite3.Connection, email: str, tenant_id: str) -> sqlite3.Row | None:
+def resolve_assignee(db: sqlite3.Connection, email: str, tenant_id: str, *, role_name: str = "Assignee") -> sqlite3.Row | None:
+    email = email.strip()
     if not email:
         return None
     user = db.execute(
         "SELECT id,email FROM users WHERE lower(email)=lower(?) AND tenant_id=? AND is_active=1",
-        (email.strip(), tenant_id),
+        (email, tenant_id),
     ).fetchone()
     if user is None:
-        raise HTTPException(status_code=400, detail="Assignee must be an active user in this tenant")
+        raise HTTPException(status_code=400, detail=f"{role_name} must be an active user in this tenant")
     return user
 
 
@@ -208,8 +217,8 @@ def list_cases(
 ):
     clauses, params = ["tenant_id = ?"], [user.get("tenant_id", "default")]
     if user["role"] != SUPER_ADMIN:
-        clauses.append("(owner_user_id = ? OR assigned_user_id = ?)")
-        params.extend([user["id"], user["id"]])
+        clauses.append("(owner_user_id = ? OR assigned_user_id = ? OR reviewer_user_id = ?)")
+        params.extend([user["id"]] * 3)
     if status:
         clauses.append("status = ?"); params.append(status)
     if priority:
@@ -227,14 +236,14 @@ def list_cases(
 @router.get("/{case_id}")
 def get_case(case_id: str, user=Depends(get_current_user)):
     with connect() as db:
-        row = ensure_case(db, case_id, user)
+        row = ensure_case(db, case_id, user, allow_reviewer=True)
         notes = db.execute("SELECT * FROM case_notes WHERE case_id=? ORDER BY created_at", (case_id,)).fetchall()
         evidence = db.execute("SELECT * FROM case_evidence WHERE case_id=? ORDER BY created_at", (case_id,)).fetchall()
         events = db.execute("SELECT * FROM case_events WHERE case_id=? ORDER BY created_at", (case_id,)).fetchall()
         from app.evidence_vault import list_case_files
         files = list_case_files(db, case_id)
     result = case_payload(row)
-    result.update({"notes": [dict(x) for x in notes], "evidence_files": files,
+    result.update({"can_edit": can_edit_case(row, user), "notes": [dict(x) for x in notes], "evidence_files": files,
                    "evidence": [dict(x) for x in evidence],
                    "events": [{**dict(x), "details": json.loads(x["details_json"])} for x in events]})
     return result
@@ -247,7 +256,7 @@ def update_case(case_id: str, payload: CaseUpdate, user=Depends(get_current_user
         raise HTTPException(status_code=400, detail="No case fields supplied for update")
     with connect() as db:
         old = ensure_case(db, case_id, user)
-        if old["status"] == "closed" and changes.get("status") != "open":
+        if old["status"] == "closed" and changes.get("status") != "open" and set(changes) != {"reviewer_email"}:
             raise HTTPException(status_code=409, detail="Closed cases must be reopened before editing")
         if "assigned_to" in changes:
             if user["role"] != SUPER_ADMIN:
@@ -255,6 +264,12 @@ def update_case(case_id: str, payload: CaseUpdate, user=Depends(get_current_user
             assignee = resolve_assignee(db, changes["assigned_to"] or "", user.get("tenant_id", "default"))
             changes["assigned_user_id"] = assignee["id"] if assignee else None
             changes["assigned_to"] = assignee["email"] if assignee else ""
+        if "reviewer_email" in changes:
+            if user["role"] != SUPER_ADMIN:
+                raise HTTPException(status_code=403, detail="Only the Super Admin can designate a case reviewer")
+            reviewer = resolve_assignee(db, changes["reviewer_email"], old["tenant_id"], role_name="Reviewer")
+            changes["reviewer_user_id"] = reviewer["id"] if reviewer else None
+            changes["reviewer_email"] = reviewer["email"] if reviewer else ""
         if changes.get("status") == "closed":
             changes["closed_at"] = utc_now()
         elif changes.get("status") == "open":
@@ -264,6 +279,9 @@ def update_case(case_id: str, payload: CaseUpdate, user=Depends(get_current_user
         db.execute(f"UPDATE cases SET {assignments} WHERE id = ?", (*changes.values(), case_id))
         record_event(db, case_id, "case_updated", user["email"],
                      {"changed_fields": sorted(changes.keys())}, user=user)
+        if "reviewer_user_id" in changes and changes["reviewer_user_id"] != old["reviewer_user_id"]:
+            record_event(db, case_id, "reviewer_changed", user["email"],
+                         {"previous_user_id": old["reviewer_user_id"], "reviewer_user_id": changes["reviewer_user_id"]}, user=user)
         row = ensure_case(db, case_id, user)
     return case_payload(row)
 

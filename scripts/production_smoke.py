@@ -15,6 +15,8 @@ PAGES = {"/": "Follow the Funds", "/report": 'id="reportForm"', "/legal": 'id="l
          "/dashboard/": "AMLPro", "/dashboard/fundflow3d.bundle.js": "three"}
 
 
+SIGNED_OUT_PROBES = ("/api/v1/auth/me", "/api/v1/intel/sanctions/screen/ethereum/0x0000000000000000000000000000000000000000")
+
 def get(path, accept="text/html"):
     req = urllib.request.Request(BASE + path, headers={"Accept": accept, "User-Agent": "amlpro-production-smoke"})
     with urllib.request.urlopen(req, timeout=30) as r:
@@ -54,15 +56,20 @@ def main() -> int:
                     failures.append(f"/api/v1/public/networks: only {len(items)} networks")
         except Exception as exc:
             failures.append(f"{path}: {type(exc).__name__}: {exc}")
-    try:
-        status, _ = get("/api/v1/intel/screen", "application/json")
-        failures.append(f"/api/v1/intel/screen answered {status} without sign-in")
-    except urllib.error.HTTPError as exc:
-        report["signed_out_api"] = exc.code
-        if exc.code not in (401, 403, 405):
-            failures.append(f"/api/v1/intel/screen without sign-in returned {exc.code}")
-    except Exception as exc:
-        failures.append(f"/api/v1/intel/screen: {type(exc).__name__}: {exc}")
+    # Signed-out requests to GET routes that need a session must answer exactly 401. (A POST-only route such as
+    # /api/v1/intel/screen answers 405 to GET before authentication runs, which proves nothing about sign-in.)
+    report["signed_out_api"] = {}
+    for path in SIGNED_OUT_PROBES:
+        try:
+            status, _ = get(path, "application/json")
+            report["signed_out_api"][path] = status
+            failures.append(f"{path} answered {status} without sign-in")
+        except urllib.error.HTTPError as exc:
+            report["signed_out_api"][path] = exc.code
+            if exc.code != 401:
+                failures.append(f"{path} without sign-in returned {exc.code}, expected 401")
+        except Exception as exc:
+            failures.append(f"{path}: {type(exc).__name__}: {exc}")
     print(json.dumps({"base": BASE, **report}, indent=2))
     for f in failures:
         print("FAIL", f)

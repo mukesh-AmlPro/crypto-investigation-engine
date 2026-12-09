@@ -86,7 +86,7 @@ def _open_case(db, case_id, user):
 def list_links(case_id: str, user=Depends(get_current_user)):
     with connect() as db:
         ensure_schema(db)
-        ensure_case(db, case_id, user)
+        ensure_case(db, case_id, user, allow_reviewer=True)
         rows = db.execute("SELECT * FROM case_links WHERE case_id=? ORDER BY added_at", (case_id,)).fetchall()
     return {"items": [dict(r) for r in rows], "note_kinds": NOTE_KINDS, "decisions": DECISIONS}
 
@@ -166,7 +166,7 @@ def set_decision(case_id: str, payload: DecisionIn, user=Depends(get_current_use
 
 def build_report(db, case_id: str, user: dict) -> dict:
     ensure_schema(db)
-    case = dict(ensure_case(db, case_id, user))
+    case = dict(ensure_case(db, case_id, user, allow_reviewer=True))
     tenant = user.get("tenant_id", "default")
     links = [dict(r) for r in db.execute("SELECT * FROM case_links WHERE case_id=? ORDER BY added_at", (case_id,))]
     notes = [dict(r) for r in db.execute("SELECT * FROM case_notes WHERE case_id=? ORDER BY created_at", (case_id,))]

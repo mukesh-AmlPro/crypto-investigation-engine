@@ -24,6 +24,8 @@ SUPER_ADMIN_ONLY = {
     "POST /api/v1/labels/import", "GET /api/v1/labels/review-queue", "POST /api/v1/labels/records/{label_id}/review",
     # Commercial entitlements administration (workspace PR #133); checked only when the routes exist.
     "GET /api/v1/admin/entitlements", "PUT /api/v1/admin/entitlements/users/{user_id}", "PUT /api/v1/admin/entitlements/{plan}",
+    # Private development progress dashboard (PR #233).
+    "GET /api/v1/admin/development-progress", "GET /api/v1/admin/development-progress/view",
 }
 INVESTIGATOR = {"id": "inv-rbac", "email": "inv-rbac@example.test", "display_name": "Inv", "role": "investigator",
                 "tenant_id": "default", "is_active": True, "created_at": "2026-01-01T00:00:00+00:00"}

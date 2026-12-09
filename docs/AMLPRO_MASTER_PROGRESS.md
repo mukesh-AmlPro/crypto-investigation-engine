@@ -67,11 +67,18 @@ These directives define scope and limits for all work:
 | M16 | DeFi intelligence (matrix #9): receipt decoding of 17 events, evidence-based attribution, 183-entry official pack (Uniswap, Aave, Balancer), dashboard card | `3f056b9` (PR #158) | Live job 146053012609: 6 networks decoded on real transactions | DONE |
 | M11 | Feature parity matrix (18 capabilities, evidence, gaps) | `b4da30f`, `2746714` | `AMLPRO_FEATURE_MATRIX.md` | DONE |
 
-| M17 | Bounded EVM call-frame gas profile and receipt-level fee details; provider failure leaves fee unavailable | PR #197 merged as `9a0c9fe`; code `0b96de6`, checkpoint `550a3b6` | 702 backend tests and security, browser security, entitlements, frontend syntax and live network smoke passed on the PR; post-merge main CI passed | DONE |
+| M17 | Bounded EVM call-frame gas profile and receipt-level fee details; provider failure leaves fee unavailable | PR #197 merged as `9a0c9fe` | Feature regression tests and the six required CI workflows passed before merge; gas profiler is on main | DONE |
 
 Earlier cycles (1–18: #136–#142 slices, PRs #146–#154, scorecard) are recorded in `AMLPRO_MASTER_EXECUTION_STATUS.md`.
 
-| M18 | BSC keyless history resilience: include a free public BNB RPC fallback and fail over on broad `eth_getLogs` policy refusals (address-specific and `limit exceeded`); preserve partial coverage until real data confirms results | PR pending; tests in `backend/tests/test_chains.py` | Regression tests cover refusal failover and do not fail over on execution reverts. CI/live BSC history evidence pending; no production environment changes | IN PROGRESS |
+| M19 | PQ5 workspace overview redesign: responsive investigation shortcuts to wallet, transaction, fund-flow, and screening workflows; remove stale hard-coded network count | PR #202 merged as `fdd779e`; `backend/tests/test_internal_links.py` and desktop/mobile `scripts/ui_sweep.js` assertions | All six workflows green (runs 47756745485–47756745836); code complete, owner deployment and live acceptance pending | DONE |
+
+| M18 | BSC keyless RPC history failover and broad-log refusal handling | PR #201, head `7cdc40b` | Core backend/security/browser/frontend/entitlement/live-smoke checks passed; live BSC source returned HTTP 429 and optional ChainGate probe was rate-limited (HTTP 429); keep BSC PARTIAL and PR open | TESTING |
+| M20 | PQ9 BNB event-assisted monitoring with history-derived alerts and polling fallback | PR #205 merged as `36042e2`; branch `codex/bsc-monitor-websocket-events-pq9` | Six CI workflows green on final PR head `762bec5`; backend and entitlement suites each passed 721 tests. No live WSS event or production acceptance recorded; PQ9 remains PARTIAL. | TESTING |
+
+| M21 | PQ10 sourced label expansion: Bitcoin mining-pool payout addresses | PR #206 code head `126ded0` (branch `codex/bitcoin-mining-pool-labels-pq10`) | All six workflows green (runs 47870365816, 47870365914, 47870366136, 47870365867, 47870366071, 47870365783); backend suite 722 passed. Static 2026-06-30 snapshot; the broader label-coverage gap remains. | TESTING |
+
+| M21 | PQ10 sourced label expansion: Bitcoin mining-pool payout addresses | PR #206 (branch `codex/bitcoin-mining-pool-labels-pq10`) | 201 entries pinned to MIT upstream commit `0158b59`; imported as community labels, medium confidence, indirect association; tests and CI pending | IN PROGRESS |
 
 ## Launch checklist (public launch target: within 48 hours of 2026-12-06 11:30 UTC)
 
@@ -100,10 +107,10 @@ The owner has committed publicly to this launch. A scheduled task (`trig_015Ejk3
 ## Next actionable tasks (in order)
 
 1. ~~Aptos LIVE~~ and 2. ~~Sui GraphQL~~: DONE (production smoke: both LIVE).
-3. **Find a keyless BSC history source.** Candidates are a self-hosted indexer and public BSC archive RPC log scans with a bounded range. Until then, keep BSC PARTIAL.
+3. **BSC history remains PARTIAL.** PR #201 added free RPC failover and broad-log refusal handling, but the observed public endpoint returned HTTP 429 and optional ChainGate verification was HTTP 429. Do not claim indexed history; continue only after provider limits clear or owner supplies the free explorer key.
 4. ~~Mixer intelligence live verification~~: DONE (PR #199, CI job 146322362008). Same PR: the EVM RPC now fails over when a provider refuses a call inside a JSON-RPC error (key, plan, rate or range limits), and the keyed Ankr Ethereum fallback is replaced by rpc.mevblocker.io (live probe evidence). Earlier text: DeFi (#9) is done (M16). Mixer labels need official or documented sources only (for example, OFAC-listed Tornado Cash contracts are already covered by sanctions).
 5. ~~Sui/Aptos UI check~~: DONE (PR on 2026-12-07). Found and fixed a regression from re-enabling Sui: an EVM transaction hash (0x + 64 hex) was detected only as a Sui/Aptos wallet address, so quick search and the header search never offered the transaction. Both are now offered (wallet on Sui/Aptos, transaction on the EVM networks and Aptos). `scripts/ui_sweep.js` asserts it in the browser. Earlier text: Confirm the dashboard's network selector and address detection show the Move networks correctly, and take Playwright screenshots at 1366 and 390 px.
-6. **Update the scorecard** (`AMLPRO_COMPLETION_SCORECARD.md`) with the new network coverage.
+6. **Update the scorecard** (`AMLPRO_COMPLETION_SCORECARD.md`) with verified changes; do not recalculate completion totals without auditing every feature row.
 
 Merge authority: on 2026-12-06 the owner granted standing permission for the agent to merge CI-green PRs ("GIVING U FUTURE MERGE ACCESS OR CONTROL").
 
@@ -128,6 +135,31 @@ Merge authority: on 2026-12-06 the owner granted standing permission for the age
 - `app.chains.health.background_loop` re-checks every network 90 s after start and then every
   `AMLPRO_HEALTH_INTERVAL_HOURS` (default 6; 0 disables), skipping when a recent result exists. Read-only.
 
+### 2026-12-07 launch runs
+- PR #199: mixer decoding live-verified. The EVM RPC fails over when a provider refuses a call inside a JSON-RPC error, and the keyed Ankr Ethereum fallback was replaced by MEV Blocker.
+- PR #200: search offers both wallet and transaction choices for `0x` + 64 hex values (fixes a regression from re-enabling Sui).
+- Provider error detail (this PR): HTTP 4xx refusals now carry the provider's own stated reason (for example "A maximum of 10 addresses is allowed") instead of a guessed one. Token-like strings are masked and messages are capped at 160 characters.
+- PR #201 (Codex, BSC fallback): merged 2026-12-10 after required CI passed. It adds a free public BNB RPC fallback; the broad-log refusal handling it proposed is covered by the narrower logic from PR #211. Live BSC probing reported HTTP 429 and the optional ChainGate probe is rate-limited, so BSC stays PARTIAL.
+
+## Launch readiness at the end of the 48-hour window (2026-12-07 ~09:30 UTC)
+
+Evidence from production smoke run 47785825127 (deployed `42eaad9`, https://amlpro-intelligence.up.railway.app):
+- Public pages `/`, `/report`, `/legal`, `/products/trace`, `/dashboard/` and the 3D bundle: HTTP 200. `/health`, `/ready` and `/api/v1/info`: 200. `persistent_storage: true`.
+- Networks: 37 listed, 36 LIVE, 1 PARTIAL (bnb-smart-chain: "Needs an API key for history").
+- Signed-out API probe: the earlier check accepted 405 from a POST-only route, which does not prove sign-in is enforced. From this PR it requires exactly 401 from two GET routes that need a session.
+
+Agent launch-checklist items are done: L1, L3, L3b, L3c, L3d, L4 draft, L5, L6a, L8 public part, L9.
+
+Still open, all owner actions:
+- L2: signed-in acceptance in production (wallet profile, trace, DeFi decode).
+- L4: legal text approval and contact email (`AMLPRO_CONTACT_EMAIL`, `AMLPRO_LEGAL_APPROVED`).
+- L6: SMTP for password reset.
+- L7: Railway plan before the trial credit ends.
+- BSC history: needs `AMLPRO_ETHERSCAN_API_KEY` in Railway.
+- Close the superseded PRs.
+
+"Zero error" means zero known errors after these checks. It is not a guarantee.
+
 ## Open PR triage (2026-12-06, checked against `main`)
 
 **Superseded: the feature is already on `main`. Recommended action: close. The agent was not permitted to close them; owner action needed.**
@@ -147,3 +179,49 @@ Merge authority: on 2026-12-06 the owner granted standing permission for the age
 **Unique work not on main yet (keep; port as fresh PRs against main, one at a time):** Hyperlane message-ID evidence (#98, #113), Compound V3 (#90, #91), call-frame gas profiler (#86), mempool alerts and wallet UI (#75–#77), analyst incident library (#103), Uniswap V4 pool history and Balancer pool history (#104–#112; `app/intel/defi.py` already decodes V4 and Balancer swaps), unified transaction evidence (#96), advanced provider health (#95), history provenance aggregation (#114; check against #192).
 
 **Owner decision:** read-only EVM simulation (#74, #93, #94, #131) conflicts with the execution-forensics "simulation not_supported" contract. The docs-only PRs #63, #64 and #145 are superseded by this tracker. Reviewed: #65 (health labels) is superseded, because main already maps legacy `UNAVAILABLE`/`RATE_LIMITED` rows to OFFLINE/DEGRADED in `health.py`. #68 (graph coverage UI) is superseded by the provenance table already on main, which now also has a "Why it stopped" column (plain-language truncation reasons and repeated transfers removed). Recommended action for both: close. PR #149 (security test matrix) is DONE and merged: every API operation must answer 401 anonymously unless it is on a reviewed public allowlist (15 operations), plus a CORS test, a secret scan in CI (0 findings) and a Chromium stored-XSS check against the real API.
+
+
+## Update 2026-12-07 — BNB event-assisted monitoring (PQ9)
+
+PR #205 is merged on main as `36042e2`. Six CI workflows passed on the final PR head; backend and entitlement suites each passed 721 tests. The polling fallback remains enabled, event data only triggers history checks, and the API still reports `real_time: false`. PQ9 remains PARTIAL until a live BNB WebSocket event and production acceptance are observed. No production deployment is claimed.
+
+## Current evidence-based dashboard baseline
+
+Updated 2026-12-08T19:45:19.219440+00:00.
+Verified main: `49e6ec4767c22c54a15337242828e72d1730c275`.
+
+Percentages use the mapped canonical tasks. Completed requires verified acceptance evidence.
+
+| Group | Total | Completed | Pending | Active | Blocked | Implemented | Tested | Integrated | Accepted |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| M0 Repository audit | 3 | 0 | 1 | 1 | 1 | 0.0% | 0.0% | 0.0% | 0.0% |
+| M1 Architecture | 4 | 0 | 1 | 3 | 0 | 0.0% | 0.0% | 0.0% | 0.0% |
+| M2 Investigation workspace | 2 | 0 | 0 | 2 | 0 | 0.0% | 0.0% | 0.0% | 0.0% |
+| M3 Authentication | 1 | 0 | 0 | 1 | 0 | 0.0% | 0.0% | 0.0% | 0.0% |
+| M4 Backend and storage | 3 | 0 | 0 | 3 | 0 | 0.0% | 0.0% | 0.0% | 0.0% |
+| M5 Blockchain networks | 3 | 0 | 1 | 2 | 0 | 0.0% | 0.0% | 0.0% | 0.0% |
+| M6 Fund tracing | 4 | 0 | 1 | 3 | 0 | 0.0% | 0.0% | 0.0% | 0.0% |
+| M7 Explorer | 5 | 0 | 3 | 2 | 0 | 0.0% | 0.0% | 0.0% | 0.0% |
+| M8 Intelligence and screening | 3 | 0 | 1 | 2 | 0 | 0.0% | 0.0% | 0.0% | 0.0% |
+| M9 Monitoring | 2 | 0 | 0 | 2 | 0 | 0.0% | 0.0% | 0.0% | 0.0% |
+| M10 Trace AI and Toolkit | 3 | 0 | 0 | 3 | 0 | 0.0% | 0.0% | 0.0% | 0.0% |
+| M11 Security and governance | 3 | 0 | 1 | 2 | 0 | 0.0% | 0.0% | 0.0% | 0.0% |
+| M12 Release readiness | 3 | 0 | 0 | 2 | 1 | 0.0% | 0.0% | 0.0% | 0.0% |
+| AMLPro Trace | 3 | 0 | 0 | 3 | 0 | 0.0% | 0.0% | 0.0% | 0.0% |
+| AMLPro Explorer | 5 | 0 | 3 | 2 | 0 | 0.0% | 0.0% | 0.0% | 0.0% |
+| AMLPro Intel | 2 | 0 | 2 | 0 | 0 | 0.0% | 0.0% | 0.0% | 0.0% |
+| AMLPro Screen | 2 | 0 | 0 | 2 | 0 | 0.0% | 0.0% | 0.0% | 0.0% |
+| AMLPro Monitor | 2 | 0 | 0 | 2 | 0 | 0.0% | 0.0% | 0.0% | 0.0% |
+| AMLPro Trace AI | 1 | 0 | 0 | 1 | 0 | 0.0% | 0.0% | 0.0% | 0.0% |
+| AMLPro Toolkit | 3 | 0 | 1 | 2 | 0 | 0.0% | 0.0% | 0.0% | 0.0% |
+| AMLPro Workspace | 4 | 0 | 0 | 4 | 0 | 0.0% | 0.0% | 0.0% | 0.0% |
+
+Live evidence availability appears in the authorized development dashboard.
+
+The Super Admin dashboard is available at `/api/v1/admin/development-progress/view` when `AMLPRO_DEVELOPMENT_PROGRESS_PATH` points to the generated private JSON outside the public frontend. The watchdog writes updated JSON and Markdown snapshots in its private state directory. Current live Project 4, billing, and deployment access remain unverified.
+
+### Verified hosted observations
+
+The Project 4 preview succeeded. The apply job read back 10 item statuses after six writes. [Preview](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48146470331) · [Apply and read-back](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48147029992)
+
+Railway reported production `SUCCESS` at `5f5d16384cd72d468b8a8ce1cbd5817d39eb0b0c`. The read-only smoke run passed and observed persistent storage. Direct transport from the Windows sandbox was unavailable. Billing remains unverified. [Hosted smoke run](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48146769719)

@@ -25,17 +25,14 @@ The scores above are the audit snapshot of `4a68912` and are not recomputed here
 
 Signed-in feature acceptance in production (wallet profile, trace, DeFi decode) is still an owner step.
 
-## Update 2026-12-07 — BSC keyless RPC history resilience
+## Update 2026-12-07 — merged changes and current evidence
 
-- Added a free public BNB RPC fallback and failover when a provider explicitly refuses broad topic-only `eth_getLogs` queries.
-- Regression coverage checks this refusal path and confirms execution reverts do not fail over.
-- Status remains **PARTIAL**: this is code/test evidence only; live BSC address-history results still need verification, and native transfers need an indexed source.
-
-## Update 2026-12-07 — EVM gas profiler
-
-- The bounded call-frame gas profile and receipt-based fee fields are in PR #197 (`0b96de6`).
-- Feature tests and the full backend regression suite pass (702 tests); security, browser security, entitlements and frontend syntax checks pass.
-- The live network smoke workflow also passed. No production deployment or production feature acceptance is claimed.
+- The bounded call-frame gas profile and receipt-based fee fields from PR #197 are merged on main as `9a0c9fe`. Its feature tests and required CI passed before merge. No production acceptance is claimed.
+- PR #202 is merged on main as `fdd779e`; route-target tests, responsive desktop/mobile assertions, and all six workflows passed (runs 47756745485–47756745836). PQ5 remains PARTIAL until owner deployment and live acceptance.
+- PR #201 (free public BNB RPC fallback and failover on explicit topic-only `eth_getLogs` refusals) is merged with its regression tests; execution reverts do not fail over. BSC public RPC history probing saw HTTP 429 and optional ChainGate verification was rate-limited, so BSC remains PARTIAL. Do not count this as usable BSC history.
+- PR #205 merged as `36042e2`; six workflows are green on final head `762bec5` (runs 47867423027, 47867423029, 47867423037, 47867422944, 47867423073, 47867424993). Backend and entitlement suites each passed 721 tests. The CI smoke does not record a live WebSocket event, so PQ9 remains PARTIAL and no real-time or production claim is made.
+- PR #206 code head `126ded0` adds a pinned MIT Bitcoin mining-pool payout-address pack; all six workflows passed (runs 47870365816, 47870365914, 47870366136, 47870365867, 47870366071, 47870365783), with 722 backend tests passing. Entries remain community, medium-confidence, indirect evidence; the static snapshot does not close the broader label-coverage gap. Score totals are not recalculated.
+- Completion totals above have not been recalculated in this update.
 
 ## Scoring rules
 
@@ -77,7 +74,7 @@ All 23 adapters are on `main` (#29, `cf1e474`); none is removed or excluded. No 
 | 1 | bitcoin | UTXO | **LIVE** | 1.0 | 1.09 |  |
 | 2 | ethereum | EVM | **LIVE** | 1.0 | 1.09 |  |
 | 3 | tron | Account | **LIVE** | 1.0 | 1.09 |  |
-| 4 | bnb-smart-chain | EVM | **PARTIAL** | 0.7 | 0.76 | history needs Blockscout/Etherscan key |
+| 4 | bnb-smart-chain | EVM | **PARTIAL** | 0.7 | 0.76 | history remains unverified; public RPC probing rate-limited (HTTP 429) |
 | 5 | polygon | EVM | **PARTIAL** | 0.7 | 0.76 | history needs Blockscout/Etherscan key |
 | 6 | arbitrum-one | EVM | **PARTIAL** | 0.7 | 0.76 | history needs Blockscout/Etherscan key |
 | 7 | optimism | EVM | **LIVE** | 1.0 | 1.09 |  |

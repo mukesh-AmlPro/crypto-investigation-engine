@@ -103,3 +103,57 @@ If no explorer API works for an EVM network, address history falls back to ERC-2
 - 5,000 blocks per call (`AMLPRO_EVM_RPC_LOG_WINDOW`), up to 6 windows per page, newest first; older blocks load as further pages.
 - The result is always `complete_history=false` with a coverage note. **Native coin transfers are not included.**
 - `verify-networks` reports these networks as PARTIAL. Full history still needs a free Blockscout PRO key, or an Etherscan key whose plan covers that chain. Disable the fallback with `AMLPRO_EVM_RPC_HISTORY=off`.
+
+## Hosted capability sample · December 2026
+
+The public status probe reported 33 LIVE and 4 PARTIAL. The operation matrix below reported 32 LIVE and 5 PARTIAL with default sources. The second matrix used configured provider keys and reported 32 LIVE, 1 PARTIAL and 4 DEGRADED. These were separate samples taken minutes apart at the same commit. Status and history may vary by source, sample address and time. [Hosted job](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48150794646/job/147778207013) · [Workflow and commit](https://github.com/mukesh-AmlPro/crypto-investigation-engine/blob/7b0137dd050aa638830e19e5daa4e8ee8074b498/.github/workflows/live-network-smoke.yml)
+
+The operation columns reflect the default-source matrix. OK records the result of the sampled operation. An em dash means the operation had no reported result. Single page means the provider supplied no further cursor. Overlap reported identifies a page pair with matching transfer evidence even though the historical verifier marked the request OK. Seen means the log explicitly recorded token transfers. The matrix does not establish exhaustive history, contract coverage or provider uptime.
+
+| Network | Default matrix | Address validation | Network status | Balance | History | Pagination | Transaction | Token transfers | Keyed matrix |
+|---|---|---|---|---|---|---|---|---|---|
+| bitcoin | LIVE | OK | OK | OK | OK | OK | OK | N/A | LIVE |
+| ethereum | LIVE | OK | OK | OK | OK | OK | OK | Seen | LIVE |
+| tron | LIVE | OK | OK | OK | OK | OK | OK | Seen | LIVE |
+| bnb-smart-chain | PARTIAL | OK | OK | OK | Restricted | — | OK | Unverified | PARTIAL |
+| polygon | PARTIAL | OK | OK | OK | Restricted | — | Unverified | Unverified | DEGRADED |
+| arbitrum-one | PARTIAL | OK | OK | OK | Partial | OK | Unverified | Unverified | DEGRADED |
+| optimism | LIVE | OK | OK | OK | OK | OK | OK | Seen | LIVE |
+| avalanche-c | LIVE | OK | OK | OK | OK | OK | OK | Seen | LIVE |
+| sonic | PARTIAL | OK | OK | OK | Restricted | — | OK | Unverified | DEGRADED |
+| scroll | LIVE | OK | OK | OK | OK | OK | OK | Unverified | LIVE |
+| celo | LIVE | OK | OK | OK | OK | OK | OK | Seen | LIVE |
+| mantle | LIVE | OK | OK | OK | OK | OK | OK | Unverified | DEGRADED |
+| zksync-era | LIVE | OK | OK | OK | OK | Overlap reported | OK | Seen | LIVE |
+| unichain | LIVE | OK | OK | OK | OK | OK | OK | Unverified | LIVE |
+| ink | LIVE | OK | OK | OK | OK | OK | OK | Seen | LIVE |
+| soneium | LIVE | OK | OK | OK | OK | OK | OK | Seen | LIVE |
+| worldchain | LIVE | OK | OK | OK | OK | Single page | OK | Seen | LIVE |
+| rootstock | LIVE | OK | OK | OK | OK | OK | OK | Unverified | LIVE |
+| fuse | LIVE | OK | OK | OK | OK | OK | OK | Seen | LIVE |
+| metis | LIVE | OK | OK | OK | OK | OK | OK | Seen | LIVE |
+| flare | LIVE | OK | OK | OK | OK | OK | OK | Seen | LIVE |
+| manta-pacific | LIVE | OK | OK | OK | OK | OK | OK | Seen | LIVE |
+| boba | LIVE | OK | OK | OK | OK | OK | OK | Unverified | LIVE |
+| shape | LIVE | OK | OK | OK | OK | OK | OK | Unverified | LIVE |
+| solana | PARTIAL | OK | OK | OK | OK | OK | Unverified | Unverified | LIVE |
+| litecoin | LIVE | OK | OK | OK | OK | Single page | OK | N/A | LIVE |
+| bitcoin-cash | LIVE | OK | OK | OK | OK | OK | OK | N/A | LIVE |
+| dogecoin | LIVE | OK | OK | OK | OK | Single page | OK | N/A | LIVE |
+| xrp-ledger | LIVE | OK | OK | OK | OK | OK | OK | Unverified | LIVE |
+| cardano | LIVE | OK | OK | OK | OK | Single page | OK | Unverified | LIVE |
+| ton | LIVE | OK | OK | OK | OK | OK | OK | Unverified | LIVE |
+| cosmos | LIVE | OK | OK | OK | OK | Single page | OK | Unverified | LIVE |
+| near | LIVE | OK | OK | OK | OK | OK | OK | Unverified | LIVE |
+| stellar | LIVE | OK | OK | OK | OK | OK | OK | Unverified | LIVE |
+| algorand | LIVE | OK | OK | OK | OK | OK | OK | Unverified | LIVE |
+| sui | LIVE | OK | OK | OK | OK | OK | OK | Unverified | LIVE |
+| aptos | LIVE | OK | OK | OK | OK | Unverified | OK | Unverified | LIVE |
+| base | Disabled | — | — | — | — | — | — | Unverified | Disabled |
+| polkadot | Disabled | — | — | — | — | — | — | Unverified | Disabled |
+| monero | Disabled | — | — | — | — | — | — | Unverified | Disabled |
+
+- BNB Smart Chain, Polygon and Sonic hit broad log query restrictions with default sources. Start with permitted address-scoped history sources and require a nonempty sample plus pagination before promoting coverage.
+- Arbitrum One reported partial history and no transaction sample in the default matrix. Solana had no transaction sample in that run and was LIVE in the second matrix. Verify transaction lookup with independently recorded hashes.
+- The keyed result demonstrates operation-level variability. Polygon, Arbitrum One, Sonic and Mantle were DEGRADED on that pass. Review failures at the operation level and preserve the distinction between rate limits, unsupported methods and missing sample data.
+- Base, Polkadot and Monero are registered and were excluded by the default configuration. [Registry at the sampled commit](https://github.com/mukesh-AmlPro/crypto-investigation-engine/blob/7b0137dd050aa638830e19e5daa4e8ee8074b498/backend/app/chains/registry.py)

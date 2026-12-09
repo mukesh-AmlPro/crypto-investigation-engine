@@ -71,3 +71,13 @@ def test_link_check_detects_a_missing_asset():
     assert internal("/dashboard/", "missing-file.js") == "/dashboard/missing-file.js"
     assert TestClient(app).get("/dashboard/missing-file.js").status_code == 404
     assert internal("/", "https://example.org/x") is None and internal("/", "mailto:a@b.c") is None
+
+
+def test_workspace_overview_shortcuts_target_existing_pages():
+    response = TestClient(app).get("/dashboard/")
+    assert response.status_code == 200
+    html = response.text
+    routes = re.findall(r'<a class="overview-action" data-overview-route href="([^"]+)"', html)
+    assert routes == ["#wallet", "#transaction", "#flow", "#screen"]
+    assert all(f'data-page="{route[1:]}"' in html for route in routes)
+    assert "across supported blockchain networks" in html

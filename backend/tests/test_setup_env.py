@@ -31,10 +31,12 @@ def test_generated_password_meets_policy():
         assert password_problems(generate_password()) == []
 
 
-def test_cli_writes_owner_only_file_and_refuses_overwrite(tmp_path, capsys):
+def test_cli_writes_env_file_and_refuses_overwrite(tmp_path, capsys):
     out = tmp_path / "amlpro.env"
     assert main(["--output", str(out), "--admin-email", "root@example.com", "--non-interactive"]) == 0
-    assert stat.S_IMODE(os.stat(out).st_mode) == 0o600
+    if os.name == "posix":
+        assert stat.S_IMODE(out.stat().st_mode) == 0o600
     assert "AMLPRO_BOOTSTRAP_ADMIN_EMAIL=root@example.com" in out.read_text()
     assert "Administrator password" in capsys.readouterr().out
     assert main(["--output", str(out), "--admin-email", "root@example.com", "--non-interactive"]) == 1
+

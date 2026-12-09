@@ -46,6 +46,7 @@ from app.case_management import router as case_router, initialize_case_store
 from app.auth import router as auth_router, initialize_auth_store
 from app.audit import initialize_audit_store
 from app.audit_routes import router as audit_router
+from app.development_progress import router as development_progress_router
 from app.entitlements import router as entitlements_router, admin_router as entitlements_admin_router, initialize_entitlements
 from app.evidence_vault import router as evidence_router, initialize_vault_store
 from app.hardening import (CSRFMiddleware, RateLimitMiddleware, RequestContextMiddleware,
@@ -83,9 +84,10 @@ async def lifespan(_app):
     from app.intel import monitoring
     from app.chains import health
     task = asyncio.create_task(monitoring.background_loop()) if monitoring.interval_minutes() > 0 else None
+    event_task = asyncio.create_task(monitoring.event_subscription_loop()) if monitoring.subscription_enabled() else None
     health_task = asyncio.create_task(health.background_loop()) if health.interval_hours() > 0 else None
     yield
-    for t in (task, health_task):
+    for t in (task, event_task, health_task):
         if t:
             t.cancel()
 
@@ -151,6 +153,7 @@ app.include_router(evidence_router)
 app.include_router(case_router)
 app.include_router(auth_router)
 app.include_router(audit_router)
+app.include_router(development_progress_router)
 app.include_router(entitlements_router)
 app.include_router(entitlements_admin_router)
 

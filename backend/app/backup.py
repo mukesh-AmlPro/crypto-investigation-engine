@@ -21,8 +21,9 @@ import re
 import shutil
 import sqlite3
 import sys
+from contextlib import closing
 from datetime import datetime, timezone
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from app.audit import CHECKPOINT_FILE, external_checkpoint_path, verify_chain
 from app.db import database_path
@@ -50,7 +51,7 @@ def create_backup(output_dir: Path) -> Path:
     if not source_db.exists():
         raise FileNotFoundError(f"Database not found: {source_db}")
     backup_db = target / "amlpro.sqlite3"
-    with sqlite3.connect(str(source_db)) as src, sqlite3.connect(str(backup_db)) as dst:
+    with closing(sqlite3.connect(str(source_db))) as src, closing(sqlite3.connect(str(backup_db))) as dst:
         src.backup(dst)
 
     evidence_src = vault_root()
@@ -61,7 +62,7 @@ def create_backup(output_dir: Path) -> Path:
         (target / "checkpoints").mkdir()
         shutil.copy2(checkpoint_src, target / "checkpoints" / CHECKPOINT_FILE)
 
-    with sqlite3.connect(str(backup_db)) as db:
+    with closing(sqlite3.connect(str(backup_db))) as db:
         db.row_factory = sqlite3.Row
         integrity = db.execute("PRAGMA integrity_check").fetchone()[0]
         try:
@@ -73,7 +74,7 @@ def create_backup(output_dir: Path) -> Path:
 
     files = {}
     for path in sorted(p for p in target.rglob("*") if p.is_file() and p.name != MANIFEST):
-        files[str(path.relative_to(target))] = {"sha256": _sha256(path), "size": path.stat().st_size}
+        files[path.relative_to(target).as_posix()] = {"sha256": _sha256(path), "size": path.stat().st_size}
     manifest = {
         "format_version": FORMAT_VERSION,
         "created_at": datetime.now(timezone.utc).isoformat(),
@@ -114,13 +115,20 @@ def verify_backup(backup_dir: Path) -> dict:
         return {"valid": False, "problems": [f"invalid manifest: {exc}"], "files": 0,
                 "created_at": None, "audit_chain_at_backup": None}
 
+    listed = set()
     for rel, meta in files.items():
         # Manifest paths are untrusted input: reject absolute paths, traversal,
         # symlinks and malformed hash/size records before reading any file.
-        candidate = Path(rel)
-        if not rel or candidate.is_absolute() or ".." in candidate.parts or candidate.as_posix() != rel:
+        # Format 1 backups made on Windows wrote backslash-separated paths.
+        normalized = rel.replace("\\", "/")
+        candidate = PurePosixPath(normalized)
+        if (not rel or ("/" in rel and "\\" in rel) or candidate.is_absolute()
+                or candidate.as_posix() != normalized
+                or any(part.endswith((".", " ")) or ":" in part or "\0" in part for part in candidate.parts)
+                or normalized in listed):
             problems.append(f"unsafe manifest path: {rel!r}")
             continue
+        listed.add(normalized)
         path = backup_dir / candidate
         try:
             resolved = path.resolve(strict=True)
@@ -145,13 +153,15 @@ def verify_backup(backup_dir: Path) -> dict:
         if item.is_symlink():
             problems.append(f"unexpected symbolic link: {item.relative_to(backup_dir)}")
         elif item.is_file() and item.name != MANIFEST:
-            actual.add(str(item.relative_to(backup_dir)))
-    for extra in sorted(actual - set(files)):
+            actual.add(item.relative_to(backup_dir).as_posix())
+    for missing in sorted(listed - actual):
+        problems.append(f"manifest file is not present under its listed name: {missing}")
+    for extra in sorted(actual - listed):
         problems.append(f"unexpected file: {extra}")
     db_file = backup_dir / "amlpro.sqlite3"
     if db_file.is_file() and not db_file.is_symlink():
         try:
-            with sqlite3.connect(str(db_file)) as db:
+            with closing(sqlite3.connect(str(db_file))) as db:
                 result = db.execute("PRAGMA integrity_check").fetchone()[0]
                 if result != "ok":
                     problems.append(f"sqlite integrity_check: {result}")
@@ -281,3 +291,4 @@ def main(argv=None) -> int:
 
 if __name__ == "__main__":
     sys.exit(main())
+

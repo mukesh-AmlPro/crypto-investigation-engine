@@ -7,6 +7,7 @@ when a source cannot answer, they raise a typed error.
 """
 import asyncio
 import os
+import re
 import time
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
@@ -18,6 +19,27 @@ from app.chains.validation import validate
 
 USER_AGENT = "AMLPro-Crypto-Investigator/0.9 (read-only investigation)"
 
+
+
+_TOKENISH = re.compile(r"[A-Za-z0-9_\-]{24,}")
+
+
+def provider_message(response) -> str | None:
+    """The short reason a provider gave in a JSON error body ({"error": {"message": ...}}, {"message": ...} or
+    {"error": "..."}), so a refusal is reported as the provider stated it rather than guessed. Long token-like
+    strings are masked so a key echoed back by a provider never reaches a message; capped at 160 characters."""
+    try:
+        body = response.json()
+    except ValueError:
+        return None
+    if not isinstance(body, dict):
+        return None
+    error = body.get("error")
+    message = (error.get("message") if isinstance(error, dict) else error if isinstance(error, str) else None) \
+        or (body.get("message") if isinstance(body.get("message"), str) else None)
+    if not message:
+        return None
+    return _TOKENISH.sub("[redacted]", " ".join(str(message).split()))[:160] or None
 
 class ChainError(Exception):
     status_code = 502
@@ -274,13 +296,16 @@ class ChainAdapter:
                     return None
                 raise NotFound(f"Not found on {name}")
             if response.status_code in (401, 403):
-                raise NotConfigured(f"{name} rejected the request (HTTP {response.status_code}: API key missing/invalid or bot protection)")
+                detail = provider_message(response)
+                raise NotConfigured(f"{name} rejected the request (HTTP {response.status_code}: "
+                                    + (f"provider said: {detail})" if detail else "API key missing/invalid or bot protection)"))
             if response.status_code >= 500:
                 last_error = SourceUnavailable(f"{name} returned HTTP {response.status_code}")
                 await asyncio.sleep(0.5 * (attempt + 1) * RETRY_DELAY_SCALE)
                 continue
             if response.status_code >= 400:
-                raise SourceUnavailable(f"{name} returned HTTP {response.status_code}")
+                detail = provider_message(response)
+                raise SourceUnavailable(f"{name} returned HTTP {response.status_code}" + (f" (provider said: {detail})" if detail else ""))
             try:
                 data = response.json()
             except ValueError as exc:
@@ -304,7 +329,37 @@ class ChainAdapter:
     async def transaction(self, tx_hash: str) -> dict:
         raise NotSupported(f"Transaction lookup is not available for {self.name}")
 
+    async def block(self, height: int) -> dict:
+        raise NotSupported(f"Block lookup is not available for {self.name}")
+
     # ------------------------------------------------------------ result builders
+    def block_result(self, requested_height: int, *, height, block_hash, timestamp, previous_hash, transaction_count,
+                     transaction_hashes=None) -> dict:
+        if not isinstance(block_hash, str) or not re.fullmatch(r"(?:0x)?[0-9a-fA-F]{64}", block_hash):
+            raise SourceUnavailable("The selected provider returned an invalid block hash")
+        if type(height) is not int or height != requested_height:
+            raise SourceUnavailable("The selected provider returned a different or invalid block height")
+        if previous_hash is not None and (
+                not isinstance(previous_hash, str) or not re.fullmatch(r"(?:0x)?[0-9a-fA-F]{64}", previous_hash)):
+            raise SourceUnavailable("The selected provider returned an invalid previous block hash")
+        if type(transaction_count) is not int or transaction_count < 0:
+            transaction_count = None
+        try:
+            observed_at = ts_iso(timestamp)
+        except (OverflowError, OSError, ValueError) as exc:
+            raise SourceUnavailable("The selected provider returned an invalid block timestamp") from exc
+        hashes = []
+        for value in (transaction_hashes or [])[:25]:
+            if isinstance(value, str) and re.fullmatch(r"(?:0x)?[0-9a-fA-F]{64}", value):
+                bare = value.lower().removeprefix("0x")
+                hashes.append("0x" + bare if self.family == "EVM" else bare)
+        hashes = list(dict.fromkeys(hashes))
+        return {"network": self.id, "height": height, "block_hash": block_hash.lower(),
+                "previous_hash": previous_hash.lower() if previous_hash else None, "timestamp": observed_at,
+                "transaction_count": transaction_count, "transaction_hashes": hashes,
+                "source": self.source_name(), "retrieved_at": now_iso(),
+                "coverage_note": "Provider-observed block summary. Finality and individual transactions are not verified here."}
+
     def balance_result(self, address: str, amount: str | None, *, tokens: list | None = None,
                        url: str | None = None, extra: dict | None = None) -> dict:
         return {"network": self.id, "address": address, "asset": self.symbol, "balance": amount,

@@ -16,11 +16,21 @@ body.route-flow.fc-filters-open #fcWrap,body.route-flow.fc-filters-open #fcPanel
 .fc-menu{position:relative}.fc-menu summary{list-style:none;cursor:pointer;display:inline-block}.fc-menu summary::-webkit-details-marker{display:none}
 .fc-menu-list{position:absolute;right:0;top:calc(100% + 6px);z-index:30;min-width:200px;display:flex;flex-direction:column;gap:2px;padding:6px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 16px 40px #0008}
 .fc-menu-list .btn{width:100%;text-align:left;background:transparent;border:0}.fc-menu-list .btn:hover{background:var(--panel2)}.fc-menu-list hr{border:0;border-top:1px solid var(--line);margin:4px 0;width:100%}
-[data-page="overview"]>.card:first-child{text-align:center;padding:42px 28px;background:radial-gradient(ellipse at 50% 0,#1d4a7a55,transparent 70%),var(--panel)}
+[data-page="overview"]>.card:first-child{text-align:center;padding:42px 28px;background:radial-gradient(ellipse at 50% 0,#68451c66,transparent 70%),var(--panel)}
 [data-page="overview"]>.card:first-child .sectionhead{justify-content:center}[data-page="overview"]>.card:first-child h2{font-size:28px;letter-spacing:-.6px}
 [data-page="overview"] #quickForm{max-width:820px;margin:18px auto 0;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:8px}
 [data-page="overview"] #quickForm .field{border:0;background:transparent;font-size:16px}
-body.light [data-page="overview"]>.card:first-child{background:radial-gradient(ellipse at 50% 0,#cfe3fa,transparent 70%),#fff}`;
+[data-page="overview"] .overview-workflow-head{margin:26px 2px 12px}
+.overview-workflows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.overview-action{display:flex;min-width:0;min-height:170px;flex-direction:column;gap:8px;padding:18px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(145deg,#251a0e,var(--panel));text-decoration:none;color:var(--text);transition:transform .16s,border-color .16s,box-shadow .16s}
+.overview-action:hover,.overview-action:focus-visible{transform:translateY(-2px);border-color:#b78a4a;box-shadow:0 12px 30px #0005;color:var(--text);outline:none}
+.overview-kicker{font-size:10px;letter-spacing:1.4px;color:var(--accent);font-weight:700}
+.overview-action strong{font-size:17px;letter-spacing:-.2px}
+.overview-action>span:not(.overview-kicker){font-size:12px;line-height:1.6;color:var(--muted);max-width:52ch}
+.overview-action b{display:flex;justify-content:space-between;gap:12px;margin-top:auto;font-size:11px;color:var(--accent)}
+body.light [data-page="overview"]>.card:first-child{background:radial-gradient(ellipse at 50% 0,#f4e3c3,transparent 70%),#fff}
+body.light .overview-action{background:linear-gradient(145deg,#fff,#faf6ef);color:var(--text)}
+@media(max-width:700px){.overview-workflows{grid-template-columns:minmax(0,1fr)}.overview-action{min-height:145px}}`;
   // On the canvas the sidebar shrinks to icons for more room, without changing the saved preference.
   let autoCollapsed = false;
   function route() {
