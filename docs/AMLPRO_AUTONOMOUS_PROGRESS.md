@@ -118,3 +118,9 @@
 - This avoids presenting the profile generation timestamp as if it were the provider's actual retrieval timestamp. Cached provider responses retain their original retrieval timestamp.
 - Validation: CI run [47544058489](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/47544058489) passed 6 entitlement tests and the full backend regression suite (432 passed, 1 upstream Starlette/httpx deprecation warning). Frontend syntax CI run [47544058368](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/47544058368) also passed.
 - Remaining: frontend should display the separate source retrieval timestamps in the wallet intelligence view; browser-level, accessibility, and live-provider freshness checks remain open.
+
+## 2026-12-10 — GitHub Actions moved off the deprecated Node.js 20 runtime
+
+- Every workflow run warned that `actions/checkout@v4` and `actions/setup-python@v5` target Node.js 20 and are being forced onto Node.js 24.
+- Bumped to the first major versions whose `action.yml` declares `using: node24`: `actions/checkout@v5`, `actions/setup-python@v6`, `actions/setup-node@v5`, `actions/upload-artifact@v6` (checked in each tag's `action.yml`). Job names, steps and required check names are unchanged.
+- Validation: all workflow files parse; the six required checks must pass on the PR head before merge.
