@@ -699,11 +699,12 @@
       "id": "monitoring-alert-replay-evidence",
       "task": "A15",
       "state": "Ready",
-      "next_action": "Verify a restarted monitoring poll does not duplicate persisted alerts or regress cursor recovery. Inspect the existing test coverage and add a real persistence regression where a gap remains.",
+      "next_action": "Read hosted test results for the new fresh-worker recovery scenario. In local Windows a later-page outage left the watermark unchanged, and a separate worker recovered only the remaining 30 of 80 unique alerts.",
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/220",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/139",
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48218576438/job/148012598649"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48218576438/job/148012598649",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/b10463ee7d69878b4cf45c030bb43b2a613a522d"
       ]
     }
   ],
