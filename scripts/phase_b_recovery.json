@@ -746,10 +746,11 @@
       "id": "block-explorer-evidence-navigation",
       "task": "A09",
       "state": "Ready",
-      "next_action": "Review the current block explorer PR and verify that opening a block transaction preserves its network and transfers into the regular Explorer detail. Check the bounded result and unsupported-provider states before adding UI functionality.",
+      "next_action": "Verify the hosted backend and a browser transaction handoff from an EVM or TRON block. Local Windows passed 12 block-related tests and the Node view fixture. Bitcoin block summaries retain an explicit unavailable sample state.",
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/219",
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/137"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/137",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/c552c8142d1d3ab299cd047f7cbd3d5659995e35"
       ]
     }
   ],
