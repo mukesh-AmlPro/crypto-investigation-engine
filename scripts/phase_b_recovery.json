@@ -663,11 +663,23 @@
       "id": "account-verification-exact-head-qa",
       "task": "A21",
       "state": "Ready",
-      "next_action": "Verify current PR #234 hosted authentication and security checks. All six workflows passed on the prior head. The current expired and invalid mailbox proof regression passed locally and leaves verification and audit state untouched.",
+      "next_action": "Read the running hosted backend and security jobs for the mailbox regression. Local Windows authentication, MFA, session and migration tests passed 35.",
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/234",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/143",
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/1667fd8dfc5144807df9dc0d1f9e5c11ba6c6f0c"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/1667fd8dfc5144807df9dc0d1f9e5c11ba6c6f0c",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48217917526/job/148010404618",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48217916693"
+      ]
+    },
+    {
+      "id": "monitoring-case-navigation-evidence",
+      "task": "A15",
+      "state": "Ready",
+      "next_action": "Verify monitor-to-case handoff on current main and PR #220. Add direct navigation to the linked case if still absent and test persistence and role-aware access using existing workspace APIs.",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/220",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/139"
       ]
     }
   ],
