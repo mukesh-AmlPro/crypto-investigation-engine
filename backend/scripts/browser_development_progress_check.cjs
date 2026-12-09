@@ -1,21 +1,8 @@
 'use strict';
 const assert = require('node:assert/strict');
-const { createHmac } = require('node:crypto');
 const { chromium } = require('playwright');
 
-function enrollmentCode(secret) {
-  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
-  const bits = secret.replace(/\s/g, '').split('').map(character => {
-    const value = alphabet.indexOf(character.toUpperCase());
-    assert.ok(value >= 0, 'Enrollment must provide a Base32 authenticator secret');
-    return value.toString(2).padStart(5, '0');
-  }).join('');
-  const key = Buffer.from((bits.match(/.{8}/g) || []).map(byte => Number.parseInt(byte, 2)));
-  const counter = Buffer.alloc(8);
-  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)));
-  const mac = createHmac('sha1', key).update(counter).digest();
-  return ((mac.readUInt32BE(mac.at(-1) & 15) & 0x7fffffff) % 1000000).toString().padStart(6, '0');
-}
+const { completeAdminSecondFactor } = require('./browser_admin_mfa.cjs');
 
 const base = 'http://localhost:8765';
 const route = base + '/api/v1/admin/development-progress';
@@ -25,15 +12,7 @@ async function signIn(page, email, password, enroll) {
   await page.locator('#loginEmail').fill(email);
   await page.locator('#loginPassword').fill(password);
   await page.locator('#loginButton').click();
-  if (enroll) {
-    await page.locator('#enrollPassword').fill(password);
-    await page.locator('#enrollStart').click();
-    const secret = page.locator('#enrollStep2:not(.hidden) #enrollSecret');
-    await secret.waitFor();
-    await page.locator('#enrollCode').fill(enrollmentCode(await secret.textContent()));
-    await page.locator('#enrollConfirm').click();
-    await page.locator('#enrollDone').click();
-  }
+  if (enroll) await completeAdminSecondFactor(page, password);
   await page.locator('#appShell:not(.hidden)').waitFor();
 }
 
