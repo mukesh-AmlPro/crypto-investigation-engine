@@ -733,11 +733,12 @@
       "id": "trace-assistant-report-evidence-roundtrip",
       "task": "A18",
       "state": "Ready",
-      "next_action": "Verify Trace AI findings survive real case API JSON and PDF export. The UI now sends automated findings containing evidence IDs, transactions, sources, coverage and gaps. Add repeatable CI regression spanning save and export.",
+      "next_action": "Read hosted CI for the current Trace AI PR, and verify the browser save action with a repeatable fixture. Local Windows passed 10 assistant evidence and case report tests, including JSON and PDF content.",
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/227",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/140",
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/58f37d389b38dd9a89e145abc0b0762e741eeafd"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/58f37d389b38dd9a89e145abc0b0762e741eeafd",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/0391fb82654938b7b51f0e4c813c4915341317e4"
       ]
     }
   ],
