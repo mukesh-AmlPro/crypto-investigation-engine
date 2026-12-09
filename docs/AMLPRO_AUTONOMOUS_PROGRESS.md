@@ -141,3 +141,9 @@
 - Routes: `GET /api/v1/intel/pending/{network}/{address}` (wallet search) and `GET /api/v1/intel/tx-lifecycle/{network}/{txid}` (transaction search, released when UNAVAILABLE); both audited; other networks answer 501 `not_supported`.
 - Endpoint shapes follow Blockstream Esplora `API.md` (checked at `4600844`). Tests: `tests/test_pending_lifecycle.py` 11 passed with documented-shape fixtures; full backend suite 809 passed.
 - Remaining for A16: workspace UI for the phases, the Safe threshold/MultiSend part, and a live provider observation of a replaced transaction.
+
+## 2026-12-10 — Pending transaction card in the wallet workspace (Phase B A16)
+
+- Bitcoin and Litecoin wallet pages show a "Pending transactions" card (`frontend/pending.js`). It loads the provider's mempool snapshot on request and offers "Check status" per transaction, which calls the lifecycle API with the inputs seen in the snapshot so a later replacement is still detectable after eviction.
+- Phases are shown as text (Confirmed, Unconfirmed, Replaced by a conflicting spend, Not found, Provider unavailable: no phase claimed) with source and observation time; provider text is escaped.
+- Tests: `scripts/tests/test_pending_ui.cjs` 4 passed (network gating, inputs forwarded, REPLACED and UNAVAILABLE rendering, escaping and empty state), added to the frontend workflow; backend suite passed.
