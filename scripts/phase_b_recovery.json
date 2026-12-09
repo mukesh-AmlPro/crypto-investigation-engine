@@ -712,9 +712,11 @@
       "id": "graph-evidence-path-handoff",
       "task": "A13",
       "state": "Ready",
-      "next_action": "Reconcile trace graph evidence links with the current graph keyboard PR and verify that opening a transaction or case from an edge preserves source, network and direction context across navigation.",
+      "next_action": "Read hosted Chromium results on the refreshed graph PR and verify the fund-flow edge panel shows provider provenance, directional heading, and the original network-bound transaction link.",
       "evidence": [
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/138"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/138",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/226",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/301db92a7370a9418bd5ebd0cac4426270f1eae6"
       ]
     }
   ],
