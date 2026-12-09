@@ -573,11 +573,11 @@
     {
       "id": "backup-windows-acl-contract",
       "task": "A20",
-      "state": "Ready",
-      "next_action": "Audit actual Windows ownership and access behavior of backup and evidence paths against the A20 permissions criteria. Test with non-production paths and document or fix any verified differences without assuming POSIX chmod enforces Windows ACLs.",
+      "state": "In Review",
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/209",
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/144"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/144",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/52a14a299538739d2ef6ef2563693f504d826cb9"
       ]
     }
   ],
