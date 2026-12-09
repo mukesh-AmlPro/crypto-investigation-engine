@@ -188,6 +188,7 @@ function renderWallet(p) {
     `<p class="hint">${esc(ex.indirect)}</p>`;
   // Balances & volumes
   $('wBalSource').textContent = bal.source ? `${bal.source} · ${fmtTime(bal.retrieved_at)}` : '';
+  if (typeof pendingCardFor === 'function') pendingCardFor(p.network, p.address);
   $('wBalances').innerHTML = bal.error ? `<div class="message error">${esc(bal.error)}</div>` :
     table(['Asset', 'Contract / issuer', 'Balance'], [[`<b>${esc(bal.asset)}</b>`, 'native', esc(bal.balance)]].concat((bal.tokens || []).map(t => [esc(t.asset), `<span class="mono">${esc(short(t.contract))}</span>`, esc(t.balance) + (t.decimals_known === false ? ' <span class="hint">(raw units)</span>' : '')])));
   $('wVolumes').innerHTML = table(['Asset', 'Incoming', 'Outgoing', 'In #', 'Out #'], p.volumes.map(v => [esc(v.asset), esc(v.incoming), esc(v.outgoing), v.in_count, v.out_count]));

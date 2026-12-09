@@ -30,3 +30,6 @@ jobs:
 
       - name: Run screening UI regressions
         run: node --test scripts/tests/test_screening_ui.cjs
+
+      - name: Run pending transaction UI regressions
+        run: node --test scripts/tests/test_pending_ui.cjs
