@@ -560,7 +560,7 @@
       "id": "release-restore-key-recovery-ci",
       "task": "A20",
       "state": "Ready",
-      "next_action": "Check Windows results for both restore PR snapshots. Linux passed the separate-key test on 2530f2f. Verify the refreshed head also passes the rotated keyring regression through actual evidence downloads.",
+      "next_action": "Read both published backup heads. The rotated-key head passed 43 local Windows tests across backup, evidence, rekey, audit and sharing; the hosted Linux and Windows jobs are running.",
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/2530f2f70b73f750316c64991b3c3a09b8cbbd3c",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/209",
@@ -568,7 +568,10 @@
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48215922879",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48215922879/job/148003590389",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48215922879/job/148003589904",
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/7334c4a55838141dc194a9ec1eedaa21d22c65f2"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/7334c4a55838141dc194a9ec1eedaa21d22c65f2",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48216456158",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48216456158/job/148005428616",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48216456158/job/148005428832"
       ]
     },
     {
@@ -589,6 +592,16 @@
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/209",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/3e4c07b42d10e3c1c4d86d302476e313fd3e9688",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/7334c4a55838141dc194a9ec1eedaa21d22c65f2"
+      ]
+    },
+    {
+      "id": "project-sync-scheduled-readback",
+      "task": "A23",
+      "state": "Ready",
+      "next_action": "Verify whether the default-branch Project 4 schedule has actually executed and distinguish it from verified manual apply. Surface stale or unavailable scheduled sync evidence and investigate supported no-cost trigger issues if needed.",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/blob/main/.github/workflows/project-board-sync.yml",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48147029992"
       ]
     }
   ],
