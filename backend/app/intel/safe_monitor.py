@@ -221,7 +221,20 @@ UNKNOWN_STATES = {"execution_outcome_unknown", "status_unknown"}
 EXECUTION_ALERTS = {"executed_success": "safe_executed", "executed_failed": "safe_execution_failed"}
 
 
-def lifecycle(tx: dict, safe_nonce: int | None) -> str:
+def valid_confirmations(tx: dict, owners: list[str] | None) -> int:
+    """Confirmations that can still count. Safe.checkNSignatures rejects a signer that is no longer an owner."""
+    confirmations = [c for c in (tx.get("confirmations") or []) if isinstance(c, dict)]
+    if owners is None:
+        return len(confirmations)
+    current = {o for o in owners if o}
+    return len({_norm(c.get("owner")) for c in confirmations if _norm(c.get("owner")) in current})
+
+
+def lifecycle(tx: dict, safe_nonce: int | None, safe_threshold: int | None = None,
+              owners: list[str] | None = None) -> str:
+    """Safe.execTransaction checks signatures against the threshold and owners at execution time, so a pending
+    transaction is measured against the Safe's current threshold and owners when they are known, not against the
+    threshold recorded when it was proposed."""
     executed = tx.get("isExecuted")
     if executed is True:
         success = tx.get("isSuccessful")
@@ -233,8 +246,8 @@ def lifecycle(tx: dict, safe_nonce: int | None) -> str:
     nonce = _int(tx.get("nonce"))
     if safe_nonce is not None and nonce is not None and nonce < safe_nonce:
         return "replaced"   # another transaction with this nonce was executed; this one can no longer run
-    confirmations = len(tx.get("confirmations") or [])
-    required = _int(tx.get("confirmationsRequired"))
+    confirmations = valid_confirmations(tx, owners)
+    required = safe_threshold if safe_threshold is not None else _int(tx.get("confirmationsRequired"))
     if required is not None and confirmations >= required:
         return "awaiting_execution"
     return "proposed"
@@ -362,6 +375,8 @@ async def inspect(network: str, safe: str, limit: int = 20, offset: int = 0, db=
     if not isinstance(info, dict) or not isinstance(page, dict) or not isinstance(page.get("results"), list):
         raise HTTPException(status_code=502, detail="Safe Transaction Service returned an unexpected response shape")
     safe_nonce = _int(info.get("nonce"))
+    owners = [_norm(o) for o in info.get("owners") or []]
+    threshold = _int(info.get("threshold"))
     screen, screening_note = (None, "Sanctions screening skipped.")
     if db is not None:
         screen, screening_note = _screener(db, network)
@@ -370,8 +385,22 @@ async def inspect(network: str, safe: str, limit: int = 20, offset: int = 0, db=
         if not isinstance(tx, dict):
             continue
         call = decode_call(tx.get("to"), tx.get("value"), tx.get("data"), _int(tx.get("operation")) or 0)
+        state = lifecycle(tx, safe_nonce, threshold, owners if info.get("owners") is not None else None)
+        recorded = _int(tx.get("confirmationsRequired"))
+        signer_note = None
+        if state in ("proposed", "awaiting_execution"):
+            valid = valid_confirmations(tx, owners if info.get("owners") is not None else None)
+            stale = len([c for c in (tx.get("confirmations") or []) if isinstance(c, dict)]) - valid
+            notes = []
+            if threshold is not None and recorded is not None and recorded != threshold:
+                notes.append(f"The Safe threshold is now {threshold}; this proposal recorded {recorded}. "
+                             f"Execution needs {threshold} valid owner signatures.")
+            if stale > 0:
+                notes.append(f"{stale} confirmation(s) came from addresses that are no longer owners and cannot count.")
+            signer_note = " ".join(notes) or None
         txs.append({
-            "safe_tx_hash": tx.get("safeTxHash"), "nonce": _int(tx.get("nonce")), "state": lifecycle(tx, safe_nonce),
+            "safe_tx_hash": tx.get("safeTxHash"), "nonce": _int(tx.get("nonce")), "state": state,
+            "threshold_note": signer_note,
             "to": _norm(tx.get("to")), "value_wei": str(_int(tx.get("value")) or 0),
             "operation": call["operation"], "confirmations": [
                 {"owner": _norm(c.get("owner")), "submitted_at": c.get("submissionDate")}
@@ -382,8 +411,6 @@ async def inspect(network: str, safe: str, limit: int = 20, offset: int = 0, db=
             "decoded": call, "provider_decoded": tx.get("dataDecoded"),
             "findings": findings_for(safe, call, screen),
         })
-    owners = [_norm(o) for o in info.get("owners") or []]
-    threshold = _int(info.get("threshold"))
     config_findings = []
     if threshold == 1 and len(owners) > 1:
         config_findings.append({"code": "single_signer_threshold", "severity": "medium",

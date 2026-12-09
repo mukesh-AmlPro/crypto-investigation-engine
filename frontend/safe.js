@@ -29,7 +29,8 @@
       const d = await api(`/api/v1/intel/safe/${net}/${encodeURIComponent(addr)}`);
       const c = d.config;
       const rows = d.transactions.map(t => [e(t.nonce ?? '—'), `<span class="tag">${e(STATE[t.state] || t.state)}</span>`,
-        callHtml(t.decoded), e(`${t.confirmations.length}/${t.confirmations_required ?? '?'}`),
+        callHtml(t.decoded), e(`${t.confirmations.length}/${t.confirmations_required ?? '?'}`) +
+          (t.threshold_note ? `<br><small class="hint">${e(t.threshold_note)}</small>` : ''),
         findingsHtml(t.findings), t.execution_tx_hash ? txLink(net, t.execution_tx_hash) : '—']);
       out.innerHTML = `<div class="kv"><div><span class="hint">Threshold</span><br><strong>${e(c.threshold)} of ${e(c.owners.length)}</strong></div>` +
         `<div><span class="hint">Nonce</span><br><strong>${e(c.nonce)}</strong></div><div><span class="hint">Version</span><br><strong>${e(c.version || '—')}</strong></div>` +
