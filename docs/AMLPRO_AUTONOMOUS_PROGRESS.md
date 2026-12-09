@@ -244,3 +244,8 @@
 - DeFi decoding reads Balancer V2 `PoolBalanceChanged(bytes32,address,address[],int256[],uint256[])` (balancer-v2-monorepo `IVault.sol` at `e91a2b6`) with a bounded ABI reader: whole 32-byte words, offsets and lengths inside the data, at most 16 items, equal array lengths; anything else is not decoded. Fields: pool id, liquidity provider, tokens, signed deltas, protocol fee amounts and a join/exit/mixed direction.
 - Balancer pool history now includes these liquidity changes with the swaps; the catalogue lists the event.
 - Tests: `tests/test_defi.py` 34 passed (join, exit, mixed, five malformed encodings, length mismatch, pool history); full backend suite passed.
+
+## 2026-12-10 — DeFi pool history card on the Explorer utilities page (Phase B A11)
+
+- `frontend/poolhistory.js` adds a "DeFi pool history" card: protocol (Uniswap V4, Balancer V2), network, pool id and a 2,000/5,000/10,000-block budget. It shows events newest first in raw units, hooks notes, join/exit deltas, and states plainly when the range is incomplete (event limit or provider error).
+- Protocol network lists mirror the official contracts in `official_defi.json`; `scripts/tests/test_pool_history_ui.cjs` (3 tests, in the frontend workflow) fails if they drift, and also checks the request route, incompleteness message, escaping and local pool-id validation.
