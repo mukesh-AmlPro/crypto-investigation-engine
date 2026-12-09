@@ -481,8 +481,7 @@
     {
       "id": "windows-restore-hosted-readback",
       "task": "A03",
-      "state": "Ready",
-      "next_action": "Read the existing Windows backend job 147782744223 and record its terminal result. Linux logs confirmed the legacy restore regression and 725 passes; current main adds disjoint Project Board files relative to the PR merge base.",
+      "state": "In Review",
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/209",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/4c56c5f96f50acc12a1a45f68204b92501c6b9ab",
@@ -539,13 +538,22 @@
     {
       "id": "network-history-sample-hosted-readback",
       "task": "A05",
-      "state": "Ready",
-      "next_action": "Verify hosted backend and capability matrices on the new PR #236 head. Confirm the reported history sample field distinguishes empty responses and missing attribution from observed transfers.",
+      "state": "In Review",
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/236",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/efe4cd2cf1c613b7817f3dbec2c4c2d84a9e418e",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48154964586/job/147791740367",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48154964628/job/147791741510"
+      ]
+    },
+    {
+      "id": "release-restore-checklist",
+      "task": "A20",
+      "state": "Ready",
+      "next_action": "Reconcile verified Windows and Linux restore coverage with the existing operator recovery instructions. Identify gaps around independent encryption-key recovery, rollback and readiness evidence, then verify the next implementation against the canonical restore process.",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/209",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48152412210"
       ]
     }
   ],
