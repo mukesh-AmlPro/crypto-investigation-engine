@@ -721,12 +721,22 @@
     {
       "id": "graph-export-provenance-roundtrip",
       "task": "A13",
-      "state": "Ready",
-      "next_action": "Read hosted Chromium results for the trace-to-canvas and JSON round trip. Verify retained network, directional addresses, source and retrieval timestamp.",
+      "state": "In Review",
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/226",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/138",
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/24a9cc278e3e24aecb6425ba7c3eda60661a0d1d"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/24a9cc278e3e24aecb6425ba7c3eda60661a0d1d",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48219523838/job/148015813545"
+      ]
+    },
+    {
+      "id": "trace-assistant-report-evidence-roundtrip",
+      "task": "A18",
+      "state": "Ready",
+      "next_action": "Reconcile PR #227 and the existing case report pipeline. Verify that deterministic Trace AI statements preserve evidence identifiers and incomplete-data disclosures in a case export, and fill any verified gap.",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/227",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/140"
       ]
     }
   ],
