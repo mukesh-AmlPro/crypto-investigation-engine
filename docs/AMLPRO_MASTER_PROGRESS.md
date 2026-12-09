@@ -225,3 +225,36 @@ The Super Admin dashboard is available at `/api/v1/admin/development-progress/vi
 The Project 4 preview succeeded. The apply job read back 10 item statuses after six writes. [Preview](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48146470331) · [Apply and read-back](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48147029992)
 
 Railway reported production `SUCCESS` at `5f5d16384cd72d468b8a8ce1cbd5817d39eb0b0c`. The read-only smoke run passed and observed persistent storage. Direct transport from the Windows sandbox was unavailable. Billing remains unverified. [Hosted smoke run](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48146769719)
+
+## Recovery checkpoint — 2026-12-10 (owner-authorized overnight run)
+
+Owner instruction (chat, 2026-12-09 23:31 IST): follow the repository workflow, work for several hours, and merge everything ("sab kuch tum karoge, merge bhi"). Merges used squash, only after the six required checks passed on the exact head; nothing bypassed branch protection, nothing was deployed, and no production variables or secrets were touched.
+
+**Base:** `main` at `1f6c0a5`. Every push to `main` in this run finished with zero failed workflows.
+
+**Merged open PRs (28 + #237):** #201, #207–#212, #214, #216–#231, #233–#236. Conflicts that needed real fixes, not only keeping both CI steps:
+- #229 × #209: the legacy-schema backup test dropped `tenant_id` under the new reviewer index; the fixture now drops the reviewer index and columns too.
+- #233 (stacked on #222, base retargeted to `main`): kept main's newer watchdog files and this branch's newer `amlpro_watchdog.py`; pinned the two new Super-Admin routes in the RBAC matrix; the development-progress and label-withdrawal browser checks now share `backend/scripts/browser_admin_mfa.cjs`, because both enrolled MFA for the same admin.
+- #201 × #211: kept #211's narrower broad-log refusal logic; #201 now adds only the free BNB RPC fallback.
+
+**New work (one PR each, tests, progress notes):**
+| PR | Task | Change | Evidence |
+|---|---|---|---|
+| #237 | Board | Project Board Sync also runs with apply on every push to `main` (schedules were being skipped) | push-run sync succeeded |
+| #238 | CI | Actions moved to Node 24 majors (checkout v5, setup-python v6, setup-node v5, upload-artifact v6) | all workflows green |
+| #239, #245 | A11 | Compound V3 (Comet) events, 24 official markets, base token at the transaction block | live run 48403620509 |
+| #240, #241 | A16 | Bitcoin/Litecoin pending snapshot and lifecycle (CONFIRMED/UNCONFIRMED/REPLACED/NOT_FOUND/UNAVAILABLE) API and wallet card | fixtures + UI tests |
+| #242 | A16 | Safe pending transactions use the current threshold and current owners | `Safe.sol` `ec12a35` |
+| #243 | A09 | Advanced EVM capability matrix in live CI | live run 48400310539 |
+| #244 | A21 | Production warning when `WEB_CONCURRENCY` > 1 splits the in-memory API limiter | `test_hardening.py` |
+
+Board: merged PRs #226 (A13), #230 (A12), #227/#228/#229 (A18) and #231 (A16) were tagged with `AMLPro-Tasks`; a manual apply run moved #138 and #140 to In Review (read back, 2 writes).
+
+Verified commands: `cd backend && python -m pytest tests/ -q` (824 passed on the last local run), `node --test scripts/tests/*.cjs` for the changed UI files, and the six required GitHub checks on every merged head.
+
+**Owner actions still needed**
+1. Close the superseded PRs listed in "Open PR triage" above (#14, #63–#69, #71, #72, #78, #124, #145). The agent's attempt to close them was refused by its own safety controls, so they remain open.
+2. Decide on read-only EVM simulation (#74, #93, #94, #131); A10 stays blocked on that decision.
+3. Deploy `main` on Railway when ready, then run the signed-in acceptance steps (L2).
+
+**Next agent tasks:** A13 (2D/3D multi-hop case, exports, accessible fallback), A18 (structured case from address/hash/narrative), the rest of A21 (URL trust/egress and tenancy policy record), and porting the remaining unique drafts (mempool alerts #77, incident library #103, Uniswap V4 / Balancer pool history #104–#112). Alert deduplication across workers is already database-enforced (`UNIQUE(watch_id, alert_type, tx_hash)` with `INSERT OR IGNORE`).
