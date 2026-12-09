@@ -146,9 +146,10 @@ def test_password_recovery_is_generic_single_use_and_revokes_sessions(setup_auth
     monkeypatch.setattr(auth_module, "send_password_reset_email",
                         lambda email, token: sent.update(email=email, token=token))
     client = TestClient(app)
-    login_with_csrf(client, json={
+    login = login_with_csrf(client, json={
         "email": "admin@example.test", "password": "Admin-Password-2026!"
     })
+    assert login.json()["user"]["email_verified_at"] is None
     known = client.post("/api/v1/auth/password/recovery/request",
                         json={"email": "admin@example.test"})
     unknown = client.post("/api/v1/auth/password/recovery/request",
@@ -165,9 +166,11 @@ def test_password_recovery_is_generic_single_use_and_revokes_sessions(setup_auth
         "token": sent["token"], "new_password": "Another-Password-2029!"
     })
     assert reused.status_code == 400
-    assert login_with_csrf(client, json={
+    login = login_with_csrf(client, json={
         "email": "admin@example.test", "password": "Recovered-Password-2028!"
-    }).status_code == 200
+    })
+    assert login.status_code == 200
+    assert login.json()["user"]["email_verified_at"]
 
 
 def test_login_attempts_are_throttled_persistently(setup_auth):
@@ -231,7 +234,10 @@ def test_email_code_sign_in_works_once_and_reveals_nothing(setup_auth, monkeypat
     assert sent["email"] == "admin@example.test" and len(sent["code"]) == 6
     ok = client.post("/api/v1/auth/login/code/verify", json={"email": "admin@example.test", "code": sent["code"]})
     assert ok.status_code == 200
-    assert client.get("/api/v1/auth/me").status_code == 200
+    me = client.get("/api/v1/auth/me")
+    assert me.status_code == 200
+    verified_at = ok.json()["user"]["email_verified_at"]
+    assert verified_at and me.json()["user"]["email_verified_at"] == verified_at
     reused = TestClient(app).post("/api/v1/auth/login/code/verify", json={"email": "admin@example.test", "code": sent["code"]})
     assert reused.status_code == 401
 
@@ -265,3 +271,35 @@ def test_email_code_still_requires_mfa_when_enrolled(setup_auth, monkeypatch):
     r = client.post("/api/v1/auth/login/code/verify", json={"email": "admin@example.test", "code": sent["code"]})
     assert r.status_code == 200 and r.json()["mfa_required"] is True
     assert client.get("/api/v1/auth/me").status_code == 401
+
+
+def test_expired_or_invalid_mailbox_proof_does_not_verify_account(setup_auth, monkeypatch):
+    sent = _code_capture(monkeypatch)
+    monkeypatch.setattr(auth_module, "email_delivery_configured", lambda: True)
+    monkeypatch.setattr(auth_module, "send_password_reset_email",
+                        lambda email, token: sent.update(token=token))
+    client = TestClient(app)
+    account = {"email": "admin@example.test"}
+    assert client.post("/api/v1/auth/login/code/request", json=account).status_code == 200
+    assert client.post("/api/v1/auth/password/recovery/request", json=account).status_code == 200
+
+    wrong_code = "000000" if sent["code"] != "000000" else "111111"
+    verify = "/api/v1/auth/login/code/verify"
+    recover = "/api/v1/auth/password/recovery/complete"
+    password = {"new_password": "Recovered-Password-2028!"}
+    bad_code = client.post(verify, json={**account, "code": wrong_code})
+    bad_token = client.post(recover, json={**password, "token": "invalid-fixture-token" * 3})
+    assert bad_code.status_code == 401
+    assert bad_token.status_code == 400
+
+    with sqlite3.connect(setup_auth) as db:
+        db.execute("UPDATE login_codes SET expires_at='2000-01-01T00:00:00+00:00'")
+        db.execute("UPDATE password_reset_tokens SET expires_at='2000-01-01T00:00:00+00:00'")
+    expired_code = client.post(verify, json={**account, "code": sent["code"]})
+    expired_token = client.post(recover, json={**password, "token": sent["token"]})
+    assert (expired_code.status_code, expired_code.json()) == (bad_code.status_code, bad_code.json())
+    assert (expired_token.status_code, expired_token.json()) == (bad_token.status_code, bad_token.json())
+    assert client.get("/api/v1/auth/me").status_code == 401
+    with sqlite3.connect(setup_auth) as db:
+        assert db.execute("SELECT email_verified_at FROM users WHERE id='admin-1'").fetchone() == (None,)
+        assert db.execute("SELECT COUNT(*) FROM audit_log WHERE action='auth.email_verified'").fetchone() == (0,)

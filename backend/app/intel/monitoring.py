@@ -94,6 +94,7 @@ async def read_since_last_check(adapter, address: str, seen: set, covered_until,
     provider error stops the walk first, the result says so (`gap`) instead of silently dropping transfers.
     """
     items, cursor, pages, gap, reason = [], None, 0, False, None
+    requested_cursors = set()
     while True:
         try:
             page = await adapter.history(address, PAGE_SIZE, cursor) if cursor else await adapter.history(address, PAGE_SIZE)
@@ -106,17 +107,26 @@ async def read_since_last_check(adapter, address: str, seen: set, covered_until,
         batch = page.get("items", []) or []
         items.extend(batch)
         cursor = page.get("next_cursor")
-        if baseline or not cursor or not batch:
+        if baseline:
             break
         if any(_tx_key(t) in seen for t in batch if t.get("tx_hash")):
             break
-        oldest = min((_parse_time(t.get("timestamp")) for t in batch if _parse_time(t.get("timestamp"))), default=None)
+        timestamps = (_parse_time(t.get("timestamp")) for t in batch)
+        oldest = min((stamp for stamp in timestamps if stamp is not None), default=None)
         if covered_until and oldest and oldest <= covered_until - INDEXING_LAG:
+            break
+        if cursor in (None, ""):
+            if page.get("partial_source") or page.get("history_coverage") == "bounded":
+                gap, reason = True, "the provider returned bounded history without a continuation cursor"
+            break
+        if not isinstance(cursor, str) or cursor in requested_cursors:
+            gap, reason = True, "the provider returned an invalid or repeated history cursor"
             break
         if pages >= catchup_pages():
             gap, reason = True, (f"more than {pages * PAGE_SIZE} transfers arrived since the last check; "
                                  f"older transfers in that window were not read")
             break
+        requested_cursors.add(cursor)
     return {"items": items, "pages": pages, "gap": gap, "gap_reason": reason}
 
 
@@ -336,9 +346,12 @@ async def check_watch(watch_id: str) -> dict:
             key = _tx_key(t)
             if key in seen:
                 continue
-            claimed = db.execute("INSERT OR IGNORE INTO monitor_seen (watch_id, tx_key) VALUES (?,?)", (watch_id, key))
-            if claimed.rowcount != 1:
-                continue
+            if not page["gap"]:
+                claimed = db.execute("INSERT OR IGNORE INTO monitor_seen (watch_id, tx_key) VALUES (?,?)", (watch_id, key))
+                if claimed.rowcount != 1:
+                    continue
+            # Partial results may raise alerts, but they must not become the next coverage boundary.
+            seen.add(key)
             is_new_cp = bool(cp) and cp not in known
             if cp:
                 db.execute("INSERT OR IGNORE INTO monitor_counterparties (watch_id, address) VALUES (?,?)", (watch_id, cp))
@@ -378,9 +391,11 @@ async def check_watch(watch_id: str) -> dict:
             raised += _raise_alert(db, watch, "coverage_gap", "Monitoring coverage gap: transfers may have been missed",
                                    {"reason": page.get("gap_reason"), "pages_read": page.get("pages"),
                                     "previous_check": rules.get("last_success_at"), "this_check": checked_at,
-                                    "transfers_read": len(items)}, f"gap:{checked_at}")
+                                    "transfers_read": len(items)}, f"gap:{rules.get('last_success_at') or 'initial'}")
         rules.update(baseline_done=1, last_checked_at=checked_at, last_attempt_at=checked_at,
-                     last_success_at=checked_at, last_error=None)
+                     last_error=page["gap_reason"] if page["gap"] else None)
+        if not page["gap"]:
+            rules["last_success_at"] = checked_at
         _save_rules(db, rules)
     return {"watch_id": watch_id, "status": "baseline" if baseline else "checked", "alerts": raised,
             "transfers_seen": len(items), "pages_read": page.get("pages", 0), "coverage_gap": bool(page.get("gap"))}
@@ -413,7 +428,8 @@ async def run_monitoring(owner_user_id: str | None = None, network_id: str | Non
         except Exception as exc:
             log.warning("safe monitoring run failed: %s", type(exc).__name__)
     summary = {"checked": len(results), "alerts": sum(x.get("alerts", 0) for x in results),
-               "errors": sum(x.get("status") == "error" for x in results), "finished_at": now_iso()}
+               "errors": sum(x.get("status") == "error" for x in results),
+               "coverage_gaps": sum(bool(x.get("coverage_gap")) for x in results), "finished_at": now_iso()}
     if owner_user_id is None:
         STATE.update(last_run_at=summary["finished_at"], last_run_summary=summary)
     return {**summary, "results": results}
@@ -676,6 +692,7 @@ def case_from_alert(alert_id: str, user=Depends(get_current_user)):
     from datetime import datetime, timezone
     with connect() as db:
         ensure_schema(db)
+        db.execute("BEGIN IMMEDIATE")
         row = _get_alert(db, alert_id, user)
         if row["case_id"]:
             raise HTTPException(status_code=409, detail=f"A case already exists for this alert: {row['case_id']}")

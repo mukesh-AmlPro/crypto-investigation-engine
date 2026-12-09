@@ -258,6 +258,44 @@ def _provenance(result: dict) -> bool:
     return bool(isinstance(result, dict) and result.get("source") and result.get("retrieved_at"))
 
 
+def history_sample(page):
+    """Report whether the returned page contains attributable transfer evidence."""
+    items = page.get("items") or []
+    if not items:
+        return "unverified: no transfers in sample"
+    if any(not row.get("tx_hash") for row in items):
+        return "partial: sample includes transfers without transaction identifiers"
+    if not _provenance(page):
+        return "partial: sample has no source provenance"
+    if page.get("partial_source"):
+        return "partial: transfers observed through a limited history source"
+    return "ok"
+
+
+def pagination_sample(first, second):
+    """Assess samples without claiming duplicate events when the provider omits their index."""
+    def movement(row):
+        return tuple(row.get(field) for field in (
+            "network", "tx_hash", "from_address", "to_address", "amount", "asset",
+            "contract", "kind", "log_index", "event_index", "output_index",
+        ))
+
+    first_items = first.get("items") or []
+    second_items = second.get("items") or []
+    first_keys = {movement(row) for row in first_items}
+    overlap = sum(movement(row) in first_keys for row in second_items)
+    detail = f"page 2: {len(second_items)} transfers, {overlap} matching page 1"
+    if second.get("next_cursor") == first["next_cursor"]:
+        return "partial: cursor did not advance", detail
+    if not first_items or not second_items:
+        return "unverified: both pages need transfer samples", detail
+    if any(not row.get("tx_hash") for row in [*first_items, *second_items]):
+        return "unverified: a sample lacks a transaction identifier", detail
+    if overlap:
+        return "partial: overlapping transfer evidence", detail
+    return "ok", detail
+
+
 async def verify(network: str) -> dict:
     adapter = get_adapter(network)
     info = describe(network)
@@ -302,6 +340,7 @@ async def verify(network: str) -> dict:
             try:
                 page = await adapter.history(sample, 10)
                 items = page.get("items") or []
+                c["history_sample"] = history_sample(page)
                 tokens = sum(1 for i in items if i.get("kind") == "token")
                 if page.get("partial_source"):
                     c["history"] = "partial: " + " ".join(str(page.get("coverage_note") or "fallback source").split())[:150]
@@ -316,11 +355,7 @@ async def verify(network: str) -> dict:
                 if page.get("next_cursor"):
                     try:
                         page2 = await adapter.history(sample, 10, page["next_cursor"])
-                        keys1 = {(i.get("tx_hash"), i.get("asset"), i.get("from_address"), i.get("to_address")) for i in items}
-                        overlap = sum((i.get("tx_hash"), i.get("asset"), i.get("from_address"), i.get("to_address")) in keys1
-                                      for i in page2.get("items") or [])
-                        c["pagination"] = "ok"
-                        ev["pagination"] = f"page 2: {len(page2.get('items') or [])} transfers, {overlap} overlapping with page 1"
+                        c["pagination"], ev["pagination"] = pagination_sample(page, page2)
                     except Exception as exc:
                         c["pagination"] = _cap(exc)
                 else:
@@ -381,7 +416,7 @@ async def main() -> None:
             return await verify(n)
     rows = await asyncio.gather(*(guarded(n) for n in ORDER))
     Path(os.getenv("AMLPRO_MATRIX_OUT", "network-matrix.json")).write_text(json.dumps({"networks": rows}, indent=2, default=str), encoding="utf-8")
-    cols = ("validation", "status", "balance", "history", "pagination", "transaction")
+    cols = ("validation", "status", "balance", "history", "history_sample", "pagination", "transaction")
     print(f"NETWORK MATRIX ({len(ORDER)} enabled networks, default public sources, no keys unless configured)")
     for r in rows:
         print(f"== {r['network']} [{r['family']}] -> {r['status']} ({r['latency_ms']}ms)")
