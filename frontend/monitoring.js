@@ -81,6 +81,7 @@
         : (r.last_error ? 'No successful check yet · Latest attempt failed: ' + r.last_error : 'No successful check recorded yet');
       $('mrAssets').value = r.assets || ''; $('mrSanctions').checked = !!r.alert_sanctions; $('mrHighRisk').checked = !!r.alert_high_risk;
       $('mrNewCp').checked = !!r.alert_new_counterparty; $('mrActivity').checked = !!r.alert_activity;
+      $('mrPending').checked = !!r.alert_pending;
       $('monRulesMsg').classList.add('hidden');
       $('monRulesCard').style.display = 'block';
       $('monRulesCard').scrollIntoView({behavior: 'smooth'});
@@ -94,7 +95,8 @@
       await api('/api/v1/monitoring/rules/' + rulesFor, {method: 'PUT', body: JSON.stringify({
         enabled: $('mrEnabled').checked, direction: $('mrDirection').value, large_threshold: $('mrThreshold').value.trim() || null,
         assets: $('mrAssets').value.trim(), alert_sanctions: $('mrSanctions').checked, alert_high_risk: $('mrHighRisk').checked,
-        alert_new_counterparty: $('mrNewCp').checked, alert_activity: $('mrActivity').checked})});
+        alert_new_counterparty: $('mrNewCp').checked, alert_activity: $('mrActivity').checked,
+        alert_pending: $('mrPending').checked})});
       msg($('monRulesMsg'), 'Rules saved.', 'success');
     } catch (err) { msg($('monRulesMsg'), err.message, 'error'); }
   }

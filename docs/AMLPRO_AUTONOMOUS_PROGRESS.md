@@ -206,3 +206,9 @@
 - Super Admins could save any `https://` provider URL, including `https://169.254.169.254` or `https://localhost`, which the server would then call. `PUT /api/v1/admin/providers/{key}` now refuses loopback, private, link-local, multicast, reserved, unspecified, CGNAT and IPv4-mapped forms of those, single-label and `.local`/`.internal`/`.lan`/`.home.arpa` host names, and URLs with embedded credentials.
 - Operators can allow a self-hosted node on a private address with `AMLPRO_ALLOW_PRIVATE_PROVIDER_URLS=1`; environment-set URLs stay operator-controlled. The check does not resolve DNS (documented in the security runbook).
 - Tests: `tests/test_provider_config.py` 17 passed (12 refused hosts, credentials, public host and IP accepted, operator opt-in).
+
+## 2026-12-10 — Opt-in pending (mempool) alerts for watched Bitcoin/Litecoin addresses (Phase B A16)
+
+- New monitor rule `alert_pending` (default off; additive column migration). After the confirmed-history check, a Bitcoin or Litecoin watch reads the provider's mempool snapshot and raises one medium `pending_transaction` alert per new unconfirmed transfer (`pending:<txid>`, deduplicated by the existing `UNIQUE(watch_id, alert_type, tx_hash)`), honouring the direction rule and carrying the spent inputs for a lifecycle check. Snapshot failures are reported, never fail the watch; other networks report `not_supported`. Monitoring rules UI gains the toggle.
+- This ports the intent of draft #77 onto the current monitoring and pending APIs.
+- Tests: `tests/test_monitoring.py` (3 new: opt-in, dedup and inputs; direction filter and provider failure; unsupported network); monitoring UI regression and full backend suite passed.

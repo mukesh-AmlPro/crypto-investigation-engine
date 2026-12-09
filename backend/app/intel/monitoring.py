@@ -51,6 +51,8 @@ ALERT_TYPES = {
 STATE = {"last_run_at": None, "last_run_summary": None}
 # Raised when a check could not reach already-seen activity: transfers between checks may be missing.
 ALERT_TYPES["coverage_gap"] = "medium"
+# Opt-in: an unconfirmed transfer in the provider's mempool (Esplora networks). Not settled; may be replaced or dropped.
+ALERT_TYPES["pending_transaction"] = "medium"
 PAGE_SIZE = 50
 BSC_EVENT_NETWORK = "bnb-smart-chain"
 BSC_WS_DEFAULT = "wss://bsc-rpc.publicnode.com"
@@ -211,6 +213,8 @@ def ensure_schema(db):
         db.execute("ALTER TABLE monitor_rules ADD COLUMN last_attempt_at TEXT")
     if "last_success_at" not in rule_columns:
         db.execute("ALTER TABLE monitor_rules ADD COLUMN last_success_at TEXT")
+    if "alert_pending" not in rule_columns:
+        db.execute("ALTER TABLE monitor_rules ADD COLUMN alert_pending INTEGER NOT NULL DEFAULT 0")
     db.execute("""CREATE TABLE IF NOT EXISTS monitor_seen (
         watch_id TEXT NOT NULL, tx_key TEXT NOT NULL, PRIMARY KEY (watch_id, tx_key))""")
     db.execute("""CREATE TABLE IF NOT EXISTS monitor_counterparties (
@@ -234,21 +238,24 @@ def _rules(db, watch_id: str) -> dict:
         return dict(row)
     return {"watch_id": watch_id, "enabled": 1, "direction": "both", "large_threshold": None, "assets": "",
             "alert_activity": 0, "alert_new_counterparty": 1, "alert_high_risk": 1, "alert_sanctions": 1,
-            "baseline_done": 0, "last_checked_at": None, "last_attempt_at": None, "last_success_at": None, "last_error": None}
+            "alert_pending": 0, "baseline_done": 0, "last_checked_at": None, "last_attempt_at": None, "last_success_at": None, "last_error": None}
 
 
 def _save_rules(db, r: dict):
     db.execute("""INSERT INTO monitor_rules (watch_id,enabled,direction,large_threshold,assets,alert_activity,alert_new_counterparty,
-                  alert_high_risk,alert_sanctions,baseline_done,last_checked_at,last_attempt_at,last_success_at,last_error,updated_at)
+                  alert_high_risk,alert_sanctions,alert_pending,baseline_done,last_checked_at,last_attempt_at,last_success_at,
+                  last_error,updated_at)
                   VALUES (:watch_id,:enabled,:direction,:large_threshold,:assets,:alert_activity,:alert_new_counterparty,
-                  :alert_high_risk,:alert_sanctions,:baseline_done,:last_checked_at,:last_attempt_at,:last_success_at,:last_error,:updated_at)
+                  :alert_high_risk,:alert_sanctions,:alert_pending,:baseline_done,:last_checked_at,:last_attempt_at,
+                  :last_success_at,:last_error,:updated_at)
                   ON CONFLICT(watch_id) DO UPDATE SET enabled=excluded.enabled, direction=excluded.direction,
                   large_threshold=excluded.large_threshold, assets=excluded.assets, alert_activity=excluded.alert_activity,
                   alert_new_counterparty=excluded.alert_new_counterparty, alert_high_risk=excluded.alert_high_risk,
-                  alert_sanctions=excluded.alert_sanctions, baseline_done=excluded.baseline_done,
+                  alert_sanctions=excluded.alert_sanctions, alert_pending=excluded.alert_pending,
+                  baseline_done=excluded.baseline_done,
                   last_checked_at=excluded.last_checked_at, last_attempt_at=excluded.last_attempt_at,
                   last_success_at=excluded.last_success_at, last_error=excluded.last_error, updated_at=excluded.updated_at""",
-               {**r, "updated_at": now_iso()})
+               {"alert_pending": 0, **r, "updated_at": now_iso()})
 
 
 def _d(v):
@@ -397,8 +404,44 @@ async def check_watch(watch_id: str) -> dict:
         if not page["gap"]:
             rules["last_success_at"] = checked_at
         _save_rules(db, rules)
+    pending = await _pending_alerts(watch, rules) if rules.get("alert_pending") and not baseline else None
+    if pending:
+        raised += pending["alerts"]
     return {"watch_id": watch_id, "status": "baseline" if baseline else "checked", "alerts": raised,
-            "transfers_seen": len(items), "pages_read": page.get("pages", 0), "coverage_gap": bool(page.get("gap"))}
+            "transfers_seen": len(items), "pages_read": page.get("pages", 0), "coverage_gap": bool(page.get("gap")),
+            **({"pending": pending} if pending else {})}
+
+
+async def _pending_alerts(watch, rules: dict) -> dict:
+    """Raise one pending_transaction alert per new unconfirmed transfer in the provider's mempool snapshot.
+    A failed snapshot is reported in the check result and never fails the watch's confirmed-history check."""
+    adapter = get_adapter(watch["network"])
+    if not callable(getattr(adapter, "pending", None)):
+        return {"status": "not_supported", "alerts": 0}
+    try:
+        snapshot = await adapter.pending(watch["address"])
+    except ChainError as exc:
+        return {"status": "error", "error": str(exc), "alerts": 0}
+    raised = 0
+    with connect() as db:
+        for tx in snapshot.get("transactions", []):
+            for t in tx.get("transfers", []):
+                if t.get("direction") not in ("in", "out"):
+                    continue
+                if rules["direction"] != "both" and t["direction"] != rules["direction"]:
+                    continue
+                cp = t.get("to_address") if t["direction"] == "out" else t.get("from_address")
+                raised += _raise_alert(db, watch, "pending_transaction",
+                                       f"Unconfirmed {t['direction'] == 'in' and 'incoming' or 'outgoing'} transfer: "
+                                       f"{t.get('amount')} {t.get('asset')}",
+                                       {"direction": t["direction"], "counterparty": cp, "asset": t.get("asset"),
+                                        "amount": t.get("amount"), "fee": tx.get("fee"), "inputs": tx.get("inputs", []),
+                                        "observed_at": snapshot.get("observed_at"), "source": snapshot.get("source"),
+                                        "note": ("Seen in the provider's mempool, not confirmed. It can still be replaced "
+                                                 "or dropped; check its lifecycle with the recorded inputs.")},
+                                       "pending:" + tx["txid"])
+                break  # one alert per transaction
+    return {"status": "checked", "transactions": snapshot.get("transaction_count", 0), "alerts": raised}
 
 
 async def run_monitoring(owner_user_id: str | None = None, network_id: str | None = None) -> dict:
@@ -538,6 +581,7 @@ class RulesIn(BaseModel):
     alert_new_counterparty: bool = True
     alert_high_risk: bool = True
     alert_sanctions: bool = True
+    alert_pending: bool = False
 
 
 def _own_watch(db, watch_id: str, user: dict):

@@ -239,3 +239,7 @@ Canvas graphs are saved through `POST/PATCH /api/v1/workspace/investigations` wi
 ### EVM contract inspection
 
 `GET /api/v1/intel/contract/{network}/{address}` retrieves provider-reported verified-contract ABI metadata from the configured Blockscout public or PRO API source. The response is capped at 500 ABI entries and 20 proxy implementation records. Function entries include canonical signatures and Keccak-256 selectors. The endpoint reports the provider's verification flag and source URL; AMLPro does not independently audit the contract source. If the provider has no ABI, is unavailable, or the network has no Blockscout source, the endpoint returns an explicit not-found, source-unavailable, or not-configured error. It does not execute contract methods or send transactions.
+
+### Monitoring: pending (mempool) alerts
+
+`PUT /api/v1/monitoring/rules/{watch_id}` accepts `alert_pending` (default `false`). When enabled on a Bitcoin or Litecoin watch, each check also reads the provider's mempool snapshot and raises one `pending_transaction` alert (severity medium, `tx_hash` = `pending:<txid>`) per new unconfirmed transfer, honouring the rule's direction. The alert details include the spent inputs for a later `/api/v1/intel/tx-lifecycle` check. A failed snapshot is reported in the run result and never fails the confirmed-history check; other networks report `not_supported`.
