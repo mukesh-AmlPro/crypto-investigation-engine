@@ -103,6 +103,33 @@ def summarise(items: list, address: str) -> dict:
     }
 
 
+def defi_exposure(counterparties: list[dict]) -> dict:
+    """Direct transfers with labelled DeFi protocol contracts in the retrieved sample, grouped by protocol."""
+    protocols: dict[str, dict] = {}
+    for c in counterparties:
+        defi_labels = [l for l in c.get("labels") or [] if l.get("category") == "defi"]
+        if not defi_labels:
+            continue
+        label = defi_labels[0]
+        name = label.get("entity") or label.get("label")
+        p = protocols.setdefault(name, {"protocol": name, "interactions": 0, "in_count": 0, "out_count": 0,
+                                        "assets": set(), "contracts": []})
+        p["interactions"] += c.get("interactions", 0)
+        p["in_count"] += c.get("in_count", 0)
+        p["out_count"] += c.get("out_count", 0)
+        p["assets"].update((c.get("assets") or {}).keys())
+        p["contracts"].append({"address": c["address"], "label": label.get("label"),
+                               "classification": label.get("classification"), "source": label.get("source"),
+                               "source_url": label.get("source_url")})
+    rows = sorted(protocols.values(), key=lambda p: (-p["interactions"], p["protocol"]))
+    for p in rows:
+        p["assets"] = sorted(p["assets"])
+    return {"protocols": rows, "note": (
+        "Direct transfers between this wallet and labelled DeFi protocol contracts in the retrieved sample. Activity "
+        "routed through unlabelled routers, aggregators or pools is not counted, and an interaction does not show "
+        "ownership or intent.")}
+
+
 async def build_profile(network: str, address: str, pages: int = 2, tenant_id: str = "default") -> dict:
     adapter = get_adapter(network)
     a = adapter.validate(address)
@@ -158,6 +185,7 @@ async def build_profile(network: str, address: str, pages: int = 2, tenant_id: s
     }
     result.update({
         "labels": own_labels, "sanctions": screen, "exposure": exposure, "behaviour": beh, "assistant": helper,
+        "defi_exposure": defi_exposure(result["counterparties"]),
         "risk": risk.wallet_risk(sanctions=screen, exposure=exposure, behaviour=beh, labels=own_labels, counterparty_labels=cp_labels,
                                  coverage={"transfers": len(items), "complete_history": coverage.get("complete_history")},
                                  counterparties=summary["counterparties"], last_seen=summary["last_seen_in_sample"]),

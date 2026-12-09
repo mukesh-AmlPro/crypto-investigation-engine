@@ -192,6 +192,14 @@ function renderWallet(p) {
   $('wBalances').innerHTML = bal.error ? `<div class="message error">${esc(bal.error)}</div>` :
     table(['Asset', 'Contract / issuer', 'Balance'], [[`<b>${esc(bal.asset)}</b>`, 'native', esc(bal.balance)]].concat((bal.tokens || []).map(t => [esc(t.asset), `<span class="mono">${esc(short(t.contract))}</span>`, esc(t.balance) + (t.decimals_known === false ? ' <span class="hint">(raw units)</span>' : '')])));
   $('wVolumes').innerHTML = table(['Asset', 'Incoming', 'Outgoing', 'In #', 'Out #'], p.volumes.map(v => [esc(v.asset), esc(v.incoming), esc(v.outgoing), v.in_count, v.out_count]));
+  // DeFi exposure
+  const dx = p.defi_exposure || {protocols: []};
+  $('wDefi').innerHTML = (dx.protocols.length ? table(['Protocol', 'Interactions', 'In / Out', 'Assets', 'Contracts (source)'],
+    dx.protocols.map(x => [esc(x.protocol), x.interactions, `${x.in_count} / ${x.out_count}`, esc(x.assets.join(', ')),
+      x.contracts.map(k => `${addrLink(p.network, k.address)} ${esc(k.label || '')}` +
+        (k.source_url ? ` <a class="link" href="${esc(k.source_url)}" target="_blank" rel="noopener">source</a>` : '')).join('<br>')]))
+    : '<p class="hint">No transfers with labelled DeFi protocol contracts in this sample.</p>') +
+    (dx.note ? `<p class="hint">${esc(dx.note)}</p>` : '');
   // Counterparties
   $('wCounterparties').innerHTML = table(['Counterparty', 'Interactions', 'In / Out', 'Assets', 'Sanctions', 'Labels', 'First / last'],
     p.counterparties.slice(0, 60).map(c => [addrLink(p.network, c.address), c.interactions, `${c.in_count} / ${c.out_count}`,

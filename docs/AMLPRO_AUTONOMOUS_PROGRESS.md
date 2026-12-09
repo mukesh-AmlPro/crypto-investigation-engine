@@ -249,3 +249,9 @@
 
 - `frontend/poolhistory.js` adds a "DeFi pool history" card: protocol (Uniswap V4, Balancer V2), network, pool id and a 2,000/5,000/10,000-block budget. It shows events newest first in raw units, hooks notes, join/exit deltas, and states plainly when the range is incomplete (event limit or provider error).
 - Protocol network lists mirror the official contracts in `official_defi.json`; `scripts/tests/test_pool_history_ui.cjs` (3 tests, in the frontend workflow) fails if they drift, and also checks the request route, incompleteness message, escaping and local pool-id validation.
+
+## 2026-12-10 — Wallet-level DeFi protocol exposure (Phase B A11)
+
+- Wallet profiles gain `defi_exposure`: counterparties carrying a `defi` label are grouped by protocol (entity) with interaction, in/out counts, assets and each contract's label and source link. The wallet page shows it as "DeFi protocol exposure (sample)".
+- The note states the limits: retrieved sample only, direct transfers only (unlabelled routers, aggregators and pools are not counted), and no ownership or intent is implied.
+- Tests: `tests/test_intel.py` 2 new (profile integration with a labelled counterparty; grouping, merging and non-DeFi labels ignored); full backend suite 859 passed.
