@@ -5,6 +5,11 @@ on:
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      include_configured_providers:
+        description: Also run against configured provider credentials
+        type: boolean
+        default: false
   schedule:
     - cron: "17 3 * * *"
 
@@ -50,6 +55,13 @@ jobs:
           PYTHONDONTWRITEBYTECODE: "1"
         run: PYTHONPATH=. python scripts/live_network_smoke.py
 
+      - name: Observe priority-chain block evidence
+        working-directory: backend
+        env:
+          AMLPRO_CHAIN_TIMEOUT_SECONDS: "6"
+          AMLPRO_CHAIN_CACHE_SECONDS: "0"
+        run: PYTHONPATH=. python scripts/live_block_smoke.py
+
       - name: Decode real DeFi transactions (read-only)
         working-directory: backend
         env:
@@ -72,9 +84,9 @@ jobs:
           PYTHONDONTWRITEBYTECODE: "1"
         run: PYTHONPATH=. python scripts/network_matrix.py
 
-      # Same matrix with the owner's provider keys from repository secrets (Settings > Secrets and variables >
-      # Actions). The keyless run above stays the public baseline. Values are never printed; GitHub masks them.
+      # Credentialed checks run only after an explicit manual request.
       - name: Report which provider-key secrets are configured
+        if: github.event_name == 'workflow_dispatch' && inputs.include_configured_providers
         env:
           BLOCKSCOUT_KEY: ${{ secrets.AMLPRO_BLOCKSCOUT_API_KEY }}
           ETHERSCAN_KEY: ${{ secrets.AMLPRO_ETHERSCAN_API_KEY }}
@@ -83,7 +95,7 @@ jobs:
           echo "AMLPRO_ETHERSCAN_API_KEY configured: $([ -n "$ETHERSCAN_KEY" ] && echo yes || echo no)"
 
       - name: Verify the enabled-network matrix with owner provider keys
-        if: always()
+        if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.include_configured_providers }}
         working-directory: backend
         env:
           AMLPRO_BLOCKSCOUT_API_KEY: ${{ secrets.AMLPRO_BLOCKSCOUT_API_KEY }}
@@ -99,8 +111,8 @@ jobs:
         if: always()
         working-directory: backend
         env:
-          AMLPRO_BLOCKSCOUT_API_KEY: ${{ secrets.AMLPRO_BLOCKSCOUT_API_KEY }}
-          AMLPRO_ETHERSCAN_API_KEY: ${{ secrets.AMLPRO_ETHERSCAN_API_KEY }}
+          AMLPRO_BLOCKSCOUT_API_KEY: ${{ github.event_name == 'workflow_dispatch' && inputs.include_configured_providers && secrets.AMLPRO_BLOCKSCOUT_API_KEY || '' }}
+          AMLPRO_ETHERSCAN_API_KEY: ${{ github.event_name == 'workflow_dispatch' && inputs.include_configured_providers && secrets.AMLPRO_ETHERSCAN_API_KEY || '' }}
         run: python scripts/candidate_networks_probe.py
 
       - name: Upload live network evidence
@@ -110,8 +122,42 @@ jobs:
           name: amlpro-live-network-health
           path: |
             backend/network-health.json
+            backend/block-evidence-smoke.json
             backend/network-matrix.json
             backend/network-matrix-with-keys.json
             backend/candidate-networks.json
           if-no-files-found: ignore
+          retention-days: 14
+
+  verify-all-registered-sources:
+    name: Verify all registered networks with public sources
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      AMLPRO_DISABLED_NETWORKS: ""
+      AMLPRO_CASES_DB_PATH: /tmp/amlpro-all-networks.sqlite3
+      AMLPRO_CHAIN_TIMEOUT_SECONDS: "15"
+      AMLPRO_CHAIN_CACHE_SECONDS: "0"
+      AMLPRO_MATRIX_OUT: all-registered-network-matrix.json
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install backend dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Record capability matrix including default-disabled adapters
+        run: PYTHONPATH=. python scripts/network_matrix.py
+      - name: Upload all-registered-network evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: amlpro-all-registered-network-matrix
+          path: backend/all-registered-network-matrix.json
+          if-no-files-found: error
           retention-days: 14
