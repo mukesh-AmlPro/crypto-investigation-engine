@@ -229,7 +229,10 @@ def test_alert_workflow_privacy_and_case_creation():
     assert len(alerts(client)) == 1
     assert client.patch(f"/api/v1/monitoring/alerts/{alert['id']}", json={"assigned_to": "inv2@example.test"}).status_code == 200
     as_user(INV2)
-    assert len(alerts(client)) == 1  # now visible to the assignee
+    linked = alerts(client)
+    assert len(linked) == 1  # now visible to the assignee
+    assert linked[0]["case_id"] == case["id"]
+    assert client.get(f"/api/v1/cases/{case['id']}").status_code == 404
 
 
 def test_rules_validation_status_and_preferences():
