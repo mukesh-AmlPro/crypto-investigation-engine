@@ -560,14 +560,15 @@
       "id": "release-restore-key-recovery-ci",
       "task": "A20",
       "state": "Ready",
-      "next_action": "Read the still-running Windows job 148003589904. Linux completed with 726 passes and explicitly passed separate-key restore. Local Windows backup, evidence vault and rekey tests passed 26.",
+      "next_action": "Check Windows results for both restore PR snapshots. Linux passed the separate-key test on 2530f2f. Verify the refreshed head also passes the rotated keyring regression through actual evidence downloads.",
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/2530f2f70b73f750316c64991b3c3a09b8cbbd3c",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/209",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/3e4c07b42d10e3c1c4d86d302476e313fd3e9688",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48215922879",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48215922879/job/148003590389",
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48215922879/job/148003589904"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48215922879/job/148003589904",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/7334c4a55838141dc194a9ec1eedaa21d22c65f2"
       ]
     },
     {
@@ -583,11 +584,11 @@
     {
       "id": "restore-rotated-keyring-coverage",
       "task": "A20",
-      "state": "Ready",
-      "next_action": "Extend the existing backup and restore test with evidence encrypted before and after key rotation. Verify a separate restore destination needs the retained old key to read both records and that new writes use the current key. Local Windows audit and sharing regressions passed 17.",
+      "state": "In Review",
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/209",
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/3e4c07b42d10e3c1c4d86d302476e313fd3e9688"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/3e4c07b42d10e3c1c4d86d302476e313fd3e9688",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/7334c4a55838141dc194a9ec1eedaa21d22c65f2"
       ]
     }
   ],
