@@ -75,7 +75,7 @@ import sys
 from uuid import UUID
 import amlpro_watchdog as watchdog
 
-watchdog.read_queue = lambda repo: ("first-queue", {"candidate": {"id": "first"}, "status": "ready"})
+watchdog.read_queue = lambda repo, directory=None: ("first-queue", {"candidate": {"id": "first"}, "status": "ready"})
 def interrupted_turn(repo, session, candidate):
     assert candidate["id"] == "first"
     os._exit(73)

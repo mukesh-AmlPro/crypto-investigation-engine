@@ -16,6 +16,11 @@ on:
       - 'scripts/amlpro-watchdog.ps1'
       - 'scripts/amlpro_watchdog.py'
       - 'scripts/tests/test_amlpro_watchdog.py'
+      - 'scripts/master_progress.py'
+      - 'scripts/tests/test_master_progress.py'
+      - 'scripts/progress_sources.py'
+      - 'scripts/tests/test_progress_sources.py'
+
   schedule:
     - cron: '13,43 * * * *'
   workflow_dispatch:
@@ -44,6 +49,9 @@ jobs:
         run: |
           python -m unittest discover -s scripts/tests -p test_mission_recovery.py -v
           python -m unittest discover -s scripts/tests -p test_amlpro_watchdog.py -v
+          python -m unittest discover -s scripts/tests -p test_master_progress.py -v
+          python -m unittest discover -s scripts/tests -p test_progress_sources.py -v
+
 
   sync:
     if: >-
