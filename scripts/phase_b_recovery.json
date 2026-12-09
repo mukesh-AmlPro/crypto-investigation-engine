@@ -663,10 +663,11 @@
       "id": "account-verification-exact-head-qa",
       "task": "A21",
       "state": "Ready",
-      "next_action": "Reconcile PR #234 against latest main and authentication acceptance criteria. Verify exact-head hosted checks and inspect email verification lifecycle coverage for expired, reused and invalid tokens. Extend missing tests without weakening account controls.",
+      "next_action": "Verify current PR #234 hosted authentication and security checks. All six workflows passed on the prior head. The current expired and invalid mailbox proof regression passed locally and leaves verification and audit state untouched.",
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/234",
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/143"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/143",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/1667fd8dfc5144807df9dc0d1f9e5c11ba6c6f0c"
       ]
     }
   ],
