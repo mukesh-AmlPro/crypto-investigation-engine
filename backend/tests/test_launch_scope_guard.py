@@ -30,7 +30,7 @@ def test_no_payment_provider_and_billing_disabled():
     hits = [p.name for p, text in _sources() if providers.search(text)]
     assert not hits, f"payment provider code found in {hits}"
     from app import entitlements
-    assert "billing_enabled\":False" in (APP / "entitlements.py").read_text().replace(" ", "")
+    assert "billing_enabled\":False" in (APP / "entitlements.py").read_text(encoding="utf-8").replace(" ", "")
     assert hasattr(entitlements, "router")
 
 
@@ -41,7 +41,7 @@ def test_screening_routes_are_blockchain_only():
                                     "/api/v1/intel/screen", "/api/v1/intel/screen/transaction"])
     person = re.compile(r"\b(pep|politically exposed|adverse[- ]media|date of birth|passport|national id|kyc)\b", re.I)
     for p in (APP / "intel" / "screening.py", FRONTEND / "index.html"):
-        text = p.read_text()
+        text = p.read_text(encoding="utf-8")
         bad = [m.group(0) for m in person.finditer(text)]
         assert not bad, f"{p.name} mentions person screening: {bad}"
 
@@ -52,3 +52,4 @@ def test_no_signing_or_transfer_endpoints():
                     if m in ("post", "put", "patch") and forbidden.search(path.split("/api/v1/")[-1])
                     and not path.startswith(("/api/v1/auth/", "/api/auth/"))]
     assert not write_routes, write_routes
+

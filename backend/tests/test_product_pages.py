@@ -18,15 +18,16 @@ def test_every_product_page_is_served_and_unknown_is_404():
 
 
 def test_product_content_matches_routes_and_opens_real_workspace_sections():
-    js = (FRONTEND / "products.js").read_text()
+    js = (FRONTEND / "products.js").read_text(encoding="utf-8")
     keys = re.findall(r"^    (\w+): \{name: 'AMLPro", js, re.M)
     assert sorted(keys) == sorted(PRODUCT_PAGES)
-    sections = set(re.findall(r'data-page="([a-z-]+)"', (FRONTEND / "index.html").read_text()))
+    sections = set(re.findall(r'data-page="([a-z-]+)"', (FRONTEND / "index.html").read_text(encoding="utf-8")))
     apps = re.findall(r"app: '([a-z]+)'", js)
     assert len(apps) == 8 and set(apps) <= sections
 
 
 def test_scope_statements_are_present():
-    js = (FRONTEND / "products.js").read_text()
+    js = (FRONTEND / "products.js").read_text(encoding="utf-8")
     assert "There is no person, PEP or adverse-media screening" in js
     assert "No investigation data is sent to external AI providers" in js
+

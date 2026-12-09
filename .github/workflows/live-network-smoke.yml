@@ -115,3 +115,36 @@ jobs:
             backend/candidate-networks.json
           if-no-files-found: ignore
           retention-days: 14
+
+  verify-all-registered-sources:
+    name: Verify all registered networks with public sources
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      AMLPRO_DISABLED_NETWORKS: ""
+      AMLPRO_CASES_DB_PATH: /tmp/amlpro-all-networks.sqlite3
+      AMLPRO_CHAIN_TIMEOUT_SECONDS: "15"
+      AMLPRO_CHAIN_CACHE_SECONDS: "0"
+      AMLPRO_MATRIX_OUT: all-registered-network-matrix.json
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install backend dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Record capability matrix including default-disabled adapters
+        run: PYTHONPATH=. python scripts/network_matrix.py
+      - name: Upload all-registered-network evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: amlpro-all-registered-network-matrix
+          path: backend/all-registered-network-matrix.json
+          if-no-files-found: error
+          retention-days: 14

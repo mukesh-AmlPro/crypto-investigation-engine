@@ -1,6 +1,9 @@
 import json
 import os
 import sqlite3
+import subprocess
+import sys
+from contextlib import closing
 from pathlib import Path
 
 import pytest
@@ -77,6 +80,33 @@ def test_backup_manifest_rejects_path_traversal(populated, tmp_path):
     assert any("unsafe manifest path" in problem for problem in result["problems"])
 
 
+def test_legacy_windows_manifest_verifies_and_restores(populated, tmp_path):
+    client, case_id, item = populated
+    backup = create_backup(tmp_path / "backups")
+    manifest_path = backup / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    assert any(path.startswith("evidence/") for path in manifest["files"])
+    assert all("\\" not in path for path in manifest["files"])
+    manifest["files"] = {path.replace("/", "\\"): meta for path, meta in manifest["files"].items()}
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    assert verify_backup(backup)["valid"]
+    restore_backup(backup, force=True)
+    download = client.get(f"/api/v1/cases/{case_id}/evidence/files/{item['id']}/download")
+    assert download.status_code == 200 and download.content == b"evidence-bytes"
+
+
+def test_backup_rejects_duplicate_normalized_manifest_path(populated, tmp_path):
+    backup = create_backup(tmp_path / "backups")
+    manifest_path = backup / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    evidence_path = next(path for path in manifest["files"] if path.startswith("evidence/"))
+    manifest["files"][evidence_path.replace("/", "\\")] = manifest["files"][evidence_path]
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    result = verify_backup(backup)
+    assert not result["valid"]
+    assert any("unsafe manifest path" in problem for problem in result["problems"])
+
+
 def test_restore_replaces_external_checkpoint_from_backup(populated, tmp_path, monkeypatch):
     checkpoint_dir = tmp_path / "external-checkpoints"
     monkeypatch.setenv("AMLPRO_AUDIT_CHECKPOINT_DIR", str(checkpoint_dir))
@@ -118,7 +148,7 @@ def test_restore_rolls_back_previous_data_when_install_fails(populated, tmp_path
         return original_rename(source, target)
 
     monkeypatch.setattr(Path, "rename", fail_vault_install)
-    with pytest.raises(RuntimeError, match="previous data rollback attempted"):
+    with pytest.raises(RuntimeError, match="previous data rollback attempted: simulated evidence install failure"):
         restore_backup(backup, force=True)
 
     assert target_db.read_bytes() == original_db
@@ -148,3 +178,88 @@ def test_restore_cleans_partial_staging_when_evidence_copy_fails(populated, tmp_
     assert target_db.exists() and target_vault.exists()
     assert not list(target_db.parent.glob(target_db.name + ".restore-stage-*"))
     assert not list(target_vault.parent.glob(target_vault.name + ".restore-stage-*"))
+
+
+
+def test_legacy_case_schema_restores_and_migrates_in_a_fresh_process(populated, tmp_path):
+    _, case_id, _ = populated
+    db_path = database_path()
+    with closing(sqlite3.connect(db_path)) as db, db:
+        for index in ("idx_cases_tenant_updated", "idx_cases_owner", "idx_cases_assignee"):
+            db.execute(f"DROP INDEX {index}")
+        for column in ("tenant_id", "owner_user_id", "assigned_user_id"):
+            db.execute(f"ALTER TABLE cases DROP COLUMN {column}")
+    backend = Path(__file__).resolve().parents[1]
+
+    def run(*args):
+        completed = subprocess.run([sys.executable, *map(str, args)], cwd=backend,
+                                   capture_output=True, text=True, timeout=60)
+        assert completed.returncode == 0, completed.stdout + completed.stderr
+        return completed.stdout
+
+    created = json.loads(run("-m", "app.backup", "create", "--output", tmp_path / "legacy-backups"))
+    backup = created["backup"]
+    assert created["valid"]
+    assert json.loads(run("-m", "app.backup", "verify", backup))["valid"]
+    db_path.unlink()
+    run("-m", "app.backup", "restore", backup, "--force")
+
+    with closing(sqlite3.connect(db_path)) as db:
+        assert "tenant_id" not in {row[1] for row in db.execute("PRAGMA table_info(cases)")}
+
+    run("-c", """
+from contextlib import closing
+import sqlite3
+import sys
+from fastapi.testclient import TestClient
+from app import audit
+from app.db import database_path
+from app.main import app
+
+with TestClient(app) as client:
+    response = client.get('/ready')
+    assert response.status_code == 200, response.text
+    assert response.json()['status'] == 'ready'
+    with closing(sqlite3.connect(database_path())) as db:
+        case = db.execute('SELECT title, tenant_id FROM cases WHERE id=?', (sys.argv[1],)).fetchone()
+        assert case == ('Backup case', 'default'), case
+        assert db.execute('PRAGMA integrity_check').fetchone()[0] == 'ok'
+    assert audit.verify_chain()['valid']
+""", case_id)
+
+
+def test_restore_evidence_requires_separately_recovered_keys(populated, tmp_path, monkeypatch):
+    from cryptography.fernet import Fernet
+    from app.crypto_utils import audit_signing_key, decrypt_bytes
+
+    client, case_id, original = populated
+    source_dir = database_path().parent
+    previous_key = (source_dir / ".amlpro_dev_encryption.key").read_text().strip()
+    current_key = Fernet.generate_key().decode()
+    signing_key = audit_signing_key().decode()
+    original_file = next(vault_root().rglob("*.enc")).relative_to(vault_root())
+    monkeypatch.setenv("AMLPRO_ENCRYPTION_KEY", current_key)
+    monkeypatch.setenv("AMLPRO_ENCRYPTION_KEYS_PREVIOUS", previous_key)
+    response = client.post(f"/api/v1/cases/{case_id}/evidence/files",
+                           files={"file": ("after-rotation.txt", b"rotated-evidence", "text/plain")})
+    assert response.status_code in (200, 201), response.text
+    rotated = response.json()
+    backup = create_backup(tmp_path / "backups")
+    assert not list(backup.rglob("*.key"))
+
+    destination = tmp_path / "restore-host"
+    destination.mkdir()
+    monkeypatch.setenv("AMLPRO_CASES_DB_PATH", str(destination / "database.sqlite3"))
+    monkeypatch.setenv("AMLPRO_AUDIT_SIGNING_KEY", signing_key)
+    monkeypatch.delenv("AMLPRO_ENCRYPTION_KEYS_PREVIOUS")
+    restore_backup(backup)
+    ciphertext = (vault_root() / original_file).read_bytes()
+    with pytest.raises(ValueError, match="unknown key"):
+        decrypt_bytes(ciphertext)
+
+    rotated_download = f"/api/v1/cases/{case_id}/evidence/files/{rotated['id']}/download"
+    assert client.get(rotated_download).content == b"rotated-evidence"
+    monkeypatch.setenv("AMLPRO_ENCRYPTION_KEYS_PREVIOUS", previous_key)
+    original_download = f"/api/v1/cases/{case_id}/evidence/files/{original['id']}/download"
+    assert client.get(original_download).content == b"evidence-bytes"
+    assert audit.verify_chain()["valid"]
