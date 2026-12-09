@@ -1,0 +1,273 @@
+[
+  {
+    "id": "A01",
+    "title": "Effective main protection",
+    "issue": 117,
+    "priority": "P0",
+    "baseline": "In Review",
+    "dependencies": "Owner access",
+    "acceptance_and_tests": "Record enforced rules, exact check names and bypass roles. Verify PR and force-push protection through approved configuration evidence.",
+    "prs": [],
+    "evidence": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/rules/28953321"
+  },
+  {
+    "id": "A02",
+    "title": "PR decomposition and gates",
+    "issue": 143,
+    "priority": "P0",
+    "baseline": "Ready",
+    "dependencies": "Approval, PR ledger",
+    "acceptance_and_tests": "For each salvage slice record source PR, current-main diff and review. Require backend, security, entitlement, syntax and relevant browser tests at the new head.",
+    "prs": [
+      207,
+      208
+    ],
+    "evidence": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/207"
+  },
+  {
+    "id": "A03",
+    "title": "Reproducible validation",
+    "issue": 143,
+    "priority": "P0",
+    "baseline": "Ready",
+    "dependencies": "A02",
+    "acceptance_and_tests": "Resolve and record Python and frontend dependencies. Run Linux CI, Windows launcher/backup subset and deterministic UI build. Publish redacted CI artifacts.",
+    "prs": [
+      209
+    ],
+    "evidence": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/207"
+  },
+  {
+    "id": "A04",
+    "title": "Original 23 and expanded network inventory",
+    "issue": 144,
+    "priority": "P0",
+    "baseline": "Ready",
+    "dependencies": "A03",
+    "acceptance_and_tests": "Publish separate original-23 and enabled-registry matrices. Assert coverage flags, valid/invalid vectors, real balance, sampled non-empty cursor history and confirmed transaction checks. Report disabled and privacy cases explicitly.",
+    "prs": [
+      210
+    ],
+    "evidence": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/207",
+    "reconciliation_note": "A dedicated 40-network verification issue is missing. Use #144 until issue creation is available."
+  },
+  {
+    "id": "A05",
+    "title": "BSC refusal/failover and ChainGate",
+    "issue": 144,
+    "priority": "P0",
+    "baseline": "Backlog",
+    "dependencies": "A04",
+    "acceptance_and_tests": "Prove keyless provider behavior with bounded evidence. Preserve real reverts, provider refusals and rate-limit statuses. Test failover and independent RPC versus history results.",
+    "prs": [
+      211
+    ],
+    "evidence": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/207"
+  },
+  {
+    "id": "A06",
+    "title": "Provider-limited originals",
+    "issue": 144,
+    "priority": "P1",
+    "baseline": "Backlog",
+    "dependencies": "A04",
+    "acceptance_and_tests": "Verify keyless and available configured modes for Polygon, Arbitrum, Sonic, Base and Polkadot. Assert typed partial/disabled behavior when a usable provider is unavailable. Confirm Monero capability contract.",
+    "prs": [
+      210
+    ],
+    "evidence": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/207"
+  },
+  {
+    "id": "A07",
+    "title": "Cursor and provenance regressions",
+    "issue": 144,
+    "priority": "P0",
+    "baseline": "Backlog",
+    "dependencies": "A04",
+    "acceptance_and_tests": "Validate repeated cursor, empty/transient page, overlap, dedupe, reorg, caps and quota refund. Compare #114 with current implementation and port useful cases.",
+    "prs": [
+      212
+    ],
+    "evidence": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/207"
+  },
+  {
+    "id": "A08",
+    "title": "Chain evidence contract",
+    "issue": 137,
+    "priority": "P1",
+    "baseline": "Backlog",
+    "dependencies": "A04, A07",
+    "acceptance_and_tests": "Normalize receipt movements and protocol evidence with source and asset identity. Fixtures for native, ERC-20/721/1155, failed transactions, approvals, unsupported traces and duplicate logs.",
+    "prs": [],
+    "evidence": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/207"
+  },
+  {
+    "id": "A09",
+    "title": "Advanced EVM capabilities",
+    "issue": 137,
+    "priority": "P1",
+    "baseline": "Backlog",
+    "dependencies": "A08",
+    "acceptance_and_tests": "Record provider support for ABI, calls, gas, historical block/state diffs with bounded validation. Test malformed/oversized data and missing archive/debug support.",
+    "prs": [],
+    "evidence": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/207"
+  },
+  {
+    "id": "A10",
+    "title": "Read-only simulation",
+    "issue": 137,
+    "priority": "P1",
+    "baseline": "Backlog",
+    "dependencies": "A09",
+    "acceptance_and_tests": "Choose one reviewed slice from simulation candidates. Return block-tag provenance, typed unsupported and revert results, budgets and clear observed versus estimated impact. Verify scope against sanctioned methods and independent defensive tests.",
+    "prs": [],
+    "evidence": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/207"
+  },
+  {
+    "id": "A11",
+    "title": "DeFi identity and history",
+    "issue": 137,
+    "priority": "P1",
+    "baseline": "Backlog",
+    "dependencies": "A08, A07",
+    "acceptance_and_tests": "Verify official or factory attribution, historical token metadata and bounded wallet/pool history for selected Uniswap, Balancer, ERC-4626, Aave and Compound cases. Contract/event fixtures and lookalike cases required.",
+    "prs": [],
+    "evidence": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/207"
+  },
+  {
+    "id": "A12",
+    "title": "Protocol bridge confidence",
+    "issue": 138,
+    "priority": "P1",
+    "baseline": "Backlog",
+    "dependencies": "A08",
+    "acceptance_and_tests": "Select a Hyperlane evidence slice. Require source/destination identifiers, network and asset corroboration and confidence downgrade when evidence disagrees. Test wrong-chain and duplicate identifiers and partial provider results.",
+    "prs": [],
+    "evidence": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/207"
+  },
+  {
+    "id": "A13",
+    "title": "Graph usability and exports",
+    "issue": 138,
+    "priority": "P1",
+    "baseline": "Backlog",
+    "dependencies": "A07, A12",
+    "acceptance_and_tests": "Reproduce one multi-hop case in 2D and 3D with matching evidence, filters, exports and accessible fallback. Run browser, keyboard, reduced-motion and mobile tests.",
+    "prs": [],
+    "evidence": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/207"
+  },
+  {
+    "id": "A14",
+    "title": "Sourced entity context",
+    "issue": 138,
+    "priority": "P1",
+    "baseline": "Backlog",
+    "dependencies": "A08",
+    "acceptance_and_tests": "Preserve licence, pinned dataset and confidence levels for each label, separate heuristics from attributed facts, test conflicts, update reproducibility and rollback.",
+    "prs": [],
+    "evidence": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/207"
+  },
+  {
+    "id": "A15",
+    "title": "Reliable monitoring",
+    "issue": 139,
+    "priority": "P1",
+    "baseline": "Backlog",
+    "dependencies": "A07",
+    "acceptance_and_tests": "Add measured alert delay and coverage gaps. Demonstrate catch-up/reconnect, duplicate suppression, restart and reorg outcomes under synthetic fixtures and read-only smoke.",
+    "prs": [],
+    "evidence": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/207"
+  },
+  {
+    "id": "A16",
+    "title": "Pending Bitcoin and Safe lifecycle",
+    "issue": 142,
+    "priority": "P2",
+    "baseline": "Backlog",
+    "dependencies": "A15",
+    "acceptance_and_tests": "Show confirmed, unconfirmed, replaced and unavailable phases. Test Esplora snapshots, Safe threshold changes, MultiSend bounds and retry/429 on ephemeral data.",
+    "prs": [],
+    "evidence": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/207"
+  },
+  {
+    "id": "A17",
+    "title": "Sanctions data quality",
+    "issue": 144,
+    "priority": "P1",
+    "baseline": "Backlog",
+    "dependencies": "A07, A08",
+    "acceptance_and_tests": "Ingest versioned official dataset with visible freshness and stable result meanings. Test unavailable/stale data, exact match, partial transaction coverage, upstream failure and rollback.",
+    "prs": [],
+    "evidence": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/207",
+    "reconciliation_note": "A dedicated sanctions data quality issue is missing. Use #144 until issue creation is available."
+  },
+  {
+    "id": "A18",
+    "title": "Assistant and analyst review",
+    "issue": 140,
+    "priority": "P1",
+    "baseline": "Backlog",
+    "dependencies": "A07, A08, A12",
+    "acceptance_and_tests": "Convert address, hash or narrative into a structured case with reviewable evidence and report. Test unsupported findings, even when upstream responses or user notes are adversarial, and verify evidence provenance and deterministic exports.",
+    "prs": [],
+    "evidence": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/207"
+  },
+  {
+    "id": "A19",
+    "title": "Explorer companion",
+    "issue": 141,
+    "priority": "P2",
+    "baseline": "Backlog",
+    "dependencies": "A08, A09",
+    "acceptance_and_tests": "Open investigation from validated explorer context and show method/proxy evidence with approved sources. Test network mismatch, unverified ABI, missing data and browser permissions.",
+    "prs": [],
+    "evidence": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/207"
+  },
+  {
+    "id": "A20",
+    "title": "Evidence integrity and restore",
+    "issue": 144,
+    "priority": "P0",
+    "baseline": "Backlog",
+    "dependencies": "A03",
+    "acceptance_and_tests": "Demonstrate scanner fail-closed, encrypted verified backup, atomic restore, retention, audit checkpoints and share expiry. Verify Windows ACL expectations and Linux permissions independently.",
+    "prs": [
+      209
+    ],
+    "evidence": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/207",
+    "reconciliation_note": "A dedicated Windows backup acceptance issue is missing. Use #144 until issue creation is available."
+  },
+  {
+    "id": "A21",
+    "title": "Security boundaries and deployment topology",
+    "issue": 143,
+    "priority": "P1",
+    "baseline": "Backlog",
+    "dependencies": "A03",
+    "acceptance_and_tests": "Record URL trust/egress and tenancy policies, run protective regression tests, verify session/role and limiter behavior and alert deduplication across workers. Evaluate enterprise identity requirements with the owner.",
+    "prs": [],
+    "evidence": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/207"
+  },
+  {
+    "id": "A22",
+    "title": "Public site and investigator workspace QA",
+    "issue": 132,
+    "priority": "P1",
+    "baseline": "Backlog",
+    "dependencies": "A03, A13",
+    "acceptance_and_tests": "Verify public homepage and role-aware dashboard at desktop/mobile widths. Browser tests for login, wallet, transaction, tracing, screening, cases, evidence, export and authenticated error states.",
+    "prs": [],
+    "evidence": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/207"
+  },
+  {
+    "id": "A23",
+    "title": "Board and release evidence",
+    "issue": 144,
+    "priority": "P0",
+    "baseline": "Blocked",
+    "dependencies": "Project read access, A01–A04",
+    "acceptance_and_tests": "Match plan to existing cards and issues without duplicate tasks. Link CI, public/provider evidence and acceptance tests. Record separate staging and production approvals.",
+    "prs": [],
+    "evidence": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/207"
+  }
+]
