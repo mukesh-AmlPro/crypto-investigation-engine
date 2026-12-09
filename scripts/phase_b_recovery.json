@@ -684,14 +684,26 @@
     {
       "id": "monitoring-case-authorization-qa",
       "task": "A15",
-      "state": "Ready",
-      "next_action": "Read the exact-head Chromium alert-to-case fixture and diagnose any failures. The test checks both form-based investigator access and denied case access against the real API.",
+      "state": "In Review",
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/220",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/7d655caaff224561f131e1a122cb554ceda4fb2a",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/4ebefd781d6d615cbb666061f2aa199181919f29",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/19c0e1ca0a6e525d1a1e4760eecece3a057a74f9",
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48218390595"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48218390595",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48218576438/job/148012598649",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48218576718/job/148012599290"
+      ]
+    },
+    {
+      "id": "monitoring-alert-replay-evidence",
+      "task": "A15",
+      "state": "Ready",
+      "next_action": "Verify a restarted monitoring poll does not duplicate persisted alerts or regress cursor recovery. Inspect the existing test coverage and add a real persistence regression where a gap remains.",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/220",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/139",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48218576438/job/148012598649"
       ]
     }
   ],
