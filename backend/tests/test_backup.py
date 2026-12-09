@@ -232,9 +232,18 @@ def test_restore_evidence_requires_separately_recovered_keys(populated, tmp_path
     from cryptography.fernet import Fernet
     from app.crypto_utils import audit_signing_key, decrypt_bytes
 
+    client, case_id, original = populated
     source_dir = database_path().parent
-    encryption_key = (source_dir / ".amlpro_dev_encryption.key").read_text().strip()
+    previous_key = (source_dir / ".amlpro_dev_encryption.key").read_text().strip()
+    current_key = Fernet.generate_key().decode()
     signing_key = audit_signing_key().decode()
+    original_file = next(vault_root().rglob("*.enc")).relative_to(vault_root())
+    monkeypatch.setenv("AMLPRO_ENCRYPTION_KEY", current_key)
+    monkeypatch.setenv("AMLPRO_ENCRYPTION_KEYS_PREVIOUS", previous_key)
+    response = client.post(f"/api/v1/cases/{case_id}/evidence/files",
+                           files={"file": ("after-rotation.txt", b"rotated-evidence", "text/plain")})
+    assert response.status_code in (200, 201), response.text
+    rotated = response.json()
     backup = create_backup(tmp_path / "backups")
     assert not list(backup.rglob("*.key"))
 
@@ -242,12 +251,15 @@ def test_restore_evidence_requires_separately_recovered_keys(populated, tmp_path
     destination.mkdir()
     monkeypatch.setenv("AMLPRO_CASES_DB_PATH", str(destination / "database.sqlite3"))
     monkeypatch.setenv("AMLPRO_AUDIT_SIGNING_KEY", signing_key)
-    monkeypatch.setenv("AMLPRO_ENCRYPTION_KEY", Fernet.generate_key().decode())
+    monkeypatch.delenv("AMLPRO_ENCRYPTION_KEYS_PREVIOUS")
     restore_backup(backup)
-    ciphertext = next(vault_root().rglob("*.enc")).read_bytes()
+    ciphertext = (vault_root() / original_file).read_bytes()
     with pytest.raises(ValueError, match="unknown key"):
         decrypt_bytes(ciphertext)
 
-    monkeypatch.setenv("AMLPRO_ENCRYPTION_KEY", encryption_key)
-    assert decrypt_bytes(ciphertext) == b"evidence-bytes"
+    rotated_download = f"/api/v1/cases/{case_id}/evidence/files/{rotated['id']}/download"
+    assert client.get(rotated_download).content == b"rotated-evidence"
+    monkeypatch.setenv("AMLPRO_ENCRYPTION_KEYS_PREVIOUS", previous_key)
+    original_download = f"/api/v1/cases/{case_id}/evidence/files/{original['id']}/download"
+    assert client.get(original_download).content == b"evidence-bytes"
     assert audit.verify_chain()["valid"]
