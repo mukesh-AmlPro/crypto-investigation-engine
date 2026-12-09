@@ -283,7 +283,8 @@ class EVMChain(ChainAdapter):
         txs = block.get("transactions")
         return self.block_result(height, height=number, block_hash=block.get("hash"), timestamp=timestamp,
                                  previous_hash=block.get("parentHash"),
-                                 transaction_count=len(txs) if isinstance(txs, list) else None)
+                                 transaction_count=len(txs) if isinstance(txs, list) else None,
+                                 transaction_hashes=txs if isinstance(txs, list) else None)
 
     async def balance(self, address):
         a = self.validate(address)
