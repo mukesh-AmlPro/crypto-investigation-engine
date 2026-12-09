@@ -40,7 +40,8 @@ def test_upload_is_encrypted_hashed_and_downloadable(client_case):
     stored = [p for p in vault_root().rglob("*.enc")]
     assert len(stored) == 1
     assert PAYLOAD[:20] not in stored[0].read_bytes()  # ciphertext at rest
-    assert oct(stored[0].stat().st_mode)[-3:] == "600"
+    if os.name == "posix":
+        assert oct(stored[0].stat().st_mode)[-3:] == "600"
 
     download = client.get(f"/api/v1/cases/{case_id}/evidence/files/{item['id']}/download")
     assert download.status_code == 200
@@ -86,6 +87,13 @@ def test_missing_file_is_reported(client_case):
     assert result["status"] == "missing" and result["intact"] is False
 
 
+def test_empty_case_does_not_claim_evidence_was_verified(client_case):
+    client, case_id = client_case
+    result = client.post(f"/api/v1/cases/{case_id}/evidence/verify").json()
+    assert result["files_checked"] == result["unavailable"] == 0
+    assert result["all_intact"] is False
+
+
 def test_size_limit_and_empty_files(client_case, monkeypatch):
     client, case_id = client_case
     monkeypatch.setenv("AMLPRO_EVIDENCE_MAX_BYTES", "100")
@@ -126,9 +134,18 @@ def test_retention_and_legal_hold_block_deletion(client_case, monkeypatch):
     assert client.get(url + "/download").status_code == 410
     listing = client.get(f"/api/v1/cases/{case_id}/evidence/files").json()["items"]
     assert listing[0]["available"] is False and listing[0]["sha256"] == item["sha256"]
+    report = client.post(f"/api/v1/cases/{case_id}/evidence/verify").json()
+    assert report["files_checked"] == report["unavailable"] == 1
+    assert report["failures"] == 0 and report["all_intact"] is False
+    assert report["results"][0]["status"] == "deleted"
+    with sqlite3.connect(os.environ["AMLPRO_CASES_DB_PATH"]) as db:
+        outcome = db.execute("SELECT outcome FROM audit_log WHERE action=? AND target_id=?",
+                             ("evidence.verified", item["id"])).fetchone()
+    assert outcome == ("failure",)
 
 
 def test_closed_case_rejects_new_evidence(client_case):
     client, case_id = client_case
     client.patch(f"/api/v1/cases/{case_id}", json={"status": "closed"})
     assert _upload(client, case_id).status_code == 409
+

@@ -49,6 +49,31 @@ def test_reverted_transaction_only_pays_gas():
     assert c["deltas"] == {(A, "native"): -21000 * 10**9} and not c["success"]
 
 
+@pytest.mark.parametrize("status", ["0x1", "0x0"])
+def test_value_on_contract_creation_uses_receipt_address_only_on_success(status):
+    tx = {"from": A, "to": None, "value": hex(10**18)}
+    result = bc.compute_changes(tx, {**receipt([], status), "to": None, "contractAddress": POOL})
+    fee = 21000 * 10**9
+    expected = {(A, "native"): -fee}
+    if status == "0x1":
+        expected = {(A, "native"): -(fee + 10**18), (POOL, "native"): 10**18}
+    assert result["deltas"] == expected
+    assert result["value_attributed"] == (status == "0x1")
+
+
+@pytest.mark.asyncio
+async def test_missing_creation_address_reports_unattributed_value():
+    class IncompleteRpc(FakeAdapter):
+        async def rpc(self, method, params, cache=True):
+            if method == "eth_getTransactionReceipt":
+                return {**receipt([]), "to": None, "contractAddress": "invalid"}
+            return {**TXOBJ, "to": None}
+
+    result = await bc.balance_changes("ethereum", TX, IncompleteRpc())
+    assert [account["address"] for account in result["accounts"]] == [A]
+    assert any("value movement is missing" in note for note in result["limitations"])
+
+
 def test_nft_transfers_are_listed_not_summed_and_malformed_logs_skipped():
     nft = {"address": NFT, "topics": [bc.TRANSFER, t(A), t(B), "0x" + w(7)], "data": "0x"}
     bad = {"address": USDC, "topics": [bc.TRANSFER, t(A), t(B)], "data": "0x12"}

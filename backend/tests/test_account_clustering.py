@@ -102,7 +102,8 @@ def test_endpoint_rejects_non_evm_network(monkeypatch):
 def test_wallet_page_offers_related_wallets_card():
     from pathlib import Path
     root = Path(__file__).resolve().parents[2] / "frontend"
-    html = (root / "index.html").read_text()
-    js = (root / "clusters.js").read_text()
+    html = (root / "index.html").read_text(encoding="utf-8")
+    js = (root / "clusters.js").read_text(encoding="utf-8")
     assert 'id="wCluster"' in html and '<script src="clusters.js" defer></script>' in html
     assert "/account-model" in js and "not proof" in html
+

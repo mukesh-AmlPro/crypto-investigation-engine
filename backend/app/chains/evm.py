@@ -2,6 +2,7 @@
 any provider), address history from Blockscout (open source explorer) or an
 Etherscan-compatible API."""
 import base64
+import hashlib
 import json
 import os
 import re
@@ -12,6 +13,7 @@ from app.chains import chaingate
 from app.chains.base import (ChainAdapter, InvalidCursor, NotConfigured, NotFound, RateLimited, SourceUnavailable,
                              decode_json_cursor, scaled, transfer, ts_iso)
 from app.chains.abi import function_selector, function_signature
+from app.intel.evm_bridge import decode_hyperlane_message_logs
 
 TRANSFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
 ERC1155_SINGLE_TOPIC = "0xc3d58168c5ae7397731d063d5bbf3d657854427343f4c083240f7aacaa2d0f62"
@@ -60,7 +62,7 @@ def _cursor_encode(params: dict | None) -> str | None:
 
 def _cursor_decode(cursor: str | None) -> dict:
     state = decode_json_cursor(cursor)
-    if set(state) - {"src", "c", "rpc"}:
+    if set(state) - {"src", "provider", "c", "rpc"}:
         raise InvalidCursor("EVM history cursor contains unsupported fields")
     if "src" in state and (not isinstance(state["src"], int) or isinstance(state["src"], bool) or state["src"] < 0):
         raise InvalidCursor("EVM history cursor source index is invalid")
@@ -68,9 +70,17 @@ def _cursor_decode(cursor: str | None) -> dict:
         raise InvalidCursor("EVM history cursor block position is invalid")
     if "c" in state and not isinstance(state["c"], (str, int, dict)):
         raise InvalidCursor("EVM explorer cursor has an invalid type")
+    if "provider" in state:
+        provider = state["provider"]
+        if set(state) != {"provider", "c"} or not isinstance(provider, str) or not re.fullmatch(r"[0-9a-f]{64}", provider):
+            raise InvalidCursor("EVM history cursor provider is invalid")
     if "rpc" in state and ("src" in state or "c" in state):
         raise InvalidCursor("EVM history cursor mixes incompatible pagination modes")
     return state
+
+
+def _history_provider_id(chain_id: int, kind: str, url: str) -> str:
+    return hashlib.sha256(json.dumps([chain_id, kind, url]).encode()).hexdigest()
 
 
 # JSON-RPC error messages that mean "this provider will not serve the call", as opposed to an answer about the chain
@@ -79,6 +89,7 @@ PROVIDER_REFUSAL = re.compile(r"unauthori[sz]ed|authenticate|api[ -]?key|forbidd
                               r"too many requests|capacity|quota|upgrade your plan|paid plan|method .{0,40}(not (allowed|"
                               r"supported|available|enabled)|disabled|unsupported)|block range|range (is )?too (large|wide)|"
                               r"exceed(s|ed)? .{0,30}(limit|range|max)|limited to", re.I)
+RPC_RATE_LIMIT = re.compile(r"rate[ -]?limit|too many requests|requests? per (?:second|minute)", re.I)
 
 
 BLOCKSCOUT_RESERVED = {"apikey", "api_key", "type", "address", "url", "filter"}
@@ -126,7 +137,7 @@ def _abi_string(hex_data: str) -> str | None:
     return None
 
 
-def _is_restricted_log_query_error(exc: Exception) -> bool:
+def _is_restricted_log_query_error(exc: Exception | str) -> bool:
     """Recognise provider policy refusals for broad, topic-only eth_getLogs calls."""
     message = str(exc).lower()
     return any(marker in message for marker in (
@@ -140,6 +151,7 @@ def _is_restricted_log_query_error(exc: Exception) -> bool:
 class EVMChain(ChainAdapter):
     family = "EVM"
     decimals = 18
+    capabilities = (*ChainAdapter.capabilities, "block")
 
     def __init__(self, network_id: str):
         name, symbol, chain_id, prefix, rpc, kind, hist = EVM_CONFIG[network_id]
@@ -215,12 +227,23 @@ class EVMChain(ChainAdapter):
                 last_exc = SourceUnavailable(f"{ep['name']} returned a malformed JSON-RPC response")
                 continue
             if data.get("error"):
-                message = chaingate.redact(str((data["error"] or {}).get("message", "unknown")) if isinstance(data["error"], dict)
-                                           else str(data["error"]))
-                if PROVIDER_REFUSAL.search(message):
+                error = data["error"]
+                code = error.get("code") if isinstance(error, dict) else None
+                message = chaingate.redact(str(error.get("message", "unknown") if isinstance(error, dict) else error))
+                restricted_logs = (
+                    method == "eth_getLogs" and params and isinstance(params[0], dict)
+                    and "address" not in params[0] and _is_restricted_log_query_error(message)
+                )
+                log_limit = method == "eth_getLogs" and message.strip().lower() == "limit exceeded"
+                rate_limited = code == 429 or RPC_RATE_LIMIT.search(message)
+                reverted = code == 3 or "execution reverted" in message.lower()
+                if not reverted and (rate_limited or PROVIDER_REFUSAL.search(message) or restricted_logs or log_limit):
                     # The provider refused to serve this call (missing key, plan limit, disabled method, range cap):
                     # that is a property of this endpoint, not the chain's answer, so another endpoint may serve it.
-                    last_exc = SourceUnavailable(f"{self.name} RPC error: {message}")
+                    if rate_limited:
+                        last_exc = RateLimited(f"{self.name} RPC rate limit: {message}")
+                    else:
+                        last_exc = SourceUnavailable(f"{self.name} RPC error: {message}")
                     if not final:
                         self.rpc_fallbacks.append({"from": ep["name"], "method": method, "reason": message[:200],
                                                    "error": "ProviderRefusal"})
@@ -267,6 +290,23 @@ class EVMChain(ChainAdapter):
         if int(chain, 16) != self.chain_id:
             raise SourceUnavailable(f"RPC chain id {int(chain, 16)} does not match {self.name} ({self.chain_id})")
         return {"latest_block": int(block, 16), "chain_id": self.chain_id, **self.rpc_provenance()}
+
+    async def block(self, height: int) -> dict:
+        block = await self.rpc("eth_getBlockByNumber", [hex(height), False], cache=False)
+        if block is None:
+            raise NotFound("No block at that height was returned by the EVM node")
+        if not isinstance(block, dict):
+            raise SourceUnavailable("The EVM node returned an invalid block")
+        try:
+            number = int(block["number"], 16)
+            timestamp = int(block["timestamp"], 16)
+        except (KeyError, TypeError, ValueError) as exc:
+            raise SourceUnavailable("The EVM node returned an invalid block number or timestamp") from exc
+        txs = block.get("transactions")
+        return self.block_result(height, height=number, block_hash=block.get("hash"), timestamp=timestamp,
+                                 previous_hash=block.get("parentHash"),
+                                 transaction_count=len(txs) if isinstance(txs, list) else None,
+                                 transaction_hashes=txs if isinstance(txs, list) else None)
 
     async def balance(self, address):
         a = self.validate(address)
@@ -399,7 +439,11 @@ class EVMChain(ChainAdapter):
         if int(tx.get("value", "0x0"), 16):
             transfers.append(transfer(self.id, h, from_address=tx.get("from"), to_address=tx.get("to"),
                                       amount=scaled(int(tx["value"], 16), 18), asset=self.symbol, fee=fee, **common))
-        for log in receipt.get("logs", []) or []:
+        logs = receipt.get("logs") or []
+        bridge = decode_hyperlane_message_logs(logs if status == "success" else [])
+        for log in logs if isinstance(logs, list) else []:
+            if not isinstance(log, dict) or log.get("removed"):
+                continue
             topics = log.get("topics") or []
             if len(topics) == 4 and topics[0].lower() == ERC1155_SINGLE_TOPIC:
                 decoded = _decode_erc1155_single(log.get("data"))
@@ -437,7 +481,8 @@ class EVMChain(ChainAdapter):
                               url=self.rpc_url, extra={"from": tx.get("from"), "to": tx.get("to"),
                                                        "contract_interaction": bool(tx.get("input") and tx["input"] != "0x"),
                                                        "method_id": tx["input"][:10] if tx.get("input") and tx["input"] != "0x" else None,
-                                                       "contract_created": receipt.get("contractAddress")})
+                                                       "contract_created": receipt.get("contractAddress"),
+                                                       "bridge_messages": bridge["events"], "bridge_flow": bridge["summary"]})
 
     # ----------------------------------------------------------- history
     def history_candidates(self) -> list[tuple[str, str]]:
@@ -469,30 +514,37 @@ class EVMChain(ChainAdapter):
     async def _history(self, address, limit=50, cursor=None):
         a = self.validate(address)
         state = _cursor_decode(cursor)
-        candidates = self.history_candidates()
-        if state.get("src") is not None and state["src"] >= len(candidates):
-            raise InvalidCursor("EVM history cursor references an unavailable provider")
-        if state.get("src") is not None and state["src"] < len(candidates):
-            candidates = [candidates[state["src"]]]
-            index_offset = state["src"]
-        else:
-            index_offset = 0
         if "rpc" in state:  # block 0 is a valid position, not "start again at the head"
             return await self._rpc_history(a, limit, state, ["(continuing)"])
+        candidates = self.history_candidates()
+        continuing = "provider" in state or "src" in state
+        if "provider" in state:
+            candidates = [
+                (kind, url) for kind, url in candidates
+                if _history_provider_id(self.chain_id, kind, url) == state["provider"]
+            ]
+        elif "src" in state:
+            index = state["src"]
+            candidates = candidates[index:index + 1]
+        if continuing and not candidates:
+            raise InvalidCursor("EVM history cursor references an unavailable provider")
         if not candidates:
             return await self._rpc_history(a, limit, {}, ["no explorer API configured"])
         errors = []
-        for i, (kind, url) in enumerate(candidates):
+        for kind, url in candidates:
             try:
                 if kind == "blockscout":
                     result = await self._blockscout_history(a, limit, state.get("c"), url)
                 else:
                     result = await self._etherscan_history(a, limit, state.get("c"), url)
                 if result.get("next_cursor"):
-                    result["next_cursor"] = _cursor_encode({"src": i + index_offset, "c": result["next_cursor"]})
+                    result["next_cursor"] = _cursor_encode({
+                        "provider": _history_provider_id(self.chain_id, kind, url),
+                        "c": result["next_cursor"],
+                    })
                 return result
             except (NotConfigured, SourceUnavailable) as exc:
-                if "src" in state:
+                if continuing:
                     # A continuation page must come from the same provider; falling back to a fresh RPC scan here
                     # would silently restart the history from the newest block.
                     raise SourceUnavailable(f"{self.name} history page could not be continued from "

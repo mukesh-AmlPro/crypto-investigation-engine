@@ -26,7 +26,7 @@ class MemoryProject:
 
     def project(self):
         options = [{"name": name, "id": name} for name in sync.STATES]
-        return {"id": "project", "status": {"id": "status", "options": options},
+        return {"id": "project", "viewerCanUpdate": True, "status": {"id": "status", "options": options},
                 "evidence": {"id": "evidence", "dataType": "TEXT"}}
 
     def items(self, _project):
@@ -142,6 +142,66 @@ class ProjectSyncTests(unittest.TestCase):
         rows.append({**rows[0], "id": 21, "head_sha": "b" * 40})
         with patch.object(sync, "paginated", return_value=rows):
             self.assertFalse(sync.pr_evidence(self.pull, "fixture-token")[0])
+
+    def test_graphql_failure_reports_redacted_actionable_error(self):
+        reply = {"errors": [{"type": "FORBIDDEN", "message":
+                "Resource not accessible by personal access token github_pat_SENSITIVE123\nsecret-token"}]}
+        with patch.object(sync, "api_json", return_value=reply):
+            with self.assertRaises(sync.SyncError) as exc:
+                sync.ProjectClient("secret-token").project()
+        self.assertIn("FORBIDDEN", str(exc.exception))
+        self.assertIn("Resource not accessible", str(exc.exception))
+        self.assertNotIn("SENSITIVE123", str(exc.exception))
+        self.assertNotIn("secret-token", str(exc.exception))
+        self.assertNotIn("\n", str(exc.exception))
+
+    def test_can_read_project_without_optional_evidence_field_and_can_see_archived_items(self):
+        first_page = {"id": "project", "url": sync.PROJECT, "viewerCanUpdate": False,
+                      "fields": {"nodes": [{"id": "title", "name": "Title", "dataType": "TITLE"}],
+                                 "pageInfo": {"hasNextPage": True, "endCursor": "page2"}}}
+        second_page = {**first_page, "fields": {
+            "nodes": [{"id": "status", "name": "Status", "dataType": "SINGLE_SELECT", "options": []}],
+            "pageInfo": {"hasNextPage": False},
+        }}
+        client = sync.ProjectClient("fixture-token")
+        pages = [{"user": {"projectV2": first_page}}, {"user": {"projectV2": second_page}},
+                 {"node": {"items": {"nodes": [project_item(archived=True)],
+                                    "pageInfo": {"hasNextPage": False}}}}]
+        with patch.object(client, "graphql", side_effect=pages) as graphql:
+            project = client.project()
+            items = list(client.items(project["id"]))
+        self.assertFalse(project["viewerCanUpdate"])
+        self.assertIsNone(project["evidence"])
+        self.assertEqual("status", project["status"]["id"])
+        self.assertEqual("page2", graphql.call_args_list[1].kwargs["after"])
+        self.assertIn("archivedStates: [ARCHIVED, NOT_ARCHIVED]", graphql.call_args.args[0])
+        self.assertFalse(graphql.call_args.kwargs["includeEvidence"])
+        self.assertTrue(items[0]["isArchived"])
+
+    def test_read_only_permission_stops_apply_before_mutation(self):
+        class ReadOnlyBoard(MemoryProject):
+            def project(self):
+                return {**super().project(), "viewerCanUpdate": False}
+
+        client = ReadOnlyBoard()
+        self.reconcile(client, False)
+        with self.assertRaisesRegex(sync.SyncError, "readable, but this token cannot update"):
+            self.reconcile(client, True)
+        self.assertEqual(([], []), (client.added, client.updated))
+
+    def test_graphql_error_messages_are_limited_to_three(self):
+        reply = {"errors": [{"type": "FORBIDDEN", "message": "unavailable"}] * 5}
+        with patch.object(sync, "api_json", return_value=reply):
+            with self.assertRaises(sync.SyncError) as exc:
+                sync.ProjectClient("secret-token").project()
+        self.assertEqual(str(exc.exception).count("FORBIDDEN:"), 3)
+
+    def test_graphql_schema_error_is_not_misreported_as_token_scope(self):
+        reply = {"errors": [{"type": "undefinedField", "message":
+                "Field 'field' doesn't exist on type 'ProjectV2'"}]}
+        with patch.object(sync, "api_json", return_value=reply):
+            with self.assertRaisesRegex(sync.SyncError, "undefinedField"):
+                sync.ProjectClient("secret-token").project()
 
     def test_missing_status_option_blocks_before_mutation(self):
         class IncompleteBoard(MemoryProject):
