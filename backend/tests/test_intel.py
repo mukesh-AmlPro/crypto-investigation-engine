@@ -568,3 +568,30 @@ def test_trace_history_collector_reports_provider_record_limit():
         BoundedBTC(), SEED, page_budget={"remaining": 10}, deadline=trace.time.monotonic() + 10))
     assert collected["truncation_reasons"] == ["provider_record_limit"]
     assert collected["complete_history"] is False
+
+
+def test_wallet_defi_exposure_groups_labelled_protocol_contracts(fake_chain):
+    from app.intel.labels import add_label
+    with connect() as db:
+        add_label(db, network="bitcoin", address=HOP1, label="Example Protocol Router", category="defi",
+                  classification="INDEPENDENTLY VERIFIED", source="TEST FIXTURE pack",
+                  source_url="https://example.test/deployments", entity="Example Protocol")
+    p = asyncio.run(profile.build_profile("bitcoin", SEED))
+    (row,) = p["defi_exposure"]["protocols"]
+    assert (row["protocol"], row["interactions"], row["in_count"], row["out_count"]) == ("Example Protocol", 4, 2, 2)
+    assert row["assets"] == ["BTC"] and row["contracts"][0]["address"] == HOP1
+    assert row["contracts"][0]["source_url"] == "https://example.test/deployments"
+    assert "does not show ownership" in p["defi_exposure"]["note"]
+
+
+def test_wallet_defi_exposure_ignores_non_defi_labels_and_merges_contracts():
+    rows = profile.defi_exposure([
+        {"address": "a", "interactions": 2, "in_count": 1, "out_count": 1, "assets": {"ETH": {}},
+         "labels": [{"category": "defi", "entity": "Aave", "label": "Aave V3 Pool"}]},
+        {"address": "b", "interactions": 1, "in_count": 0, "out_count": 1, "assets": {"USDC": {}},
+         "labels": [{"category": "defi", "entity": "Aave", "label": "Aave V3 Gateway"}]},
+        {"address": "c", "interactions": 9, "in_count": 9, "out_count": 0, "assets": {"ETH": {}},
+         "labels": [{"category": "exchange", "entity": "X", "label": "X hot wallet"}]},
+    ])["protocols"]
+    assert len(rows) == 1 and rows[0]["interactions"] == 3 and rows[0]["assets"] == ["ETH", "USDC"]
+    assert [c["address"] for c in rows[0]["contracts"]] == ["a", "b"]
