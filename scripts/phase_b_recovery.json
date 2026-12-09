@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "main_sha": "49e6ec4767c22c54a15337242828e72d1730c275",
+  "main_sha": "5f5d16384cd72d468b8a8ce1cbd5817d39eb0b0c",
   "slices": [
     {
       "id": "phase-a-evidence",
@@ -21,11 +21,13 @@
     {
       "id": "board-live-verification",
       "task": "A23",
-      "state": "Blocked",
-      "blocker": "Scheduled run 48002360435 was denied at the Project 4 GraphQL read. The workflow did not reach a mutation. The exact distinction between token scope and Project access is unverified.",
+      "state": "In Review",
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/215",
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48002360435/job/147260376051"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48002360435/job/147260376051",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/5f5d16384cd72d468b8a8ce1cbd5817d39eb0b0c",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48147029992",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48146470331"
       ]
     },
     {
@@ -314,11 +316,459 @@
     {
       "id": "account-verification-lifecycle",
       "task": "A21",
-      "state": "Ready",
-      "next_action": "Audit account enrollment, email verification, password recovery and session revocation against current main and existing PRs. Reproduce an independent lifecycle gap with offline fixtures and retain established authentication controls.",
+      "state": "In Review",
       "evidence": [
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/143"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/143",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/234",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/4b4193e15a92d99a77f784064669fd613677ba03"
+      ]
+    },
+    {
+      "id": "authorized-master-progress-dashboard",
+      "task": "A23",
+      "state": "In Review",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/233",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/34ad25a721dcc23557a4e3a65bec72839cd5b7f3"
+      ]
+    },
+    {
+      "id": "master-progress-source-collection",
+      "task": "A23",
+      "state": "In Review",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/233",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/215",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/222",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/7b41be1aebe93f9ffd855700080eb394bee6aa02"
+      ]
+    },
+    {
+      "id": "master-progress-host-readback",
+      "task": "A23",
+      "state": "Blocked",
+      "blocker": "The managed Windows runner cannot access Task Scheduler or the GitHub REST origin. Hosted Project 4 read/write and Railway deployment metadata were separately verified. Billing read-back and an unattended Windows launch remain unverified.",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/233",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48002360435"
+      ]
+    },
+    {
+      "id": "production-health-readback",
+      "task": "A22",
+      "state": "In Review",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/233",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48146769719",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/5f5d16384cd72d468b8a8ce1cbd5817d39eb0b0c"
+      ]
+    },
+    {
+      "id": "progress-proof-acceptance-ledger",
+      "task": "A23",
+      "state": "In Review",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/233",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48147029992",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48146769719",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/e388de58e36981a2c43f545e29fa873752be0b4d"
+      ]
+    },
+    {
+      "id": "competitor-capability-evidence-refresh",
+      "task": "A02",
+      "state": "In Review",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/145",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/208",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/0734654e85ff6c28d996f22a04342561752c5cf4"
+      ]
+    },
+    {
+      "id": "screening-source-disposition-reconcile",
+      "task": "A14",
+      "state": "In Review",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/217",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/221",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/214",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/235",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/35b864df266f3978296389350386befc060d1f40"
+      ]
+    },
+    {
+      "id": "approved-label-withdrawal-ui",
+      "task": "A14",
+      "state": "In Review",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/235",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/759ec0e9e3587a654a8dfd504ba18d523374f8e8",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48149839124"
+      ]
+    },
+    {
+      "id": "screening-disposition-browser-integration",
+      "task": "A14",
+      "state": "In Review",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/235",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/214",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/dccf54f36f7e8dcb239d4f2358b31ebf1eb4a497"
+      ]
+    },
+    {
+      "id": "screening-disposition-hosted-readback",
+      "task": "A14",
+      "state": "In Review",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/235",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/dccf54f36f7e8dcb239d4f2358b31ebf1eb4a497",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48150200889",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48150200885",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48150200927",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48150200882",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48150201133",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48150200893",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/7b0137dd050aa638830e19e5daa4e8ee8074b498",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48150794732",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48150794786",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48150794646",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48150794819",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48150794835",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48150794780"
+      ]
+    },
+    {
+      "id": "group-progress-next-eligible",
+      "task": "A23",
+      "state": "In Review",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/233",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/364317e814a3f3cb4ea3f732a5ae1b1456a2fd31"
+      ]
+    },
+    {
+      "id": "progress-github-throttle-visibility",
+      "task": "A23",
+      "state": "In Review",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/233",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/373bbfcef9dd0781bd7f2dc8c099eba5a35bc85b"
+      ]
+    },
+    {
+      "id": "dashboard-browser-access-verification",
+      "task": "A23",
+      "state": "In Review",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/233",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48150794835",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/ef679a9b5b6527a49028431836c9eb4615bcc5e1",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/c93adbde6d9c6f1c8d20592e6864144b1fa1d33b",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48151496188",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48151496188/job/147779524844"
+      ]
+    },
+    {
+      "id": "windows-backup-restart-readback",
+      "task": "A03",
+      "state": "In Review",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/209",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/4c56c5f96f50acc12a1a45f68204b92501c6b9ab"
+      ]
+    },
+    {
+      "id": "windows-restore-hosted-readback",
+      "task": "A03",
+      "state": "In Review",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/209",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/4c56c5f96f50acc12a1a45f68204b92501c6b9ab",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48152412210/job/147782743744",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48152412210/job/147782744223",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/compare/5f5d16384cd72d468b8a8ce1cbd5817d39eb0b0c...4c56c5f96f50acc12a1a45f68204b92501c6b9ab"
+      ]
+    },
+    {
+      "id": "default-network-repeatability-evidence",
+      "task": "A05",
+      "state": "In Review",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48150794646/job/147778207013",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/211",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/225",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/ddd0d87899ccae1bc931193923e480f437b9fbdb",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/07dbe0e0c1c2ec69f1d4d28f8f1394b89495ff3a"
+      ]
+    },
+    {
+      "id": "network-pagination-proof-quality",
+      "task": "A05",
+      "state": "In Review",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48150794646/job/147778207013",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/ddd0d87899ccae1bc931193923e480f437b9fbdb",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/236",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/8f4bb7b6d32a5b93ad908524db6e3c3e7029fa86"
+      ]
+    },
+    {
+      "id": "network-pagination-hosted-readback",
+      "task": "A05",
+      "state": "In Review",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/236",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48153967596",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48153967238",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48153967596/job/147788215370",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48153967238/job/147788215046"
+      ]
+    },
+    {
+      "id": "network-history-sample-evidence",
+      "task": "A05",
+      "state": "In Review",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/236",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48153967238/job/147788215046",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/efe4cd2cf1c613b7817f3dbec2c4c2d84a9e418e"
+      ]
+    },
+    {
+      "id": "network-history-sample-hosted-readback",
+      "task": "A05",
+      "state": "In Review",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/236",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/efe4cd2cf1c613b7817f3dbec2c4c2d84a9e418e",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48154964586/job/147791740367",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48154964628/job/147791741510"
+      ]
+    },
+    {
+      "id": "release-restore-checklist",
+      "task": "A20",
+      "state": "In Review",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/209",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48152412210",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/2530f2f70b73f750316c64991b3c3a09b8cbbd3c"
+      ]
+    },
+    {
+      "id": "release-restore-key-recovery-ci",
+      "task": "A20",
+      "state": "In Review",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/2530f2f70b73f750316c64991b3c3a09b8cbbd3c",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/209",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/3e4c07b42d10e3c1c4d86d302476e313fd3e9688",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48215922879",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48215922879/job/148003590389",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48215922879/job/148003589904",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/7334c4a55838141dc194a9ec1eedaa21d22c65f2",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48216456158",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48216456158/job/148005428616",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48216456158/job/148005428832"
+      ]
+    },
+    {
+      "id": "backup-windows-acl-contract",
+      "task": "A20",
+      "state": "In Review",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/209",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/144",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/52a14a299538739d2ef6ef2563693f504d826cb9"
+      ]
+    },
+    {
+      "id": "restore-rotated-keyring-coverage",
+      "task": "A20",
+      "state": "In Review",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/209",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/3e4c07b42d10e3c1c4d86d302476e313fd3e9688",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/7334c4a55838141dc194a9ec1eedaa21d22c65f2"
+      ]
+    },
+    {
+      "id": "project-sync-scheduled-readback",
+      "task": "A23",
+      "state": "In Review",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/blob/main/.github/workflows/project-board-sync.yml",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48147029992",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/233",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/083c0a75f0053ccf592d4d9fc038e8056c089761",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48216745658",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48216745658/job/148006401752"
+      ]
+    },
+    {
+      "id": "release-pr-order-current-heads",
+      "task": "A02",
+      "state": "In Review",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/208",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/222",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/233",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/ca543366065e98e48886981a49e0073796e80bf6"
+      ]
+    },
+    {
+      "id": "dashboard-stack-mergeability-reconcile",
+      "task": "A23",
+      "state": "In Review",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/222",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/233",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/ca543366065e98e48886981a49e0073796e80bf6",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/2c27f609825327a3ea3ddc1ec07701a8d0653e8c",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/75c0e9fe8d68885645f0ea859c6e1e60b99036d7"
+      ]
+    },
+    {
+      "id": "watchdog-process-exit-next-task",
+      "task": "A03",
+      "state": "In Review",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/222",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/826b45f6507926f796e41af967a9a2b89b3e0bbe",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48217333907/job/148008429434"
+      ]
+    },
+    {
+      "id": "release-ci-workflow-overlap",
+      "task": "A03",
+      "state": "In Review",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/209",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/210",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/218"
+      ]
+    },
+    {
+      "id": "watchdog-emergency-stop-lifecycle",
+      "task": "A03",
+      "state": "In Review",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/222",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/e6757b2a0f210582782a05dee399c199f0d811a7",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/0b6761f2568ad13fc883d39acc333bca46259814"
+      ]
+    },
+    {
+      "id": "account-verification-exact-head-qa",
+      "task": "A21",
+      "state": "In Review",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/234",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/143",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/1667fd8dfc5144807df9dc0d1f9e5c11ba6c6f0c",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48217917526/job/148010404618",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48217916693"
+      ]
+    },
+    {
+      "id": "monitoring-case-navigation-evidence",
+      "task": "A15",
+      "state": "In Review",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/220",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/139",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/7d655caaff224561f131e1a122cb554ceda4fb2a"
+      ]
+    },
+    {
+      "id": "monitoring-case-authorization-qa",
+      "task": "A15",
+      "state": "In Review",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/220",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/7d655caaff224561f131e1a122cb554ceda4fb2a",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/4ebefd781d6d615cbb666061f2aa199181919f29",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/19c0e1ca0a6e525d1a1e4760eecece3a057a74f9",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48218390595",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48218576438/job/148012598649",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48218576718/job/148012599290"
+      ]
+    },
+    {
+      "id": "monitoring-alert-replay-evidence",
+      "task": "A15",
+      "state": "In Review",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/220",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/139",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48218576438/job/148012598649",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/b10463ee7d69878b4cf45c030bb43b2a613a522d",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48218854286/job/148013547241"
+      ]
+    },
+    {
+      "id": "graph-evidence-path-handoff",
+      "task": "A13",
+      "state": "In Review",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/138",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/226",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/301db92a7370a9418bd5ebd0cac4426270f1eae6",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48219207163/job/148014750982"
+      ]
+    },
+    {
+      "id": "graph-export-provenance-roundtrip",
+      "task": "A13",
+      "state": "In Review",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/226",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/138",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/24a9cc278e3e24aecb6425ba7c3eda60661a0d1d",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48219523838/job/148015813545"
+      ]
+    },
+    {
+      "id": "trace-assistant-report-evidence-roundtrip",
+      "task": "A18",
+      "state": "In Review",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/227",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/140",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/58f37d389b38dd9a89e145abc0b0762e741eeafd",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/0391fb82654938b7b51f0e4c813c4915341317e4",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/a37bb58a3e98e922e7137f6fb1af52357ed9ba09",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48220266416/job/148018352478"
+      ]
+    },
+    {
+      "id": "block-explorer-evidence-navigation",
+      "task": "A09",
+      "state": "Ready",
+      "next_action": "Read exact-head Chromium results for the authenticated Explorer handoff with fixed block and transaction fixtures. Verify the separate live provider checks where available.",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/219",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/137",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/c552c8142d1d3ab299cd047f7cbd3d5659995e35",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/4c5b8f23e465c6d97e9e001a01e78b65f7730b25"
       ]
     }
-  ]
+  ],
+  "observations": {
+    "GitHub Project Board": {
+      "status": "Hosted apply verified · 10 statuses read back after six writes",
+      "at": "2026-12-08T19:52:21Z",
+      "links": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48147029992"
+      ]
+    },
+    "Live website and deployment health": {
+      "status": "Railway deployment SUCCESS at 5f5d163 · hosted production smoke passed",
+      "at": "2026-12-08T19:51:31Z",
+      "links": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48146769719"
+      ]
+    }
+  }
 }

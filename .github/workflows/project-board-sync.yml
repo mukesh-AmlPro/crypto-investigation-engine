@@ -1,6 +1,8 @@
 name: AMLPro Project Board Sync
 
 on:
+  push:
+    branches: [main]
   pull_request:
     branches: [main]
     paths:
@@ -18,6 +20,7 @@ on:
       - 'scripts/tests/test_master_progress.py'
       - 'scripts/progress_sources.py'
       - 'scripts/tests/test_progress_sources.py'
+
   schedule:
     - cron: '13,43 * * * *'
   workflow_dispatch:
@@ -49,11 +52,12 @@ jobs:
           python -m unittest discover -s scripts/tests -p test_master_progress.py -v
           python -m unittest discover -s scripts/tests -p test_progress_sources.py -v
 
+
   sync:
     if: >-
       github.repository == 'mukesh-AmlPro/crypto-investigation-engine' &&
       github.ref_name == github.event.repository.default_branch &&
-      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'push')
     needs: validate
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -76,7 +80,7 @@ jobs:
         env:
           AMLPRO_PROJECT_SYNC_TOKEN: ${{ secrets.AMLPRO_PROJECT_SYNC_TOKEN }}
           GITHUB_TOKEN: ${{ github.token }}
-          APPLY: ${{ github.event_name == 'schedule' || inputs.apply }}
+          APPLY: ${{ github.event_name == 'schedule' || github.event_name == 'push' || inputs.apply }}
         run: |
           if [ "$APPLY" = "true" ]; then
             python scripts/project_sync.py --apply

@@ -1,13 +1,16 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][ValidateSet('Run','Install','Stop','Enable')][string]$Action,
-    [Parameter(Mandatory)][guid]$SessionId,
+    [guid]$SessionId,
     [string]$Repo = 'C:\Users\Admin\crypto-investigation-engine',
     [string]$Python = 'python.exe',
     [string]$Owner = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
 )
 
 $ErrorActionPreference = 'Stop'
+if ($Action -in @('Run','Install') -and $SessionId -eq [guid]::Empty) {
+    throw 'Run and Install require a non-empty Codex session ID.'
+}
 $Repo = (Resolve-Path -LiteralPath $Repo).Path
 $taskName = 'AMLPro Development Watchdog'
 $state = Join-Path $Repo '.phase-a-tmp\watchdog'
@@ -38,7 +41,7 @@ switch ($Action) {
         Stop-ScheduledTask -TaskName $taskName
     }
     'Enable' {
-        if (Test-Path -LiteralPath $stopFile) { Remove-Item -LiteralPath $stopFile }
         Enable-ScheduledTask -TaskName $taskName | Out-Null
+        if (Test-Path -LiteralPath $stopFile) { Remove-Item -LiteralPath $stopFile }
     }
 }

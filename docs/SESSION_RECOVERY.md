@@ -25,7 +25,7 @@ From the authorized Windows user's shell, run the PowerShell runner from a stabl
 .\scripts\amlpro-watchdog.ps1 -Action Install -SessionId <SESSION_ID>
 ```
 
-The task uses a five-minute trigger and a logon trigger, with `IgnoreNew` and limited privileges. The interactive-token principal can resume after the authorized user signs in following a reboot. The task does not store a Windows password. Use `-Action Stop` to create the emergency marker, disable the task and stop it. Use `-Action Enable` to clear the marker and re-enable the installed task.
+The task uses a five-minute trigger and a logon trigger, with `IgnoreNew` and limited privileges. The interactive-token principal can resume after the authorized user signs in following a reboot. The task does not store a Windows password. Use `-Action Stop` to create the emergency marker, disable the task and stop it. Use `-Action Enable` to re-enable the installed task, then clear the marker. If Task Scheduler rejects the request, the marker remains in force. Stop and Enable require no session ID. Run and Install require the saved session ID.
 
 Run `python -m unittest discover -s scripts/tests -p test_amlpro_watchdog.py -v` to verify independent OS lock release after a child process is killed, next-batch selection, usage backoff, emergency stop and CLI argument handling. A real deployment also requires a successful authenticated session resume and Task Scheduler run history showing separate eligible launches.
 
