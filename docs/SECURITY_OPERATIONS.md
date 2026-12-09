@@ -66,6 +66,8 @@ docker run -d --name amlpro -p 8000:8000 \
 
 Run exactly **one** instance (SQLite and the rate limiter are process-local). The image starts one uvicorn worker. Sign-in throttling and lockouts are stored in the database and shared by every worker, but the per-client API rate limit is kept in each worker's memory; in production a `WEB_CONCURRENCY` above 1 raises a configuration warning because the effective API limit multiplies by the worker count. Terminate TLS at a reverse proxy and set `FORWARDED_ALLOW_IPS` to that proxy's address.
 
+Provider URLs entered in the dashboard (Super Admin, step-up) must be `https://` on a public host: loopback, private, link-local (including cloud metadata such as `169.254.169.254`), reserved, CGNAT and single-label or `.local`/`.internal` host names are refused, as are URLs with embedded credentials. To use a self-hosted node on a private address, the operator sets `AMLPRO_ALLOW_PRIVATE_PROVIDER_URLS=1` in the environment; URLs set directly as environment variables are operator-controlled and not filtered. The check is on the URL as written; it does not resolve DNS, so a public name that resolves to a private address is not detected.
+
 Health endpoints: `/health` (process alive), `/ready` (database, evidence storage and configuration OK; 503 otherwise).
 
 ## 3. Key rotation

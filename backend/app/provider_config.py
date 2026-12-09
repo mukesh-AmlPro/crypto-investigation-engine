@@ -12,6 +12,7 @@ instead of the server's env file:
 import os
 import re
 from datetime import datetime, timezone
+import ipaddress
 from urllib.parse import urlparse
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -120,6 +121,30 @@ class ProviderValue(BaseModel):
     value: str = Field(min_length=4, max_length=500)
 
 
+PRIVATE_HOST_SUFFIXES = (".localhost", ".local", ".internal", ".lan", ".home.arpa")
+
+
+def private_url_host(host: str) -> bool:
+    """True for loopback, private, link-local (cloud metadata), multicast, reserved or unspecified IP literals and for
+    local-only host names. A dashboard-entered provider URL must not point the server at its own network; an operator
+    who runs a self-hosted node on a private address opts in with AMLPRO_ALLOW_PRIVATE_PROVIDER_URLS=1."""
+    host = (host or "").strip().lower().rstrip(".")
+    if host == "localhost" or host.endswith(PRIVATE_HOST_SUFFIXES) or "." not in host and ":" not in host:
+        return True
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        return False
+    if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped:
+        ip = ip.ipv4_mapped
+    return (ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_multicast or ip.is_reserved
+            or ip.is_unspecified or not ip.is_global)
+
+
+def private_provider_urls_allowed() -> bool:
+    return os.getenv("AMLPRO_ALLOW_PRIVATE_PROVIDER_URLS", "").strip().lower() in ("1", "true", "yes")
+
+
 @router.put("/{key}")
 def set_provider(key: str, payload: ProviderValue, user=Depends(require_roles(SUPER_ADMIN)),
                  _step_up=Depends(require_recent_authentication)):
@@ -133,6 +158,12 @@ def set_provider(key: str, payload: ProviderValue, user=Depends(require_roles(SU
         u = urlparse(value)
         if u.scheme != "https" or not u.hostname:
             raise HTTPException(status_code=422, detail="Enter a full https:// URL")
+        if u.username or u.password:
+            raise HTTPException(status_code=422, detail="Put credentials in the API key setting, not in the URL")
+        if private_url_host(u.hostname) and not private_provider_urls_allowed():
+            raise HTTPException(status_code=422, detail=("Provider URLs must use a public host. Local, private and cloud "
+                                                         "metadata addresses are refused; an operator can allow a "
+                                                         "self-hosted node with AMLPRO_ALLOW_PRIVATE_PROVIDER_URLS=1."))
         value = value.rstrip("/")
     elif not SECRET_RE.match(value):
         raise HTTPException(status_code=422, detail="The key contains characters that API keys do not use")

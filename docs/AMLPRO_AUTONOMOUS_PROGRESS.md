@@ -200,3 +200,9 @@
 - `scripts/defi_live_check.py` now scans the six official Ethereum Comet markets in bounded 200-block windows and decodes up to two recent transactions (informational; the check's pass/fail rule is unchanged).
 - First hosted observation, live smoke run 48403620509 on PR #245: 19 Comet logs in the first window; transactions `0xb94ba364…f019` and `0x0baf2ec6…ced1` decoded. Every Comet event was OFFICIAL CONTRACT / Compound. The USDC market's `baseToken()` read at the transaction block returned the USDC contract `0xa0b86991…eb48`, the USDT market's returned USDT `0xdac17f95…1ec7`; base amounts scaled as USDC/USDT and collateral as WBTC/WETH.
 - This closes the "fixture evidence only" gap recorded for PR #239. Price-feed values (absorb events) were not present in this sample.
+
+## 2026-12-10 — Dashboard provider URLs refuse local, private and metadata hosts (Phase B A21, URL trust part)
+
+- Super Admins could save any `https://` provider URL, including `https://169.254.169.254` or `https://localhost`, which the server would then call. `PUT /api/v1/admin/providers/{key}` now refuses loopback, private, link-local, multicast, reserved, unspecified, CGNAT and IPv4-mapped forms of those, single-label and `.local`/`.internal`/`.lan`/`.home.arpa` host names, and URLs with embedded credentials.
+- Operators can allow a self-hosted node on a private address with `AMLPRO_ALLOW_PRIVATE_PROVIDER_URLS=1`; environment-set URLs stay operator-controlled. The check does not resolve DNS (documented in the security runbook).
+- Tests: `tests/test_provider_config.py` 17 passed (12 refused hosts, credentials, public host and IP accepted, operator opt-in).
