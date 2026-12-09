@@ -486,3 +486,47 @@ def test_balancer_pool_history_reads_vault_swaps_for_the_pool_only():
         asyncio.run(defi.pool_history("celo", "balancer-v2", POOL_ID, 1_000, PoolHistoryRPC()))
     with pytest.raises(defi.NotSupported):
         asyncio.run(defi.pool_history("ethereum", "curve", POOL_ID, 1_000, PoolHistoryRPC()))
+
+
+def balance_changed(deltas=(10**6, 5 * 10**17), fees=(0, 0), tokens=(TOKEN0, TOKEN1), pool=POOL_ID, raw=None):
+    def array(values):
+        return word(len(values)) + "".join(word(v) for v in values)
+    head = 3 * 32
+    a = array([int(t, 16) for t in tokens])
+    b = array(list(deltas))
+    c = array(list(fees))
+    data = word(head) + word(head + len(a) // 2) + word(head + (len(a) + len(b)) // 2) + a + b + c
+    return {"address": BALANCER_VAULT, "logIndex": "0x3",
+            "topics": [defi.topic(defi.BALANCER_BALANCE_CHANGED), pool, addr_topic(USER)], "data": "0x" + (raw or data)}
+
+
+def test_balancer_pool_balance_changes_decode_dynamic_arrays_with_direction():
+    join = defi.decode_log(balance_changed())
+    assert join["action"] == "liquidity_change" and join["fields"]["direction"] == "join"
+    assert join["fields"]["tokens"] == [TOKEN0, TOKEN1] and join["fields"]["liquidity_provider"] == USER
+    assert join["fields"]["deltas"] == [str(10**6), str(5 * 10**17)]
+    exit_ = defi.decode_log(balance_changed(deltas=(-(10**6), -1), fees=(3, 0)))
+    assert exit_["fields"]["direction"] == "exit" and exit_["fields"]["deltas"][0] == str(-(10**6))
+    assert exit_["fields"]["protocol_fee_amounts"] == ["3", "0"]
+    assert defi.decode_log(balance_changed(deltas=(5, -5)))["fields"]["direction"] == "mixed"
+
+
+@pytest.mark.parametrize("raw", [
+    word(32 * 99) + word(0) + word(0),                                  # offset outside the data
+    word(96) + word(160) + word(224) + word(1) + word(1) + word(2),     # array runs past the data
+    word(96) + word(96) + word(96) + word(17) + "00" * 32 * 17,         # more items than the bound
+    "ab" * 31,                                                          # not whole words
+])
+def test_malformed_balance_change_data_is_not_decoded(raw):
+    assert defi.decode_log(balance_changed(raw=raw)) is None
+
+
+def test_mismatched_array_lengths_are_not_decoded():
+    assert defi.decode_log(balance_changed(deltas=(1,), fees=(0, 0))) is None
+
+
+def test_balancer_pool_history_includes_balance_changes():
+    rpc = PoolHistoryRPC({(49_700, 49_700): [at_block(balancer_swap(), 49_700), at_block(balance_changed(), 49_700)]})
+    out = asyncio.run(defi.pool_history("ethereum", "balancer-v2", POOL_ID, 1_000, rpc))
+    assert len(rpc.ranges[0]) == 4 and out["actions"] == {"swap": 1, "liquidity_change": 1}
+    assert any(e["event"] == "PoolBalanceChanged" for e in out["events"])

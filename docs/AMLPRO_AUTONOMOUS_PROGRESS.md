@@ -238,3 +238,9 @@
 - The live DeFi check reads 5,000 blocks of a Balancer pool taken from a recent Ethereum Vault swap (informational).
 - Tests: `tests/test_defi.py` 27 passed (Vault and exact pool only, lookalike vault and other pools ignored, unsupported network and protocol); full backend suite 850 passed. Pool-balance changes (`PoolBalanceChanged`, dynamic arrays) are not decoded yet.
 - First hosted observation, live smoke run 48411197124 on PR #252: Balancer V2 pool `0x3e5fa951…0052` on Ethereum, blocks 26,590,365–26,595,364 read completely: 46 swaps, no provider error. In the same run a busy Uniswap V4 pool hit the 200-event budget within one 1,000-block window and was correctly reported `complete_for_range: false` (truncated).
+
+## 2026-12-10 — Balancer V2 pool balance changes (Phase B A11)
+
+- DeFi decoding reads Balancer V2 `PoolBalanceChanged(bytes32,address,address[],int256[],uint256[])` (balancer-v2-monorepo `IVault.sol` at `e91a2b6`) with a bounded ABI reader: whole 32-byte words, offsets and lengths inside the data, at most 16 items, equal array lengths; anything else is not decoded. Fields: pool id, liquidity provider, tokens, signed deltas, protocol fee amounts and a join/exit/mixed direction.
+- Balancer pool history now includes these liquidity changes with the swaps; the catalogue lists the event.
+- Tests: `tests/test_defi.py` 34 passed (join, exit, mixed, five malformed encodings, length mismatch, pool history); full backend suite passed.
