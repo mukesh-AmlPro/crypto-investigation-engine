@@ -698,8 +698,7 @@
     {
       "id": "monitoring-alert-replay-evidence",
       "task": "A15",
-      "state": "Ready",
-      "next_action": "Read the current hosted backend run. Local Windows passed 29 monitoring, restart, case and role tests.",
+      "state": "In Review",
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/220",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/139",
@@ -711,12 +710,22 @@
     {
       "id": "graph-evidence-path-handoff",
       "task": "A13",
-      "state": "Ready",
-      "next_action": "Read hosted Chromium results on the refreshed graph PR and verify the fund-flow edge panel shows provider provenance, directional heading, and the original network-bound transaction link.",
+      "state": "In Review",
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/138",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/226",
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/301db92a7370a9418bd5ebd0cac4426270f1eae6"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/301db92a7370a9418bd5ebd0cac4426270f1eae6",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48219207163/job/148014750982"
+      ]
+    },
+    {
+      "id": "graph-export-provenance-roundtrip",
+      "task": "A13",
+      "state": "Ready",
+      "next_action": "Verify serialized graph export and re-import preserve per-transfer source, retrieval time, and directional endpoints. Reuse existing export and import validators and add a targeted regression if provenance is lost.",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/226",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/138"
       ]
     }
   ],
