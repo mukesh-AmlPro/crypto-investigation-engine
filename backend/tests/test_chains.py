@@ -56,6 +56,72 @@ def run(coro):
     return asyncio.run(coro)
 
 
+@pytest.mark.parametrize("network,method,path,needle,payload", [
+    ("bitcoin", "GET", "/blocks/8", None,
+     [{"height": 8, "id": "ab" * 32, "previousblockhash": "cd" * 32, "timestamp": 1700000000, "tx_count": 1}]),
+    ("ethereum", "POST", "/", "eth_getBlockByNumber",
+     {"result": {"number": "0x8", "hash": "0x" + "ab" * 32, "parentHash": "0x" + "cd" * 32,
+                 "timestamp": hex(1700000000), "transactions": ["0x" + "aa" * 32]}}),
+    ("tron", "POST", "/wallet/getblockbynum", '"num":8',
+     {"blockID": "ab" * 32, "block_header": {"raw_data": {"number": 8, "parentHash": "cd" * 32,
+                                                           "timestamp": 1700000000000}}, "transactions": [{}]}),
+])
+def test_priority_chains_return_normalized_block_evidence(mock, network, method, path, needle, payload):
+    from fastapi.testclient import TestClient
+    from app.main import app
+
+    provider = mock([(method, path, needle, payload)])
+    adapter = get_adapter(network)
+    response = TestClient(app).get(f"/api/v1/chains/{network}/block/8")
+    assert response.status_code == 200
+    block = response.json()
+    assert block["network"] == network and block["height"] == 8
+    assert block["block_hash"].removeprefix("0x") == "ab" * 32
+    assert block["previous_hash"].removeprefix("0x") == "cd" * 32
+    assert block["timestamp"] == "2023-11-14T22:13:20+00:00" and block["transaction_count"] == 1
+    assert block["source"] and block["retrieved_at"] and "source_url" not in block
+    assert "block" in adapter.capabilities and "Finality" in block["coverage_note"]
+    assert len(provider.calls) == 1
+    if network == "ethereum":
+        assert json.loads(provider.calls[0][2])["params"] == ["0x8", False]
+        assert block["transaction_hashes"] == ["0x" + "aa" * 32]
+    else:
+        assert block["transaction_hashes"] == []
+
+
+def test_block_transaction_sample_is_bounded_and_validated():
+    adapter = get_adapter("ethereum")
+    hashes = ["malformed", "0x" + "AB" * 32, "ab" * 32] + [f"{i:064x}" for i in range(30)]
+    block = adapter.block_result(8, height=8, block_hash="ab" * 32, timestamp=1700000000,
+                                 previous_hash=None, transaction_count=len(hashes), transaction_hashes=hashes)
+    assert len(block["transaction_hashes"]) == 23
+    assert block["transaction_hashes"][0] == "0x" + "ab" * 32
+    assert block["transaction_count"] == 33
+
+
+def test_tron_genesis_preserves_omitted_zero_fields(mock):
+    mock([("POST", "/wallet/getblockbynum", '"num":0',
+           {"blockID": "00" * 8 + "ab" * 24, "block_header": {"raw_data": {"timestamp": 1700000000000}}})])
+    block = run(get_adapter("tron").block(0))
+    assert block["height"] == 0 and block["transaction_count"] == 0
+
+
+def test_block_route_reports_missing_invalid_and_unsupported_data(mock):
+    from fastapi.testclient import TestClient
+    from app.main import app
+
+    mock([("GET", "/blocks/9", None, []),
+          ("GET", "/blocks/8", None, [{"id": "ab" * 32, "height": 7}])])
+    client = TestClient(app)
+    assert client.get("/api/v1/chains/bitcoin/block/-1").status_code == 422
+    assert client.get("/api/v1/chains/bitcoin/block/9").json()["detail"]["code"] == "not_found"
+    wrong = client.get("/api/v1/chains/bitcoin/block/8")
+    assert wrong.status_code == 502 and "different" in wrong.json()["detail"]["message"]
+    unsupported = client.get("/api/v1/chains/solana/block/8")
+    assert unsupported.status_code == 501 and unsupported.json()["detail"]["code"] == "not_supported"
+    assert client.get("/api/v1/chains/base/block/8").status_code == 404
+
+
 # ------------------------------------------------------------------ Bitcoin / Litecoin (Esplora)
 BTC_ADDR = "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa"
 ESPLORA_TX = {"txid": "aa" * 32, "fee": 1000, "status": {"confirmed": True, "block_height": 800000, "block_time": 1700000000},
@@ -687,6 +753,34 @@ def test_evm_history_falls_back_to_rpc_token_logs_and_says_it_is_partial(mock, m
     assert hist["next_cursor"]  # older blocks can be loaded
 
 
+def test_health_marks_unsupported_history_as_partial(monkeypatch):
+    from unittest.mock import AsyncMock
+    from app.chains import health
+    from app.chains.base import NotSupported
+
+    adapter = AsyncMock()
+    adapter.status.return_value = {"latest_block": 100}
+    adapter.history.side_effect = NotSupported("history unavailable")
+    monkeypatch.setattr(health, "get_adapter", lambda network: adapter)
+    result = run(health.check("polygon"))
+    assert result["status"] == "PARTIAL"
+    assert result["checks"] == {"status": "ok", "balance": "ok", "history": "not supported"}
+
+
+def test_health_reports_monero_privacy_limits_without_querying_address_data(monkeypatch):
+    from unittest.mock import AsyncMock
+    from app.chains import health
+
+    adapter = AsyncMock()
+    adapter.status.return_value = {"latest_block": 100}
+    monkeypatch.setattr(health, "get_adapter", lambda network: adapter)
+    result = run(health.check("monero"))
+    assert result["status"] == "PARTIAL"
+    assert result["checks"] == {"status": "ok", "balance": "not supported", "history": "not supported"}
+    adapter.balance.assert_not_awaited()
+    adapter.history.assert_not_awaited()
+
+
 def test_health_marks_rpc_fallback_history_as_partial(monkeypatch):
     from app.chains import health
 
@@ -704,6 +798,58 @@ def test_health_marks_rpc_fallback_history_as_partial(monkeypatch):
     monkeypatch.setattr(health, "_sample", lambda n: "0xabc")
     r = run(health.check("polygon"))
     assert r["status"] == "PARTIAL" and r["checks"]["history"].startswith("partial:")
+
+
+@pytest.mark.parametrize(("method", "params", "message", "fails_over"), [
+    ("eth_getLogs", [{"topics": []}], "Please specify an address in your request", True),
+    ("eth_getLogs", [{"address": ETH}], "Please specify an address in your request", False),
+    ("eth_getLogs", [{"topics": []}], "limit exceeded", True),
+    ("eth_call", [{"to": ETH}, "latest"], "limit exceeded", False),
+    ("eth_call", [{"to": ETH}, "latest"], "execution reverted", False),
+    ("eth_call", [{"to": ETH}, "latest"], "execution reverted: quota exceeded", False),
+])
+def test_evm_rpc_only_retries_broad_log_policy_refusal(monkeypatch, method, params, message, fails_over):
+    adapter = get_adapter("bnb-smart-chain")
+    adapter.rpc_endpoints = [
+        {"url": "https://node-one.test", "params": None, "name": "First", "timeout": None},
+        {"url": "https://node-two.test", "params": None, "name": "Second", "timeout": None},
+    ]
+    calls = []
+
+    async def request(_method, url, **_kwargs):
+        calls.append(url)
+        if len(calls) == 1:
+            return {"error": {"message": message}}
+        return {"result": []}
+
+    monkeypatch.setattr(adapter, "request", request)
+    if fails_over:
+        assert run(adapter.rpc(method, params)) == []
+        assert len(calls) == 2
+        assert adapter.rpc_provenance()["rpc_fallbacks"][0]["error"] == "ProviderRefusal"
+    else:
+        with pytest.raises(base.SourceUnavailable, match=message):
+            run(adapter.rpc(method, params))
+        assert len(calls) == 1
+
+
+def test_evm_rpc_preserves_rate_limit_after_all_configured_endpoints(monkeypatch):
+    from unittest.mock import AsyncMock
+
+    adapter = get_adapter("bnb-smart-chain")
+    adapter.rpc_endpoints = [
+        {"url": "https://node-one.test", "params": None, "name": "First", "timeout": None},
+        {"url": "https://node-two.test", "params": None, "name": "Second", "timeout": None},
+    ]
+    request = AsyncMock(side_effect=[
+        {"error": {"code": -32005, "message": "too many requests"}},
+        {"error": {"code": 429, "message": "retry later"}},
+    ])
+    monkeypatch.setattr(adapter, "request", request)
+    with pytest.raises(base.RateLimited, match="retry later"):
+        run(adapter.rpc("eth_getLogs", [{"topics": []}]))
+    assert request.await_count == 2
+    assert adapter.rpc_provenance()["rpc_fallbacks"][0]["error"] == "ProviderRefusal"
 
 
 def test_evm_rpc_log_provider_restriction_is_reported_as_missing_history_configuration(monkeypatch):

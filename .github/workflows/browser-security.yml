@@ -60,6 +60,9 @@ jobs:
       - name: Store HTML payloads through the API and inspect every rendering page
         run: NODE_PATH=/tmp/pw/node_modules node backend/scripts/browser_xss_check.js
 
+      - name: Verify Explorer block-to-transaction navigation
+        run: NODE_PATH=/tmp/pw/node_modules node backend/scripts/browser_block_handoff.cjs
+
       - name: Server log on failure
         if: failure()
         run: tail -n 100 /tmp/uvicorn.log
