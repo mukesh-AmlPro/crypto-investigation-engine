@@ -47,10 +47,10 @@ test('block lookup advertises only supported networks and renders observed or un
   assert.match(element('utBlockOut').innerHTML, /Transactions<\/dt><dd[^>]*>1</);
   assert.match(element('utBlockOut').innerHTML, /&lt;Provider&gt;/);
   assert.match(element('utBlockOut').innerHTML, /Finality is unverified/);
-  assert.match(element('utBlockOut').innerHTML, /data-net="bitcoin" data-tx="fixture-tx"/);
+  assert.match(element('utBlockOut').innerHTML, /data-net="bitcoin" data-tx="fixture-tx" data-tx-open="investigation"/);
   assert.match(element('utBlockOut').innerHTML, /Showing 1 of 1 transactions/);
   let prevented = false, stopped = false;
-  await element('utBlockOut').click({target: {closest: selector => selector === 'button[data-net][data-tx]'
+  await element('utBlockOut').click({target: {closest: selector => selector === 'button[data-net][data-tx][data-tx-open="investigation"]'
     ? {dataset: {net: 'bitcoin', tx: 'fixture-tx'}} : null},
     preventDefault() { prevented = true; }, stopPropagation() { stopped = true; }});
   assert.deepEqual(investigations, [['bitcoin', 'fixture-tx']]);
@@ -60,4 +60,11 @@ test('block lookup advertises only supported networks and renders observed or un
   await element('utBlockForm').submit({ preventDefault() {} });
   assert.match(element('utBlockOut').innerHTML, /Provider unavailable/);
   assert.equal(element('utBlockBtn').disabled, false);
+});
+
+test('the shell transaction drawer leaves Explorer block samples to the investigation handoff', () => {
+  const source = readFileSync(join(__dirname, '../../frontend/shell.js'), 'utf8');
+  const intercept = source.match(/const t = ev\.target\.closest\('\[data-tx\]'\);\s*if \(([^)]*\)[^)]*)\) return;/);
+  assert.ok(intercept, 'shell.js capture-phase [data-tx] interceptor not found');
+  assert.match(intercept[1], /t\.dataset\.txOpen === 'investigation'/);
 });

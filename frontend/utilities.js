@@ -62,10 +62,11 @@
   }
 
   $('utBlockOut').addEventListener('click', ev => {
-    const button = ev.target.closest('button[data-net][data-tx]');
+    const button = ev.target.closest('button[data-net][data-tx][data-tx-open="investigation"]');
     if (!button) return;
     ev.preventDefault();
     ev.stopPropagation();
+    // investigateTx (intel.js) switches to #transaction and fills the form itself.
     investigateTx(button.dataset.net, button.dataset.tx);
   });
 
@@ -85,7 +86,7 @@
       const hashes = block.transaction_hashes || [];
       const transactions = hashes.length
         ? `<h4>Provider transaction sample</h4><p class="hint">Showing ${hashes.length} of ${e(block.transaction_count ?? 'unknown')} transactions. Open a hash to inspect its details.</p><ul>` +
-          hashes.map(hash => `<li><button type="button" class="btn secondary mono" data-net="${e(net)}" data-tx="${e(hash)}">${e(hash)}</button></li>`).join('') + '</ul>'
+          hashes.map(hash => `<li><button type="button" class="btn secondary mono" data-net="${e(net)}" data-tx="${e(hash)}" data-tx-open="investigation">${e(hash)}</button></li>`).join('') + '</ul>'
         : (block.transaction_count === 0 ? '' : '<p class="hint">Transaction identifiers are unavailable for this block lookup.</p>');
       out.innerHTML = `<h3>Block ${e(block.height)}</h3><dl>` + fields.map(([key, value]) =>
         `<dt>${e(key)}</dt><dd style="overflow-wrap:anywhere">${e(value)}</dd>`).join('') +
