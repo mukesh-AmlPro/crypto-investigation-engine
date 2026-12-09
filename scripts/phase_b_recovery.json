@@ -560,7 +560,7 @@
       "id": "release-restore-key-recovery-ci",
       "task": "A20",
       "state": "Ready",
-      "next_action": "Read the current and previous Windows jobs at their existing handles. The rotated-key head passed 726 hosted Linux tests, including the restore and download regression, and 43 focused local Windows tests.",
+      "next_action": "Read the still-running Windows job for 7334c4a. The previous head 2530f2f passed 726 tests on hosted Windows and Linux. The current head passed 726 hosted Linux tests and 43 focused local Windows tests.",
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/2530f2f70b73f750316c64991b3c3a09b8cbbd3c",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/209",
@@ -636,7 +636,19 @@
       "state": "In Review",
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/222",
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/826b45f6507926f796e41af967a9a2b89b3e0bbe"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/826b45f6507926f796e41af967a9a2b89b3e0bbe",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48217333907/job/148008429434"
+      ]
+    },
+    {
+      "id": "release-ci-workflow-overlap",
+      "task": "A03",
+      "state": "Ready",
+      "next_action": "Build a combined verification snapshot for the latest #209, #210 and #218 workflow changes. Compare resultant required job names, event routing and Windows regression coverage before proposing an update.",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/209",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/210",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/218"
       ]
     }
   ],
