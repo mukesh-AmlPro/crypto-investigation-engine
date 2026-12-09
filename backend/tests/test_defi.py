@@ -340,3 +340,44 @@ async def test_decoded_tokens_record_where_their_metadata_was_read(packs):
     assert out["tokens"][USDC] == {"symbol": "USDC", "decimals": 6, "read_at": "transaction block"}
     legacy = await defi.decode_receipt("ethereum", comet_receipt(comet_supply()), CometAdapter())
     assert legacy["tokens"][USDC]["read_at"] == "latest block"
+
+
+# ---------------------------------------------------------------- Uniswap V4 pool lifecycle events (A11)
+V4_POOL_MANAGER = "0x000000000004444c5dc75cb358380d2e3de08a90"   # bundled pack (Uniswap docs)
+POOL_ID = "0x" + "9a" * 32
+HOOKS = "0x" + "c0de" * 10
+
+
+def v4_initialize(hooks="0x" + "00" * 20):
+    return {"address": V4_POOL_MANAGER, "logIndex": "0x4",
+            "topics": [defi.topic("Initialize(bytes32,address,address,uint24,int24,address,uint160,int24)"),
+                       POOL_ID, addr_topic("0x" + "00" * 20), addr_topic(TOKEN0)],
+            "data": "0x" + word(3000) + word(60) + word(int(hooks, 16)) + word(1 << 96) + word(-887220)}
+
+
+def v4_modify(delta=-5 * 10**15):
+    return {"address": V4_POOL_MANAGER, "logIndex": "0x5",
+            "topics": [defi.topic("ModifyLiquidity(bytes32,address,int24,int24,int256,bytes32)"), POOL_ID, addr_topic(USER)],
+            "data": "0x" + word(-600) + word(600) + word(delta) + "00" * 32}
+
+
+def test_v4_initialize_and_modify_liquidity_decode_with_signed_fields():
+    init = defi.decode_log(v4_initialize())
+    assert init["action"] == "pool_initialize" and init["family"].startswith("Uniswap V4")
+    assert init["fields"]["pool_id"] == POOL_ID and init["fields"]["currency0"] == "0x" + "00" * 20
+    assert init["fields"]["currency1"] == TOKEN0 and init["fields"]["tick"] == "-887220"
+    modify = defi.decode_log(v4_modify())
+    assert modify["action"] == "liquidity_change"
+    assert (modify["fields"]["tick_lower"], modify["fields"]["liquidity_delta"]) == ("-600", str(-5 * 10**15))
+    assert modify["fields"]["salt"] == "0x" + "00" * 32
+
+
+@pytest.mark.asyncio
+async def test_v4_events_are_attributed_to_the_official_pool_manager_and_hooks_are_flagged(packs):
+    out = await defi.decode_receipt("ethereum", receipt(v4_initialize(HOOKS), v4_modify()), FakeAdapter())
+    init, modify = out["events"]
+    assert init["attribution"]["level"] == modify["attribution"]["level"] == "OFFICIAL CONTRACT"
+    assert init["fields"]["hooks"] == HOOKS and "hooks contract" in init["fields"]["hooks_note"]
+    plain = await defi.decode_receipt("ethereum", receipt(v4_initialize()), FakeAdapter())
+    assert "hooks_note" not in plain["events"][0]["fields"]
+    assert out["actions"] == {"pool_initialize": 1, "liquidity_change": 1}
