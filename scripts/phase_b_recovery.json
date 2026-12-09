@@ -649,6 +649,15 @@
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/210",
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/218"
       ]
+    },
+    {
+      "id": "watchdog-emergency-stop-lifecycle",
+      "task": "A03",
+      "state": "In Review",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/222",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/e6757b2a0f210582782a05dee399c199f0d811a7"
+      ]
     }
   ],
   "observations": {
