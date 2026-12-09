@@ -329,7 +329,37 @@ class ChainAdapter:
     async def transaction(self, tx_hash: str) -> dict:
         raise NotSupported(f"Transaction lookup is not available for {self.name}")
 
+    async def block(self, height: int) -> dict:
+        raise NotSupported(f"Block lookup is not available for {self.name}")
+
     # ------------------------------------------------------------ result builders
+    def block_result(self, requested_height: int, *, height, block_hash, timestamp, previous_hash, transaction_count,
+                     transaction_hashes=None) -> dict:
+        if not isinstance(block_hash, str) or not re.fullmatch(r"(?:0x)?[0-9a-fA-F]{64}", block_hash):
+            raise SourceUnavailable("The selected provider returned an invalid block hash")
+        if type(height) is not int or height != requested_height:
+            raise SourceUnavailable("The selected provider returned a different or invalid block height")
+        if previous_hash is not None and (
+                not isinstance(previous_hash, str) or not re.fullmatch(r"(?:0x)?[0-9a-fA-F]{64}", previous_hash)):
+            raise SourceUnavailable("The selected provider returned an invalid previous block hash")
+        if type(transaction_count) is not int or transaction_count < 0:
+            transaction_count = None
+        try:
+            observed_at = ts_iso(timestamp)
+        except (OverflowError, OSError, ValueError) as exc:
+            raise SourceUnavailable("The selected provider returned an invalid block timestamp") from exc
+        hashes = []
+        for value in (transaction_hashes or [])[:25]:
+            if isinstance(value, str) and re.fullmatch(r"(?:0x)?[0-9a-fA-F]{64}", value):
+                bare = value.lower().removeprefix("0x")
+                hashes.append("0x" + bare if self.family == "EVM" else bare)
+        hashes = list(dict.fromkeys(hashes))
+        return {"network": self.id, "height": height, "block_hash": block_hash.lower(),
+                "previous_hash": previous_hash.lower() if previous_hash else None, "timestamp": observed_at,
+                "transaction_count": transaction_count, "transaction_hashes": hashes,
+                "source": self.source_name(), "retrieved_at": now_iso(),
+                "coverage_note": "Provider-observed block summary. Finality and individual transactions are not verified here."}
+
     def balance_result(self, address: str, amount: str | None, *, tokens: list | None = None,
                        url: str | None = None, extra: dict | None = None) -> dict:
         return {"network": self.id, "address": address, "asset": self.symbol, "balance": amount,
