@@ -560,10 +560,12 @@
       "id": "release-restore-key-recovery-ci",
       "task": "A20",
       "state": "Ready",
-      "next_action": "Verify the new separate-key restore test on the PR head. Update the operating checklist to record original and rotated decryption keys, staged verification, and actual recovery time.",
+      "next_action": "Read PR #209 hosted Linux and Windows backend results at the separate-key-test head. The operator checklist is published on the governance branch. Record results and keep an actual staging escrow drill pending approval.",
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/2530f2f70b73f750316c64991b3c3a09b8cbbd3c",
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/209"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/209",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/3e4c07b42d10e3c1c4d86d302476e313fd3e9688",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48215922879"
       ]
     }
   ],
