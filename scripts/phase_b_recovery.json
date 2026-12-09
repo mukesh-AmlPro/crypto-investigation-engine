@@ -675,11 +675,21 @@
     {
       "id": "monitoring-case-navigation-evidence",
       "task": "A15",
-      "state": "Ready",
-      "next_action": "Verify monitor-to-case handoff on current main and PR #220. Add direct navigation to the linked case if still absent and test persistence and role-aware access using existing workspace APIs.",
+      "state": "In Review",
       "evidence": [
         "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/220",
-        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/139"
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/issues/139",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/7d655caaff224561f131e1a122cb554ceda4fb2a"
+      ]
+    },
+    {
+      "id": "monitoring-case-authorization-qa",
+      "task": "A15",
+      "state": "Ready",
+      "next_action": "Verify the live browser alert-to-case journey and backend role isolation. Check that access denial leaves no stale case visible, and connect the focused Node regression to an existing workflow if appropriate.",
+      "evidence": [
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/220",
+        "https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/7d655caaff224561f131e1a122cb554ceda4fb2a"
       ]
     }
   ],
