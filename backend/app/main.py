@@ -63,6 +63,10 @@ _docs = api_docs_enabled()
 def startup_stores():
     enforce_runtime_config()
     initialize_auth_store()
+    from app.signup import ensure_schema as _signup_schema
+    from app.db import connect as _connect
+    with _connect() as _db:
+        _signup_schema(_db)
     initialize_case_store()
     from app.case_report import ensure_schema as case_extras_schema
     from app.db import connect as _connect
@@ -156,6 +160,8 @@ app.include_router(scam_admin_router)
 app.include_router(evidence_router)
 app.include_router(case_router)
 app.include_router(auth_router)
+from app.signup import router as signup_router  # noqa: E402
+app.include_router(signup_router)
 app.include_router(audit_router)
 app.include_router(development_progress_router)
 app.include_router(entitlements_router)

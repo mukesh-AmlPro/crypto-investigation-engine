@@ -33,6 +33,9 @@ CSRF_EXEMPT_PATHS = {
     "/api/v1/auth/login/code/request",
     "/api/v1/auth/login/code/verify",
     "/api/v1/auth/password/recovery/complete",
+    "/api/v1/auth/signup",
+    "/api/v1/auth/signup/verify",
+    "/api/v1/auth/signup/resend",
 }
 REQUEST_ID_PATTERN = re.compile(r"^[A-Za-z0-9._-]{8,64}$")
 DOCS_PATHS = ("/docs", "/redoc", "/openapi.json")

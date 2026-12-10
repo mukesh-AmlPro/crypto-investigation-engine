@@ -96,7 +96,7 @@
     ['loginForm', 'codeForm', 'mfaForm', 'forgotForm'].forEach(id => byId(id) && observer.observe(byId(id), { attributes: true, attributeFilter: ['class'] }));
     byId('tabCode') && byId('tabCode').addEventListener('click', () => { if (!visible(byId('codeForm'))) byId('codeLink').click(); });
     byId('tabPassword') && byId('tabPassword').addEventListener('click', () => { if (visible(byId('codeForm'))) byId('codeBack').click(); });
-    ['loginPassword', 'resetPassword', 'resetPassword2', 'currentPassword', 'newPassword', 'enrollPassword'].forEach(id => passwordToggle(byId(id)));
+    ['loginPassword', 'resetPassword', 'resetPassword2', 'currentPassword', 'newPassword', 'enrollPassword', 'suPassword', 'suPassword2'].forEach(id => passwordToggle(byId(id)));
     codeField(byId('codeValue'), byId('codeForm'));
     codeField(byId('mfaCode'), byId('mfaForm'));
     codeField(byId('enrollCode'), null);

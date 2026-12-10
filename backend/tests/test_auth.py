@@ -258,7 +258,7 @@ def test_email_code_unavailable_without_smtp(setup_auth, monkeypatch):
     for name in ("AMLPRO_SMTP_HOST", "AMLPRO_SMTP_FROM"):
         monkeypatch.delenv(name, raising=False)
     client = TestClient(app)
-    assert client.get("/api/v1/auth/options").json() == {"password": True, "email_code": False, "password_reset_email": False}
+    assert client.get("/api/v1/auth/options").json() == {"password": True, "email_code": False, "password_reset_email": False, "signup": False}
     r = client.post("/api/v1/auth/login/code/request", json={"email": "admin@example.test"})
     assert r.json()["status"] == "unavailable"
 

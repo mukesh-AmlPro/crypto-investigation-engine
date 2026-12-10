@@ -56,6 +56,8 @@ PUBLIC_OPERATIONS = {
     "GET /api/v1/public/networks",
     "POST /api/v1/auth/login", "POST /api/v1/auth/mfa/verify",
     "POST /api/v1/auth/password/recovery/request", "POST /api/v1/auth/password/recovery/complete",
+    # Self sign-up (email verification, then Super Admin approval; throttled and audited).
+    "POST /api/v1/auth/signup", "POST /api/v1/auth/signup/verify", "POST /api/v1/auth/signup/resend",
     "POST /api/v1/public/share/view", "POST /api/v1/public/scam-reports",
     # Public legal/contact page reads operator contact details that the owner configures for publication.
     "GET /api/v1/public/site-info",
