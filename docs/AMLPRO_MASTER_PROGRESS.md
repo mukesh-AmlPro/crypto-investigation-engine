@@ -289,3 +289,24 @@ Production acceptance (signed in as the owner, 20:57 IST, before #263–#267): w
 4. Decide the owner items in `docs/SECURITY_BOUNDARIES.md` (network egress allowlist, shared limiter before scaling out, SSO/SCIM).
 
 **Unblock condition for the remaining acceptance runs:** a signed-in browser session on production to walk a live multi-hop case through 2D/3D and run the case assistant on a real wallet.
+
+## Recovery checkpoint · 2026-12-11 01:40 IST
+
+Base: `main` at `2043260`. Repository is **private** since 2026-12-11 00:48 IST.
+
+| PR | Change | Production evidence |
+|---|---|---|
+| #269 | Password-change result shown next to the form | — |
+| #270 | Email through Brevo HTTPS API (Railway Trial blocks SMTP) | Sign-in code request accepted; Brevo answered after the owner turned off API-key IP blocking |
+| #271 | Sign-in UX (method tabs, show/hide, Caps Lock, code auto-submit, reset rules) + Super Admin test email | Live |
+| #272 | Self sign-up with email verification and Super Admin approval | `/auth/options` → `signup: true`; `/auth/signups` 200 |
+| #273 | Canvas: EVM letter case, 0x detected as Ethereum first | Vitalik wallet: Ethereum chosen, 94 transfers (86 in / 8 out), 11 nodes, 3D view renders live data |
+| #274 | Board sync no longer blocks deploys (`continue-on-error`) | Railway deployed #273 after it |
+
+Production acceptance (signed in as the owner, 2026-12-11 ~01:05 IST): case `AML-20261210-2C9FB242` (test, safe to close) — assistant run 201 with 2 findings and 30 evidence records over 194 transfers; review accepted 1 / rejected 1 (5 evidence references added); report JSON lists both decisions, hash stable across two exports; PDF 200.
+
+**Owner actions**
+1. Board sync token: give `AMLPRO_PROJECT_SYNC_TOKEN` access to this private repository (fine-grained PAT → Repository access, Issues/Pull requests read, Projects read & write). Until then the board does not update (deploys are not affected).
+2. Sign-up acceptance: create an account with a `+test` alias of the owner Gmail, enter the emailed code, approve it under Users → Sign-up requests, sign in.
+3. Change the Super Admin password (Account security) — sign-in currently uses the email code.
+4. Optional: GitHub Pro for enforced rulesets and more Actions minutes on the private repository.
