@@ -263,3 +263,12 @@
 - Cases page: a "Start a case from pasted text" panel (`frontend/caseintake.js`) with per-reference checkboxes and network choice.
 - Tests: `tests/test_case_intake.py` 7 passed (ordered de-duplicated candidates with adversarial text, bounds, authentication, case creation with unverified note and validated links, three refused selections with no case created); `scripts/tests/test_case_intake_ui.cjs` 3 passed (in the frontend workflow); full backend suite passed.
 - Remaining for A18: evidence report generation from intake candidates and deterministic exports.
+
+## 2026-12-10 — Read-only EVM simulation (Phase B A10, owner-approved)
+
+- Owner decision (chat, 2026-12-10 08:3x IST): build read-only simulation. `POST /api/v1/intel/execution/{network}/simulate` evaluates `{from, to, value, data, block, gas}` with `eth_call`, `eth_estimateGas` and, where available, `debug_traceCall` (callTracer with logs, reusing the bounded trace normaliser). Results are labelled "simulated (read-only prediction, not executed)"; reverts carry the decoded standard reason and the provider message; a provider outage is an error, never a revert; a missing tracer is stated. Calldata is not echoed back. Strict input validation (addresses, whole-byte hex, quantities, block tags, gas bounds; extra fields refused). Metered as a transaction search and audited.
+- Capability matrix: `simulation` is now `provider_dependent` on EVM networks (non-EVM stays `not_supported`).
+- Explorer utilities: "Simulate a call (read-only)" card (`frontend/simulate.js`).
+- The live capability script records one simulation on Ethereum and zkSync Era (informational).
+- Tests: `tests/test_execution_forensics.py` 14 passed (success with predicted token movement and no send methods, revert reason, missing tracer, block/gas forwarding, five invalid inputs, non-EVM, outage not a revert, route metering/audit/validation); `scripts/tests/test_simulate_ui.cjs` 3 passed; full backend suite 871 passed.
+- This supersedes drafts #74, #93, #94 and #131, which the owner can close.
