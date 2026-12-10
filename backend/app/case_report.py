@@ -110,7 +110,9 @@ def add_link(case_id: str, payload: LinkIn, user=Depends(get_current_user)):
             from app.intel.workspace import ensure_schema as ws_schema
             ws_schema(db)
             inv = db.execute("SELECT * FROM investigations WHERE id=?", (ref,)).fetchone()
-            if inv is None or (inv["owner_user_id"] != user["id"] and user["role"] != "super_admin"):
+            # Super Admins act within their own tenant only (A21 tenancy policy).
+            if inv is None or inv["tenant_id"] != user.get("tenant_id", "default") or (
+                    inv["owner_user_id"] != user["id"] and user["role"] != "super_admin"):
                 raise HTTPException(status_code=404, detail="Saved investigation not found")
             db.execute("UPDATE investigations SET case_id=? WHERE id=?", (case_id, ref))
         link_id = str(uuid.uuid4())

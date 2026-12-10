@@ -290,3 +290,8 @@
 - Evidence digest (SHA-256 over addresses and per-connection sorted tx hashes) is shown under the canvas and written into the new **Transfers CSV** export (formula-safe cells, time-ordered, sources and retrieval time).
 - Verified: headless Chromium (SwiftShader) renders the bundle, click selects the right node, `destroy()` removes the canvas; `scripts/tests/test_flow3d_ui.cjs` (3).
 - Not done: live provider walkthrough of a real multi-hop case in production (needs a signed-in browser check after deploy).
+
+### 2026-12-10 · A21 security boundaries policy record
+- `docs/SECURITY_BOUNDARIES.md`: egress, user-supplied URLs, tenancy, roles/sessions, limiter across workers, alert deduplication, enterprise identity (owner decisions marked).
+- `docs/EGRESS_HOSTS.txt`: reviewed list of the 140 external hosts the backend references; `test_security_boundaries.py` fails on unlisted or stale hosts.
+- Fix: a Super Admin of another tenant could link (and read through the case report) another tenant's saved investigation; linking now requires the same tenant. Regression test added.
