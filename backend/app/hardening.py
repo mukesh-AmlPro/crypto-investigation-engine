@@ -216,6 +216,9 @@ def validate_runtime_config() -> dict[str, list[str]]:
             warnings.append("AMLPRO_EVIDENCE_SCANNER is not configured; evidence uploads are not malware-scanned")
         if not os.getenv("AMLPRO_SMTP_HOST") or not os.getenv("AMLPRO_PASSWORD_RESET_URL"):
             warnings.append("SMTP/password reset URL not configured; password recovery emails will not be delivered")
+        if os.getenv("AMLPRO_SUPER_ADMIN_RECOVERY_PASSWORD", ""):
+            warnings.append("AMLPRO_SUPER_ADMIN_RECOVERY_PASSWORD is set: it is applied once per value, but remove it "
+                            "after signing in so the recovery password does not stay in the deployment settings")
         workers = os.getenv("WEB_CONCURRENCY", "").strip()
         if workers.isdigit() and int(workers) > 1:
             warnings.append(f"WEB_CONCURRENCY is {workers}: the API rate limit is kept in each worker's memory, so the "

@@ -303,3 +303,66 @@ def test_expired_or_invalid_mailbox_proof_does_not_verify_account(setup_auth, mo
     with sqlite3.connect(setup_auth) as db:
         assert db.execute("SELECT email_verified_at FROM users WHERE id='admin-1'").fetchone() == (None,)
         assert db.execute("SELECT COUNT(*) FROM audit_log WHERE action='auth.email_verified'").fetchone() == (0,)
+
+
+# ---------------------------------------------------------------- account recovery without email (2026-12-10)
+def test_env_recovery_resets_super_admin_once_per_value(setup_auth, monkeypatch):
+    monkeypatch.setenv("AMLPRO_SUPER_ADMIN_RECOVERY_PASSWORD", "Recovered-Pass-2026")
+    initialize_auth_store()
+    client = TestClient(app)
+    assert login_with_csrf(client, json={"email": "admin@example.test", "password": "Admin-Password-2026!"}).status_code == 401
+    ok = login_with_csrf(client, json={"email": "admin@example.test", "password": "Recovered-Pass-2026"})
+    assert ok.status_code == 200 and ok.json()["mfa_enrollment_required"] is True
+    with sqlite3.connect(setup_auth) as db:
+        assert db.execute("SELECT COUNT(*) FROM audit_log WHERE action='user.super_admin_recovered_env' AND outcome='success'").fetchone()[0] == 1
+    # The admin later changes the password; restarting with the same variable must not undo it.
+    login_super_admin(client, "admin@example.test", "Recovered-Pass-2026")
+    assert client.post("/api/v1/auth/password/change", json={"current_password": "Recovered-Pass-2026",
+                                                              "new_password": "Later-Changed-2027x"}).status_code == 200
+    initialize_auth_store()
+    assert login_with_csrf(TestClient(app), json={"email": "admin@example.test", "password": "Later-Changed-2027x"}).status_code == 200
+
+
+def test_env_recovery_rejects_weak_values_and_is_inert_when_unset(setup_auth, monkeypatch):
+    from app.auth import apply_env_super_admin_recovery, db_connect
+    monkeypatch.delenv("AMLPRO_SUPER_ADMIN_RECOVERY_PASSWORD", raising=False)
+    with db_connect() as db:
+        assert apply_env_super_admin_recovery(db) == "not_set"
+    monkeypatch.setenv("AMLPRO_SUPER_ADMIN_RECOVERY_PASSWORD", "weak")
+    with db_connect() as db:
+        assert apply_env_super_admin_recovery(db) == "rejected"
+    assert login_with_csrf(TestClient(app), json={"email": "admin@example.test",
+                                                   "password": "Admin-Password-2026!"}).status_code == 200
+
+
+def test_super_admin_sets_temporary_password_for_investigator(setup_auth):
+    admin = TestClient(app)
+    login_super_admin(admin, "admin@example.test", "Admin-Password-2026!")
+    created = admin.post("/api/v1/auth/users", json={"email": "inv@example.test", "display_name": "Investigator",
+                                                    "password": "Original-Pass-2026"}).json()
+    investigator = TestClient(app)
+    assert login_with_csrf(investigator, json={"email": "inv@example.test", "password": "Original-Pass-2026"}).status_code == 200
+    reset = admin.post(f"/api/v1/auth/users/{created['id']}/password/reset", json={"temporary_password": "Temporary-Pass-2026"})
+    assert reset.status_code == 200 and reset.json()["must_change_password"] is True
+    assert investigator.get("/api/v1/auth/me").status_code == 401            # signed out everywhere
+    fresh = TestClient(app)
+    signed_in = login_with_csrf(fresh, json={"email": "inv@example.test", "password": "Temporary-Pass-2026"})
+    assert signed_in.status_code == 200 and signed_in.json()["user"]["must_change_password"] is True
+    assert fresh.post("/api/v1/auth/password/change", json={"current_password": "Temporary-Pass-2026",
+                                                            "new_password": "Own-New-Pass-2026"}).status_code == 200
+    again = login_with_csrf(TestClient(app), json={"email": "inv@example.test", "password": "Own-New-Pass-2026"})
+    assert again.json()["user"]["must_change_password"] is False
+
+
+def test_temporary_password_rules(setup_auth):
+    admin = TestClient(app)
+    login_super_admin(admin, "admin@example.test", "Admin-Password-2026!")
+    assert admin.post("/api/v1/auth/users/admin-1/password/reset", json={"temporary_password": "Temporary-Pass-2026"}).status_code == 400
+    assert admin.post("/api/v1/auth/users/nope/password/reset", json={"temporary_password": "Temporary-Pass-2026"}).status_code == 404
+    created = admin.post("/api/v1/auth/users", json={"email": "inv2@example.test", "display_name": "Investigator",
+                                                    "password": "Original-Pass-2026"}).json()
+    assert admin.post(f"/api/v1/auth/users/{created['id']}/password/reset", json={"temporary_password": "short"}).status_code == 422
+    investigator = TestClient(app)
+    login_with_csrf(investigator, json={"email": "inv2@example.test", "password": "Original-Pass-2026"})
+    assert investigator.post("/api/v1/auth/users/admin-1/password/reset",
+                             json={"temporary_password": "Temporary-Pass-2026"}).status_code == 403

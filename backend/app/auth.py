@@ -250,6 +250,58 @@ def initialize_auth_store():
                 )
                 audit.record(db, "user.bootstrap_admin_created", target_type="user", target_id=admin_id,
                              details={"email": admin_email, "role": SUPER_ADMIN})
+        if "must_change_password" not in {r[1] for r in db.execute("PRAGMA table_info(users)")}:
+            db.execute("ALTER TABLE users ADD COLUMN must_change_password INTEGER NOT NULL DEFAULT 0")
+        apply_env_super_admin_recovery(db)
+
+
+SUPER_ADMIN_RECOVERY_ENV = "AMLPRO_SUPER_ADMIN_RECOVERY_PASSWORD"
+
+
+def apply_env_super_admin_recovery(db) -> str:
+    """One-time Super Admin recovery from a deployment variable (for a lost password when email is not set up).
+
+    Whoever can set the server's environment already controls the server, so this proves ownership like the
+    console tool `python -m app.recover_super_admin`. Each distinct value is applied once: a salted marker is kept,
+    so later restarts with the same value do nothing. Applying it sets the password, resets the Super Admin's MFA,
+    clears its sign-in lockout and signs out every session. Remove the variable after signing in."""
+    import logging
+    value = os.getenv(SUPER_ADMIN_RECOVERY_ENV, "")
+    if not value:
+        return "not_set"
+    db.execute("CREATE TABLE IF NOT EXISTS admin_recovery_applied (salt TEXT NOT NULL, digest TEXT NOT NULL, "
+               "applied_at TEXT NOT NULL)")
+    if any(verify_password(value, r[0], r[1]) for r in db.execute("SELECT salt, digest FROM admin_recovery_applied")):
+        return "already_applied"
+    row = db.execute("SELECT * FROM users WHERE role=? LIMIT 1", (SUPER_ADMIN,)).fetchone()
+    log = logging.getLogger("amlpro.auth")
+    if row is None:
+        return "no_super_admin"
+    try:
+        validate_new_password(value)
+    except HTTPException as exc:
+        log.warning("%s was not applied: %s", SUPER_ADMIN_RECOVERY_ENV, exc.detail)
+        audit.record(db, "user.super_admin_recovered_env", outcome="failure", actor={"email": "deployment", "role": "system"},
+                     target_type="user", target_id=row["id"], details={"reason": "password_policy"})
+        return "rejected"
+    timestamp = now().isoformat()
+    salt, digest = hash_password(value)
+    db.execute("UPDATE users SET password_salt=?, password_hash=?, is_active=1, must_change_password=0, updated_at=? "
+               "WHERE id=?", (salt, digest, timestamp, row["id"]))
+    for table in ("user_mfa", "mfa_recovery_codes", "mfa_challenges"):
+        db.execute(f"DELETE FROM {table} WHERE user_id=?", (row["id"],))
+    db.execute("DELETE FROM auth_rate_limits WHERE key_hash=?",
+               (hashlib.sha256(("email:" + row["email"].lower()).encode()).hexdigest(),))
+    _revoke_sessions(db, row["id"])
+    marker_salt, marker_digest = hash_password(value)
+    db.execute("INSERT INTO admin_recovery_applied (salt, digest, applied_at) VALUES (?,?,?)",
+               (marker_salt, marker_digest, timestamp))
+    audit.record(db, "user.super_admin_recovered_env", actor={"email": "deployment", "role": "system"},
+                 target_type="user", target_id=row["id"],
+                 details={"email": row["email"], "password_changed": True, "mfa_reset": True, "sessions_revoked": "all"})
+    log.warning("Super Admin %s recovered from %s. Sign in, set up MFA, then remove the variable.",
+                row["email"], SUPER_ADMIN_RECOVERY_ENV)
+    return "applied"
 
 
 class LoginRequest(BaseModel):
@@ -321,7 +373,8 @@ def public_user(row, mfa_enabled: bool | None = None):
             "is_active": bool(row["is_active"]),
             "tenant_id": row["tenant_id"] if "tenant_id" in row.keys() else "default",
             "created_at": row["created_at"],
-            "email_verified_at": row["email_verified_at"] if "email_verified_at" in row.keys() else None}
+            "email_verified_at": row["email_verified_at"] if "email_verified_at" in row.keys() else None,
+            "must_change_password": bool(row["must_change_password"]) if "must_change_password" in row.keys() else False}
     if mfa_enabled is not None:
         data["mfa_enabled"] = mfa_enabled
     return data
@@ -895,7 +948,7 @@ def change_password(payload: PasswordChange, request: Request, response: Respons
         if verify_password(payload.new_password, row["password_salt"], row["password_hash"]):
             raise HTTPException(status_code=400, detail="New password must differ from current password")
         salt, digest = hash_password(payload.new_password)
-        db.execute("UPDATE users SET password_salt=?,password_hash=?,updated_at=? WHERE id=?",
+        db.execute("UPDATE users SET password_salt=?,password_hash=?,must_change_password=0,updated_at=? WHERE id=?",
                    (salt, digest, now().isoformat(), user["id"]))
         _revoke_sessions(db, user["id"])
         audit.record(db, "auth.password_change", actor=user, target_type="user", target_id=user["id"],
@@ -1044,6 +1097,38 @@ def update_user(user_id: str, payload: UserUpdate, current=Depends(require_roles
                               "previous_role": target["role"]})
         row = db.execute("SELECT * FROM users WHERE id=?", (user_id,)).fetchone()
         return public_user(row, mfa.is_enabled(db, user_id))
+
+
+class TemporaryPassword(BaseModel):
+    model_config = {"extra": "forbid"}
+    temporary_password: str = Field(min_length=12, max_length=256)
+
+
+@router.post("/users/{user_id}/password/reset")
+def admin_set_temporary_password(user_id: str, payload: TemporaryPassword,
+                                 current=Depends(require_roles(SUPER_ADMIN)),
+                                 _step_up=Depends(require_recent_authentication)):
+    """Super Admin gives an Investigator a temporary password (for a forgotten password when email is not set up).
+    The Investigator's sessions are signed out and the account is flagged to choose a new password."""
+    if user_id == current["id"]:
+        raise HTTPException(status_code=400, detail="Use Change password for your own account")
+    validate_new_password(payload.temporary_password)
+    with db_connect() as db:
+        row = db.execute("SELECT * FROM users WHERE id=? AND tenant_id=?",
+                         (user_id, current.get("tenant_id", "default"))).fetchone()
+        if row is None:
+            raise HTTPException(status_code=404, detail="User not found")
+        if row["role"] == SUPER_ADMIN:
+            raise HTTPException(status_code=403, detail="The Super Admin password cannot be reset here")
+        salt, digest = hash_password(payload.temporary_password)
+        db.execute("UPDATE users SET password_salt=?, password_hash=?, must_change_password=1, updated_at=? WHERE id=?",
+                   (salt, digest, now().isoformat(), user_id))
+        db.execute("DELETE FROM auth_rate_limits WHERE key_hash=?",
+                   (hashlib.sha256(("email:" + row["email"].lower()).encode()).hexdigest(),))
+        _revoke_sessions(db, user_id)
+        audit.record(db, "user.temporary_password_set", actor=current, target_type="user", target_id=user_id,
+                     details={"email": row["email"], "sessions_revoked": "all", "must_change_password": True})
+    return {"status": "temporary_password_set", "must_change_password": True, "sessions_revoked": "all"}
 
 
 @router.post("/users/{user_id}/mfa/reset")

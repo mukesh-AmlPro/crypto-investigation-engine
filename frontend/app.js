@@ -170,6 +170,7 @@ async function bootAuthenticatedWorkspace(){
   $('authScreen').classList.add('hidden');$('appShell').classList.remove('hidden');
   $('currentUser').textContent=signedInUser.display_name+' · '+(signedInUser.role_label||signedInUser.role.replaceAll('_',' '))+
    (signedInUser.email_verified_at?' · Email verified':'');
+  if(signedInUser.must_change_password)msg($('toast'),'Your password was reset by the Super Admin. Choose a new password under Security → Change password.','error');
   $('noteAuthor').value=signedInUser.email;$('evidenceAuthor').value=signedInUser.email;
   $('noteAuthor').readOnly=true;$('evidenceAuthor').readOnly=true;
   $('planUsage').onclick=event=>{if(event.target.closest('#planUsageRefresh'))refreshEntitlements();};
@@ -259,10 +260,15 @@ $('checkpointAudit').addEventListener('click',async()=>{
 });
 async function refreshUsers(){
  try{const d=await api('/api/v1/auth/users');const items=d.items||[];
-  $('userList').innerHTML=items.length?items.map(u=>'<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid #33281a"><span>'+escapeHtml(u.display_name)+' · '+escapeHtml(u.email)+' · '+escapeHtml(u.role_label||u.role.replaceAll('_',' '))+' · '+(u.is_active?'Active':'Disabled')+' · <span class="tag '+(u.mfa_enabled?'live':'plan')+'">MFA '+(u.mfa_enabled?'ON':'OFF')+'</span></span>'+'<span class="formrow">'+(u.id!==signedInUser.id?'<button class="btn secondary" type="button" data-revoke-user="'+escapeHtml(u.id)+'" data-email="'+escapeHtml(u.email)+'">Revoke sessions</button>':'')+(u.mfa_enabled&&u.id!==signedInUser.id?'<button class="btn secondary" type="button" data-mfa-reset="'+escapeHtml(u.id)+'" data-email="'+escapeHtml(u.email)+'">Reset MFA</button>':'')+'</span></div>').join(''):'No users yet';
+  $('userList').innerHTML=items.length?items.map(u=>'<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid #33281a"><span>'+escapeHtml(u.display_name)+' · '+escapeHtml(u.email)+' · '+escapeHtml(u.role_label||u.role.replaceAll('_',' '))+' · '+(u.is_active?'Active':'Disabled')+' · <span class="tag '+(u.mfa_enabled?'live':'plan')+'">MFA '+(u.mfa_enabled?'ON':'OFF')+'</span></span>'+'<span class="formrow">'+(u.id!==signedInUser.id?'<button class="btn secondary" type="button" data-revoke-user="'+escapeHtml(u.id)+'" data-email="'+escapeHtml(u.email)+'">Revoke sessions</button>':'')+(u.mfa_enabled&&u.id!==signedInUser.id?'<button class="btn secondary" type="button" data-mfa-reset="'+escapeHtml(u.id)+'" data-email="'+escapeHtml(u.email)+'">Reset MFA</button>':'')+(u.role!=='super_admin'?'<button class="btn secondary" type="button" data-temp-password="'+escapeHtml(u.id)+'" data-email="'+escapeHtml(u.email)+'">Temporary password</button>':'')+(u.must_change_password?' <span class="tag plan">Must change password</span>':'')+'</span></div>').join(''):'No users yet';
   $('userList').querySelectorAll('[data-revoke-user]').forEach(b=>b.addEventListener('click',async()=>{
    if(!confirm('Sign '+b.dataset.email+' out of every device?'))return;
    try{await api('/api/v1/auth/users/'+encodeURIComponent(b.dataset.revokeUser)+'/sessions/revoke',{method:'POST'});msg($('userMessage'),'Sessions revoked for '+b.dataset.email,'success');}catch(e){msg($('userMessage'),e.message,'error');}
+  }));
+  $('userList').querySelectorAll('[data-temp-password]').forEach(b=>b.addEventListener('click',async()=>{
+   const temporary=prompt('Temporary password for '+b.dataset.email+' (12+ characters with upper, lower case and a digit). Share it privately; they must change it after signing in.');
+   if(!temporary)return;
+   try{await api('/api/v1/auth/users/'+encodeURIComponent(b.dataset.tempPassword)+'/password/reset',{method:'POST',body:JSON.stringify({temporary_password:temporary})});msg($('userMessage'),'Temporary password set for '+b.dataset.email+'. They were signed out everywhere.','success');await refreshUsers();}catch(e){msg($('userMessage'),e.message,'error');}
   }));
   $('userList').querySelectorAll('[data-mfa-reset]').forEach(b=>b.addEventListener('click',async()=>{
    if(!confirm('Reset MFA for '+b.dataset.email+'? Their sessions will be revoked and they must enroll again.'))return;
