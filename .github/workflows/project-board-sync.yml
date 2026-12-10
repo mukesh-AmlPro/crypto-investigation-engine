@@ -59,6 +59,9 @@ jobs:
       github.ref_name == github.event.repository.default_branch &&
       (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'push')
     needs: validate
+    # The board is bookkeeping: a token or board problem must never block a deploy (Railway waits for the
+    # whole check suite). The job still shows its error in the run log.
+    continue-on-error: true
     runs-on: ubuntu-latest
     timeout-minutes: 10
     concurrency:
