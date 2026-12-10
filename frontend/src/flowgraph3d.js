@@ -51,7 +51,7 @@ export function mount(container, model, opts = {}) {
   container.appendChild(renderer.domElement);
 
   const scene = new Scene();
-  const camera = new PerspectiveCamera(50, width() / height(), 0.1, 2000);
+  const camera = new PerspectiveCamera(32, width() / height(), 0.1, 4000);
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = !opts.reduced;
   controls.autoRotate = false;
@@ -98,7 +98,8 @@ export function mount(container, model, opts = {}) {
   centre.divideScalar(Math.max(1, pos.size));
   const home = () => {
     controls.target.copy(centre);
-    camera.position.set(centre.x + radius * 0.2, centre.y + radius * 0.3, centre.z + radius * 1.35 + 3 + depth * 0.5);
+    // Narrow field of view keeps spheres round near the edges; distance compensates.
+    camera.position.set(centre.x + radius * 0.3, centre.y + radius * 0.45, centre.z + radius * 2.1 + 5 + depth * 0.8);
     controls.update();
   };
   home();
@@ -141,6 +142,9 @@ export function mount(container, model, opts = {}) {
   renderer.domElement.addEventListener('pointerup', onUp);
   renderer.domElement.addEventListener('keydown', onKey);
   window.addEventListener('resize', onResize);
+  // The view is often mounted while its panel is still being laid out; follow the container's real size.
+  const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(onResize) : null;
+  if (observer) observer.observe(container);
 
   return {
     focus(id) {
@@ -152,6 +156,7 @@ export function mount(container, model, opts = {}) {
     destroy() {
       alive = false; cancelAnimationFrame(frame);
       window.removeEventListener('resize', onResize);
+      if (observer) observer.disconnect();
       controls.dispose();
       scene.traverse(o => { o.geometry && o.geometry.dispose(); if (o.material) { o.material.map && o.material.map.dispose(); o.material.dispose(); } });
       renderer.dispose(); renderer.domElement.remove();
