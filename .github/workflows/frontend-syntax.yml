@@ -40,6 +40,9 @@ jobs:
       - name: Run case intake UI regressions
         run: node --test scripts/tests/test_case_intake_ui.cjs
 
+      - name: Run canvas 3D view and transfer export regressions
+        run: node --test scripts/tests/test_flow3d_ui.cjs
+
       - name: Run case assistant review UI regressions
         run: node --test scripts/tests/test_case_assistant_ui.cjs
 

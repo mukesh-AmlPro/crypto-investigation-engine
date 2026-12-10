@@ -283,3 +283,10 @@
 - `backend/app/intel/incidents.py`: `GET /api/v1/intel/incidents` (network/address/tx hash/incident type, bounded pagination) over Super Admin-accepted public scam reports only. Reporter contact, narrative, claimed loss, reviewer identity and review notes are never returned; evidence URLs are limited to http(s), at most 10.
 - Wallet profiles and transaction investigations gain `incident_matches` (subject, counterparties, parties, exact tx hash); UI panels on both pages.
 - Tests: `backend/tests/test_incident_library.py` (10). PR #103's branch has no common history with main, so it was re-applied rather than merged; #103 can be closed after this merges.
+
+### 2026-12-10 · A13 graph: 3D view, evidence digest, transfers CSV
+- `frontend/src/flowgraph3d.js` → `frontend/flowgraph3d.bundle.js` (Three.js r187, MIT; `scripts/build_frontend.sh` now builds both bundles; the home-page bundle rebuilds byte-identical). Loaded only when the analyst presses **3D view**.
+- `frontend/flow3d.js`: the 3D view draws the model the 2D canvas is showing (same filters, collapsed branches, bridge links); networks sit on separate depth planes. Clicking a node or edge opens the same evidence panel as 2D. Keyboard: address list to focus/select, arrow keys/+/−/Home on the focused view. Reduced motion: no damping, render on demand. No WebGL: a message points to the 2D canvas and table.
+- Evidence digest (SHA-256 over addresses and per-connection sorted tx hashes) is shown under the canvas and written into the new **Transfers CSV** export (formula-safe cells, time-ordered, sources and retrieval time).
+- Verified: headless Chromium (SwiftShader) renders the bundle, click selects the right node, `destroy()` removes the canvas; `scripts/tests/test_flow3d_ui.cjs` (3).
+- Not done: live provider walkthrough of a real multi-hop case in production (needs a signed-in browser check after deploy).
