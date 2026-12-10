@@ -26,6 +26,7 @@ from app.db import connect
 from app.intel import sanctions
 from app.intel.labels import labels_for
 from app.intel.reports import canonical_hash
+from app.case_assistant import report_section as assistant_review_section
 
 router = APIRouter(prefix="/api/v1/cases", tags=["Case links and reports"])
 
@@ -225,11 +226,16 @@ def build_report(db, case_id: str, user: dict) -> dict:
                                  "description": e["description"], "added_by": e["created_by"], "at": e["created_at"]} for e in evidence],
         "evidence_files": [{"name": f.get("original_filename"), "sha256": f.get("sha256"), "size": f.get("size_bytes"),
                             "uploaded_by": f.get("uploaded_by"), "at": f.get("uploaded_at"), "legal_hold": f.get("legal_hold")} for f in files],
+        "assistant_reviews": assistant_review_section(db, case_id),
         "timeline": events,
         "sanctions_dataset": (sanctions.status().get("last_successful_update") or {}).get("retrieved_at") if dataset else None,
         "limitations": LIMITATIONS,
     }
-    report["content_sha256"] = canonical_hash({k: v for k, v in report.items() if k not in ("report_id", "generated_at")})
+    # Generating a report records a "report_generated" event; leaving those events out of the hash keeps the hash of
+    # an unchanged case identical across exports, so two downloads can be compared.
+    hashed = {k: v for k, v in report.items() if k not in ("report_id", "generated_at")}
+    hashed["timeline"] = [e for e in events if e["event_type"] != "report_generated"]
+    report["content_sha256"] = canonical_hash(hashed)
     return report
 
 
@@ -295,6 +301,19 @@ def report_pdf(r: dict) -> bytes:
         s.append(_p(kind, styles["Heading3"]))
         s.append(_table([["By / when", "Text"]] + [[f"{i['by']} · {i['at'][:16]}", i["text"]] for i in items],
                         [45 * mm, W - 45 * mm], styles) if items else _p("None recorded.", body))
+    s.append(_p("Assistant findings reviewed by an analyst", styles["Heading3"]))
+    runs = r.get("assistant_reviews") or []
+    if not runs:
+        s.append(_p("The investigation assistant was not run inside this case.", body))
+    for run in runs:
+        s.append(_p(f"Run {run['run_id']} on {run['network']}:{run['address']} by {run['run_by']} at {run['run_at'][:16]} - "
+                    f"{run['engine']}; status {run['status']}; result SHA-256 {run['result_sha256']}"
+                    + (f". {run['status_note']}" if run["status_note"] else ""), body))
+        if run["findings"]:
+            s.append(_table([["Finding", "Evidence IDs", "Analyst review", "Reason"]] +
+                            [[f["title"], ", ".join(f["evidence_ids"]), f["review"] + (f" ({f['reviewed_by']})" if f["reviewed_by"] else ""),
+                              f["reason"] or "-"] for f in run["findings"]],
+                            [W - 125 * mm, 30 * mm, 45 * mm, 50 * mm], styles))
     s.append(_p("5. Evidence", h2))
     s.append(_table([["Type", "Label", "Reference", "Added by / when"]] + [[e["type"], e["label"], e["reference"], f"{e['added_by']} · {e['at'][:16]}"]
                                                                            for e in r["evidence_references"]],

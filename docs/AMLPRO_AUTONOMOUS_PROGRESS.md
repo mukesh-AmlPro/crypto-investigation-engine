@@ -272,3 +272,9 @@
 - The live capability script records one simulation on Ethereum and zkSync Era (informational).
 - Tests: `tests/test_execution_forensics.py` 14 passed (success with predicted token movement and no send methods, revert reason, missing tracer, block/gas forwarding, five invalid inputs, non-EVM, outage not a revert, route metering/audit/validation); `scripts/tests/test_simulate_ui.cjs` 3 passed; full backend suite 871 passed.
 - This supersedes drafts #74, #93, #94 and #131, which the owner can close.
+
+### 2026-12-10 · A18 analyst review of assistant findings
+- New `backend/app/case_assistant.py` (run → stored proposal → analyst accept/reject) and `frontend/caseassistant.js` (case detail card "Assistant review").
+- Safety: findings without evidence stay withheld; the client can only review stored finding IDs; provider failures are stored as failures, never as clean results; upstream text is bounded plain text; closed cases refuse runs and reviews; tenant/ownership enforced through `ensure_case`.
+- Report: `assistant_reviews` section in JSON and PDF; `content_sha256` is stable across repeated exports.
+- Tests: `backend/tests/test_case_assistant.py` (15), `scripts/tests/test_case_assistant_ui.cjs` (5).
