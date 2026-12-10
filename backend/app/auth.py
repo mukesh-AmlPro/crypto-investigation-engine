@@ -271,19 +271,44 @@ def apply_env_super_admin_recovery(db) -> str:
         return "not_set"
     db.execute("CREATE TABLE IF NOT EXISTS admin_recovery_applied (salt TEXT NOT NULL, digest TEXT NOT NULL, "
                "applied_at TEXT NOT NULL)")
-    if any(verify_password(value, r[0], r[1]) for r in db.execute("SELECT salt, digest FROM admin_recovery_applied")):
-        return "already_applied"
-    row = db.execute("SELECT * FROM users WHERE role=? LIMIT 1", (SUPER_ADMIN,)).fetchone()
     log = logging.getLogger("amlpro.auth")
-    if row is None:
-        return "no_super_admin"
+    if any(verify_password(value, r[0], r[1]) for r in db.execute("SELECT salt, digest FROM admin_recovery_applied")):
+        log.warning("%s was already applied once; remove it from the deployment variables.", SUPER_ADMIN_RECOVERY_ENV)
+        return "already_applied"
     try:
         validate_new_password(value)
     except HTTPException as exc:
         log.warning("%s was not applied: %s", SUPER_ADMIN_RECOVERY_ENV, exc.detail)
         audit.record(db, "user.super_admin_recovered_env", outcome="failure", actor={"email": "deployment", "role": "system"},
-                     target_type="user", target_id=row["id"], details={"reason": "password_policy"})
+                     target_type="user", target_id="super_admin", details={"reason": "password_policy"})
         return "rejected"
+    row = db.execute("SELECT * FROM users WHERE role=? LIMIT 1", (SUPER_ADMIN,)).fetchone()
+    if row is None:
+        # The seat is empty (for example AMLPRO_BOOTSTRAP_ADMIN_PASSWORD was never set): create the Super Admin with
+        # the bootstrap email and this password, exactly as bootstrap would.
+        email = os.getenv("AMLPRO_BOOTSTRAP_ADMIN_EMAIL", "").strip().lower()
+        if not email or "@" not in email:
+            log.warning("%s was not applied: no Super Admin exists and AMLPRO_BOOTSTRAP_ADMIN_EMAIL is not set.",
+                        SUPER_ADMIN_RECOVERY_ENV)
+            return "no_super_admin"
+        if db.execute("SELECT 1 FROM users WHERE email=?", (email,)).fetchone():
+            log.warning("%s was not applied: %s already belongs to an Investigator account.", SUPER_ADMIN_RECOVERY_ENV, email)
+            return "email_taken"
+        timestamp = now().isoformat()
+        user_id = str(uuid.uuid4())
+        salt, digest = hash_password(value)
+        db.execute("INSERT INTO users (id,email,display_name,password_salt,password_hash,role,is_active,created_at,updated_at) "
+                   "VALUES (?,?,?,?,?,?,1,?,?)", (user_id, email, os.getenv("AMLPRO_BOOTSTRAP_ADMIN_NAME", "AMLPro Super Admin").strip()
+                                                  or "AMLPro Super Admin", salt, digest, SUPER_ADMIN, timestamp, timestamp))
+        marker_salt, marker_digest = hash_password(value)
+        db.execute("INSERT INTO admin_recovery_applied (salt, digest, applied_at) VALUES (?,?,?)",
+                   (marker_salt, marker_digest, timestamp))
+        audit.record(db, "user.bootstrap_admin_created", actor={"email": "deployment", "role": "system"},
+                     target_type="user", target_id=user_id, details={"email": email, "role": SUPER_ADMIN,
+                                                                     "via": SUPER_ADMIN_RECOVERY_ENV})
+        log.warning("No Super Admin existed: created %s from %s. Sign in, set up MFA, then remove the variable.",
+                    email, SUPER_ADMIN_RECOVERY_ENV)
+        return "created"
     timestamp = now().isoformat()
     salt, digest = hash_password(value)
     db.execute("UPDATE users SET password_salt=?, password_hash=?, is_active=1, must_change_password=0, updated_at=? "
