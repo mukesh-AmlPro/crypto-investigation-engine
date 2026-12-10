@@ -1,6 +1,7 @@
 """Unified multi-chain investigation API (all supported networks)."""
 from fastapi import APIRouter, Depends, HTTPException, Path, Query
 
+import re
 from app import audit
 from app.auth import get_current_user, require_roles
 from app.roles import SUPER_ADMIN
@@ -55,6 +56,12 @@ def list_networks():
 @router.get("/detect/{address}")
 def detect_networks(address: str = ADDRESS):
     matches = detect(address)
+    if re.fullmatch(r"0x[0-9a-fA-F]{40}", address.strip()):
+        # A 0x + 40-hex address is an EVM address first: Ethereum, then the other EVM chains, then non-EVM chains
+        # that also accept the format (NEAR ETH-implicit accounts, Aptos short addresses).
+        def rank(n):
+            return 0 if n == "ethereum" else 1 if describe(n).get("family") == "EVM" else 2
+        matches = sorted(matches, key=rank)
     return {"address": address.strip(), "candidates": [
         {"id": n, "name": describe(n)["name"], "validation": "format_only" if n in FORMAT_ONLY else "checksum_or_format"}
         for n in matches],
