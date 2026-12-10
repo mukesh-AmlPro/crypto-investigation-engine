@@ -44,7 +44,11 @@ async function completeAdminSecondFactor(page, password) {
   // The enrollment or a previous sign-in may have used the current time step; the server rejects a
   // reused step but accepts the next one inside its tolerance window.
   await prompt.fill(totp(fs.readFileSync(SECRET_FILE, 'utf8').trim(), 1));
-  await page.locator('#mfaButton').click();
+  // Six digits submit the form on their own (frontend/loginux.js). Click only if it is still waiting.
+  await page.waitForTimeout(500);
+  if (await page.locator('#mfaForm').isVisible() && await page.locator('#mfaButton').isEnabled()) {
+    await page.locator('#mfaButton').click({ timeout: 5000 }).catch(() => {});
+  }
   return 'verified';
 }
 

@@ -17,7 +17,7 @@ SUPER_ADMIN_ONLY = {
     "GET /api/v1/admin/scam-reports", "POST /api/v1/admin/scam-reports/{report_id}/review",
     "GET /api/v1/audit/checkpoints", "POST /api/v1/audit/checkpoints", "GET /api/v1/audit/events", "GET /api/v1/audit/verify",
     "GET /api/v1/auth/users", "POST /api/v1/auth/users", "PATCH /api/v1/auth/users/{user_id}",
-    "POST /api/v1/auth/users/{user_id}/mfa/reset", "POST /api/v1/auth/users/{user_id}/password/reset", "POST /api/v1/auth/users/{user_id}/sessions/revoke",
+    "POST /api/v1/auth/users/{user_id}/mfa/reset", "POST /api/v1/auth/users/{user_id}/password/reset", "POST /api/v1/auth/email/test", "POST /api/v1/auth/users/{user_id}/sessions/revoke",
     "DELETE /api/v1/cases/{case_id}/evidence/files/{file_id}",
     "PATCH /api/v1/cases/{case_id}/evidence/files/{file_id}/legal-hold",
     "POST /api/v1/chains/health/check", "POST /api/v1/intel/sanctions/update",
