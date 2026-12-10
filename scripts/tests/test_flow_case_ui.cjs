@@ -46,3 +46,20 @@ test('related addresses group transfers per counterparty, busiest first', () => 
   assert.equal(rows[0].assets.get('USDC'), 5);
   assert.equal(rows[1].address, C);
 });
+
+test('related addresses group transfers by counterparty, busiest first', () => {
+  const s = readFileSync(join(__dirname, '../../frontend/flow.js'), 'utf8');
+  const a = s.indexOf('function fcRelated'), b = s.indexOf('function fcRelatedHtml');
+  const fcNum = v => Number(v) || 0;
+  const fcRelated = new Function('fcNum', s.slice(a, b) + '; return fcRelated;')(fcNum);
+  const A = '0xaaa', B = '0xbbb', C = '0xccc';
+  const rows = fcRelated({ transfers: [
+    { from_address: B, to_address: A, asset: 'ETH', amount: '1', timestamp: '2026-01-01' },
+    { from_address: A, to_address: B, asset: 'USDC', amount: '5', timestamp: '2026-01-03' },
+    { from_address: A, to_address: C, asset: 'ETH', amount: '2', timestamp: '2026-01-02' },
+    { from_address: A, to_address: A, asset: 'ETH', amount: '9', timestamp: '2026-01-04' },
+    { from_address: B, to_address: C, asset: 'ETH', amount: '9', timestamp: '2026-01-05' }] }, A);
+  assert.deepEqual(rows.map(r => [r.address, r.in, r.out, r.txs.length]), [[B, 1, 1, 2], [C, 0, 1, 1]]);
+  assert.equal(rows[0].last, '2026-01-03');
+  assert.equal(rows[0].assets.get('USDC'), 5);
+});
