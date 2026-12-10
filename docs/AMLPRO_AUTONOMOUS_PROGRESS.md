@@ -278,3 +278,8 @@
 - Safety: findings without evidence stay withheld; the client can only review stored finding IDs; provider failures are stored as failures, never as clean results; upstream text is bounded plain text; closed cases refuse runs and reviews; tenant/ownership enforced through `ensure_case`.
 - Report: `assistant_reviews` section in JSON and PDF; `content_sha256` is stable across repeated exports.
 - Tests: `backend/tests/test_case_assistant.py` (15), `scripts/tests/test_case_assistant_ui.cjs` (5).
+
+### 2026-12-10 · Incident intelligence library (ports draft PR #103 onto current main)
+- `backend/app/intel/incidents.py`: `GET /api/v1/intel/incidents` (network/address/tx hash/incident type, bounded pagination) over Super Admin-accepted public scam reports only. Reporter contact, narrative, claimed loss, reviewer identity and review notes are never returned; evidence URLs are limited to http(s), at most 10.
+- Wallet profiles and transaction investigations gain `incident_matches` (subject, counterparties, parties, exact tx hash); UI panels on both pages.
+- Tests: `backend/tests/test_incident_library.py` (10). PR #103's branch has no common history with main, so it was re-applied rather than merged; #103 can be closed after this merges.
