@@ -4,7 +4,7 @@
 // an edge exists only for a retrieved transfer between the two addresses.
 'use strict';
 const FC = {net: null, seed: null, nodes: new Map(), tx: new Map(), links: [], hl: null, timeline: false, cache: new Map(), view: {k: 1, x: 0, y: 0},
-  sel: null, selEdge: null, undo: [], invId: null, panelDir: 'all', multi: new Set(), collapsed: new Set(), hidden: new Set(), hlMode: ''};
+  sel: null, selEdge: null, undo: [], invId: null, panelDir: 'addr', multi: new Set(), collapsed: new Set(), hidden: new Set(), hlMode: ''};
 const FC_W = 200, FC_H = 58, FC_COL = 350, FC_ROW = 84;
 const FC_BAD_CATEGORIES = new Set(['sanctioned', 'mixer', 'darknet', 'darknet_market', 'scam', 'fraud', 'ransomware', 'hack', 'hacker', 'stolen_funds', 'terrorist_financing', 'phishing']);
 const FC_COLOURS = ['', '#7a4f1f', '#5b3a8a', '#7a5a1f', '#1f6b55', '#7a2a3a'];
@@ -354,15 +354,19 @@ async function fcSelectNode(id) {
   p.innerHTML = head() +
     `<div class="formrow"><input class="field" id="fcN" type="number" min="1" max="50" value="5" style="width:64px" title="How many counterparties"><button class="btn" data-fc="in">⇠ Expand in</button><button class="btn" data-fc="out">Expand out ⇢</button></div>` +
     `<p class="hint">${d.transfers.length} transfers retrieved (${ins} in / ${outs} out)${d.next_cursor ? ' · more available' : d.complete_history ? ' · full history' : ''}. ${escapeHtml(d.coverage_note || '')}</p>` +
-    (d.next_cursor ? '<button class="btn secondary" data-fc="more">Load more history</button> ' : '') + fcBridgeTools(n) + fcNodeTools(n) +
-    `<div class="sectionhead mt"><div class="fc-tabs">${['all', 'in', 'out'].map(x => `<button data-fcdir="${x}" class="${FC.panelDir === x ? 'on' : ''}">${x === 'all' ? 'All' : x === 'in' ? 'Incoming' : 'Outgoing'}</button>`).join(' ')}</div><button class="btn secondary" data-fc="addsel">Add selected</button></div>` +
+    (d.next_cursor ? '<button class="btn secondary" data-fc="more">Load more history</button> ' : '') +
+    `<div class="sectionhead mt"><div class="fc-tabs">${['addr', 'all', 'in', 'out'].map(x => `<button data-fcdir="${x}" class="${FC.panelDir === x ? 'on' : ''}">${x === 'addr' ? 'Addresses' : x === 'all' ? 'All' : x === 'in' ? 'Incoming' : 'Outgoing'}</button>`).join(' ')}</div>${FC.panelDir === 'addr' ? '' : '<button class="btn secondary" data-fc="addsel">Add selected</button>'}</div>` +
+    (FC.panelDir === 'addr'
+      ? `<input class="field" id="fcRelFind" placeholder="Filter addresses or labels" value="${escapeHtml(FC.relFilter || '')}" style="width:100%;margin:6px 0">` + fcRelatedHtml(n, d, (FC.relFilter || '').toLowerCase())
+      : (
     `<label class="hint"><input type="checkbox" id="fcAll"> select all shown</label>` +
     list.map((t, i) => { const inc = t.to_address === a, cp = inc ? t.from_address : t.to_address, on = FC.tx.has(fcKey({...t, net: n.net})); const info = fcInfo(n.net, cp);
       const cpn = FC.nodes.get(nid(n.net, cp)) || {address: cp, labels: info.labels || []};
       return `<div class="fc-row ${on ? 'on' : ''}"><input type="checkbox" data-fci="${i}" ${on ? 'checked disabled' : ''}><span class="fc-dir ${inc ? 'fc-in' : 'fc-out'}">${inc ? 'IN' : 'OUT'}</span>` +
         `<span><b>${escapeHtml(fcAmt(fcNum(t.amount)))} ${escapeHtml(t.asset)}</b><br><span class="mono" title="${escapeHtml(cp || '')}">${escapeHtml(fcTitle(cpn))}</span>${/Confirmed|Potential/.test(info.sanctions || '') ? ' <span class="badge b-bad">sanctioned</span>' : ''}${(info.labels || []).some(l => l.category === 'bridge') ? ' <span class="badge b-warn">bridge</span>' : ''}</span>` +
         `<span class="hint" style="text-align:right">${escapeHtml(t.timestamp ? new Date(t.timestamp).toLocaleDateString() : '')}<br>${txLink(n.net, t.tx_hash)}</span></div>`; }).join('') +
-    (list.length ? '' : '<p class="hint">No transfers in this direction in the retrieved sample.</p>');
+    (list.length ? '' : '<p class="hint">No transfers in this direction in the retrieved sample.</p>'))) +
+    '<div class="mt">' + fcBridgeTools(n) + fcNodeTools(n) + '</div>';
   p.fcList = list;
 }
 function fcBridgeTools(n) {
@@ -425,6 +429,41 @@ function fcSelectEdge(key) {
       escapeHtml(t.source || 'Unverified'), escapeHtml(t.retrieved_at ? fmtTime(t.retrieved_at) : 'Unverified'), `<button class="btn secondary" data-fcrmtx="${escapeHtml(fcKey(t))}">✕</button>`]))}</div>` +
     `<div class="formrow mt"><button class="btn secondary" data-fc="rmedge">Remove edge</button></div><p class="hint">Edges show retrieved transfers only. A transfer does not establish ownership or control.</p>`;
 }
+// Counterparties of one address from its retrieved transfers, like an explorer's "related addresses" list:
+// one row per counterparty with direction, assets, number of transfers and the last activity.
+function fcRelated(d, a) {
+  const by = new Map();
+  for (const t of d.transfers || []) {
+    const inc = t.to_address === a, out = t.from_address === a;
+    if (!inc && !out) continue;
+    const cp = inc ? t.from_address : t.to_address;
+    if (!cp || cp === a) continue;
+    const r = by.get(cp) || by.set(cp, {address: cp, in: 0, out: 0, assets: new Map(), last: '', txs: []}).get(cp);
+    inc ? r.in++ : r.out++;
+    const asset = String(t.asset || '?'); r.assets.set(asset, (r.assets.get(asset) || 0) + (fcNum(t.amount) || 0));
+    if ((t.timestamp || '') > r.last) r.last = t.timestamp || '';
+    r.txs.push(t);
+  }
+  return [...by.values()].sort((x, y) => (y.in + y.out) - (x.in + x.out) || (y.last || '').localeCompare(x.last || ''));
+}
+function fcRelatedHtml(n, d, filter) {
+  const rows = fcRelated(d, n.address).filter(r => !filter || r.address.includes(filter) ||
+    fcTitle(FC.nodes.get(nid(n.net, r.address)) || {address: r.address, labels: fcInfo(n.net, r.address).labels || []}).toLowerCase().includes(filter));
+  if (!rows.length) return '<p class="hint">No counterparties in the retrieved transfers. Use Load more history.</p>';
+  return `<p class="hint">${rows.length} counterparties in the retrieved transfers. ➕ adds every transfer with that address to the canvas; click a name on the canvas to continue from it.</p>` +
+    rows.slice(0, 300).map(r => {
+      const info = fcInfo(n.net, r.address), cid = nid(n.net, r.address), node = FC.nodes.get(cid);
+      const shown = r.txs.every(t => FC.tx.has(fcKey({...t, net: n.net})));
+      const dir = r.in && r.out ? 'IN/OUT' : r.in ? 'IN' : 'OUT';
+      const assets = [...r.assets.entries()].sort((x, y) => y[1] - x[1]).slice(0, 3).map(([k, v]) => `${fcAmt(v)} ${k}`).join(' · ');
+      const title = fcTitle(node || {address: r.address, labels: info.labels || []});
+      return `<div class="fc-row ${shown ? 'on' : ''}"><button class="btn ${shown ? 'secondary' : ''}" type="button" data-fcrel="${escapeHtml(r.address)}" title="${shown ? 'Remove from canvas' : 'Add to canvas'}" aria-label="${shown ? 'Remove' : 'Add'} ${escapeHtml(title)}">${shown ? '✓' : '+'}</button>` +
+        `<span class="fc-dir ${r.in && !r.out ? 'fc-in' : 'fc-out'}">${dir}</span>` +
+        `<span>${node ? `<a href="#" data-fcgo="${escapeHtml(cid)}">${escapeHtml(title)}</a>` : `<span class="mono" title="${escapeHtml(r.address)}">${escapeHtml(title)}</span>`}` +
+        `${/Confirmed|Potential/.test(info.sanctions || '') ? ' <span class="badge b-bad">sanctioned</span>' : ''}<br><span class="hint">${escapeHtml(assets)}</span></span>` +
+        `<span class="hint" style="text-align:right">${r.in + r.out} transfer${r.in + r.out === 1 ? '' : 's'}<br>${escapeHtml(r.last ? new Date(r.last).toLocaleDateString() : '')}</span></div>`;
+    }).join('');
+}
 async function fcExpand(id, dir, count) {
   const d = await fcLoad(id); const p = FC.nodes.get(id), a = p.address; fcPush();
   const has = c => [...FC.tx.values()].some(t => tNet(t) === p.net && (dir === 'in' ? t.from_address === c && t.to_address === a : t.from_address === a && t.to_address === c));
@@ -444,9 +483,29 @@ function fcRemoveNode(id) {
   FC.sel = null; $('fcPanel').classList.add('hidden'); fcRender();
 }
 
+let fcRelTimer = null;
+$('fcPanel').addEventListener('input', e => {
+  if (e.target.id !== 'fcRelFind') return;
+  FC.relFilter = e.target.value; clearTimeout(fcRelTimer);
+  fcRelTimer = setTimeout(async () => { await fcSelectNode(FC.sel); const f = $('fcRelFind'); if (f) { f.focus(); f.setSelectionRange(f.value.length, f.value.length); } }, 250);
+});
 $('fcPanel').addEventListener('click', async e => {
   const id = FC.sel, n = FC.nodes.get(id);
   const dirb = e.target.closest('[data-fcdir]'); if (dirb) { FC.panelDir = dirb.dataset.fcdir; return fcSelectNode(id); }
+  const go = e.target.closest('[data-fcgo]'); if (go) { e.preventDefault(); return fcSelectNode(go.dataset.fcgo); }
+  const rel = e.target.closest('[data-fcrel]');
+  if (rel && n) {
+    const d = FC.cache.get(id); if (!d) return;
+    const r = fcRelated(d, n.address).find(x => x.address === rel.dataset.fcrel); if (!r) return;
+    const keys = r.txs.map(t => fcKey({...t, net: n.net}));
+    if (keys.every(k => FC.tx.has(k))) {
+      fcPush(); keys.forEach(k => FC.tx.delete(k));
+      const cid = nid(n.net, r.address);
+      const stillUsed = [...FC.tx.values()].some(t => tFrom(t) === cid || tTo(t) === cid) || FC.links.some(l => l.from === cid || l.to === cid);
+      if (!stillUsed && cid !== FC.seed && !(FC.nodes.get(cid) || {}).pinned) FC.nodes.delete(cid);
+    } else { fcPush(); fcAddTransfers(r.txs, id); }
+    fcRender(); return fcSelectNode(id);
+  }
   const sw = e.target.closest('[data-fccolor]'); if (sw && n) { fcPush(); n.color = sw.dataset.fccolor; return fcRender(); }
   const rm = e.target.closest('[data-fcrmtx]'); if (rm) { fcPush(); FC.tx.delete(rm.dataset.fcrmtx); return FC.selEdge && fcSelectEdge(FC.selEdge); }
   const act = e.target.closest('[data-fc]')?.dataset.fc; if (!act) return;

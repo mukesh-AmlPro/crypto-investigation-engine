@@ -26,3 +26,23 @@ test('flow responses are normalised so transfers connect to the wallet node', ()
   assert.equal(d.counterparties[0].address, d.transfers[0].from_address);
   assert.ok(d.node_info['0xd46fdae06e6d6f83b9c0cf97e12e08ed1edaac63']);
 });
+
+test('related addresses group transfers per counterparty, busiest first', () => {
+  const numSrc = 'const fcNum = v => { const n = parseFloat(v); return isFinite(n) ? n : 0; };\n';
+  assert.ok(src.includes(numSrc.trim()), 'fcNum definition changed: update this test');
+  const relSrc = src.slice(src.indexOf('function fcRelated'), src.indexOf('function fcRelatedHtml'));
+  const { fcRelated } = new Function(numSrc + relSrc + '; return { fcRelated };')();
+  const A = '0xa', B = '0xb', C = '0xc';
+  const rows = fcRelated({ transfers: [
+    { from_address: B, to_address: A, asset: 'ETH', amount: '1', timestamp: '2026-01-01' },
+    { from_address: A, to_address: B, asset: 'USDC', amount: '5', timestamp: '2026-01-03' },
+    { from_address: A, to_address: C, asset: 'ETH', amount: '2', timestamp: '2026-01-02' },
+    { from_address: A, to_address: A, asset: 'ETH', amount: '9', timestamp: '2026-01-04' },
+    { from_address: '0xz', to_address: '0xy', asset: 'ETH', amount: '9', timestamp: '2026-01-05' }] }, A);
+  assert.equal(rows.length, 2);
+  assert.equal(rows[0].address, B);
+  assert.equal(rows[0].in, 1); assert.equal(rows[0].out, 1);
+  assert.equal(rows[0].last, '2026-01-03');
+  assert.equal(rows[0].assets.get('USDC'), 5);
+  assert.equal(rows[1].address, C);
+});
