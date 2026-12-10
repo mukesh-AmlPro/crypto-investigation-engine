@@ -39,3 +39,6 @@ jobs:
 
       - name: Run case intake UI regressions
         run: node --test scripts/tests/test_case_intake_ui.cjs
+
+      - name: Run read-only simulation UI regressions
+        run: node --test scripts/tests/test_simulate_ui.cjs

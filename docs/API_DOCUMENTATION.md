@@ -256,3 +256,7 @@ Canvas graphs are saved through `POST/PATCH /api/v1/workspace/investigations` wi
 |---|---|---|
 | POST | `/api/v1/case-intake/preview` | `{text}` (≤20,000 chars) → address and transaction-hash candidates found by format, each with the supported networks that accept it (max 50, offline). Text claims are never findings. |
 | POST | `/api/v1/case-intake/case` | `{title, text, priority, selections[]}` → opens a case, stores the text as an unverified analyst note and links the selected references after server-side validation. |
+
+### Read-only EVM simulation
+
+`POST /api/v1/intel/execution/{network}/simulate` with `{from, to, value?, data?, block?, gas?}` predicts a call against the chosen block's state (`latest`, `safe`, `finalized` or a 0x block number): outcome (`success` or `reverted` with a decoded standard reason), `eth_estimateGas`, and — where the provider exposes `debug_traceCall` — the predicted call tree and ERC-20 Transfer movements (raw amounts). Nothing is signed or broadcast; calldata is not echoed back (size and method id only). Counts as a transaction search; audited as `transaction.simulated`. Non-EVM networks answer 501.

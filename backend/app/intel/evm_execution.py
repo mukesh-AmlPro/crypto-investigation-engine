@@ -4,12 +4,15 @@ This is best-effort provider capability, not a consensus-level guarantee. It ret
 value movements, per-call event logs, revert context and (where the provider supports prestateTracer diff
 mode) native balance changes, without exposing calldata or storage values. Every capability is declared per
 network; anything a provider cannot answer is reported as a typed not-supported state, never guessed.
-Simulation is not offered: AMLPro only reports what a canonical, executed transaction did.
+Read-only simulation (Phase B A10, owner-approved 2026-12-10) evaluates a proposed call against current or a given
+block's state with eth_call / eth_estimateGas / debug_traceCall. Nothing is signed or broadcast, and a simulated result
+is always labelled as a prediction, never as executed history.
 """
 import re
 from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException, Path
+from pydantic import BaseModel, Field
 
 from app.auth import get_current_user
 from app.chains.base import ChainError, NotSupported, SourceUnavailable, now_iso, scaled
@@ -380,8 +383,10 @@ def capabilities(network: str) -> dict:
                             "basis": "Exact pre/post native balances of the executed transaction."},
         "state_diff": {"status": "provider_dependent", "method": "debug_traceTransaction (prestateTracer, diffMode)",
                        "basis": "Changed-slot counts only; storage values are not exposed."},
-        "simulation": {"status": "not_supported",
-                       "basis": "AMLPro does not simulate transactions. Only canonical, executed state is reported."},
+        "simulation": {"status": "provider_dependent",
+                       "method": "eth_call + eth_estimateGas; call tree via debug_traceCall (callTracer, withLog)",
+                       "basis": ("Read-only prediction against a block's state: nothing is signed or sent. The outcome "
+                                 "and call tree need a provider that answers these methods; see the A09 matrix.")},
         "verified_source": {"status": "supported" if blockscout else "not_supported",
                             "method": "Blockscout smart-contract API" if blockscout else None,
                             "basis": "Contract inspection uses Blockscout where configured." if blockscout
@@ -392,7 +397,7 @@ def capabilities(network: str) -> dict:
                        "basis": "Receipt gasUsed and effective gas price; per-call gas needs call_trace."},
     }
     return {"network": network, "family": "EVM", "rpc": adapter.source_name(), "capabilities": cap,
-            "note": "No source-level debugger or simulation parity is claimed."}
+            "note": "No source-level debugger is offered; simulations are predictions, not executed history."}
 
 
 async def _guarded(coro):
@@ -427,7 +432,121 @@ async def transaction_state_diff(network: str = Path(pattern=r"^[a-z0-9-]{2,40}$
     return result
 
 
+ADDRESS_RE = re.compile(r"^0x[0-9a-fA-F]{40}$")
+DATA_RE = re.compile(r"^0x(?:[0-9a-fA-F]{2})*$")
+MAX_CALLDATA_BYTES = 65_536
+
+
+class SimulationIn(BaseModel):
+    model_config = {"extra": "forbid"}
+    from_address: str = Field(alias="from", min_length=42, max_length=42)
+    to: str = Field(min_length=42, max_length=42)
+    value: str = Field(default="0x0", max_length=66)
+    data: str = Field(default="0x", max_length=2 + 2 * MAX_CALLDATA_BYTES)
+    block: str = Field(default="latest", max_length=20)
+    gas: str | None = Field(default=None, max_length=18)
+
+
+def _quantity(value: str) -> int | None:
+    return int(value, 16) if isinstance(value, str) and re.fullmatch(r"0x[0-9a-fA-F]{1,64}", value) else None
+
+
+def _sim_inputs(network: str, body: SimulationIn) -> dict:
+    if network not in EVM_CONFIG or network not in ORDER:
+        raise NotSupported("Read-only simulation is available only for enabled EVM networks")
+    for name, value in (("from", body.from_address), ("to", body.to)):
+        if not ADDRESS_RE.fullmatch(value):
+            raise ValueError(f"'{name}' must be a 0x-prefixed 20-byte address")
+    if not DATA_RE.fullmatch(body.data):
+        raise ValueError("'data' must be 0x-prefixed hex with whole bytes")
+    value = _quantity(body.value)
+    if value is None or value >= 1 << 256:
+        raise ValueError("'value' must be a 0x-prefixed hex quantity in wei")
+    block = body.block.lower()
+    if block not in ("latest", "safe", "finalized") and not re.fullmatch(r"0x[0-9a-f]{1,16}", block):
+        raise ValueError("'block' must be latest, safe, finalized or a 0x-prefixed block number")
+    call = {"from": body.from_address.lower(), "to": body.to.lower(), "value": hex(value), "data": body.data.lower()}
+    if body.gas is not None:
+        gas = _quantity(body.gas)
+        if gas is None or not 21_000 <= gas <= 60_000_000:
+            raise ValueError("'gas' must be a 0x-prefixed quantity between 21,000 and 60,000,000")
+        call["gas"] = hex(gas)
+    return {"call": call, "block": block}
+
+
+def _revert_from_error(exc: Exception) -> str | None:
+    """eth_call reverts come back as RPC errors; keep the provider's message, decode standard payloads if present."""
+    message = str(exc)
+    payload = re.search(r"0x(?:08c379a0|4e487b71)[0-9a-fA-F]+", message)
+    return decode_revert(payload.group(0)) if payload else None
+
+
+async def simulate_call(network: str, body: SimulationIn, adapter: EVMChain | None = None) -> dict:
+    inputs = _sim_inputs(network, body)
+    adapter = adapter or EVMChain(network)
+    call, block = inputs["call"], inputs["block"]
+    result = {"network": network, "state": "simulated (read-only prediction, not executed)", "block": block,
+              "call": {k: v for k, v in call.items() if k != "data"} | {"data_bytes": (len(call["data"]) - 2) // 2,
+                                                                      "method_id": _method_id(call["data"])},
+              "source": adapter.source_name(), "retrieved_at": now_iso()}
+    try:
+        output = await adapter.rpc("eth_call", [call, block], cache=False)
+        if not isinstance(output, str) or not DATA_RE.fullmatch(output):
+            raise SourceUnavailable("Provider returned a malformed eth_call result")
+        result.update(outcome="success", return_data_bytes=(len(output) - 2) // 2, revert_reason=None)
+    except SourceUnavailable as exc:
+        message = str(exc).lower()
+        if "revert" in message or "execution reverted" in message or "invalid opcode" in message:
+            result.update(outcome="reverted", revert_reason=_revert_from_error(exc),
+                          provider_message=str(exc)[:300])
+        else:
+            refusal = _unsupported(exc, adapter, "eth_call")
+            if refusal:
+                raise refusal from exc
+            raise
+    try:
+        estimate = await adapter.rpc("eth_estimateGas", [call, block] if block != "latest" else [call], cache=False)
+        result["gas_estimate"] = _hex_int(estimate, "gas estimate")
+    except (ChainError, SourceUnavailable) as exc:
+        result["gas_estimate"] = None
+        result["gas_estimate_error"] = str(exc)[:200]
+    try:
+        trace = await adapter.rpc("debug_traceCall", [call, block, {"tracer": "callTracer",
+                                  "tracerConfig": {"onlyTopCall": False, "withLog": True}}], cache=False)
+        normalized = normalize_call_trace(trace, network, "simulation", adapter.source_name())
+        result["trace"] = {k: normalized[k] for k in ("status", "revert_reason", "calls", "call_count",
+                           "reverted_call_count", "internal_transfers", "token_transfers", "truncated", "limits",
+                           "log_correlation")}
+        result["trace_available"] = True
+    except (ChainError, SourceUnavailable) as exc:
+        result["trace_available"] = False
+        result["trace_note"] = ("This provider does not expose debug_traceCall, so no call tree or token movements "
+                                "are predicted." if _unsupported(exc, adapter, "debug_traceCall") else
+                                f"Call tree unavailable: {str(exc)[:200]}")
+    result["limitations"] = [
+        "A simulation predicts what the call would do against the chosen block's state; it is not executed history, "
+        "and the real outcome can differ if state changes before inclusion.",
+        "Nothing is signed or broadcast. Calldata is not echoed back; only its size and method id.",
+        "Token amounts in the predicted call tree are raw integers; decimals are not applied.",
+        "Call trees and token movements need a debug-enabled provider; many public RPCs refuse debug_traceCall.",
+    ]
+    return result
+
+
 @router.post("/{network}/simulate")
-def simulate(network: str = Path(pattern=r"^[a-z0-9-]{2,40}$"), user=Depends(get_current_user)):
-    raise HTTPException(status_code=501, detail={"code": "not_supported", "message": (
-        "Transaction simulation is not supported. AMLPro reports only canonical, executed on-chain state.")})
+async def simulate(body: SimulationIn, network: str = Path(pattern=r"^[a-z0-9-]{2,40}$"),
+                   user=Depends(get_current_user)):
+    from app import audit
+    from app.entitlements import finish, reserve
+    reservation = reserve(user, "transaction_searches")
+    try:
+        result = await _guarded(simulate_call(network, body))
+    except Exception:
+        finish(reservation, False)
+        raise
+    finish(reservation, True)
+    audit.record_standalone("transaction.simulated", actor=user, target_type="contract",
+                            target_id=f"{network}:{result['call']['to']}",
+                            details={"outcome": result["outcome"], "method_id": result["call"]["method_id"],
+                                     "trace": result["trace_available"]})
+    return result
