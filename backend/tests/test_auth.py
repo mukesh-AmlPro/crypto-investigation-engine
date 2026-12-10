@@ -366,3 +366,35 @@ def test_temporary_password_rules(setup_auth):
     login_with_csrf(investigator, json={"email": "inv2@example.test", "password": "Original-Pass-2026"})
     assert investigator.post("/api/v1/auth/users/admin-1/password/reset",
                              json={"temporary_password": "Temporary-Pass-2026"}).status_code == 403
+
+
+def test_env_recovery_creates_the_super_admin_when_the_seat_is_empty(tmp_path, monkeypatch, caplog):
+    monkeypatch.setenv("AMLPRO_CASES_DB_PATH", str(tmp_path / "empty.sqlite3"))
+    monkeypatch.setenv("ENVIRONMENT", "development")
+    monkeypatch.delenv("AMLPRO_BOOTSTRAP_ADMIN_PASSWORD", raising=False)
+    monkeypatch.setenv("AMLPRO_BOOTSTRAP_ADMIN_EMAIL", "owner@example.test")
+    monkeypatch.setenv("AMLPRO_SUPER_ADMIN_RECOVERY_PASSWORD", "Owner-Recovery-2026")
+    initialize_case_store()
+    with caplog.at_level("WARNING", logger="amlpro.auth"):
+        initialize_auth_store()
+    assert any("created owner@example.test" in r.getMessage() for r in caplog.records)
+    login = login_with_csrf(TestClient(app), json={"email": "owner@example.test", "password": "Owner-Recovery-2026"})
+    assert login.status_code == 200 and login.json()["user"]["role"] == "super_admin"
+    caplog.clear()
+    with caplog.at_level("WARNING", logger="amlpro.auth"):
+        initialize_auth_store()                                 # restart: no second admin, says it was applied
+    assert any("already applied" in r.getMessage() for r in caplog.records)
+    with sqlite3.connect(tmp_path / "empty.sqlite3") as db:
+        assert db.execute("SELECT COUNT(*) FROM users WHERE role='super_admin'").fetchone()[0] == 1
+
+
+def test_env_recovery_without_admin_or_email_says_why(tmp_path, monkeypatch, caplog):
+    monkeypatch.setenv("AMLPRO_CASES_DB_PATH", str(tmp_path / "none.sqlite3"))
+    monkeypatch.setenv("ENVIRONMENT", "development")
+    monkeypatch.delenv("AMLPRO_BOOTSTRAP_ADMIN_PASSWORD", raising=False)
+    monkeypatch.delenv("AMLPRO_BOOTSTRAP_ADMIN_EMAIL", raising=False)
+    monkeypatch.setenv("AMLPRO_SUPER_ADMIN_RECOVERY_PASSWORD", "Owner-Recovery-2026")
+    initialize_case_store()
+    with caplog.at_level("WARNING", logger="amlpro.auth"):
+        initialize_auth_store()
+    assert any("AMLPRO_BOOTSTRAP_ADMIN_EMAIL is not set" in r.getMessage() for r in caplog.records)
