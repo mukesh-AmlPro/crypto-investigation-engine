@@ -163,6 +163,12 @@ function showAuth(mode){
   $('enrollIntro').textContent=enrollReturnsToApp?'Add a second factor to your account. You will need it at every sign-in.':'Your role requires multi-factor authentication. Set it up now to continue.';}
  if(mode==='mfa')$('mfaCode').focus();
 }
+function renderEnrollQr(uri){
+ const box=$('enrollQr');if(!box)return;box.innerHTML='';
+ try{if(typeof qrcode!=='function')throw new Error('QR library missing');const qr=qrcode(0,'M');qr.addData(uri);qr.make();
+  box.innerHTML=qr.createSvgTag({cellSize:5,margin:2,scalable:false});box.classList.remove('hidden');}
+ catch(e){box.classList.add('hidden');}
+}
 async function bootAuthenticatedWorkspace(){
  try{
   const data=await api('/api/v1/auth/me');signedInUser=data.user;
@@ -197,7 +203,7 @@ $('mfaForm').addEventListener('submit',async e=>{
 $('mfaCancel').addEventListener('click',()=>{pendingMfaToken=null;$('loginMessage').classList.add('hidden');showAuth('login');});
 $('enrollStart').addEventListener('click',async()=>{
  try{const r=await api('/api/v1/auth/mfa/enroll/start',{method:'POST',body:JSON.stringify({password:$('enrollPassword').value})});$('enrollPassword').value='';
-  $('enrollSecret').textContent=r.secret.replace(/(.{4})/g,'$1 ').trim();$('enrollUri').textContent=r.otpauth_uri;$('enrollStep1').classList.add('hidden');$('enrollStep2').classList.remove('hidden');$('enrollCode').focus();}
+  $('enrollSecret').textContent=r.secret.replace(/(.{4})/g,'$1 ').trim();$('enrollUri').textContent=r.otpauth_uri;renderEnrollQr(r.otpauth_uri);$('enrollStep1').classList.add('hidden');$('enrollStep2').classList.remove('hidden');$('enrollCode').focus();}
  catch(e){msg($('loginMessage'),e.message,'error');}
 });
 $('enrollConfirm').addEventListener('click',async()=>{
