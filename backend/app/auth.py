@@ -515,15 +515,47 @@ def _allow_password_recovery(db: sqlite3.Connection, email: str, ip: str) -> boo
     return allowed
 
 
+BREVO_API_URL = "https://api.brevo.com/v3/smtp/email"
+
+
+def email_provider() -> str | None:
+    """Which email delivery this deployment uses: "brevo" (HTTPS API, works on hosts that block SMTP ports, such as
+    Railway's Free/Trial/Hobby plans), "smtp", or None when email is not set up."""
+    if not os.getenv("AMLPRO_SMTP_FROM", "").strip():
+        return None
+    if os.getenv("AMLPRO_BREVO_API_KEY", "").strip():
+        return "brevo"
+    if os.getenv("AMLPRO_SMTP_HOST", "").strip():
+        return "smtp"
+    return None
+
+
 def smtp_configured() -> bool:
-    return all(os.getenv(name, "").strip() for name in ("AMLPRO_SMTP_HOST", "AMLPRO_SMTP_FROM"))
+    """Can this deployment send email at all (any provider)? Name kept for existing callers."""
+    return email_provider() is not None
 
 
-def _send_email(to: str, subject: str, body: str) -> None:
-    if not smtp_configured():
-        raise RuntimeError("Email delivery is not configured")
+def _send_via_brevo(sender: str, to: str, subject: str, body: str) -> None:
+    import httpx
+    response = httpx.post(
+        BREVO_API_URL, timeout=15,
+        headers={"api-key": os.getenv("AMLPRO_BREVO_API_KEY", "").strip(), "accept": "application/json",
+                 "content-type": "application/json"},
+        json={"sender": {"email": sender, "name": os.getenv("AMLPRO_EMAIL_SENDER_NAME", "AMLPro").strip() or "AMLPro"},
+              "to": [{"email": to}], "subject": subject, "textContent": body},
+    )
+    if response.status_code >= 300:
+        # The provider's message explains the cause (for example an unverified sender); it never contains the key.
+        try:
+            reason = str(response.json().get("message") or response.json().get("code") or "")[:200]
+        except ValueError:
+            reason = ""
+        raise RuntimeError(f"Brevo answered HTTP {response.status_code}" + (f": {reason}" if reason else ""))
+
+
+def _send_via_smtp(sender: str, to: str, subject: str, body: str) -> None:
     message = EmailMessage()
-    message["Subject"], message["From"], message["To"] = subject, os.getenv("AMLPRO_SMTP_FROM").strip(), to
+    message["Subject"], message["From"], message["To"] = subject, sender, to
     message.set_content(body)
     username, password = os.getenv("AMLPRO_SMTP_USERNAME", ""), os.getenv("AMLPRO_SMTP_PASSWORD", "")
     with smtplib.SMTP(os.getenv("AMLPRO_SMTP_HOST").strip(), int(os.getenv("AMLPRO_SMTP_PORT", "587")), timeout=10) as smtp:
@@ -532,6 +564,21 @@ def _send_email(to: str, subject: str, body: str) -> None:
         if username:
             smtp.login(username, password)
         smtp.send_message(message)
+
+
+def _send_email(to: str, subject: str, body: str) -> None:
+    import logging
+    provider = email_provider()
+    if provider is None:
+        raise RuntimeError("Email delivery is not configured")
+    sender = os.getenv("AMLPRO_SMTP_FROM").strip()
+    try:
+        (_send_via_brevo if provider == "brevo" else _send_via_smtp)(sender, to, subject, body)
+    except Exception as exc:
+        # Operators need the cause in the logs; the recipient and credentials are not logged.
+        logging.getLogger("amlpro.auth").warning("Email delivery via %s failed: %s: %s", provider,
+                                                 type(exc).__name__, str(exc)[:240])
+        raise
 
 
 LOGIN_CODE_MINUTES = 10
@@ -550,7 +597,7 @@ def _code_hash(user_id: str, code: str) -> str:
 
 def email_delivery_configured() -> bool:
     """Server-wide setting (says nothing about any account): can this deployment send reset emails?"""
-    return all(os.getenv(name, "").strip() for name in ("AMLPRO_SMTP_HOST", "AMLPRO_SMTP_FROM", "AMLPRO_PASSWORD_RESET_URL"))
+    return smtp_configured() and bool(os.getenv("AMLPRO_PASSWORD_RESET_URL", "").strip())
 
 
 EMAIL_NOT_CONFIGURED = ("Password reset by email is not set up on this AMLPro server. "

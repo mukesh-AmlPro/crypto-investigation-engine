@@ -156,3 +156,16 @@ AMLPRO_PASSWORD_RESET_URL=https://<your AMLPro host>/dashboard/
 ```
 
 After a redeploy, the sign-in page offers "Email me a sign-in code" and "Forgot password?", for the Super Admin and every Investigator. MFA, where enrolled, is still required after an email code.
+
+## Email delivery over HTTPS (Brevo)
+
+Some hosts block outbound SMTP ports; Railway's Free, Trial and Hobby plans do (SMTP needs Railway Pro). AMLPro can send sign-in codes and reset links through Brevo's HTTPS API instead:
+
+| Variable | Value |
+|---|---|
+| `AMLPRO_SMTP_FROM` | A sender address verified in Brevo (Senders, domains & dedicated IPs → Senders) |
+| `AMLPRO_BREVO_API_KEY` | A Brevo API key (SMTP & API → API keys). Secret: set it only in the host's variables |
+| `AMLPRO_PASSWORD_RESET_URL` | `https://<your-domain>/dashboard/` |
+| `AMLPRO_EMAIL_SENDER_NAME` | Optional display name, default `AMLPro` |
+
+When `AMLPRO_BREVO_API_KEY` is set it is used and SMTP settings are ignored. A failed delivery is logged by the `amlpro.auth` logger with the provider's reason (never the key, the recipient or the code).
