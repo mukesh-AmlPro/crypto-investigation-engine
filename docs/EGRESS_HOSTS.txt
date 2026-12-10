@@ -13,6 +13,7 @@ api.avax.network
 api.blockchair.com
 api.blockcypher.com
 api.blockscout.com
+api.brevo.com
 api.chaingate.dev
 api.etherscan.io
 api.koios.rest
