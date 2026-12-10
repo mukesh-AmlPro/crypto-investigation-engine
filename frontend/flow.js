@@ -64,7 +64,7 @@ function fcTitle(n) { const l = (n.labels || [])[0]; return n.alias || (l ? l.la
 
 // ------------------------------------------------------------------ state
 function fcSnapshot() { return JSON.stringify({nodes: [...FC.nodes.values()], tx: [...FC.tx.values()], links: FC.links, seed: FC.seed, net: FC.net, collapsed: [...FC.collapsed]}); }
-function fcPush() { FC.undo.push(fcSnapshot()); if (FC.undo.length > 40) FC.undo.shift(); }
+function fcPush() { FC.undo.push(fcSnapshot()); if (FC.undo.length > 40) FC.undo.shift(); FC.redo = []; }
 function fcRestore(json) {
   const s = JSON.parse(json); FC.net = s.net; FC.seed = s.seed; FC.links = s.links || []; FC.collapsed = new Set(s.collapsed || []);
   FC.nodes = new Map(s.nodes.map(n => [n.id, n])); FC.tx = new Map(s.tx.map(t => [fcKey(t), t]));
@@ -139,7 +139,8 @@ function fcRiskOk(t, risk) {
 function fcVisibleTx() {
   const asset = $('fcAsset').value, min = parseFloat($('fcMin').value), from = $('fcFrom').value, to = $('fcTo').value;
   const netF = $('fcNetFilter') ? $('fcNetFilter').value : '', risk = $('fcRisk') ? $('fcRisk').value : '';
-  return [...FC.tx.values()].filter(t => (!asset || t.asset === asset) && (isNaN(min) || fcNum(t.amount) >= min) &&
+  const noZero = $('fcNoZero') ? $('fcNoZero').checked : false;
+  return [...FC.tx.values()].filter(t => (!asset || t.asset === asset) && (isNaN(min) || fcNum(t.amount) >= min) && (!noZero || fcNum(t.amount) > 0) &&
     (!from || (t.timestamp || '') >= from) && (!to || (t.timestamp || '').slice(0, 10) <= to) && (!netF || tNet(t) === netF) &&
     !FC.hidden.has(tFrom(t)) && !FC.hidden.has(tTo(t)) && fcRiskOk(t, risk));
 }
@@ -191,6 +192,7 @@ function fcRender() {
   }
   const maxCount = Math.max(1, ...edges.map(e => e.txs.length)), keys = new Set(edges.map(e => e.key)), deg = new Map();
   edges.forEach(e => { deg.set(e.from, (deg.get(e.from) || 0) + 1); deg.set(e.to, (deg.get(e.to) || 0) + 1); });
+  const order = fcEdgeOrder(edges);
   let es = '';
   for (const e of edges) {
     const a = FC.nodes.get(e.from), b = FC.nodes.get(e.to); if (!a || !b) continue;
@@ -201,8 +203,9 @@ function fcRender() {
     const t = c.same ? 0.5 : (deg.get(e.from) || 0) >= (deg.get(e.to) || 0) ? 0.72 : 0.28;
     const mx = bez(t, c.sx, c.c1, c.c2, c.ex), my = bez(t, c.sy, c.sy + off, c.ey + off, c.ey);
     const parts = Object.entries(e.assets).sort((x, y) => y[1].count - x[1].count);
-    const label = parts.slice(0, 2).map(([s, v]) => `${fcAmt(v.sum)} ${s}`).join(' + ') + (parts.length > 2 ? ` +${parts.length - 2}` : '') + ` · ${e.txs.length} tx`;
-    const lw = Math.min(260, label.length * 6.1 + 14);
+    const first = fcFirstTime(e);
+    const label = `#${order.get(e.key) || '?'} · ` + parts.slice(0, 2).map(([s, v]) => `${fcAmt(v.sum)} ${s}`).join(' + ') + (parts.length > 2 ? ` +${parts.length - 2}` : '') + ` · ${e.txs.length} tx` + (first ? ` · ${first.slice(0, 10)}` : '');
+    const lw = Math.min(330, label.length * 6.1 + 14);
     let hl = FC.hl ? (FC.hl.edges.has(e.key) ? 'hl' : 'fc-dim') : '';
     if (!FC.hl && FC.hlMode === 'risk') hl = [a, b].some(n => ['bad', 'risk'].includes(fcNodeClass(n))) ? 'hot' : 'fc-dim';
     if (!FC.hl && hot.size) hl = hot.has(e.key) ? 'hot' : 'fc-dim';
@@ -464,6 +467,24 @@ function fcRelatedHtml(n, d, filter) {
         `<span class="hint" style="text-align:right">${r.in + r.out} transfer${r.in + r.out === 1 ? '' : 's'}<br>${escapeHtml(r.last ? new Date(r.last).toLocaleDateString() : '')}</span></div>`;
     }).join('');
 }
+// Number connections by their first transfer (#1 = earliest), so the order of fund movement can be read off the graph.
+function fcFirstTime(e) { return e.txs.map(t => t.timestamp || '').filter(Boolean).sort()[0] || ''; }
+function fcEdgeOrder(edges) {
+  return new Map(edges.map(e => [e.key, fcFirstTime(e)]).sort((a, b) => (a[1] || '\uffff').localeCompare(b[1] || '\uffff') || a[0].localeCompare(b[0]))
+    .map(([k], i) => [k, i + 1]));
+}
+// Add one transaction's transfers to the current canvas (batch add), without replacing the canvas.
+async function fcAddTx(net, hash) {
+  const t = await api(`/api/v1/intel/tx/${encodeURIComponent(net)}/${encodeURIComponent(hash)}`);
+  const seed = FC.nodes.get(FC.seed); let added = 0;
+  for (const raw of (t.transfers || []).filter(x => x.from_address && x.to_address && x.from_address !== x.to_address)) {
+    const x = {...raw, net, tx_hash: raw.tx_hash || hash, from_address: fcAddr(raw.from_address), to_address: fcAddr(raw.to_address)};
+    const k = fcKey(x); if (FC.tx.has(k)) continue;
+    fcEnsureNode(net, x.from_address, seed, 'in'); fcEnsureNode(net, x.to_address, seed, 'out');
+    FC.tx.set(k, x); added++;
+  }
+  return added;
+}
 async function fcExpand(id, dir, count) {
   const d = await fcLoad(id); const p = FC.nodes.get(id), a = p.address; fcPush();
   const has = c => [...FC.tx.values()].some(t => tNet(t) === p.net && (dir === 'in' ? t.from_address === c && t.to_address === a : t.from_address === a && t.to_address === c));
@@ -600,7 +621,8 @@ $('fcPanel').addEventListener('change', e => {
   });
   document.addEventListener('keydown', e => {
     if (!document.querySelector('.page.active[data-page="flow"]') || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) return;
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); fcUndo(); }
+    if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'y' || (e.key.toLowerCase() === 'z' && e.shiftKey))) { e.preventDefault(); fcRedo(); }
+    else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); fcUndo(); }
     if (e.key === 'Escape' && (FC.hl || FC.multi.size)) { FC.hl = null; FC.multi.clear(); fcRender(); }
     if ((e.key === 'Delete' || e.key === 'Backspace') && FC.multi.size) { e.preventDefault(); return fcRemoveSelected(); }
     if ((e.key === 'Delete' || e.key === 'Backspace') && FC.sel) { e.preventDefault(); fcRemoveNode(FC.sel); }
@@ -611,7 +633,8 @@ function fcRemoveSelected() {
   fcPush(); const undo = FC.undo.slice(); ids.forEach(id => { if (FC.nodes.has(id)) fcRemoveNode(id); }); FC.undo = undo; FC.multi.clear(); fcRender();
   notify(`Removed ${ids.length} address(es)` + (FC.multi.has(FC.seed) ? ' (the root stays)' : ''), 'success');
 }
-function fcUndo() { const s = FC.undo.pop(); if (!s) return notify('Nothing to undo'); fcRestore(s); FC.sel = FC.selEdge = null; $('fcPanel').classList.add('hidden'); fcRender(); }
+function fcUndo() { const s = FC.undo.pop(); if (!s) return notify('Nothing to undo'); (FC.redo = FC.redo || []).push(fcSnapshot()); fcRestore(s); FC.sel = FC.selEdge = null; $('fcPanel').classList.add('hidden'); fcRender(); }
+function fcRedo() { const s = (FC.redo || []).pop(); if (!s) return notify('Nothing to redo'); FC.undo.push(fcSnapshot()); fcRestore(s); FC.sel = FC.selEdge = null; $('fcPanel').classList.add('hidden'); fcRender(); }
 
 // ------------------------------------------------------------------ toolbar
 function fcOptFilter(list) {
@@ -669,14 +692,21 @@ async function openCanvasFromTx(net, hash) {
 $('fcAddBtn').addEventListener('click', async () => {
   if (!FC.seed) return notify('Start a canvas first', 'error');
   const net = $('fcNet').value || FC.net;
-  const raw = prompt('Add one or more addresses on ' + netName(net) + ' (separate with spaces or commas; change the network list first for another chain)'); if (!raw) return;
-  const list = [...new Set(raw.split(/[\s,;]+/).map(x => x.trim()).filter(Boolean))].slice(0, 50); fcPush(); let last = null;
+  const raw = prompt('Add addresses and/or transaction hashes on ' + netName(net) + ' (up to 50, separated by spaces, commas or new lines; change the network list first for another chain)'); if (!raw) return;
+  const items = [...new Set(raw.split(/[\s,;]+/).map(x => x.trim()).filter(Boolean))].slice(0, 50);
+  const hashes = items.filter(fcLooksLikeTx), list = items.filter(x => !fcLooksLikeTx(x)); fcPush(); let last = null;
+  if (hashes.length) {
+    let added = 0;
+    for (const h of hashes) { try { added += await fcAddTx(net, h); } catch (err) { notify(short(h) + ': ' + err.message, 'error'); } }
+    fcLayout(); fcRender(); notify(`Added ${hashes.length} transaction(s): ${added} transfer(s).`, 'success');
+    if (!list.length) return;
+  }
   for (const a of list) { const n = fcEnsureNode(net, a, FC.nodes.get(FC.seed), 'out'); n.pinned = true; last = n; }
   fcRender(); notify(`Added ${list.length} address(es). Click one to load its transfers.`, 'success');
   for (const a of list) { try { await fcLoad(nid(net, a)); } catch (err) { notify(short(a) + ': ' + err.message, 'error'); } }
   fcRender(); if (last) fcSelectNode(last.id);
 });
-['fcAsset', 'fcMin', 'fcFrom', 'fcTo', 'fcNetFilter', 'fcRisk', 'fcHlMode'].forEach(id => $(id).addEventListener('input', () => { if (id === 'fcHlMode') FC.hlMode = $(id).value; if (FC.seed) fcRender(); }));
+['fcAsset', 'fcMin', 'fcNoZero', 'fcFrom', 'fcTo', 'fcNetFilter', 'fcRisk', 'fcHlMode'].forEach(id => $(id).addEventListener('input', () => { if (id === 'fcHlMode') FC.hlMode = $(id).value; if (FC.seed) fcRender(); }));
 $('fcLayoutBtn').addEventListener('click', fcLayout);
 $('fcTimelineBtn').addEventListener('click', () => { FC.timeline = !FC.timeline; $('fcTimelineBtn').textContent = FC.timeline ? 'Table' : 'Timeline'; fcRenderTable(); });
 $('fcFind').addEventListener('keydown', e => {
@@ -689,6 +719,7 @@ $('fcFind').addEventListener('keydown', e => {
 });
 $('fcFitBtn').addEventListener('click', fcFit);
 $('fcUndoBtn').addEventListener('click', fcUndo);
+$('fcRedoBtn').addEventListener('click', fcRedo);
 $('fcZoomIn').addEventListener('click', () => { FC.view.k = Math.min(3, FC.view.k * 1.2); fcApplyView(); });
 $('fcZoomOut').addEventListener('click', () => { FC.view.k = Math.max(0.15, FC.view.k / 1.2); fcApplyView(); });
 $('fcClear').addEventListener('click', () => { if (FC.nodes.size && !confirm('Clear the canvas?')) return; fcPush(); FC.nodes = new Map(); FC.tx = new Map(); FC.links = []; FC.seed = null; FC.invId = null; $('fcPanel').classList.add('hidden'); fcRender(); });

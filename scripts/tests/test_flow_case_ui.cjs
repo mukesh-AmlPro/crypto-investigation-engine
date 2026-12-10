@@ -46,3 +46,16 @@ test('related addresses group transfers per counterparty, busiest first', () => 
   assert.equal(rows[0].assets.get('USDC'), 5);
   assert.equal(rows[1].address, C);
 });
+
+test('connections are numbered by their first transfer', () => {
+  const s = readFileSync(join(__dirname, '../../frontend/flow.js'), 'utf8');
+  const a = s.indexOf('function fcFirstTime'), b = s.indexOf('// Add one transaction');
+  const { fcEdgeOrder } = new Function(s.slice(a, b) + '; return { fcEdgeOrder };')();
+  const order = fcEdgeOrder([
+    { key: 'late', txs: [{ timestamp: '2026-03-01' }] },
+    { key: 'early', txs: [{ timestamp: '2026-02-01' }, { timestamp: '2026-01-05' }] },
+    { key: 'undated', txs: [{}] }]);
+  assert.equal(order.get('early'), 1);
+  assert.equal(order.get('late'), 2);
+  assert.equal(order.get('undated'), 3);
+});
