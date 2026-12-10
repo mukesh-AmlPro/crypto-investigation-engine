@@ -17,12 +17,10 @@ import binascii
 import json
 import logging
 import os
-import smtplib
 import uuid
 from urllib.parse import urlsplit
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
-from email.message import EmailMessage
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
@@ -271,22 +269,14 @@ def _notify(db, owner_user_id: str, alert: dict):
     prefs = db.execute("SELECT * FROM notification_prefs WHERE user_id=?", (owner_user_id,)).fetchone()
     if not prefs or not prefs["email_enabled"] or SEVERITY[alert["severity"]] < SEVERITY[prefs["min_severity"]]:
         return
-    host, sender = os.getenv("AMLPRO_SMTP_HOST", "").strip(), os.getenv("AMLPRO_SMTP_FROM", "").strip()
+    from app.auth import _send_email, smtp_configured  # same provider as sign-in codes (Brevo HTTPS or SMTP)
     user = db.execute("SELECT email FROM users WHERE id=?", (owner_user_id,)).fetchone()
-    if not host or not sender or not user:
+    if not smtp_configured() or not user:
         return
     try:
-        message = EmailMessage()
-        message["Subject"] = f"AMLPro alert ({alert['severity']}): {alert['title']}"
-        message["From"], message["To"] = sender, user["email"]
-        message.set_content(f"{alert['title']}\nNetwork: {alert['network']}\nAddress: {alert['address']}\n"
-                            f"Transaction: {alert['tx_hash'] or '-'}\n\nOpen AMLPro → Watchlist → Alerts to review it.")
-        with smtplib.SMTP(host, int(os.getenv("AMLPRO_SMTP_PORT", "587")), timeout=10) as smtp:
-            if os.getenv("AMLPRO_SMTP_STARTTLS", "true").lower() == "true":
-                smtp.starttls()
-            if os.getenv("AMLPRO_SMTP_USERNAME"):
-                smtp.login(os.getenv("AMLPRO_SMTP_USERNAME", ""), os.getenv("AMLPRO_SMTP_PASSWORD", ""))
-            smtp.send_message(message)
+        _send_email(user["email"], f"AMLPro alert ({alert['severity']}): {alert['title']}",
+                    f"{alert['title']}\nNetwork: {alert['network']}\nAddress: {alert['address']}\n"
+                    f"Transaction: {alert['tx_hash'] or '-'}\n\nOpen AMLPro → Watchlist → Alerts to review it.")
     except Exception as exc:  # email is best effort; the in-app alert always exists
         log.warning("alert email failed: %s", type(exc).__name__)
 
@@ -769,7 +759,8 @@ def get_prefs(user=Depends(get_current_user)):
     with connect() as db:
         ensure_schema(db)
         row = db.execute("SELECT * FROM notification_prefs WHERE user_id=?", (user["id"],)).fetchone()
-    email_ready = bool(os.getenv("AMLPRO_SMTP_HOST") and os.getenv("AMLPRO_SMTP_FROM"))
+    from app.auth import smtp_configured
+    email_ready = smtp_configured()
     return {"in_app": True, "email_enabled": bool(row and row["email_enabled"]),
             "min_severity": row["min_severity"] if row else "high", "email_configured_on_server": email_ready,
             "note": "In-app alerts are always on." + ("" if email_ready else " Email is not configured on this server, so no emails are sent.")}
