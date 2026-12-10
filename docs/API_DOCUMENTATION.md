@@ -260,3 +260,15 @@ Canvas graphs are saved through `POST/PATCH /api/v1/workspace/investigations` wi
 ### Read-only EVM simulation
 
 `POST /api/v1/intel/execution/{network}/simulate` with `{from, to, value?, data?, block?, gas?}` predicts a call against the chosen block's state (`latest`, `safe`, `finalized` or a 0x block number): outcome (`success` or `reverted` with a decoded standard reason), `eth_estimateGas`, and — where the provider exposes `debug_traceCall` — the predicted call tree and ERC-20 Transfer movements (raw amounts). Nothing is signed or broadcast; calldata is not echoed back (size and method id only). Counts as a transaction search; audited as `transaction.simulated`. Non-EVM networks answer 501.
+
+## Case assistant review (Phase B A18)
+
+Rules-based assistant findings enter a case only after an analyst reviews them. The engine is deterministic rules over retrieved public blockchain data; no generative AI is used.
+
+| Method | Path | Purpose |
+|---|---|---|
+| POST | `/api/v1/cases/{case_id}/assistant/runs` | Body `{network, address, pages?}`. The wallet must be the case subject or a linked wallet. Builds the wallet profile and stores the assistant output as a proposal with its SHA-256. A provider failure is stored with `status: provider_failure` and no findings. |
+| GET | `/api/v1/cases/{case_id}/assistant/runs` | The 20 most recent runs with each finding's review decision. Case owner, assignee, reviewer or Super Admin. |
+| POST | `/api/v1/cases/{case_id}/assistant/runs/{run_id}/review` | Body `{accept: [finding id], reject: [{id, reason}]}`. Only findings stored in that run can be reviewed, each once. Accepting adds an "Automated finding" note citing evidence IDs, transactions, sources and retrieval time, and adds the cited transactions to the evidence register (no duplicates). Rejecting needs a reason of 5+ characters. |
+
+The case report (`GET /api/v1/cases/{id}/report`) has an `assistant_reviews` section listing every run, its hash, and each finding as accepted, rejected or not reviewed. `content_sha256` now leaves out `report_generated` events, so two exports of an unchanged case have the same hash.

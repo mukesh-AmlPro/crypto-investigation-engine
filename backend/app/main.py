@@ -40,6 +40,7 @@ from app.sharing import public_router as share_public_router, router as share_ro
 from app.control_centre import router as control_router
 from app.case_report import router as case_report_router
 from app.case_intake import router as case_intake_router
+from app.case_assistant import router as case_assistant_router
 from app.provider_config import router as provider_router
 from app.public_site import admin_router as scam_admin_router, public_router as site_public_router
 from app.platform_settings import router as settings_router
@@ -148,6 +149,7 @@ app.include_router(share_public_router)
 app.include_router(control_router)
 app.include_router(case_report_router)
 app.include_router(case_intake_router)
+app.include_router(case_assistant_router)
 app.include_router(provider_router)
 app.include_router(site_public_router)
 app.include_router(scam_admin_router)
