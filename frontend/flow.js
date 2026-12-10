@@ -48,7 +48,7 @@ function fcAmt(n) {
   if (a >= 1) return n.toLocaleString(undefined, {maximumFractionDigits: 4});
   return n.toPrecision(4).replace(/\.?0+$/, '');
 }
-const nid = (net, a) => net + '|' + a;
+const nid = (net, a) => net + '|' + fcAddr(a);
 const splitId = id => { const i = id.indexOf('|'); return [id.slice(0, i), id.slice(i + 1)]; };
 const tNet = t => t.net || FC.net;
 const tFrom = t => nid(tNet(t), t.from_address), tTo = t => nid(tNet(t), t.to_address);
@@ -70,6 +70,7 @@ function fcRestore(json) {
   FC.nodes = new Map(s.nodes.map(n => [n.id, n])); FC.tx = new Map(s.tx.map(t => [fcKey(t), t]));
 }
 function fcEnsureNode(net, address, near, dir) {
+  address = fcAddr(address);
   const id = nid(net, address);
   if (FC.nodes.has(id)) return FC.nodes.get(id);
   let x = 0, y = 0;
@@ -101,13 +102,25 @@ function fcAddTransfers(list, parentId) {
   }
   return added;
 }
+// EVM addresses are case-insensitive, but sources mix checksum and lower case; compare them in one form so a
+// wallet's transfers always connect to its node (production: 94 transfers showed "0 in / 0 out").
+const FC_EVM_RE = /^0x[0-9a-fA-F]{40}$/;
+const fcAddr = a => (typeof a === 'string' && FC_EVM_RE.test(a) ? a.toLowerCase() : a);
+function fcNormalise(d) {
+  if (!d) return d;
+  d.address = fcAddr(d.address);
+  for (const t of d.transfers || []) { t.from_address = fcAddr(t.from_address); t.to_address = fcAddr(t.to_address); }
+  for (const c of d.counterparties || []) c.address = fcAddr(c.address);
+  if (d.node_info) d.node_info = Object.fromEntries(Object.entries(d.node_info).map(([a, v]) => [fcAddr(a), v]));
+  return d;
+}
 async function fcLoad(id, more) {
   const c = FC.cache.get(id); const [net, address] = splitId(id);
   if (c && !more) return c;
   if (c && more && !c.next_cursor) return c;
   const q = more && c ? '?cursor=' + encodeURIComponent(c.next_cursor) : '';
   setFcStatus('Retrieving transfers for ' + short(address) + '…');
-  const d = await api(`/api/v1/intel/flow/${net}/${encodeURIComponent(address)}${q}`);
+  const d = fcNormalise(await api(`/api/v1/intel/flow/${net}/${encodeURIComponent(address)}${q}`));
   if (c && more) { c.transfers = c.transfers.concat(d.transfers); c.next_cursor = d.next_cursor; Object.assign(c.node_info, d.node_info); c.pages++; }
   else FC.cache.set(id, {...d, pages: 1});
   const n = FC.nodes.get(id); if (n) { n.labels = d.labels; n.sanctions = d.sanctions; }

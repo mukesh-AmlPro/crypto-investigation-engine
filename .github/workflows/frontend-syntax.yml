@@ -46,6 +46,9 @@ jobs:
       - name: Run sign-up UI regressions
         run: node --test scripts/tests/test_signup_ui.cjs
 
+      - name: Run canvas address-case regressions
+        run: node --test scripts/tests/test_flow_case_ui.cjs
+
       - name: Run canvas 3D view and transfer export regressions
         run: node --test scripts/tests/test_flow3d_ui.cjs
 

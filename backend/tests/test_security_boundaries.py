@@ -96,3 +96,11 @@ def test_super_admin_cannot_reach_another_tenants_case_or_investigation(as_user)
     assert r.status_code == 404, r.text
     with connect() as db:
         assert db.execute("SELECT case_id FROM investigations WHERE id=?", (inv.json()["id"],)).fetchone()["case_id"] is None
+
+
+def test_evm_address_detection_lists_ethereum_first():
+    # Production 2026-12-11: a 0x address opened the canvas on NEAR (ETH-implicit accounts share the format).
+    from fastapi.testclient import TestClient as _Client
+    ids = [c["id"] for c in _Client(app).get("/api/v1/chains/detect/0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045").json()["candidates"]]
+    assert ids[0] == "ethereum"
+    assert ids.index("near") > ids.index("polygon")

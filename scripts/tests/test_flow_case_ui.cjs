@@ -1,0 +1,28 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const { join } = require('node:path');
+const { test } = require('node:test');
+
+// Pull the two small helpers out of flow.js without loading the whole canvas.
+const src = readFileSync(join(__dirname, '../../frontend/flow.js'), 'utf8');
+const start = src.indexOf('const FC_EVM_RE');
+const end = src.indexOf('async function fcLoad');
+const helpers = new Function(src.slice(start, end) + '; return { fcAddr, fcNormalise };')();
+
+test('EVM addresses are compared in lower case; other chains keep their case', () => {
+  assert.equal(helpers.fcAddr('0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045'), '0xd8da6bf26964af9d7eed9e03e53415d37aa96045');
+  assert.equal(helpers.fcAddr('1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa'), '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa');
+  assert.equal(helpers.fcAddr('TJRabPrwbZy45sbavfcjinPJC18kjpRTv8'), 'TJRabPrwbZy45sbavfcjinPJC18kjpRTv8');
+});
+
+test('flow responses are normalised so transfers connect to the wallet node', () => {
+  const d = helpers.fcNormalise({ address: '0xd8da6bf26964af9d7eed9e03e53415d37aa96045',
+    transfers: [{ from_address: '0xD46fdae06E6d6f83b9C0Cf97e12e08eD1edaac63', to_address: '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045' }],
+    counterparties: [{ address: '0xD46fdae06E6d6f83b9C0Cf97e12e08eD1edaac63' }],
+    node_info: { '0xD46fdae06E6d6f83b9C0Cf97e12e08eD1edaac63': { labels: [] } } });
+  assert.equal(d.transfers[0].to_address, d.address);
+  assert.equal(d.counterparties[0].address, d.transfers[0].from_address);
+  assert.ok(d.node_info['0xd46fdae06e6d6f83b9c0cf97e12e08ed1edaac63']);
+});
