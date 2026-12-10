@@ -238,9 +238,10 @@ $('regenCodes').addEventListener('click',async()=>{
 });
 $('passwordForm').addEventListener('submit',async e=>{
  e.preventDefault();
+ const pm=$('passwordMessage');msg(pm,'Changing password…','');
  try{await api('/api/v1/auth/password/change',{method:'POST',body:JSON.stringify({current_password:$('currentPassword').value,new_password:$('newPassword').value})});
-  $('passwordForm').reset();signedInUser=null;msg($('loginMessage'),'Password changed. All sessions were signed out — sign in with your new password.','success');showAuth('login');}
- catch(err){msg($('securityMessage'),err.message,'error');}
+  $('passwordForm').reset();pm.classList.add('hidden');signedInUser=null;msg($('loginMessage'),'Password changed. All sessions were signed out — sign in with your new password.','success');showAuth('login');}
+ catch(err){msg(pm,err.message,'error');pm.scrollIntoView({block:'nearest'});}
 });
 async function refreshSessions(){
  try{const d=await api('/api/v1/auth/sessions');const items=d.items||[];
