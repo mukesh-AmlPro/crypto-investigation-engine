@@ -222,6 +222,7 @@ function fcRender() {
   const focus = document.activeElement?.closest('#fcSvg [data-node], #fcSvg [data-edge]');
   $('fcEdges').innerHTML = es; $('fcNodes').innerHTML = ns;
   if (focus) fcRestoreGraphFocus(focus.dataset.node, focus.dataset.edge);
+  FC.visible = visibleNodes;
   if (typeof fcAfterRender === 'function') fcAfterRender(visibleNodes);
   $('fcEmpty').classList.toggle('hidden', FC.nodes.size > 0);
   fcApplyView(); fcRenderTable(); fcRefreshAssets();
