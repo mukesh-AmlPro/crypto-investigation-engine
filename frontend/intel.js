@@ -162,6 +162,13 @@ async function investigateWallet(network, address) {
   } catch (err) { msg($('walletMessage'), err.message, 'error'); $('walletResult').classList.add('hidden'); }
   finally { $('walletGo').disabled = false; $('walletGo').textContent = 'Investigate wallet'; }
 }
+function incidentTable(network, matches, empty) {
+  if (!matches || !matches.length) return `<p class="hint">${esc(empty)}</p>`;
+  return table(['Incident type', 'Match', 'Address', 'Transaction', 'Reviewed', 'Sources'], matches.map(x => [
+    esc(x.scam_type), esc(x.match_type), addrLink(network, x.address), x.tx_hash ? txLink(network, x.tx_hash) : '—', esc(fmtTime(x.reviewed_at)),
+    (x.evidence_urls || []).filter(u => /^https?:\/\//i.test(u)).map(u => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer nofollow">Source</a>`).join(', ') || 'No source URL supplied'])) +
+    '<p class="hint">Community reports reviewed by a Super Admin. Check the linked on-chain evidence and sources; a report does not establish identity or ownership.</p>';
+}
 function renderWallet(p) {
   $('walletResult').classList.remove('hidden');
   $('wTitle').textContent = `${p.network_name} wallet`; $('wAddress').textContent = p.address;
@@ -194,6 +201,7 @@ function renderWallet(p) {
   $('wVolumes').innerHTML = table(['Asset', 'Incoming', 'Outgoing', 'In #', 'Out #'], p.volumes.map(v => [esc(v.asset), esc(v.incoming), esc(v.outgoing), v.in_count, v.out_count]));
   // DeFi exposure
   const dx = p.defi_exposure || {protocols: []};
+  $('wIncidents').innerHTML = incidentTable(p.network, p.incident_matches, 'No accepted incident reports match this wallet or its returned counterparties. Unverified and rejected submissions are never used.');
   $('wDefi').innerHTML = (dx.protocols.length ? table(['Protocol', 'Interactions', 'In / Out', 'Assets', 'Contracts (source)'],
     dx.protocols.map(x => [esc(x.protocol), x.interactions, `${x.in_count} / ${x.out_count}`, esc(x.assets.join(', ')),
       x.contracts.map(k => `${addrLink(p.network, k.address)} ${esc(k.label || '')}` +
@@ -379,6 +387,7 @@ async function investigateTx(network, hash) {
     $('txTransfers').innerHTML = table(['From', 'To', 'Asset', 'Amount', 'Type'], t.transfers.map(x => [addrLink(network, x.from_address), addrLink(network, x.to_address), esc(x.asset), esc(x.amount), esc(x.kind)])) +
       (t.inputs ? '<p class="hint">UTXO inputs: ' + t.inputs.map(i => esc(short(i.address)) + ' ' + esc(i.amount)).join(', ') + '</p>' : '');
     $('txParties').innerHTML = table(['Address', 'Sanctions', 'Labels'], t.parties.map(p => [addrLink(network, p.address, p.address), `<span class="${sancClass(p.sanctions)}">${esc(p.sanctions)}</span>`, esc(p.labels.map(l => l.label).join(', ') || '—')]));
+    $('txParties').insertAdjacentHTML('beforeend', '<h3 style="font-size:12px;margin-top:12px">Reviewed incident reports</h3>' + incidentTable(network, t.incident_matches, 'No accepted incident reports match this transaction or its parties.'));
     $('txRiskText').textContent = (t.risk.explanation || '') + ' ' + (t.risk.disclaimer || '');
     $('txRaw').textContent = JSON.stringify(t, null, 2); $('txRaw').classList.add('hidden');
   } catch (err) { msg($('txMessage'), err.message, 'error'); $('txResult').classList.add('hidden'); }

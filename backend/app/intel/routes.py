@@ -11,7 +11,7 @@ from app.chains.base import ChainError, now_iso
 from app.chains.registry import ORDER, UnknownNetwork, all_networks, get_adapter
 from app.chains.validation import InvalidAddress
 from app.db import connect
-from app.intel import account_clustering, clustering, crosschain, reports, risk, sanctions
+from app.intel import account_clustering, clustering, crosschain, incidents, reports, risk, sanctions
 from app.intel.labels import labels_for
 from app.intel.profile import build_profile, summarise
 from app.intel.trace import trace as run_trace
@@ -20,6 +20,7 @@ from app.entitlements import reserve as reserve_search, finish as finish_search
 
 router = APIRouter(prefix="/intel", tags=["Investigation intelligence"])
 NET = Path(..., pattern=r"^[a-z0-9-]{2,40}$")
+router.include_router(incidents.router)
 
 
 async def _guard(coro):
@@ -143,6 +144,8 @@ async def transaction_investigation(network: str = NET, tx_hash: str = Path(...,
         screens = {p: sanctions.screen_address(db, network, p) for p in parties}
         labels = labels_for(db, network, parties, user.get("tenant_id", "default"))
         dataset = sanctions.dataset_available(db)
+        matches = incidents.accepted_for_tx_hash(db, network, tx_hash) + incidents.accepted_for_addresses(db, network, parties)
+    tx["incident_matches"] = list({m["id"]: m for m in matches}.values())
     tx["parties"] = [{"address": p, "sanctions": screens[p]["classification"], "labels": labels.get(p, [])} for p in parties]
     tx["risk"] = risk.transaction_risk(tx["transfers"], screens, participants=parties) if dataset else {
         "band": "Insufficient data", "explanation": "No sanctions dataset ingested yet.", "disclaimer": risk.DISCLAIMER}
