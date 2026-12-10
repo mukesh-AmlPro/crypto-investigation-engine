@@ -95,24 +95,121 @@ async def test_state_diff_unsupported_provider_is_a_typed_not_supported():
         await state_diff("bitcoin", TX)
 
 
-def test_capability_matrix_covers_all_23_networks_and_never_claims_simulation():
+def test_capability_matrix_covers_all_networks_and_marks_simulation_provider_dependent():
     from app.chains.registry import ORDER
     r = client.get("/api/v1/intel/execution/capabilities").json()["networks"]
     assert [n["network"] for n in r] == ORDER
     for n in r:
         assert set(n["capabilities"]) == {"call_trace", "logs", "balance_changes", "state_diff", "simulation",
                                           "verified_source", "storage_reads", "gas_detail"}
-        assert n["capabilities"]["simulation"]["status"] == "not_supported"
+        assert n["capabilities"]["simulation"]["status"] in ("provider_dependent", "not_supported")
     eth = capabilities("ethereum")["capabilities"]
     assert eth["call_trace"]["status"] == "provider_dependent" and eth["logs"]["status"] == "supported"
+    assert eth["simulation"]["status"] == "provider_dependent" and "nothing is signed or sent" in eth["simulation"]["basis"]
     assert all(v["status"] == "not_supported" for v in capabilities("bitcoin")["capabilities"].values())
     assert client.get("/api/v1/intel/execution/capabilities/nope-net").status_code == 404
 
 
 def test_simulation_and_api_errors_are_typed():
-    r = client.post("/api/v1/intel/execution/ethereum/simulate")
+    r = client.post("/api/v1/intel/execution/bitcoin/simulate", json={"from": A, "to": B})
     assert r.status_code == 501 and r.json()["detail"]["code"] == "not_supported"
     bad = client.get(f"/api/v1/intel/execution/ethereum/{'0x1234'}5678/state-diff")
     assert bad.status_code == 422
     non_evm = client.get(f"/api/v1/intel/execution/bitcoin/{TX}/state-diff")
     assert non_evm.status_code == 501 and non_evm.json()["detail"]["code"] == "not_supported"
+
+
+
+# ------------------------------------------------------------------ read-only simulation (Phase B A10)
+from app.intel import evm_execution as ex  # noqa: E402
+
+
+class SimRPC:
+    def __init__(self, call=None, estimate="0x5208", trace=None):
+        self.answers = {"eth_call": call if call is not None else "0x" + "00" * 32, "eth_estimateGas": estimate,
+                        "debug_traceCall": trace}
+        self.calls = []
+        self.name = "Ethereum"
+
+    async def rpc(self, method, params, cache=True):
+        self.calls.append((method, params))
+        answer = self.answers[method]
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    def source_name(self):
+        return "test RPC"
+
+
+def sim(**overrides):
+    return ex.SimulationIn.model_validate({"from": A, "to": TOKEN, "value": "0x0",
+                                          "data": "0xa9059cbb" + "00" * 64, **overrides})
+
+
+@pytest.mark.asyncio
+async def test_simulation_predicts_success_gas_and_token_movement_without_echoing_calldata():
+    trace = {"type": "CALL", "from": A, "to": TOKEN, "value": "0x0", "logs": [transfer_log(A, B, 1000)]}
+    rpc = SimRPC(trace=trace)
+    r = await ex.simulate_call("ethereum", sim(), rpc)
+    assert r["state"].startswith("simulated") and r["outcome"] == "success" and r["gas_estimate"] == 21000
+    assert r["trace_available"] is True and r["trace"]["token_transfers"][0]["raw_amount"] == "1000"
+    assert r["call"]["method_id"] == "0xa9059cbb" and r["call"]["data_bytes"] == 68 and "data" not in r["call"]
+    assert [m for m, _ in rpc.calls] == ["eth_call", "eth_estimateGas", "debug_traceCall"]
+    assert all(m != "eth_sendRawTransaction" and m != "eth_sendTransaction" for m, _ in rpc.calls)
+    assert any("not executed history" in x for x in r["limitations"])
+
+
+@pytest.mark.asyncio
+async def test_simulation_reports_reverts_and_missing_tracer_honestly():
+    rpc = SimRPC(call=SourceUnavailable("Ethereum RPC error: execution reverted: " + err_string("Paused")),
+                 estimate=SourceUnavailable("Ethereum RPC error: execution reverted"),
+                 trace=SourceUnavailable("Ethereum RPC error: the method debug_traceCall does not exist/is not available"))
+    r = await ex.simulate_call("ethereum", sim(), rpc)
+    assert r["outcome"] == "reverted" and r["revert_reason"] == "Paused"
+    assert r["gas_estimate"] is None and "reverted" in r["gas_estimate_error"]
+    assert r["trace_available"] is False and "does not expose debug_traceCall" in r["trace_note"]
+
+
+@pytest.mark.asyncio
+async def test_simulation_passes_block_and_gas_and_refuses_bad_input():
+    rpc = SimRPC(trace={"type": "CALL", "from": A, "to": TOKEN})
+    await ex.simulate_call("ethereum", sim(block="0x10", gas="0x7a120"), rpc)
+    method, params = rpc.calls[0]
+    assert params[1] == "0x10" and params[0]["gas"] == hex(500_000)
+    for bad in ({"to": "0x123"}, {"data": "0xabc"}, {"value": "100"}, {"block": "pending; drop"}, {"gas": "0x10"}):
+        with pytest.raises(ValueError):
+            await ex.simulate_call("ethereum", sim(**bad), SimRPC())
+    with pytest.raises(NotSupported):
+        await ex.simulate_call("bitcoin", sim(), SimRPC())
+
+
+@pytest.mark.asyncio
+async def test_provider_outage_is_not_reported_as_a_revert():
+    with pytest.raises(SourceUnavailable):
+        await ex.simulate_call("ethereum", sim(), SimRPC(call=SourceUnavailable("Ethereum is unreachable (ConnectTimeout)")))
+
+
+def test_simulate_route_meters_audits_and_validates(monkeypatch):
+    from app.auth import get_current_user
+    from app.db import connect
+    async def fake(network, body, adapter=None):
+        return {"network": network, "outcome": "success", "call": {"to": body.to.lower(), "method_id": None},
+                "trace_available": False}
+    monkeypatch.setattr(ex, "simulate_call", fake)
+    previous = app.dependency_overrides.get(get_current_user)
+    app.dependency_overrides[get_current_user] = lambda: {"id": "admin-1", "email": "admin@example.test",
+                                                          "role": "super_admin", "tenant_id": "default", "is_active": True}
+    try:
+        ok = client.post("/api/v1/intel/execution/ethereum/simulate", json={"from": A, "to": B})
+        assert ok.status_code == 200 and ok.json()["outcome"] == "success"
+        assert client.post("/api/v1/intel/execution/ethereum/simulate", json={"from": A}).status_code == 422
+        assert client.post("/api/v1/intel/execution/ethereum/simulate",
+                           json={"from": A, "to": B, "extra": 1}).status_code == 422
+        with connect() as db:
+            assert db.execute("SELECT COUNT(*) FROM audit_log WHERE action='transaction.simulated'").fetchone()[0] >= 1
+    finally:
+        if previous is None:
+            app.dependency_overrides.pop(get_current_user, None)
+        else:
+            app.dependency_overrides[get_current_user] = previous
