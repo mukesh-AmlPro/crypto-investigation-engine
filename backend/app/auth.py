@@ -764,6 +764,17 @@ def login(payload: LoginRequest, request: Request, response: Response):
             raise HTTPException(status_code=429, detail=_lock_detail(db, keys))
         row = db.execute("SELECT * FROM users WHERE email=? AND is_active=1", (email,)).fetchone()
         valid = row is not None and verify_password(payload.password, row["password_salt"], row["password_hash"])
+        if row is None:
+            # A self sign-up that is not active yet: with the right password, say why instead of "invalid".
+            waiting = db.execute("SELECT * FROM users WHERE email=? AND is_active=0", (email,)).fetchone()
+            if waiting is not None and verify_password(payload.password, waiting["password_salt"], waiting["password_hash"]):
+                from app.signup import pending_message
+                message = pending_message(waiting)
+                if message:
+                    audit.record(db, "auth.login", outcome="denied", target_type="account", target_id=email,
+                                 details={"reason": "signup_" + str(waiting["signup_status"])})
+                    db.commit()
+                    raise HTTPException(status_code=403, detail=message)
         if not valid:
             _record_failed_login(db, keys)
             audit.record(db, "auth.login", outcome="failure", target_type="account", target_id=email,
@@ -820,7 +831,9 @@ def send_test_email(current=Depends(require_roles(SUPER_ADMIN))):
 @router.get("/options")
 def sign_in_options():
     """Public: which sign-in methods this deployment offers (server settings only, nothing about accounts)."""
-    return {"password": True, "email_code": smtp_configured(), "password_reset_email": email_delivery_configured()}
+    from app.signup import signup_enabled
+    return {"password": True, "email_code": smtp_configured(), "password_reset_email": email_delivery_configured(),
+            "signup": signup_enabled()}
 
 
 @router.post("/login/code/request")

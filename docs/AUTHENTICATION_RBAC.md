@@ -169,3 +169,15 @@ Some hosts block outbound SMTP ports; Railway's Free, Trial and Hobby plans do (
 | `AMLPRO_EMAIL_SENDER_NAME` | Optional display name, default `AMLPro` |
 
 When `AMLPRO_BREVO_API_KEY` is set it is used and SMTP settings are ignored. A failed delivery is logged by the `amlpro.auth` logger with the provider's reason (never the key, the recipient or the code).
+
+## Self sign-up with Super Admin approval
+
+When email works (`/api/v1/auth/options` → `signup: true`), the sign-in page shows **Create account**:
+
+1. The visitor enters name, email, optional organisation and a password (12+, upper, lower, digit).
+2. A 6-digit code is emailed (15 minutes, 5 attempts). Entering it verifies the email; the account is then **pending**.
+3. The Super Admin gets an email and sees the request under **Users → Sign-up requests**: Approve (active Investigator, person emailed) or Reject (optional reason, person emailed).
+
+Responses never reveal whether an email already has an account (the existing owner gets a warning email). Requests are throttled per email and IP. Pending, unverified and rejected accounts cannot sign in; with the right password they are told why. Turn sign-up off with `AMLPRO_SELF_SIGNUP=0`.
+
+API: `POST /api/v1/auth/signup`, `/signup/verify`, `/signup/resend` (public); `GET /api/v1/auth/signups`, `POST /api/v1/auth/signups/{id}/approve|reject` (Super Admin, recent sign-in).
