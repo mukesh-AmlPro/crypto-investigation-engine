@@ -267,3 +267,25 @@ Verified commands: `cd backend && python -m pytest tests/ -q` (866 passed on the
 3. Deploy `main` on Railway when ready, then run the signed-in acceptance steps (L2).
 
 **Next agent tasks:** A13 (2D/3D multi-hop case, exports, accessible fallback), A18 (evidence report from intake candidates and deterministic exports), the rest of A21 (URL trust/egress and tenancy policy record), and the analyst incident library (#103). Alert deduplication across workers is already database-enforced (`UNIQUE(watch_id, alert_type, tx_hash)` with `INSERT OR IGNORE`).
+
+## Recovery checkpoint · 2026-12-10 21:45 IST
+
+Base: `main` at `f9bac7f`. All six required checks green on every merged head; Railway auto-deploys `main`.
+
+| PR | Task | Change | Evidence |
+|---|---|---|---|
+| #260, #261, #262 | Access | One-time env recovery for the Super Admin, temporary passwords, missing-admin bootstrap, QR code for MFA enrollment | Owner signed in with MFA on production (20:55 IST) |
+| #263 | A18 | Analyst review of assistant findings inside a case; report section; stable report hash | `test_case_assistant.py` (15), `test_case_assistant_ui.cjs` (5) |
+| #264 | A18 | Incident intelligence library on current main (supersedes draft #103) | `test_incident_library.py` (10) |
+| #265, #267 | A13 | 3D view of the canvas (same model and evidence panel as 2D), evidence digest, Transfers CSV | `test_flow3d_ui.cjs` (3); signed-in local end-to-end run in Chromium |
+| #266 | A21 | Security boundaries policy record, reviewed egress host list enforced by test, cross-tenant investigation link fixed | `test_security_boundaries.py` (14) |
+
+Production acceptance (signed in as the owner, 20:57 IST, before #263–#267): wallet profile, trace, DeFi decode, Bitcoin pending, case intake preview and read-only simulation all answered 200 with real data.
+
+**Owner actions**
+1. Delete `AMLPRO_SUPER_ADMIN_RECOVERY_PASSWORD` from Railway variables, then change the password in Account security.
+2. Optional: set the `AMLPRO_SMTP_*` variables so email sign-in codes and reset emails work.
+3. Close superseded PRs: #14, #63–#69, #71, #72, #74, #78, #93, #94, #103, #124, #131, #145.
+4. Decide the owner items in `docs/SECURITY_BOUNDARIES.md` (network egress allowlist, shared limiter before scaling out, SSO/SCIM).
+
+**Unblock condition for the remaining acceptance runs:** a signed-in browser session on production to walk a live multi-hop case through 2D/3D and run the case assistant on a real wallet.
