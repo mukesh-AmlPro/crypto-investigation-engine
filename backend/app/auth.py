@@ -797,6 +797,26 @@ def _after_first_factor(db, row, keys, request: Request, response: Response, met
 GENERIC_CODE_MESSAGE = "If the account exists, a sign-in code has been emailed. It expires in 10 minutes."
 
 
+@router.post("/email/test")
+def send_test_email(current=Depends(require_roles(SUPER_ADMIN))):
+    """Super Admin: send a test email to their own address, to check sign-in codes and reset links will arrive.
+    Returns the provider's reason on failure (never credentials)."""
+    provider = email_provider()
+    if provider is None:
+        raise HTTPException(status_code=409, detail="Email is not set up on this server (no sender or provider)")
+    try:
+        _send_email(current["email"], "AMLPro test email",
+                    "This is a test from AMLPro. Sign-in codes and password reset links from this server will arrive "
+                    "like this message. If it went to spam, mark it as not spam.")
+    except Exception as exc:
+        with db_connect() as db:
+            audit.record(db, "auth.email_test", actor=current, outcome="failure", target_type="email", target_id=provider)
+        raise HTTPException(status_code=502, detail=f"Email via {provider} failed: {str(exc)[:240]}")
+    with db_connect() as db:
+        audit.record(db, "auth.email_test", actor=current, target_type="email", target_id=provider)
+    return {"status": "sent", "provider": provider, "to": current["email"]}
+
+
 @router.get("/options")
 def sign_in_options():
     """Public: which sign-in methods this deployment offers (server settings only, nothing about accounts)."""
