@@ -57,6 +57,8 @@ AMLPro has exactly **two** roles (master prompt, section 4). There are no other 
 - The Super Admin is created once by the bootstrap settings below. It can never be created through the API or the dashboard; the API only creates Investigators.
 - Roles cannot be changed through the API: there is no promotion (including self-promotion) to Super Admin, and the Super Admin cannot be demoted or deactivated.
 - **MFA is always mandatory** for the Super Admin, in every environment. Until MFA is set up, the Super Admin's session can only complete MFA enrolment. `AMLPRO_MFA_REQUIRED_ROLES=investigator` can additionally require MFA for Investigators.
+- **Forgotten password, no email set up — Super Admin (hosted):** set `AMLPRO_SUPER_ADMIN_RECOVERY_PASSWORD` (12+ characters, upper, lower, digit) in the deployment variables and redeploy. On start-up it sets that password, resets the Super Admin's MFA, clears its sign-in lockout and signs out every session, once per distinct value (a salted marker prevents re-applying after a later password change), and writes `user.super_admin_recovered_env` to the audit trail. Sign in, set up MFA, then remove the variable (production configuration warns while it is set).
+- **Forgotten password, no email set up — Investigator:** the Super Admin uses *Temporary password* in User administration (`POST /api/v1/auth/users/{id}/password/reset`, step-up required). The Investigator is signed out everywhere, signs in with the temporary password and is asked to choose a new one.
 - **Account recovery** (lost authenticator and recovery codes, or forgotten password without email configured): only on the server itself, with `py start_amlpro.py recover-admin` (or `python -m app.recover_super_admin [--password]` inside the container). It resets the Super Admin's MFA, optionally sets a new password, signs out every session and writes `user.super_admin_recovered_offline` to the audit trail. MFA must be set up again at the next sign-in. Nobody can reset the Super Admin's MFA through the website.
 
 ### Upgrading from the old three roles
@@ -138,3 +140,19 @@ Browser sessions receive an `amlpro_csrf` cookie. Every cookie-authenticated `PO
 ## Local development
 
 For the local Super Admin, set `AMLPRO_BOOTSTRAP_ADMIN_EMAIL` and `AMLPRO_BOOTSTRAP_ADMIN_PASSWORD` before starting the backend. Use a password of at least 12 characters. Open `/dashboard/` and sign in. In development the cookie is not marked Secure; never use development settings on a public production deployment.
+
+## Turning on email sign-in codes and password-reset emails
+
+Both work only when the server can send email. Check `GET /api/v1/auth/options`: `email_code` and `password_reset_email` must be `true`. Set these deployment variables (any SMTP provider; free tiers such as Brevo, or a Gmail account with an app password, are enough for a small team):
+
+```
+AMLPRO_SMTP_HOST=smtp-relay.brevo.com      # or smtp.gmail.com
+AMLPRO_SMTP_PORT=587
+AMLPRO_SMTP_STARTTLS=true
+AMLPRO_SMTP_USERNAME=<SMTP login>
+AMLPRO_SMTP_PASSWORD=<SMTP key or app password>
+AMLPRO_SMTP_FROM=AMLPro <alerts@your-domain>
+AMLPRO_PASSWORD_RESET_URL=https://<your AMLPro host>/dashboard/
+```
+
+After a redeploy, the sign-in page offers "Email me a sign-in code" and "Forgot password?", for the Super Admin and every Investigator. MFA, where enrolled, is still required after an email code.
