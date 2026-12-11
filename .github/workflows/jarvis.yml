@@ -1,0 +1,30 @@
+name: JARVIS
+
+on:
+  pull_request:
+    branches: [main]
+    paths: ["jarvis/**", "docs/roadmap/**", ".github/workflows/jarvis.yml"]
+  push:
+    branches: [main]
+    paths: ["jarvis/**", "docs/roadmap/**", ".github/workflows/jarvis.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install JARVIS dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r jarvis/requirements.txt pytest
+      - name: Run JARVIS security and status tests
+        run: python -m pytest -q jarvis/tests
