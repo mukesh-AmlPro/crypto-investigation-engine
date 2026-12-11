@@ -91,10 +91,13 @@ A provider policy refusal is reported as a configuration limitation, not misrepr
 
 Branch: `feat/s4-5-incident-examples`, based on `main` commit `721e7ef15e8313e76a4d413ec23043a0357e2d76`. Implementation commit under test: `9aac89b2c5e0b08d89045b14a2877e08a4f0a54d` (subsequent documentation and roadmap commits followed).
 
-- `node --test scripts/tests/test_incident_examples_ui.cjs` — **8 passed, 0 failed**, run in an isolated snapshot populated from the feature branch.
+- `node --test scripts/tests/test_incident_examples_ui.cjs` — **9 passed, 0 failed**, run in an isolated snapshot populated from the feature branch.
 - `node --check frontend/incident-examples.js` — **passed**.
-- Exact-head GitHub Actions — pending pull request creation.
+- Exact-head GitHub Actions: frontend syntax/UI suite and Python roadmap regeneration check passed at commit `69c65a919be2c9c9ee39dcd0caed0bf240d086bd` in [run 48810511407](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48810511407). Other required Actions workflows were still running when this report was updated.
 - Backend tests — no backend files changed. Local full backend suite not run: this Windows environment has no installed Python interpreter (`py -3 --version` reports no installed Python; `python.exe` resolves to the WindowsApps stub). Backend CI will run against the exact PR head.
 - Browser/production real-data verification — pending; no production deployment or production access was used.
 
 See [Explorer incident example provenance](docs/EXPLORER_INCIDENT_EXAMPLES.md). S4.5 must remain unaccepted until CI passes and an owner-authorized production real-data check is recorded.
+
+
+- `python scripts/roadmap.py` is run in the frontend CI job; the generated `ROADMAP.md` is verified with `git diff --exit-code -- ROADMAP.md`. Both steps passed for the recorded head. Local Python execution was unavailable.
