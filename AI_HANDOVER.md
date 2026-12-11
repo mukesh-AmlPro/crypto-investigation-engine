@@ -29,3 +29,11 @@
 - 2026-12-04 (evening): PRs #38–#44 merged by Claude at owner's request. Scam network `app/intel/scam_network.py` + `frontend/scamnetwork.js`. Tests 346.
 - 2026-12-04 (evening): PR #45 merged. Approvals `app/intel/approvals.py` + `frontend/approvals.js`, docs/APPROVALS.md. Tests 350. All master-prompt feature sections now have code; next = live verification on the owner's machine.
 - 2026-12-04 (night): PRs #49–#52: screening, intelligence review workflow, case links/findings/decision/report, public website + scam reports. Tests 362. All master-prompt sections now have code; remaining work is live verification and provider keys (Polygon/Base history, Polkadot Subscan, Bitcoin Cash).
+
+
+## Current S2.5 checkpoint — 2026-12-11
+
+- Current verified base: main `d27f119b775c91fcb3b9fa1eb323b148b11af347` (S6.5 event-assisted monitoring merged by owner as #332). Recheck main before next change.
+- Branch `feat/s2-5-public-coverage-link`: adds public landing-page link to `docs/NETWORK_STATUS.md`, Node UI regression, frontend workflow step, and docs/status note. PR creation and exact-head CI pending.
+- S2.5 status remains TESTING. The live all-registered matrix `48810871409` at `1876cfdec9641427dbd02ff286d0f84a773615e7` succeeded, but it predates this UI change and does not establish production website behavior.
+- Superseded PRs #320 (manual root-level register) and #324 (Ethereum-only subscription) were closed with their branches retained after current-main reconciliation. No branch was deleted, and no merge or deployment was performed.
