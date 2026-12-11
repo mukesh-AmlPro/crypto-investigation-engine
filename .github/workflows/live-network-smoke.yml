@@ -41,6 +41,11 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
+      - name: Verify free Ethereum newHeads WebSocket subscription
+        working-directory: backend
+        timeout-minutes: 2
+        run: PYTHONPATH=. python scripts/ethereum_subscription_smoke.py
+
       - name: Check Safe Transaction Service reachability (informational)
         working-directory: backend
         continue-on-error: true
