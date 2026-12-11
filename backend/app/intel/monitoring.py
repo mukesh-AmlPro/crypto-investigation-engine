@@ -58,12 +58,19 @@ ALERT_TYPES["flagged_inflow"] = "high"
 ALERT_TYPES["flagged_inflow_indirect"] = "medium"
 PAGE_SIZE = 50
 BSC_EVENT_NETWORK = "bnb-smart-chain"
+ETH_EVENT_NETWORK = "ethereum"
 BSC_WS_DEFAULT = "wss://bsc-rpc.publicnode.com"
+ETH_WS_DEFAULT = "wss://ethereum-rpc.publicnode.com"
 EVENT_RECHECK_SECONDS = 300
 SUBSCRIPTION_STATE = {
     "status": "idle", "connected": False, "subscribed": False,
     "last_event_at": None, "last_check_at": None, "last_block": None, "last_error": None,
 }
+ETH_SUBSCRIPTION_STATE = {
+    "status": "idle", "connected": False, "subscribed": False,
+    "last_event_at": None, "last_check_at": None, "last_block": None, "last_error": None,
+}
+SUBSCRIPTION_STATES = {BSC_EVENT_NETWORK: SUBSCRIPTION_STATE, ETH_EVENT_NETWORK: ETH_SUBSCRIPTION_STATE}
 # Providers index blocks late: a transfer mined just before the previous check can appear after it, with an older
 # timestamp. The timestamp boundary therefore keeps reading this far before the previous successful check.
 INDEXING_LAG = timedelta(minutes=30)
@@ -142,42 +149,58 @@ def interval_minutes() -> int:
         return 15
 
 
-def subscription_enabled() -> bool:
-    """Enable the free BNB new-head accelerator alongside the periodic polling safety net."""
-    value = os.getenv("AMLPRO_MONITOR_BSC_SUBSCRIPTIONS", "true").strip().lower()
-    return interval_minutes() > 0 and value not in {"0", "false", "off", "no"}
+def subscription_enabled(network_id: str = BSC_EVENT_NETWORK) -> bool:
+    """Enable free head subscriptions for supported networks; polling remains authoritative."""
+    settings = {
+        BSC_EVENT_NETWORK: "AMLPRO_MONITOR_BSC_SUBSCRIPTIONS",
+        ETH_EVENT_NETWORK: "AMLPRO_MONITOR_ETH_SUBSCRIPTIONS",
+    }
+    variable = settings.get(network_id)
+    if not variable or interval_minutes() <= 0:
+        return False
+    value = os.getenv(variable, "true").strip().lower()
+    return value not in {"0", "false", "off", "no"}
 
 
-def subscription_url() -> str:
-    return (os.getenv("AMLPRO_SOURCE_BNB_SMART_CHAIN_WS_URL")
-            or os.getenv("BNB_SMART_CHAIN_WS_URL")
-            or BSC_WS_DEFAULT).strip()
+def subscription_url(network_id: str = BSC_EVENT_NETWORK) -> str:
+    configured = {
+        BSC_EVENT_NETWORK: ("AMLPRO_SOURCE_BNB_SMART_CHAIN_WS_URL", "BNB_SMART_CHAIN_WS_URL", BSC_WS_DEFAULT),
+        ETH_EVENT_NETWORK: ("AMLPRO_SOURCE_ETHEREUM_WS_URL", "ETHEREUM_WS_URL", ETH_WS_DEFAULT),
+    }.get(network_id)
+    if not configured:
+        raise ValueError("unsupported event-subscription network")
+    primary, legacy, default = configured
+    return (os.getenv(primary) or os.getenv(legacy) or default).strip()
 
 
-def subscription_provider() -> str:
+def subscription_provider(network_id: str = BSC_EVENT_NETWORK) -> str:
     try:
-        return urlsplit(subscription_url()).hostname or "configured WebSocket"
+        return urlsplit(subscription_url(network_id)).hostname or "configured WebSocket"
     except ValueError:
         return "configured WebSocket"
 
 
-def subscription_status() -> dict:
+def subscription_status(network_id: str = BSC_EVENT_NETWORK) -> dict:
+    state = SUBSCRIPTION_STATES.get(network_id)
+    if state is None:
+        return {"enabled": False, "network": network_id, "status": "unsupported"}
+    enabled = subscription_enabled(network_id)
     return {
-        "enabled": subscription_enabled(),
-        "network": BSC_EVENT_NETWORK,
-        "provider": subscription_provider(),
+        "enabled": enabled,
+        "network": network_id,
+        "provider": subscription_provider(network_id),
         "event": "newHeads",
         "recheck_interval_seconds": EVENT_RECHECK_SECONDS,
-        "status": SUBSCRIPTION_STATE["status"] if subscription_enabled() else "disabled",
-        "connected": bool(SUBSCRIPTION_STATE["connected"]) if subscription_enabled() else False,
-        "subscribed": bool(SUBSCRIPTION_STATE["subscribed"]) if subscription_enabled() else False,
-        "last_event_at": SUBSCRIPTION_STATE["last_event_at"],
-        "last_check_at": SUBSCRIPTION_STATE["last_check_at"],
-        "last_block": SUBSCRIPTION_STATE["last_block"],
-        "last_error": SUBSCRIPTION_STATE["last_error"],
+        "status": state["status"] if enabled else "disabled",
+        "connected": bool(state["connected"]) if enabled else False,
+        "subscribed": bool(state["subscribed"]) if enabled else False,
+        "last_event_at": state["last_event_at"],
+        "last_check_at": state["last_check_at"],
+        "last_block": state["last_block"],
+        "last_error": state["last_error"],
         "fallback": "periodic address-history polling",
+        "real_time": False,
     }
-
 
 def coverage_statement() -> str:
     minutes = interval_minutes()
@@ -192,7 +215,10 @@ def coverage_statement() -> str:
             (f" For BNB Smart Chain, a keyless WebSocket new-block subscription can trigger a history-based check "
              f"at most every {EVENT_RECHECK_SECONDS} seconds; it accelerates polling but does not stream transaction "
              "evidence directly. If the WebSocket is unavailable, the regular polling schedule remains active."
-             if subscription_enabled() else ""))
+             if subscription_enabled(BSC_EVENT_NETWORK) else "") +
+            (f" Ethereum also uses a free PublicNode new-head WebSocket subscription as a trigger, at most once every "
+             f"{EVENT_RECHECK_SECONDS} seconds; it only schedules normal history checks and is not transaction streaming."
+             if subscription_enabled(ETH_EVENT_NETWORK) else ""))
 
 
 # ------------------------------------------------------------------ schema
@@ -528,12 +554,16 @@ async def _has_bsc_watches() -> bool:
 
 
 async def process_new_head(message: dict, subscription_id: str, last_block: str | None,
-                           last_check: float, now: float | None = None) -> tuple[str | None, float, bool]:
+                           last_check: float, now: float | None = None,
+                           network_id: str = BSC_EVENT_NETWORK) -> tuple[str | None, float, bool]:
     """Validate a newHeads notification and trigger a bounded history check on BNB watches.
 
     Subscription notifications are only a scheduling hint. Alert facts still come from the normal history
     adapter and keep its source provenance and coverage limitations.
     """
+    state = SUBSCRIPTION_STATES.get(network_id)
+    if state is None:
+        return last_block, last_check, False
     params = message.get("params") if isinstance(message, dict) else None
     result = params.get("result") if isinstance(params, dict) and params.get("subscription") == subscription_id else None
     if message.get("method") != "eth_subscription" or not isinstance(result, dict):
@@ -543,57 +573,79 @@ async def process_new_head(message: dict, subscription_id: str, last_block: str 
         return last_block, last_check, False
     if block_hash == last_block:
         return last_block, last_check, False
-    SUBSCRIPTION_STATE.update(status="active", last_event_at=now_iso(), last_block=result.get("number"),
-                              last_error=None)
+    state.update(status="active", last_event_at=now_iso(), last_block=result.get("number"), last_error=None)
     tick = asyncio.get_running_loop().time() if now is None else now
     if tick - last_check < EVENT_RECHECK_SECONDS:
         return block_hash, last_check, True
     SUBSCRIPTION_STATE["last_check_at"] = now_iso()
-    summary = await run_monitoring(network_id=BSC_EVENT_NETWORK)
-    SUBSCRIPTION_STATE["last_summary"] = {k: summary.get(k) for k in ("checked", "alerts", "errors")}
+    summary = await run_monitoring(network_id=network_id)
+    state["last_summary"] = {k: summary.get(k) for k in ("checked", "alerts", "errors")}
     return block_hash, tick, True
 
 
-async def event_subscription_loop():
-    """Use PublicNode's free BNB WebSocket newHeads stream as a bounded trigger; polling remains authoritative."""
+async def _has_network_watches(network_id: str) -> bool:
+    with connect() as db:
+        ensure_schema(db)
+        row = db.execute("""SELECT 1 FROM watchlist w LEFT JOIN monitor_rules r ON r.watch_id=w.id
+                            WHERE w.kind='watch' AND w.network=? AND COALESCE(r.enabled,1)=1 LIMIT 1""",
+                         (network_id,)).fetchone()
+    return row is not None
+
+
+async def _has_bsc_watches() -> bool:
+    return await _has_network_watches(BSC_EVENT_NETWORK)
+
+
+async def _event_subscription_loop(network_id: str):
+    """Use a free newHeads stream only as a bounded history-check trigger; polling remains authoritative."""
+    state = SUBSCRIPTION_STATES[network_id]
     delay = 5
-    while subscription_enabled():
+    while subscription_enabled(network_id):
         try:
-            if not await _has_bsc_watches():
-                SUBSCRIPTION_STATE.update(status="idle", connected=False, subscribed=False)
+            if not await _has_network_watches(network_id):
+                state.update(status="idle", connected=False, subscribed=False)
                 await asyncio.sleep(60)
                 continue
             import websockets
-            async with websockets.connect(subscription_url(), open_timeout=10, close_timeout=3,
+            async with websockets.connect(subscription_url(network_id), open_timeout=10, close_timeout=3,
                                           ping_interval=20, ping_timeout=20, max_size=1_048_576) as ws:
-                SUBSCRIPTION_STATE.update(status="connected", connected=True, subscribed=False, last_error=None)
+                state.update(status="connected", connected=True, subscribed=False, last_error=None)
                 await ws.send(json.dumps({"jsonrpc": "2.0", "id": 1, "method": "eth_subscribe", "params": ["newHeads"]}))
                 ack = json.loads(await asyncio.wait_for(ws.recv(), timeout=20))
                 subscription_id = ack.get("result") if ack.get("id") == 1 and not ack.get("error") else None
                 if not isinstance(subscription_id, str) or not subscription_id:
                     raise RuntimeError("subscription rejected")
-                SUBSCRIPTION_STATE.update(status="waiting_for_event", subscribed=False)
+                state.update(status="waiting_for_event", subscribed=False)
                 last_block, last_check = None, 0.0
                 received_event = False
                 while True:
                     raw = await asyncio.wait_for(ws.recv(), timeout=35 if not received_event else None)
                     message = json.loads(raw)
                     last_block, last_check, handled = await process_new_head(
-                        message, subscription_id, last_block, last_check)
+                        message, subscription_id, last_block, last_check, network_id=network_id)
                     if handled:
                         received_event = True
-                        SUBSCRIPTION_STATE.update(subscribed=True)
+                        state.update(subscribed=True)
         except asyncio.CancelledError:
-            SUBSCRIPTION_STATE.update(status="stopped", connected=False, subscribed=False)
+            state.update(status="stopped", connected=False, subscribed=False)
             raise
         except Exception as exc:
-            SUBSCRIPTION_STATE.update(status="polling_fallback", connected=False, subscribed=False,
-                                      last_error=type(exc).__name__)
-            log.info("BNB event subscription unavailable; periodic polling remains active (%s)", type(exc).__name__)
+            state.update(status="polling_fallback", connected=False, subscribed=False,
+                         last_error=type(exc).__name__)
+            log.info("%s event subscription unavailable; periodic polling remains active (%s)",
+                     network_id, type(exc).__name__)
             await asyncio.sleep(delay)
             delay = min(300, delay * 2)
         else:
             delay = 5
+
+
+async def event_subscription_loop():
+    await _event_subscription_loop(BSC_EVENT_NETWORK)
+
+
+async def ethereum_subscription_loop():
+    await _event_subscription_loop(ETH_EVENT_NETWORK)
 
 
 # ------------------------------------------------------------------ API
@@ -626,7 +678,11 @@ def status(user=Depends(get_current_user)):
             "last_run_at": STATE["last_run_at"], "last_run": STATE["last_run_summary"],
             "coverage": coverage_statement(), "real_time": False,
             "mode": "websocket_accelerated_polling" if subscription_enabled() else "polling",
-            "event_subscription": subscription_status(),
+            "event_subscription": subscription_status(BSC_EVENT_NETWORK),
+            "event_subscriptions": {
+                BSC_EVENT_NETWORK: subscription_status(BSC_EVENT_NETWORK),
+                ETH_EVENT_NETWORK: subscription_status(ETH_EVENT_NETWORK),
+            },
             "missed_page_recovery": {"max_pages_per_check": catchup_pages(), "page_size": PAGE_SIZE}}
 
 
