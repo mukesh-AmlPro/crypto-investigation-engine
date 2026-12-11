@@ -42,6 +42,21 @@ LIMITATIONS = [
 ]
 
 
+
+def destination_rows(d) -> list[dict]:
+    """Flatten a trace's "where the funds went" summary for the report (empty when absent or unavailable)."""
+    if not isinstance(d, dict) or not d.get("available"):
+        return []
+    rows = []
+    for c in d.get("categories") or []:
+        for e in c.get("entities") or []:
+            received = "; ".join(f"{r.get('amount')} {r.get('asset')}" + (f" ({r.get('share_of_sent')}%)" if r.get("share_of_sent") is not None else "")
+                                 for r in e.get("received") or [])
+            rows.append({"category": str(c.get("category", ""))[:40], "entity": str(e.get("entity", ""))[:80], "received": received[:200],
+                         "addresses": ", ".join(str(a.get("address", ""))[:20] + ("…" if len(str(a.get("address", ""))) > 20 else "")
+                                                for a in (e.get("addresses") or [])[:3])})
+    return rows
+
 def ensure_schema(db):
     cols = {r[1] for r in db.execute("PRAGMA table_info(case_notes)")}
     if "kind" not in cols:
@@ -207,6 +222,7 @@ def build_report(db, case_id: str, user: dict) -> dict:
                                "saved_at": inv["updated_at"], "snapshot_sha256": inv["snapshot_sha256"],
                                "trace_summary": snap.get("trace_summary") or snap.get("canvas_summary"),
                                "exposures": snap.get("exposures") or [],
+                               "destinations": destination_rows(snap.get("destinations")),
                                "graph": {"nodes": [n.get("address") for n in (graph.get("nodes") or [])][:200],
                                          "edges": [{"from": e.get("from") or e.get("from_address"), "to": e.get("to") or e.get("to_address"),
                                                     "tx_hash": e.get("tx_hash"), "asset": e.get("asset"), "amount": e.get("amount")}
@@ -287,6 +303,15 @@ def report_pdf(r: dict) -> bytes:
         if inv["exposures"]:
             s.append(_table([["Address", "Exposure", "Hop", "Reason"]] + [[x.get("address"), x.get("exposure"), x.get("hop"), x.get("sanctions")]
                                                                        for x in inv["exposures"][:40]], [60 * mm, 35 * mm, 12 * mm, W - 107 * mm], styles))
+        if inv.get("destinations"):
+            s.append(_p("Where the funds went (labelled destinations, not taint-adjusted)", styles["Heading4"]))
+            s.append(_table([["Category", "Entity", "Received (share of first-hop amount)", "Deposit addresses"]] +
+                            [[d["category"], d["entity"], d["received"], d["addresses"]] for d in inv["destinations"][:30]],
+                            [28 * mm, 45 * mm, 60 * mm, W - 133 * mm], styles))
+            exchanges = sorted({d["entity"] for d in inv["destinations"] if d["category"] == "exchange"})
+            if exchanges:
+                s.append(_p("Next step: ask law enforcement to send preservation requests to " + ", ".join(exchanges) +
+                            ", citing the deposit transactions in the saved investigation.", body))
         nodes, edges = inv["graph"]["nodes"][:40], inv["graph"]["edges"]
         if nodes:
             d = Drawing(W, 70 * mm)
