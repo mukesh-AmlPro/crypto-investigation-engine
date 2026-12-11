@@ -110,5 +110,5 @@ body.light .auth-help{color:#667085}
 
 /* Panels over canvases */
 body.light #fcPanel,body.light #txDrawer,body.light #nodePanel{background:#fffffff5;color:#101828;border-color:#eceef2}
-body.light .fc-row{border-bottom-color:#f2f4f7}
+body.light .fc-item{border-bottom-color:#f2f4f7}
 body.light .wstab{background:#fff;border-color:#eceef2}

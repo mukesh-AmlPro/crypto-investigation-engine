@@ -34,8 +34,8 @@ const FC_CSS = `
 #fcLegend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;border:2px solid}
 #fcStatus{position:absolute;right:12px;top:10px;font-size:11px;color:#c9bba2;background:#0d0b07cc;padding:6px 10px;border-radius:8px}
 #fcZoom{position:absolute;right:12px;bottom:10px;display:flex;flex-direction:column;gap:4px}#fcZoom button{width:30px;height:30px;padding:0}
-.fc-row{display:grid;grid-template-columns:22px 34px minmax(0,1fr) auto;gap:6px;align-items:center;padding:6px 4px;border-bottom:1px solid #482f1d;font-size:11.5px}
-.fc-row.on{opacity:.55}.fc-dir{font-weight:800;font-size:10px;border-radius:5px;padding:2px 4px;text-align:center}.fc-in{background:#14392f;color:#7ce1bb}.fc-out{background:#4a1a26;color:#ff9aaa}
+.fc-item{display:grid;grid-template-columns:22px 34px minmax(0,1fr) auto;gap:6px;align-items:center;padding:6px 4px;border-bottom:1px solid #482f1d;font-size:11.5px}
+.fc-item.on{opacity:.55}.fc-dir{font-weight:800;font-size:10px;border-radius:5px;padding:2px 4px;text-align:center}.fc-in{background:#14392f;color:#7ce1bb}.fc-out{background:#4a1a26;color:#ff9aaa}
 .fc-sw{display:inline-block;width:20px;height:20px;border-radius:6px;border:2px solid #6f5034;cursor:pointer;vertical-align:middle;margin-right:4px}
 .fc-tabs button{background:#3f2816;border:1px solid #4a3820;color:#b9cbe2;border-radius:7px;padding:4px 10px;cursor:pointer;font-size:11px}.fc-tabs button.on{background:#704a2a;color:#fff}
 @media(max-width:1100px){.fc-body{grid-template-columns:1fr}#fcPanel{width:auto;min-height:0}}`;
@@ -366,7 +366,7 @@ async function fcSelectNode(id) {
     `<label class="hint"><input type="checkbox" id="fcAll"> select all shown</label>` +
     list.map((t, i) => { const inc = t.to_address === a, cp = inc ? t.from_address : t.to_address, on = FC.tx.has(fcKey({...t, net: n.net})); const info = fcInfo(n.net, cp);
       const cpn = FC.nodes.get(nid(n.net, cp)) || {address: cp, labels: info.labels || []};
-      return `<div class="fc-row ${on ? 'on' : ''}"><input type="checkbox" data-fci="${i}" ${on ? 'checked disabled' : ''}><span class="fc-dir ${inc ? 'fc-in' : 'fc-out'}">${inc ? 'IN' : 'OUT'}</span>` +
+      return `<div class="fc-item ${on ? 'on' : ''}"><input type="checkbox" data-fci="${i}" ${on ? 'checked disabled' : ''}><span class="fc-dir ${inc ? 'fc-in' : 'fc-out'}">${inc ? 'IN' : 'OUT'}</span>` +
         `<span><b>${escapeHtml(fcAmt(fcNum(t.amount)))} ${escapeHtml(t.asset)}</b><br><span class="mono" title="${escapeHtml(cp || '')}">${escapeHtml(fcTitle(cpn))}</span>${/Confirmed|Potential/.test(info.sanctions || '') ? ' <span class="badge b-bad">sanctioned</span>' : ''}${(info.labels || []).some(l => l.category === 'bridge') ? ' <span class="badge b-warn">bridge</span>' : ''}</span>` +
         `<span class="hint" style="text-align:right">${escapeHtml(t.timestamp ? new Date(t.timestamp).toLocaleDateString() : '')}<br>${txLink(n.net, t.tx_hash)}</span></div>`; }).join('') +
     (list.length ? '' : '<p class="hint">No transfers in this direction in the retrieved sample.</p>'))) +
@@ -461,7 +461,7 @@ function fcRelatedHtml(n, d, filter) {
       const dir = r.in && r.out ? 'IN/OUT' : r.in ? 'IN' : 'OUT';
       const assets = [...r.assets.entries()].sort((x, y) => y[1] - x[1]).slice(0, 3).map(([k, v]) => `${fcAmt(v)} ${k}`).join(' · ');
       const title = fcTitle(node || {address: r.address, labels: info.labels || []});
-      return `<div class="fc-row ${shown ? 'on' : ''}"><button class="btn ${shown ? 'secondary' : ''}" type="button" data-fcrel="${escapeHtml(r.address)}" title="${shown ? 'Remove from canvas' : 'Add to canvas'}" aria-label="${shown ? 'Remove' : 'Add'} ${escapeHtml(title)}">${shown ? '✓' : '+'}</button>` +
+      return `<div class="fc-item ${shown ? 'on' : ''}"><button class="btn ${shown ? 'secondary' : ''}" type="button" data-fcrel="${escapeHtml(r.address)}" title="${shown ? 'Remove from canvas' : 'Add to canvas'}" aria-label="${shown ? 'Remove' : 'Add'} ${escapeHtml(title)}">${shown ? '✓' : '+'}</button>` +
         `<span class="fc-dir ${r.in && !r.out ? 'fc-in' : 'fc-out'}">${dir}</span>` +
         `<span>${node ? `<a href="#" data-fcgo="${escapeHtml(cid)}">${escapeHtml(title)}</a>` : `<span class="mono" title="${escapeHtml(r.address)}">${escapeHtml(title)}</span>`}` +
         `${/Confirmed|Potential/.test(info.sanctions || '') ? ' <span class="badge b-bad">sanctioned</span>' : ''}<br><span class="hint">${escapeHtml(assets)}</span></span>` +
