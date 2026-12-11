@@ -13,6 +13,15 @@ py -m venv %USERPROFILE%\amlpro-jarvis-venv
 
 Open the printed `http://127.0.0.1:8765/#token=…` link. Keep it private.
 
+## Hindi voice
+
+- On the status page: **🔊 हिंदी में सुनाओ** reads the briefing aloud with your browser's Hindi voice (Chrome: "Google हिन्दी"),
+  and the **पूछिए** box answers questions such as "स्टेटस क्या है?", "मेरा क्या काम बाकी है?", "वेबसाइट ठीक है?".
+- Offline push-to-talk on the PC: `pip install -r jarvis\requirements-voice.txt`, then `python -m jarvis.voice`
+  (speech recognition stays on the PC; answers use the Windows Hindi voice "Microsoft Hemant" if installed:
+  Settings → Time & language → Speech → Add voices → Hindi).
+- JARVIS has its own calm, polite Hindi persona; it does not imitate any real voice actor.
+
 ## Security
 
 - Listens on 127.0.0.1 only; Host header must be 127.0.0.1/localhost (blocks DNS rebinding).
