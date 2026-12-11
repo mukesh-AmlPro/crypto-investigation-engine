@@ -25,6 +25,11 @@ ALL_NETWORKS = ["bitcoin", "ethereum", "tron", "bnb-smart-chain", "polygon", "ar
 #   monero   - private ledger; address history cannot be verified by design
 #   (sui was disabled when Mysten retired public JSON-RPC; it now reads the public GraphQL endpoint)
 DEFAULT_DISABLED = "base,polkadot,monero"
+DISABLED_REASONS = {
+    "base": "Full address history needs a paid explorer plan (Blockscout PRO, Etherscan paid tier).",
+    "polkadot": "History and transactions need a Subscan API key.",
+    "monero": "Private ledger: address history cannot be verified by design.",
+}
 
 
 def disabled_networks() -> set[str]:
