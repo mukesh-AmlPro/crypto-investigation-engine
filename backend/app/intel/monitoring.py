@@ -9,6 +9,8 @@ How it works (disclosed to users in the dashboard and at /monitoring/status):
   NOT real-time monitoring.
 * The first check of an address records a baseline and raises no activity
   alerts for existing history.
+* Incoming funds from a flagged address (organisation blacklist, accepted incident report, open case subject) raise
+  an alert; optionally also one hop back (app.intel.flagged_inflow).
 Alerts can be acknowledged, assigned, resolved and turned into cases.
 """
 import asyncio
@@ -30,7 +32,7 @@ from app.auth import get_current_user
 from app.chains.base import ChainError, now_iso
 from app.chains.registry import get_adapter
 from app.db import connect
-from app.intel import sanctions
+from app.intel import flagged_inflow, sanctions
 from app.intel.labels import labels_for
 from app.intel.risk import HIGH_RISK_CATEGORIES
 from app.intel.workspace import ensure_schema as ensure_workspace_schema
@@ -51,6 +53,9 @@ STATE = {"last_run_at": None, "last_run_summary": None}
 ALERT_TYPES["coverage_gap"] = "medium"
 # Opt-in: an unconfirmed transfer in the provider's mempool (Esplora networks). Not settled; may be replaced or dropped.
 ALERT_TYPES["pending_transaction"] = "medium"
+# Flagged funds arriving (app.intel.flagged_inflow): sender is flagged, or (opt-in) the sender recently received from one.
+ALERT_TYPES["flagged_inflow"] = "high"
+ALERT_TYPES["flagged_inflow_indirect"] = "medium"
 PAGE_SIZE = 50
 BSC_EVENT_NETWORK = "bnb-smart-chain"
 BSC_WS_DEFAULT = "wss://bsc-rpc.publicnode.com"
@@ -213,6 +218,10 @@ def ensure_schema(db):
         db.execute("ALTER TABLE monitor_rules ADD COLUMN last_success_at TEXT")
     if "alert_pending" not in rule_columns:
         db.execute("ALTER TABLE monitor_rules ADD COLUMN alert_pending INTEGER NOT NULL DEFAULT 0")
+    if "alert_flagged_inflow" not in rule_columns:
+        db.execute("ALTER TABLE monitor_rules ADD COLUMN alert_flagged_inflow INTEGER NOT NULL DEFAULT 1")
+    if "alert_flagged_hop" not in rule_columns:
+        db.execute("ALTER TABLE monitor_rules ADD COLUMN alert_flagged_hop INTEGER NOT NULL DEFAULT 0")
     db.execute("""CREATE TABLE IF NOT EXISTS monitor_seen (
         watch_id TEXT NOT NULL, tx_key TEXT NOT NULL, PRIMARY KEY (watch_id, tx_key))""")
     db.execute("""CREATE TABLE IF NOT EXISTS monitor_counterparties (
@@ -240,24 +249,25 @@ def _rules(db, watch_id: str) -> dict:
         return dict(row)
     return {"watch_id": watch_id, "enabled": 1, "direction": "both", "large_threshold": None, "assets": "",
             "alert_activity": 0, "alert_new_counterparty": 1, "alert_high_risk": 1, "alert_sanctions": 1,
-            "alert_pending": 0, "baseline_done": 0, "last_checked_at": None, "last_attempt_at": None, "last_success_at": None, "last_error": None}
+            "alert_pending": 0, "alert_flagged_inflow": 1, "alert_flagged_hop": 0, "baseline_done": 0, "last_checked_at": None, "last_attempt_at": None, "last_success_at": None, "last_error": None}
 
 
 def _save_rules(db, r: dict):
     db.execute("""INSERT INTO monitor_rules (watch_id,enabled,direction,large_threshold,assets,alert_activity,alert_new_counterparty,
-                  alert_high_risk,alert_sanctions,alert_pending,baseline_done,last_checked_at,last_attempt_at,last_success_at,
+                  alert_high_risk,alert_sanctions,alert_pending,alert_flagged_inflow,alert_flagged_hop,baseline_done,last_checked_at,last_attempt_at,last_success_at,
                   last_error,updated_at)
                   VALUES (:watch_id,:enabled,:direction,:large_threshold,:assets,:alert_activity,:alert_new_counterparty,
-                  :alert_high_risk,:alert_sanctions,:alert_pending,:baseline_done,:last_checked_at,:last_attempt_at,
+                  :alert_high_risk,:alert_sanctions,:alert_pending,:alert_flagged_inflow,:alert_flagged_hop,:baseline_done,:last_checked_at,:last_attempt_at,
                   :last_success_at,:last_error,:updated_at)
                   ON CONFLICT(watch_id) DO UPDATE SET enabled=excluded.enabled, direction=excluded.direction,
                   large_threshold=excluded.large_threshold, assets=excluded.assets, alert_activity=excluded.alert_activity,
                   alert_new_counterparty=excluded.alert_new_counterparty, alert_high_risk=excluded.alert_high_risk,
                   alert_sanctions=excluded.alert_sanctions, alert_pending=excluded.alert_pending,
+                  alert_flagged_inflow=excluded.alert_flagged_inflow, alert_flagged_hop=excluded.alert_flagged_hop,
                   baseline_done=excluded.baseline_done,
                   last_checked_at=excluded.last_checked_at, last_attempt_at=excluded.last_attempt_at,
                   last_success_at=excluded.last_success_at, last_error=excluded.last_error, updated_at=excluded.updated_at""",
-               {"alert_pending": 0, **r, "updated_at": now_iso()})
+               {"alert_pending": 0, "alert_flagged_inflow": 1, "alert_flagged_hop": 0, **r, "updated_at": now_iso()})
 
 
 def _d(v):
@@ -348,6 +358,10 @@ async def check_watch(watch_id: str) -> dict:
         baseline = not rules["baseline_done"]
         cps = [t.get("to_address") if t["direction"] == "out" else t.get("from_address") for t in items]
         labels = labels_for(db, watch["network"], [c for c in cps if c], watch["tenant_id"])
+        senders = [cp for t, cp in zip(items, cps) if cp and t["direction"] == "in"]
+        flags = flagged_inflow.flagged(db, watch["tenant_id"], watch["network"], senders, watch["owner_user_id"]) \
+            if rules.get("alert_flagged_inflow", 1) and not baseline else {}
+        hop_candidates = []
         for t, cp in zip(items, cps):
             key = _tx_key(t)
             if key in seen:
@@ -375,6 +389,11 @@ async def check_watch(watch_id: str) -> dict:
                 if s["classification"] == "Confirmed sanctions address match":
                     raised += _raise_alert(db, watch, "sanctions_match", "Transfer with an officially sanctioned address",
                                            {**info, "matches": s["confirmed"]}, t["tx_hash"])
+            if t["direction"] == "in" and cp in flags:
+                raised += _raise_alert(db, watch, "flagged_inflow", "Incoming funds from a flagged address",
+                                       {**info, "flagged": flags[cp], "hops": 1}, t["tx_hash"])
+            elif t["direction"] == "in" and cp and rules.get("alert_flagged_hop"):
+                hop_candidates.append((t, cp, info))
             risky = [l for l in labels.get(cp, []) if HIGH_RISK_CATEGORIES.get(l.get("category"), 0) >= 60]
             if rules["alert_high_risk"] and risky:
                 raised += _raise_alert(db, watch, "high_risk_counterparty", "Transfer with a high-risk labelled address",
@@ -403,6 +422,15 @@ async def check_watch(watch_id: str) -> dict:
         if not page["gap"]:
             rules["last_success_at"] = checked_at
         _save_rules(db, rules)
+    if hop_candidates:
+        histories = await flagged_inflow.sender_histories(get_adapter(watch["network"]), [cp for _, cp, _ in hop_candidates])
+        with connect() as db:
+            exposed = flagged_inflow.one_hop(db, watch, histories)
+            for t, cp, info in hop_candidates:
+                if cp in exposed:
+                    raised += _raise_alert(db, watch, "flagged_inflow_indirect",
+                                           "Incoming funds from a sender that recently received from a flagged address",
+                                           {**info, "exposure": exposed[cp], "hops": 2}, t["tx_hash"])
     pending = await _pending_alerts(watch, rules) if rules.get("alert_pending") and not baseline else None
     if pending:
         raised += pending["alerts"]
@@ -581,6 +609,8 @@ class RulesIn(BaseModel):
     alert_high_risk: bool = True
     alert_sanctions: bool = True
     alert_pending: bool = False
+    alert_flagged_inflow: bool = True
+    alert_flagged_hop: bool = False
 
 
 def _own_watch(db, watch_id: str, user: dict):
