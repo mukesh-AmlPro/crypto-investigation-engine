@@ -8,6 +8,7 @@ AMLPro uses only publicly accessible sources, never PublicAML or commercial AML 
 |---|---|---|---|---|
 | Blockstream Esplora | public explorer API | https://blockstream.info/api | https://blockstream.info/terms | Free, rate limited. Can be pointed at a self-hosted Esplora/mempool instance. |
 | Ethereum JSON-RPC | public RPC node | https://ethereum-rpc.publicnode.com | https://publicnode.com | Balances, blocks, receipts. Override with ETHEREUM_RPC_URL. |
+| Ethereum WebSocket JSON-RPC | public WebSocket RPC | wss://ethereum-rpc.publicnode.com | https://publicnode.com | Free without an account; shared and rate-limited. Used only for `newHeads` triggers that schedule normal address-history checks. Override with `AMLPRO_SOURCE_ETHEREUM_WS_URL`; polling remains the completeness fallback. |
 | Blockscout | open-source explorer API | https://eth.blockscout.com | https://www.blockscout.com | Address history. |
 | TronGrid | public node API (TRON Foundation) | https://api.trongrid.io | https://www.trongrid.io | Free; an API key (TRON_API_KEY) raises rate limits. |
 | BNB Smart Chain JSON-RPC | public RPC node | https://bsc-rpc.publicnode.com | https://publicnode.com | Balances, blocks, receipts. Override with BNB_SMART_CHAIN_RPC_URL. |
