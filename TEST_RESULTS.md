@@ -85,3 +85,10 @@ The per-host pacing fix resolved the earlier 429s on TronGrid, Solana public RPC
 - **PARTIAL (3):** Arbitrum One and Polkadot history need API keys; Monero is partial by design because on-chain amounts and destinations are private.
 
 A provider policy refusal is reported as a configuration limitation, not misrepresented as a general network outage. Re-run `py start_amlpro.py verify-networks` on the actual production environment after provider variables are configured, and record the exact result separately.
+
+
+## S7.4 risk-score contract characterization — pending exact-head CI
+
+- Added seven deterministic synthetic cases in `backend/tests/test_risk_calibration_cases.py`: band cutoffs, insufficient sanctions data, confirmed-match and direct-exposure minimums, label-reliability scaling, recency-only behavior, and one partial-history potential-match score.
+- Inputs are explicitly synthetic. These tests characterize the current provisional formula; they are not true incident labels, not proof of predictive validity, and not a reason to tune weights.
+- Python is unavailable in this Windows session; no local pytest result is claimed. Exact-head backend CI must execute the new module. S7.4 remains IN PROGRESS pending 30–50 public-source cases with independently reviewed expected outcomes.
