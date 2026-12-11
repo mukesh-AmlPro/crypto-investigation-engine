@@ -1,0 +1,47 @@
+import asyncio
+import importlib.util
+from pathlib import Path
+
+from app.chains.base import SourceUnavailable
+
+spec = importlib.util.spec_from_file_location("tier1", Path(__file__).resolve().parents[1] / "scripts" / "tier1_live_check.py")
+tier1 = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(tier1)
+
+
+class Good:
+    async def balance(self, a):
+        return {"balance": "1"}
+
+    async def history(self, a, limit=50, cursor=None):
+        return {"items": [{"tx_hash": "h1"}]}
+
+    async def transaction(self, h):
+        return {"tx_hash": h}
+
+
+class Broken(Good):
+    async def transaction(self, h):
+        raise SourceUnavailable("node down")
+
+
+async def fake_trace(network, address, **kw):
+    return {"nodes": [{"address": address}]}
+
+
+def run(adapter, monkeypatch):
+    monkeypatch.setattr(tier1, "get_adapter", lambda n: adapter)
+    monkeypatch.setattr("app.intel.trace.trace", fake_trace)
+    monkeypatch.setattr(tier1, "SAMPLES", {"bitcoin": "x"})
+    return asyncio.run(tier1.main())
+
+
+def test_all_steps_ok_exits_zero(monkeypatch, capsys):
+    assert run(Good(), monkeypatch) == 0
+    out = capsys.readouterr().out
+    assert "| bitcoin | transaction | ok |" in out and "trace (1 hop)" in out
+
+
+def test_a_failed_step_fails_the_check(monkeypatch, capsys):
+    assert run(Broken(), monkeypatch) == 1
+    assert "FAILED: SourceUnavailable: node down" in capsys.readouterr().out
