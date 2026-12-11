@@ -22,6 +22,8 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: "22"
+      - name: Run curated incident examples UI regressions
+        run: node --test scripts/tests/test_incident_examples_ui.cjs
       - name: Run screening CSV import regressions
         run: node --test scripts/tests/test_screening_import_ui.cjs
       - name: Check frontend JavaScript syntax
