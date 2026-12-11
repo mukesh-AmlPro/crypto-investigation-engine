@@ -8,6 +8,7 @@
       lead: 'Follow funds forward and backward, hop by hop, on an interactive canvas. Every edge is a real transfer with its transaction, source and time.',
       caps: [[A, 'Forward and backward multi-hop tracing', 'Bounded by hops and addresses, with asset, amount and date filters and exclusions.'],
         [A, 'Interactive fund-flow canvas', 'Expand from any node, select transfers, annotate, save and export the graph (PDF).'],
+        [A, 'Where the funds went', 'Labelled destinations of a forward trace by category and entity, with amounts, share of what was sent and the deposit transfers.'],
         [A, 'Path to a target address', 'Highlights the path when the target is reached within the traced hops.'],
         [A, 'Trace completeness', 'Each node states how much of its history was read; gaps are listed, never guessed.'],
         [P, 'Cross-chain hops', 'Bridge legs are linked only with contract evidence on both sides, for the bridges in the label pack.'],

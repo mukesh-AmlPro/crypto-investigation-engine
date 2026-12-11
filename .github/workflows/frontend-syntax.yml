@@ -49,6 +49,9 @@ jobs:
       - name: Run overview UI regressions
         run: node --test scripts/tests/test_overview_ui.cjs
 
+      - name: Run trace destinations UI regressions
+        run: node --test scripts/tests/test_destinations_ui.cjs
+
       - name: Run analytics UI regressions
         run: node --test scripts/tests/test_analytics_ui.cjs
 
