@@ -18,12 +18,12 @@ def test_windows_install_start_authenticated_probe_stop_and_uninstall(tmp_path):
     root = Path(__file__).resolve().parents[2]
     runner = root / "jarvis" / "windows.ps1"
     runtime = tmp_path / "runtime"
-    venv = tmp_path / "venv"
+    venv = runtime / "venv"
 
     def invoke(action, *args, timeout=240):
         result = subprocess.run(
             [shell, "-NoLogo", "-NoProfile", "-NonInteractive", "-File", str(runner),
-             action, "-RuntimeHome", str(runtime), "-VenvPath", str(venv), *args],
+             action, "-RuntimeHome", str(runtime), *args],
             cwd=root, capture_output=True, text=True, timeout=timeout, check=False,
         )
         assert result.returncode == 0, f"{action} failed ({result.returncode}): {result.stdout}
@@ -31,7 +31,8 @@ def test_windows_install_start_authenticated_probe_stop_and_uninstall(tmp_path):
         return result.stdout
 
     invoke("install", timeout=240)
-    invoke("start", "-Quiet", timeout=45)
+    start_output = invoke("start", "-Quiet", timeout=45)
+    assert "token=" not in start_output and "access-token" not in start_output
     process_file = runtime / "service.json"
     token_file = runtime / "access-token"
     try:
