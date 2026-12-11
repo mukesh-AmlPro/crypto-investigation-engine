@@ -218,6 +218,7 @@ function renderWallet(p) {
   stablecoinFreezeFor(p.network, p.address);
   // Balances & volumes
   $('wBalSource').textContent = bal.source ? `${bal.source} · ${fmtTime(bal.retrieved_at)}` : '';
+  if (bal.token_balances_note && !bal.error) setTimeout(() => $('wBalances').insertAdjacentHTML('beforeend', `<p class="hint">${esc(bal.token_balances_note)}</p>`), 0);
   if (typeof pendingCardFor === 'function') pendingCardFor(p.network, p.address);
   $('wBalances').innerHTML = bal.error ? `<div class="message error">${esc(bal.error)}</div>` :
     table(['Asset', 'Contract / issuer', 'Balance'], [[`<b>${esc(bal.asset)}</b>`, 'native', esc(bal.balance)]].concat((bal.tokens || []).map(t => [esc(t.asset), `<span class="mono">${esc(short(t.contract))}</span>`, esc(t.balance) + (t.decimals_known === false ? ' <span class="hint">(raw units)</span>' : '')])));
