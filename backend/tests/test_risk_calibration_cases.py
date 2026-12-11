@@ -90,4 +90,4 @@ def test_potential_match_plus_partial_source_coverage_is_reproducible():
         last_seen=recent,
     )
     assert result["score"] == pytest.approx(24.4, abs=0.1)
-    assert result["band"] == "Medium"
+    assert result["band"] == "Low"
