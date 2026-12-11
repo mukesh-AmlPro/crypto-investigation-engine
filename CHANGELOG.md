@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-11 — S2.5 per-network capability register
+
+- Added `NETWORK_STATUS.md` with all 40 registered networks, the 37 default-enabled distinction, dated public-source results, pagination evidence and explicit provider/protocol limitations.
+- Added a PowerShell refresh command alongside the POSIX command. Network status remains a dated observation, not a permanent guarantee.
+
+
 ## 2026-12-04 — Cinematic public home page
 
 - New hero, "See Beyond Transactions. Uncover the Hidden Flow.", with a lightweight rotating 3D dotted globe (canvas, no library). It is labelled as an illustration and respects reduced motion.
