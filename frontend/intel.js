@@ -402,6 +402,7 @@ async function investigateTx(network, hash) {
     $('txDefi').innerHTML = '<p class="hint">Decodes standard DeFi events from the transaction receipt. Protocols are named only for official or factory-verified contracts.</p>';
     $('txExecution').innerHTML = '<p class="hint">Optional provider-backed call tracing. Requires debug_traceTransaction support on the configured RPC.</p>';
     $('txResult').classList.remove('hidden'); $('txMessage').classList.add('hidden'); $('txId').textContent = t.tx_hash;
+    if (t.fallback_reason) msg($('txMessage'), `Data source note: ${t.fallback_reason}`, t.receipt_unavailable ? 'error' : '');
     $('txRiskBadge').className = badgeClass(t.risk.band); $('txRiskBadge').textContent = 'Risk: ' + t.risk.band;
     const kv = [['Network', netName(network)], ['Status', t.status || '—'], ['Block / ledger', t.block ?? '—'], ['Time', fmtTime(t.timestamp)],
       ['Fee', t.fee ? `${t.fee} ${t.fee_asset}` : '—'], ['Transfers', t.transfers.length], ['Contract interaction', t.contract_interaction ? 'Yes' + (t.method_id ? ` (${t.method_id})` : '') : (t.contract_types || []).join(', ') || 'No'],

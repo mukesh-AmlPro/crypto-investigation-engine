@@ -1203,3 +1203,39 @@ def test_pruned_rpc_transaction_uses_routescan_proxy(transport):
     with pytest.raises(base.NotFound):
         transport(lambda request: httpx.Response(200, json={"jsonrpc": "2.0", "id": 1, "result": None}))
         run(get_adapter("mantle").transaction("0x" + "aa" * 32))
+
+
+def test_mined_transaction_without_receipt_reads_the_explorer(transport):
+    """A pruned node can return an old transaction but not its receipt; the result must not look complete."""
+    h = "0x" + "c3" * 32
+
+    def handler(request):
+        url = str(request.url)
+        if request.method == "POST":
+            method = json.loads(request.content)["method"]
+            result = {"eth_getTransactionByHash": {"hash": h, "blockNumber": "0x100", "from": "0x" + "11" * 20,
+                                                   "to": "0x" + "22" * 20, "value": "0x0", "input": "0x12345678"},
+                      "eth_getTransactionReceipt": None,
+                      "eth_getBlockByNumber": {"timestamp": "0x6553f100"}}.get(method)
+            return httpx.Response(200, json={"jsonrpc": "2.0", "id": 1, "result": result})
+        if url.endswith(f"/api/v2/transactions/{h}"):
+            return httpx.Response(200, json={"hash": h, "block_number": 256, "timestamp": "2023-03-13T08:50:59Z", "status": "ok",
+                                             "value": "0", "fee": {"value": "0"}, "raw_input": "0x12345678",
+                                             "from": {"hash": "0x" + "11" * 20}, "to": {"hash": "0x" + "22" * 20},
+                                             "token_transfers": [{"token": {"type": "ERC-20", "symbol": "DAI", "address_hash": "0x" + "da" * 20, "decimals": "18"},
+                                                                  "total": {"value": "8877507000000000000000000", "decimals": "18"},
+                                                                  "from": {"hash": "0x" + "33" * 20}, "to": {"hash": "0x" + "22" * 20}}]})
+        return httpx.Response(404, json={})
+    transport(handler)
+    tx = run(get_adapter("ethereum").transaction(h))
+    assert tx["source"] == "Blockscout" and tx["status"] == "success" and "receipt" in tx["fallback_reason"]
+    assert [t["asset"] for t in tx["transfers"]] == ["DAI"]
+
+    def no_explorer(request):
+        if request.method == "POST":
+            return handler(request)
+        return httpx.Response(503, json={})
+    transport(no_explorer)
+    base.CACHE.items.clear()
+    tx = run(get_adapter("ethereum").transaction(h))
+    assert tx["status"] is None and tx["receipt_unavailable"] is True and "unknown" in tx["fallback_reason"]
