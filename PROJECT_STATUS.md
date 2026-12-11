@@ -1,3 +1,9 @@
+## Current development checkpoint — 2026-12-11
+
+- **S2.5 network register:** TESTING. The generated adapter capability matrix remains at `docs/NETWORK_STATUS.md`; this branch adds a dated all-40 / 37-default-enabled public-provider snapshot at root `NETWORK_STATUS.md` and a link from the public Coverage section. Exact-head CI is pending.
+- Live provider checks are dated observations; they do not guarantee uptime, exhaustive history, or production configuration.
+- Owner review/merge and an authorized production page/network verification remain required. No deploy performed.
+
 # Project Status — AMLPro Trace
 
 > **Current status (2026-12-11 onward) lives in [`ROADMAP.md`](ROADMAP.md)**, with section and overall percentages calculated from `docs/roadmap/roadmap.json`. The table below is the 2026-12-05 snapshot, kept for history.
