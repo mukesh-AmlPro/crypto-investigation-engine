@@ -1,4 +1,4 @@
-# Risk Methodology (risk-0.1-provisional)
+# Risk Methodology (risk-0.2-golden-floors)
 
 **Status: provisional design assumptions, not a validated scientific or regulatory standard.** A score is a triage indicator, never proof of wrongdoing.
 
@@ -22,6 +22,19 @@ Score = Σ(factor score × weight) rescaled over the factors that have data.
 - Confirmed sanctions match → minimum 90 (Critical).
 - Direct transfer with a sanctioned address → minimum 60 (High).
 
+## Floors (added in risk-0.2 after golden-case calibration)
+In risk-0.1, one strong signal was diluted by the weighted average of the other factors. For example, an officially confirmed hacker address scored 18.5 (Low). Each floor below is shown to the user as an override with its reason:
+- Own label, category ≥ 80 (sanctioned, ransomware, hack, darknet, scam, mixer):
+  - officially confirmed or independently verified → 75 (High);
+  - publicly reported → 60 (High);
+  - community or heuristic → 30 (Medium);
+  - user notes → none.
+- Own label, category 60–79 (law-enforcement seizure): official → 60; community or heuristic → 25.
+- Possible (unconfirmed) sanctions match → 40 (Medium) until reviewed.
+- Direct transfer with a high-risk-labelled counterparty → 30 (Medium).
+- Behavioural indicators → the behaviour score, capped at 55. Patterns alone never reach High.
+- High-risk-labelled counterparties (relationship score ≥ 60) → 30 (Medium).
+
 ## Missing data
 - If the sanctions dataset is not loaded, or factors with data carry <50% of the weight, the band is **Insufficient data** — never Low.
 - No match does not mean safe.
@@ -34,6 +47,29 @@ Every sender and receiver is screened. Confirmed sanctioned party → 95; potent
 
 ## Behavioural indicators (behaviour-0.1)
 Rapid movement (≥90% out within 60 min, ≥2 times), splitting (≥5 recipients), consolidation (≥5 senders within 24 h before an outflow), peel-chain-like (UTXO, ≥3 two-output spends with one output <10%), dormant activation (≥180-day gap), unusual frequency (≥20 transfers/24 h), repeated counterparty (≥5 interactions), high relative value (≥10× median), possible layering (rapid + splitting). Each indicator shows triggering transactions, rule, calculation, period and limitations.
+
+## Golden-case calibration (S7.4)
+`backend/tests/golden/risk_cases.json` holds 15 synthetic investigation situations, each with the band an experienced investigator would expect. `tests/test_risk_golden.py` runs them on every change. Before the floors, 9 of 15 cases scored Low; now all 15 pass. Results on 2026-12-11:
+
+| Case | Situation | Expected | risk-0.2 result |
+|---|---|---|---|
+| G01 | Address on the OFAC SDN list | Critical | Critical (90) |
+| G02 | Busy clean wallet, full history, no labels | Low | Low (0.0) |
+| G03 | Personal wallet, partial history, no labels | Low | Low (6.0) |
+| G04 | Received directly from a sanctioned address | High, Critical | High (60) |
+| G05 | Sent directly to an officially confirmed mixer | Medium, High | Medium (30) |
+| G06 | Address publicly reported as a scam | High | High (60) |
+| G07 | Officially confirmed hacker address | High, Critical | High (75) |
+| G08 | Possible (not confirmed) sanctions match | Medium, High | Medium (40) |
+| G09 | Layering pattern, no labels | Medium | Medium (50) |
+| G10 | Community-labelled gambling site | Low, Medium | Low (7.2) |
+| G11 | One transfer seen, sanctions data unavailable | Insufficient data | Insufficient data (None) |
+| G12 | A third of counterparties carry high-risk labels | Medium, High | Medium (30) |
+| G13 | Only the investigator's own note label | Low | Low (0.0) |
+| G14 | Heuristic scam label only | Medium | Medium (30) |
+| G15 | Officially confirmed ransomware address, dormant 3 years | High, Critical | High (75) |
+
+These cases test the method's internal consistency. They do not validate it against real outcomes. Real-case review (false positives and negatives) is still needed before a score is used for decisions.
 
 ## Before production use
 Test known examples, review false positives and negatives, test indirect exposure, missing data and stale labels, record results in TEST_RESULTS.md and version any change to weights here.

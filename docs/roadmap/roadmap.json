@@ -299,7 +299,9 @@
         {
           "id": "S7.4",
           "title": "Risk score calibration on golden test cases",
-          "status": "NOT STARTED"
+          "status": "TESTING",
+          "evidence": "backend/tests/golden/risk_cases.json (15 cases); backend/tests/test_risk_golden.py; floors documented in docs/RISK_METHODOLOGY.md (risk-0.2)",
+          "next": "Owner/analyst reviews 20 real past cases for false positives and negatives"
         },
         {
           "id": "S7.5",

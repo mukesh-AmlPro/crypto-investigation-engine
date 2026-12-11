@@ -7,7 +7,7 @@ becomes Low risk: it is reported as insufficient data.
 """
 from datetime import datetime, timezone
 
-METHODOLOGY_VERSION = "risk-0.1-provisional"
+METHODOLOGY_VERSION = "risk-0.2-golden-floors"
 WEIGHTS = {"sanctions": 25, "exposure": 20, "behaviour": 15, "attribution": 15,
            "source_reliability": 10, "relationships": 10, "recency": 5}
 BANDS = [(90, "Critical"), (60, "High"), (25, "Medium"), (0, "Low")]
@@ -21,6 +21,15 @@ DISCLAIMER = ("Provisional triage indicator. Weights are unvalidated design assu
 
 def band(score: float) -> str:
     return next(name for threshold, name in BANDS if score >= threshold)
+
+
+def _label_floor(base: float, reliability: float) -> int:
+    """Minimum score set by one label on the address itself: strong categories (>= 80) from reliable sources reach High."""
+    if base >= 80:
+        return 75 if reliability >= 0.9 else 60 if reliability >= 0.7 else 30 if reliability >= 0.4 else 0
+    if base >= 60:
+        return 60 if reliability >= 0.9 else 25 if reliability >= 0.4 else 0
+    return 0
 
 
 def _factor(name, score, explanation, evidence=None, available=True):
@@ -53,12 +62,15 @@ def wallet_risk(*, sanctions: dict, exposure: dict, behaviour: dict | None, labe
     else:
         factors.append(_factor("behaviour", 0, "Fewer than 5 dated transfers retrieved; behaviour not assessable.", available=False))
     # Attribution (own labels)
-    att, ev = 0, []
+    att, ev, label_floor = 0, [], (0, "")
     for l in labels:
         base = HIGH_RISK_CATEGORIES.get(l.get("category"), 0)
         weight = CLASSIFICATION_WEIGHT.get(l.get("classification"), 0)
         if base * weight > att:
             att, ev = base * weight, [f"{l['label']} ({l['classification']}, {l['source']})"]
+        floor = _label_floor(base, weight)
+        if floor > label_floor[0]:
+            label_floor = (floor, f"{l['label']} ({l['classification']})")
     factors.append(_factor("attribution", att, "Highest-risk label on the address weighted by label reliability." if labels
                            else "No labels on this address (absence of a label is not evidence of low risk).", ev))
     # Source reliability: how complete is our view?
@@ -93,6 +105,24 @@ def wallet_risk(*, sanctions: dict, exposure: dict, behaviour: dict | None, labe
     elif direct:
         score = max(score or 0, 60)
         overrides.append("Direct transfer with a sanctioned address sets a minimum score of 60 (High).")
+    # Floors (risk-0.2, calibrated on backend/tests/golden/risk_cases.json): one strong signal must not be diluted
+    # by the weighted average of the other factors. Each floor is listed with its reason.
+    floors = []
+    if label_floor[0]:
+        floors.append((label_floor[0], f"Own label {label_floor[1]} sets a minimum score of {label_floor[0]}."))
+    if cls == "Potential match":
+        floors.append((40, "Possible sanctions match sets a minimum score of 40 (Medium) until it is reviewed."))
+    if risky and not direct:
+        floors.append((30, "Direct transfer with a high-risk-labelled counterparty sets a minimum score of 30 (Medium)."))
+    b_factor = factors[2]
+    if b_factor["available"] and (b_factor["score"] or 0) >= 30:
+        floors.append((min(55, b_factor["score"]), "Behavioural indicators set a minimum score (capped below High: patterns are not proof)."))
+    if factors[5]["available"] and (factors[5]["score"] or 0) >= 60:
+        floors.append((30, "Many high-risk-labelled counterparties set a minimum score of 30 (Medium)."))
+    for value, reason in floors:
+        if value > (score or 0):
+            score = value
+            overrides.append(reason)
     sanctions_known = factors[0]["available"]
     insufficient = (available_weight < 50 or not sanctions_known) and not overrides
     result_band = "Insufficient data" if insufficient or score is None else band(score)
