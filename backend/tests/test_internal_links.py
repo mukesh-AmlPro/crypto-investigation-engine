@@ -78,6 +78,6 @@ def test_workspace_overview_shortcuts_target_existing_pages():
     assert response.status_code == 200
     html = response.text
     routes = re.findall(r'<a class="overview-action" data-overview-route href="([^"]+)"', html)
-    assert routes == ["#wallet", "#transaction", "#flow", "#screen"]
+    assert routes == ["#wallet", "#transaction", "#flow", "#screen", "#graph", "#crosschain", "#cases", "#watchlist"]
     assert all(f'data-page="{route[1:]}"' in html for route in routes)
     assert "across supported blockchain networks" in html
