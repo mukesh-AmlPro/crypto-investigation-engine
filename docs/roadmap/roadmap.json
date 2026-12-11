@@ -258,7 +258,9 @@
         {
           "id": "S6.5",
           "title": "Real-time subscriptions beyond BNB Smart Chain",
-          "status": "NOT STARTED"
+          "status": "IN PROGRESS",
+          "evidence": "Ethereum PublicNode newHeads trigger is implemented alongside BNB, with authenticated status, polling fallback and mocked tests. Free-source live subscription probe added to Actions; exact-head CI pending.",
+          "next": "Review exact-head unit, browser and live WebSocket CI; keep capability labeled event-assisted polling, not real-time wallet streaming."
         },
         {
           "id": "S6.6",
