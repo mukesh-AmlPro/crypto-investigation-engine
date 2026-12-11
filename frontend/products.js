@@ -71,6 +71,7 @@
     cases: {name: 'AMLPro Cases', acc: '#9b7bff', app: 'cases', tag: 'Case management and evidence',
       lead: 'Turn an investigation into documented, auditable work: findings, evidence, graphs and a hashed report.',
       caps: [[A, 'Cases and findings', 'Status, assignment, linked wallets, transactions and saved graphs.'],
+        [A, 'Analytics', 'Screening outcomes, searches per day, alerts by severity, time to resolve and cases, with a written summary from the same numbers.'],
         [A, 'Evidence vault', 'Encrypted files with SHA-256 integrity and retention, legal hold supported.'],
         [A, 'Reports', 'PDF, CSV and JSON with a content hash and data-source citations.'],
         [A, 'Audit trail', 'Tamper-evident (hash-chained) log of security and investigation actions.']],

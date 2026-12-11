@@ -49,6 +49,9 @@ jobs:
       - name: Run overview UI regressions
         run: node --test scripts/tests/test_overview_ui.cjs
 
+      - name: Run analytics UI regressions
+        run: node --test scripts/tests/test_analytics_ui.cjs
+
       - name: Run alert hub UI regressions
         run: node --test scripts/tests/test_alert_hub_ui.cjs
 
