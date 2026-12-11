@@ -318,6 +318,8 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
         ],
     }
     result["completeness"] = completeness.check(result, adapter.family)
+    from app.intel.destinations import summarise
+    result["destinations"] = summarise(result)
     return result
 
 

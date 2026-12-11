@@ -573,7 +573,23 @@ $('traceForm').addEventListener('submit', async e => {
     if (t.path_to_target) highlightPath(t.path_to_target);
   } catch (err) { msg($('traceMessage'), err.message, 'error'); } finally { $('trGo').disabled = false; }
 });
+function landedHtml(d) {
+  if (!d) return '<p class="hint">Run a forward trace to see where funds landed.</p>';
+  if (!d.available) return `<p class="hint">${esc(d.reason || 'Not available for this trace.')}</p>`;
+  const amt = r => r.map(x => `${esc(x.amount)} ${esc(x.asset)}${x.share_of_sent != null ? ` <span class="hint">(${esc(x.share_of_sent)}% of sent)</span>` : ''}`).join('<br>');
+  const sent = (d.seed_sent || []).map(x => `${esc(x.amount)} ${esc(x.asset)}`).join(', ') || '—';
+  if (!d.categories.length) return `<p>Seed sent in the first hop: <b>${sent}</b></p><p class="hint">No labelled destination was reached within the traced hops${d.unlabelled_endpoints ? `; ${esc(d.unlabelled_endpoints)} unlabelled end address(es) can be traced further` : ''}.</p><p class="hint">${esc(d.note)}</p>`;
+  const rows = [];
+  d.categories.forEach(c => c.entities.forEach((e, i) => rows.push([
+    i === 0 ? `<b>${esc(c.category)}</b><br><span class="hint">${amt(c.received)}</span>` : '',
+    esc(e.entity) + (e.source ? `<br><span class="hint">label: ${esc(e.source)}</span>` : ''), amt(e.received),
+    e.addresses.map(a => `${addrLink(G.network, a.address)} <span class="hint">hop ${esc(a.hop)} · ${esc(a.deposits.length)} transfer(s)</span>`).join('<br>')])));
+  return `<p>Seed sent in the first hop: <b>${sent}</b></p>` + table(['Category', 'Entity', 'Received', 'Deposit addresses'], rows) +
+    (d.unlabelled_endpoints ? `<p class="hint">${esc(d.unlabelled_endpoints)} unlabelled end address(es) were not expanded; trace them further or add labels.</p>` : '') +
+    `<p class="hint">${esc(d.note)}</p>`;
+}
 function renderTraceTables(t) {
+  if ($('gLanded')) $('gLanded').innerHTML = landedHtml(t.destinations);
   $('gExposure').innerHTML = t.exposures.length ? table(['Address', 'Exposure', 'Hop', 'Reason', 'Path'], t.exposures.map(x => [addrLink(G.network, x.address), `<span class="badge b-bad">${esc(x.exposure)}</span>`, x.hop, esc(x.sanctions + (x.labels.length ? ' · ' + x.labels.join(', ') : '')), esc((x.path || []).map(short).join(' → '))]))
     : `<p class="hint">No sanctioned or high-risk-labelled address reached${t.summary.sanctions_dataset ? '' : ' (no sanctions dataset loaded — screening incomplete)'}. No match does not mean safe.</p>`;
   const cp = t.completeness;
