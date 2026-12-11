@@ -212,9 +212,16 @@ def test_address_screening_batch_rolls_back_reservations_when_quota_is_insuffici
     with connect() as db:
         ensure_schema(db)
         db.execute("UPDATE plan_entitlements SET wallet_searches=1 WHERE plan='free'")
-    response = TestClient(app).post("/api/v1/intel/screen", json={
-        "network": "bitcoin", "addresses": [CLEAN, PEER], "check_exposure": False
-    })
+    from app.auth import get_current_user
+    previous = app.dependency_overrides[get_current_user]
+    # Quotas apply to investigators; Super Admins are recorded but never blocked.
+    app.dependency_overrides[get_current_user] = lambda: {**previous(), "role": "investigator"}
+    try:
+        response = TestClient(app).post("/api/v1/intel/screen", json={
+            "network": "bitcoin", "addresses": [CLEAN, PEER], "check_exposure": False
+        })
+    finally:
+        app.dependency_overrides[get_current_user] = previous
     assert response.status_code == 429
     with connect() as db:
         rows = [tuple(row) for row in db.execute(
