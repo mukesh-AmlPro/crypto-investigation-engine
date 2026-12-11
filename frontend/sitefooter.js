@@ -1,0 +1,62 @@
+// Public pages: operator line in the footer and a one-line cookie notice.
+// Operator details come from deployment settings (GET /api/v1/public/site-info); nothing is hard-coded.
+// The notice is informational (only strictly necessary cookies exist); hiding it is remembered in localStorage.
+'use strict';
+(function () {
+  const KEY = 'amlpro_cookie_notice_seen';
+  function text(tag, value, cls) { const el = document.createElement(tag); el.textContent = value; if (cls) el.className = cls; return el; }
+
+  function operatorLine(info) {
+    const parts = [];
+    if (info.operator_name) parts.push(info.operator_name);
+    if (info.operator_address) parts.push(info.operator_address);
+    if (info.contact_email) parts.push(info.contact_email);
+    return parts.length ? parts.join(' · ') : 'Operator details will be published before commercial launch.';
+  }
+
+  function footer(info) {
+    document.querySelectorAll('footer').forEach(f => {
+      if (f.querySelector('.site-op')) return;
+      const box = document.createElement('div');
+      box.className = 'site-op';
+      box.style.cssText = 'margin-top:10px;font-size:12.5px;opacity:.85;line-height:1.6';
+      box.appendChild(text('span', operatorLine(info)));
+      box.appendChild(document.createTextNode(' · '));
+      [['/legal#privacy', 'Privacy'], ['/legal#terms', 'Terms'], ['/legal#refunds', 'Refunds'], ['/legal#cookies', 'Cookies'], ['/legal#grievance', 'Grievance officer']]
+        .forEach(([href, label], i) => {
+          if (i) box.appendChild(document.createTextNode(' · '));
+          const a = text('a', label); a.href = href; box.appendChild(a);
+        });
+      f.appendChild(box);
+    });
+  }
+
+  function notice() {
+    let seen = false;
+    try { seen = localStorage.getItem(KEY) === '1'; } catch (e) { seen = false; }
+    if (seen || document.getElementById('cookieNotice')) return;
+    const bar = document.createElement('div');
+    bar.id = 'cookieNotice';
+    bar.setAttribute('role', 'region');
+    bar.setAttribute('aria-label', 'Cookie notice');
+    bar.style.cssText = 'position:fixed;left:16px;right:16px;bottom:16px;z-index:50;max-width:640px;margin:0 auto;display:flex;gap:12px;align-items:center;' +
+      'padding:12px 14px;border-radius:12px;background:#1d1a16f2;color:#f3ede4;border:1px solid #ffffff24;box-shadow:0 10px 30px #0006;font:13.5px/1.5 Inter,system-ui,sans-serif';
+    const msg = text('span', 'We use only strictly necessary cookies to keep you signed in and protect forms. No tracking or advertising cookies. ');
+    const more = text('a', 'Learn more'); more.href = '/legal#cookies'; more.style.color = '#f2b544';
+    msg.appendChild(more);
+    const ok = text('button', 'OK');
+    ok.type = 'button';
+    ok.style.cssText = 'flex:none;border:0;border-radius:8px;padding:8px 14px;font-weight:700;background:#f2b544;color:#1c1003;cursor:pointer';
+    ok.addEventListener('click', () => { try { localStorage.setItem(KEY, '1'); } catch (e) { /* private mode */ } bar.remove(); });
+    bar.append(msg, ok);
+    document.body.appendChild(bar);
+  }
+
+  function start() {
+    notice();
+    fetch('/api/v1/public/site-info', {credentials: 'omit', headers: {Accept: 'application/json'}})
+      .then(r => (r.ok ? r.json() : {})).catch(() => ({})).then(footer);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+  globalThis.siteFooterUx = {operatorLine};
+}());

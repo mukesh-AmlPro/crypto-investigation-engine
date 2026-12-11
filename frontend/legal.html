@@ -24,85 +24,129 @@ footer{margin:60px 0 30px;color:var(--muted);font-size:13px;border-top:1px solid
 </head>
 <body>
 <header><div class="bar"><a class="brand" href="/"><div class="mark">A</div>AMLPro</a>
-<nav><a href="#privacy">Privacy</a><a href="#terms">Terms</a><a href="#contact">Contact</a><a href="/dashboard/">Sign in</a></nav></div></header>
+<nav><a href="#privacy">Privacy</a><a href="#terms">Terms</a><a href="#refunds">Refunds</a><a href="#contact">Contact</a><a href="/dashboard/">Sign in</a></nav></div></header>
 <main class="wrap">
 <h1>Privacy, terms and contact</h1>
-<p class="muted">These pages describe how this AMLPro deployment, operated by <b class="op-name">its operator</b>, handles data and what it offers. Last updated: 6 December 2026.</p>
-<div class="draft" id="draftNotice">Draft text, pending the operator's legal review. It describes what the software does today. Where your local law gives you more rights, those rights apply.</div>
+<p class="muted">How this AMLPro deployment, operated by <b class="op-name">its operator</b>, handles personal data, and the terms for using it. Version <span id="termsVersion">2026-12-11</span>. Last updated: 11 December 2026.</p>
+<div class="draft" id="draftNotice">Draft text, pending the operator's legal review. It describes what the software does today. Where the law gives you more rights, those rights apply.</div>
+<p class="muted" style="font-size:13.5px">Jump to: <a href="#privacy">Privacy</a> · <a href="#rights">Your rights</a> · <a href="#cookies">Cookies</a> · <a href="#terms">Terms</a> · <a href="#refunds">Pricing, cancellation and refunds</a> · <a href="#disclaimer">Disclaimer</a> · <a href="#grievance">Grievance officer</a> · <a href="#contact">Contact</a></p>
 
 <h2 id="privacy">Privacy policy</h2>
+<p>This policy is written to meet India's Digital Personal Data Protection Act, 2023 (DPDP Act) and the Information Technology Act, 2000 and its rules. The operator named above is the <b>data fiduciary</b> for personal data processed by this deployment.</p>
 <h3>What AMLPro is</h3>
 <p>AMLPro is a read-only blockchain investigation tool. It looks up public blockchain data and helps investigators organise their findings. It never holds funds, never asks for or stores private keys or seed phrases, and never signs or sends transactions.</p>
 
-<h3>Data we keep</h3>
+<h3>Personal data we collect, and why</h3>
 <ul>
-<li><b>Account details:</b> email address, display name and role. Accounts are created by this deployment's Super Admin; there is no public sign-up.</li>
-<li><b>Sign-in security:</b> passwords are stored only as salted PBKDF2-SHA256 hashes. Authenticator (MFA) secrets are stored encrypted. One-time sign-in and reset codes are stored only as hashes and expire within minutes.</li>
-<li><b>Sessions:</b> a hashed session token, your IP address, your browser's user-agent string and session times. A session lasts up to 8 hours.</li>
-<li><b>Audit log:</b> security and investigation actions (who, what, when, from which IP address). The log is tamper-evident (hash-chained), so its entries are kept to protect its integrity.</li>
-<li><b>Investigation work you create:</b> cases, notes, labels, watchlists, saved investigations and uploaded evidence files. Evidence is kept for the deployment's retention period (by default about 7 years) and longer only under a legal hold.</li>
-<li><b>Lookups:</b> the blockchain addresses and transaction hashes you search for.</li>
-<li><b>Public scam reports</b> (from the form on the home page): the report you submit, and a salted hash of your IP address used only for abuse limits. The IP address itself is not stored. Reports stay "unverified" until reviewed.</li>
+<li><b>Sign-up and account:</b> name, work email, organisation (optional) and role. Used to verify your email, let the Super Admin review your access request, and run your account. Collected with your consent at sign-up.</li>
+<li><b>Sign-in security:</b> passwords are stored only as salted PBKDF2-SHA256 hashes; authenticator (MFA) secrets are stored encrypted; one-time codes are stored only as hashes and expire within minutes. Used to keep your account secure.</li>
+<li><b>Sessions and audit log:</b> a hashed session token (a session lasts up to 8 hours), IP address, browser user-agent and times, and a tamper-evident record of security and investigation actions (who, what, when). Used for security, fraud prevention and accountability.</li>
+<li><b>Your investigation work:</b> cases, notes, labels, watchlists, saved investigations, alert channels and uploaded evidence files, and the blockchain addresses and transaction hashes you look up. Used only to provide the service to you and your organisation.</li>
+<li><b>Public scam reports:</b> the report you submit, optional contact details, and a salted hash of your IP address for abuse limits (the IP address itself is not stored). Collected with your consent on the report form, used to review the report and, if you give contact details, to follow up.</li>
+</ul>
+<p>We collect only what these purposes need. We do not collect government IDs, payment details, biometric data or precise location. Sanctions screening covers blockchain addresses and transactions only: there is no person, PEP, adverse-media or customer-identity screening.</p>
+
+<h3>Children</h3>
+<p>AMLPro is for professional use by people aged 18 or older. Sign-up requires confirming this. We do not knowingly process children's personal data; if you believe a child has signed up, contact the grievance officer and the account will be deleted.</p>
+
+<h3>Who receives data</h3>
+<ul>
+<li><b>Hosting:</b> the application and its database run with a cloud provider (currently Railway, United States region). Personal data is therefore stored outside India, as the DPDP Act permits for countries not restricted by the Government of India.</li>
+<li><b>Email delivery:</b> verification codes, password-reset links and alerts you choose are sent through the operator's email provider (currently Brevo).</li>
+<li><b>Alert channels you add:</b> if you connect Slack, Discord, Telegram or a webhook, alert summaries are sent there at your request.</li>
+<li><b>Public blockchain data sources:</b> to answer a lookup, the address or transaction hash (not your account details) is sent to public explorers and node providers.</li>
+</ul>
+<p>Personal data is not sold, rented or used for advertising. There are no analytics, advertising or tracking scripts, and no third-party embeds.</p>
+
+<h3>How long we keep it</h3>
+<ul>
+<li>Account data: while your account is active. When you ask for deletion or withdraw consent, it is deleted or anonymised within 30 days, unless the law requires it to be kept.</li>
+<li>Unverified or rejected sign-up requests: deleted on request, and periodically by the operator.</li>
+<li>Audit log: kept for security and legal accountability; because it is hash-chained, entries are not edited.</li>
+<li>Evidence files: for the deployment's retention period (by default about 7 years) and longer only under a legal hold.</li>
 </ul>
 
-<h3>Cookies</h3>
-<p>Only two strictly necessary cookies are used: a session cookie (HttpOnly) that keeps you signed in, and a security (CSRF) cookie that protects forms. There are no advertising, analytics or third-party tracking cookies or scripts.</p>
-
-<h3>Who else receives data</h3>
+<h3 id="rights">Your rights</h3>
+<p>Under the DPDP Act you can:</p>
 <ul>
-<li><b>Hosting:</b> the application and its database run with a cloud hosting provider (currently Railway, United States region).</li>
-<li><b>Public blockchain data sources:</b> to answer a lookup, AMLPro sends the address or transaction hash to public blockchain explorers and node providers. Your account details are not sent to them.</li>
-<li><b>Email:</b> when the operator enables email, sign-in codes and password reset links are sent through the operator's email provider.</li>
+<li>ask for a summary of the personal data we hold about you and how it is processed;</li>
+<li>ask for it to be corrected, completed, updated or erased;</li>
+<li>withdraw your consent at any time (this does not affect processing already done; we may then need to close your account);</li>
+<li>nominate another person to exercise your rights if you die or become unable to;</li>
+<li>have your grievance answered by our grievance officer, and if you are not satisfied, complain to the Data Protection Board of India.</li>
 </ul>
-<p>Data is not sold or used for advertising. AMLPro does not collect payments.</p>
+<p>Send requests to the grievance officer below. We reply within 30 days. Some records may be kept where the law requires it or for the integrity of the audit log.</p>
 
-<h3>What AMLPro does not do</h3>
-<p>Sanctions screening covers blockchain addresses and transactions only. AMLPro does not screen people: there is no person, PEP, adverse-media or customer-identity screening.</p>
+<h3>Security and breaches</h3>
+<p>Connections use HTTPS. Sign-in has rate limits, account lockout and multi-factor authentication (required for the Super Admin). Evidence files are encrypted at rest. No system is perfectly secure; if a personal data breach happens, we will inform affected users and the Data Protection Board as the DPDP Act requires.</p>
 
-<h3>Your choices and rights</h3>
-<p>You can ask the operator to see, correct or delete your personal data, using the contact details below. Some records may be kept where they are needed for security, for the integrity of the audit log, or by law (for example evidence under a legal hold).</p>
-
-<h3>Security</h3>
-<p>Connections use HTTPS. Sign-in is protected by rate limits and account lockout, and multi-factor authentication is required for the Super Admin. No system is perfectly secure; please report concerns using the contact details below.</p>
+<h3 id="cookies">Cookies</h3>
+<p>Only two strictly necessary cookies are used: a session cookie (HttpOnly) that keeps you signed in, and a security (CSRF) cookie that protects forms. They are set only when you sign in. There are no advertising, analytics or third-party cookies. Your choice to hide the cookie notice is remembered in your own browser storage, not in a cookie.</p>
 
 <h2 id="terms">Terms of use</h2>
+<p>By creating an account or using AMLPro you agree to these terms. If you do not agree, do not use the service.</p>
 <h3>The service</h3>
-<p>AMLPro provides read-only analysis of public blockchain data. Results are investigative leads, not proof. A match does not prove wrongdoing, and "no match" never means an address is safe. Data comes from public third-party sources that can be incomplete, delayed or unavailable; each network's status (LIVE, PARTIAL, DEGRADED, OFFLINE or DISABLED) shows how complete the data is.</p>
+<p>AMLPro provides read-only analysis of public blockchain data. Results are investigative leads, not proof. A match does not prove wrongdoing, and "no match" never means an address is safe. Data comes from public third-party sources that can be incomplete, delayed or unavailable; each network's status (LIVE, PARTIAL, DEGRADED, OFFLINE or DISABLED) shows how complete the data is. The product is in active development, and features may change.</p>
 
-<h3>Your account</h3>
+<h3>Eligibility and your account</h3>
 <ul>
-<li>Keep your password, authenticator and recovery codes private. Do not share accounts.</li>
-<li>You are responsible for activity under your account. Tell the operator straight away if you think it has been misused.</li>
+<li>You must be 18 or older and use AMLPro for professional, lawful purposes. Access is granted at the Super Admin's discretion and can be withdrawn.</li>
+<li>Keep your password, authenticator and recovery codes private. Do not share accounts. You are responsible for activity under your account; tell us straight away if you think it has been misused.</li>
 </ul>
 
 <h3>Acceptable use</h3>
 <ul>
-<li>Use AMLPro only for lawful purposes, and follow the laws that apply to you, including data protection law when you upload evidence or notes about people.</li>
+<li>Follow the laws that apply to you, including data protection law when you upload evidence or notes about people.</li>
 <li>Do not try to break, overload or bypass the security of the service, or access accounts or data that are not yours.</li>
 <li>Do not upload malware or content you have no right to share.</li>
-<li>Do not use AMLPro to harass, stalk or unlawfully target any person.</li>
+<li>Do not use AMLPro to harass, stalk, defame or unlawfully target any person.</li>
 </ul>
 
-<h3>No advice and no custody</h3>
-<p>AMLPro does not give legal, financial or compliance advice, and does not hold, move or freeze funds. Decisions based on its output are yours. Check important findings against primary sources.</p>
+<h3>Intellectual property</h3>
+<p>The AMLPro software and its content belong to the operator. Names of networks, exchanges and other services appear only to describe the data and belong to their owners; their use does not imply any endorsement or partnership. Your own case data remains yours.</p>
 
 <h3>Availability and liability</h3>
 <p>The service is provided as it is and as available, and may change or be interrupted. To the extent the law allows, the operator is not liable for indirect or consequential loss arising from its use.</p>
 
+<h3>Governing law</h3>
+<p>These terms are governed by the laws of India. Courts having jurisdiction over the operator's registered place of business in India will decide any dispute.</p>
+
 <h3>Changes</h3>
-<p>These terms may be updated. The date at the top of this page shows the latest version. Continuing to use AMLPro after a change means you accept the updated terms.</p>
+<p>We may update these terms and this policy. The version and date at the top show the latest text. For a material change we will tell registered users by email before it takes effect.</p>
+
+<h2 id="refunds">Pricing, cancellation and refunds</h2>
+<ul>
+<li>AMLPro is currently offered <b>free of charge</b>. There are no fees, subscriptions, hidden charges or automatic renewals, and AMLPro does not collect payment details.</li>
+<li>You can stop using AMLPro and ask for your account to be closed at any time, by writing to the contact below.</li>
+<li>Because nothing is charged, there is nothing to refund. If paid plans are introduced, their price, taxes, cancellation and refund terms will be shown clearly before any payment, and this section will be updated first.</li>
+</ul>
+
+<h2 id="disclaimer">Disclaimer</h2>
+<ul>
+<li>AMLPro does not give legal, financial, investment, tax or compliance advice, and does not hold, move, freeze or <b>recover</b> funds. Anyone offering to recover lost crypto for an upfront fee is a common scam.</li>
+<li>AMLPro is independent. It is not affiliated with OFAC, any government, regulator or law-enforcement agency, or any exchange. Sanctions data is a copy of the public OFAC list with its date shown.</li>
+<li>Screens and examples marked "illustrative" use demo data, not real cases or people.</li>
+<li>If you have lost funds, report it to the National Cyber Crime Reporting Portal (cybercrime.gov.in) or call 1930.</li>
+</ul>
 
 <h2 id="limitations">Known limitations</h2>
 <ul><li>Data comes from free public sources; some networks need an API key for full history (shown in Networks).</li><li>Monitoring checks addresses on a schedule; it is not real-time.</li><li>Monero amounts and parties are hidden by design; only validation and transaction existence are supported.</li><li>Sanctions screening uses OFAC, the official list that publishes blockchain addresses; others publish none in structured form.</li><li>USD values are not shown because no reliable price data source is configured.</li></ul>
 
-<h2 id="contact">Contact</h2>
+<h2 id="grievance">Grievance officer</h2>
 <div class="card">
-<p id="contactLine">Contact details for this deployment have not been published yet.</p>
-<p class="muted" style="margin-bottom:0">For privacy requests, account problems or security reports, contact the operator. To report a scam address, use the <a href="/#report">report form</a> on the home page.</p>
+<p id="grievanceLine">The grievance officer's name and contact will be published here before launch. Until then, write to the contact below and your request will be handled within 30 days.</p>
 </div>
 
-<footer>© <span class="op-name">AMLPro</span> · Read-only: AMLPro never stores private keys or seed phrases and never asks for them. · <a href="/">Home</a></footer>
+<h2 id="contact">Contact</h2>
+<div class="card">
+<p id="operatorLine" class="muted">Operator details (business name and address) will be published before commercial launch.</p>
+<p id="contactLine">Contact details for this deployment have not been published yet.</p>
+<p class="muted" style="margin-bottom:0">For privacy requests, account problems or security reports, contact the operator. To report a scam address, use the <a href="/report">report form</a>.</p>
+</div>
+
+<footer data-site-footer>© <span class="op-name">AMLPro</span> · Read-only: AMLPro never stores private keys or seed phrases and never asks for them. · <a href="/">Home</a></footer>
 </main>
 <script src="/dashboard/legal.js" defer></script>
+<script src="/dashboard/sitefooter.js" defer></script>
 </body>
 </html>

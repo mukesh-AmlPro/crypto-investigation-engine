@@ -68,6 +68,8 @@ def public_networks():
                                          "PARTIAL means some capabilities need an API key or are limited by design."}
 
 
+TERMS_VERSION = "2026-12-11"  # bump when the privacy policy or terms change materially
+
 SCAM_TYPES = ["investment / pig-butchering", "phishing / wallet drainer", "fake exchange or app", "impersonation",
               "romance", "ransomware / extortion", "address poisoning", "rug pull", "other"]
 
@@ -83,6 +85,7 @@ class ScamReportIn(BaseModel):
     amount_lost: str = Field(default="", max_length=100)
     contact: str = Field(default="", max_length=254)
     website: str = Field(default="", max_length=200)  # honeypot: must stay empty
+    consent: bool = False  # DPDP: the reporter agrees to the report being processed as described in the privacy policy
 
 
 @public_router.post("/scam-reports", status_code=201)
@@ -90,6 +93,8 @@ def submit_report(payload: ScamReportIn, request: Request):
     if payload.website:
         # Bots fill hidden fields; answer like a success without storing anything.
         return {"status": "received", "reference": "RPT-" + uuid.uuid4().hex[:8].upper()}
+    if payload.consent is not True:
+        raise HTTPException(status_code=422, detail="Please agree to the processing of your report (see the privacy policy)")
     if payload.network not in ORDER:
         raise HTTPException(status_code=422, detail="Choose a supported network")
     if payload.scam_type not in SCAM_TYPES:
@@ -173,6 +178,13 @@ def site_info():
     publishes their own details and approves the legal text."""
     email = os.getenv("AMLPRO_CONTACT_EMAIL", "").strip()
     name = os.getenv("AMLPRO_OPERATOR_NAME", "").strip()[:120]
+    address = os.getenv("AMLPRO_OPERATOR_ADDRESS", "").strip()[:300]
+    officer = os.getenv("AMLPRO_GRIEVANCE_OFFICER", "").strip()[:120]
+    g_email = os.getenv("AMLPRO_GRIEVANCE_EMAIL", "").strip()
     return {"contact_email": email if _EMAIL_RE.match(email) else None,
             "operator_name": name or None,
+            "operator_address": address or None,
+            "grievance_officer": officer or None,
+            "grievance_email": g_email if _EMAIL_RE.match(g_email) else (email if _EMAIL_RE.match(email) else None),
+            "terms_version": TERMS_VERSION,
             "legal_approved": os.getenv("AMLPRO_LEGAL_APPROVED", "").strip().lower() == "true"}

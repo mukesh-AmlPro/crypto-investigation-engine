@@ -38,10 +38,12 @@ textarea.field{min-height:120px;resize:vertical}.grid{display:grid;gap:10px}.g2{
 <input class="field" id="rAddr" required placeholder="Scammer's wallet address" maxlength="130"><input class="field" id="rTx" placeholder="Transaction hash (if you have one)" maxlength="160">
 <textarea class="field" id="rDesc" required minlength="20" rows="4" placeholder="What happened? (at least 20 characters)"></textarea><input class="field" id="rEvidence" placeholder="Evidence links (screenshots, website, messages) — optional" maxlength="2000">
 <div class="grid g2"><input class="field" id="rAmount" placeholder="Amount lost (optional)" maxlength="100"><input class="field" id="rContact" placeholder="Your email or phone (optional, only for follow-up)" maxlength="254"></div>
+<label class="muted" style="display:flex;gap:8px;align-items:flex-start;font-size:13.5px"><input type="checkbox" id="rConsent" required style="margin-top:4px"> <span>I agree that AMLPro may store and review this report, and use my contact details only to follow up on it, as described in the <a href="/legal#privacy" target="_blank" rel="noopener">Privacy Policy</a>. I can ask for it to be deleted at any time.</span></label>
 <input id="rWebsite" name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-5000px" aria-hidden="true">
 <div class="notice">Never include seed phrases, private keys or passwords. AMLPro will never ask for them.</div><button class="btn" type="submit">Submit report</button></form><div id="reportMsg" class="msg" hidden></div></div>
 </main>
 <footer class="wrap">AMLPro is read-only. Indicators are leads, not proof. <a href="/legal">Privacy, terms and contact</a></footer>
 <script src="/dashboard/report.js" defer></script>
+<script src="/dashboard/sitefooter.js" defer></script>
 </body>
 </html>
