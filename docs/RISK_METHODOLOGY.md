@@ -35,5 +35,8 @@ Every sender and receiver is screened. Confirmed sanctioned party → 95; potent
 ## Behavioural indicators (behaviour-0.1)
 Rapid movement (≥90% out within 60 min, ≥2 times), splitting (≥5 recipients), consolidation (≥5 senders within 24 h before an outflow), peel-chain-like (UTXO, ≥3 two-output spends with one output <10%), dormant activation (≥180-day gap), unusual frequency (≥20 transfers/24 h), repeated counterparty (≥5 interactions), high relative value (≥10× median), possible layering (rapid + splitting). Each indicator shows triggering transactions, rule, calculation, period and limitations.
 
+## Regression characterization
+The synthetic scoring contract fixtures are documented in [Risk calibration case register](RISK_CALIBRATION_CASES.md) and tested in `backend/tests/test_risk_calibration_cases.py`. They are not real-world labels and do not validate predictive performance or justify weight changes.
+
 ## Before production use
 Test known examples, review false positives and negatives, test indirect exposure, missing data and stale labels, record results in TEST_RESULTS.md and version any change to weights here.
