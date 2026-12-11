@@ -4,7 +4,6 @@ param(
     [ValidateSet('install', 'start', 'stop', 'uninstall')]
     [string]$Action,
     [string]$RuntimeHome,
-    [string]$VenvPath,
     [switch]$Quiet,
     [switch]$RemoveEnvironment,
     [switch]$PurgeUserData
@@ -18,8 +17,7 @@ if (-not $RuntimeHome) {
     $RuntimeHome = Join-Path $env:LOCALAPPDATA 'AMLProJarvis'
 }
 $RuntimeHome = [System.IO.Path]::GetFullPath($RuntimeHome)
-if (-not $VenvPath) { $VenvPath = Join-Path $RuntimeHome 'venv' }
-$VenvPath = [System.IO.Path]::GetFullPath($VenvPath)
+$VenvPath = [System.IO.Path]::GetFullPath((Join-Path $RuntimeHome 'venv'))
 $PythonExe = Join-Path $VenvPath 'Scripts\python.exe'
 $ProcessRecord = Join-Path $RuntimeHome 'service.json'
 $TokenFile = Join-Path $RuntimeHome 'access-token'
@@ -95,6 +93,8 @@ switch ($Action) {
         if ($LASTEXITCODE -ne 0) { throw 'JARVIS dependency installation failed.' }
         $marker = @{ schema = 1; repository_root = $RepoRoot; created_utc = [DateTime]::UtcNow.ToString('o') } | ConvertTo-Json -Compress
         Set-Content -LiteralPath (Join-Path $VenvPath 'amlpro-jarvis-install.json') -Value $marker -Encoding UTF8
+        $runtimeMarker = @{ schema = 1; repository_root = $RepoRoot; runtime_home = $RuntimeHome } | ConvertTo-Json -Compress
+        Set-Content -LiteralPath (Join-Path $RuntimeHome 'amlpro-jarvis-runtime.json') -Value $runtimeMarker -Encoding UTF8
         Write-Output "JARVIS installed for the current Windows user. Environment: $VenvPath"
     }
     'start' {
@@ -195,6 +195,10 @@ switch ($Action) {
             }
         }
         if ($PurgeUserData -and (Test-Path -LiteralPath $RuntimeHome)) {
+            $runtimeMarkerPath = Join-Path $RuntimeHome 'amlpro-jarvis-runtime.json'
+            if (-not (Test-Path -LiteralPath $runtimeMarkerPath -PathType Leaf)) { throw 'Refusing to purge a directory without the AMLPro JARVIS runtime marker.' }
+            $runtimeMarker = Get-Content -LiteralPath $runtimeMarkerPath -Raw | ConvertFrom-Json
+            if ([string]$runtimeMarker.repository_root -ne $RepoRoot -or [string]$runtimeMarker.runtime_home -ne $RuntimeHome) { throw 'Runtime marker does not match this repository and path; refusing purge.' }
             if ($PSCmdlet.ShouldProcess($RuntimeHome, 'Permanently delete JARVIS access token, audit history and logs')) {
                 Remove-Item -LiteralPath $RuntimeHome -Recurse -Force
             }
