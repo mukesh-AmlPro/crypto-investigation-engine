@@ -73,4 +73,11 @@ Run the all-registered check from `backend`:
 PYTHONPATH=. AMLPRO_DISABLED_NETWORKS= AMLPRO_MATRIX_OUT=all-registered-network-matrix.json python scripts/network_matrix.py
 ```
 
+```powershell
+$env:PYTHONPATH = '.'
+$env:AMLPRO_DISABLED_NETWORKS = ''
+$env:AMLPRO_MATRIX_OUT = 'all-registered-network-matrix.json'
+python scripts/network_matrix.py
+```
+
 For each refresh, preserve the timestamp, exact commit, workflow URL, result counts and capability-specific limitations. Never turn a historical LIVE result into a permanent status without another real check. The GitHub Actions artifact for run 48810871409 is retained for 14 days; this document is a human-readable summary, not a substitute for the raw evidence.
