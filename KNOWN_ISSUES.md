@@ -14,3 +14,8 @@
 13. Monitoring is polling (default every 15 minutes, latest ~50 transfers per address), not real-time.
 14. USD values are never shown: no reliable price data source is configured.
 15. Token approval analysis is EVM-only; TRON TRC-20 approvals are not supported yet.
+
+
+## S4.4 provider limitations — 2026-12-11
+
+The existing EVM state-diff endpoint depends on RPC support for Geth-compatible `prestateTracer` diff mode. This branch adds a 500-slot response cap; a truncation flag indicates omitted slot data. Raw slot values are not ABI-decoded and provider omissions follow documented Geth insert/clear semantics. Public RPC availability and production behavior are unverified; no risk or intent is inferred from slot values.
