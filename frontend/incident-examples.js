@@ -17,6 +17,8 @@
       description: 'Euler Labs reports this as the first exploit transaction, which removed approximately $8.8 million in assets from the protocol.',
       relevance: 'Review the contract call, transaction receipt and token movements as an entry point to a multi-transaction incident trace.',
       sourceName: 'Euler Labs incident analysis',
+      hashSourceName: 'Euler Labs incident analysis',
+      hashSourceUrl: 'https://euler.finance/blog/war-peace-behind-the-scenes-of-eulers-240m-exploit-recovery',
       sourceUrl: 'https://euler.finance/blog/war-peace-behind-the-scenes-of-eulers-240m-exploit-recovery',
       transactionUrl: 'https://etherscan.io/tx/0xc310a0affe2169d1f6feec1c63dbc7f7c62a887fa48795d327d4d2da2d6b111d',
       limitations: 'The transaction is selected from Euler Labs’ retrospective account. The example does not establish the identity, ownership or intent of any address. Asset valuations are contemporaneous estimates reported by Euler Labs.'
@@ -31,6 +33,8 @@
       description: 'One of two Ethereum withdrawal transactions associated with the Ronin Bridge security incident; this transaction records the ETH withdrawal.',
       relevance: 'Compare bridge contract interaction and resulting transfers with the companion USDC withdrawal example.',
       sourceName: 'Ronin Bridge recovery update',
+      hashSourceName: 'SharkTeam transaction analysis',
+      hashSourceUrl: 'https://www.sharkteam.org/report/analysis/20220330001A_en.pdf',
       sourceUrl: 'https://blog.roninchain.com/p/the-ronin-bridge-is-open-',
       transactionUrl: 'https://etherscan.io/tx/0xc28fad5e8d5e0ce6a2eaf67b6687be5d58113e16be590824d6cfa1a94467d0b7',
       limitations: 'This is an Ethereum transaction related to the Ronin incident; it does not expose Ronin-chain activity. The Ethereum transaction timestamp is March 23, 2022. Ronin’s June 2022 recovery update describes the funds as drained on March 29, so this collection distinguishes transaction time from the incident disclosure and notes that the published date descriptions differ. No real-world identity or attribution is asserted.'
@@ -62,11 +66,11 @@
 
   function validateExample(example) {
     if (!example || typeof example !== 'object') return 'Example record is invalid.';
-    for (const field of ['id', 'incident', 'title', 'network', 'txHash', 'description', 'relevance', 'limitations', 'sourceName', 'sourceUrl', 'transactionUrl']) {
+    for (const field of ['id', 'incident', 'title', 'network', 'txHash', 'description', 'relevance', 'limitations', 'sourceName', 'sourceUrl', 'hashSourceName', 'hashSourceUrl', 'transactionUrl']) {
       if (typeof example[field] !== 'string' || !example[field].trim()) return 'Required metadata is missing: ' + field + '.';
     }
     if (!/^0x[0-9a-f]{64}$/i.test(example.txHash)) return 'Transaction hash is not a valid EVM hash.';
-    if (!safeHttpsUrl(example.sourceUrl) || !safeHttpsUrl(example.transactionUrl)) return 'Source links must use HTTPS.';
+    if (!safeHttpsUrl(example.sourceUrl) || !safeHttpsUrl(example.hashSourceUrl) || !safeHttpsUrl(example.transactionUrl)) return 'Source links must use HTTPS.';
     if (example.transactionDate != null && !/^\d{4}-\d{2}-\d{2}$/.test(example.transactionDate)) return 'Transaction date must use YYYY-MM-DD.';
     return '';
   }
@@ -133,13 +137,20 @@
           card.appendChild(element(doc, 'p', 'hint', 'Limitations: ' + (item.limitations || 'Not specified.')));
           const links = element(doc, 'p', 'formrow');
           if (safeHttpsUrl(item.sourceUrl)) {
-            const source = element(doc, 'a', 'btn secondary', 'Source: ' + (item.sourceName || 'public report'));
+            const source = element(doc, 'a', 'btn secondary', 'Incident source: ' + item.sourceName);
             source.href = item.sourceUrl;
             source.target = '_blank';
             source.rel = 'noopener noreferrer';
             links.appendChild(source);
           } else {
             links.appendChild(element(doc, 'span', 'hint', 'Source link unavailable or invalid.'));
+          }
+          if (safeHttpsUrl(item.hashSourceUrl)) {
+            const hashSource = element(doc, 'a', 'btn secondary', 'Hash reference: ' + item.hashSourceName);
+            hashSource.href = item.hashSourceUrl;
+            hashSource.target = '_blank';
+            hashSource.rel = 'noopener noreferrer';
+            links.appendChild(hashSource);
           }
           if (safeHttpsUrl(item.transactionUrl)) {
             const explorer = element(doc, 'a', 'btn secondary', 'Public transaction record');
