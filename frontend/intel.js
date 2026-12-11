@@ -169,6 +169,28 @@ function incidentTable(network, matches, empty) {
     (x.evidence_urls || []).filter(u => /^https?:\/\//i.test(u)).map(u => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer nofollow">Source</a>`).join(', ') || 'No source URL supplied'])) +
     '<p class="hint">Community reports reviewed by a Super Admin. Check the linked on-chain evidence and sources; a report does not establish identity or ownership.</p>';
 }
+// Issuer freeze status (Tether / Circle), read from the token contracts. Ethereum and TRON only.
+const FREEZE_NETWORKS = ['ethereum', 'tron'];
+function freezeHtml(d) {
+  const rows = (d.checks || []).map(c => {
+    const state = c.frozen === true ? '<b class="bad">Frozen</b>' : c.frozen === false ? '<span class="good">Not frozen</span>' : '<span class="hint">Unknown</span>';
+    return `<span class="freeze-chip ${c.frozen === true ? 'on' : ''}">${esc(c.token)} · ${esc(c.issuer)}: ${state}</span>`;
+  }).join(' ');
+  return `<p><b>Stablecoin freeze:</b> ${rows}</p><p class="hint">${esc(d.note || '')}</p>`;
+}
+async function stablecoinFreezeFor(network, address) {
+  const box = document.getElementById('wFreeze');
+  if (!box) return;
+  if (!FREEZE_NETWORKS.includes(network)) { box.innerHTML = ''; return; }
+  box.innerHTML = '<p class="hint">Checking Tether / Circle freeze status…</p>';
+  try {
+    const d = await api(`/api/v1/intel/stablecoin-freeze/${encodeURIComponent(network)}/${encodeURIComponent(address)}`);
+    if (document.getElementById('wFreeze') !== box) return;
+    box.innerHTML = freezeHtml(d);
+  } catch (e) {
+    box.innerHTML = `<p class="hint">Stablecoin freeze status unavailable: ${esc(e.message || e)}</p>`;
+  }
+}
 function renderWallet(p) {
   $('walletResult').classList.remove('hidden');
   $('wTitle').textContent = `${p.network_name} wallet`; $('wAddress').textContent = p.address;
@@ -192,7 +214,8 @@ function renderWallet(p) {
     `<p><b>Exposure:</b> <span class="${sancClass(ex.classification)}">${esc(ex.classification)}</span></p>` +
     (ex.direct_sanctioned.length ? table(['Counterparty', 'Result', 'Entity'], ex.direct_sanctioned.map(d => [addrLink(p.network, d.address), esc(d.classification), esc(d.entities.join(', '))])) : '') +
     (ex.direct_high_risk.length ? '<p class="hint">High-risk labelled counterparties:</p>' + table(['Counterparty', 'Labels'], ex.direct_high_risk.map(d => [addrLink(p.network, d.address), esc(d.labels.join(', '))])) : '') +
-    `<p class="hint">${esc(ex.indirect)}</p>`;
+    `<p class="hint">${esc(ex.indirect)}</p>` + '<div id="wFreeze" aria-live="polite"></div>';
+  stablecoinFreezeFor(p.network, p.address);
   // Balances & volumes
   $('wBalSource').textContent = bal.source ? `${bal.source} · ${fmtTime(bal.retrieved_at)}` : '';
   if (typeof pendingCardFor === 'function') pendingCardFor(p.network, p.address);

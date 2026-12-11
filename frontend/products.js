@@ -63,6 +63,7 @@
       caps: [[A, 'OFAC address screening', 'Single and batch, with dataset version and freshness.'],
         [A, 'Explainable risk', 'Every factor shows its evidence; methodology is versioned.'],
         [A, 'Labels with sources', 'Each label shows its source and reliability.'],
+        [A, 'Stablecoin freeze status', 'Tether USDT (Ethereum, TRON) and Circle USDC (Ethereum) freeze status, read from the token contracts.'],
         [P, 'Scam intelligence', 'Public reports stay unverified until reviewed by the Super Admin.']],
       steps: ['Screen an address or a batch.', 'Read the factors and their evidence.', 'Trace exposure if needed.', 'Export the screening evidence.'],
       limits: ['Screening covers blockchain addresses and transactions only. There is no person, PEP or adverse-media screening.', '"No match" never means an address is safe.']},

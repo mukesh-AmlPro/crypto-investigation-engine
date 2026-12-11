@@ -49,6 +49,9 @@ jobs:
       - name: Run overview UI regressions
         run: node --test scripts/tests/test_overview_ui.cjs
 
+      - name: Run stablecoin freeze UI regressions
+        run: node --test scripts/tests/test_stablecoin_freeze_ui.cjs
+
       - name: Run canvas address-case regressions
         run: node --test scripts/tests/test_flow_case_ui.cjs
 

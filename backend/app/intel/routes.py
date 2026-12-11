@@ -130,6 +130,17 @@ async def contract_inspection(network: str = NET, address: str = Path(..., min_l
     return result
 
 
+@router.get("/stablecoin-freeze/{network}/{address}")
+async def stablecoin_freeze(network: str = NET, address: str = Path(..., min_length=2, max_length=130),
+                            user=Depends(get_current_user)):
+    """Tether / Circle issuer freeze status, read from the token contracts (Ethereum and TRON)."""
+    from app.intel.stablecoin_freeze import freeze_status, supported
+    if not supported(network):
+        raise HTTPException(status_code=501, detail={"code": "not_supported",
+                            "message": "Stablecoin freeze status is available for Ethereum and TRON addresses."})
+    return await _guard(freeze_status(network, address))
+
+
 def tx_hash_format_ok(network: str, tx_hash: str) -> bool:
     """Shape check before any provider call (a malformed hash used to reach the RPC and come back as a 502)."""
     from app.chains.registry import describe
