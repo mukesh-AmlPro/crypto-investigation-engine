@@ -18,6 +18,14 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+      - name: Set up Python for roadmap consistency
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Regenerate and verify roadmap
+        run: |
+          python scripts/roadmap.py
+          git diff --exit-code -- ROADMAP.md
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
@@ -109,3 +117,6 @@ jobs:
 
       - name: Run read-only simulation UI regressions
         run: node --test scripts/tests/test_simulate_ui.cjs
+
+      - name: Run EVM state diff UI regressions
+        run: node --test scripts/tests/test_state_diff_ui.cjs
