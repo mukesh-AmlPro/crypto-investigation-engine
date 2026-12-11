@@ -300,19 +300,32 @@ async def trace_evm_execution(network: str, tx_hash: str) -> dict:
     return result
 
 
-def normalize_state_diff(diff: dict, network: str, tx_hash: str, source: str, max_accounts: int = MAX_ACCOUNTS) -> dict:
-    """Native balance changes and touched-storage counts from prestateTracer diffMode (pre/post state).
+def _storage_word(value, field: str) -> str:
+    if not isinstance(value, str) or not re.fullmatch(r"0x[0-9a-fA-F]{1,64}", value):
+        raise SourceUnavailable(f"Provider returned malformed {field} in execution trace")
+    return "0x" + format(int(value, 16), "064x")
 
-    Storage values are never returned; only how many slots changed per account.
+
+def normalize_state_diff(diff: dict, network: str, tx_hash: str, source: str, max_accounts: int = MAX_ACCOUNTS,
+                        max_storage_slots: int = MAX_STORAGE_SLOTS) -> dict:
+    """Return bounded native-balance and storage-slot changes from prestateTracer diffMode.
+
+    Geth omits a slot from pre when it is newly inserted and from post when cleared. In either case the
+    omitted side is the EVM zero word. Values are raw public chain state; this view does not decode ABI meaning.
     """
     if not isinstance(diff, dict) or not isinstance(diff.get("pre"), dict) or not isinstance(diff.get("post"), dict):
         raise SourceUnavailable("Provider returned an invalid state diff")
     pre, post = diff["pre"], diff["post"]
     changes, malformed = [], 0
     accounts = sorted(set(pre) | set(post))
-    for account in accounts[:max_accounts]:
+    account_limit = max(0, int(max_accounts))
+    slot_limit = max(0, int(max_storage_slots))
+    emitted_slots = 0
+    slots_truncated = False
+    for account in accounts[:account_limit]:
+        address = _addr(account)
         a, b = pre.get(account) or {}, post.get(account) or {}
-        if not isinstance(a, dict) or not isinstance(b, dict):
+        if not address or not isinstance(a, dict) or not isinstance(b, dict):
             malformed += 1
             continue
         try:
@@ -323,22 +336,51 @@ def normalize_state_diff(diff: dict, network: str, tx_hash: str, source: str, ma
         except SourceUnavailable:
             malformed += 1
             continue
-        slots = set((a.get("storage") or {}) if isinstance(a.get("storage"), dict) else {}) | \
-            set((b.get("storage") or {}) if isinstance(b.get("storage"), dict) else {})
+        before_storage, after_storage = a.get("storage") or {}, b.get("storage") or {}
+        if not isinstance(before_storage, dict) or not isinstance(after_storage, dict):
+            malformed += 1
+            before_storage = before_storage if isinstance(before_storage, dict) else {}
+            after_storage = after_storage if isinstance(after_storage, dict) else {}
+        slots = set(before_storage) | set(after_storage)
+        slot_changes = []
+        for slot in sorted(slots):
+            if not isinstance(slot, str) or not re.fullmatch(r"0x[0-9a-fA-F]{64}", slot):
+                malformed += 1
+                continue
+            try:
+                old = _storage_word(before_storage.get(slot, "0x0"), "pre-storage value")
+                new = _storage_word(after_storage.get(slot, "0x0"), "post-storage value")
+            except SourceUnavailable:
+                malformed += 1
+                continue
+            if old == new:
+                continue
+            if emitted_slots >= slot_limit:
+                slots_truncated = True
+                break
+            change_type = "inserted" if old == "0x" + "0" * 64 else (
+                "cleared" if new == "0x" + "0" * 64 else "updated")
+            slot_changes.append({"slot": slot.lower(), "before": old, "after": new, "change": change_type})
+            emitted_slots += 1
         delta = None if before is None or after is None else after - before
-        changes.append({"address": account.lower(), "balance_before": scaled(before, 18) if before is not None else None,
+        changes.append({"address": address, "balance_before": scaled(before, 18) if before is not None else None,
                         "balance_after": scaled(after, 18) if after is not None else None,
                         "native_delta": (("-" if delta < 0 else "") + (scaled(abs(delta), 18) or "0")) if delta is not None else None,
-                        "storage_slots_changed": len(slots),
+                        "storage_slots_changed": len(slots), "storage_changes": slot_changes,
                         "code_changed": "code" in b and b.get("code") != a.get("code"),
                         "created": account not in pre, "destroyed": destroyed})
+    truncated = len(accounts) > account_limit or slots_truncated
     return {"network": network, "tx_hash": tx_hash, "available": True, "trace_type": "geth_prestateTracer_diff",
             "state": "canonical (executed transaction), not simulated",
-            "accounts": changes, "account_count": len(changes), "truncated": len(accounts) > max_accounts,
-            "malformed_accounts": malformed, "limits": {"max_accounts": max_accounts},
+            "accounts": changes, "account_count": len(changes), "truncated": truncated,
+            "malformed_accounts": malformed, "limits": {"max_accounts": account_limit,
+                                                          "max_storage_slots": slot_limit},
+            "storage_changes_count": emitted_slots, "storage_changes_truncated": slots_truncated,
             "source": source, "retrieved_at": now_iso(),
             "limitations": ["Native balance deltas include gas paid by the sender and fees received by the block producer.",
-                            "Storage slot values are not returned; only the number of changed slots per account.",
+                            "Storage slots are raw 32-byte values; AMLPro does not infer ABI meaning or contract intent.",
+                            "Storage additions and clears are inferred from Geth prestateTracer diffMode omission semantics.",
+                            "Results are capped across the response; truncation means additional account or slot changes were omitted.",
                             "Availability depends on the RPC provider exposing prestateTracer with diffMode."]}
 
 
