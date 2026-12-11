@@ -29,3 +29,7 @@
 - 2026-12-04 (evening): PRs #38–#44 merged by Claude at owner's request. Scam network `app/intel/scam_network.py` + `frontend/scamnetwork.js`. Tests 346.
 - 2026-12-04 (evening): PR #45 merged. Approvals `app/intel/approvals.py` + `frontend/approvals.js`, docs/APPROVALS.md. Tests 350. All master-prompt feature sections now have code; next = live verification on the owner's machine.
 - 2026-12-04 (night): PRs #49–#52: screening, intelligence review workflow, case links/findings/decision/report, public website + scam reports. Tests 362. All master-prompt sections now have code; remaining work is live verification and provider keys (Polygon/Base history, Polkadot Subscan, Bitcoin Cash).
+
+
+## 2026-12-11 S6.5 checkpoint
+- Branch `feat/s6-5-ethereum-event-subscription` adds Ethereum's free PublicNode `newHeads` subscription alongside BNB. It triggers bounded history checks only; it does not stream address transactions, and `real_time` remains false. Polling remains authoritative. Added explicit status, UI, tests and a live WSS smoke probe. Exact-head CI pending; do not mark accepted based on implementation alone.
