@@ -4,7 +4,7 @@ Generated from `docs/roadmap/roadmap.json` by `scripts/roadmap.py` · last updat
 
 ## Overall: 50% █████░░░░░
 
-ACCEPTED: 17 · TESTING: 21 · CODE COMPLETE: 4 · IN PROGRESS: 4 · BLOCKED: 6 · NOT STARTED: 23 · total items: 75
+ACCEPTED: 17 · TESTING: 21 · CODE COMPLETE: 4 · IN PROGRESS: 5 · BLOCKED: 6 · NOT STARTED: 22 · total items: 75
 
 Percentages are calculated from status weights, not estimated: NOT STARTED = 0%, IN PROGRESS = 30%, BLOCKED = 0%, CODE COMPLETE = 60%, TESTING = 80%, ACCEPTED = 100%. Code being complete is not the same as being accepted: ACCEPTED needs CI tests plus a production check with real data.
 
@@ -23,7 +23,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0%,
 | [S9 AMLPro Assistant and LLM engine](#s9) | 25% ██░░░░░░░░ | 1 | 0 | 0 | 0 | 0 | 3 |
 | [S10 OSINT engine](#s10) | 53% █████░░░░░ | 0 | 2 | 0 | 0 | 1 | 0 |
 | [S11 Admin control centre](#s11) | 70% ███████░░░ | 2 | 1 | 0 | 0 | 0 | 1 |
-| [S12 Website, design and legal](#s12) | 43% ████░░░░░░ | 1 | 2 | 0 | 0 | 2 | 1 |
+| [S12 Website, design and legal](#s12) | 48% █████░░░░░ | 1 | 2 | 0 | 1 | 2 | 0 |
 | [S13 JARVIS (local assistant on the owner's PC)](#s13) | 3% ░░░░░░░░░░ | 0 | 0 | 0 | 1 | 0 | 10 |
 
 ## Status meanings
@@ -160,7 +160,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0%,
 | S11.4 | Feature flags per module | **NOT STARTED** | — | — |
 
 <a id="s12"></a>
-## S12 Website, design and legal: 43%
+## S12 Website, design and legal: 48%
 
 | ID | Item | Status | Evidence | Next step |
 |---|---|---|---|---|
@@ -169,7 +169,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0%,
 | S12.3 | DPDP privacy, terms, refunds, cookies, consent checkboxes | **TESTING** | PR #294; scripts/tests/test_legal_ui.cjs | — |
 | S12.4 | Lawyer review of the legal text | **BLOCKED** | — | Owner: lawyer review, then AMLPRO_LEGAL_APPROVED=true |
 | S12.5 | Operator name, address and grievance officer published | **BLOCKED** | — | Owner: register the business, then set the settings |
-| S12.6 | Dashboard and website polish: icon set, typography, charts (MIT/ISC/OFL licences) | **NOT STARTED** | — | — |
+| S12.6 | Dashboard and website polish: icon set, typography, charts (MIT/ISC/OFL licences) | **IN PROGRESS** | Lucide icons (ISC) and Inter font (OFL) shipped; scripts/tests/test_navicons_ui.cjs | Page-by-page polish: empty states, tables, mobile; check each page with Playwright screenshots |
 
 <a id="s13"></a>
 ## S13 JARVIS (local assistant on the owner's PC): 3%

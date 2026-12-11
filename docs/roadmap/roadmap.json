@@ -471,7 +471,9 @@
         {
           "id": "S12.6",
           "title": "Dashboard and website polish: icon set, typography, charts (MIT/ISC/OFL licences)",
-          "status": "NOT STARTED"
+          "status": "IN PROGRESS",
+          "evidence": "Lucide icons (ISC) and Inter font (OFL) shipped; scripts/tests/test_navicons_ui.cjs",
+          "next": "Page-by-page polish: empty states, tables, mobile; check each page with Playwright screenshots"
         }
       ]
     },

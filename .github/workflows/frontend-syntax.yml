@@ -53,6 +53,9 @@ jobs:
       - name: Run overview UI regressions
         run: node --test scripts/tests/test_overview_ui.cjs
 
+      - name: Run navigation icon regressions
+        run: node --test scripts/tests/test_navicons_ui.cjs
+
       - name: Run OSINT UI regressions
         run: node --test scripts/tests/test_osint_ui.cjs
 

@@ -1,3 +1,4 @@
+@font-face{font-family:"Inter";src:url(/dashboard/fonts/inter-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
 /* Public website: calm light colours (home, products, legal, report). Loaded after each page's own styles;
    layout and sections are unchanged. Product "screens" (3D fund flow, tour screen, demo canvases) stay dark,
    like framed product screenshots. */
@@ -73,3 +74,5 @@ html .chainrow .chainico{background:#fff;border:1px solid #eceef2;box-shadow:0 1
 html .chainrow .chainico em{color:#344054}
 html .draft{background:#fffaeb;color:#7a4a06;border-left-color:#f79009}
 html #prodNav a{color:#475467}html #prodNav a.on{color:#c2410c;border-color:#fdba74;background:#fff4ec}
+
+html body{font-feature-settings:"cv11","ss01"}

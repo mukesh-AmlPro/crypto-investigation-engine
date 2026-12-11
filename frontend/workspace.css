@@ -1,3 +1,4 @@
+@font-face{font-family:"Inter";src:url(/dashboard/fonts/inter-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
 /* AMLPro investigator workspace refinement — additive styles only.
    Existing page markup, APIs, authentication and public homepage remain untouched. */
 :root{--surface:#301d10;--surface-raised:#3b2515;--line:#4a3820;--muted:#9aacc4;--text:#edf4ff;--accent:#f5c26b;--accent-2:#f0b060}
@@ -58,3 +59,7 @@ tr:hover td{background:#ffffff05}
 .al-assign{min-width:150px;max-width:220px}
 .al-comments{margin-top:8px;padding:8px 10px;border-left:2px solid #f2b54466;background:#ffffff06;border-radius:6px}
 .al-comment{padding:4px 0;border-bottom:1px solid #ffffff10}.al-comment div{white-space:pre-wrap;word-break:break-word}
+
+/* Lucide navigation icons */
+.nav a{align-items:center}.nav a .ic{display:inline-flex;align-items:center;justify-content:center;width:18px}.nav-ic{flex:none;opacity:.85}.nav a.active .nav-ic,.nav a:hover .nav-ic{opacity:1}
+body{font-feature-settings:"cv11","ss01";text-rendering:optimizeLegibility}
