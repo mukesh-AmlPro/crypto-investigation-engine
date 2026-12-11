@@ -67,3 +67,8 @@ paid service, so JARVIS uses a free, opt-in Telegram bot instead (`jarvis/remote
 Tracked as J00–J10 in [`ROADMAP.md`](../../ROADMAP.md#s13). Build order: J00 → J01 → J03 → J04 → J06 (useful
 status without voice) → J02 → J05 → J07 → J08 → J09 → J10. Each stage needs its acceptance test from the
 blueprint before it is marked ACCEPTED, and installation on the PC is done by the owner.
+
+
+## Windows lifecycle (J10)
+
+`jarvis/windows.ps1` provides per-user `install`, `start`, `stop`, and `uninstall` actions. It uses a dedicated virtual environment, loopback-only authenticated readiness checks, a PID/executable/start-time ownership record, hidden background execution, and sanitized logs. It never configures auto-start. Uninstall preserves user token/audit data unless the separate confirmed purge option is selected; virtual-environment deletion requires the install marker and matching repository path. The Windows CI lifecycle test installs into an isolated temporary runtime, authenticates a loopback request, rejects a missing token, checks logs for token leakage, stops the owned process, and removes the temporary environment.
