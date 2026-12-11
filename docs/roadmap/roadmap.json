@@ -295,7 +295,9 @@
         {
           "id": "S7.4",
           "title": "Risk score calibration on golden test cases",
-          "status": "NOT STARTED"
+          "status": "IN PROGRESS",
+          "evidence": "docs/RISK_CALIBRATION_CASES.md and backend/tests/test_risk_calibration_cases.py add synthetic score-contract characterization only; no independently reviewed real-world golden labels yet.",
+          "next": "Obtain 30–50 publicly sourced and analyst-reviewed cases with expected triage outcomes before empirical weight calibration; do not change weights from synthetic fixtures."
         },
         {
           "id": "S7.5",

@@ -22,6 +22,14 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: "22"
+      - name: Set up Python for roadmap consistency
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Regenerate roadmap and verify committed output
+        run: |
+          python scripts/roadmap.py
+          git diff --exit-code -- ROADMAP.md
       - name: Run screening CSV import regressions
         run: node --test scripts/tests/test_screening_import_ui.cjs
       - name: Check frontend JavaScript syntax

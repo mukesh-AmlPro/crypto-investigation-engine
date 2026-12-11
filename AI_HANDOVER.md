@@ -29,3 +29,7 @@
 - 2026-12-04 (evening): PRs #38–#44 merged by Claude at owner's request. Scam network `app/intel/scam_network.py` + `frontend/scamnetwork.js`. Tests 346.
 - 2026-12-04 (evening): PR #45 merged. Approvals `app/intel/approvals.py` + `frontend/approvals.js`, docs/APPROVALS.md. Tests 350. All master-prompt feature sections now have code; next = live verification on the owner's machine.
 - 2026-12-04 (night): PRs #49–#52: screening, intelligence review workflow, case links/findings/decision/report, public website + scam reports. Tests 362. All master-prompt sections now have code; remaining work is live verification and provider keys (Polygon/Base history, Polkadot Subscan, Bitcoin Cash).
+
+
+## 2026-12-11 S7.4 checkpoint
+- Branch `test/s7-4-risk-score-contract-cases` adds seven synthetic risk scoring contract tests and `docs/RISK_CALIBRATION_CASES.md`; no risk weights or production risk code changed. Local Python unavailable; exact-head CI pending. The tests are not empirical golden-case evidence. S7.4 remains IN PROGRESS until the 30–50 source-backed, analyst-reviewed outcome set is assembled and reviewed. Do not claim calibrated risk or tune weights from these fixtures.
