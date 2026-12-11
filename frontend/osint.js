@@ -4,7 +4,7 @@
   const el = id => document.getElementById(id);
   const e = s => (typeof escapeHtml === 'function' ? escapeHtml(String(s ?? '')) : String(s ?? ''));
   const day = v => (v ? String(v).slice(0, 10) : '—');
-  const STATE = {ok: ['b-ok', 'Retrieved'], unavailable: ['b-warn', 'Source unavailable'], disabled: ['', 'Switched off']};
+  const STATE = {ok: ['b-ok', 'Retrieved'], unavailable: ['b-warn', 'Source unavailable'], disabled: ['', 'Switched off'], not_configured: ['', 'Needs free key']};
 
   function kv(rows) {
     return '<div class="kv">' + rows.map(([k, v]) => `<div><small>${e(k)}</small><b>${v}</b></div>`).join('') + '</div>';
@@ -45,6 +45,22 @@
     return kv([['Latest snapshot', e(ts || 'None')]]) +
       (d.snapshot_url ? `<p><a href="${e(d.snapshot_url)}" target="_blank" rel="noopener noreferrer nofollow">Open archived copy</a></p>` : '') + src(sec);
   }
+  function threatHtml(uh, tf) {
+    const part = (sec, body) => {
+      if (!sec) return '';
+      if (sec.status === 'not_configured') return `<p class="hint">${e(sec.source)}: ${e(sec.hint || 'not configured')}</p>`;
+      if (!sec.data) return `<p class="hint">${e(sec.source)}: ${e(STATE[sec.status] ? STATE[sec.status][1] : sec.status)}</p>`;
+      return body(sec.data) + src(sec);
+    };
+    return part(uh, d => d.listed
+      ? kv([['URLhaus malware URLs', e(d.urls)], ['Online now', e(d.online_now)], ['Threats', list(d.threats)], ['First seen', e(day(d.first_seen))]]) +
+        (d.reference ? `<p><a href="${e(d.reference)}" target="_blank" rel="noopener noreferrer">Open on URLhaus</a></p>` : '')
+      : '<p class="hint">URLhaus: no malware URLs listed for this host.</p>') +
+      part(tf, d => d.listed
+        ? kv([['ThreatFox indicators', e(d.indicators)], ['Malware', list(d.malware)], ['Threat types', list(d.threat_types)], ['First seen', e(day(d.first_seen))]])
+        : '<p class="hint">ThreatFox: no indicators for this domain.</p>') +
+      `<p class="hint">${e((uh || tf || {}).terms_note || '')} Not listed does not mean safe.</p>`;
+  }
   function flagsHtml(flags) {
     return flags && flags.length ? flags.map(f => `<div class="ind on">⚠ ${e(f)}</div>`).join('')
       : '<p class="hint">No automatic flags. No flag does not mean the website is safe.</p>';
@@ -59,6 +75,7 @@
     el('osDns').innerHTML = dnsHtml(r.dns); badge('osDnsState', r.dns);
     el('osCerts').innerHTML = certHtml(r.certificates); badge('osCertState', r.certificates);
     el('osWb').innerHTML = wbHtml(r.wayback); badge('osWbState', r.wayback);
+    if (el('osThreat')) { el('osThreat').innerHTML = threatHtml(r.urlhaus, r.threatfox); badge('osThreatState', r.urlhaus); }
     el('osNote').textContent = r.note || '';
   }
 

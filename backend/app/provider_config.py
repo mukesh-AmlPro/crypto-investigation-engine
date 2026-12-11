@@ -38,6 +38,7 @@ SETTINGS = {
     "AMLPRO_BLOCKCHAIR_KEY": ("secret", "Blockchair key: Bitcoin Cash (avoids HTTP 430 blocks)"),
     "AMLPRO_SOURCE_BITCOIN_CASH_BLOCKBOOK_URL": ("url", "Blockbook endpoint for Bitcoin Cash (alternative to Blockchair)"),
     "TRON_API_KEY": ("secret", "TronGrid key: higher TRON rate limits"),
+    "AMLPRO_ABUSECH_AUTH_KEY": ("secret", "abuse.ch Auth-Key (free, auth.abuse.ch): URLhaus and ThreatFox checks in OSINT: domains"),
     "SOLANA_RPC_URL": ("url", "Dedicated Solana RPC endpoint (the public one is heavily rate limited)"),
     "AMLPRO_TONCENTER_API_KEY": ("secret", "TON Center key: higher TON rate limits"),
     "AMLPRO_NEARBLOCKS_API_KEY": ("secret", "NearBlocks key: NEAR history rate limits"),

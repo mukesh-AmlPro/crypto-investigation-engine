@@ -91,3 +91,36 @@ def test_routes(monkeypatch):
     monkeypatch.setattr(osint, "lookup", fake_lookup)
     r = client.get("/api/v1/osint/domain", params={"q": "https://scam-shop.com/x"})
     assert r.status_code == 200 and r.json()["domain"] == "scam-shop.com"
+
+
+def test_abusech_sources_need_a_key_and_report_listings(monkeypatch):
+    monkeypatch.delenv("AMLPRO_ABUSECH_AUTH_KEY", raising=False)
+    out = asyncio.run(osint.lookup("scam-shop.com", transport()))
+    assert out["urlhaus"]["status"] == "not_configured" and out["threatfox"]["status"] == "not_configured"
+
+    monkeypatch.setenv("AMLPRO_ABUSECH_AUTH_KEY", "test-key-not-real")
+    seen = []
+
+    def handler(request: httpx.Request):
+        if request.url.host in ("urlhaus-api.abuse.ch", "threatfox-api.abuse.ch"):
+            seen.append((request.url.host, request.headers.get("Auth-Key"), request.content))
+        if request.url.host == "urlhaus-api.abuse.ch":
+            return httpx.Response(200, json={"query_status": "ok", "url_count": "3", "firstseen": "2026-11-01 10:00:00 UTC",
+                                             "urlhaus_reference": "https://urlhaus.abuse.ch/host/scam-shop.com/",
+                                             "blacklists": {"spamhaus_dbl": "abused_legit_malware", "surbl": "not listed"},
+                                             "urls": [{"url_status": "online", "threat": "malware_download"}, {"url_status": "offline", "threat": "malware_download"}]})
+        if request.url.host == "threatfox-api.abuse.ch":
+            return httpx.Response(200, json={"query_status": "ok", "data": [{"malware_printable": "Lumma Stealer", "threat_type": "botnet_cc", "first_seen": "2026-11-02"}]})
+        return httpx.Response(404)
+    client = httpx.AsyncClient(transport=httpx.MockTransport(handler), event_hooks={"request": [osint._guard_request]})
+    out = asyncio.run(osint.lookup("scam-shop.com", client))
+    assert out["urlhaus"]["data"]["listed"] and out["urlhaus"]["data"]["urls"] == 3 and out["urlhaus"]["data"]["online_now"] == 1
+    assert out["threatfox"]["data"]["malware"] == ["Lumma Stealer"]
+    assert any("URLhaus lists 3" in f for f in out["flags"]) and any("Lumma Stealer" in f for f in out["flags"])
+    assert all(k == "test-key-not-real" for _, k, _ in seen) and b"host=scam-shop.com" in seen[0][2]
+    assert "test-key-not-real" not in str(out)  # the key never appears in the result
+
+
+def test_abusech_no_result_is_not_listed():
+    assert osint.parse_urlhaus({"query_status": "no_results"}) == {"listed": False, "urls": 0}
+    assert osint.parse_threatfox({"query_status": "no_result"}) == {"listed": False, "indicators": 0}

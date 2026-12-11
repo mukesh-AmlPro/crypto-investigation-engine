@@ -6,6 +6,7 @@
 # private, loopback, link-local and cloud-metadata hosts and embedded credentials are refused (app/provider_config.py).
 
 about.rdap.org
+abuse.ch
 allo.info
 amlpro-intelligence.up.railway.app
 andromeda-explorer.metis.io
@@ -141,11 +142,14 @@ stellar.expert
 stellar.org
 sui.io
 suiscan.xyz
+threatfox-api.abuse.ch
 toncenter.com
 tonviewer.com
 tronscan.org
 unichain-rpc.publicnode.com
 unichain.blockscout.com
+urlhaus-api.abuse.ch
+urlhaus.abuse.ch
 web.archive.org
 worldchain-mainnet.explorer.alchemy.com
 worldchain-mainnet.g.alchemy.com
