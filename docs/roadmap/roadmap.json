@@ -415,13 +415,6 @@
           "status": "TESTING",
           "next": "Live check on production with one known scam domain",
           "evidence": "tests/test_osint.py, scripts/tests/test_osint_ui.cjs"
-        },
-        {
-          "id": "S10.3",
-          "title": "Person identifiers (name, email, phone, username)",
-          "status": "BLOCKED",
-          "evidence": "Owner decision 2026-12-11: public sources only, no private data; person identifiers only after a lawyer says yes",
-          "next": "Lawyer review of lawful basis under DPDP; then update legal page and launch-scope test"
         }
       ]
     },
@@ -450,9 +443,9 @@
         {
           "id": "S11.4",
           "title": "Feature flags per module",
-          "status": "TESTING",
-          "evidence": "backend/app/features.py; backend/tests/test_features.py; frontend/features.js (Control centre → Modules)",
-          "next": "Owner turns one module off and on in production"
+          "status": "ACCEPTED",
+          "evidence": "backend/app/features.py; backend/tests/test_features.py; frontend/features.js (Control centre → Modules); owner turned a module off and on in production 2026-12-11 (MFA step-up)",
+          "next": ""
         }
       ]
     },
@@ -477,18 +470,6 @@
           "title": "DPDP privacy, terms, refunds, cookies, consent checkboxes",
           "status": "TESTING",
           "evidence": "PR #294; scripts/tests/test_legal_ui.cjs"
-        },
-        {
-          "id": "S12.4",
-          "title": "Lawyer review of the legal text",
-          "status": "BLOCKED",
-          "next": "Owner: lawyer review, then AMLPRO_LEGAL_APPROVED=true"
-        },
-        {
-          "id": "S12.5",
-          "title": "Operator name, address and grievance officer published",
-          "status": "BLOCKED",
-          "next": "Owner: register the business, then set the settings"
         },
         {
           "id": "S12.6",
@@ -575,6 +556,33 @@
           "next": "Owner runs install.bat and the desktop shortcuts"
         }
       ]
+    }
+  ],
+  "deferred": [
+    {
+      "id": "S10.3",
+      "title": "Person identifiers (name, email, phone, username)",
+      "status": "BLOCKED",
+      "evidence": "Owner decision 2026-12-11: public sources only, no private data; person identifiers only after a lawyer says yes",
+      "next": "Lawyer review of lawful basis under DPDP; then update legal page and launch-scope test",
+      "section": "S10",
+      "deferred_reason": "Needs the lawyer review (S12.4), which the owner postponed on 2026-12-11. Person OSINT stays off."
+    },
+    {
+      "id": "S12.4",
+      "title": "Lawyer review of the legal text",
+      "status": "BLOCKED",
+      "next": "Owner: lawyer review, then AMLPRO_LEGAL_APPROVED=true",
+      "section": "S12",
+      "deferred_reason": "Owner decision 2026-12-11: lawyer review postponed until the business is registered."
+    },
+    {
+      "id": "S12.5",
+      "title": "Operator name, address and grievance officer published",
+      "status": "BLOCKED",
+      "next": "Owner: register the business, then set the settings",
+      "section": "S12",
+      "deferred_reason": "Owner decision 2026-12-11: no business registered yet; operator details postponed."
     }
   ]
 }

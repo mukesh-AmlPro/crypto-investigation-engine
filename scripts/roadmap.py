@@ -71,6 +71,11 @@ def render(data: dict) -> str:
         p = percent(s["items"], w)
         out.append(f"| [{s['id']} {s['name']}](#{s['id'].lower()}) | {p}% {bar(p)} | "
                    + " | ".join(str(c.get(k, 0)) for k in ORDER) + " |")
+    deferred = data.get("deferred", [])
+    if deferred:
+        out += ["", "## Deferred by the owner (not counted in the percentages)", "",
+                "| ID | Item | Why deferred | Section |", "|---|---|---|---|"]
+        out += [f"| {i['id']} | {i['title']} | {i['deferred_reason']} | {i['section']} |" for i in deferred]
     out += ["", "## Status meanings", ""]
     out += [f"- **{k}**: {v}" for k, v in data["status_meaning"].items()]
     for s in data["sections"]:
