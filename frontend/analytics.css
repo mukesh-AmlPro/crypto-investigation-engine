@@ -1,0 +1,25 @@
+/* Analytics page. Status tones are reserved for outcome/severity and always shown with a text label. */
+.an-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-top:6px}
+.an-tile{padding:12px 14px;border-radius:12px;border:1px solid #ffffff14;background:#ffffff06;display:flex;flex-direction:column;gap:2px}
+.an-tile span{font-size:12px;color:var(--muted,#9aa7b8)}.an-tile b{font-size:24px;letter-spacing:-.5px}
+.an-tile small{font-size:12px}.an-tile small.up{color:#4fe0b3}.an-tile small.down{color:#ff8096}
+.an-summary{margin-top:14px;padding:12px 14px;border-radius:12px;border:1px solid #f2b54440;background:#f2b5440d}
+.an-summary ul{margin:6px 0 0;padding-left:18px}.an-summary li{margin:2px 0}
+.an-bars{display:flex;flex-direction:column;gap:8px}
+.an-bar{display:grid;grid-template-columns:minmax(120px,38%) 1fr auto;align-items:center;gap:10px;font-size:14px}
+.an-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.an-track{height:10px;border-radius:999px;background:#ffffff0d;overflow:hidden}
+.an-fill{display:block;height:100%;border-radius:4px}
+.an-fill.seq{background:#f2b544}.an-fill.crit{background:#ff4d6a}.an-fill.serious{background:#ff8a3d}
+.an-fill.warn{background:#f2c14e}.an-fill.neutral{background:#8a9bb5}.an-fill.muted{background:#5b6677}
+.an-val{min-width:36px;text-align:right;font-variant-numeric:tabular-nums}
+.an-cols{display:flex;align-items:flex-end;gap:2px;height:170px;padding-top:6px;border-bottom:1px solid #ffffff1a}
+.an-col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;position:relative;min-width:3px;outline:none}
+.an-col i{display:block;width:100%;max-width:22px;background:#f2b544;border-radius:4px 4px 0 0}
+.an-col:hover i,.an-col:focus i{background:#ffd27a}
+.an-col small{position:absolute;bottom:-18px;font-size:10px;color:var(--muted,#9aa7b8);white-space:nowrap}
+.an-daily .an-cols{margin-bottom:26px}
+.an-mini{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.an-mini div{padding:8px 10px;border-radius:10px;background:#ffffff06;border:1px solid #ffffff12;display:flex;flex-direction:column}
+.an-mini span{font-size:12px;color:var(--muted,#9aa7b8)}.an-mini b{font-size:20px}
+@media (max-width:640px){.an-bar{grid-template-columns:1fr auto}.an-bar .an-track{grid-column:1/-1;order:3}}
