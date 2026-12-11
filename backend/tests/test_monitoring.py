@@ -358,9 +358,12 @@ def test_ethereum_new_head_triggers_only_bounded_history_checks(monkeypatch):
     sub = "0xethereum-subscription"
     message = {"jsonrpc": "2.0", "method": "eth_subscription",
                "params": {"subscription": sub, "result": {"hash": "0xeth-block", "number": "0x10"}}}
+    bnb_last_check = monitoring.SUBSCRIPTION_STATE["last_check_at"]
     block, checked_at, handled = asyncio.run(
         monitoring.process_new_head(message, sub, None, 0, now=2000, network_id="ethereum"))
     assert handled and block == "0xeth-block" and checked_at == 2000
+    assert monitoring.ETH_SUBSCRIPTION_STATE["last_check_at"] is not None
+    assert monitoring.SUBSCRIPTION_STATE["last_check_at"] == bnb_last_check
     assert calls == ["ethereum"]
 
 
