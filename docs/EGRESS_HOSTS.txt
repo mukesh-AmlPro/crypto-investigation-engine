@@ -22,6 +22,7 @@ api.mainnet.aptoslabs.com
 api.nearblocks.io
 api.routescan.io
 api.safe.global
+api.telegram.org
 api.trongrid.io
 aptoslabs.com
 arb1.arbitrum.io
@@ -47,6 +48,7 @@ celo.blockscout.com
 chaingate.dev
 cosmos-rest.publicnode.com
 dev.blockscout.com
+discord.com
 docs.chaingate.dev
 eth.blockscout.com
 eth.llamarpc.com
@@ -62,6 +64,7 @@ forno.celo.org
 free.rpc.fastnear.com
 github.com
 graphql.mainnet.sui.io
+hooks.slack.com
 horizon.stellar.org
 ink-rpc.publicnode.com
 koios.rest

@@ -266,6 +266,11 @@ def _d(v):
 # ------------------------------------------------------------------ alert creation + notification
 
 def _notify(db, owner_user_id: str, alert: dict):
+    try:  # Slack / Discord / Telegram / webhook channels, each with its own severity threshold
+        from app.intel.alert_channels import deliver
+        deliver(db, owner_user_id, alert)
+    except Exception as exc:
+        log.warning("alert channel delivery failed: %s", type(exc).__name__)
     prefs = db.execute("SELECT * FROM notification_prefs WHERE user_id=?", (owner_user_id,)).fetchone()
     if not prefs or not prefs["email_enabled"] or SEVERITY[alert["severity"]] < SEVERITY[prefs["min_severity"]]:
         return

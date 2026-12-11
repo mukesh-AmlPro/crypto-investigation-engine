@@ -26,6 +26,7 @@ from app.intel.workspace import router as workspace_router
 from app.intel.history_export import router as history_router
 from app.intel.playbooks import router as playbooks_router
 from app.intel.monitoring import router as monitoring_router
+from app.intel.alert_channels import router as alert_channels_router
 from app.intel.scam_network import router as scam_router
 from app.intel.approvals import router as approvals_router
 from app.intel.safe_monitor import router as safe_router
@@ -139,6 +140,7 @@ app.include_router(workspace_router, prefix=settings.API_PREFIX, dependencies=in
 app.include_router(history_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(playbooks_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(monitoring_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
+app.include_router(alert_channels_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(scam_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(approvals_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(safe_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
