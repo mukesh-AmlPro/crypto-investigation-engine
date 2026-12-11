@@ -68,3 +68,12 @@ body{font-feature-settings:"cv11","ss01";text-rendering:optimizeLegibility}
 .example{border:1px solid var(--line,#e4e7ec);border-radius:12px;padding:12px 14px}
 .example p{margin:6px 0;font-size:13px;line-height:1.45}
 .example .formrow{align-items:center;gap:10px;margin-top:8px}
+
+/* Mobile fixes found by the page audit (S12.6) */
+@media (max-width:640px){
+  #fcForm .fc-group{flex-wrap:wrap;max-width:100%}
+  section.page #fcLegend{flex-wrap:wrap;right:12px;row-gap:4px}
+  section.page[data-page="accountSecurity"] [style*="grid-template-columns"]{grid-template-columns:minmax(0,1fr)!important}
+}
+.formrow .pw-wrap{flex:1 1 220px;min-width:0}
+.pw-wrap .field{width:100%;min-width:0;box-sizing:border-box}
