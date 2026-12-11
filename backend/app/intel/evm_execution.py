@@ -337,14 +337,16 @@ def normalize_state_diff(diff: dict, network: str, tx_hash: str, source: str, ma
         except SourceUnavailable:
             malformed += 1
             continue
-        before_storage, after_storage = a.get("storage") or {}, b.get("storage") or {}
+        before_storage, after_storage = a.get("storage", {}), b.get("storage", {})
+        before_storage = {} if before_storage is None else before_storage
+        after_storage = {} if after_storage is None else after_storage
         if not isinstance(before_storage, dict) or not isinstance(after_storage, dict):
             malformed += 1
             before_storage = before_storage if isinstance(before_storage, dict) else {}
             after_storage = after_storage if isinstance(after_storage, dict) else {}
         slots = set(before_storage) | set(after_storage)
         slot_changes = []
-        for slot in sorted(slots):
+        for slot in sorted(slots, key=lambda value: str(value)):
             if not isinstance(slot, str) or not re.fullmatch(r"0x[0-9a-fA-F]{64}", slot):
                 malformed += 1
                 continue
