@@ -556,7 +556,9 @@
         {
           "id": "J10",
           "title": "Windows install, start, stop, uninstall",
-          "status": "NOT STARTED"
+          "status": "IN PROGRESS",
+          "evidence": "jarvis/windows.ps1; jarvis/tests/test_windows_runner.py adds isolated Windows install/start/authenticated-probe/stop/uninstall coverage; exact-head CI pending.",
+          "next": "Verify the Windows lifecycle job at the PR head; owner performs optional local install only after reviewing the PR."
         }
       ]
     }
