@@ -85,3 +85,9 @@ The per-host pacing fix resolved the earlier 429s on TronGrid, Solana public RPC
 - **PARTIAL (3):** Arbitrum One and Polkadot history need API keys; Monero is partial by design because on-chain amounts and destinations are private.
 
 A provider policy refusal is reported as a configuration limitation, not misrepresented as a general network outage. Re-run `py start_amlpro.py verify-networks` on the actual production environment after provider variables are configured, and record the exact result separately.
+
+
+## S6.5 Ethereum event-assisted monitoring — pending exact-head CI
+
+- Added Ethereum `newHeads` subscription using the free PublicNode WSS endpoint. It triggers existing history-based monitoring at most once every five minutes; it is not address-specific transaction streaming. Periodic polling remains the completeness fallback.
+- Added status, opt-out, bounded-trigger unit coverage, UI state rendering and a read-only live WebSocket probe in the existing live-network workflow. Exact-head backend, frontend and live subscription results are pending. No local Python suite is claimed because Python is unavailable on this Windows environment.
