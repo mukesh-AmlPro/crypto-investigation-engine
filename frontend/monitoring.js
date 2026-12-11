@@ -3,6 +3,18 @@
 (function () {
   const e = s => escapeHtml(s);
   let rulesFor = null, alertCursor = null, alertCursorStack = [], alertHasMore = false, assignees = null;
+  // Plain-language reason for "flagged funds arrived" alerts (S6.6), shown above the raw details.
+  function flaggedSummary(a) {
+    const d = a.details || {};
+    const why = list => (list || []).map(x => `${e(x.source)}: ${e(x.reason)}` + (x.case_id ? ` (case ${e(x.case_id)})` : '')).join('; ');
+    if (a.alert_type === 'flagged_inflow') return `<div class="hint">Sender is flagged — ${why(d.flagged)}</div>`;
+    if (a.alert_type === 'flagged_inflow_indirect' && d.exposure) {
+      const x = d.exposure;
+      return `<div class="hint">Path: ${addrLink(a.network, x.flagged_source)} → ${addrLink(a.network, d.counterparty)} → watched address. ` +
+        `Flagged because ${why(x.reasons)}.</div><div class="hint">${e(x.note)}</div>`;
+    }
+    return '';
+  }
   const sevClass = s => s === 'critical' || s === 'high' ? 'b-bad' : s === 'medium' ? 'b-warn' : 'b-ok';
 
   async function loadStatus() {
@@ -33,7 +45,7 @@
       const me = signedInUser && signedInUser.email;
       $('alTable').innerHTML = d.items.length ? table(['Raised', 'Severity', 'Alert', 'Address', 'Transaction', 'Status', 'Owner', 'Actions'], d.items.map(a => [
         e(fmtTime(a.created_at)), `<span class="badge ${sevClass(a.severity)}">${e(a.severity)}</span>`,
-        `${e(a.title)}<details><summary class="hint">Details</summary><pre class="message" style="max-height:200px;overflow:auto">${e(JSON.stringify(a.details, null, 2))}</pre></details>` +
+        `${e(a.title)}${flaggedSummary(a)}<details><summary class="hint">Details</summary><pre class="message" style="max-height:200px;overflow:auto">${e(JSON.stringify(a.details, null, 2))}</pre></details>` +
           `<div class="al-comments hidden" data-alc="${e(a.id)}"></div>`,
         addrLink(a.network, a.address), a.tx_hash && a.tx_hash !== 'self' ? txLink(a.network, a.tx_hash) : '—',
         e(a.status) + (a.case_id ? `<br><span class="hint">case ${e(a.case_id)}</span>` : ''),
@@ -127,6 +139,7 @@
       $('mrAssets').value = r.assets || ''; $('mrSanctions').checked = !!r.alert_sanctions; $('mrHighRisk').checked = !!r.alert_high_risk;
       $('mrNewCp').checked = !!r.alert_new_counterparty; $('mrActivity').checked = !!r.alert_activity;
       $('mrPending').checked = !!r.alert_pending;
+      $('mrFlagged').checked = r.alert_flagged_inflow !== 0 && r.alert_flagged_inflow !== false; $('mrFlaggedHop').checked = !!r.alert_flagged_hop;
       $('monRulesMsg').classList.add('hidden');
       $('monRulesCard').style.display = 'block';
       $('monRulesCard').scrollIntoView({behavior: 'smooth'});
@@ -141,7 +154,8 @@
         enabled: $('mrEnabled').checked, direction: $('mrDirection').value, large_threshold: $('mrThreshold').value.trim() || null,
         assets: $('mrAssets').value.trim(), alert_sanctions: $('mrSanctions').checked, alert_high_risk: $('mrHighRisk').checked,
         alert_new_counterparty: $('mrNewCp').checked, alert_activity: $('mrActivity').checked,
-        alert_pending: $('mrPending').checked})});
+        alert_pending: $('mrPending').checked, alert_flagged_inflow: $('mrFlagged').checked,
+        alert_flagged_hop: $('mrFlaggedHop').checked})});
       msg($('monRulesMsg'), 'Rules saved.', 'success');
     } catch (err) { msg($('monRulesMsg'), err.message, 'error'); }
   }

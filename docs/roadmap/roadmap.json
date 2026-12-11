@@ -263,7 +263,9 @@
         {
           "id": "S6.6",
           "title": "Inflow alert when flagged funds reach a watched address",
-          "status": "NOT STARTED"
+          "status": "TESTING",
+          "evidence": "backend/app/intel/flagged_inflow.py; backend/tests/test_flagged_inflow.py; alert explanation in frontend/monitoring.js",
+          "next": "Production check: blacklist a test address, send from it to a watched address"
         }
       ]
     },
