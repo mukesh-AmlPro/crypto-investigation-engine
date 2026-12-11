@@ -3,7 +3,21 @@
 Local assistant for the owner's Windows PC. It shows AMLPro's roadmap %, GitHub pull requests and CI on main,
 production health, this repository's state and the PC's CPU/RAM/disk. It takes **no actions** yet.
 
-## Start (Windows, inside the repository folder)
+## Windows lifecycle runner
+
+From the repository root in PowerShell (run as your normal user; no administrator rights are needed):
+
+```powershell
+.\jarvis\windows.ps1 install
+.\jarvis\windows.ps1 start
+.\jarvis\windows.ps1 stop
+```
+
+The installer creates a per-user virtual environment and installs only `jarvis/requirements.txt`. Start launches a hidden loopback-only process and prints the private access link to the current console; keep that link private. Use `-Quiet` to suppress the link in automation. The runner writes PID and sanitized process logs under `%LOCALAPPDATA%\AMLProJarvis`; token and audit data stay in the runtime home and are never copied into logs. Start checks an authenticated local endpoint before reporting readiness, and stop terminates only the process matching its recorded PID, executable and start time. Stale records are discarded without stopping unrelated processes.
+
+To remove the owned virtual environment, use ` .\jarvis\windows.ps1 uninstall -RemoveEnvironment ` and approve the confirmation. The access token and audit history are preserved by default. Permanent data removal requires the separate `-PurgeUserData` option and confirmation. Uninstall never removes the repository or other Python installations. This runner does not configure automatic startup or a scheduled task.
+
+## Manual Start (Windows, inside the repository folder)
 
 ```powershell
 py -m venv %USERPROFILE%\amlpro-jarvis-venv
