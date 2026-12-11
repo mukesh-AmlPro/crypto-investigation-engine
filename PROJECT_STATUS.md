@@ -1,3 +1,8 @@
+## Current development checkpoint — 2026-12-11
+
+- **S2.5 public Coverage link:** IN PROGRESS on branch `feat/s2-5-public-coverage-link`, based on current main `d27f119b775c91fcb3b9fa1eb323b148b11af347`. Public page now links to the generated capability register; focused UI regression and exact-head CI are pending.
+- S2.5 remains TESTING until owner review/merge and authorized production verification show the deployed link and network information.
+
 # Project Status — AMLPro Trace
 
 > **Current status (2026-12-11 onward) lives in [`ROADMAP.md`](ROADMAP.md)**, with section and overall percentages calculated from `docs/roadmap/roadmap.json`. The table below is the 2026-12-05 snapshot, kept for history.
