@@ -197,7 +197,9 @@
         {
           "id": "S4.5",
           "title": "Famous incident example transactions",
-          "status": "NOT STARTED"
+          "status": "TESTING",
+          "evidence": "frontend/examples.js (4 public incidents, hashes checked on Etherscan 2026-12-11, each with a post-mortem link); scripts/tests/test_examples_ui.cjs",
+          "next": "Owner opens each example in production; add Bitcoin and TRON cases"
         }
       ]
     },
