@@ -1239,3 +1239,7 @@ def test_mined_transaction_without_receipt_reads_the_explorer(transport):
     base.CACHE.items.clear()
     tx = run(get_adapter("ethereum").transaction(h))
     assert tx["status"] is None and tx["receipt_unavailable"] is True and "unknown" in tx["fallback_reason"]
+
+
+def test_etherscan_calls_are_paced_for_the_shared_free_quota():
+    assert base.HOST_MIN_INTERVAL["api.etherscan.io"] >= 1 / 3
