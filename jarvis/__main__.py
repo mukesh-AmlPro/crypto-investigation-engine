@@ -4,6 +4,7 @@
     python -m jarvis --open     start and open the link in the default browser
     python -m jarvis stop       stop a running JARVIS (uses the private token; nothing else is touched)
     python -m jarvis status     say whether JARVIS is running
+    python -m jarvis report     write today's report now and print where it is
 """
 import sys
 import threading
@@ -76,6 +77,10 @@ def main(argv=None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
     if "stop" in args:
         return stop()
+    if "report" in args:
+        from jarvis import reports
+        print(f"Report written: {reports.write(core.full_status())}")
+        return 0
     if "status" in args:
         print("JARVIS is running." if running() else "JARVIS is not running.")
         return 0

@@ -18,6 +18,14 @@ actions only after your "हाँ".
 
 The link contains a private token. Do not share it. Stopping needs the same token.
 
+## Daily report and alerts
+
+While JARVIS runs it writes a daily report to `%APPDATA%\AMLProJarvis\reports\YYYY-MM-DD.md` at 21:00
+(change with `set JARVIS_REPORT_TIME=20:30`), or now with `python -m jarvis report`. Every 10 minutes it checks
+for important changes: the website going down or coming back, checks failing or passing on GitHub main, or a new
+item waiting for your decision. With Telegram on, the Hindi summary and these alerts also reach your phone.
+Reports are read-only. Turn them off with `set JARVIS_REPORTS=off`.
+
 ## Hindi voice
 
 - On the status page: **🔊 हिंदी में सुनाओ** reads the briefing aloud with your browser's Hindi voice (Chrome: "Google हिन्दी"),

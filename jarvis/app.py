@@ -5,6 +5,7 @@ server; the page keeps it in sessionStorage and sends it as the X-Jarvis-Token h
 """
 from __future__ import annotations
 
+import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Request
@@ -24,8 +25,10 @@ class Decision(BaseModel):
 
 @asynccontextmanager
 async def lifespan(_app):
-    from jarvis import remote
-    remote.start()  # phone approvals: does nothing unless the owner set the Telegram variables
+    from jarvis import remote, reports
+    phone = remote.start()  # phone approvals: does nothing unless the owner set the Telegram variables
+    if os.getenv("JARVIS_REPORTS", "on").lower() != "off":
+        reports.start(send=phone.send if phone else None)  # daily report + alerts on important changes
     yield
 
 
