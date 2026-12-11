@@ -1,0 +1,75 @@
+/* Public website: calm light colours (home, products, legal, report). Loaded after each page's own styles;
+   layout and sections are unchanged. Product "screens" (3D fund flow, tour screen, demo canvases) stay dark,
+   like framed product screenshots. */
+html:root{color-scheme:light;--bg:#f6f7f9;--bg2:#ffffff;--panel:#ffffff;--line:#eceef2;--line2:#e4e7ec;--muted:#667085;--text:#101828;
+  --cyan:#e8590c;--blue:#f26b1d;--amber:#f79009;--acc:#f26b1d}
+html body{background:radial-gradient(1200px 560px at 85% -140px,#ffe4cf 0,rgba(255,228,207,0) 65%),
+  radial-gradient(1000px 520px at -10% 40%,#fff3e8 0,rgba(255,243,232,0) 60%),#f6f7f9;color:#101828}
+html body a{color:#c2410c}
+html ::selection{background:#fed7aa}
+
+/* Header */
+html header,html header.scrolled,html .nav{background:#ffffffd9;backdrop-filter:blur(14px);border-bottom:1px solid #eceef2}
+html .brand{color:#101828}
+html nav.main a,html nav a{color:#475467}
+html nav.main a:hover,html nav a:hover{color:#101828}
+html .btn{background:linear-gradient(135deg,#ff8a3d,#f26b1d);color:#fff;box-shadow:0 1px 2px #1018280d,0 8px 20px #f26b1d33}
+html .btn.ghost{background:#fff;color:#344054;border:1px solid #d0d5dd;box-shadow:0 1px 2px #1018280d}
+
+/* Hero */
+html .hero:before,html .hero:after,html .hero2:after{opacity:.35}
+html h1,html h2,html h3,html h4{color:#101828}
+html h1 .l2,html .hero2 h1 .l2{background:linear-gradient(110deg,#f26b1d,#f79009);-webkit-background-clip:text;background-clip:text;color:transparent}
+html .lead,html .muted,html p{color:#475467}
+html .prelaunch{background:#fff;border-color:#fed7aa;color:#344054}
+html .searchbar{background:#fff;border-color:#e4e7ec;box-shadow:0 1px 2px #1018280d,0 16px 40px #1018281a}
+html .field{background:#fff;color:#101828;border-color:#d0d5dd}
+html .field::placeholder{color:#98a2b3}
+html .chip,html .pill,html .nf,html .cap{background:#fff;color:#344054;border-color:#e4e7ec}
+html .chainico{color:#c2410c;background:#fff4ec;border:1px solid #fed7aa}
+html .scroll,html .globecap,html .demo{color:#667085}
+
+/* Cards and sections */
+html .panel,html .card,html .mod,html .mods .mod,html .cardmarq .card,html .ttab,html .scn{background:#fff;border:1px solid #eceef2;color:#101828;
+  box-shadow:0 1px 2px #1018280a,0 10px 28px #1018280d}
+html .mods .mod:before,html .pillar:before{background:linear-gradient(90deg,transparent,#f79009,transparent)}
+html .mods .mod .mic{background:#fff4ec;border:1px solid #fed7aa}
+html .ttab.on{background:#fff4ec;border-color:#fdba74}
+html .pillar li,html .ttab,html .mod span,html .card p{color:#344054}
+html .tag{background:#f2f4f7;color:#344054}
+html .notice{background:#fffaeb;border-left-color:#f79009;color:#7a4a06}
+html .st.NC{color:#667085;border-color:#e4e7ec}
+html .st.LIVE{color:#067647;border-color:#abefc6;background:#ecfdf3}
+html .legend{background:#ffffffd9;color:#475467;border-color:#eceef2}
+html .flowsvg{background-image:radial-gradient(#10182814 1px,transparent 1px)}
+html .fx{border-color:#eceef2}
+html .cta{background:linear-gradient(135deg,#fff7f0,#ffe8d6);border-color:#fed7aa}
+html .ctag{background:linear-gradient(120deg,#ff9a4d 0%,#f26b1d 100%)}
+html .ctag h2,html .ctag p{color:#fff}
+html .ctag .btn.light{background:#fff;color:#c2410c}
+
+/* Product screens stay dark (framed product visuals) */
+html .ff,html .screen,html .ff *,html .screen *{color-scheme:dark}
+html .ff p,html .screen p{color:#c2d0e2}
+
+/* Footer */
+html footer{background:#ffffff;border-top:1px solid #eceef2;color:#667085}
+html .fgrid h5{color:#98a2b3}
+html .fgrid a{color:#475467}
+html .fgrid a:hover{color:#101828}
+html .fbase{border-top-color:#f2f4f7;color:#98a2b3}
+
+/* Mobile menu */
+@media (max-width:900px){html nav.main{background:#fffffff5;border-bottom:1px solid #eceef2}}
+
+/* Hero search, chains and headings that use the page's gold variables */
+html .omni{--glass:#ffffff;--gline:#e4e7ec;background:#fff!important;border-color:#fdba74!important;box-shadow:0 1px 2px #1018280d,0 18px 48px #f26b1d1f!important}
+html .omni .field{color:#101828}
+html .omni-ic{color:#e8590c}
+html .omni-pills .pill{background:#fff4ec;color:#c2410c;border-color:#fed7aa}
+html .kicker{color:#e8590c}html .kicker:before{background:#e8590c}
+html .hero2 h1,html .gold-h{background:linear-gradient(110deg,#f79009,#e8590c);-webkit-background-clip:text;background-clip:text;color:transparent}
+html .chainrow .chainico{background:#fff;border:1px solid #eceef2;box-shadow:0 1px 2px #1018280d}
+html .chainrow .chainico em{color:#344054}
+html .draft{background:#fffaeb;color:#7a4a06;border-left-color:#f79009}
+html #prodNav a{color:#475467}html #prodNav a.on{color:#c2410c;border-color:#fdba74;background:#fff4ec}
