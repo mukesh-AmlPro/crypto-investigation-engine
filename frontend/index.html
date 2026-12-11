@@ -79,7 +79,7 @@
 </div></section><section class="page" data-page="transaction"><div class="card"><div class="sectionhead"><div><h2>Transaction investigation</h2><small>Parties, transfers, fees, token movements, sanctions screening and transaction risk</small></div></div>
 <form id="txForm" class="formrow"><select class="field select" id="txNetwork"></select><input class="field address" id="txHash" placeholder="Transaction hash / signature" required maxlength="160" autocomplete="off"><button class="btn" id="txLookup" type="submit">Investigate transaction</button></form><div id="txMessage" class="message hidden"></div></div><div class="card mt" id="txExamples"></div>
 <div id="txResult" class="hidden"><div class="card mt"><div class="sectionhead"><div><h2>Transaction</h2><small class="mono" id="txId"></small></div><div class="formrow"><span class="badge" id="txRiskBadge">—</span><button class="btn secondary" id="txToCase" type="button">Add to case</button><button class="btn secondary" id="txRawBtn" type="button">Raw JSON</button></div></div><div class="kv" id="txKv"></div></div>
-<div class="card mt"><div class="sectionhead"><h2>Value transfers</h2></div><div class="tablewrap" id="txTransfers"></div></div>
+<div class="card mt"><div class="sectionhead"><h2>Value transfers</h2></div><div class="tablewrap" id="txTransfers"></div><div id="txUsd" class="mt"></div></div>
 <div class="card mt"><div class="sectionhead"><div><h2>Balance changes</h2><small>Who gained or lost which token in this transaction, from its receipt</small></div><button class="btn secondary hidden" id="txBalBtn" type="button">Show balance changes</button></div><div id="txBal"><p class="hint">Load an EVM transaction to see its balance changes.</p></div></div>
 <div class="card mt"><div class="sectionhead"><div><h2>MEV / sandwich check</h2><small>Was this swap squeezed between a front-run and a back-run in the same block?</small></div><button class="btn secondary hidden" id="txMevBtn" type="button">Check for sandwich</button></div><div id="txMev"><p class="hint">Load an EVM transaction to check it.</p></div></div>
 <div class="card mt"><div class="sectionhead"><div><h2>DeFi &amp; mixer activity</h2><small>Swaps, lending, liquidations, flash loans, vault and mixer events decoded from the receipt</small></div><button class="btn secondary hidden" id="txDefiBtn" type="button">Decode DeFi events</button></div><div id="txDefi"><p class="hint">Load an EVM transaction to decode its DeFi events.</p></div></div>
@@ -205,6 +205,7 @@
 <script src="backupadmin.js" defer></script>
 <script src="features.js" defer></script>
 <script src="examples.js" defer></script>
+<script src="usdvalue.js" defer></script>
 <script src="caseai.js" defer></script>
 <script src="customers.js" defer></script>
 <script src="sitefooter.js" defer></script>

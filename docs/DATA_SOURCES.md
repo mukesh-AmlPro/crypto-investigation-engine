@@ -95,3 +95,9 @@ Contract ABI inspection uses the configured Blockscout public API or optional Bl
 
 ### OFAC refresh schedule
 The OFAC SDN dataset is loaded on first start and refreshed automatically every `AMLPRO_SANCTIONS_REFRESH_HOURS` hours (default 24; `0` turns it off). A failed download keeps the previous dataset and is retried every 30 minutes. Each refresh is audited as `sanctions.auto_update` and re-screens watchlists. Super Admins can still update by hand (Sanctions data → Update).
+
+## Prices (USD value at transaction time)
+
+| Source | Type | URL | Terms | Notes |
+|---|---|---|---|---|
+| DefiLlama coins API | free public price API, no key | https://coins.llama.fi | https://defillama.com/docs/api | Historical price at the transaction's block time (`/prices/historical/{time}/{coins}`, 6 h search width). Used only for "USD value at the time"; every value shows the price, its timestamp and DefiLlama's confidence. About 500 requests per 5 minutes on the free tier. |

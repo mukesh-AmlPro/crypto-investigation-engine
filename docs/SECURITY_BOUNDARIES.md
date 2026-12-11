@@ -4,7 +4,7 @@ This is the policy record for issue #143. Each section says what the code does t
 
 ## Outbound requests (egress)
 
-- The server contacts only public blockchain data providers, explorers, OFAC sanctions endpoints, Safe Transaction Service, ChainGate and the GitHub API (development progress page). The reviewed list of every external host the backend code contacts or links to is `docs/EGRESS_HOSTS.txt`.
+- The server contacts only public blockchain data providers, explorers, OFAC sanctions endpoints, DefiLlama's price API (USD value at transaction time), Safe Transaction Service, ChainGate and the GitHub API (development progress page). The reviewed list of every external host the backend code contacts or links to is `docs/EGRESS_HOSTS.txt`.
 - `backend/tests/test_security_boundaries.py` fails when backend code references a host that is not on the list, and when the list keeps a host the code no longer uses. Adding a provider is therefore a reviewed change: record the provider, terms and purpose in `docs/DATA_SOURCES.md` and add the host.
 - Provider URLs entered by a Super Admin (`/api/v1/admin/providers`) must be `https://`, must not contain credentials, and must not point at loopback, private, link-local (cloud metadata), multicast, reserved or local-only host names (`app/provider_config.py`, `private_url_host`). A self-hosted node on a private address needs the operator opt-in `AMLPRO_ALLOW_PRIVATE_PROVIDER_URLS=1`.
 - The network layer itself is not restricted: Railway gives the service open outbound internet. **Owner decision:** if the hosting plan later supports an egress allowlist or proxy, use `docs/EGRESS_HOSTS.txt` as its source.
