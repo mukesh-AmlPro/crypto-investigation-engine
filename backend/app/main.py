@@ -99,13 +99,14 @@ async def lifespan(_app):
     from app.chains import health
     task = asyncio.create_task(monitoring.background_loop()) if monitoring.interval_minutes() > 0 else None
     event_task = asyncio.create_task(monitoring.event_subscription_loop()) if monitoring.subscription_enabled() else None
+    ethereum_event_task = asyncio.create_task(monitoring.ethereum_subscription_loop()) if monitoring.subscription_enabled(monitoring.ETH_EVENT_NETWORK) else None
     health_task = asyncio.create_task(health.background_loop()) if health.interval_hours() > 0 else None
     from app.intel import sanctions as _sanctions
     sanctions_task = asyncio.create_task(_sanctions.background_loop()) if _sanctions.refresh_hours() > 0 and not os.getenv("PYTEST_CURRENT_TEST") else None
     from app import backup_ops
     backup_task = asyncio.create_task(backup_ops.background_loop()) if backup_ops.interval_hours() > 0 and not os.getenv("PYTEST_CURRENT_TEST") else None
     yield
-    for t in (task, event_task, health_task, sanctions_task, backup_task):
+    for t in (task, event_task, ethereum_event_task, health_task, sanctions_task, backup_task):
         if t:
             t.cancel()
 
