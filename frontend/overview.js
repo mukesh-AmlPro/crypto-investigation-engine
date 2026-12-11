@@ -63,9 +63,28 @@
     } catch (e) { /* the chip stays hidden */ }
   }
 
+  // Compliance hotspots: newest OFAC-listed entities and reviewed incident addresses, each with its source.
+  const HOT_CLASS = c => (/^Sanctioned/.test(c) ? 'sanc' : 'rep');
+  function hotspotHtml(items) {
+    if (!items.length) return '';
+    return '<div class="ov-hot-head"><b>Compliance hotspots</b><small>Newest OFAC listings and reviewed incident reports. Click to investigate.</small></div>' +
+      '<div class="ov-hot-row">' + items.map(i => `<button type="button" class="ov-hot" data-ov-example="${esc(i.address)}" ` +
+        `title="${esc(i.source)} · ${esc(i.network)} · ${esc(i.address)}"><span class="ov-hot-tag ${HOT_CLASS(i.category)}">${esc(i.category)}</span>` +
+        `<span class="ov-hot-name">${esc(i.name)}</span></button>`).join('') + '</div>';
+  }
+  async function hotspots() {
+    const box = byId('ovHotspots'); if (!box || box.dataset.loaded) return;
+    try {
+      const d = await api('/api/v1/intel/hotspots?limit=8');
+      box.innerHTML = hotspotHtml(d.items || []);
+      box.dataset.loaded = '1';
+    } catch (e) { box.innerHTML = ''; }
+  }
+
   async function load() {
     greeting();
     sanctionedExample();
+    hotspots();
     const get = p => api(p).catch(() => null);
     const [cases, alerts, inv] = await Promise.all([get('/api/v1/cases?limit=5'), get('/api/v1/monitoring/alerts?status=open&limit=5'), get('/api/v1/workspace/investigations')]);
     byId('ovCases').innerHTML = cases ? caseRows(cases.items || []) : empty('Cases could not be loaded.');
@@ -89,7 +108,7 @@
     if (sc && byId('statSanctionsNote')) sc.classList.toggle('ov-warn', /Not loaded|STALE/.test(byId('statSanctions').textContent + byId('statSanctionsNote').textContent));
   }
 
-  globalThis.overviewUx = { caseRows, alertRows, invRows, healthRows, ago };
+  globalThis.overviewUx = { caseRows, alertRows, invRows, healthRows, ago, hotspotHtml };
 
   document.addEventListener('DOMContentLoaded', () => {
     const page = document.querySelector('section.page[data-page="overview"]');
