@@ -88,7 +88,8 @@ def reserve(user: dict, metric: str) -> str:
         used = db.execute("SELECT COUNT(*) FROM search_usage WHERE tenant_id=? AND user_id=? AND period=? AND metric=? AND status IN ('reserved','consumed')",
                           (user.get("tenant_id","default"),user["id"],period,metric)).fetchone()[0]
         limit = int(limit_row["quota"])
-        if used >= limit:
+        # Super Admins run the service: their searches are recorded but never blocked by a plan limit.
+        if used >= limit and user.get("role") != SUPER_ADMIN:
             raise HTTPException(status_code=429, detail={
                 "code":"monthly_search_limit_reached", "metric":metric, "plan":plan,
                 "limit":limit, "used":used, "period":period,
@@ -121,6 +122,12 @@ def snapshot(user: dict):
                                   (user.get("tenant_id","default"),user["id"],period,metric)).fetchone()[0]
             limit = int(limits[metric])
             usage[metric] = {"limit":limit,"used":used,"reserved":reserved,"remaining":max(0,limit-used-reserved)}
+    if user.get("role") == SUPER_ADMIN:
+        for metric in METRICS:
+            usage[metric]["remaining"] = None
+            usage[metric]["unlimited"] = True
+        return {"plan": plan, "period": period, "usage": usage, "billing_enabled": False, "unlimited": True,
+                "message": "Super Admin: searches are recorded but not limited."}
     message = ("Free access is active." if plan == "free" else
                f"{plan.capitalize()} plan assigned by your administrator.")
     return {"plan":plan,"period":period,"usage":usage,"billing_enabled":False,

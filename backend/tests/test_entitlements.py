@@ -118,3 +118,15 @@ def test_quota_period_rollover_starts_a_fresh_allowance(monkeypatch, make_user):
     january = snapshot(user)["usage"]["wallet_searches"]
     assert january["used"] == 0
     assert january["remaining"] == january["limit"]
+
+
+def test_super_admin_is_recorded_but_never_blocked(monkeypatch, make_user):
+    # Production 2026-12-11: the owner hit the Free limit (10 wallet searches) and the whole tool returned 429.
+    monkeypatch.setenv("AMLPRO_FREE_WALLET_SEARCHES", "1")
+    user = make_user("quota-admin", "quota-admin@example.test", "StrongPassword123!")
+    admin = {**user, "role": "super_admin"}
+    for _ in range(3):
+        finish(reserve(admin, "wallet_searches"), success=True)
+    snap = snapshot(admin)
+    assert snap["unlimited"] is True and snap["usage"]["wallet_searches"]["used"] == 3
+    assert snap["usage"]["wallet_searches"]["remaining"] is None
