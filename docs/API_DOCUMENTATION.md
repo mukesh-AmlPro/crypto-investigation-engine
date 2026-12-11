@@ -274,3 +274,7 @@ Rules-based assistant findings enter a case only after an analyst reviews them. 
 | POST | `/api/v1/cases/{case_id}/assistant/runs/{run_id}/review` | Body `{accept: [finding id], reject: [{id, reason}]}`. Only findings stored in that run can be reviewed, each once. Accepting adds an "Automated finding" note citing evidence IDs, transactions, sources and retrieval time, and adds the cited transactions to the evidence register (no duplicates). Rejecting needs a reason of 5+ characters. |
 
 The case report (`GET /api/v1/cases/{id}/report`) has an `assistant_reviews` section listing every run, its hash, and each finding as accepted, rejected or not reviewed. `content_sha256` now leaves out `report_generated` events, so two exports of an unchanged case have the same hash.
+
+## Module switches (S11.4)
+
+`GET /api/v1/features` lists the optional modules and whether each is on for the caller's organisation. `PUT /api/v1/admin/features/{module}` (Super Admin, recent sign-in, audited) takes `{"enabled": bool, "reason": "..."}`. While a module is off, every route of that module answers 403 with `{"detail": {"code": "module_disabled", "module": ..., "message": ...}}`. Turning off `risk_rules` also stops custom rules from being applied in screening. Turning off `alert_channels` stops external alert delivery; in-app alerts remain. The server variable `AMLPRO_DISABLED_MODULES` (comma-separated keys) turns modules off for everyone, and that cannot be overridden from the dashboard. Core investigation, screening, sanctions and cases cannot be switched off.

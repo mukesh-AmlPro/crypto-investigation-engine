@@ -76,7 +76,8 @@ async def screen_one(network: str, address: str, adapter, *, check_exposure=True
         sanc = sanctions.screen_address(db, network, address, snapshot=snapshot)
         own_labels = labels_for(db, network, [address], tenant_id, include_pending=True).get(address, [])
         org_entry = org_lists.lookup(db, tenant_id, network, [address]).get(address)
-        rules = risk_rules.active_rules(db, tenant_id)
+        from app.features import is_enabled  # switched off by the Super Admin → no custom rules applied
+        rules = risk_rules.active_rules(db, tenant_id) if is_enabled(db, tenant_id, "risk_rules") else []
     blacklisted_cps, rule_hits = [], []
     retrieved_at, history_ok = None, None
     if check_exposure:

@@ -437,7 +437,9 @@
         {
           "id": "S11.4",
           "title": "Feature flags per module",
-          "status": "NOT STARTED"
+          "status": "TESTING",
+          "evidence": "backend/app/features.py; backend/tests/test_features.py; frontend/features.js (Control centre → Modules)",
+          "next": "Owner turns one module off and on in production"
         }
       ]
     },

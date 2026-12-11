@@ -14,6 +14,7 @@ from app.main import app
 SUPER_ADMIN_ONLY = {
     "DELETE /api/v1/admin/providers/{key}", "GET /api/v1/admin/providers", "PUT /api/v1/admin/providers/{key}",
     "GET /api/v1/admin/overview", "GET /api/v1/admin/settings", "PUT /api/v1/admin/settings",
+    "PUT /api/v1/admin/features/{module}",
     "GET /api/v1/admin/scam-reports", "POST /api/v1/admin/scam-reports/{report_id}/review",
     "GET /api/v1/audit/checkpoints", "POST /api/v1/audit/checkpoints", "GET /api/v1/audit/events", "GET /api/v1/audit/verify",
     "GET /api/v1/auth/users", "POST /api/v1/auth/users", "PATCH /api/v1/auth/users/{user_id}",
