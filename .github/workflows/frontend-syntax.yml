@@ -53,6 +53,9 @@ jobs:
       - name: Run overview UI regressions
         run: node --test scripts/tests/test_overview_ui.cjs
 
+      - name: Run case AI UI regressions
+        run: node --test scripts/tests/test_caseai_ui.cjs
+
       - name: Run backup admin UI regressions
         run: node --test scripts/tests/test_backup_admin_ui.cjs
 

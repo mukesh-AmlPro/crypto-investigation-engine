@@ -1,0 +1,24 @@
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const test = require('node:test');
+const vm = require('node:vm');
+
+const ctx = {document: {addEventListener() {}}, escapeHtml: s => String(s).replace(/</g, '&lt;')};
+vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../../frontend/caseai.js'), 'utf8'), ctx);
+const ux = ctx.caseAiUx;
+
+test('citations render, removed sentences and flags are shown, text is escaped', () => {
+  const html = ux.resultHtml({provider: 'ollama', model: 'm', summary: 'Funds reached <b>X</b> [E2].', flags: ["'99' is not in E2"],
+    sentences_removed: ['Unsupported.'], evidence: [{id: 'E2', text: 'Funds reached X'}]});
+  assert.match(html, /<sup class="mono">\[E2\]<\/sup>/);
+  assert.match(html, /&lt;b>X/);
+  assert.match(html, /1 sentence\(s\) removed/);
+  assert.match(html, /'99' is not in E2/);
+  assert.match(html, /Save as Automated finding/);
+});
+
+test('no save button when nothing survived validation', () => {
+  assert.doesNotMatch(ux.resultHtml({provider: 'p', model: 'm', summary: '', evidence: []}), /caiSave/);
+});

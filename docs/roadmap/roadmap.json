@@ -63,9 +63,9 @@
         {
           "id": "S1.7",
           "title": "Daily backup, restore drill after every backup, Super Admin download",
-          "status": "TESTING",
-          "next": "Owner: Control centre → Back up now, then download one copy to an encrypted drive",
-          "evidence": "tests/test_backup_ops.py, tests/test_backup.py"
+          "status": "ACCEPTED",
+          "next": "Owner: download one backup to an encrypted drive every week",
+          "evidence": "tests/test_backup_ops.py; production backup and restore drill passed 2026-12-11 (integrity ok)"
         },
         {
           "id": "S1.8",
@@ -366,17 +366,21 @@
         {
           "id": "S9.2",
           "title": "LLM provider abstraction (off by default; local Ollama or hosted key)",
-          "status": "NOT STARTED"
+          "status": "TESTING",
+          "evidence": "backend/app/intel/llm.py; docs/LLM.md; tests/test_llm.py",
+          "next": "Owner chooses a provider (Ollama on the PC, or a free-tier hosted key)"
         },
         {
           "id": "S9.3",
           "title": "Evidence-grounded case summary with citations (cannot change scores)",
-          "status": "NOT STARTED"
+          "status": "TESTING",
+          "evidence": "POST /api/v1/case-ai/{case}/summary; scripts/tests/test_caseai_ui.cjs"
         },
         {
           "id": "S9.4",
           "title": "AI evaluation tests (unsupported claims, prompt injection, missing evidence)",
-          "status": "NOT STARTED"
+          "status": "TESTING",
+          "evidence": "tests/test_llm.py (citations, risk-score claims, unknown numbers, prompt-injection prompt, key never returned)"
         }
       ]
     },
