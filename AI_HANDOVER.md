@@ -29,3 +29,12 @@
 - 2026-12-04 (evening): PRs #38–#44 merged by Claude at owner's request. Scam network `app/intel/scam_network.py` + `frontend/scamnetwork.js`. Tests 346.
 - 2026-12-04 (evening): PR #45 merged. Approvals `app/intel/approvals.py` + `frontend/approvals.js`, docs/APPROVALS.md. Tests 350. All master-prompt feature sections now have code; next = live verification on the owner's machine.
 - 2026-12-04 (night): PRs #49–#52: screening, intelligence review workflow, case links/findings/decision/report, public website + scam reports. Tests 362. All master-prompt sections now have code; remaining work is live verification and provider keys (Polygon/Base history, Polkadot Subscan, Bitcoin Cash).
+
+
+## Active checkpoint — S4.4 storage slot diff
+
+- Verified main base: `721e7ef15e8313e76a4d413ec23043a0357e2d76`. Do not reset the dirty local Windows workspace; it contains pre-existing owner edits and is not the source for this branch.
+- Branch: `feat/s4-4-storage-slot-diffs`; currently adds capped raw storage before/after values, the transaction-page view, backend/UI tests, and roadmap/docs updates. PR creation and exact-head CI are pending.
+- Main baseline run `48806707900`: backend Linux and Windows jobs both succeeded with 1,042 passed each. This predates the changes and is not evidence for the new code.
+- S7.4 latest correction branch commit `72afff64ee17d2a5f7debb4d619888b643feeab9`; backend and live runs pending. J10 PR #322 Windows JARVIS run `48819630547` remains in progress; Linux and other required checks passed. S6.5 PR #324 exact head `88fc92af880c4a337b7d601fc4b26f1cb209b52a` has frontend, security, browser and JARVIS passed; backend and live subscription smoke pending.
+- No merge, production deployment, or owner-local install performed.
