@@ -415,7 +415,7 @@ def data_sources(user=Depends(get_current_user)):
             "statement": "AMLPro shows no user counts, uptime or usage statistics. All results come from the sources listed here."}
 
 # ------------------------------------------------------------------ EVM account-model clustering
-async def _evm_account_cluster(network: str, address: str, limit: int) -> dict:
+async def _evm_account_cluster(network: str, address: str, limit: int, tenant_id: str = "default") -> dict:
     adapter = get_adapter(network)
     if adapter.family != "EVM":
         raise HTTPException(status_code=501, detail={
@@ -478,6 +478,40 @@ async def _evm_account_cluster(network: str, address: str, limit: int) -> dict:
         network, validated, adapter.symbol, seed_page, funder_pages,
         truncated_funders=truncated_funders, errors=errors,
     )
+    # Second heuristic: wallets that paid into the same exchange deposit address as the seed (S3.6).
+    recipients = []
+    for item in sorted(seed_page.get("items", []), key=lambda i: str(i.get("timestamp") or ""), reverse=True):
+        to = str(item.get("to_address") or "").lower()
+        if (item.get("status") in account_clustering.CONFIRMED_STATUSES and str(item.get("from_address") or "").lower() == seed_key
+                and to and to != seed_key and to not in recipients):
+            recipients.append(to)
+    deposit_pages, checked = {}, 0
+    for dep in recipients[:account_clustering.MAX_DEPOSITS]:
+        try:
+            page = await adapter.history(adapter.validate(dep), limit)
+        except (ChainError, InvalidAddress) as exc:
+            errors.append({"address": dep, "stage": "deposit_history", "code": getattr(exc, "code", "provider_error"),
+                           "message": str(exc)[:200]})
+            continue
+        checked += 1
+        targets = {str(i.get("to_address") or "").lower() for i in page.get("items", []) if i.get("to_address")}
+        with connect() as db:
+            known = labels_for(db, network, sorted(targets), tenant_id)
+        exchange = {a: [l for l in ls if l.get("category") == "exchange"] for a, ls in known.items()}
+        prof = account_clustering.deposit_profile(dep, page, {a.lower(): ls for a, ls in exchange.items() if ls})
+        if prof:
+            deposit_pages[dep] = {"page": page, "profile": prof}
+    deposits = account_clustering.deposit_candidates(validated, seed_page, deposit_pages)
+    result["candidates"] = (deposits + result["candidates"])[:account_clustering.MAX_CANDIDATES]
+    result["candidate_count"] += len(deposits)
+    result["deposit_addresses_checked"] = checked
+    result["deposit_addresses_found"] = [{"address": d, **v["profile"]} for d, v in deposit_pages.items()]
+    if deposits:
+        result["method"] = "BOUNDED_EVM_SHARED_DEPOSIT_AND_COMMON_FUNDER_HEURISTICS"
+    result["limitations"].append(
+        f"Exchange deposit addresses: the {account_clustering.MAX_DEPOSITS} most recent recipients of the seed are checked; an address "
+        f"counts as a deposit address only if at least {int(account_clustering.DEPOSIT_SHARE * 100)}% of its outgoing transfers "
+        "go to one wallet labelled as an exchange.")
     result["coverage_status"] = "PARTIAL" if errors or truncated_funders or result["coverage_status"] == "PARTIAL" else "COMPLETE"
     return result
 
@@ -492,7 +526,7 @@ async def evm_account_cluster(
     """Find weak, provenance-backed common-funder links on EVM networks; never infer ownership."""
     reservation = reserve_search(user, "wallet_searches")
     try:
-        result = await _guard(_evm_account_cluster(network, address, limit))
+        result = await _guard(_evm_account_cluster(network, address, limit, user.get("tenant_id", "default")))
     except BaseException:
         finish_search(reservation, False)
         raise

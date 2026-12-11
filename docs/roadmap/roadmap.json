@@ -164,8 +164,9 @@
         {
           "id": "S3.6",
           "title": "Account-model (EVM) wallet clustering",
-          "status": "IN PROGRESS",
-          "evidence": "UTXO clustering exists; EVM heuristics partial"
+          "status": "TESTING",
+          "evidence": "Common EOA funder (low) + shared exchange deposit address (medium) in backend/app/intel/account_clustering.py; backend/tests/test_account_clustering.py",
+          "next": "Production check on a wallet that paid an exchange deposit address (needs exchange labels)"
         }
       ]
     },

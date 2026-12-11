@@ -163,3 +163,66 @@ def build_evm_account_cluster(
             "The method checks at most five candidate funders and returns at most one hundred candidate addresses.",
         ],
     }
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Shared exchange deposit address (roadmap S3.6). Exchanges give each customer account its own deposit address and
+# sweep it to a hot wallet. If the seed and another wallet both paid into the same such address, they likely belong
+# to the same exchange customer. Stronger than a shared funder, still a lead and not proof.
+MAX_DEPOSITS = 5
+DEPOSIT_SHARE = 0.8   # at least this share of the address's outgoing transfers go to one exchange-labelled wallet
+DEPOSIT_MIN_SWEEPS = 2
+
+
+def _confirmed(item: dict) -> bool:
+    return isinstance(item, dict) and item.get("status") in CONFIRMED_STATUSES
+
+
+def deposit_profile(address: str, page: dict, exchange_labels: dict[str, list]) -> dict | None:
+    """Return {"sweeps_to", "label", "share", "sweeps"} when the address behaves like an exchange deposit address."""
+    key = address.lower()
+    outs = [i for i in page.get("items", []) if _confirmed(i) and str(i.get("from_address") or "").lower() == key
+            and i.get("to_address")]
+    if len(outs) < DEPOSIT_MIN_SWEEPS:
+        return None
+    counts: dict[str, int] = defaultdict(int)
+    for i in outs:
+        counts[str(i["to_address"]).lower()] += 1
+    target, n = max(counts.items(), key=lambda kv: kv[1])
+    labels = exchange_labels.get(target) or []
+    if n / len(outs) < DEPOSIT_SHARE or not labels:
+        return None
+    return {"sweeps_to": target, "label": labels[0].get("label") or "exchange", "share": round(n / len(outs), 2), "sweeps": n}
+
+
+def deposit_candidates(address: str, seed_page: dict, deposit_pages: dict[str, dict]) -> list[dict]:
+    """deposit_pages: deposit address -> {"page": history page, "profile": deposit_profile(...)} (only qualifying ones)."""
+    seed_key = address.lower()
+    seed_pays = defaultdict(list)
+    for i in seed_page.get("items", []):
+        if _confirmed(i) and str(i.get("from_address") or "").lower() == seed_key and i.get("to_address") and i.get("tx_hash"):
+            seed_pays[str(i["to_address"]).lower()].append(i)
+    evidence: dict[str, list] = defaultdict(list)
+    for dep, details in deposit_pages.items():
+        prof, page = details["profile"], details.get("page") or {}
+        for i in page.get("items", []):
+            peer = str(i.get("from_address") or "").lower()
+            if (not _confirmed(i) or str(i.get("to_address") or "").lower() != dep or not i.get("tx_hash")
+                    or peer in ("", seed_key, dep, prof["sweeps_to"], "0x" + "0" * 40)):
+                continue
+            seed_row = seed_pays[dep][0] if seed_pays.get(dep) else {}
+            evidence[peer].append({"deposit_address": dep, "exchange_wallet": prof["sweeps_to"], "exchange_label": prof["label"],
+                                   "sweep_share": prof["share"], "seed_deposit_tx_hash": seed_row.get("tx_hash"),
+                                   "peer_deposit_tx_hash": i["tx_hash"], "peer_deposit_timestamp": i.get("timestamp"),
+                                   "source": i.get("source") or page.get("source")})
+    out = []
+    for peer, rows in evidence.items():
+        rows.sort(key=lambda r: (r.get("peer_deposit_timestamp") or "", r["peer_deposit_tx_hash"]), reverse=True)
+        out.append({"address": peer, "relationship": "SHARED_EXCHANGE_DEPOSIT_ADDRESS", "classification": "HEURISTIC",
+                    "confidence": "medium", "shared_deposit_count": len({r["deposit_address"] for r in rows}),
+                    "evidence_count": len(rows), "evidence": rows[:MAX_EVIDENCE_PER_CANDIDATE],
+                    "evidence_truncated": len(rows) > MAX_EVIDENCE_PER_CANDIDATE,
+                    "warning": "Paying into the same exchange deposit address suggests the same exchange account; "
+                               "the address may also be reused or misidentified. Confirm with the exchange before acting."})
+    out.sort(key=lambda r: (-r["shared_deposit_count"], -r["evidence_count"], r["address"]))
+    return out
