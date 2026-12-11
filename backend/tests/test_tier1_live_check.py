@@ -14,10 +14,20 @@ class Good:
         return {"balance": "1"}
 
     async def history(self, a, limit=50, cursor=None):
-        return {"items": [{"tx_hash": "h1"}]}
+        return {"items": [{"tx_hash": "pending"}, {"tx_hash": "h1", "block": 5}]}
 
     async def transaction(self, h):
         return {"tx_hash": h}
+
+
+class Picky(Good):
+    async def transaction(self, h):
+        assert h == "h1", "should look up the confirmed transfer"
+        return {"tx_hash": h}
+
+
+def test_prefers_a_confirmed_transaction(monkeypatch):
+    assert run(Picky(), monkeypatch) == 0
 
 
 class Broken(Good):

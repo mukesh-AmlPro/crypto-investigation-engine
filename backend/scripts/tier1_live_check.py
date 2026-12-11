@@ -41,7 +41,9 @@ async def check(network: str, address: str, results: list) -> None:
     items = (page or {}).get("items") or []
     if page is not None and not items:
         results[-1].update(ok=False, error="history returned no transfers")
-    tx_hash = items[0].get("tx_hash") if items else None
+    # Prefer a confirmed transfer: a brand-new mempool transaction may not have reached every source node yet.
+    confirmed = [t for t in items if t.get("block") not in (None, "", 0)]
+    tx_hash = (confirmed or items)[0].get("tx_hash") if items else None
     if tx_hash:
         await step(results, network, "transaction", adapter.transaction(tx_hash))
     else:
