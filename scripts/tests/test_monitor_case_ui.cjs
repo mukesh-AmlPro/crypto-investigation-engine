@@ -72,3 +72,32 @@ test('flagged-funds alerts explain why and show the path (S6.6)', async () => {
   assert.match(html, /\(case c1\)/);
   assert.match(html, /does not prove/);
 });
+
+test('monitor status reports event-trigger fallback without calling it real-time', async () => {
+  const nodes = new Map();
+  const node = id => {
+    if (!nodes.has(id)) nodes.set(id, {value: '', textContent: '', innerHTML: '', classList: {add() {}},
+      addEventListener(type, cb) { this[type] = cb; }});
+    return nodes.get(id);
+  };
+  let onPage;
+  const status = {background_job: true, interval_minutes: 15, last_run_at: null, coverage: 'Polling coverage.',
+    real_time: false, event_subscriptions: {
+      'bnb-smart-chain': {enabled: true, network: 'bnb-smart-chain', status: 'active'},
+      ethereum: {enabled: true, network: 'ethereum', status: 'polling_fallback'}
+    }};
+  vm.runInNewContext(script, {
+    $: node, escapeHtml: String, fmtTime: String, addrLink: String, txLink: String,
+    table: (_, rows) => rows.flat().join(' '), URLSearchParams, location: {hash: '#watchlist'},
+    signedInUser: {email: 'fixture@example.test'}, openCase() {},
+    api: async url => url.includes('/monitoring/status') ? status : {items: []},
+    document: {addEventListener(_, cb) { cb(); }},
+    window: {addEventListener(_, cb) { onPage = cb; }}, setInterval() {}
+  });
+  onPage();
+  await new Promise(resolve => setImmediate(resolve));
+  const text = node('monStatus').textContent;
+  assert.match(text, /bnb-smart-chain: active/);
+  assert.match(text, /ethereum: polling_fallback/);
+  assert.match(text, /not real-time/);
+});
