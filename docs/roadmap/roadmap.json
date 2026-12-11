@@ -385,14 +385,16 @@
       "items": [
         {
           "id": "S10.1",
-          "title": "Source registry with terms, rate limits and on/off switch",
-          "status": "NOT STARTED"
+          "title": "Source registry with terms, personal-data note and on/off switch",
+          "status": "TESTING",
+          "evidence": "GET /api/v1/osint/sources; tests/test_osint.py"
         },
         {
           "id": "S10.2",
           "title": "Domain and URL intelligence (RDAP, DNS, certificate transparency, Wayback)",
-          "status": "NOT STARTED",
-          "next": "Owner approved 2026-12-11: build with public sources only"
+          "status": "TESTING",
+          "next": "Live check on production with one known scam domain",
+          "evidence": "tests/test_osint.py, scripts/tests/test_osint_ui.cjs"
         },
         {
           "id": "S10.3",

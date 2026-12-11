@@ -56,6 +56,7 @@
       caps: [[A, 'Call-data decoder', 'Standard selectors computed locally, or an ABI you paste. Unknown selectors are reported as unknown.'],
         [A, 'Token approvals', 'Approval and ApprovalForAll logs with a live allowance re-check (EVM).'],
         [A, 'Explorer links', 'Links to public explorers built only from validated input.'],
+        [A, 'OSINT: domains and URLs', 'Registration, DNS, certificates and archived snapshots of a website from public sources, each with its source and time. No personal data.'],
         [A, 'Contract inspection', 'ABI and verified source where a Blockscout source is configured.'],
         [N, 'Browser extension', 'Not offered.']],
       steps: ['Open the Transaction page.', 'Paste call data or check approvals.', 'Jump to a public explorer when needed.'],
