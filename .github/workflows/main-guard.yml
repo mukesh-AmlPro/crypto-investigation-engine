@@ -1,0 +1,34 @@
+name: Main guard
+
+# Free stand-in for branch protection on a private GitHub Free repo: every commit that reaches main must come
+# from a merged pull request. A direct push turns this check red, which GitHub reports to the owner by email,
+# and Railway does not deploy a commit whose checks failed.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  merged-through-pull-request:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the pushed commit belongs to a merged pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          merged=0
+          for attempt in 1 2 3 4; do
+            merged=$(gh api "repos/$REPO/commits/$SHA/pulls" --jq '[.[] | select(.merged_at != null and .base.ref == "main")] | length')
+            [ "$merged" -ge 1 ] && break
+            sleep 15  # the pull-request link can appear a few seconds after the merge
+          done
+          echo "Merged pull requests containing $SHA: $merged"
+          if [ "$merged" -lt 1 ]; then
+            echo "::error::Commit $SHA reached main without a merged pull request."
+            exit 1
+          fi

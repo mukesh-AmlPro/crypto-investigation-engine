@@ -17,6 +17,10 @@ concurrency:
   group: live-network-smoke-${{ github.ref }}
   cancel-in-progress: true
 
+
+permissions:
+  contents: read
+
 jobs:
   verify-public-sources:
     name: Verify configured public blockchain sources

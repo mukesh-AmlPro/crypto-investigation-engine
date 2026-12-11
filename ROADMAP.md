@@ -4,7 +4,7 @@ Generated from `docs/roadmap/roadmap.json` by `scripts/roadmap.py` · last updat
 
 ## Overall: 48% █████░░░░░
 
-ACCEPTED: 17 · TESTING: 19 · CODE COMPLETE: 3 · IN PROGRESS: 4 · BLOCKED: 7 · NOT STARTED: 24 · total items: 74
+ACCEPTED: 17 · TESTING: 19 · CODE COMPLETE: 4 · IN PROGRESS: 4 · BLOCKED: 6 · NOT STARTED: 25 · total items: 75
 
 Percentages are calculated from status weights, not estimated: NOT STARTED = 0%, IN PROGRESS = 30%, BLOCKED = 0%, CODE COMPLETE = 60%, TESTING = 80%, ACCEPTED = 100%. Code being complete is not the same as being accepted: ACCEPTED needs CI tests plus a production check with real data.
 
@@ -12,7 +12,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0%,
 
 | Section | Progress | Accepted | Testing | Code complete | In progress | Blocked | Not started |
 |---|---|---|---|---|---|---|---|
-| [S1 Platform, security and access](#s1) | 49% █████░░░░░ | 2 | 3 | 0 | 0 | 2 | 2 |
+| [S1 Platform, security and access](#s1) | 56% ██████░░░░ | 2 | 3 | 1 | 0 | 1 | 2 |
 | [S2 Data engine and networks](#s2) | 52% █████░░░░░ | 2 | 1 | 0 | 1 | 1 | 1 |
 | [S3 AMLPro Trace](#s3) | 78% ████████░░ | 3 | 1 | 1 | 1 | 0 | 0 |
 | [S4 AMLPro Explorer](#s4) | 52% █████░░░░░ | 1 | 2 | 0 | 0 | 0 | 2 |
@@ -23,7 +23,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0%,
 | [S9 AMLPro Assistant and LLM engine](#s9) | 25% ██░░░░░░░░ | 1 | 0 | 0 | 0 | 0 | 3 |
 | [S10 OSINT engine](#s10) | 0% ░░░░░░░░░░ | 0 | 0 | 0 | 0 | 1 | 2 |
 | [S11 Admin control centre](#s11) | 70% ███████░░░ | 2 | 1 | 0 | 0 | 0 | 1 |
-| [S12 Website, design and legal](#s12) | 52% █████░░░░░ | 1 | 2 | 0 | 0 | 2 | 0 |
+| [S12 Website, design and legal](#s12) | 43% ████░░░░░░ | 1 | 2 | 0 | 0 | 2 | 1 |
 | [S13 JARVIS (local assistant on the owner's PC)](#s13) | 3% ░░░░░░░░░░ | 0 | 0 | 0 | 1 | 0 | 10 |
 
 ## Status meanings
@@ -36,7 +36,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0%,
 - **ACCEPTED**: Automated tests pass in CI and the feature was verified on production with real data (date in evidence).
 
 <a id="s1"></a>
-## S1 Platform, security and access: 49%
+## S1 Platform, security and access: 56%
 
 | ID | Item | Status | Evidence | Next step |
 |---|---|---|---|---|
@@ -45,7 +45,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0%,
 | S1.3 | Email delivery through Brevo HTTPS | **ACCEPTED** | tests/test_email_https_provider.py; production email test 2026-12-10 | — |
 | S1.4 | RBAC, tenant isolation, CSRF, rate limits, tamper-evident audit log | **TESTING** | tests/test_rbac_matrix.py, test_security_*.py, Stored XSS check (Chromium) | — |
 | S1.5 | Secrets kept out of code and logs; egress host review | **TESTING** | tests/test_security_boundaries.py, docs/EGRESS_HOSTS.txt | — |
-| S1.6 | Branch protection on main | **BLOCKED** | Repo is private on GitHub Free: rulesets are not enforced | Owner: GitHub Pro, or make the repo public again |
+| S1.6 | Protect main on GitHub Free: main guard check, CODEOWNERS, Dependabot, read-only workflow tokens | **CODE COMPLETE** | .github/workflows/main-guard.yml, .github/dependabot.yml | Full enforced branch protection after GitHub Pro (owner, at launch) |
 | S1.7 | Backup and tested restore | **NOT STARTED** | — | Document Railway volume backup and run one restore drill |
 | S1.8 | Evidence upload malware scanning (ClamAV) | **BLOCKED** | Fail-closed setting; no ClamAV daemon provisioned | Owner decides: add a ClamAV service or allow uploads without scanning |
 | S1.9 | External security review | **NOT STARTED** | — | — |
@@ -146,8 +146,8 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0%,
 | ID | Item | Status | Evidence | Next step |
 |---|---|---|---|---|
 | S10.1 | Source registry with terms, rate limits and on/off switch | **NOT STARTED** | — | — |
-| S10.2 | Domain and URL intelligence (RDAP, DNS, certificate transparency, Wayback) | **NOT STARTED** | — | — |
-| S10.3 | Person identifiers (name, email, phone, username) | **BLOCKED** | Conflicts with the current no-person-screening scope, legal page and launch-scope test | Owner and lawyer decide; DPDP lawful basis needed |
+| S10.2 | Domain and URL intelligence (RDAP, DNS, certificate transparency, Wayback) | **NOT STARTED** | — | Owner approved 2026-12-11: build with public sources only |
+| S10.3 | Person identifiers (name, email, phone, username) | **BLOCKED** | Owner decision 2026-12-11: public sources only, no private data; person identifiers only after a lawyer says yes | Lawyer review of lawful basis under DPDP; then update legal page and launch-scope test |
 
 <a id="s11"></a>
 ## S11 Admin control centre: 70%
@@ -160,7 +160,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0%,
 | S11.4 | Feature flags per module | **NOT STARTED** | — | — |
 
 <a id="s12"></a>
-## S12 Website, design and legal: 52%
+## S12 Website, design and legal: 43%
 
 | ID | Item | Status | Evidence | Next step |
 |---|---|---|---|---|
@@ -169,6 +169,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0%,
 | S12.3 | DPDP privacy, terms, refunds, cookies, consent checkboxes | **TESTING** | PR #294; scripts/tests/test_legal_ui.cjs | — |
 | S12.4 | Lawyer review of the legal text | **BLOCKED** | — | Owner: lawyer review, then AMLPRO_LEGAL_APPROVED=true |
 | S12.5 | Operator name, address and grievance officer published | **BLOCKED** | — | Owner: register the business, then set the settings |
+| S12.6 | Dashboard and website polish: icon set, typography, charts (MIT/ISC/OFL licences) | **NOT STARTED** | — | — |
 
 <a id="s13"></a>
 ## S13 JARVIS (local assistant on the owner's PC): 3%
@@ -189,10 +190,9 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0%,
 
 ## Waiting on the owner
 
-- **S1.6** Branch protection on main: Owner: GitHub Pro, or make the repo public again
 - **S1.8** Evidence upload malware scanning (ClamAV): Owner decides: add a ClamAV service or allow uploads without scanning
 - **S2.4** Provider keys for PARTIAL networks (Etherscan, Subscan, Blockchair): Owner adds free API keys in Control centre
 - **S8.5** STR/SAR report template: Owner decides: keep excluded, or allow an analyst-reviewed STR draft from a case
-- **S10.3** Person identifiers (name, email, phone, username): Owner and lawyer decide; DPDP lawful basis needed
+- **S10.3** Person identifiers (name, email, phone, username): Lawyer review of lawful basis under DPDP; then update legal page and launch-scope test
 - **S12.4** Lawyer review of the legal text: Owner: lawyer review, then AMLPRO_LEGAL_APPROVED=true
 - **S12.5** Operator name, address and grievance officer published: Owner: register the business, then set the settings
