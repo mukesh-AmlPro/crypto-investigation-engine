@@ -94,9 +94,9 @@
         {
           "id": "S2.2",
           "title": "Bitcoin, Ethereum, TRON end-to-end (wallet, tx, trace)",
-          "status": "TESTING",
-          "evidence": "backend/scripts/tier1_live_check.py runs daily and on every PR (job \"Tier-1 end-to-end\"); tests/test_tier1_live_check.py",
-          "next": "Mark ACCEPTED after the first green CI run on main"
+          "status": "ACCEPTED",
+          "evidence": "CI job \"Tier-1 end-to-end\" green on real public data 2026-12-11; production BTC and TRON spot checks 2026-12-11",
+          "next": "—"
         },
         {
           "id": "S2.3",
@@ -485,28 +485,32 @@
         {
           "id": "J00",
           "title": "Scope, permission model and threat model",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "evidence": "docs/roadmap/JARVIS_PLAN.md"
         },
         {
           "id": "J01",
           "title": "Core service on 127.0.0.1 with status schema",
-          "status": "NOT STARTED"
+          "status": "TESTING",
+          "evidence": "jarvis/core.py, jarvis/app.py; jarvis/tests/test_jarvis.py (Linux and Windows CI)"
         },
         {
           "id": "J02",
           "title": "Windows telemetry (CPU, RAM, disk, processes)",
-          "status": "NOT STARTED"
+          "status": "TESTING",
+          "evidence": "psutil CPU/RAM/disk/top processes; jarvis/tests/test_jarvis.py"
         },
         {
           "id": "J03",
           "title": "AMLPro repository monitor (branch, changes, tests, roadmap %)",
-          "status": "NOT STARTED"
+          "status": "TESTING",
+          "evidence": "Allowlisted read-only git commands; roadmap % from docs/roadmap/roadmap.json"
         },
         {
           "id": "J04",
           "title": "GitHub read integration (Actions, PRs, issues) with a read-only token",
-          "status": "NOT STARTED"
+          "status": "TESTING",
+          "evidence": "Open PRs and checks on main via api.github.com; optional read-only token; UNKNOWN when unreachable"
         },
         {
           "id": "J05",
@@ -516,7 +520,9 @@
         {
           "id": "J06",
           "title": "Status dashboard (desktop and AMLPro Control centre)",
-          "status": "NOT STARTED"
+          "status": "TESTING",
+          "evidence": "Local status page at http://127.0.0.1:8765 with strict CSP",
+          "next": "Owner runs it once on the PC (jarvis/README.md)"
         },
         {
           "id": "J07",
@@ -531,7 +537,8 @@
         {
           "id": "J09",
           "title": "Security tests (no public listener, token redaction)",
-          "status": "NOT STARTED"
+          "status": "IN PROGRESS",
+          "evidence": "Loopback-only, token, Host check (DNS rebinding), read-only methods, redaction tested"
         },
         {
           "id": "J10",
