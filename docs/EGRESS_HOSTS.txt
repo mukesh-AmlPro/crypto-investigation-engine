@@ -56,6 +56,7 @@ crt.sh
 defillama.com
 dev.blockscout.com
 developers.cloudflare.com
+developers.google.com
 discord.com
 docs.chaingate.dev
 eth.blockscout.com
@@ -126,6 +127,7 @@ safe-transaction-bsc.safe.global
 safe-transaction-mainnet.safe.global
 safe-transaction-optimism.safe.global
 safe-transaction-polygon.safe.global
+safebrowsing.googleapis.com
 sanctionslist.ofac.treas.gov
 sanctionslistservice.ofac.treas.gov
 scroll-rpc.publicnode.com

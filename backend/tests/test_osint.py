@@ -124,3 +124,36 @@ def test_abusech_sources_need_a_key_and_report_listings(monkeypatch):
 def test_abusech_no_result_is_not_listed():
     assert osint.parse_urlhaus({"query_status": "no_results"}) == {"listed": False, "urls": 0}
     assert osint.parse_threatfox({"query_status": "no_result"}) == {"listed": False, "indicators": 0}
+
+
+def test_safe_browsing_needs_key_uses_qualified_wording_and_hides_the_key(monkeypatch):
+    monkeypatch.delenv("AMLPRO_GOOGLE_SAFE_BROWSING_KEY", raising=False)
+    out = asyncio.run(osint.lookup("scam-shop.com", transport()))
+    assert out["safebrowsing"]["status"] == "not_configured"
+
+    monkeypatch.setenv("AMLPRO_GOOGLE_SAFE_BROWSING_KEY", "sb-test-key-not-real")
+    sent = []
+
+    def handler(request: httpx.Request):
+        if request.url.host == "safebrowsing.googleapis.com":
+            sent.append(request)
+            return httpx.Response(200, json={"matches": [{"threatType": "SOCIAL_ENGINEERING", "threat": {"url": "https://scam-shop.com/"}}]})
+        return httpx.Response(404)
+    client = httpx.AsyncClient(transport=httpx.MockTransport(handler), event_hooks={"request": [osint._guard_request]})
+    out = asyncio.run(osint.lookup("scam-shop.com", client))
+    body = __import__("json").loads(sent[0].content)
+    assert {e["url"] for e in body["threatInfo"]["threatEntries"]} == {"http://scam-shop.com/", "https://scam-shop.com/"}
+    sb = out["safebrowsing"]["data"]
+    assert sb["listed"] and sb["threat_types"] == ["SOCIAL_ENGINEERING"] and sb["advisory"].startswith("https://developers.google.com/")
+    flag = next(f for f in out["flags"] if f.startswith("Google Safe Browsing"))
+    assert "suspected" in flag and "phishing" in flag and "Advisory provided by Google" in flag
+    assert "sb-test-key-not-real" not in str(out)
+    assert osint.parse_safebrowsing({}) ["listed"] is False
+
+
+def test_safe_browsing_error_never_echoes_the_key(monkeypatch):
+    monkeypatch.setenv("AMLPRO_GOOGLE_SAFE_BROWSING_KEY", "sb-test-key-not-real")
+    client = httpx.AsyncClient(transport=httpx.MockTransport(lambda r: httpx.Response(403, json={"error": {"message": "API key not valid"}})),
+                               event_hooks={"request": [osint._guard_request]})
+    out = asyncio.run(osint.lookup("scam-shop.com", client))
+    assert out["safebrowsing"]["status"] == "unavailable" and "sb-test-key-not-real" not in str(out)

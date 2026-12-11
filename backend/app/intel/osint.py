@@ -38,11 +38,19 @@ SOURCES = [
      "personal_data": "None (certificates list domain names and issuers)."},
     {"id": "wayback", "name": "Internet Archive Wayback Machine", "url": "https://archive.org/wayback/available",
      "terms": "https://archive.org/about/terms.php", "personal_data": "None."},
+    {"id": "safebrowsing", "name": "Google Safe Browsing (phishing and malware)", "url": "https://safebrowsing.googleapis.com/v4/threatMatches:find",
+     "terms": "https://developers.google.com/safe-browsing/terms", "personal_data": "None (only the website address is sent).",
+     "needs": "AMLPRO_GOOGLE_SAFE_BROWSING_KEY"},
     {"id": "urlhaus", "name": "URLhaus (abuse.ch): malware URLs on this host", "url": "https://urlhaus-api.abuse.ch/v1/host/",
      "terms": "https://abuse.ch/terms-of-use/", "personal_data": "None.", "needs": "AMLPRO_ABUSECH_AUTH_KEY"},
     {"id": "threatfox", "name": "ThreatFox (abuse.ch): indicators of compromise", "url": "https://threatfox-api.abuse.ch/api/v1/",
      "terms": "https://abuse.ch/terms-of-use/", "personal_data": "None.", "needs": "AMLPRO_ABUSECH_AUTH_KEY"},
 ]
+SB_ADVISORY = "https://developers.google.com/safe-browsing/v4/advisory"
+SB_NOTE = ("Advisory provided by Google. Safe Browsing is not perfect: a listed site is only suspected to be unsafe, "
+           "and a site that is not listed may still be unsafe. AMLPro uses the free API for non-commercial purposes only.")
+SB_TYPES = {"SOCIAL_ENGINEERING": "phishing or deceptive site (social engineering)", "MALWARE": "malware",
+            "UNWANTED_SOFTWARE": "unwanted software", "POTENTIALLY_HARMFUL_APPLICATION": "potentially harmful application"}
 ABUSECH_NOTE = ("abuse.ch community APIs are free under fair use; for-profit use may need their commercial API.")
 NOTE = ("Public-source leads about a domain, each with its source and retrieval time. Registration and hosting data "
         "do not prove who runs a website. AMLPro does not read or store registrant contact details.")
@@ -143,8 +151,19 @@ def parse_threatfox(d: dict) -> dict:
             "first_seen": min((str(r.get("first_seen")) for r in rows if r.get("first_seen")), default=None)}
 
 
+def parse_safebrowsing(d: dict) -> dict:
+    matches = [m for m in (d or {}).get("matches") or [] if isinstance(m, dict)]
+    types = sorted({str(m.get("threatType")) for m in matches if m.get("threatType")})
+    return {"listed": bool(matches), "threat_types": types, "described": [SB_TYPES.get(t, t.lower()) for t in types],
+            "advisory": SB_ADVISORY, "note": SB_NOTE}
+
+
 def flags(result: dict) -> list[str]:
     out = []
+    sb = ((result.get("safebrowsing") or {}).get("data") or {})
+    if sb.get("listed"):
+        out.append("Google Safe Browsing: this site is suspected to be " + " and ".join(sb["described"]) +
+                   ". Advisory provided by Google.")
     uh = ((result.get("urlhaus") or {}).get("data") or {})
     if uh.get("listed"):
         out.append(f"URLhaus lists {uh['urls']} malware URL(s) on this host ({uh.get('online_now', 0)} online now).")
@@ -220,6 +239,24 @@ async def lookup(domain: str, client: httpx.AsyncClient | None = None) -> dict:
                                                {"q": f"%.{domain}", "output": "json"})
         result["wayback"] = await section("wayback", "https://archive.org/wayback/available",
                                           lambda d: _wayback(d), {"url": domain})
+        sb_key = os.getenv("AMLPRO_GOOGLE_SAFE_BROWSING_KEY", "").strip()
+        sb_meta = {"source": "Google Safe Browsing (phishing and malware)", "url": "https://safebrowsing.googleapis.com/v4/threatMatches:find",
+                   "retrieved_at": now(), "terms_note": SB_NOTE, "advisory": SB_ADVISORY}
+        if "safebrowsing" in off:
+            result["safebrowsing"] = sb_meta | {"status": "disabled", "data": None}
+        elif not sb_key:
+            result["safebrowsing"] = sb_meta | {"status": "not_configured", "data": None,
+                                                "hint": "The Super Admin can add a free Google Safe Browsing key in Control centre → Data providers."}
+        else:
+            body = {"client": {"clientId": "amlpro", "clientVersion": "1"},
+                    "threatInfo": {"threatTypes": sorted(SB_TYPES), "platformTypes": ["ANY_PLATFORM"], "threatEntryTypes": ["URL"],
+                                   "threatEntries": [{"url": f"{scheme}://{domain}/"} for scheme in ("http", "https")]}}
+            try:
+                r = await client.post("https://safebrowsing.googleapis.com/v4/threatMatches:find", params={"key": sb_key}, json=body)
+                r.raise_for_status()
+                result["safebrowsing"] = sb_meta | {"status": "ok", "data": parse_safebrowsing(r.json())}
+            except (httpx.HTTPError, ValueError, KeyError, TypeError) as exc:  # only the type: the URL carries the key
+                result["safebrowsing"] = sb_meta | {"status": "unavailable", "data": None, "error": type(exc).__name__}
         key = os.getenv("AMLPRO_ABUSECH_AUTH_KEY", "").strip()
         for sid, url, parse, send in (
                 ("urlhaus", "https://urlhaus-api.abuse.ch/v1/host/", parse_urlhaus,
@@ -286,5 +323,5 @@ async def osint_domain(q: str, user=Depends(get_current_user)):
     _check_rate(user)
     result = await lookup(domain)
     audit.record_standalone("osint.domain_lookup", actor=user, target_type="domain", target_id=domain,
-                            details={k: (result.get(k) or {}).get("status") for k in ("rdap", "dns", "certificates", "wayback", "urlhaus", "threatfox")})
+                            details={k: (result.get(k) or {}).get("status") for k in ("rdap", "dns", "certificates", "wayback", "safebrowsing", "urlhaus", "threatfox")})
     return result

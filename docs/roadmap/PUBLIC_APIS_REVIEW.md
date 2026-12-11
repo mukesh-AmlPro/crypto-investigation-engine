@@ -8,7 +8,7 @@ investigators and compliance teams.
 | # | API | Key | What it adds to AMLPro | Decision |
 |---|---|---|---|---|
 | 1 | DefiLlama coins API | none | **USD value at the transaction time**, which reports, STR drafts and thresholds need | **Built** (`app/intel/usd_value.py`, Transaction page) |
-| 2 | Google Safe Browsing | free key | Phishing/malware verdict for scam websites | Not used: the free Lookup API is for non-commercial use; the commercial Web Risk API is paid |
+| 2 | Google Safe Browsing | free key | Phishing/malware verdict for scam websites | **Built** (owner decision 2026-12-12: non-commercial use). Move to the paid Web Risk API if AMLPro ever earns revenue |
 | 3 | URLhaus / ThreatFox (abuse.ch) | free Auth-Key (mandatory since mid-2025) | Malware-URL and IOC matches for domains in OSINT | **Built**: OSINT: domains, "Threat intelligence" card; key in Control centre |
 | 4 | urlscan.io | free key | Past scans of a scam site: screenshots, IPs, redirects | Later: optional OSINT source |
 | 5 | AlienVault OTX | free key | Domain/IP reputation pulses | Later |
