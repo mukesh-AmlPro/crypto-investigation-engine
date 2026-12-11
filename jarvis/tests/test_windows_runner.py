@@ -26,8 +26,7 @@ def test_windows_install_start_authenticated_probe_stop_and_uninstall(tmp_path):
              action, "-RuntimeHome", str(runtime), *args],
             cwd=root, capture_output=True, text=True, timeout=timeout, check=False,
         )
-        assert result.returncode == 0, f"{action} failed ({result.returncode}): {result.stdout}
-{result.stderr}"
+        assert result.returncode == 0, (f"{action} failed ({result.returncode}): {result.stdout}" + "\n" + result.stderr)
         return result.stdout
 
     invoke("install", timeout=240)
