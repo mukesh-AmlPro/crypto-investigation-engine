@@ -17,8 +17,54 @@ INTENTS = {
     "next": ["next", "अगला", "agla", "aage", "आगे", "kya karun", "क्या करूँ"],
     "help": ["help", "मदद", "madad", "kya kar sakte", "क्या कर सकते"],
 }
-ACTION_WORDS = ["delete", "डिलीट", "hata", "हटा", "push", "पुश", "merge", "मर्ज", "deploy", "डिप्लॉय", "band karo", "बंद करो",
+ACTION_WORDS = ["kholo", "खोलो", "karo", "करो", "kar do", "कर दो", "pull", "update", "अपडेट", "delete", "डिलीट", "hata", "हटा", "push", "पुश", "merge", "मर्ज", "deploy", "डिप्लॉय", "band karo", "बंद करो",
                 "chalao", "चलाओ", "install", "इंस्टॉल", "bhejo", "भेजो", "send", "run", "रन"]
+
+
+# Spoken or typed requests that map to one of the fixed, approval-gated actions in jarvis/actions.py.
+ACTION_KEYS = {
+    "run_tests": ["test chalao", "tests chalao", "टेस्ट चलाओ", "test run", "tests run", "run tests", "run the tests", "टेस्ट रन"],
+    "git_pull": ["git pull", "code update", "कोड अपडेट", "naya code", "नया कोड", "update karo", "pull karo", "latest code"],
+    "open_dashboard": ["dashboard kholo", "डैशबोर्ड खोलो", "website kholo", "वेबसाइट खोलो", "open dashboard", "open the dashboard", "site kholo"],
+    "open_github": ["github kholo", "गिटहब खोलो", "open github", "pr kholo", "pull request kholo"],
+}
+YES = ["haan", "han", "ha", "haa", "हाँ", "हां", "हा", "yes", "ji", "जी", "ok", "okay", "theek hai", "ठीक है", "kar do", "कर दो", "confirm"]
+NO = ["nahi", "nahin", "na", "नहीं", "नही", "no", "mat", "मत", "ruko", "रुको", "cancel", "रद्द"]
+
+
+def _norm(text: str) -> str:
+    return " " + re.sub(r"[?!.,।]", " ", (text or "").lower()).strip() + " "
+
+
+def action_key(text: str) -> str | None:
+    t = _norm(text)
+    for key, phrases in ACTION_KEYS.items():
+        if any(p in t for p in phrases):
+            return key
+    return None
+
+
+def yes_no(text: str) -> bool | None:
+    """True for a clear yes, False for a clear no, None otherwise. A no always wins over a yes ("haan, nahi")."""
+    t = _norm(text)
+    if len(t) > 60:  # a confirmation is short; a long sentence is a new request, not a yes
+        return None
+    if any(_has(t, w) for w in NO):
+        return False
+    if any(_has(t, w) for w in YES):
+        return True
+    return None
+
+
+def ask_permission(title_hi: str, seconds: int) -> str:
+    return f"सर, क्या मैं {title_hi} शुरू करूँ? हाँ या नहीं कहिए। यह मंज़ूरी {seconds // 60} मिनट तक ही मान्य है।"
+
+
+def outcome(state: str, title_hi: str) -> str:
+    return {"declined": f"ठीक है सर, {title_hi} नहीं करूँगा।",
+            "approved": f"जी सर, {title_hi} शुरू कर रहा हूँ।", "running": f"जी सर, {title_hi} चल रहा है।",
+            "done": f"सर, {title_hi} पूरा हो गया।", "failed": f"माफ़ कीजिए सर, {title_hi} सफल नहीं हुआ। विवरण लॉग में है।",
+            "expired": "सर, उस मंज़ूरी का समय निकल गया। दोबारा कहिए।"}.get(state, f"सर, स्थिति: {state}।")
 
 
 def _has(t: str, w: str) -> bool:
@@ -43,8 +89,8 @@ def _pct(n) -> str:
 def reply(kind: str, s: dict) -> str:
     r, g, p, pc = s.get("roadmap") or {}, s.get("github") or {}, s.get("production") or {}, s.get("pc") or {}
     if kind == "action":
-        return ("माफ़ कीजिए सर, मैं अभी सिर्फ़ जानकारी दे सकता हूँ। कोई भी काम आपकी मंज़ूरी के बिना नहीं होगा, "
-                "और वह सुविधा अभी बनाई जा रही है।")
+        return ("माफ़ कीजिए सर, यह काम मेरी सूची में नहीं है। मैं ये कर सकता हूँ, आपकी मंज़ूरी के बाद: टेस्ट चलाना, "
+                "GitHub से नया कोड लाना, डैशबोर्ड खोलना, GitHub खोलना।")
     if kind == "status":
         if r.get("status") != "ok":
             return "सर, रोडमैप की जानकारी अभी उपलब्ध नहीं है।"
@@ -79,7 +125,7 @@ def reply(kind: str, s: dict) -> str:
         return f"सर, अगला कदम: {nxt}" if nxt and nxt != "UNKNOWN" else "सर, अगला कदम अभी तय नहीं है।"
     if kind == "help":
         return ("सर, आप पूछ सकते हैं: स्टेटस क्या है, मेरा क्या काम बाकी है, वेबसाइट ठीक है, GitHub का हाल, "
-                "कंप्यूटर कैसा है, या आगे क्या करना है।")
+                "कंप्यूटर कैसा है, या आगे क्या करना है। और आपकी मंज़ूरी के बाद: टेस्ट चलाओ, कोड अपडेट करो, डैशबोर्ड खोलो।")
     return "माफ़ कीजिए सर, मैं समझ नहीं पाया। आप स्टेटस, बाकी काम, वेबसाइट, GitHub या कंप्यूटर के बारे में पूछ सकते हैं।"
 
 

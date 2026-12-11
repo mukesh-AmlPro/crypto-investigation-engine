@@ -533,18 +533,21 @@
         {
           "id": "J07",
           "title": "Scheduled and event-driven reports",
-          "status": "NOT STARTED"
+          "status": "IN PROGRESS",
+          "evidence": "jarvis/remote.py watch_once: asks on the phone when GitHub main moves ahead"
         },
         {
           "id": "J08",
           "title": "Approval-gated actions (exact preview, expiry, no replay, audit)",
-          "status": "NOT STARTED"
+          "status": "TESTING",
+          "evidence": "jarvis/actions.py, jarvis/remote.py; jarvis/tests/test_actions.py",
+          "next": "Owner tries \"टेस्ट चलाओ\" → हाँ on the PC; optional Telegram setup (jarvis/README.md)"
         },
         {
           "id": "J09",
           "title": "Security tests (no public listener, token redaction)",
           "status": "IN PROGRESS",
-          "evidence": "Loopback-only, token, Host check (DNS rebinding), read-only methods, redaction tested"
+          "evidence": "Loopback-only, token, Host check (DNS rebinding), cross-site POST refused, approval binding/expiry/replay, Telegram chat and secret checks, redaction tested"
         },
         {
           "id": "J10",
