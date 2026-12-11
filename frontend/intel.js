@@ -532,11 +532,7 @@ $('txExecutionBtn').addEventListener('click', async () => {
       const out = $('txStateDiff'); ev.target.disabled = true; out.innerHTML = '<p class="hint">Requesting prestateTracer diff…</p>';
       try {
         const sd = await api(`/api/v1/intel/execution/${encodeURIComponent(net)}/${encodeURIComponent(TX.tx_hash)}/state-diff`);
-        out.innerHTML = `<p class="hint">${esc(sd.state)} · ${sd.account_count} account(s)${sd.truncated ? ' · truncated' : ''}</p>` +
-          '<div class="tablewrap">' + table(['Address', 'Before', 'After', 'Native change', 'Storage slots changed', 'Notes'], sd.accounts.map(a => [addrLink(net, a.address),
-            esc(a.balance_before ?? '—'), esc(a.balance_after ?? '—'), esc(a.native_delta ?? '—'), a.storage_slots_changed,
-            esc([a.created && 'created', a.destroyed && 'destroyed', a.code_changed && 'code changed'].filter(Boolean).join(', ') || '—')])) + '</div>' +
-          sd.limitations.map(x => `<p class="hint">• ${esc(x)}</p>`).join('');
+        out.innerHTML = renderEvmStateDiff(sd, net, esc, addrLink, table, fmtTime);
       } catch (err) { out.innerHTML = `<div class="message error">${esc(err.message)}</div>`; }
       finally { ev.target.disabled = false; }
     });
