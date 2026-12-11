@@ -20,8 +20,12 @@
   async function loadStatus() {
     try {
       const s = await api('/api/v1/monitoring/status');
+      const triggers = Object.values(s.event_subscriptions || (s.event_subscription ? {bsc: s.event_subscription} : {}))
+        .filter(item => item.enabled)
+        .map(item => `${item.network}: ${item.status}`);
+      const triggerText = triggers.length ? ` · WebSocket head triggers (not real-time): ${triggers.join(', ')}` : '';
       $('monStatus').textContent = (s.background_job ? `Automatic checks every ${s.interval_minutes} min` : 'Automatic checks are off') +
-        (s.last_run_at ? ` · last run ${fmtTime(s.last_run_at)}` : '');
+        (s.last_run_at ? ` · last run ${fmtTime(s.last_run_at)}` : '') + triggerText;
       $('monCoverage').textContent = s.coverage;
     } catch (err) { $('monStatus').textContent = err.message; }
   }
