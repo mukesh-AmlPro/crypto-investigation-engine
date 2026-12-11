@@ -1,0 +1,38 @@
+/* AMLPro overview: greeting, example chips, workspace panels and platform health. */
+.ov-greeting{margin:0 0 6px;font-size:12px;letter-spacing:.4px;color:var(--muted);text-transform:none}
+.ov-examples{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin-top:14px}
+.ov-chip{border:1px solid var(--line);background:#ffffff08;color:var(--text);border-radius:999px;padding:6px 12px;font-size:12px;cursor:pointer;transition:border-color .15s,background .15s}
+.ov-chip:hover,.ov-chip:focus-visible{border-color:#b78a4a;background:#b78a4a22;outline:none}
+.ov-stat{cursor:pointer;transition:transform .15s,border-color .15s,box-shadow .15s;position:relative}
+.ov-stat:hover,.ov-stat:focus-visible{transform:translateY(-2px);border-color:#b78a4a;box-shadow:0 10px 26px #0005;outline:none}
+.ov-stat::after{content:"→";position:absolute;right:16px;top:14px;color:var(--accent);opacity:.0;transition:opacity .15s}
+.ov-stat:hover::after,.ov-stat:focus-visible::after{opacity:1}
+.ov-stat.ov-warn{border-color:#c9822b}.ov-stat.ov-warn .statvalue{color:#ffb347}
+.ov-panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin:14px 0}
+.ov-panel{padding:16px 16px 10px;display:flex;flex-direction:column;min-height:220px}
+.ov-panel-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.ov-panel-head h3{margin:0;font-size:14px;letter-spacing:.2px}
+.ov-panel-head a{font-size:11px;color:var(--accent);text-decoration:none}
+.ov-list{display:flex;flex-direction:column;gap:2px}
+.ov-item{display:flex;align-items:center;gap:10px;padding:8px 6px;border-radius:10px;color:var(--text);text-decoration:none;min-width:0}
+.ov-item:hover,.ov-item:focus-visible{background:#ffffff0d;outline:none}
+.ov-main{display:flex;flex-direction:column;min-width:0;flex:1}
+.ov-main strong{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ov-main small{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ov-time{font-size:11px;color:var(--muted);white-space:nowrap}
+.ov-dot{width:9px;height:9px;border-radius:50%;flex:none;background:#8b7a63}
+.ov-dot.p-critical,.ov-dot.s-critical{background:#ff4d6a;box-shadow:0 0 0 3px #ff4d6a22}
+.ov-dot.p-high,.ov-dot.s-high{background:#ff8a3d;box-shadow:0 0 0 3px #ff8a3d22}
+.ov-dot.p-medium,.ov-dot.s-medium{background:#f2c14e}
+.ov-dot.p-low,.ov-dot.s-low{background:#4fe0b3}
+.ov-check{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;font-size:12px;font-weight:800;flex:none}
+.ov-check.ok{background:#4fe0b322;color:#4fe0b3}.ov-check.bad{background:#ff4d6a22;color:#ff6b84}.ov-check.warn{background:#f2c14e22;color:#f2c14e}
+.ov-empty{font-size:12px;color:var(--muted);padding:12px 6px;line-height:1.6}
+.ov-empty a{color:var(--accent)}
+.ov-skel{height:120px;border-radius:10px;background:linear-gradient(90deg,#ffffff06,#ffffff10,#ffffff06);background-size:200% 100%;animation:ovsk 1.2s infinite}
+@keyframes ovsk{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.ov-skel{animation:none}.ov-stat,.ov-chip{transition:none}}
+.overview-workflows{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))!important}
+.overview-action{min-height:150px!important}
+body.light .ov-item:hover{background:#0000000a}body.light .ov-chip{background:#fff}
+@media(max-width:700px){.ov-panel{min-height:0}}
