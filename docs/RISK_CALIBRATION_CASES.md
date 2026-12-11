@@ -10,7 +10,7 @@
 | Direct sanctioned-counterparty override | Minimum 60 / High | Synthetic exposure input; tracing and screening evidence are tested elsewhere. |
 | Community label reliability | Scam category 85 × 0.5 = 42.5 attribution factor | Does not validate category or reliability weights. |
 | Recency alone | Recency contributes zero absent another signal | Arithmetic invariant only. |
-| Potential match plus partial history | Reproducible Medium score near 26.1 under current weights | Synthetic scenario; the classification is not an actual match finding. |
+| Potential match plus partial history | Reproducible score near 24.4 / Low under current weights | Synthetic scenario; the classification is not an actual match finding. |
 
 Run from `backend`:
 
