@@ -148,11 +148,15 @@ async def blockscout_receipt(adapter: EVMChain, h: str) -> tuple[dict, dict]:
         to_hash = (tx.get("to") or {}).get("hash") if isinstance(tx.get("to"), dict) else None
         rpc_tx = {"from": (tx.get("from") or {}).get("hash"), "to": to_hash, "value": hex(int(tx.get("value") or 0)),
                   "gasPrice": hex(int(tx.get("gas_price") or 0))}
-        receipt = {"status": "0x1" if tx.get("status") == "ok" else "0x0", "gasUsed": hex(int(tx.get("gas_used") or 0)),
+        block = tx.get("block_number", tx.get("block"))
+        receipt = {"transactionHash": h, "blockNumber": hex(int(block)) if block is not None else None,
+                   "from": rpc_tx["from"], "to": to_hash,
+                   "status": "0x1" if tx.get("status") == "ok" else "0x0", "gasUsed": hex(int(tx.get("gas_used") or 0)),
                    "effectiveGasPrice": hex(int(tx.get("gas_price") or 0)),
                    "contractAddress": (tx.get("created_contract") or {}).get("hash"),
                    "logs": [{"address": (l.get("address") or {}).get("hash"), "topics": [t for t in (l.get("topics") or []) if t],
-                             "data": l.get("data") or "0x", "logIndex": hex(int(l.get("index") or 0))} for l in logs]}
+                             "data": l.get("data") or "0x", "logIndex": hex(int(l.get("index") or 0)),
+                             "transactionHash": h} for l in logs]}
         return rpc_tx, receipt
     raise last or NotFound("Transaction receipt not found on the configured RPC")
 
