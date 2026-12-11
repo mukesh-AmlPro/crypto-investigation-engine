@@ -56,6 +56,9 @@ jobs:
       - name: Run module switch UI regressions
         run: node --test scripts/tests/test_features_ui.cjs
 
+      - name: Run incident examples UI regressions
+        run: node --test scripts/tests/test_examples_ui.cjs
+
       - name: Run case AI UI regressions
         run: node --test scripts/tests/test_caseai_ui.cjs
 
