@@ -30,6 +30,8 @@ SUPER_ADMIN_ONLY = {
     "POST /api/v1/org-lists", "POST /api/v1/org-lists/bulk", "DELETE /api/v1/org-lists/{entry_id}",
     # Configurable risk rules (BlockSec comparison phase 2).
     "POST /api/v1/risk-rules", "PUT /api/v1/risk-rules/{rule_id}", "DELETE /api/v1/risk-rules/{rule_id}",
+    # Backups, restore drill and download (roadmap S1.7).
+    "GET /api/v1/admin/backups", "POST /api/v1/admin/backups", "GET /api/v1/admin/backups/{name}/download",
 }
 INVESTIGATOR = {"id": "inv-rbac", "email": "inv-rbac@example.test", "display_name": "Inv", "role": "investigator",
                 "tenant_id": "default", "is_active": True, "created_at": "2026-01-01T00:00:00+00:00"}

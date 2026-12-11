@@ -1,0 +1,185 @@
+"""Backups on the running service: a daily automatic backup, a restore drill after every backup, and a Super
+Admin download for an off-site copy.
+
+* Daily backup (AMLPRO_BACKUP_INTERVAL_HOURS, default 24; 0 turns it off) into the backup folder, keeping the
+  newest AMLPRO_BACKUP_KEEP (default 7). This protects against bad changes and accidental deletion; it does not
+  protect against losing the whole volume, which is why the download exists.
+* Restore drill: verify every file hash in the manifest, copy the database to a temporary folder, open it,
+  run the SQLite integrity check, verify the audit hash chain and count key tables. The live data is never
+  touched. The latest drill result is kept next to the backups.
+* Download (Super Admin, recent sign-in with MFA): a zip of one backup. Encryption keys are never inside a
+  backup, so evidence files in it stay encrypted; the database holds account e-mails and password hashes, so
+  store the download privately (for example an encrypted drive).
+"""
+from __future__ import annotations
+
+import asyncio
+import io
+import json
+import logging
+import os
+import re
+import shutil
+import sqlite3
+import tempfile
+import zipfile
+from contextlib import closing
+from datetime import datetime, timezone
+from pathlib import Path
+
+from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import StreamingResponse
+
+from app import audit
+from app.auth import require_recent_authentication, require_roles
+from app.backup import create_backup, verify_backup
+from app.roles import SUPER_ADMIN
+
+log = logging.getLogger("amlpro.backup")
+router = APIRouter(prefix="/api/v1/admin/backups", tags=["Backups (Super Admin)"])
+NAME_RE = re.compile(r"^amlpro-backup-\d{8}T\d{6,12}Z$")
+DRILL_FILE = "last_restore_drill.json"
+KEY_TABLES = ("users", "cases", "audit_log", "investigations", "monitor_alerts")
+
+
+def backup_dir() -> Path:
+    from app.control_centre import backup_dir as configured
+    return configured()
+
+
+def interval_hours() -> float:
+    try:
+        return float(os.getenv("AMLPRO_BACKUP_INTERVAL_HOURS", "24"))
+    except ValueError:
+        return 24.0
+
+
+def keep() -> int:
+    try:
+        return max(1, int(os.getenv("AMLPRO_BACKUP_KEEP", "7")))
+    except ValueError:
+        return 7
+
+
+def backups(folder: Path | None = None) -> list[Path]:
+    folder = folder or backup_dir()
+    return sorted((p for p in folder.glob("amlpro-backup-*") if p.is_dir() and NAME_RE.match(p.name)), reverse=True) \
+        if folder.exists() else []
+
+
+def prune(folder: Path | None = None) -> list[str]:
+    removed = []
+    for old in backups(folder)[keep():]:
+        shutil.rmtree(old, ignore_errors=True)
+        removed.append(old.name)
+    return removed
+
+
+def restore_drill(target: Path) -> dict:
+    """Prove a backup restores, without touching live data."""
+    result = {"backup": target.name, "checked_at": datetime.now(timezone.utc).isoformat(), "passed": False}
+    check = verify_backup(target)
+    result["manifest_valid"] = bool(check.get("valid"))
+    result["problems"] = list(check.get("problems") or [])[:5]
+    with tempfile.TemporaryDirectory(prefix="amlpro-drill-") as tmp:
+        restored = Path(tmp) / "restored.sqlite3"
+        shutil.copy2(target / "amlpro.sqlite3", restored)
+        with closing(sqlite3.connect(f"file:{restored}?mode=ro", uri=True)) as db:
+            db.row_factory = sqlite3.Row
+            result["integrity"] = db.execute("PRAGMA integrity_check").fetchone()[0]
+            tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+            result["rows"] = {t: db.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] for t in KEY_TABLES if t in tables}
+            try:
+                chain = audit.verify_chain(db)
+                result["audit_chain_valid"] = bool(chain["valid"])
+            except Exception as exc:  # reported, not raised
+                result["audit_chain_valid"] = None
+                result["problems"].append(f"audit chain check failed: {type(exc).__name__}")
+    result["passed"] = result["manifest_valid"] and result["integrity"] == "ok" and result.get("audit_chain_valid") is not False \
+        and result["rows"].get("users", 0) > 0
+    (target.parent / DRILL_FILE).write_text(json.dumps(result, indent=2))
+    audit.record_standalone("backup.restore_drill", actor={"email": "system:backup"}, target_type="backup", target_id=target.name,
+                            details={"passed": result["passed"], "integrity": result["integrity"]})
+    return result
+
+
+def backup_and_drill() -> dict:
+    folder = backup_dir()
+    folder.mkdir(parents=True, exist_ok=True)
+    target = create_backup(folder)
+    drill = restore_drill(target)
+    removed = prune(folder)
+    return {"backup": target.name, "drill": drill, "pruned": removed}
+
+
+def last_drill() -> dict | None:
+    path = backup_dir() / DRILL_FILE
+    try:
+        return json.loads(path.read_text())
+    except (OSError, ValueError):
+        return None
+
+
+async def background_loop(first_delay: float = 300):
+    """Daily backup + drill. Failures are logged and retried at the next interval; they never stop the service."""
+    await asyncio.sleep(first_delay)
+    while True:
+        try:
+            latest = backups()
+            age_h = None
+            if latest:
+                stamp = latest[0].name.removeprefix("amlpro-backup-")[:15]
+                age_h = (datetime.now(timezone.utc) - datetime.strptime(stamp, "%Y%m%dT%H%M%S").replace(tzinfo=timezone.utc)).total_seconds() / 3600
+            if age_h is None or age_h >= interval_hours():
+                result = await asyncio.to_thread(backup_and_drill)
+                log.info("backup created: %s drill passed: %s", result["backup"], result["drill"]["passed"])
+        except Exception as exc:  # noqa: BLE001
+            log.warning("automatic backup failed: %s", type(exc).__name__)
+        await asyncio.sleep(1800)
+
+
+admin = Depends(require_roles(SUPER_ADMIN))
+
+
+@router.get("")
+def list_backups(user=admin):
+    items = []
+    for b in backups()[:20]:
+        try:
+            m = json.loads((b / "manifest.json").read_text())
+        except (OSError, ValueError):
+            m = {}
+        items.append({"name": b.name, "created_at": m.get("created_at"), "integrity": m.get("sqlite_integrity_check"),
+                      "files": len(m.get("files", {}))})
+    return {"items": items, "last_drill": last_drill(), "interval_hours": interval_hours(), "keep": keep(),
+            "note": "Backups live on the server volume. Download one regularly and keep it on an encrypted drive: "
+                    "it contains account e-mails and password hashes. Encryption keys are never included."}
+
+
+@router.post("")
+def create_now(user=admin, _step_up=Depends(require_recent_authentication)):
+    try:
+        result = backup_and_drill()
+    except (OSError, sqlite3.Error, FileNotFoundError) as exc:
+        raise HTTPException(status_code=500, detail=f"Backup failed: {type(exc).__name__}")
+    audit.record_standalone("backup.requested", actor=user, target_type="backup", target_id=result["backup"],
+                            details={"drill_passed": result["drill"]["passed"]})
+    return result
+
+
+@router.get("/{name}/download")
+def download(name: str, user=admin, _step_up=Depends(require_recent_authentication)):
+    if not NAME_RE.match(name):
+        raise HTTPException(status_code=404, detail="Backup not found")
+    target = backup_dir() / name
+    if not target.is_dir() or target.is_symlink():
+        raise HTTPException(status_code=404, detail="Backup not found")
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+        for path in sorted(target.rglob("*")):
+            if path.is_file() and not path.is_symlink():
+                zf.write(path, f"{name}/{path.relative_to(target).as_posix()}")
+    audit.record_standalone("backup.downloaded", actor=user, target_type="backup", target_id=name)
+    buf.seek(0)
+    return StreamingResponse(buf, media_type="application/zip",
+                             headers={"Content-Disposition": f'attachment; filename="{name}.zip"', "Cache-Control": "no-store"})

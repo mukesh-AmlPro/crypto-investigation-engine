@@ -44,6 +44,7 @@ from app.intel.canvas_export import router as canvas_router
 from app.intel.utilities import router as utilities_router
 from app.sharing import public_router as share_public_router, router as share_router
 from app.control_centre import router as control_router
+from app.backup_ops import router as backup_router
 from app.case_report import router as case_report_router
 from app.case_intake import router as case_intake_router
 from app.case_assistant import router as case_assistant_router
@@ -100,8 +101,10 @@ async def lifespan(_app):
     health_task = asyncio.create_task(health.background_loop()) if health.interval_hours() > 0 else None
     from app.intel import sanctions as _sanctions
     sanctions_task = asyncio.create_task(_sanctions.background_loop()) if _sanctions.refresh_hours() > 0 and not os.getenv("PYTEST_CURRENT_TEST") else None
+    from app import backup_ops
+    backup_task = asyncio.create_task(backup_ops.background_loop()) if backup_ops.interval_hours() > 0 and not os.getenv("PYTEST_CURRENT_TEST") else None
     yield
-    for t in (task, event_task, health_task, sanctions_task):
+    for t in (task, event_task, health_task, sanctions_task, backup_task):
         if t:
             t.cancel()
 
@@ -165,6 +168,7 @@ app.include_router(settings_router)
 app.include_router(share_router)
 app.include_router(share_public_router)
 app.include_router(control_router)
+app.include_router(backup_router)
 app.include_router(case_report_router)
 app.include_router(case_intake_router)
 app.include_router(case_assistant_router)
