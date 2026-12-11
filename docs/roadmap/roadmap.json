@@ -62,9 +62,10 @@
         },
         {
           "id": "S1.7",
-          "title": "Backup and tested restore",
-          "status": "NOT STARTED",
-          "next": "Document Railway volume backup and run one restore drill"
+          "title": "Daily backup, restore drill after every backup, Super Admin download",
+          "status": "TESTING",
+          "next": "Owner: Control centre → Back up now, then download one copy to an encrypted drive",
+          "evidence": "tests/test_backup_ops.py, tests/test_backup.py"
         },
         {
           "id": "S1.8",

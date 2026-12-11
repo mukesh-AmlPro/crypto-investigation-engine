@@ -1,0 +1,56 @@
+import io
+import json
+import zipfile
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app import backup_ops
+from app.auth import require_recent_authentication
+from app.main import app
+
+
+@pytest.fixture()
+def folder(tmp_path, monkeypatch):
+    from app.auth import initialize_auth_store
+    from app.case_management import initialize_case_store
+    initialize_auth_store()
+    initialize_case_store()
+    monkeypatch.setenv("AMLPRO_BACKUP_DIR", str(tmp_path / "backups"))
+    app.dependency_overrides[require_recent_authentication] = lambda: True
+    yield tmp_path / "backups"
+    app.dependency_overrides.pop(require_recent_authentication, None)
+
+
+def test_backup_drill_passes_and_keeps_live_data_untouched(folder):
+    result = backup_ops.backup_and_drill()
+    drill = result["drill"]
+    assert drill["passed"] is True and drill["integrity"] == "ok" and drill["manifest_valid"]
+    assert drill["rows"]["users"] >= 1
+    assert json.loads((folder / backup_ops.DRILL_FILE).read_text())["backup"] == result["backup"]
+
+
+def test_tampered_backup_fails_the_drill(folder):
+    target = folder / backup_ops.backup_and_drill()["backup"]
+    with open(target / "amlpro.sqlite3", "ab") as fh:
+        fh.write(b"tamper")
+    assert backup_ops.restore_drill(target)["passed"] is False
+
+
+def test_prune_keeps_the_newest(folder, monkeypatch):
+    monkeypatch.setenv("AMLPRO_BACKUP_KEEP", "2")
+    names = [backup_ops.backup_and_drill()["backup"] for _ in range(3)]
+    assert [p.name for p in backup_ops.backups(folder)] == sorted(names, reverse=True)[:2]
+
+
+def test_admin_routes_create_list_and_download(folder):
+    client = TestClient(app)
+    made = client.post("/api/v1/admin/backups").json()
+    listed = client.get("/api/v1/admin/backups").json()
+    assert listed["items"][0]["name"] == made["backup"] and listed["last_drill"]["passed"] is True
+    r = client.get(f"/api/v1/admin/backups/{made['backup']}/download")
+    assert r.status_code == 200 and r.headers["cache-control"] == "no-store"
+    names = zipfile.ZipFile(io.BytesIO(r.content)).namelist()
+    assert f"{made['backup']}/amlpro.sqlite3" in names and f"{made['backup']}/manifest.json" in names
+    assert client.get("/api/v1/admin/backups/..%2Fsecrets/download").status_code == 404
+    assert client.get("/api/v1/admin/backups/not-a-backup/download").status_code == 404
