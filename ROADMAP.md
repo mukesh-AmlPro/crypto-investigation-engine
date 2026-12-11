@@ -83,7 +83,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0%,
 | S4.2 | Call-data decoder and contract inspector | **ACCEPTED** | Production check 2026-12-11 | — |
 | S4.3 | Transaction simulation and gas profiler | **TESTING** | docs/EVM_GAS_PROFILER.md | — |
 | S4.4 | State changes view (storage diffs) | **NOT STARTED** | — | — |
-| S4.5 | Famous incident example transactions | **IN PROGRESS** | PR #319 branch feat/s4-5-incident-examples; focused Node UI tests 9/9 and frontend/roadmap CI passed on a verified PR head; remaining CI and production real-data verification pending. | Verify remaining PR CI and review; owner-authorized merge and production real-data check are required for ACCEPTED. |
+| S4.5 | Famous incident example transactions | **IN PROGRESS** | PR #319: focused Node UI tests 9/9; exact-head CI passed on commit 1876cfdec9641427dbd02ff286d0f84a773615e7, including full backend Linux/Windows suites and frontend, security, live-network, browser and roadmap checks. Production verification pending. | Owner review and authorized merge, then verify real incident transactions on production before ACCEPTED. |
 
 <a id="s5"></a>
 ## S5 AMLPro DeFi: 87%
