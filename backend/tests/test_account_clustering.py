@@ -107,3 +107,53 @@ def test_wallet_page_offers_related_wallets_card():
     assert 'id="wCluster"' in html and '<script src="clusters.js" defer></script>' in html
     assert "/account-model" in js and "not proof" in html
 
+
+
+# ---------------------------------------------------------------- shared exchange deposit address (S3.6)
+DEP = "0x" + "d" * 40
+HOT = "0x" + "e" * 40
+OTHER = "0x" + "4" * 40
+EXCH = {HOT: [{"category": "exchange", "label": "Example Exchange hot wallet"}]}
+
+
+def test_deposit_profile_needs_sweeps_to_one_exchange_wallet():
+    sweeps = page([row("0x01", DEP, HOT), row("0x02", DEP, HOT), row("0x03", DEP, HOT), row("0x04", DEP, OTHER)])
+    assert ac.deposit_profile(DEP, sweeps, EXCH) is None  # 75% < 80%
+    good = page([row("0x01", DEP, HOT), row("0x02", DEP, HOT)])
+    assert ac.deposit_profile(DEP, good, EXCH)["share"] == 1.0
+    assert ac.deposit_profile(DEP, good, {}) is None  # unlabelled target: not called an exchange deposit
+    assert ac.deposit_profile(DEP, page([row("0x01", DEP, HOT)]), EXCH) is None  # one sweep is not a pattern
+    failed = page([row("0x01", DEP, HOT, status="failed"), row("0x02", DEP, HOT, status="failed")])
+    assert ac.deposit_profile(DEP, failed, EXCH) is None
+
+
+def test_deposit_candidates_link_other_depositors_with_evidence():
+    seed_page = page([row("0x10", SEED, DEP)])
+    dep_page = page([row("0x10", SEED, DEP), row("0x11", PEER, DEP), row("0x12", DEP, HOT), row("0x13", DEP, HOT),
+                     row("0x14", HOT, DEP)])
+    prof = ac.deposit_profile(DEP, dep_page, EXCH)
+    [cand] = ac.deposit_candidates(SEED, seed_page, {DEP: {"page": dep_page, "profile": prof}})
+    assert cand["address"] == PEER and cand["relationship"] == "SHARED_EXCHANGE_DEPOSIT_ADDRESS" and cand["confidence"] == "medium"
+    ev = cand["evidence"][0]
+    assert ev["seed_deposit_tx_hash"] == "0x10" and ev["peer_deposit_tx_hash"] == "0x11" and ev["exchange_wallet"] == HOT
+    assert "not" in cand["warning"].lower() or "confirm" in cand["warning"].lower()
+
+
+class FakeDepositEVM(FakeEVM):
+    async def history(self, address, limit):
+        if address == SEED:
+            return page([row(SEED_TX, FUNDER, SEED), row("0x20", SEED, DEP, block=102)])
+        if address == FUNDER:
+            return page([row(PEER_TX, FUNDER, PEER, block=101)])
+        assert address == DEP
+        return page([row("0x20", SEED, DEP), row("0x21", OTHER, DEP), row("0x22", DEP, HOT), row("0x23", DEP, HOT)])
+
+
+def test_endpoint_adds_deposit_links_first(monkeypatch):
+    monkeypatch.setattr("app.intel.routes.get_adapter", lambda network: FakeDepositEVM())
+    monkeypatch.setattr("app.intel.routes.labels_for", lambda db, net, addrs, tenant="default": {a: (EXCH[a] if a == HOT else []) for a in addrs})
+    body = TestClient(app).get(f"/api/v1/intel/clusters/ethereum/{SEED}/account-model?limit=20").json()
+    assert [c["address"] for c in body["candidates"]] == [OTHER, PEER]
+    assert body["candidates"][0]["relationship"] == "SHARED_EXCHANGE_DEPOSIT_ADDRESS"
+    assert body["deposit_addresses_found"][0]["address"] == DEP and body["candidate_count"] == 2
+    assert body["method"] == "BOUNDED_EVM_SHARED_DEPOSIT_AND_COMMON_FUNDER_HEURISTICS"
