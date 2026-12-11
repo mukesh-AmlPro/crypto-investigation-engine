@@ -198,8 +198,8 @@
           "id": "S4.5",
           "title": "Famous incident example transactions",
           "status": "IN PROGRESS",
-          "evidence": "PR #319 branch feat/s4-5-incident-examples; focused Node UI tests 9/9 and frontend/roadmap CI passed on a verified PR head; remaining CI and production real-data verification pending.",
-          "next": "Verify remaining PR CI and review; owner-authorized merge and production real-data check are required for ACCEPTED."
+          "evidence": "PR #319: focused Node UI tests 9/9; exact-head CI passed on commit 1876cfdec9641427dbd02ff286d0f84a773615e7, including full backend Linux/Windows suites and frontend, security, live-network, browser and roadmap checks. Production verification pending.",
+          "next": "Owner review and authorized merge, then verify real incident transactions on production before ACCEPTED."
         }
       ]
     },
