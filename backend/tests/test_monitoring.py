@@ -317,6 +317,10 @@ def test_status_discloses_bsc_event_subscription_and_polling_fallback(monkeypatc
     assert status["event_subscription"]["provider"] == "bsc-rpc.publicnode.com"
     assert status["event_subscription"]["fallback"] == "periodic address-history polling"
     assert "does not stream transaction evidence directly" in status["coverage"]
+    eth = status["event_subscriptions"]["ethereum"]
+    assert eth["enabled"] is True and eth["network"] == "ethereum"
+    assert eth["event"] == "newHeads" and eth["provider"] == "ethereum-rpc.publicnode.com"
+    assert eth["real_time"] is False
 
 
 def test_new_head_subscription_triggers_only_bounded_bsc_history_checks(monkeypatch):
@@ -341,6 +345,34 @@ def test_new_head_subscription_triggers_only_bounded_bsc_history_checks(monkeypa
     assert handled is True and checked_at == 1301
     assert calls == ["bnb-smart-chain", "bnb-smart-chain"]
 
+
+
+def test_ethereum_new_head_triggers_only_bounded_history_checks(monkeypatch):
+    calls = []
+
+    async def fake_run_monitoring(owner_user_id=None, network_id=None):
+        calls.append(network_id)
+        return {"checked": 1, "alerts": 0, "errors": 0}
+
+    monkeypatch.setattr(monitoring, "run_monitoring", fake_run_monitoring)
+    sub = "0xethereum-subscription"
+    message = {"jsonrpc": "2.0", "method": "eth_subscription",
+               "params": {"subscription": sub, "result": {"hash": "0xeth-block", "number": "0x10"}}}
+    block, checked_at, handled = asyncio.run(
+        monitoring.process_new_head(message, sub, None, 0, now=2000, network_id="ethereum"))
+    assert handled and block == "0xeth-block" and checked_at == 2000
+    assert calls == ["ethereum"]
+
+
+def test_ethereum_subscription_can_be_disabled_without_disabling_polling(monkeypatch):
+    as_user(INV)
+    monkeypatch.setenv("AMLPRO_MONITOR_ETH_SUBSCRIPTIONS", "off")
+    monkeypatch.setenv("AMLPRO_MONITOR_INTERVAL_MINUTES", "15")
+    status = TestClient(app).get("/api/v1/monitoring/status").json()
+    assert status["background_job"] is True
+    assert status["event_subscriptions"]["ethereum"]["enabled"] is False
+    assert status["event_subscriptions"]["ethereum"]["status"] == "disabled"
+    assert status["event_subscriptions"]["bnb-smart-chain"]["enabled"] is True
 
 def test_subscription_falls_back_to_polling_when_disabled(monkeypatch):
     as_user(INV)
