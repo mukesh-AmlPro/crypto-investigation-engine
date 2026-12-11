@@ -1,5 +1,7 @@
 # Network Coverage
 
+> The current per-network feature register is [NETWORK_STATUS.md](NETWORK_STATUS.md), generated from the code. This page explains the status vocabulary and source choices.
+
 Status vocabulary (master plan): PLANNED, IN DEVELOPMENT, PARTIAL, TESTED, LIVE, DEGRADED, UNAVAILABLE. In this codebase:
 
 - **Implementation** = adapter code exists and passes fixture tests (documented response formats).
