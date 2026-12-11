@@ -1,5 +1,7 @@
 # Project Status — AMLPro Trace
 
+> **Current status (2026-12-11 onward) lives in [`ROADMAP.md`](ROADMAP.md)**, with section and overall percentages calculated from `docs/roadmap/roadmap.json`. The table below is the 2026-12-05 snapshot, kept for history.
+
 Last updated: 2026-12-05. Labels: [COMPLETE] tested and verified · [PARTIAL] some implementation · [UNVERIFIED] no live evidence yet · [NOT STARTED].
 
 | # | Master-plan module | Status | Evidence / gap |

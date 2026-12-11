@@ -1,0 +1,533 @@
+{
+  "schema": 1,
+  "updated": "2026-12-11",
+  "status_weights": {
+    "NOT STARTED": 0,
+    "IN PROGRESS": 30,
+    "BLOCKED": 0,
+    "CODE COMPLETE": 60,
+    "TESTING": 80,
+    "ACCEPTED": 100
+  },
+  "status_meaning": {
+    "NOT STARTED": "No implementation yet.",
+    "IN PROGRESS": "Work under way (branch or partial code).",
+    "BLOCKED": "Cannot proceed until the named dependency or owner decision is resolved.",
+    "CODE COMPLETE": "Merged to main; not yet covered by a regression test in CI or not yet checked on production.",
+    "TESTING": "Merged with automated tests running in CI; not yet verified on production with real data.",
+    "ACCEPTED": "Automated tests pass in CI and the feature was verified on production with real data (date in evidence)."
+  },
+  "sections": [
+    {
+      "id": "S1",
+      "name": "Platform, security and access",
+      "items": [
+        {
+          "id": "S1.1",
+          "title": "Sign-in: password, email code, reset link, TOTP MFA (required for Super Admin)",
+          "status": "ACCEPTED",
+          "evidence": "tests/test_auth*.py; owner signed in with email code on production 2026-12-10"
+        },
+        {
+          "id": "S1.2",
+          "title": "Self sign-up with email verification and Super Admin approval",
+          "status": "TESTING",
+          "evidence": "tests/test_signup.py",
+          "next": "Owner end-to-end test with a +test address"
+        },
+        {
+          "id": "S1.3",
+          "title": "Email delivery through Brevo HTTPS",
+          "status": "ACCEPTED",
+          "evidence": "tests/test_email_https_provider.py; production email test 2026-12-10"
+        },
+        {
+          "id": "S1.4",
+          "title": "RBAC, tenant isolation, CSRF, rate limits, tamper-evident audit log",
+          "status": "TESTING",
+          "evidence": "tests/test_rbac_matrix.py, test_security_*.py, Stored XSS check (Chromium)"
+        },
+        {
+          "id": "S1.5",
+          "title": "Secrets kept out of code and logs; egress host review",
+          "status": "TESTING",
+          "evidence": "tests/test_security_boundaries.py, docs/EGRESS_HOSTS.txt"
+        },
+        {
+          "id": "S1.6",
+          "title": "Branch protection on main",
+          "status": "BLOCKED",
+          "evidence": "Repo is private on GitHub Free: rulesets are not enforced",
+          "next": "Owner: GitHub Pro, or make the repo public again"
+        },
+        {
+          "id": "S1.7",
+          "title": "Backup and tested restore",
+          "status": "NOT STARTED",
+          "next": "Document Railway volume backup and run one restore drill"
+        },
+        {
+          "id": "S1.8",
+          "title": "Evidence upload malware scanning (ClamAV)",
+          "status": "BLOCKED",
+          "evidence": "Fail-closed setting; no ClamAV daemon provisioned",
+          "next": "Owner decides: add a ClamAV service or allow uploads without scanning"
+        },
+        {
+          "id": "S1.9",
+          "title": "External security review",
+          "status": "NOT STARTED"
+        }
+      ]
+    },
+    {
+      "id": "S2",
+      "name": "Data engine and networks",
+      "items": [
+        {
+          "id": "S2.1",
+          "title": "Network registry with live health checks (37 networks)",
+          "status": "ACCEPTED",
+          "evidence": "tests/test_chains.py; production overview 36/37 LIVE 2026-12-11"
+        },
+        {
+          "id": "S2.2",
+          "title": "Bitcoin, Ethereum, TRON end-to-end (wallet, tx, trace)",
+          "status": "TESTING",
+          "evidence": "Production spot checks 2026-12-11 (BTC wallet 376 ms, TRON wallet, BTC trace)",
+          "next": "Record a repeatable live check in TEST_RESULTS.md"
+        },
+        {
+          "id": "S2.3",
+          "title": "Solana wallet speed",
+          "status": "IN PROGRESS",
+          "evidence": "PR #285: 35 s to 31 s",
+          "next": "Cache signatures and fetch fewer transactions on first view"
+        },
+        {
+          "id": "S2.4",
+          "title": "Provider keys for PARTIAL networks (Etherscan, Subscan, Blockchair)",
+          "status": "BLOCKED",
+          "next": "Owner adds free API keys in Control centre"
+        },
+        {
+          "id": "S2.5",
+          "title": "Per-network feature register (NETWORK_STATUS.md)",
+          "status": "NOT STARTED"
+        },
+        {
+          "id": "S2.6",
+          "title": "OFAC dataset with daily automatic refresh",
+          "status": "ACCEPTED",
+          "evidence": "PR #283; production dataset (OFAC publication 12/10/2026, 1,078 addresses) checked 2026-12-11"
+        }
+      ]
+    },
+    {
+      "id": "S3",
+      "name": "AMLPro Trace",
+      "items": [
+        {
+          "id": "S3.1",
+          "title": "Multi-hop forward/backward trace with gaps listed",
+          "status": "ACCEPTED",
+          "evidence": "tests/test_intel.py; production BTC trace 2026-12-11"
+        },
+        {
+          "id": "S3.2",
+          "title": "Fund-flow canvas (addresses tab, memos, redo, tx hashes, watermark export)",
+          "status": "ACCEPTED",
+          "evidence": "scripts/tests/test_flow_case_ui.cjs; production canvas 2026-12-10"
+        },
+        {
+          "id": "S3.3",
+          "title": "3D canvas",
+          "status": "ACCEPTED",
+          "evidence": "scripts/tests/test_flow3d_ui.cjs; production 2026-12-10"
+        },
+        {
+          "id": "S3.4",
+          "title": "Where the funds went (destinations, case report)",
+          "status": "TESTING",
+          "evidence": "PR #291, #297; tests/test_destinations.py"
+        },
+        {
+          "id": "S3.5",
+          "title": "Cross-chain bridge correlation with evidence",
+          "status": "CODE COMPLETE",
+          "evidence": "docs/CROSSCHAIN_EVIDENCE.md",
+          "next": "Live check on one ETH to Arbitrum bridge case"
+        },
+        {
+          "id": "S3.6",
+          "title": "Account-model (EVM) wallet clustering",
+          "status": "IN PROGRESS",
+          "evidence": "UTXO clustering exists; EVM heuristics partial"
+        }
+      ]
+    },
+    {
+      "id": "S4",
+      "name": "AMLPro Explorer",
+      "items": [
+        {
+          "id": "S4.1",
+          "title": "Transaction details, balance changes, event decoding, call trace",
+          "status": "TESTING",
+          "evidence": "tests/test_evm_execution*.py"
+        },
+        {
+          "id": "S4.2",
+          "title": "Call-data decoder and contract inspector",
+          "status": "ACCEPTED",
+          "evidence": "Production check 2026-12-11"
+        },
+        {
+          "id": "S4.3",
+          "title": "Transaction simulation and gas profiler",
+          "status": "TESTING",
+          "evidence": "docs/EVM_GAS_PROFILER.md"
+        },
+        {
+          "id": "S4.4",
+          "title": "State changes view (storage diffs)",
+          "status": "NOT STARTED"
+        },
+        {
+          "id": "S4.5",
+          "title": "Famous incident example transactions",
+          "status": "NOT STARTED"
+        }
+      ]
+    },
+    {
+      "id": "S5",
+      "name": "AMLPro DeFi",
+      "items": [
+        {
+          "id": "S5.1",
+          "title": "Swaps, liquidity, lending and mixer events with attribution",
+          "status": "TESTING",
+          "evidence": "tests/test_defi*.py"
+        },
+        {
+          "id": "S5.2",
+          "title": "Token approvals and revocation state",
+          "status": "ACCEPTED",
+          "evidence": "Production check 2026-12-11"
+        },
+        {
+          "id": "S5.3",
+          "title": "Safe multisig monitor",
+          "status": "TESTING",
+          "evidence": "tests/test_safe_monitor.py"
+        }
+      ]
+    },
+    {
+      "id": "S6",
+      "name": "AMLPro Monitor",
+      "items": [
+        {
+          "id": "S6.1",
+          "title": "Watchlists, rules and scheduled polling",
+          "status": "TESTING",
+          "evidence": "tests/test_monitoring.py"
+        },
+        {
+          "id": "S6.2",
+          "title": "Alert channels: Slack, Discord, Telegram, signed webhook",
+          "status": "TESTING",
+          "evidence": "PR #287; tests/test_alert_channels.py",
+          "next": "Owner adds one channel and sends a test"
+        },
+        {
+          "id": "S6.3",
+          "title": "Alert hub: assignee, comments, filters",
+          "status": "TESTING",
+          "evidence": "PR #288"
+        },
+        {
+          "id": "S6.4",
+          "title": "Email alerts",
+          "status": "CODE COMPLETE",
+          "evidence": "PR #278",
+          "next": "Live alert email check"
+        },
+        {
+          "id": "S6.5",
+          "title": "Real-time subscriptions beyond BNB Smart Chain",
+          "status": "NOT STARTED"
+        },
+        {
+          "id": "S6.6",
+          "title": "Inflow alert when flagged funds reach a watched address",
+          "status": "NOT STARTED"
+        }
+      ]
+    },
+    {
+      "id": "S7",
+      "name": "AMLPro Risk",
+      "items": [
+        {
+          "id": "S7.1",
+          "title": "OFAC address screening, single and batch",
+          "status": "ACCEPTED",
+          "evidence": "Production: listed ETH and BTC addresses matched 2026-12-11"
+        },
+        {
+          "id": "S7.2",
+          "title": "USDT/USDC issuer freeze status",
+          "status": "ACCEPTED",
+          "evidence": "PR #286; production frozen TRON address 2026-12-11"
+        },
+        {
+          "id": "S7.3",
+          "title": "Explainable risk score",
+          "status": "CODE COMPLETE",
+          "evidence": "docs/RISK_METHODOLOGY.md",
+          "next": "Weights are provisional"
+        },
+        {
+          "id": "S7.4",
+          "title": "Risk score calibration on golden test cases",
+          "status": "NOT STARTED"
+        },
+        {
+          "id": "S7.5",
+          "title": "Custom risk rules",
+          "status": "TESTING",
+          "evidence": "PR #298; tests/test_risk_rules.py"
+        },
+        {
+          "id": "S7.6",
+          "title": "Organisation blacklist / whitelist",
+          "status": "TESTING",
+          "evidence": "PR #292; tests/test_org_lists.py"
+        },
+        {
+          "id": "S7.7",
+          "title": "Compliance hotspots",
+          "status": "ACCEPTED",
+          "evidence": "PR #289; production 2026-12-11"
+        }
+      ]
+    },
+    {
+      "id": "S8",
+      "name": "AMLPro Cases and workspace",
+      "items": [
+        {
+          "id": "S8.1",
+          "title": "Cases, findings, encrypted evidence vault, hashed PDF/JSON report",
+          "status": "TESTING",
+          "evidence": "tests/test_case_report.py, test_case_management.py"
+        },
+        {
+          "id": "S8.2",
+          "title": "Saved investigations and shared read-only links",
+          "status": "TESTING",
+          "evidence": "tests/test_sharing*.py"
+        },
+        {
+          "id": "S8.3",
+          "title": "Analytics page",
+          "status": "ACCEPTED",
+          "evidence": "PR #290; production 2026-12-11"
+        },
+        {
+          "id": "S8.4",
+          "title": "Customer profiles (group addresses, screen together)",
+          "status": "IN PROGRESS",
+          "evidence": "Branch feat/customers (paused by owner)",
+          "next": "Rename the screen route so the launch-scope test passes, then merge"
+        },
+        {
+          "id": "S8.5",
+          "title": "STR/SAR report template",
+          "status": "BLOCKED",
+          "evidence": "Earlier master plan §5 (AI_HANDOVER.md) excludes exchange-style STR / maker-checker workflows",
+          "next": "Owner decides: keep excluded, or allow an analyst-reviewed STR draft from a case"
+        }
+      ]
+    },
+    {
+      "id": "S9",
+      "name": "AMLPro Assistant and LLM engine",
+      "items": [
+        {
+          "id": "S9.1",
+          "title": "Rule-based investigation assistant and playbooks",
+          "status": "ACCEPTED",
+          "evidence": "tests/test_case_assistant.py; production review 2026-12-10"
+        },
+        {
+          "id": "S9.2",
+          "title": "LLM provider abstraction (off by default; local Ollama or hosted key)",
+          "status": "NOT STARTED"
+        },
+        {
+          "id": "S9.3",
+          "title": "Evidence-grounded case summary with citations (cannot change scores)",
+          "status": "NOT STARTED"
+        },
+        {
+          "id": "S9.4",
+          "title": "AI evaluation tests (unsupported claims, prompt injection, missing evidence)",
+          "status": "NOT STARTED"
+        }
+      ]
+    },
+    {
+      "id": "S10",
+      "name": "OSINT engine",
+      "items": [
+        {
+          "id": "S10.1",
+          "title": "Source registry with terms, rate limits and on/off switch",
+          "status": "NOT STARTED"
+        },
+        {
+          "id": "S10.2",
+          "title": "Domain and URL intelligence (RDAP, DNS, certificate transparency, Wayback)",
+          "status": "NOT STARTED"
+        },
+        {
+          "id": "S10.3",
+          "title": "Person identifiers (name, email, phone, username)",
+          "status": "BLOCKED",
+          "evidence": "Conflicts with the current no-person-screening scope, legal page and launch-scope test",
+          "next": "Owner and lawyer decide; DPDP lawful basis needed"
+        }
+      ]
+    },
+    {
+      "id": "S11",
+      "name": "Admin control centre",
+      "items": [
+        {
+          "id": "S11.1",
+          "title": "Users, sign-up requests, sessions, MFA reset",
+          "status": "ACCEPTED",
+          "evidence": "Production 2026-12-10"
+        },
+        {
+          "id": "S11.2",
+          "title": "Providers, settings, entitlements",
+          "status": "TESTING",
+          "evidence": "tests/test_control_centre.py"
+        },
+        {
+          "id": "S11.3",
+          "title": "Platform health on overview",
+          "status": "ACCEPTED",
+          "evidence": "PR #284; production 2026-12-11"
+        },
+        {
+          "id": "S11.4",
+          "title": "Feature flags per module",
+          "status": "NOT STARTED"
+        }
+      ]
+    },
+    {
+      "id": "S12",
+      "name": "Website, design and legal",
+      "items": [
+        {
+          "id": "S12.1",
+          "title": "Calm light theme for app and public website",
+          "status": "ACCEPTED",
+          "evidence": "PR #295, #296; production 2026-12-11"
+        },
+        {
+          "id": "S12.2",
+          "title": "Product pages for the 8 modules",
+          "status": "TESTING",
+          "evidence": "tests/test_internal_links.py"
+        },
+        {
+          "id": "S12.3",
+          "title": "DPDP privacy, terms, refunds, cookies, consent checkboxes",
+          "status": "TESTING",
+          "evidence": "PR #294; scripts/tests/test_legal_ui.cjs"
+        },
+        {
+          "id": "S12.4",
+          "title": "Lawyer review of the legal text",
+          "status": "BLOCKED",
+          "next": "Owner: lawyer review, then AMLPRO_LEGAL_APPROVED=true"
+        },
+        {
+          "id": "S12.5",
+          "title": "Operator name, address and grievance officer published",
+          "status": "BLOCKED",
+          "next": "Owner: register the business, then set the settings"
+        }
+      ]
+    },
+    {
+      "id": "S13",
+      "name": "JARVIS (local assistant on the owner's PC)",
+      "items": [
+        {
+          "id": "J00",
+          "title": "Scope, permission model and threat model",
+          "status": "IN PROGRESS",
+          "evidence": "docs/roadmap/JARVIS_PLAN.md"
+        },
+        {
+          "id": "J01",
+          "title": "Core service on 127.0.0.1 with status schema",
+          "status": "NOT STARTED"
+        },
+        {
+          "id": "J02",
+          "title": "Windows telemetry (CPU, RAM, disk, processes)",
+          "status": "NOT STARTED"
+        },
+        {
+          "id": "J03",
+          "title": "AMLPro repository monitor (branch, changes, tests, roadmap %)",
+          "status": "NOT STARTED"
+        },
+        {
+          "id": "J04",
+          "title": "GitHub read integration (Actions, PRs, issues) with a read-only token",
+          "status": "NOT STARTED"
+        },
+        {
+          "id": "J05",
+          "title": "Voice: push-to-talk speech-to-text and text-to-speech (offline)",
+          "status": "NOT STARTED"
+        },
+        {
+          "id": "J06",
+          "title": "Status dashboard (desktop and AMLPro Control centre)",
+          "status": "NOT STARTED"
+        },
+        {
+          "id": "J07",
+          "title": "Scheduled and event-driven reports",
+          "status": "NOT STARTED"
+        },
+        {
+          "id": "J08",
+          "title": "Approval-gated actions (exact preview, expiry, no replay, audit)",
+          "status": "NOT STARTED"
+        },
+        {
+          "id": "J09",
+          "title": "Security tests (no public listener, token redaction)",
+          "status": "NOT STARTED"
+        },
+        {
+          "id": "J10",
+          "title": "Windows install, start, stop, uninstall",
+          "status": "NOT STARTED"
+        }
+      ]
+    }
+  ]
+}

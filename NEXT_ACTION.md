@@ -1,7 +1,9 @@
 # Next Action
 
-1. **Owner (on the PC running AMLPro):** `git pull`, then `py start_amlpro.py` (rebuilds), then `py start_amlpro.py verify-networks`. Send the printed table.
-2. **Owner:** in the dashboard, Sanctions data → **Update from OFAC** (admin). Confirm the address count appears.
-3. **Owner:** run 3 real investigations (one Bitcoin, one Ethereum, one TRON USDT wallet you already know) and note anything that looks wrong.
-4. **Developer:** fix any adapter that is DEGRADED/UNAVAILABLE in step 1; record evidence in TEST_RESULTS.md and NETWORK_COVERAGE.md.
-5. Optional keys for more coverage: `AMLPRO_ETHERSCAN_API_KEY` (BNB Smart Chain, Sonic history), `AMLPRO_SUBSCAN_API_KEY` (Polkadot history) in `amlpro.env`.
+Single source of status: [`ROADMAP.md`](ROADMAP.md) (generated from `docs/roadmap/roadmap.json`).
+Order and reasons: [`docs/roadmap/ANALYSIS.md`](docs/roadmap/ANALYSIS.md).
+
+1. **Developer:** finish Customers (ROADMAP S8.4) on branch `feat/customers`: rename `POST /customers/{id}/screen`
+   to an address-only name so `test_launch_scope_guard.py` passes, then merge. Expected: S8 rises, all CI green.
+2. **Owner decisions (blocked items):** person OSINT (S10.3), STR/SAR (S8.5), branch protection on a private repo (S1.6),
+   ClamAV (S1.8), lawyer review and operator details (S12.4, S12.5), free API keys (S2.4).
