@@ -10,7 +10,7 @@ import re
 import httpx
 
 from app.chains import chaingate
-from app.chains.base import (ChainAdapter, InvalidCursor, NotConfigured, NotFound, RateLimited, SourceUnavailable,
+from app.chains.base import (ChainError, ChainAdapter, InvalidCursor, NotConfigured, NotFound, RateLimited, SourceUnavailable,
                              decode_json_cursor, scaled, transfer, ts_iso)
 from app.chains.abi import function_selector, function_signature
 from app.intel.evm_bridge import decode_hyperlane_message_logs
@@ -589,7 +589,14 @@ class EVMChain(ChainAdapter):
                     raise SourceUnavailable(f"{self.name} history page could not be continued from "
                                             f"{url.split('/')[2]} ({exc}). Retry this page; the cursor is still valid.") from exc
                 errors.append(f"{url.split('/')[2]}: {exc}")
-        return await self._rpc_history(a, limit, {}, errors)
+        try:
+            return await self._rpc_history(a, limit, {}, errors)
+        except ChainError as exc:
+            if not errors:
+                raise
+            # Say why the explorers were skipped too, otherwise only the last (RPC) error reaches the investigator.
+            exc.args = (f"{exc} — explorer APIs tried first: {'; '.join(errors)[:600]}",)
+            raise
 
     RPC_WINDOW = int(os.getenv("AMLPRO_EVM_RPC_LOG_WINDOW", "5000"))   # blocks per eth_getLogs call (public RPC limits)
     HEAD_MARGIN = 32

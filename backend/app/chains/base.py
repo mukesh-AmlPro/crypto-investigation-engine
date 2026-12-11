@@ -168,6 +168,9 @@ class _TTLCache:
 
 CACHE = _TTLCache(float(os.getenv("AMLPRO_CHAIN_CACHE_SECONDS", "60")))
 PACING = True        # tests switch pacing and retry sleeps off
+# Shared provider limits that apply across every network using the host (one key, one quota):
+# Etherscan API V2 free keys allow 3 calls per second in total.
+HOST_MIN_INTERVAL = {"api.etherscan.io": float(os.getenv("AMLPRO_ETHERSCAN_MIN_INTERVAL_SECONDS", "0.36"))}
 RETRY_DELAY_SCALE = 1.0
 _HOST_STATE: dict[str, list] = {}  # host -> [asyncio.Lock, last_request_monotonic]
 
@@ -257,7 +260,7 @@ class ChainAdapter:
             return hit
         merged = {**self.headers(), **(headers or {})}
         host = httpx.URL(url).host
-        interval = self.min_interval_with_key if self.api_key else self.min_interval
+        interval = max(self.min_interval_with_key if self.api_key else self.min_interval, HOST_MIN_INTERVAL.get(host, 0.0))
         if _breaker_open(host):
             raise SourceUnavailable(f"{name} is temporarily skipped after repeated failures (circuit open); retry later")
         try:
