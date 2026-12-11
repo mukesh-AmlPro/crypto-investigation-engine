@@ -421,8 +421,12 @@ async def defi_activity(network: str, tx_hash: str) -> dict:
         raise ValueError("Transaction hash must be a 32-byte 0x-prefixed EVM hash")
     adapter = EVMChain(network)
     receipt = await adapter.rpc("eth_getTransactionReceipt", [tx_hash.lower()])
-    if not receipt:
-        raise NotFound("Transaction receipt not found on the configured RPC")
+    if not receipt:  # pruned node: the explorer keeps the same logs
+        from app.intel.balance_changes import blockscout_receipt
+        _, receipt = await blockscout_receipt(adapter, tx_hash.lower())
+        result = await decode_receipt(network, receipt, adapter)
+        result["receipt_source"] = "Blockscout (the RPC node returned no receipt)"
+        return result
     return await decode_receipt(network, receipt, adapter)
 
 

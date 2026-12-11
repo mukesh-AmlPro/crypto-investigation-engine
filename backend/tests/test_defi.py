@@ -168,8 +168,19 @@ def test_endpoint_rejects_non_evm_and_bad_hash_and_maps_missing_receipt():
 
     async def no_receipt(self, method, params, cache=True):
         return None
-    with patch("app.chains.evm.EVMChain.rpc", no_receipt):
+    with patch("app.chains.evm.EVMChain.rpc", no_receipt), patch("app.chains.evm.EVMChain.history_candidates", lambda self: []):
         assert client.get(f"/api/v1/intel/defi/ethereum/tx/{TX}").status_code == 404
+
+
+def test_missing_rpc_receipt_is_decoded_from_the_explorer():
+    async def no_receipt(self, method, params, cache=True):
+        return None
+
+    async def from_explorer(adapter, h):
+        return {}, {"transactionHash": h, "blockNumber": "0x10", "from": "0x" + "11" * 20, "status": "0x1", "logs": []}
+    with patch("app.chains.evm.EVMChain.rpc", no_receipt), patch("app.intel.balance_changes.blockscout_receipt", from_explorer):
+        body = TestClient(app).get(f"/api/v1/intel/defi/ethereum/tx/{TX}").json()
+    assert "Blockscout" in body["receipt_source"]
 
 
 def test_catalogue_lists_events_and_pack_coverage():
