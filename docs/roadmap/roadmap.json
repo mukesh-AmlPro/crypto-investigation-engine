@@ -114,7 +114,9 @@
         {
           "id": "S2.5",
           "title": "Per-network feature register (NETWORK_STATUS.md)",
-          "status": "NOT STARTED"
+          "status": "IN PROGRESS",
+          "evidence": "NETWORK_STATUS.md records all 40 registered networks and 37 defaults; public-source Actions matrix run 48813215512 on 2026-12-11: 32 LIVE, 5 PARTIAL, 3 RATE_LIMITED. This is dated provider evidence, not production acceptance.",
+          "next": "Owner review and merge; refresh the matrix after material provider or adapter changes."
         },
         {
           "id": "S2.6",
