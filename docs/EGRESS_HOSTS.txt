@@ -49,8 +49,10 @@ celo-rpc.publicnode.com
 celo.blockscout.com
 chaingate.dev
 cloudflare-dns.com
+coins.llama.fi
 cosmos-rest.publicnode.com
 crt.sh
+defillama.com
 dev.blockscout.com
 developers.cloudflare.com
 discord.com
