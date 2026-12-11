@@ -577,7 +577,7 @@ async def process_new_head(message: dict, subscription_id: str, last_block: str 
     tick = asyncio.get_running_loop().time() if now is None else now
     if tick - last_check < EVENT_RECHECK_SECONDS:
         return block_hash, last_check, True
-    SUBSCRIPTION_STATE["last_check_at"] = now_iso()
+    state["last_check_at"] = now_iso()
     summary = await run_monitoring(network_id=network_id)
     state["last_summary"] = {k: summary.get(k) for k in ("checked", "alerts", "errors")}
     return block_hash, tick, True
@@ -615,7 +615,7 @@ async def _event_subscription_loop(network_id: str):
                 subscription_id = ack.get("result") if ack.get("id") == 1 and not ack.get("error") else None
                 if not isinstance(subscription_id, str) or not subscription_id:
                     raise RuntimeError("subscription rejected")
-                state.update(status="waiting_for_event", subscribed=False)
+                state.update(status="subscribed", subscribed=True)
                 last_block, last_check = None, 0.0
                 received_event = False
                 while True:
