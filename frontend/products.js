@@ -65,6 +65,7 @@
       caps: [[A, 'OFAC address screening', 'Single and batch, with dataset version and freshness.'],
         [A, 'Explainable risk', 'Every factor shows its evidence; methodology is versioned.'],
         [A, 'Labels with sources', 'Each label shows its source and reliability.'],
+        [A, 'Organisation blacklist and whitelist', 'Your own lists; screening flags listed addresses and counterparties. The whitelist never hides a sanctions match.'],
         [A, 'Stablecoin freeze status', 'Tether USDT (Ethereum, TRON) and Circle USDC (Ethereum) freeze status, read from the token contracts.'],
         [P, 'Scam intelligence', 'Public reports stay unverified until reviewed by the Super Admin.']],
       steps: ['Screen an address or a batch.', 'Read the factors and their evidence.', 'Trace exposure if needed.', 'Export the screening evidence.'],
