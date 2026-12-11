@@ -110,8 +110,9 @@
         {
           "id": "S2.4",
           "title": "Provider keys for PARTIAL networks (Etherscan, Subscan, Blockchair)",
-          "status": "BLOCKED",
-          "next": "Owner adds free API keys in Control centre"
+          "status": "IN PROGRESS",
+          "next": "BNB history: a paid Etherscan plan, or a free NodeReal/Moralis key (adapter work), or an RPC that allows log scans",
+          "evidence": "Owner added the Etherscan key in Control centre (production 2026-12-12). Sonic history works. BNB Smart Chain: Etherscan free plan answers \"not supported for this chain\"."
         },
         {
           "id": "S2.5",

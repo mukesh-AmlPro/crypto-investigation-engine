@@ -42,7 +42,8 @@ ORDER = [n for n in ALL_NETWORKS if n not in DISABLED]
 
 # Capabilities that depend on optional free API keys.
 KEY_DEPENDENT = {
-    "bnb-smart-chain": ("history", "AMLPRO_ETHERSCAN_API_KEY"),
+    # Owner check 2026-12-12: Etherscan answers "Free API access is not supported for this chain" for BNB Smart Chain.
+    "bnb-smart-chain": ("history", "AMLPRO_ETHERSCAN_API_KEY", "a paid Etherscan plan; free keys do not cover BNB Smart Chain"),
     "sonic": ("history", "AMLPRO_ETHERSCAN_API_KEY"),
     "polkadot": ("history+transaction", "AMLPRO_SUBSCAN_API_KEY"),
 }
@@ -76,8 +77,8 @@ def describe(network: str) -> dict:
     if network in chaingate.SLUGS:
         info["chaingate"] = chaingate.capabilities(network)  # RPC only; never an indexed history source
     if network in KEY_DEPENDENT:
-        capability, env = KEY_DEPENDENT[network]
-        info["requires_key"] = {"capability": capability, "env": env}
+        capability, env, *note = KEY_DEPENDENT[network]
+        info["requires_key"] = {"capability": capability, "env": env, **({"note": note[0]} if note else {})}
     if network == "monero":
         info["limitations"] = a.history_note
     return info
