@@ -31,7 +31,7 @@
         [A, 'Alert hub', 'Severity, owner and status filters, assign to a teammate, comment thread, history and case-from-alert.'],
         [A, 'Alert channels', 'In-app and email, plus Slack, Discord, Telegram and signed webhooks, each with its own severity level.'],
         [A, 'Safe multisig monitoring', 'Owners, threshold, pending and executed transactions, configuration changes.'],
-        [P, 'Timing', 'Checks run on a schedule (polling). Real-time event subscriptions are not offered yet.']],
+        [P, 'Timing', 'Checks run on a schedule (polling). On BNB Smart Chain, Ethereum, Polygon, Arbitrum, Optimism and Avalanche a free new-block feed can start a check sooner (at most every 5 minutes).']],
       steps: ['Add an address to the watchlist.', 'Choose the alert rules.', 'Review alerts as they arrive.', 'Open a case from an alert.'],
       limits: ['Monitoring is polling-based, so alerts arrive after the next check, not instantly.', 'AMLPro alerts only; it never blocks or moves funds.']},
     defi: {name: 'AMLPro DeFi', acc: '#9b7bff', app: 'transaction', tag: 'Protocol and mixer activity',

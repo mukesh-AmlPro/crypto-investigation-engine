@@ -448,3 +448,33 @@ def test_alert_hub_comments_assignee_and_filters():
     emails = [a["email"] for a in client.get("/api/v1/monitoring/assignees").json()["items"]]
     assert {"inv@example.test", "inv2@example.test"} <= set(emails)
     assert len(client.get(f"/api/v1/monitoring/alerts/{alert['id']}/comments").json()["items"]) == 1
+
+
+def test_new_block_accelerators_for_six_evm_networks(monkeypatch):
+    """S6.5: keyless newHeads triggers beyond BNB, chosen by env, each only a scheduling hint for its own network."""
+    monkeypatch.setenv("AMLPRO_MONITOR_INTERVAL_MINUTES", "15")
+    monkeypatch.delenv("AMLPRO_MONITOR_SUBSCRIPTION_NETWORKS", raising=False)
+    monkeypatch.delenv("AMLPRO_MONITOR_BSC_SUBSCRIPTIONS", raising=False)
+    assert monitoring.subscription_networks() == list(monitoring.EVENT_NETWORKS)
+    assert monitoring.subscription_provider("ethereum") == "ethereum-rpc.publicnode.com"
+    monkeypatch.setenv("AMLPRO_MONITOR_SUBSCRIPTION_NETWORKS", "ethereum, polygon, solana")
+    assert monitoring.subscription_networks() == ["ethereum", "polygon"]  # unknown or non-EVM names ignored
+    assert monitoring.subscription_enabled() is False and monitoring.subscription_enabled("ethereum") is True
+    monkeypatch.setenv("AMLPRO_MONITOR_SUBSCRIPTION_NETWORKS", "bnb-smart-chain,ethereum")
+    monkeypatch.setenv("AMLPRO_MONITOR_BSC_SUBSCRIPTIONS", "false")
+    assert monitoring.subscription_networks() == ["ethereum"]
+    monkeypatch.setenv("AMLPRO_SOURCE_ETHEREUM_WS_URL", "wss://my-node.example.test/ws")
+    assert monitoring.subscription_provider("ethereum") == "my-node.example.test"
+    monkeypatch.setenv("AMLPRO_MONITOR_INTERVAL_MINUTES", "0")
+    assert monitoring.subscription_networks() == []  # nothing runs when the background job is off
+
+    calls = []
+
+    async def fake_run_monitoring(owner_user_id=None, network_id=None):
+        calls.append(network_id)
+        return {"checked": 1, "alerts": 0, "errors": 0}
+    monkeypatch.setattr(monitoring, "run_monitoring", fake_run_monitoring)
+    msg = {"jsonrpc": "2.0", "method": "eth_subscription", "params": {"subscription": "s", "result": {"hash": "0xabc", "number": "0x9"}}}
+    asyncio.run(monitoring.process_new_head(msg, "s", None, 0, now=1000, network="ethereum"))
+    assert calls == ["ethereum"] and monitoring.SUBSCRIPTION_STATES["ethereum"]["last_block"] == "0x9"
+    assert monitoring.SUBSCRIPTION_STATES["bnb-smart-chain"]["last_block"] != "0x9"

@@ -33,3 +33,10 @@ In-app alerts are always on. Email is optional (minimum severity selectable) and
 
 ## BNB event-assisted checks
 When enabled, AMLPro opens a free PublicNode BNB WebSocket subscription to `newHeads`. A new block is only a prompt to re-read the normal BNB address history source, at most once every five minutes. The event stream does not carry address-specific transactions or alert evidence. Subscription status is visible through the authenticated monitoring status endpoint; the endpoint continues to say `real_time: false`. Failed connections reconnect with backoff, and periodic history polling stays enabled as the completeness fallback. This is currently BNB-only and depends on the public endpoint's availability and limits.
+
+
+## New-block accelerators (S6.5)
+AMLPro opens one keyless PublicNode `newHeads` WebSocket for each of these networks: BNB Smart Chain, Ethereum, Polygon, Arbitrum One, Optimism and Avalanche C-Chain. A connection opens only while at least one address on that network is watched. A new block starts a history check of that network's watched addresses, at most every 5 minutes. Alert facts still come from the normal history sources, and polling stays in place as the safety net.
+- Choose networks with `AMLPRO_MONITOR_SUBSCRIPTION_NETWORKS` (comma-separated; the default is all six). `AMLPRO_MONITOR_BSC_SUBSCRIPTIONS=false` still switches BNB off.
+- Override a feed with `AMLPRO_SOURCE_<NETWORK>_WS_URL`, for example `AMLPRO_SOURCE_ETHEREUM_WS_URL`.
+- `GET /api/v1/monitoring/status` reports each feed in `event_subscriptions`.
