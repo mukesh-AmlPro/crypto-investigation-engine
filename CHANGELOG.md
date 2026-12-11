@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-11 — S6.5 Ethereum event-assisted monitoring
+
+- Added a free Ethereum `newHeads` WebSocket trigger beside the existing BNB trigger. Events only schedule normal address-history checks (maximum every five minutes); status and documentation explicitly state this is not real-time wallet monitoring.
+- Periodic polling remains enabled as the completeness fallback. Added a live public WebSocket smoke check in Actions.
+
+
 ## 2026-12-04 — Cinematic public home page
 
 - New hero, "See Beyond Transactions. Uncover the Hidden Flow.", with a lightweight rotating 3D dotted globe (canvas, no library). It is labelled as an illustration and respects reduced motion.
