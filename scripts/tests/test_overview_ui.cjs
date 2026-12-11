@@ -28,3 +28,15 @@ test('platform health flags missing sanctions data and email', () => {
   assert.match(html, /2 waiting/);
   assert.match(html, /ov-check bad/);
 });
+
+test('compliance hotspots are escaped, sourced and clickable', () => {
+  const html = ux.hotspotHtml([
+    { category: 'Sanctioned', name: '<b>Entity</b>', network: 'ethereum', address: '0xabc', source: 'OFAC SDN' },
+    { category: 'Reported phishing', name: 'bc1q…', network: 'bitcoin', address: 'bc1qxyz', source: 'Reviewed incident report' }]);
+  assert.doesNotMatch(html, /<b>Entity/);
+  assert.match(html, /data-ov-example="0xabc"/);
+  assert.match(html, /ov-hot-tag sanc/);
+  assert.match(html, /ov-hot-tag rep/);
+  assert.match(html, /title="OFAC SDN · ethereum · 0xabc"/);
+  assert.equal(ux.hotspotHtml([]), '');
+});

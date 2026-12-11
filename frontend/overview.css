@@ -36,3 +36,11 @@
 .overview-action{min-height:150px!important}
 body.light .ov-item:hover{background:#0000000a}body.light .ov-chip{background:#fff}
 @media(max-width:700px){.ov-panel{min-height:0}}
+.ov-hotspots{margin-top:16px}
+.ov-hot-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px}.ov-hot-head small{color:var(--muted,#8a9bb5)}
+.ov-hot-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.ov-hot{display:flex;align-items:center;gap:8px;min-width:0;padding:9px 11px;border-radius:10px;border:1px solid #ffffff1a;background:#ffffff07;color:inherit;font:inherit;cursor:pointer;text-align:left}
+.ov-hot:hover,.ov-hot:focus-visible{border-color:#f2b54480;background:#f2b54412;outline:none}
+.ov-hot-tag{flex:none;font-size:11px;font-weight:700;letter-spacing:.3px;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.ov-hot-tag.sanc{background:#ff4d6a22;color:#ff8096}.ov-hot-tag.rep{background:#f2c14e22;color:#f2c14e}
+.ov-hot-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}

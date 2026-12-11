@@ -312,6 +312,14 @@ def sanctions_screen(network: str = NET, address: str = Path(..., min_length=2, 
     return result
 
 
+@router.get("/hotspots")
+def compliance_hotspots(limit: int = Query(default=8, ge=1, le=20), user=Depends(get_current_user)):
+    """Recent OFAC-listed entities and reviewed incident addresses, each with its source."""
+    from app.intel.hotspots import hotspots
+    with connect() as db:
+        return {"items": hotspots(db, limit)}
+
+
 @router.get("/sanctions/changes")
 def sanctions_changes(version_id: str | None = Query(default=None, max_length=60), limit: int = Query(default=200, ge=1, le=1000),
                       user=Depends(get_current_user)):
