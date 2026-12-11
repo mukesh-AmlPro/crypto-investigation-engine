@@ -63,13 +63,16 @@ of their product and layout that help users.
    actions.
 5. Signed-out preview pages for each module to improve sign-ups.
 
-## Order of work
+## Order of work and status
 
-1. USDT blacklist status on wallet review and screening.
-2. Webhook, Telegram, Slack and Discord alert channels.
-3. Alert assignee and comments.
-4. Compliance hotspots on the overview.
-5. Analytics page.
-6. "Where the funds landed" summary in case reports.
-7. Organisation blacklist / whitelist.
-8. Configurable risk rules, customer entities (larger, phase 2).
+1. USDT/USDC issuer freeze status on wallet review — **done (#286)**.
+2. Webhook, Telegram, Slack and Discord alert channels — **done (#287)**.
+3. Alert assignee, comments and filters — **done (#288)**.
+4. Compliance hotspots on the overview — **done (#289)**.
+5. Analytics page — **done (#290)**.
+6. "Where the funds went" summary on forward traces — **done (#291)**; adding it to the case PDF is next.
+7. Organisation blacklist / whitelist with blacklist-interaction screening — **done (#292)**.
+8. Configurable risk rules and customer entities — phase 2, not started.
+
+Already present before this review: a search box in the top bar of every page (press `/`), and public
+per-module product pages (`/products`).
