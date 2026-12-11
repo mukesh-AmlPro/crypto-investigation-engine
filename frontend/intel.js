@@ -714,7 +714,7 @@ $('gPng').addEventListener('click', () => {
 $('gSave').addEventListener('click', async () => {
   if (!G.seed) return; const title = prompt('Save graph as investigation', `Fund flow ${netName(G.network)} ${short(G.seed)}`); if (!title) return;
   try { const r = await api('/api/v1/workspace/investigations', {method: 'POST', body: JSON.stringify({title, network: G.network, address: G.seed,
-    graph: {nodes: [...G.nodes.values()], edges: G.edges, direction: G.direction}, snapshot: {trace_summary: G.trace?.summary, exposures: G.trace?.exposures}})});
+    graph: {nodes: [...G.nodes.values()], edges: G.edges, direction: G.direction}, snapshot: {trace_summary: G.trace?.summary, exposures: G.trace?.exposures, destinations: G.trace?.destinations}})});
     notify('Saved as ' + r.id, 'success'); } catch (e) { notify(e.message, 'error'); }
 });
 function loadGraph(network, graph) {

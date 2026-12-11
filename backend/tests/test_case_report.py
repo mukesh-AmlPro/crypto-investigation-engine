@@ -101,3 +101,23 @@ def test_trace_assistant_finding_context_survives_report_exports(monkeypatch):
     for text in (b"Automated finding", b"tx-fixture-1", b"Source fixture node",
                  b"partial history", b"next page unavailable"):
         assert text in pdf.content
+
+
+def test_report_includes_where_the_funds_went():
+    setup()
+    as_user(INV)
+    client = TestClient(app)
+    cid = make_case(client)
+    dest = {"available": True, "categories": [{"category": "exchange", "entities": [
+        {"entity": "Binance deposit", "received": [{"asset": "BTC", "amount": "0.8", "share_of_sent": 80.0}],
+         "addresses": [{"address": "bc1qexchange000000000000000000000000000", "hop": 2, "deposits": []}]}]}]}
+    inv = client.post("/api/v1/workspace/investigations", json={"title": "Forward trace", "network": "bitcoin", "address": ADDR,
+                                                                "snapshot": {"destinations": dest}}).json()["id"]
+    client.post(f"/api/v1/cases/{cid}/links", json={"kind": "investigation", "reference": inv})
+    j = client.get(f"/api/v1/cases/{cid}/report?format=json").json()
+    row = j["investigations"][0]["destinations"][0]
+    assert row["entity"] == "Binance deposit" and row["received"] == "0.8 BTC (80.0%)"
+    pdf = client.get(f"/api/v1/cases/{cid}/report")
+    assert pdf.status_code == 200 and pdf.content.startswith(b"%PDF")
+    from app.case_report import destination_rows
+    assert destination_rows({"available": False}) == [] and destination_rows(None) == []
