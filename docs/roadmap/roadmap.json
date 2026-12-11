@@ -518,8 +518,10 @@
         },
         {
           "id": "J05",
-          "title": "Voice: push-to-talk speech-to-text and text-to-speech (offline)",
-          "status": "NOT STARTED"
+          "title": "Voice in Hindi: browser hi-IN speech on the status page; offline push-to-talk (faster-whisper) with Windows Hindi voice",
+          "status": "TESTING",
+          "evidence": "jarvis/hindi.py, jarvis/voice.py; jarvis/tests/test_hindi.py",
+          "next": "Owner tries \"python -m jarvis.voice\" on the PC"
         },
         {
           "id": "J06",

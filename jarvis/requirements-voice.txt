@@ -1,0 +1,5 @@
+# Optional offline voice for JARVIS (python -m jarvis.voice). Permissive licences.
+faster-whisper>=1.0   # MIT (speech to text, runs on the CPU)
+sounddevice>=0.4      # MIT (microphone)
+numpy>=1.26           # BSD-3-Clause
+pyttsx3>=2.90         # MPL-2.0 (Windows SAPI voices, e.g. Microsoft Hemant – Hindi)

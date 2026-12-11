@@ -161,7 +161,7 @@ def next_action() -> str:
     try:
         text = (ROOT / "NEXT_ACTION.md").read_text(encoding="utf-8")
         steps = [line for line in text.splitlines() if re.match(r"^\d+\.", line.strip())]
-        return redact(steps[0].strip())[:300] if steps else "UNKNOWN"
+        return redact(re.sub(r"\*\*|`", "", steps[0].strip()))[:300] if steps else "UNKNOWN"
     except OSError:
         return "UNKNOWN"
 

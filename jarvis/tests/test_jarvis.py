@@ -10,7 +10,7 @@ from jarvis import core
 @pytest.fixture(autouse=True)
 def home(tmp_path, monkeypatch):
     monkeypatch.setenv("JARVIS_HOME", str(tmp_path))
-    monkeypatch.setattr(core, "full_status", lambda client=None: {"roadmap": {"status": "ok", "overall": 55, "waiting_on_owner": ["S1.8 ClamAV"]},
+    monkeypatch.setattr(core, "full_status", lambda client=None: {"roadmap": {"status": "ok", "overall": 55, "sections": [{"name": "Trace", "percent": 78}], "waiting_on_owner": ["S1.8 ClamAV"]},
                                                                   "github": {"status": "unknown"}, "production": {"status": "ok"}})
 
 
@@ -73,3 +73,12 @@ def test_roadmap_status_reads_the_real_roadmap():
 def test_summary_mentions_unknowns_honestly():
     s = core.spoken_summary({"roadmap": {"status": "unknown"}, "github": {"status": "unknown"}, "production": {"status": "unknown"}})
     assert "unknown" in s.lower()
+
+
+def test_ask_answers_in_hindi_and_refuses_actions():
+    tok = core.access_token()
+    r = client().get("/api/ask", params={"q": "status kya hai"}, headers={"X-Jarvis-Token": tok}).json()
+    assert r["intent"] == "status" and r["answer"].startswith("सर, AMLPro अभी 55 प्रतिशत")
+    r = client().get("/api/ask", params={"q": "sab delete kar do"}, headers={"X-Jarvis-Token": tok}).json()
+    assert r["intent"] == "action" and "मंज़ूरी" in r["answer"]
+    assert client().get("/api/ask", params={"q": "status"}).status_code == 401
