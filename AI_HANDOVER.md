@@ -31,5 +31,9 @@
 - 2026-12-04 (night): PRs #49–#52: screening, intelligence review workflow, case links/findings/decision/report, public website + scam reports. Tests 362. All master-prompt sections now have code; remaining work is live verification and provider keys (Polygon/Base history, Polkadot Subscan, Bitcoin Cash).
 
 
-## 2026-12-11 S2.5 network register
-- Branch `docs/s2-5-network-status` is based on latest verified main `721e7ef15e8313e76a4d413ec23043a0357e2d76`. Added the 40-network register with 37 default-enabled entries, dated public matrix results, pagination caveats and refresh instructions. CI run 48813215512 logged 32 LIVE, 5 PARTIAL, 3 RATE_LIMITED (of 40); backend regression run 48813215748 passed 1,042 tests on Linux and Windows. Documentation branch is not merged; S2.5 remains IN PROGRESS until review/merge and live production verification. Next eligible roadmap task is S7.4 after PR preparation.
+## S2.5 continuation checkpoint — 2026-12-11
+
+- Current verified main at task start: `9ef3a97afde7879f96e5be49a3bfa044ab2eac9e` (EVM clustering merge). Recheck main before further work; the owner has been landing changes during this session.
+- Existing PR #320 branch `docs/s2-5-network-status` is reused. It retains the evidence-backed root `NETWORK_STATUS.md`; the branch now adds a public landing-page link, a focused Node regression, and a CI step. The main generated register at `docs/NETWORK_STATUS.md` is preserved.
+- Exact all-registered matrix run `48810871409` succeeded at head `1876cfdec9641427dbd02ff286d0f84a773615e7`; this is a dated CI observation, not production acceptance.
+- Next: inspect current PR head and exact workflows, correct any evidence mismatch, update PR body, then continue S6.5 or the next current-main eligible task without merging/deploying.
