@@ -1,3 +1,9 @@
+## Current development checkpoint — 2026-12-11
+
+- **S4.4 state-change view:** IN PROGRESS on PR branch `feat/s4-4-storage-slot-diffs`. Main already had a provider-gated native balance/state-diff view with changed-slot counts; this work adds bounded raw slot values. It does not infer ABI meaning or intent.
+- Exact main commit `721e7ef15e8313e76a4d413ec23043a0357e2d76` backend workflow `48806707900`: Linux and Windows both passed 1,042 tests. This is baseline evidence only; new branch CI has not completed.
+- Owner merge and production real-provider verification remain required for acceptance.
+
 # Project Status — AMLPro Trace
 
 > **Current status (2026-12-11 onward) lives in [`ROADMAP.md`](ROADMAP.md)**, with section and overall percentages calculated from `docs/roadmap/roadmap.json`. The table below is the 2026-12-05 snapshot, kept for history.
