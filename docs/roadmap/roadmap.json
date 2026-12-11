@@ -194,7 +194,9 @@
         {
           "id": "S4.4",
           "title": "State changes view (storage diffs)",
-          "status": "NOT STARTED"
+          "status": "CODE COMPLETE",
+          "evidence": "backend/app/intel/evm_execution.py state_diff (prestateTracer diffMode) + balance_changes.py; tests test_execution_forensics.py, test_balance_changes.py; Transaction page \"Balance changes (state diff)\"",
+          "next": "Production check on a provider that serves debug_traceTransaction"
         },
         {
           "id": "S4.5",
@@ -543,8 +545,9 @@
         {
           "id": "J07",
           "title": "Scheduled and event-driven reports",
-          "status": "IN PROGRESS",
-          "evidence": "jarvis/remote.py watch_once: asks on the phone when GitHub main moves ahead"
+          "status": "TESTING",
+          "evidence": "jarvis/reports.py (daily report at JARVIS_REPORT_TIME, change alerts: production, main checks, new owner decisions; Telegram if on); jarvis/tests/test_reports.py",
+          "next": "Owner reads the first report"
         },
         {
           "id": "J08",
@@ -556,8 +559,8 @@
         {
           "id": "J09",
           "title": "Security tests (no public listener, token redaction)",
-          "status": "IN PROGRESS",
-          "evidence": "Loopback-only, token, Host check (DNS rebinding), cross-site POST refused, approval binding/expiry/replay, Telegram chat and secret checks, redaction tested"
+          "status": "TESTING",
+          "evidence": "jarvis/tests: loopback-only, token, Host check, cross-site POST refused, approval binding/expiry/replay, Telegram chat+secret checks, shutdown token, redaction"
         },
         {
           "id": "J10",
