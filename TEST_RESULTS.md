@@ -85,3 +85,11 @@ The per-host pacing fix resolved the earlier 429s on TronGrid, Solana public RPC
 - **PARTIAL (3):** Arbitrum One and Polkadot history need API keys; Monero is partial by design because on-chain amounts and destinations are private.
 
 A provider policy refusal is reported as a configuration limitation, not misrepresented as a general network outage. Re-run `py start_amlpro.py verify-networks` on the actual production environment after provider variables are configured, and record the exact result separately.
+
+
+## S2.5 all-registered network status evidence — 2026-12-11
+
+- Workflow: [AMLPro Live Network Smoke Checks run 48813215512](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48813215512), job “Verify all registered networks with public sources”; completed successfully on PR #319's final documentation head. Output: `SUMMARY LIVE=32, PARTIAL=5, RATE_LIMITED=3 (of 40)`. The check set `AMLPRO_DISABLED_NETWORKS=""`; provider-key matrix steps were skipped because no provider-key secrets were configured. The generated artifact was uploaded by the job.
+- This confirms a time-bounded public-source capability sample for the 40 adapters. It does not establish production uptime, exhaustive history, or complete token support. Pagination caveats and network-specific limitations are in `NETWORK_STATUS.md`.
+- Regression run: backend job in [Actions run 48813215748](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48813215748) passed `1,042` tests (Linux); Windows regression job also passed. Frontend/roadmap consistency run [48813217219](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48813217219) succeeded. These runs exercised the #319 head; S2.5 is documentation-only and does not change adapter code.
+- Local Python was unavailable in this Windows session, so no local Python suite or `scripts/roadmap.py` execution is claimed. The #319 frontend workflow ran the actual roadmap script and consistency check successfully before this S2.5 roadmap update; this branch's generated output was rendered from the same script's logic and requires branch CI consistency verification.
