@@ -178,4 +178,4 @@
 - Added a curated educational list with three Ethereum transaction examples across the Euler Finance and Ronin Bridge incidents. Investigators open hashes in the existing transaction investigation workflow.
 - Each entry displays incident source, hash reference, public transaction record, relevance and limitations. The UI makes no identity, culpability, risk or sanctions assertion from inclusion in the list.
 - Added Node UI regression coverage for hash/source validation, unsupported networks, safe HTTPS links and navigation into the existing Explorer.
-- Local focused verification: 8 UI tests passed and the incident-example JavaScript syntax check passed. Full backend and browser/production verification remain pending; S4.5 is not accepted.
+- Local focused verification: 9 UI tests passed and the incident-example JavaScript syntax check passed. Full backend and browser/production verification remain pending; S4.5 is not accepted.
