@@ -24,13 +24,24 @@ def test_legal_page_states_only_what_the_code_does():
 
 def test_site_info_comes_from_settings_and_rejects_bad_email(monkeypatch):
     client = TestClient(app)
-    for name in ("AMLPRO_CONTACT_EMAIL", "AMLPRO_OPERATOR_NAME", "AMLPRO_LEGAL_APPROVED"):
+    for name in ("AMLPRO_CONTACT_EMAIL", "AMLPRO_OPERATOR_NAME", "AMLPRO_LEGAL_APPROVED", "AMLPRO_OPERATOR_ADDRESS",
+                 "AMLPRO_GRIEVANCE_OFFICER", "AMLPRO_GRIEVANCE_EMAIL"):
         monkeypatch.delenv(name, raising=False)
-    assert client.get("/api/v1/public/site-info").json() == {"contact_email": None, "operator_name": None, "legal_approved": False}
+    from app.public_site import TERMS_VERSION
+    assert client.get("/api/v1/public/site-info").json() == {
+        "contact_email": None, "operator_name": None, "operator_address": None, "grievance_officer": None,
+        "grievance_email": None, "terms_version": TERMS_VERSION, "legal_approved": False}
     monkeypatch.setenv("AMLPRO_CONTACT_EMAIL", "support@example.test")
     monkeypatch.setenv("AMLPRO_OPERATOR_NAME", "Example Ltd")
     monkeypatch.setenv("AMLPRO_LEGAL_APPROVED", "true")
-    assert client.get("/api/v1/public/site-info").json() == {"contact_email": "support@example.test",
-                                                             "operator_name": "Example Ltd", "legal_approved": True}
+    info = client.get("/api/v1/public/site-info").json()
+    assert (info["contact_email"], info["operator_name"], info["legal_approved"]) == ("support@example.test", "Example Ltd", True)
+    assert info["grievance_email"] == "support@example.test"  # falls back to the contact address
+    monkeypatch.setenv("AMLPRO_OPERATOR_ADDRESS", "Jaipur, Rajasthan, India")
+    monkeypatch.setenv("AMLPRO_GRIEVANCE_OFFICER", "A. Officer")
+    monkeypatch.setenv("AMLPRO_GRIEVANCE_EMAIL", "grievance@example.test")
+    info = client.get("/api/v1/public/site-info").json()
+    assert (info["operator_address"], info["grievance_officer"], info["grievance_email"]) == (
+        "Jaipur, Rajasthan, India", "A. Officer", "grievance@example.test")
     monkeypatch.setenv("AMLPRO_CONTACT_EMAIL", "<script>@x.y")
     assert client.get("/api/v1/public/site-info").json()["contact_email"] is None

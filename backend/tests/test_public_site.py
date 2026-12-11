@@ -8,7 +8,7 @@ from app.main import app
 
 ADDR = "bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq"
 REPORT = {"network": "bitcoin", "address": ADDR, "scam_type": "investment / pig-butchering",
-          "description": "TEST FIXTURE: victim was told to deposit into a fake trading platform", "contact": "victim@example.test"}
+          "description": "TEST FIXTURE: victim was told to deposit into a fake trading platform", "contact": "victim@example.test", "consent": True}
 SUPER = {"id": "admin-1", "email": "admin@example.test", "role": "super_admin", "tenant_id": "default", "is_active": True}
 INV = {"id": "inv-1", "email": "inv@example.test", "role": "investigator", "tenant_id": "default", "is_active": True}
 
@@ -55,6 +55,7 @@ def test_validation_honeypot_and_rate_limit():
     assert c.post("/api/v1/public/scam-reports", json={**REPORT, "address": "not-an-address"}).status_code == 422
     assert c.post("/api/v1/public/scam-reports", json={**REPORT, "scam_type": "nonsense"}).status_code == 422
     assert c.post("/api/v1/public/scam-reports", json={**REPORT, "description": "short"}).status_code == 422
+    assert c.post("/api/v1/public/scam-reports", json={**REPORT, "consent": False}).status_code == 422
     bot = c.post("/api/v1/public/scam-reports", json={**REPORT, "website": "http://spam"})
     assert bot.status_code == 201
     app.dependency_overrides[get_current_user] = lambda: SUPER

@@ -85,7 +85,8 @@
       byId('suSubmit').disabled = true;
       try {
         const r = await api('/api/v1/auth/signup', { method: 'POST', body: JSON.stringify({
-          display_name: byId('suName').value.trim(), email, organization: byId('suOrg').value.trim(), password: byId('suPassword').value }) });
+          display_name: byId('suName').value.trim(), email, organization: byId('suOrg').value.trim(), password: byId('suPassword').value,
+          accept_terms: !!(byId('suTerms') && byId('suTerms').checked) }) });
         byId('suPassword').value = ''; byId('suPassword2').value = '';
         msg(byId('loginMessage'), r.message, 'success');
         openVerify(email);

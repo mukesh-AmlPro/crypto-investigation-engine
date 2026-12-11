@@ -45,12 +45,18 @@ def signup_enabled() -> bool:
     return smtp_configured() and os.getenv("AMLPRO_SELF_SIGNUP", "1").strip().lower() not in ("0", "false", "no", "off")
 
 
+from app.public_site import TERMS_VERSION  # noqa: E402
+
+
 def ensure_schema(db):
     columns = {r[1] for r in db.execute("PRAGMA table_info(users)")}
     if "signup_status" not in columns:
         db.execute("ALTER TABLE users ADD COLUMN signup_status TEXT")
     if "organization" not in columns:
         db.execute("ALTER TABLE users ADD COLUMN organization TEXT NOT NULL DEFAULT ''")
+    if "terms_accepted_at" not in columns:  # DPDP: keep a record of the consent given at sign-up
+        db.execute("ALTER TABLE users ADD COLUMN terms_accepted_at TEXT")
+        db.execute("ALTER TABLE users ADD COLUMN terms_version TEXT")
     db.execute("""CREATE TABLE IF NOT EXISTS signup_codes (
         user_id TEXT PRIMARY KEY REFERENCES users(id), code_hash TEXT NOT NULL, expires_at TEXT NOT NULL,
         attempts INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL)""")
@@ -105,6 +111,7 @@ class SignupIn(BaseModel):
     email: str = Field(min_length=3, max_length=254)
     organization: str = Field(default="", max_length=120)
     password: str = Field(min_length=12, max_length=256)
+    accept_terms: bool = False  # "I am 18 or older and accept the Terms and Privacy Policy" (required)
 
 
 class VerifyIn(BaseModel):
@@ -136,6 +143,8 @@ def signup(payload: SignupIn, request: Request):
     org = " ".join(payload.organization.split())
     if any(not ch.isprintable() for ch in name + org):
         raise HTTPException(status_code=422, detail="Name and organisation must be plain text")
+    if payload.accept_terms is not True:
+        raise HTTPException(status_code=422, detail="Please confirm you are 18 or older and accept the Terms and Privacy Policy")
     validate_new_password(payload.password)
     with db_connect() as db:
         ensure_schema(db)
@@ -161,9 +170,10 @@ def signup(payload: SignupIn, request: Request):
             db.execute("INSERT INTO users (id,email,display_name,password_salt,password_hash,role,is_active,created_at,updated_at,"
                        "tenant_id,signup_status,organization) VALUES (?,?,?,?,?,?,0,?,?,?,?,?)",
                        (user_id, email, name, salt, digest, INVESTIGATOR, timestamp, timestamp, "default", UNVERIFIED, org))
+        db.execute("UPDATE users SET terms_accepted_at=?, terms_version=? WHERE id=?", (timestamp, TERMS_VERSION, user_id))
         sent = _issue_code(db, user_id, email)
         audit.record(db, "auth.signup_requested", actor={"email": email}, outcome="success" if sent else "failure",
-                     target_type="user", target_id=user_id, details={"code_emailed": sent})
+                     target_type="user", target_id=user_id, details={"code_emailed": sent, "terms_version": TERMS_VERSION})
     return {"status": "accepted", "message": GENERIC}
 
 

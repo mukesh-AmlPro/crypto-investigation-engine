@@ -45,7 +45,7 @@ def test_full_flow_signup_verify_approve_login(mail):
     try:
         assert client.get("/api/v1/auth/options").json()["signup"] is True
         r = client.post("/api/v1/auth/signup", json={"display_name": "Asha  Rao", "email": " Asha@Example.test ",
-                                                      "organization": "Acme FIU", "password": PW})
+                                                      "organization": "Acme FIU", "password": PW, "accept_terms": True})
         assert r.status_code == 202
         login = client.post("/api/v1/auth/login", json={"email": "asha@example.test", "password": PW})
         assert login.status_code == 403 and "Verify your email" in login.json()["detail"]
@@ -79,7 +79,7 @@ def test_full_flow_signup_verify_approve_login(mail):
 def test_existing_email_is_not_revealed_and_owner_is_warned(mail):
     client, previous = _anon()
     try:
-        r = client.post("/api/v1/auth/signup", json={"display_name": "Mallory", "email": "admin@example.test", "password": PW})
+        r = client.post("/api/v1/auth/signup", json={"display_name": "Mallory", "email": "admin@example.test", "password": PW, "accept_terms": True})
         assert r.status_code == 202 and r.json()["message"].startswith("If this email can be used")
     finally:
         _restore(previous)
@@ -91,7 +91,7 @@ def test_existing_email_is_not_revealed_and_owner_is_warned(mail):
 def test_reject_and_resend_and_limits(mail):
     client, previous = _anon()
     try:
-        client.post("/api/v1/auth/signup", json={"display_name": "Bob", "email": "bob@example.test", "password": PW})
+        client.post("/api/v1/auth/signup", json={"display_name": "Bob", "email": "bob@example.test", "password": PW, "accept_terms": True})
         first = _code(mail, "bob@example.test")
         client.post("/api/v1/auth/signup/resend", json={"email": "bob@example.test"})
         second = _code(mail, "bob@example.test")
@@ -114,7 +114,7 @@ def test_reject_and_resend_and_limits(mail):
 def test_code_attempts_are_capped(mail):
     client, previous = _anon()
     try:
-        client.post("/api/v1/auth/signup", json={"display_name": "Eve", "email": "eve@example.test", "password": PW})
+        client.post("/api/v1/auth/signup", json={"display_name": "Eve", "email": "eve@example.test", "password": PW, "accept_terms": True})
         good = _code(mail, "eve@example.test")
         bad = "111111" if good != "111111" else "222222"
         for _ in range(5):
@@ -129,6 +129,8 @@ def test_code_attempts_are_capped(mail):
     {"display_name": "Xavier", "email": "not-an-email", "password": PW},
     {"display_name": "Xavier", "email": "x@example.test", "password": "alllowercase-no-digit"},
     {"display_name": "Xavier", "email": "x@example.test", "password": PW, "role": "super_admin"},
+    {"display_name": "Xavier", "email": "x@example.test", "password": PW},                  # terms not accepted
+    {"display_name": "Xavier", "email": "x@example.test", "password": PW, "accept_terms": False},
 ])
 def test_bad_signup_input_is_refused(mail, body):
     client, previous = _anon()
@@ -143,7 +145,7 @@ def test_signup_off_without_email_or_by_switch(mail, monkeypatch):
     try:
         monkeypatch.setenv("AMLPRO_SELF_SIGNUP", "0")
         assert client.get("/api/v1/auth/options").json()["signup"] is False
-        assert client.post("/api/v1/auth/signup", json={"display_name": "Zed", "email": "z@example.test", "password": PW}).status_code == 503
+        assert client.post("/api/v1/auth/signup", json={"display_name": "Zed", "email": "z@example.test", "password": PW, "accept_terms": True}).status_code == 503
     finally:
         _restore(previous)
 
@@ -154,3 +156,17 @@ def test_approve_requires_open_request(mail):
         uid = db.execute("SELECT id FROM users WHERE email='admin@example.test'").fetchone()["id"]
     assert admin.post(f"/api/v1/auth/signups/{uid}/approve").status_code == 409
     assert admin.post("/api/v1/auth/signups/nope/approve").status_code == 404
+
+
+def test_signup_records_terms_consent(mail):
+    from app.db import connect
+    from app.public_site import TERMS_VERSION
+    client, previous = _anon()
+    try:
+        assert client.post("/api/v1/auth/signup", json={"display_name": "Tara", "email": "tara@example.test", "password": PW,
+                                                        "accept_terms": True}).status_code == 202
+    finally:
+        _restore(previous)
+    with connect() as db:
+        row = db.execute("SELECT terms_accepted_at, terms_version FROM users WHERE email='tara@example.test'").fetchone()
+    assert row["terms_accepted_at"] and row["terms_version"] == TERMS_VERSION
