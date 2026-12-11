@@ -47,6 +47,8 @@
         (r.direct_exposure.length ? '<p><b>Direct exposure:</b></p>' + table(['Counterparty', 'Sanctions', 'Labels', 'Transactions'], r.direct_exposure.map(x => [addrLink(net, x.address), e(x.sanctions),
           e(x.labels.map(l => l.label).join(', ') || '—'), x.transactions.map(h => txLink(net, h)).join(', ')])) : '') +
         (r.indirect_exposure.length ? '<p><b>Indirect exposure:</b></p>' + table(['Address', 'Hop', 'Path'], r.indirect_exposure.map(x => [addrLink(net, x.address), e(x.hop), e((x.path || []).map(short).join(' → '))])) : '') +
+        (r.organisation_list ? `<p><b>Organisation list:</b> <span class="badge ${r.organisation_list.list === 'blacklist' ? 'b-bad' : 'b-ok'}">${e(r.organisation_list.list)}</span> ${e(r.organisation_list.reason || '')} <span class="hint">(your organisation's decision, added by ${e(r.organisation_list.added_by)})</span></p>` : '') +
+        ((r.blacklist_interactions || []).length ? '<p><b>Interactions with your blacklist:</b></p>' + table(['Counterparty', 'Reason', 'Transactions'], r.blacklist_interactions.map(x => [addrLink(net, x.address), e(x.reason || '—'), x.transactions.map(h => txLink(net, h)).join(', ')])) : '') +
         (r.data_gaps.length ? `<p class="hint"><b>Data gaps:</b> ${e(r.data_gaps.join(' '))}</p>` : '') +
         `<p class="hint">Screened ${e(fmtTime(r.freshness.screened_at))}</p></details>`).join('') +
       `<p class="hint">${e(d.note)} ${e(d.indirect_note || '')} · ${e(d.methodology_version)}</p>`;

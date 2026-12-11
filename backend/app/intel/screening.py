@@ -21,6 +21,7 @@ from app.chains.registry import ORDER, get_adapter
 from app.chains.validation import InvalidAddress
 from app.db import connect
 from app.intel import sanctions
+from app.intel import org_lists
 from app.intel.labels import labels_for
 from app.entitlements import reserve as reserve_search, finish as finish_search
 
@@ -74,6 +75,8 @@ async def screen_one(network: str, address: str, adapter, *, check_exposure=True
         dataset_stale = snapshot["stale"]
         sanc = sanctions.screen_address(db, network, address, snapshot=snapshot)
         own_labels = labels_for(db, network, [address], tenant_id, include_pending=True).get(address, [])
+        org_entry = org_lists.lookup(db, tenant_id, network, [address]).get(address)
+    blacklisted_cps = []
     retrieved_at, history_ok = None, None
     if check_exposure:
         try:
@@ -83,6 +86,11 @@ async def screen_one(network: str, address: str, adapter, *, check_exposure=True
                           for t in page.get("items", []) if t.get("direction") in ("in", "out")} - {None, "coinbase"})
             with connect() as db:
                 cp_labels = labels_for(db, network, cps, tenant_id)
+                cp_lists = org_lists.lookup(db, tenant_id, network, cps)
+                for cp, entry in cp_lists.items():
+                    if entry["list"] == "blacklist":
+                        txs = [t["tx_hash"] for t in page["items"] if cp in (t.get("from_address"), t.get("to_address"))][:5]
+                        blacklisted_cps.append({"address": cp, "reason": entry["reason"], "transactions": txs})
                 for cp in cps:
                     s = sanctions.screen_address(db, network, cp)
                     strong = _strong(cp_labels.get(cp, []))
@@ -121,8 +129,13 @@ async def screen_one(network: str, address: str, adapter, *, check_exposure=True
         status = STATUSES[2]
         reasons.append(f"{len(direct)} direct counterparty(ies) and {len(indirect)} indirect path(s) to sanctioned or "
                        "verified illicit addresses.")
-    elif sanc["classification"] in ("Potential match", "Historical exposure") or weak or pending:
+    elif (sanc["classification"] in ("Potential match", "Historical exposure") or weak or pending
+          or (org_entry and org_entry["list"] == "blacklist") or blacklisted_cps):
         status = STATUSES[3]
+        if org_entry and org_entry["list"] == "blacklist":
+            reasons.append("On your organisation's blacklist" + (f": {org_entry['reason']}" if org_entry["reason"] else "") + ".")
+        if blacklisted_cps:
+            reasons.append(f"Transacted with {len(blacklisted_cps)} address(es) on your organisation's blacklist.")
         if sanc["classification"] != "No match found":
             reasons.append(f"Sanctions: {sanc['classification']}.")
         if weak:
@@ -135,6 +148,11 @@ async def screen_one(network: str, address: str, adapter, *, check_exposure=True
     else:
         status = STATUSES[4]
         reasons.append("None of the checks found a match.")
+    if org_entry and org_entry["list"] == "whitelist":
+        reasons.append("On your organisation's whitelist" + (f" ({org_entry['reason']})" if org_entry["reason"] else "")
+                       + ". The whitelist is your own decision and does not change sanctions or label results.")
+    elif org_entry and status in STATUSES[:3]:
+        reasons.append("Also on your organisation's blacklist" + (f": {org_entry['reason']}" if org_entry["reason"] else "") + ".")
     services = [_label_view(l) for l in own_labels if l.get("category") in SERVICE]
     return {
         "network": network, "address": address, "status": status, "status_rank": STATUSES.index(status) + 1,
@@ -144,6 +162,7 @@ async def screen_one(network: str, address: str, adapter, *, check_exposure=True
                       "dataset_stale": dataset_stale if dataset_version else None, "dataset_version": dataset_version or {}},
         "labels": [_label_view(l) for l in own_labels], "entity_or_service": services,
         "direct_exposure": direct, "indirect_exposure": indirect,
+        "organisation_list": org_entry, "blacklist_interactions": blacklisted_cps,
         "freshness": {"screened_at": now_iso(), "transactions_retrieved_at": retrieved_at},
         "data_gaps": gaps, "note": NOTE,
     }

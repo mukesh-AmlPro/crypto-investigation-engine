@@ -26,6 +26,8 @@ SUPER_ADMIN_ONLY = {
     "GET /api/v1/admin/entitlements", "PUT /api/v1/admin/entitlements/users/{user_id}", "PUT /api/v1/admin/entitlements/{plan}",
     # Private development progress dashboard (PR #233).
     "GET /api/v1/admin/development-progress", "GET /api/v1/admin/development-progress/view",
+    # Organisation blacklist / whitelist (BlockSec comparison item 7).
+    "POST /api/v1/org-lists", "POST /api/v1/org-lists/bulk", "DELETE /api/v1/org-lists/{entry_id}",
 }
 INVESTIGATOR = {"id": "inv-rbac", "email": "inv-rbac@example.test", "display_name": "Inv", "role": "investigator",
                 "tenant_id": "default", "is_active": True, "created_at": "2026-01-01T00:00:00+00:00"}

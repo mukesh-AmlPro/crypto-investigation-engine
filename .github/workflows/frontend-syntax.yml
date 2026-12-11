@@ -49,6 +49,9 @@ jobs:
       - name: Run overview UI regressions
         run: node --test scripts/tests/test_overview_ui.cjs
 
+      - name: Run organisation lists UI regressions
+        run: node --test scripts/tests/test_org_lists_ui.cjs
+
       - name: Run trace destinations UI regressions
         run: node --test scripts/tests/test_destinations_ui.cjs
 
