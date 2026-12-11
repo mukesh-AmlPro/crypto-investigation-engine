@@ -19,6 +19,11 @@ test('invalid or unknown transaction hashes are rejected before navigation', () 
   assert.equal(opened, false);
 });
 
+test('well-formed but unknown incident transaction hashes are rejected', () => {
+  const unknown = { ...EXAMPLES[0], id: 'unlisted-example', txHash: '0x' + 'ff'.repeat(32) };
+  assert.throws(() => openExample(unknown, ['ethereum'], () => {}), /Unknown incident example or transaction hash/);
+});
+
 test('unsupported networks are rejected before navigation', () => {
   assert.throws(() => openExample(EXAMPLES[0], ['bitcoin'], () => {}), /unsupported network/);
 });
