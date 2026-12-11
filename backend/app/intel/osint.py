@@ -38,7 +38,12 @@ SOURCES = [
      "personal_data": "None (certificates list domain names and issuers)."},
     {"id": "wayback", "name": "Internet Archive Wayback Machine", "url": "https://archive.org/wayback/available",
      "terms": "https://archive.org/about/terms.php", "personal_data": "None."},
+    {"id": "urlhaus", "name": "URLhaus (abuse.ch): malware URLs on this host", "url": "https://urlhaus-api.abuse.ch/v1/host/",
+     "terms": "https://abuse.ch/terms-of-use/", "personal_data": "None.", "needs": "AMLPRO_ABUSECH_AUTH_KEY"},
+    {"id": "threatfox", "name": "ThreatFox (abuse.ch): indicators of compromise", "url": "https://threatfox-api.abuse.ch/api/v1/",
+     "terms": "https://abuse.ch/terms-of-use/", "personal_data": "None.", "needs": "AMLPRO_ABUSECH_AUTH_KEY"},
 ]
+ABUSECH_NOTE = ("abuse.ch community APIs are free under fair use; for-profit use may need their commercial API.")
 NOTE = ("Public-source leads about a domain, each with its source and retrieval time. Registration and hosting data "
         "do not prove who runs a website. AMLPro does not read or store registrant contact details.")
 
@@ -117,8 +122,35 @@ def parse_crtsh(rows: list, domain: str) -> dict:
             "issuers": sorted(issuers, key=lambda k: -issuers[k])[:5], "subdomains": sorted(names - {domain})[:50]}
 
 
+def parse_urlhaus(d: dict) -> dict:
+    if (d or {}).get("query_status") != "ok":
+        return {"listed": False, "urls": 0}
+    urls = d.get("urls") or []
+    return {"listed": True, "urls": int(d.get("url_count") or len(urls)), "first_seen": d.get("firstseen"),
+            "blacklists": {k: str(v)[:40] for k, v in (d.get("blacklists") or {}).items()},
+            "online_now": sum(1 for u in urls if u.get("url_status") == "online"),
+            "threats": sorted({str(u.get("threat") or "")[:40] for u in urls if u.get("threat")})[:5],
+            "reference": d.get("urlhaus_reference") if str(d.get("urlhaus_reference", "")).startswith("https://urlhaus.abuse.ch/") else None}
+
+
+def parse_threatfox(d: dict) -> dict:
+    if (d or {}).get("query_status") != "ok":
+        return {"listed": False, "indicators": 0}
+    rows = [r for r in d.get("data") or [] if isinstance(r, dict)]
+    return {"listed": bool(rows), "indicators": len(rows),
+            "malware": sorted({str(r.get("malware_printable") or "")[:60] for r in rows if r.get("malware_printable")})[:5],
+            "threat_types": sorted({str(r.get("threat_type") or "")[:40] for r in rows if r.get("threat_type")})[:5],
+            "first_seen": min((str(r.get("first_seen")) for r in rows if r.get("first_seen")), default=None)}
+
+
 def flags(result: dict) -> list[str]:
     out = []
+    uh = ((result.get("urlhaus") or {}).get("data") or {})
+    if uh.get("listed"):
+        out.append(f"URLhaus lists {uh['urls']} malware URL(s) on this host ({uh.get('online_now', 0)} online now).")
+    tf = ((result.get("threatfox") or {}).get("data") or {})
+    if tf.get("listed"):
+        out.append(f"ThreatFox lists {tf['indicators']} indicator(s) for this domain: {', '.join(tf.get('malware') or tf.get('threat_types') or [])}.")
     created = ((result.get("rdap") or {}).get("data") or {}).get("created")
     if created:
         try:
@@ -188,6 +220,26 @@ async def lookup(domain: str, client: httpx.AsyncClient | None = None) -> dict:
                                                {"q": f"%.{domain}", "output": "json"})
         result["wayback"] = await section("wayback", "https://archive.org/wayback/available",
                                           lambda d: _wayback(d), {"url": domain})
+        key = os.getenv("AMLPRO_ABUSECH_AUTH_KEY", "").strip()
+        for sid, url, parse, send in (
+                ("urlhaus", "https://urlhaus-api.abuse.ch/v1/host/", parse_urlhaus,
+                 lambda: client.post("https://urlhaus-api.abuse.ch/v1/host/", data={"host": domain}, headers={"Auth-Key": key})),
+                ("threatfox", "https://threatfox-api.abuse.ch/api/v1/", parse_threatfox,
+                 lambda: client.post("https://threatfox-api.abuse.ch/api/v1/", json={"query": "search_ioc", "search_term": domain},
+                                     headers={"Auth-Key": key}))):
+            meta = {"source": next(x["name"] for x in SOURCES if x["id"] == sid), "url": url, "retrieved_at": now(), "terms_note": ABUSECH_NOTE}
+            if sid in off:
+                result[sid] = meta | {"status": "disabled", "data": None}
+            elif not key:
+                result[sid] = meta | {"status": "not_configured", "data": None,
+                                      "hint": "The Super Admin can add a free abuse.ch Auth-Key in Control centre → Data providers."}
+            else:
+                try:
+                    r = await send()
+                    r.raise_for_status()
+                    result[sid] = meta | {"status": "ok", "data": parse(r.json())}
+                except (httpx.HTTPError, ValueError, KeyError, TypeError) as exc:
+                    result[sid] = meta | {"status": "unavailable", "data": None, "error": type(exc).__name__}
     finally:
         if own:
             await client.aclose()
@@ -234,5 +286,5 @@ async def osint_domain(q: str, user=Depends(get_current_user)):
     _check_rate(user)
     result = await lookup(domain)
     audit.record_standalone("osint.domain_lookup", actor=user, target_type="domain", target_id=domain,
-                            details={k: (result.get(k) or {}).get("status") for k in ("rdap", "dns", "certificates", "wayback")})
+                            details={k: (result.get(k) or {}).get("status") for k in ("rdap", "dns", "certificates", "wayback", "urlhaus", "threatfox")})
     return result

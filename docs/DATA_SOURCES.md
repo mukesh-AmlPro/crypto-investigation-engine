@@ -101,3 +101,10 @@ The OFAC SDN dataset is loaded on first start and refreshed automatically every 
 | Source | Type | URL | Terms | Notes |
 |---|---|---|---|---|
 | DefiLlama coins API | free public price API, no key | https://coins.llama.fi | https://defillama.com/docs/api | Historical price at the transaction's block time (`/prices/historical/{time}/{coins}`, 6 h search width). Used only for "USD value at the time"; every value shows the price, its timestamp and DefiLlama's confidence. About 500 requests per 5 minutes on the free tier. |
+
+## Threat intelligence for domains (optional, free key)
+
+| Source | Type | URL | Terms | Notes |
+|---|---|---|---|---|
+| URLhaus (abuse.ch) | malware-URL database | https://urlhaus-api.abuse.ch/v1/host/ | https://abuse.ch/terms-of-use/ | Host lookup in OSINT: domains. Needs a free `AMLPRO_ABUSECH_AUTH_KEY` (mandatory since 2025). Free under fair use; for-profit use may need abuse.ch's commercial API. |
+| ThreatFox (abuse.ch) | IOC database | https://threatfox-api.abuse.ch/api/v1/ | https://abuse.ch/terms-of-use/ | `search_ioc` for the domain. Same key and terms. |
