@@ -80,6 +80,9 @@
   function openExample(example, supportedNetworks, openTransaction) {
     const problem = validateExample(example);
     if (problem) throw new Error(problem);
+    if (!EXAMPLES.some(item => item.id === example.id && item.network === example.network && item.txHash.toLowerCase() === example.txHash.toLowerCase())) {
+      throw new Error('Unknown incident example or transaction hash.');
+    }
     if (!Array.isArray(supportedNetworks) || !supportedNetworks.includes(example.network)) {
       throw new Error('This example uses an unsupported network in the current Explorer.');
     }
