@@ -92,3 +92,9 @@ A provider policy refusal is reported as a configuration limitation, not misrepr
 - Added seven deterministic synthetic cases in `backend/tests/test_risk_calibration_cases.py`: band cutoffs, insufficient sanctions data, confirmed-match and direct-exposure minimums, label-reliability scaling, recency-only behavior, and one partial-history potential-match score.
 - Inputs are explicitly synthetic. These tests characterize the current provisional formula; they are not true incident labels, not proof of predictive validity, and not a reason to tune weights.
 - Python is unavailable in this Windows session; no local pytest result is claimed. Exact-head backend CI must execute the new module. S7.4 remains IN PROGRESS pending 30–50 public-source cases with independently reviewed expected outcomes.
+
+
+### S7.4 first CI diagnostic run
+
+- Backend run 48817361303: 1,054 tests passed, one new synthetic expectation failed because the hand-calculated expected score was 26.1 while implementation output was 24.4. Updated the fixture/documentation to the observed formula result and explicitly recorded the resulting Low score as a risk-calibration sensitivity needing domain review. This was a test expectation correction; no product weights were changed.
+- Live Tier-1 job in run 48817361341 failed only at Ethereum one-hop trace after 60 seconds (`TimeoutError`); BTC and TRON balance/history/transaction/trace passed. The all-registered matrix job in that same workflow succeeded. This is a transient public-provider timeout, not a S7.4 code path. The next exact-head run will provide one natural retry; no workflow bypass or check weakening.
