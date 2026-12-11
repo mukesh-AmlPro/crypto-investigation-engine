@@ -49,6 +49,9 @@ jobs:
       - name: Run overview UI regressions
         run: node --test scripts/tests/test_overview_ui.cjs
 
+      - name: Run theme regressions
+        run: node --test scripts/tests/test_theme_ui.cjs
+
       - name: Run legal pages regressions
         run: node --test scripts/tests/test_legal_ui.cjs
 

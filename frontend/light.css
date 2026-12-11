@@ -1,0 +1,114 @@
+/* AMLPro calm light theme (default). Inspired by a white, airy layout with a soft peach glow and one orange
+   accent. Only colours, surfaces and shadows change here; page structure and layout stay the same.
+   Dark remains available from the theme button. Graph canvases keep their own dark background for contrast. */
+body.light{
+  color-scheme:light;
+  --bg:#f6f7f9;--panel:#ffffff;--panel2:#fafbfc;--line:#e6e8ec;--muted:#667085;--text:#101828;
+  --cyan:#e8590c;--accent:#e8590c;--amber:#d97706;--green:#079455;--red:#d92d20;--blue:#e8590c;
+  --soft:#fff4ec;--soft-line:#fed7aa;--ink:#c2410c;
+  background:radial-gradient(1100px 520px at 88% -12%,#ffe7d6 0,rgba(255,231,214,0) 62%),
+             radial-gradient(900px 420px at -10% 110%,#fff1e6 0,rgba(255,241,230,0) 60%),#f6f7f9 fixed;
+  color:var(--text)
+}
+body.light a,body.light .link{color:var(--ink)}
+body.light ::selection{background:#fed7aa}
+
+/* Shell: sidebar and top bar */
+body.light .side{background:#ffffffe6;backdrop-filter:blur(12px);border-right:1px solid #eceef2}
+body.light .navlabel{color:#98a2b3}
+body.light .nav a{color:#344054}
+body.light .nav a:hover{background:#f9fafb;border-color:#eceef2;color:#101828}
+body.light .nav a.active{background:var(--soft);border-color:var(--soft-line);color:var(--ink);box-shadow:none}
+body.light .sidefoot{background:#f9fafb;border:1px solid #eceef2;color:#667085}
+body.light .sidefoot strong{color:#344054!important}
+body.light .top{background:#ffffffcc;backdrop-filter:blur(16px);border-bottom:1px solid #eceef2}
+body.light .h1,body.light #pageTitle{color:#101828}
+body.light .eyebrow{color:var(--ink)}
+body.light .pill{background:#fff;border-color:#e4e7ec;color:#475467}
+body.light .footer{color:#98a2b3}
+
+/* Surfaces */
+body.light .card{background:#ffffff;border:1px solid #eceef2;box-shadow:0 1px 2px #1018280a,0 8px 24px #1018280a}
+body.light .card .card{background:#fafbfc;border-color:#eceef2;box-shadow:none}
+body.light .notice{background:#fffaeb;border-left-color:#f79009;color:#7a4a06}
+body.light .message{background:#f9fafb;border-color:#eceef2;color:#344054}
+body.light .message.error{background:#fef3f2;border-color:#fecdca;color:#b42318}
+body.light .message.success{background:#ecfdf3;border-color:#abefc6;color:#067647}
+body.light .kv div,body.light .network,body.light .ind{background:#fafbfc;border-color:#eceef2}
+body.light .ind.on{background:#fff6ed;border-color:#fdba74}
+body.light .ind p,body.light .hint,body.light small{color:#667085}
+body.light .empty{color:#98a2b3}
+
+/* Controls */
+body.light .field{background:#ffffff;color:#101828;border:1px solid #d0d5dd;box-shadow:0 1px 2px #1018280d}
+body.light .field::placeholder{color:#98a2b3}
+body.light .field:focus{border-color:#fb923c;box-shadow:0 0 0 4px #fed7aa80;outline:none}
+body.light .btn{background:linear-gradient(135deg,#ff8a3d,#f26b1d);color:#fff;box-shadow:0 1px 2px #1018280d,0 6px 16px #f26b1d33}
+body.light .btn:hover{filter:brightness(1.04)}
+body.light .btn.secondary{background:#ffffff;color:#344054;border:1px solid #d0d5dd;box-shadow:0 1px 2px #1018280d}
+body.light .btn.secondary:hover{background:#f9fafb}
+body.light select.field option{background:#fff;color:#101828}
+
+/* Tables and badges */
+body.light .tablewrap{border-color:#eceef2;background:#fff}
+body.light th{color:#667085;background:#fafbfc}
+body.light td{color:#1d2939;border-bottom-color:#f2f4f7}
+body.light .tag,body.light .badge,body.light .b-Insufficient{background:#f2f4f7;color:#344054;border-color:#e4e7ec}
+body.light .tag.live,body.light .b-Low,body.light .b-ok{background:#ecfdf3;color:#067647;border-color:#abefc6}
+body.light .tag.plan,body.light .b-Medium,body.light .b-warn{background:#fffaeb;color:#b54708;border-color:#fedf89}
+body.light .b-High{background:#fff6ed;color:#c4320a;border-color:#fdba74}
+body.light .b-Critical,body.light .b-bad{background:#fef3f2;color:#b42318;border-color:#fecdca}
+
+/* Overview */
+body.light .ov-chip{background:#fff;border-color:#e4e7ec;color:#344054}
+body.light .ov-chip:hover,body.light .ov-chip:focus-visible{background:var(--soft);border-color:var(--soft-line);color:var(--ink)}
+body.light .ov-stat:hover,body.light .ov-stat:focus-visible{border-color:#fdba74;box-shadow:0 12px 28px #1018281a}
+body.light .ov-stat.ov-warn{border-color:#fdba74}
+body.light .ov-stat.ov-warn .statvalue{color:#e8590c}
+body.light .ov-item:hover{background:#f9fafb}
+body.light .ov-check.ok{background:#ecfdf3;color:#079455}
+body.light .ov-check.bad{background:#fef3f2;color:#d92d20}
+body.light .ov-check.warn{background:#fffaeb;color:#dc6803}
+body.light .ov-hot{background:#fff;border-color:#eceef2}
+body.light .ov-hot:hover,body.light .ov-hot:focus-visible{background:var(--soft);border-color:var(--soft-line)}
+body.light .ov-hot-tag.sanc{background:#fef3f2;color:#b42318}
+body.light .ov-hot-tag.rep{background:#fffaeb;color:#b54708}
+body.light .ov-skel{background:linear-gradient(90deg,#f2f4f7,#eaecf0,#f2f4f7);background-size:200% 100%}
+body.light .overview-action{background:#fff;border-color:#eceef2;color:#101828}
+body.light .overview-action:hover{border-color:#fdba74;box-shadow:0 12px 28px #1018281a}
+
+/* Analytics, alerts, freeze chips */
+body.light .an-tile,body.light .an-mini div{background:#fff;border-color:#eceef2}
+body.light .an-summary{background:var(--soft);border-color:var(--soft-line)}
+body.light .an-track{background:#f2f4f7}
+body.light .an-fill.seq,body.light .an-col i{background:#f79009}
+body.light .an-col:hover i,body.light .an-col:focus i{background:#e8590c}
+body.light .an-cols{border-bottom-color:#e4e7ec}
+body.light .an-tile small.up{color:#079455}body.light .an-tile small.down{color:#d92d20}
+body.light .al-comments{background:#fafbfc;border-left-color:#fdba74}
+body.light .al-comment{border-bottom-color:#f2f4f7}
+body.light .freeze-chip{background:#fff;border-color:#e4e7ec}
+body.light .freeze-chip.on{background:#fef3f2;border-color:#fecdca}
+body.light .freeze-chip .good,body.light .good{color:#079455}
+body.light .freeze-chip .bad,body.light .bad{color:#d92d20}
+
+/* Sign-in */
+body.light .auth-screen{background:radial-gradient(900px 480px at 85% -10%,#ffe7d6 0,transparent 60%),radial-gradient(700px 400px at 0% 110%,#fff1e6 0,transparent 60%),#f6f7f9}
+body.light .auth-wrap{border-color:#eceef2;box-shadow:0 30px 80px #1018281f}
+body.light .auth-card,body.light .auth-wrap .auth-card{background:#fff}
+body.light .auth-side{background:linear-gradient(160deg,#fff7f0 0%,#ffeede 60%,#ffe3cc 100%);color:#101828}
+body.light .auth-side p,body.light .auth-side li{color:#475467}
+body.light .auth-side li span{background:#fff;border-color:#fed7aa}
+body.light .auth-side small{color:#667085}
+body.light .auth-tabs{background:#f2f4f7;border-color:#e4e7ec}
+body.light .auth-tabs button{color:#475467}
+body.light .auth-tabs button[aria-selected="true"]{background:#fff;color:var(--ink);box-shadow:0 1px 3px #1018281a}
+body.light .auth-card form .auth-label{color:#344054}
+body.light .pw-toggle{background:#f2f4f7;color:#344054}
+body.light .pw-rules{color:#667085}body.light .pw-rules li.ok{color:#079455}
+body.light .auth-help{color:#667085}
+
+/* Panels over canvases */
+body.light #fcPanel,body.light #txDrawer,body.light #nodePanel{background:#fffffff5;color:#101828;border-color:#eceef2}
+body.light .fc-row{border-bottom-color:#f2f4f7}
+body.light .wstab{background:#fff;border-color:#eceef2}
