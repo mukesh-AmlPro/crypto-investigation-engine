@@ -4,7 +4,7 @@ Generated from `docs/roadmap/roadmap.json` by `scripts/roadmap.py` · last updat
 
 ## Overall: 67% ███████░░░
 
-ACCEPTED: 20 · TESTING: 33 · CODE COMPLETE: 4 · IN PROGRESS: 5 · BLOCKED: 6 · NOT STARTED: 7 · total items: 75
+ACCEPTED: 20 · TESTING: 33 · CODE COMPLETE: 4 · IN PROGRESS: 6 · BLOCKED: 6 · NOT STARTED: 6 · total items: 75
 
 Percentages are calculated from status weights, not estimated: NOT STARTED = 0%, IN PROGRESS = 30%, BLOCKED = 0%, CODE COMPLETE = 60%, TESTING = 80%, ACCEPTED = 100%. Code being complete is not the same as being accepted: ACCEPTED needs CI tests plus a production check with real data.
 
@@ -17,7 +17,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0%,
 | [S3 AMLPro Trace](#s3) | 78% ████████░░ | 3 | 1 | 1 | 1 | 0 | 0 |
 | [S4 AMLPro Explorer](#s4) | 52% █████░░░░░ | 1 | 2 | 0 | 0 | 0 | 2 |
 | [S5 AMLPro DeFi](#s5) | 87% █████████░ | 1 | 2 | 0 | 0 | 0 | 0 |
-| [S6 AMLPro Monitor](#s6) | 63% ██████░░░░ | 0 | 4 | 1 | 0 | 0 | 1 |
+| [S6 AMLPro Monitor](#s6) | 68% ███████░░░ | 0 | 4 | 1 | 1 | 0 | 0 |
 | [S7 AMLPro Risk](#s7) | 74% ███████░░░ | 3 | 2 | 1 | 0 | 0 | 1 |
 | [S8 AMLPro Cases and workspace](#s8) | 68% ███████░░░ | 1 | 3 | 0 | 0 | 1 | 0 |
 | [S9 AMLPro Assistant and LLM engine](#s9) | 85% ████████░░ | 1 | 3 | 0 | 0 | 0 | 0 |
@@ -95,7 +95,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0%,
 | S5.3 | Safe multisig monitor | **TESTING** | tests/test_safe_monitor.py | — |
 
 <a id="s6"></a>
-## S6 AMLPro Monitor: 63%
+## S6 AMLPro Monitor: 68%
 
 | ID | Item | Status | Evidence | Next step |
 |---|---|---|---|---|
@@ -103,7 +103,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0%,
 | S6.2 | Alert channels: Slack, Discord, Telegram, signed webhook | **TESTING** | PR #287; tests/test_alert_channels.py | Owner adds one channel and sends a test |
 | S6.3 | Alert hub: assignee, comments, filters | **TESTING** | PR #288 | — |
 | S6.4 | Email alerts | **CODE COMPLETE** | PR #278 | Live alert email check |
-| S6.5 | Real-time subscriptions beyond BNB Smart Chain | **NOT STARTED** | — | — |
+| S6.5 | Real-time subscriptions beyond BNB Smart Chain | **IN PROGRESS** | Ethereum PublicNode newHeads trigger is implemented alongside BNB, with authenticated status, polling fallback and mocked tests. Free-source live subscription probe added to Actions; exact-head CI pending. | Review exact-head unit, browser and live WebSocket CI; keep capability labeled event-assisted polling, not real-time wallet streaming. |
 | S6.6 | Inflow alert when flagged funds reach a watched address | **TESTING** | backend/app/intel/flagged_inflow.py; backend/tests/test_flagged_inflow.py; alert explanation in frontend/monitoring.js | Production check: blacklist a test address, send from it to a watched address |
 
 <a id="s7"></a>
