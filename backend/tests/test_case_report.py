@@ -121,3 +121,26 @@ def test_report_includes_where_the_funds_went():
     assert pdf.status_code == 200 and pdf.content.startswith(b"%PDF")
     from app.case_report import destination_rows
     assert destination_rows({"available": False}) == [] and destination_rows(None) == []
+
+
+def test_str_facts_draft_uses_only_case_facts():
+    """S8.5: a draft facts sheet for the MLRO; never claims to be an official form; hypotheses kept apart."""
+    setup()
+    as_user(INV)
+    client = TestClient(app)
+    cid = make_case(client)
+    client.post(f"/api/v1/cases/{cid}/links", json={"kind": "transaction", "network": "bitcoin", "reference": "ab" * 32, "note": "theft | <b>x</b>"})
+    client.post(f"/api/v1/cases/{cid}/findings", json={"kind": "fact", "body": "Victim sent 1 BTC on 2026-01-01"})
+    client.post(f"/api/v1/cases/{cid}/findings", json={"kind": "hypothesis", "body": "Collector may be an exchange deposit"})
+    client.post(f"/api/v1/cases/{cid}/decision", json={"decision": "File regulatory report", "rationale": "Funds reached a mixer"})
+    r = client.get(f"/api/v1/cases/{cid}/report?format=str-facts")
+    assert r.status_code == 200 and r.headers["content-type"].startswith("text/markdown")
+    assert r.headers["content-disposition"].endswith('.str-facts.md"') and r.headers["X-Content-SHA256"]
+    text = r.text
+    assert "(DRAFT)" in text and "AMLPro does not file reports" in text and "not FIU-IND FINnet" in text
+    assert "File regulatory report — Funds reached a mixer" in text and f"`{ADDR}`" in text
+    assert "**Verified fact**" in text and "Victim sent 1 BTC" in text
+    assert "Hypotheses (not established, do not report as fact):" in text and "Collector may be" in text
+    assert "theft / &lt;b>x&lt;/b>" in text  # table-safe and no HTML
+    as_user(OTHER)
+    assert client.get(f"/api/v1/cases/{cid}/report?format=str-facts").status_code == 404

@@ -363,8 +363,58 @@ def report_pdf(r: dict) -> bytes:
     return buf.getvalue()
 
 
+STR_NOTICE = ("Draft facts sheet for your reporting entity's MLRO or compliance officer. AMLPro does not file reports. "
+              "This is not FIU-IND FINnet or any other official form: the MLRO decides whether a report is needed, checks "
+              "every fact against the cited sources, and enters it in the official system.")
+
+
+def _md(text) -> str:
+    """Plain text for a Markdown table or line: no pipes, no line breaks, no HTML."""
+    return str(text if text is not None else "—").replace("|", "/").replace("\n", " ").replace("<", "&lt;")[:500]
+
+
+def str_facts(r: dict) -> str:
+    """Owner decision 2026-12-11 (S8.5): a draft facts sheet from a case, organised the way a suspicious transaction
+    report is usually prepared. Only facts already in the case report; nothing is added or inferred."""
+    c, d, f = r["case"], r["final_decision"], r["findings"]
+    out = [f"# Suspicious activity facts — case {_md(c['id'])} (DRAFT)", "", f"> {STR_NOTICE}", "",
+           f"Prepared from AMLPro report {r['report_id']} on {r['generated_at']} by {_md(r['generated_by'])}. "
+           f"Report content SHA-256: `{r['content_sha256']}`.", "",
+           "## 1. Summary", f"- Case title: {_md(c['title'])}", f"- Status / priority: {_md(c['status'])} / {_md(c['priority'])}",
+           f"- Investigator: {_md(r['investigator'])}",
+           f"- Investigator decision: {_md(d['decision'] or 'Not recorded')}" + (f" — {_md(d['rationale'])}" if d.get('rationale') else ""),
+           f"- Description: {_md(c['description'] or '—')}", "",
+           "## 2. Subject wallets and screening", "", "| Network | Address | Sanctions screening | Labels |", "|---|---|---|---|"]
+    for w in r["wallets"]:
+        labels = "; ".join(f"{l['label']} ({l['classification']})" for l in w["labels"]) or "—"
+        sanc = w["sanctions"] + (f": {', '.join(w['sanctions_matches'])}" if w["sanctions_matches"] else "")
+        out.append(f"| {_md(w['network'])} | `{_md(w['address'])}` | {_md(sanc)} | {_md(labels)} |")
+    out += ["", "## 3. Transactions", ""]
+    out += [f"- {_md(t['network'])} `{_md(t['tx_hash'])}`" + (f" — {_md(t['note'])}" if t.get("note") else "") for t in r["transactions"]] or ["- None linked to the case"]
+    dest = [row for inv in r["investigations"] if not inv.get("missing") for row in inv.get("destinations", [])]
+    if dest:
+        out += ["", "## 4. Where the funds went (from saved traces)", ""]
+        out += [f"- {_md(x['category'])}: {_md(x['entity'])} received {_md(x['received'])} ({_md(x['addresses'])})" for x in dest[:30]]
+    out += ["", "## 5. Grounds for suspicion (from the case findings)", ""]
+    grounds = [(k, n) for k in ("Verified fact", "Investigator conclusion", "Automated finding", "Source-backed but unverified")
+               for n in f.get(k, [])]
+    out += [f"- **{k}** ({_md(n['by'])}, {_md(n['at'])}): {_md(n['text'])}" for k, n in grounds] or \
+           ["- No findings recorded. Add verified facts to the case before preparing a report."]
+    hyp = f.get("Hypothesis", [])
+    if hyp:
+        out += ["", "Hypotheses (not established, do not report as fact):"] + [f"- {_md(n['text'])}" for n in hyp]
+    out += ["", "## 6. Evidence held", ""]
+    out += [f"- File {_md(e['name'])}, SHA-256 `{_md(e['sha256'])}`, uploaded by {_md(e['uploaded_by'])} on {_md(e['at'])}" for e in r["evidence_files"]]
+    out += [f"- {_md(e['type'])}: {_md(e['label'])} — {_md(e['reference'])}" for e in r["evidence_references"]]
+    if not r["evidence_files"] and not r["evidence_references"]:
+        out.append("- None recorded")
+    out += ["", "## 7. Sources and limitations", f"- Sanctions dataset as of: {_md(r['sanctions_dataset'] or 'not loaded')}"]
+    out += [f"- {_md(x)}" for x in r["limitations"]]
+    return "\n".join(out) + "\n"
+
+
 @router.get("/{case_id}/report")
-def case_report(case_id: str, format: str = Query(default="pdf", pattern="^(pdf|json)$"), user=Depends(get_current_user)):
+def case_report(case_id: str, format: str = Query(default="pdf", pattern="^(pdf|json|str-facts)$"), user=Depends(get_current_user)):
     with connect() as db:
         report = build_report(db, case_id, user)
         record_event(db, case_id, "report_generated", user["email"], {"report_id": report["report_id"], "format": format,
@@ -373,6 +423,9 @@ def case_report(case_id: str, format: str = Query(default="pdf", pattern="^(pdf|
                             details={"report_id": report["report_id"], "format": format})
     if format == "json":
         body, media = json.dumps(report, indent=2, default=str).encode(), "application/json"
+    elif format == "str-facts":
+        body, media = str_facts(report).encode(), "text/markdown; charset=utf-8"
+        format = "str-facts.md"
     else:
         body, media = report_pdf(report), "application/pdf"
     return Response(body, media_type=media, headers={
