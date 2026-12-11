@@ -41,7 +41,7 @@ async def guard(request: Request, call_next):
         return JSONResponse({"detail": "Unknown host"}, status_code=421, headers=HEADERS)
     if request.url.path.startswith("/api/") and not core.token_ok(request.headers.get("x-jarvis-token")):
         return JSONResponse({"detail": "Access token required"}, status_code=401, headers=HEADERS)
-    writes = request.url.path.startswith("/api/actions")
+    writes = request.url.path.startswith("/api/actions") or request.url.path == "/api/shutdown"
     if request.method not in ("GET", "HEAD") and not (writes and request.method == "POST"):
         return JSONResponse({"detail": "Only approval-gated actions accept POST"}, status_code=405, headers=HEADERS)
     origin = request.headers.get("origin")
@@ -51,6 +51,12 @@ async def guard(request: Request, call_next):
     for k, v in HEADERS.items():
         response.headers[k] = v
     return response
+
+
+@app.get("/health")
+def health():
+    """Public liveness check used by `python -m jarvis stop/status`; reveals nothing but the service name."""
+    return {"service": "amlpro-jarvis"}
 
 
 @app.get("/api/status")
@@ -82,6 +88,16 @@ def _say(item: dict) -> dict:
     item["say"] = (hindi.ask_permission(item["title_hi"], actions.APPROVAL_SECONDS) if item["state"] == "pending"
                    else hindi.outcome(item["state"], item["title_hi"]))
     return item
+
+
+@app.post("/api/shutdown")
+def shutdown(request: Request):
+    """Stop JARVIS (used by `python -m jarvis stop` and the Stop shortcut). Token required, local only."""
+    server = getattr(request.app.state, "server", None)
+    if server is not None:
+        server.should_exit = True
+    actions.audit("stopped", by="owner")
+    return {"stopping": True}
 
 
 @app.get("/api/actions")
