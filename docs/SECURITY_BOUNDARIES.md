@@ -17,6 +17,8 @@ This is the policy record for issue #143. Each section says what the code does t
 - The password-reset link base (`AMLPRO_PASSWORD_RESET_URL`) is operator configuration, not user input.
 - Alert channels (`app/intel/alert_channels.py`): Slack, Discord and Telegram targets must be on the provider's own host (`hooks.slack.com`, `discord.com`/`discordapp.com`, `api.telegram.org`). A generic webhook must be `https` on port 443 without credentials; its host is refused if it is, or at send time resolves to, a private, loopback, link-local or reserved address, and redirects are not followed. Targets are stored encrypted, shown only as a hint, and never logged or audited. Webhook bodies are signed (HMAC-SHA256, `X-AMLPro-Signature`).
 
+- OSINT domain lookups (`app/intel/osint.py`): input must be a public domain (IPs and local names refused); outbound requests and redirects are limited to https on public hosts (max 3 redirects); 30 lookups per user per hour; registrant contacts are never read.
+
 ## Tenancy
 
 - Every user has a `tenant_id`. A Super Admin manages users, audit records and cases of their own tenant only.

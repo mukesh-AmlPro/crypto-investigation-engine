@@ -58,6 +58,17 @@ Not a data source: AMLPro only sends to these hosts when a user adds an alert ch
 | discord.com | Discord channel webhooks | https://discord.com/terms |
 | api.telegram.org | Telegram Bot API `sendMessage` | https://telegram.org/tos/bot-developers |
 
+## OSINT: domains and URLs
+
+Public sources only (owner decision 2026-12-11). Used by `GET /api/v1/osint/domain`. Registrant contact details are not read or stored. Any source can be switched off with `AMLPRO_OSINT_DISABLED_SOURCES` (comma list of `rdap`, `dns`, `crtsh`, `wayback`).
+
+| Host | Used for | Terms |
+|---|---|---|
+| rdap.org (redirects to the registry's RDAP server, https and public hosts only) | Registrar, dates, status, name servers | https://about.rdap.org/ |
+| cloudflare-dns.com | A, AAAA, MX, NS records (DNS over HTTPS) | https://developers.cloudflare.com/1.1.1.1/privacy/public-dns-resolver/ |
+| crt.sh | Certificate transparency: certificates and subdomains | https://crt.sh/ |
+| archive.org, web.archive.org | Wayback Machine availability | https://archive.org/about/terms.php |
+
 ## Known limitations
 - Public explorers can be incomplete, delayed or rate limited; use the coverage indicators.
 - Balances are current values, never historical balances.

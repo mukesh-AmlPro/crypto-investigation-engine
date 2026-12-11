@@ -5,6 +5,7 @@
 # Operator-configured provider URLs (Super Admin settings, environment) are checked at runtime instead:
 # private, loopback, link-local and cloud-metadata hosts and embedded credentials are refused (app/provider_config.py).
 
+about.rdap.org
 allo.info
 amlpro-intelligence.up.railway.app
 andromeda-explorer.metis.io
@@ -29,6 +30,7 @@ arb1.arbitrum.io
 arbiscan.io
 arbitrum-one-rpc.publicnode.com
 arbitrum.blockscout.com
+archive.org
 avalanche-c-chain-rpc.publicnode.com
 base-rpc.publicnode.com
 base.blockscout.com
@@ -46,8 +48,11 @@ cardanoscan.io
 celo-rpc.publicnode.com
 celo.blockscout.com
 chaingate.dev
+cloudflare-dns.com
 cosmos-rest.publicnode.com
+crt.sh
 dev.blockscout.com
+developers.cloudflare.com
 discord.com
 docs.chaingate.dev
 eth.blockscout.com
@@ -99,6 +104,7 @@ polygon.blockscout.com
 polygonscan.com
 public-node.rsk.co
 publicnode.com
+rdap.org
 rootstock.blockscout.com
 rpc-gel.inkonchain.com
 rpc.fuse.io
@@ -138,6 +144,7 @@ tonviewer.com
 tronscan.org
 unichain-rpc.publicnode.com
 unichain.blockscout.com
+web.archive.org
 worldchain-mainnet.explorer.alchemy.com
 worldchain-mainnet.g.alchemy.com
 www.blockcypher.com

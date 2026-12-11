@@ -1,0 +1,238 @@
+"""OSINT engine, part 1: public intelligence about a domain or URL (for example a scam website).
+
+Owner decision 2026-12-11: public sources only; no private data; no person identifiers until a lawyer approves.
+Sources (all public, free, no account):
+* RDAP (the successor of WHOIS) via rdap.org: registrar, registration / expiry dates, status, name servers.
+  Contact entities (names, emails, phones) are deliberately NOT read or stored.
+* DNS over HTTPS (Cloudflare 1.1.1.1): A, AAAA, MX and NS records.
+* Certificate transparency (crt.sh): certificates issued for the domain and its subdomains.
+* Internet Archive Wayback Machine: first and latest archived snapshot.
+Each section carries its source, URL and retrieval time; a failed source is reported as unavailable, never
+filled in. Flags such as "registered in the last 90 days" are leads, not proof.
+"""
+from __future__ import annotations
+
+import ipaddress
+import os
+import re
+from datetime import datetime, timedelta, timezone
+from urllib.parse import urlsplit
+
+import httpx
+from fastapi import APIRouter, Depends, HTTPException
+
+from app import audit
+from app.auth import get_current_user
+from app.db import connect
+
+router = APIRouter(prefix="/osint", tags=["OSINT"])
+TIMEOUT = 12.0
+HOURLY_LIMIT = 30
+LABEL = re.compile(r"^(?!-)[a-z0-9-]{1,63}(?<!-)$")
+SOURCES = [
+    {"id": "rdap", "name": "RDAP (registration data)", "url": "https://rdap.org/", "terms": "https://about.rdap.org/",
+     "personal_data": "Not read: registrant and contact entities are skipped."},
+    {"id": "dns", "name": "DNS over HTTPS (Cloudflare 1.1.1.1)", "url": "https://cloudflare-dns.com/dns-query",
+     "terms": "https://developers.cloudflare.com/1.1.1.1/privacy/public-dns-resolver/", "personal_data": "None."},
+    {"id": "crtsh", "name": "Certificate transparency (crt.sh)", "url": "https://crt.sh/", "terms": "https://crt.sh/",
+     "personal_data": "None (certificates list domain names and issuers)."},
+    {"id": "wayback", "name": "Internet Archive Wayback Machine", "url": "https://archive.org/wayback/available",
+     "terms": "https://archive.org/about/terms.php", "personal_data": "None."},
+]
+NOTE = ("Public-source leads about a domain, each with its source and retrieval time. Registration and hosting data "
+        "do not prove who runs a website. AMLPro does not read or store registrant contact details.")
+
+
+def disabled_sources() -> set[str]:
+    return {s.strip() for s in os.getenv("AMLPRO_OSINT_DISABLED_SOURCES", "").split(",") if s.strip()}
+
+
+def now() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def clean_domain(value: str) -> str:
+    """Accept a domain or an http(s) URL; return a lower-case registrable host name. Refuses IPs and local names."""
+    raw = (value or "").strip()
+    if not raw or len(raw) > 300 or any(c.isspace() for c in raw):
+        raise ValueError("Enter a domain or URL")
+    host = urlsplit(raw if "://" in raw else "http://" + raw).hostname or ""
+    host = host.rstrip(".").lower()
+    try:
+        host = host.encode("idna").decode("ascii")
+    except UnicodeError:
+        raise ValueError("The domain is not valid")
+    try:
+        ipaddress.ip_address(host)
+        raise ValueError("Enter a domain name, not an IP address")
+    except ValueError as exc:
+        if "not an IP" in str(exc):
+            raise
+    labels = host.split(".")
+    if len(labels) < 2 or len(host) > 253 or not all(LABEL.match(x) for x in labels) or labels[-1].isdigit():
+        raise ValueError("Enter a public domain such as example.com")
+    if labels[-1] in ("local", "localhost", "internal", "lan", "home", "corp", "test", "invalid", "example"):
+        raise ValueError("Enter a public domain")
+    return host
+
+
+def _event(events: list, action: str) -> str | None:
+    for e in events or []:
+        if e.get("eventAction") == action:
+            return e.get("eventDate")
+    return None
+
+
+def parse_rdap(data: dict) -> dict:
+    """Keep registration facts only. Entities (contacts) are skipped on purpose."""
+    registrar = None
+    for ent in data.get("entities") or []:
+        if "registrar" in (ent.get("roles") or []):
+            vcard = (ent.get("vcardArray") or [None, []])[1]
+            for field in vcard or []:
+                if field and field[0] == "fn":
+                    registrar = str(field[3])[:120]
+    return {"registrar": registrar, "created": _event(data.get("events"), "registration"),
+            "updated": _event(data.get("events"), "last changed"), "expires": _event(data.get("events"), "expiration"),
+            "status": [str(s)[:60] for s in (data.get("status") or [])][:10],
+            "nameservers": sorted({str(n.get("ldhName", "")).lower() for n in (data.get("nameservers") or []) if n.get("ldhName")})[:10]}
+
+
+def parse_crtsh(rows: list, domain: str) -> dict:
+    names, issuers, dates = set(), {}, []
+    for r in rows or []:
+        for n in str(r.get("name_value", "")).lower().split("\n"):
+            n = n.strip().lstrip("*.")
+            if n == domain or n.endswith("." + domain):
+                names.add(n)
+        issuer = str(r.get("issuer_name", ""))
+        m = re.search(r"O=([^,]+)", issuer)
+        key = (m.group(1) if m else issuer)[:80]
+        if key:
+            issuers[key] = issuers.get(key, 0) + 1
+        if r.get("not_before"):
+            dates.append(str(r["not_before"]))
+    dates.sort()
+    return {"certificates": len(rows or []), "first_seen": dates[0] if dates else None, "last_seen": dates[-1] if dates else None,
+            "issuers": sorted(issuers, key=lambda k: -issuers[k])[:5], "subdomains": sorted(names - {domain})[:50]}
+
+
+def flags(result: dict) -> list[str]:
+    out = []
+    created = ((result.get("rdap") or {}).get("data") or {}).get("created")
+    if created:
+        try:
+            age = datetime.now(timezone.utc) - datetime.fromisoformat(created.replace("Z", "+00:00"))
+            if age < timedelta(days=90):
+                out.append(f"Registered {age.days} day(s) ago: new domains are common in scams (a lead, not proof).")
+        except ValueError:
+            pass
+    certs = (result.get("certificates") or {}).get("data") or {}
+    if certs.get("certificates") == 0:
+        out.append("No certificates found in public logs.")
+    wb = (result.get("wayback") or {}).get("data") or {}
+    if (result.get("wayback") or {}).get("status") == "ok" and not wb.get("latest_snapshot"):
+        out.append("No archived snapshot in the Wayback Machine.")
+    return out
+
+
+async def _guard_request(request: httpx.Request) -> None:
+    """Redirects (rdap.org sends you to the registry's RDAP server) must stay on public https hosts."""
+    from app.provider_config import private_url_host
+    if request.url.scheme != "https" or private_url_host(request.url.host):
+        raise httpx.UnsupportedProtocol(f"Refused non-public or non-https request to {request.url.host}")
+
+
+async def _fetch(client: httpx.AsyncClient, source_id: str, url: str, params: dict | None = None, headers: dict | None = None):
+    r = await client.get(url, params=params, headers=headers or {})
+    if r.status_code == 404:
+        return None
+    r.raise_for_status()
+    return r.json()
+
+
+async def lookup(domain: str, client: httpx.AsyncClient | None = None) -> dict:
+    own = client is None
+    client = client or httpx.AsyncClient(timeout=TIMEOUT, follow_redirects=True, max_redirects=3,
+                                         headers={"User-Agent": "AMLPro-OSINT/1"}, event_hooks={"request": [_guard_request]})
+    off = disabled_sources()
+    result: dict = {"domain": domain, "retrieved_at": now(), "note": NOTE}
+
+    async def section(source_id: str, url: str, fn, params=None, headers=None):
+        meta = {"source": next(s["name"] for s in SOURCES if s["id"] == source_id), "url": url, "retrieved_at": now()}
+        if source_id in off:
+            return meta | {"status": "disabled", "data": None}
+        try:
+            data = await _fetch(client, source_id, url, params, headers)
+            return meta | {"status": "ok", "data": fn(data)}
+        except (httpx.HTTPError, ValueError, KeyError, TypeError) as exc:
+            return meta | {"status": "unavailable", "data": None, "error": type(exc).__name__}
+
+    try:
+        result["rdap"] = await section("rdap", f"https://rdap.org/domain/{domain}",
+                                       lambda d: parse_rdap(d) if d else {"note": "No RDAP record (the registry may not publish RDAP)."})
+
+        async def dns_all(_):
+            out = {}
+            for rtype in ("A", "AAAA", "MX", "NS"):
+                d = await _fetch(client, "dns", "https://cloudflare-dns.com/dns-query", {"name": domain, "type": rtype},
+                                 {"Accept": "application/dns-json"})
+                out[rtype] = sorted({str(a.get("data", ""))[:120] for a in (d or {}).get("Answer") or []})[:10]
+            return out
+        if "dns" in off:
+            result["dns"] = {"source": "DNS over HTTPS (Cloudflare 1.1.1.1)", "url": "https://cloudflare-dns.com/dns-query",
+                             "retrieved_at": now(), "status": "disabled", "data": None}
+        else:
+            result["dns"] = await _dns_section(dns_all)
+        result["certificates"] = await section("crtsh", "https://crt.sh/", lambda d: parse_crtsh(d or [], domain),
+                                               {"q": f"%.{domain}", "output": "json"})
+        result["wayback"] = await section("wayback", "https://archive.org/wayback/available",
+                                          lambda d: _wayback(d), {"url": domain})
+    finally:
+        if own:
+            await client.aclose()
+    result["flags"] = flags(result)
+    return result
+
+
+async def _dns_section(fn) -> dict:
+    meta = {"source": "DNS over HTTPS (Cloudflare 1.1.1.1)", "url": "https://cloudflare-dns.com/dns-query", "retrieved_at": now()}
+    try:
+        return meta | {"status": "ok", "data": await fn(None)}
+    except (httpx.HTTPError, ValueError, KeyError, TypeError) as exc:
+        return meta | {"status": "unavailable", "data": None, "error": type(exc).__name__}
+
+
+def _wayback(d: dict | None) -> dict:
+    snap = ((d or {}).get("archived_snapshots") or {}).get("closest") or {}
+    return {"latest_snapshot": snap.get("timestamp"), "snapshot_url": snap.get("url") if str(snap.get("url", "")).startswith(("http://web.archive.org", "https://web.archive.org")) else None}
+
+
+def _check_rate(user) -> None:
+    since = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()
+    with connect() as db:
+        audit.ensure_audit_schema(db)
+        n = db.execute("SELECT COUNT(*) FROM audit_log WHERE actor_user_id=? AND action='osint.domain_lookup' AND created_at>=?",
+                       (user["id"], since)).fetchone()[0]
+    if n >= HOURLY_LIMIT:
+        raise HTTPException(status_code=429, detail=f"At most {HOURLY_LIMIT} domain lookups per hour")
+
+
+@router.get("/sources")
+def osint_sources(user=Depends(get_current_user)):
+    off = disabled_sources()
+    return {"items": [s | {"enabled": s["id"] not in off} for s in SOURCES], "note": NOTE,
+            "scope": "Domains and URLs only. Person identifiers (names, emails, phones) are not supported."}
+
+
+@router.get("/domain")
+async def osint_domain(q: str, user=Depends(get_current_user)):
+    try:
+        domain = clean_domain(q)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    _check_rate(user)
+    result = await lookup(domain)
+    audit.record_standalone("osint.domain_lookup", actor=user, target_type="domain", target_id=domain,
+                            details={k: (result.get(k) or {}).get("status") for k in ("rdap", "dns", "certificates", "wayback")})
+    return result
