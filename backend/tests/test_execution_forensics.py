@@ -70,19 +70,40 @@ def test_log_cap_marks_truncation():
     assert len(r["logs"]) == 3 and r["truncated"] is True
 
 
-def test_state_diff_reports_balance_deltas_without_storage_values():
-    diff = {"pre": {A: {"balance": hex(5 * 10 ** 18), "storage": {"0x1": "0x2"}}, B: {"balance": hex(10 ** 18)}},
-            "post": {A: {"balance": hex(4 * 10 ** 18), "storage": {"0x1": "0xfeedfacecafe"}}, C: {"balance": hex(10 ** 18), "code": "0x60"}}}
+def test_state_diff_reports_native_balance_and_storage_slot_values():
+    slot1, slot2, slot3 = ("0x" + f"{n:064x}" for n in (1, 2, 3))
+    diff = {"pre": {A: {"balance": hex(5 * 10 ** 18), "storage": {slot1: "0x2", slot2: "0x3"}},
+                    B: {"balance": hex(10 ** 18)}},
+            "post": {A: {"balance": hex(4 * 10 ** 18), "storage": {slot1: "0xfeedfacecafe", slot3: "0x4"}},
+                     C: {"balance": hex(10 ** 18), "code": "0x60"}}}
     r = normalize_state_diff(diff, "ethereum", TX, "TEST FIXTURE")
     by = {x["address"]: x for x in r["accounts"]}
-    assert by[A]["native_delta"] == "-1" and by[A]["storage_slots_changed"] == 1
-    assert by[B]["native_delta"] == "-1" and by[B]["destroyed"] is True  # absent in post: deleted in diffMode
+    assert by[A]["native_delta"] == "-1" and by[A]["storage_slots_changed"] == 3
+    changes = {x["slot"]: x for x in by[A]["storage_changes"]}
+    assert changes[slot1]["change"] == "updated"
+    assert changes[slot1]["before"] == "0x" + f"{2:064x}"
+    assert changes[slot1]["after"] == "0x" + f"{0xfeedfacecafe:064x}"
+    assert changes[slot2]["change"] == "cleared" and changes[slot2]["after"] == "0x" + "0" * 64
+    assert changes[slot3]["change"] == "inserted" and changes[slot3]["before"] == "0x" + "0" * 64
+    assert by[B]["native_delta"] == "-1" and by[B]["destroyed"] is True
     assert by[C]["created"] is True and by[C]["balance_before"] is None and by[C]["code_changed"] is True
-    assert "feedface" not in str(r) and "not simulated" in r["state"]
+    assert "not simulated" in r["state"] and r["source"] == "TEST FIXTURE"
     with pytest.raises(SourceUnavailable):
         normalize_state_diff({"pre": []}, "ethereum", TX, "TEST FIXTURE")
     capped = normalize_state_diff(diff, "ethereum", TX, "TEST FIXTURE", max_accounts=1)
     assert capped["truncated"] and capped["account_count"] == 1
+    slot_capped = normalize_state_diff(diff, "ethereum", TX, "TEST FIXTURE", max_storage_slots=2)
+    assert slot_capped["truncated"] and slot_capped["storage_changes_truncated"]
+    assert slot_capped["storage_changes_count"] == 2
+
+
+def test_state_diff_skips_malformed_storage_keys_and_values():
+    slot = "0x" + "ab" * 32
+    diff = {"pre": {A: {"storage": {"0x1": "0x2", slot: "0x" + "f" * 65}}},
+            "post": {A: {"storage": {}}}}
+    result = normalize_state_diff(diff, "ethereum", TX, "TEST FIXTURE")
+    assert result["accounts"][0]["storage_changes"] == []
+    assert result["malformed_accounts"] == 2
 
 
 @pytest.mark.asyncio
