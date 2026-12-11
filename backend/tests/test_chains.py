@@ -474,6 +474,45 @@ def test_solana(mock):
     assert {(i["asset"], i["amount"], i["direction"]) for i in items} == {("SOL", "2", "in"), ("USDC", "6", "in")}
 
 
+def test_solana_first_page_is_short_cached_and_partial_on_failure(mock):
+    from app.chains import account
+    account.SOLANA_TX_CACHE.items.clear()
+    addr = "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB"
+    calls = []
+
+    def tx(sig):
+        return {"slot": 1, "blockTime": 1700000000, "meta": {"err": None, "fee": 5000},
+                "transaction": {"message": {"accountKeys": [], "instructions": [{"program": "system", "parsed": {
+                    "type": "transfer", "info": {"source": "S", "destination": addr, "lamports": 1000000000}}}]}}}
+
+    def rpc(request):
+        body = json.loads(request.content)
+        calls.append(body)
+        if body["method"] == "getSignaturesForAddress":
+            n = body["params"][1]["limit"]
+            return {"jsonrpc": "2.0", "id": 1, "result": [{"signature": f"sig{i}"} for i in range(n)]}
+        sig = body["params"][0]
+        if sig == "sig3" and not body.get("retry_ok"):
+            return {"jsonrpc": "2.0", "id": 1, "error": {"message": "rate limited"}}
+        return {"jsonrpc": "2.0", "id": 1, "result": tx(sig)}
+    mock([("POST", "solana", None, rpc)])
+    sol = get_adapter("solana")
+    first = run(sol.history(addr, limit=50))
+    sig_call = next(c for c in calls if c["method"] == "getSignaturesForAddress")
+    assert sig_call["params"][1]["limit"] == account.SOLANA_FIRST_PAGE == 10
+    assert len(first["items"]) == 9 and first["missing_transactions"] == ["sig3"] and "1 of 10" in first["partial_note"]
+    assert first["complete_history"] is False and first["next_cursor"] == "sig9"
+    before = len([c for c in calls if c["method"] == "getTransaction"])
+    base.CACHE.items.clear()  # the short request cache is gone; confirmed transactions still come from the day cache
+    run(sol.history(addr, limit=50))
+    fetched = [c["params"][0] for c in calls if c["method"] == "getTransaction"][before:]
+    assert fetched == ["sig3"]
+    more = run(sol.history(addr, limit=50, cursor="sig9"))
+    assert [c for c in calls if c["method"] == "getSignaturesForAddress"][-1]["params"][1] == {"limit": 25, "before": "sig9"}
+    assert more["next_cursor"] == "sig24"
+    account.SOLANA_TX_CACHE.items.clear()
+
+
 # ------------------------------------------------------------------ XRP Ledger
 def test_xrp(mock):
     addr = "rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh"

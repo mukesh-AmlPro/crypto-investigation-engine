@@ -101,9 +101,9 @@
         {
           "id": "S2.3",
           "title": "Solana wallet speed",
-          "status": "IN PROGRESS",
-          "evidence": "PR #285: 35 s to 31 s",
-          "next": "Cache signatures and fetch fewer transactions on first view"
+          "status": "TESTING",
+          "evidence": "PR #285: 35 s to 31 s. Now: first view reads 10 transactions instead of 50, confirmed transactions cached for a day, one failed transaction no longer fails the page (backend/tests/test_chains.py)",
+          "next": "Owner times a Solana wallet in production (expected about a fifth of the RPC calls)"
         },
         {
           "id": "S2.4",
