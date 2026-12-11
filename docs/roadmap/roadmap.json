@@ -197,7 +197,9 @@
         {
           "id": "S4.5",
           "title": "Famous incident example transactions",
-          "status": "NOT STARTED"
+          "status": "IN PROGRESS",
+          "evidence": "PR pending: feat/s4-5-incident-examples; local UI tests 8/8 and JavaScript syntax pass; exact-head CI and production real-data verification pending.",
+          "next": "Review S4.5 PR and required CI; owner-authorized merge and production verification are required for ACCEPTED."
         }
       ]
     },
