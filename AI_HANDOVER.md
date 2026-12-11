@@ -1,6 +1,6 @@
 # AI Handover
 
-**Repository:** mukesh-AmlPro/crypto-investigation-engine (private). GitHub `main` is the source of truth. Read PROJECT_STATUS.md and NEXT_ACTION.md first.
+**Repository:** mukesh-AmlPro/crypto-investigation-engine (private). GitHub `main` is the source of truth. Read ROADMAP.md (status and %), docs/roadmap/ANALYSIS.md (plan and open decisions) and NEXT_ACTION.md first. Update `docs/roadmap/roadmap.json` and run `python scripts/roadmap.py` whenever an item changes status.
 
 ## Architecture in one minute
 - `backend/app/chains/` — one normalised adapter per network (`utxo.py`, `evm.py`, `account.py`), validators (`validation.py`), registry, health checks, `/api/v1/chains` routes. Adapters never fabricate data; they raise typed errors (`base.py`).

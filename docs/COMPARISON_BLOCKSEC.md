@@ -25,7 +25,7 @@ of their product and layout that help users.
 | Risk engine | Custom rules: risk categories, deposit/withdrawal, direct/indirect, USD threshold, severity; FATF templates | Fixed, explainable indicators | Add configurable rules with sensible templates (phase 2) |
 | Notification channels | Email, Webhook, Telegram, Lark, Slack, Discord, PagerDuty | Email only | Add Webhook, Telegram, Slack, Discord |
 | Blacklist / whitelist | Organisation lists, blacklist-interaction screening | Not available | Add organisation lists used by screening |
-| Reports | KYA, KYT, STR/SAR export | Case PDF/JSON with hash | Add an STR/SAR template to cases |
+| Reports | KYA, KYT, STR/SAR export | Case PDF/JSON with hash | STR/SAR held: the earlier master plan §5 excludes it; owner decision (ROADMAP S8.5) |
 | Signed-out preview | Every menu item opens a preview page with a picture and "Sign up for free" | Login page only | Add preview pages to products pages (already partly in /products) |
 | Pricing | Free 3 checks/month; Essential $39 (25); Scale $699 (750, API, webhooks); Enterprise; pay-as-you-go $1.50/check | Free 10 wallet / 20 tx | Keep ours; consider credit packs later |
 
