@@ -49,6 +49,8 @@
       description: 'The companion Ethereum withdrawal transaction associated with the Ronin Bridge security incident; this transaction records the USDC withdrawal.',
       relevance: 'Compare the sequence and token-specific evidence alongside the ETH withdrawal transaction.',
       sourceName: 'Ronin Bridge recovery update',
+      hashSourceName: 'SharkTeam transaction analysis',
+      hashSourceUrl: 'https://www.sharkteam.org/report/analysis/20220330001A_en.pdf',
       sourceUrl: 'https://blog.roninchain.com/p/the-ronin-bridge-is-open-',
       transactionUrl: 'https://etherscan.io/tx/0xed2c72ef1a552ddaec6dd1f5cddf0b59a8f37f82bdda5257d9c7c37db7bb9b08',
       limitations: 'This is an Ethereum transaction related to the Ronin incident; it does not expose Ronin-chain activity. The Ethereum transaction timestamp is March 23, 2022. Ronin’s June 2022 recovery update describes the funds as drained on March 29, so this collection distinguishes transaction time from the incident disclosure and notes that the published date descriptions differ. No real-world identity or attribution is asserted.'
