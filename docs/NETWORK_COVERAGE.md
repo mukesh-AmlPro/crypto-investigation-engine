@@ -1,11 +1,15 @@
 # Network Coverage
 
+> The current per-network feature register is [NETWORK_STATUS.md](NETWORK_STATUS.md), generated from the code. This page explains the status vocabulary and source choices.
+>
+> Dated public-provider observations, default enablement and the all-40 register are in the [Network Status and Feature Register](../NETWORK_STATUS.md). Provider results are snapshots, not guarantees.
+
 Status vocabulary (master plan): PLANNED, IN DEVELOPMENT, PARTIAL, TESTED, LIVE, DEGRADED, UNAVAILABLE. In this codebase:
 
 - **Implementation** = adapter code exists and passes fixture tests (documented response formats).
 - **Runtime status** = result of a real check against the source on *your* installation (`py start_amlpro.py verify-networks`, or Network centre → Run live check). Shown in the dashboard. Until that runs every network is **UNVERIFIED**.
 
-A network is never described as LIVE because an adapter exists. The dated, all-40 register (including deployment defaults, capability checks and pagination caveats) is maintained in [`NETWORK_STATUS.md`](../NETWORK_STATUS.md).
+A network is never described as LIVE because an adapter exists.
 
 | Network | Family | Native asset | Implementation | Capabilities | Default sources | Key required | Runtime |
 |---|---|---|---|---|---|---|---|
@@ -51,8 +55,8 @@ Each expanded address in a fund-flow trace now reports its history-page coverage
 
 The trace-level data_coverage object aggregates successful, partial, unknown and failed history requests, addresses with more pages, and the distinct sources used. COMPLETE means only that each retrieved address-history response declared itself complete and no trace truncation or request error occurred; it is not a claim of complete blockchain history or complete investigation. A missing completeness signal is UNKNOWN, never silently treated as complete.
 
-## Per-network record
-The latest evidence-backed snapshot is in [`NETWORK_STATUS.md`](../NETWORK_STATUS.md). Each live run also stores latest block, check time, latency and per-capability results in `network_health` and the Network centre.
+## Per-network record (fill from the live check)
+For each network the live check stores latest block, check time, latency and per-capability results (status/balance/history) in `network_health` and shows them in the Network centre.
 
 ## Live verification evidence — 2026-12-03 19:08 UTC (owner's Windows PC, `verify-networks`, before fix PR)
 
