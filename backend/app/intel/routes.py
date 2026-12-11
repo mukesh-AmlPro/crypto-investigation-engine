@@ -1,5 +1,7 @@
 """Investigation intelligence API: wallet profile, transaction investigation,
 tracing, cross-chain correlation, sanctions, reports and data transparency."""
+import re
+
 from fastapi import APIRouter, Depends, File, HTTPException, Path, Query, UploadFile
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
@@ -128,9 +130,25 @@ async def contract_inspection(network: str = NET, address: str = Path(..., min_l
     return result
 
 
+def tx_hash_format_ok(network: str, tx_hash: str) -> bool:
+    """Shape check before any provider call (a malformed hash used to reach the RPC and come back as a 502)."""
+    from app.chains.registry import describe
+    try:
+        family = (describe(network) or {}).get("family")
+    except Exception:
+        family = None
+    if family == "EVM":
+        return bool(re.fullmatch(r"0x[0-9a-fA-F]{64}", tx_hash))
+    # Other families use hex, base58, base32, base64 or "shard@time" ids (Hedera): check only charset and length.
+    return bool(re.fullmatch(r"[A-Za-z0-9+/=_.@:-]{20,130}", tx_hash))
+
+
 @router.get("/tx/{network}/{tx_hash}")
 async def transaction_investigation(network: str = NET, tx_hash: str = Path(..., min_length=8, max_length=160),
                                     user=Depends(get_current_user)):
+    if not tx_hash_format_ok(network, tx_hash.strip()):
+        raise HTTPException(status_code=422, detail="This is not a transaction hash for the selected network")
+    tx_hash = tx_hash.strip()
     reservation = reserve_search(user, "transaction_searches")
     try:
         tx = await _guard(get_adapter(network).transaction(tx_hash))
