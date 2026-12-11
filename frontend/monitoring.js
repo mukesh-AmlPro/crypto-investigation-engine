@@ -2,7 +2,7 @@
 'use strict';
 (function () {
   const e = s => escapeHtml(s);
-  let rulesFor = null, alertCursor = null, alertCursorStack = [], alertHasMore = false;
+  let rulesFor = null, alertCursor = null, alertCursorStack = [], alertHasMore = false, assignees = null;
   const sevClass = s => s === 'critical' || s === 'high' ? 'b-bad' : s === 'medium' ? 'b-warn' : 'b-ok';
 
   async function loadStatus() {
@@ -20,6 +20,9 @@
       const st = $('alStatus').value;
       const params = new URLSearchParams({limit: '50'});
       if (st) params.set('status', st);
+      if ($('alSeverity').value) params.set('severity', $('alSeverity').value);
+      if ($('alAssigned').value) params.set('assigned', $('alAssigned').value);
+      if (!assignees) { try { assignees = (await api('/api/v1/monitoring/assignees')).items || []; } catch { assignees = []; } }
       if (alertCursor) params.set('cursor', alertCursor);
       const d = await api('/api/v1/monitoring/alerts?' + params.toString());
       alertHasMore = !!d.has_more;
@@ -28,16 +31,18 @@
         (alertCursorStack.length + 1) + '</span><button class="btn secondary" type="button" id="alNext" ' +
         (alertHasMore ? '' : 'disabled') + '>Next</button>';
       const me = signedInUser && signedInUser.email;
-      $('alTable').innerHTML = d.items.length ? table(['Raised', 'Severity', 'Alert', 'Address', 'Transaction', 'Status', 'Actions'], d.items.map(a => [
+      $('alTable').innerHTML = d.items.length ? table(['Raised', 'Severity', 'Alert', 'Address', 'Transaction', 'Status', 'Owner', 'Actions'], d.items.map(a => [
         e(fmtTime(a.created_at)), `<span class="badge ${sevClass(a.severity)}">${e(a.severity)}</span>`,
-        `${e(a.title)}<details><summary class="hint">Details</summary><pre class="message" style="max-height:200px;overflow:auto">${e(JSON.stringify(a.details, null, 2))}</pre></details>`,
+        `${e(a.title)}<details><summary class="hint">Details</summary><pre class="message" style="max-height:200px;overflow:auto">${e(JSON.stringify(a.details, null, 2))}</pre></details>` +
+          `<div class="al-comments hidden" data-alc="${e(a.id)}"></div>`,
         addrLink(a.network, a.address), a.tx_hash && a.tx_hash !== 'self' ? txLink(a.network, a.tx_hash) : '—',
         e(a.status) + (a.case_id ? `<br><span class="hint">case ${e(a.case_id)}</span>` : ''),
+        assigneeSelect(a),
         `<div class="formrow">` +
           (a.status === 'open' ? `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="acknowledged">Acknowledge</button>` : '') +
           (a.status !== 'resolved' ? `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="resolved">Resolve</button>` :
             `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="open">Reopen</button>`) +
-          `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="assign">Assign…</button>` +
+          `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="comments">Comments (${Number(a.comment_count || 0)})</button>` +
           (a.case_id ? `<button class="btn secondary" type="button" data-open-alert-case="${e(a.case_id)}">Open case</button>` :
             `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="case">Create case</button>`) + '</div>'])) : '<div class="empty">No alerts on this page</div>';
       $('alPrev').addEventListener('click', () => {
@@ -53,16 +58,56 @@
     } catch (err) { $('alTable').innerHTML = `<div class="message error">${e(err.message)}</div>`; }
   }
 
+  function assigneeSelect(a) {
+    const current = a.assignee_email || '';
+    const list = (assignees || []).slice();
+    if (current && !list.some(x => x.email === current)) list.push({email: current});
+    return `<select class="field al-assign" data-assign="${e(a.id)}" aria-label="Assign alert">` +
+      `<option value=""${current ? '' : ' selected'}>Unassigned</option>` +
+      list.map(x => `<option value="${e(x.email)}"${x.email === current ? ' selected' : ''}>${e(x.self ? 'Me (' + x.email + ')' : x.email)}</option>`).join('') +
+      '</select>';
+  }
+
+  function commentsHtml(id, items) {
+    return (items.length ? items.map(c => `<div class="al-comment"><b>${e(c.author)}</b> <span class="hint">${e(fmtTime(c.created_at))}</span><div>${e(c.body)}</div></div>`).join('')
+      : '<p class="hint">No comments yet.</p>') +
+      `<form class="formrow" data-alc-form="${e(id)}"><input class="field" name="body" maxlength="2000" placeholder="Add a comment (what you checked, decision, next step)" aria-label="Comment" style="flex:1;min-width:220px"><button class="btn secondary" type="submit">Add</button></form>`;
+  }
+
+  async function toggleComments(id) {
+    const box = document.querySelector(`[data-alc="${CSS.escape(id)}"]`);
+    if (!box) return;
+    if (!box.classList.contains('hidden')) { box.classList.add('hidden'); return; }
+    box.classList.remove('hidden');
+    box.innerHTML = '<p class="hint">Loading comments…</p>';
+    try { box.innerHTML = commentsHtml(id, (await api(`/api/v1/monitoring/alerts/${id}/comments`)).items || []); }
+    catch (err) { box.innerHTML = `<div class="message error">${e(err.message)}</div>`; }
+  }
+
+  async function addComment(form) {
+    const id = form.dataset.alcForm, input = form.elements.body, body = (input.value || '').trim();
+    if (!body) return;
+    try {
+      const d = await api(`/api/v1/monitoring/alerts/${id}/comments`, {method: 'POST', body: JSON.stringify({body})});
+      form.parentElement.innerHTML = commentsHtml(id, d.items || []);
+      const btn = document.querySelector(`[data-al="${CSS.escape(id)}"][data-act="comments"]`);
+      if (btn) btn.textContent = `Comments (${(d.items || []).length})`;
+    } catch (err) { notify(err.message, 'error'); }
+  }
+
+  async function assignAlert(id, email) {
+    try {
+      await api(`/api/v1/monitoring/alerts/${id}`, {method: 'PATCH', body: JSON.stringify({assigned_to: email})});
+      notify(email ? `Alert assigned to ${email}.` : 'Alert unassigned.', 'success');
+    } catch (err) { notify(err.message, 'error'); loadAlerts(); }
+  }
+
   async function alertAction(id, act) {
+    if (act === 'comments') return toggleComments(id);
     try {
       if (act === 'case') {
         const r = await api(`/api/v1/monitoring/alerts/${id}/case`, {method: 'POST'});
         notify(`Case ${r.case_id} created from the alert.`, 'success');
-      } else if (act === 'assign') {
-        const admin = signedInUser.role === 'super_admin';
-        const email = prompt(admin ? 'Assign to (user email, empty to unassign):' : 'Assign to yourself? Enter your email to confirm (empty to unassign):', admin ? '' : signedInUser.email);
-        if (email === null) return;
-        await api(`/api/v1/monitoring/alerts/${id}`, {method: 'PATCH', body: JSON.stringify({assigned_to: email})});
       } else {
         await api(`/api/v1/monitoring/alerts/${id}`, {method: 'PATCH', body: JSON.stringify({status: act})});
       }
@@ -140,6 +185,16 @@
       const action = ev.target.closest('[data-al]');
       if (action) alertAction(action.dataset.al, action.dataset.act);
     });
+    $('alTable').addEventListener('change', ev => {
+      const sel = ev.target.closest && ev.target.closest('[data-assign]');
+      if (sel) assignAlert(sel.dataset.assign, sel.value);
+    });
+    $('alTable').addEventListener('submit', ev => {
+      const form = ev.target.closest && ev.target.closest('[data-alc-form]');
+      if (form) { ev.preventDefault(); addComment(form); }
+    });
+    $('alSeverity').addEventListener('change', () => loadAlerts(true));
+    $('alAssigned').addEventListener('change', () => loadAlerts(true));
     $('wlTable').addEventListener('click', ev => { const b = ev.target.closest('[data-wlrules]'); if (b) openRules(b.dataset.wlrules, b.dataset.addr); });
     $('monRulesForm').addEventListener('submit', saveRules);
     $('monRun').addEventListener('click', runNow);

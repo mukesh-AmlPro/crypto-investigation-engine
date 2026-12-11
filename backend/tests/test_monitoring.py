@@ -416,3 +416,35 @@ def test_pending_rule_is_ignored_on_networks_without_a_mempool_snapshot():
     client.put(f"/api/v1/monitoring/rules/{wid}", json={"alert_pending": True})
     result = client.post("/api/v1/monitoring/run").json()["results"][0]
     assert result["pending"]["status"] == "not_supported" and result["alerts"] == 0
+
+
+def test_alert_hub_comments_assignee_and_filters():
+    as_user(INV)
+    client = TestClient(app)
+    watch(client)
+    client.post("/api/v1/monitoring/run")
+    FakeChain.rows.append(("hub1", "tb1-new-peer", W, "2"))
+    client.post("/api/v1/monitoring/run")
+    alert = alerts(client)[0]
+    assert alert["assignee_email"] is None and alert["comment_count"] == 0
+    assert [a["email"] for a in client.get("/api/v1/monitoring/assignees").json()["items"]] == ["inv@example.test"]
+    assert alerts(client, assigned="me") == []
+    assert len(alerts(client, assigned="unassigned")) == 1
+    client.patch(f"/api/v1/monitoring/alerts/{alert['id']}", json={"assigned_to": "inv@example.test"})
+    mine = alerts(client, assigned="me")
+    assert len(mine) == 1 and mine[0]["assignee_email"] == "inv@example.test"
+    assert alerts(client, severity="critical") == []
+    assert client.post(f"/api/v1/monitoring/alerts/{alert['id']}/comments", json={"body": "   "}).status_code == 422
+    r = client.post(f"/api/v1/monitoring/alerts/{alert['id']}/comments", json={"body": "Checked: <b>exchange</b> deposit"})
+    assert r.status_code == 201
+    assert r.json()["items"][0] == {**r.json()["items"][0], "author": "inv@example.test", "body": "Checked: <b>exchange</b> deposit"}
+    assert alerts(client)[0]["comment_count"] == 1
+    # Someone without access cannot read or add comments.
+    as_user(INV2)
+    assert client.get(f"/api/v1/monitoring/alerts/{alert['id']}/comments").status_code == 404
+    assert client.post(f"/api/v1/monitoring/alerts/{alert['id']}/comments", json={"body": "x"}).status_code == 404
+    # The Super Admin sees every active user as an assignee and can read the thread.
+    as_user(SUPER)
+    emails = [a["email"] for a in client.get("/api/v1/monitoring/assignees").json()["items"]]
+    assert {"inv@example.test", "inv2@example.test"} <= set(emails)
+    assert len(client.get(f"/api/v1/monitoring/alerts/{alert['id']}/comments").json()["items"]) == 1
