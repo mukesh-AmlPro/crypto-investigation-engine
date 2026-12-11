@@ -18,7 +18,22 @@ approval required before any consequential action.
 - No arbitrary shell: only commands on an allowlist, with fixed arguments and working folder.
 - Never reads passwords, browser cookies, password stores, `.env` files or private keys.
 - Never pushes, merges, deploys, deletes or sends messages without an approval for that exact action.
-- A voice transcript is never an approval by itself: approval is a click (or typed code) on the approval card.
+- Voice or text can never create a new kind of action: speech only picks one of the fixed actions, and a "हाँ"
+  approves only the one proposal JARVIS just read out (owner decision, 11 Dec 2026: "action bhi le but mujse
+  puche or jab mai ha bolu… tab kare"). Every action on the list is low-risk and reversible.
+
+## Owner decision, 11 Dec 2026: ask on the phone when the owner is away
+
+The owner asked for a "call" when away so JARVIS can ask permission for the next task. A real phone call needs a
+paid service, so JARVIS uses a free, opt-in Telegram bot instead (`jarvis/remote.py`):
+
+- Off unless the owner sets `JARVIS_TELEGRAM_BOT_TOKEN` and `JARVIS_TELEGRAM_CHAT_ID` on the PC.
+- Outbound only (JARVIS polls api.telegram.org). No port is opened, so this is not remote access to the PC.
+- Only the owner's own chat id is read. Buttons carry the proposal id and its random secret, work once, and
+  expire after 15 minutes.
+- From the phone, only actions marked `remote_ok` can be approved (tests, fast-forward pull). Opening things on
+  the PC screen needs the owner at the PC.
+- When GitHub main moves ahead of a clean copy on the PC, JARVIS asks on the phone whether to update.
 
 ## Free components (all run offline on 8 GB RAM)
 
@@ -36,10 +51,12 @@ approval required before any consequential action.
 
 1. **Network**: bind `127.0.0.1:8765`; refuse start if configured otherwise; test asserts no `0.0.0.0` listener.
 2. **Local auth**: random session secret created on first run, stored with `keyring`; the local UI needs it.
-3. **Allowlist**: `jarvis/actions.toml` lists each action with an exact command, arguments and folder. Nothing
-   else can run. Arguments come from fixed choices, never from free text.
-4. **Approval gateway**: each action creates a card showing command, folder and effect. Approval is valid for
-   one use and 2 minutes, bound to a hash of the exact action. Replays are refused.
+3. **Allowlist**: `ACTIONS` in `jarvis/actions.py` lists each action with an exact command or URL. Nothing
+   else can run. Arguments are fixed, never taken from free text; commands run without a shell.
+4. **Approval gateway**: each proposal gets a random id and secret and is bound to one action. Approval is valid
+   for one use and 2 minutes at the PC (15 minutes on the phone). Replays, other actions and late answers are
+   refused. Proposals are rate-limited, and every proposal, decision and result goes to `audit.log` with secrets
+   redacted. Browser POSTs from other origins are refused.
 5. **Redaction**: tokens and anything that looks like a secret are removed before logging or speaking.
 6. **Updates**: JARVIS lives in this repo (`jarvis/`) and ships through the same reviewed PRs and CI.
 7. **Install**: a PowerShell script installs into a virtualenv in the user profile; no admin rights, no

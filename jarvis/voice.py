@@ -6,14 +6,15 @@ Press Enter, speak for up to 5 seconds, and JARVIS answers. Everything stays on 
 * speech-to-text: faster-whisper (MIT), "small" model on the CPU (fits 8 GB RAM; first run downloads the model);
 * microphone: sounddevice (MIT);
 * text-to-speech: the Windows Hindi voice through pyttsx3 (MPL-2.0); if none is installed, the text is printed.
-Voice never authorises anything: answers are read-only (jarvis/hindi.py refuses action requests).
+Actions: say e.g. "टेस्ट चलाओ"; JARVIS asks "क्या मैं … शुरू करूँ?" and listens once more. Only a clear "हाँ"
+within that answer runs it, and only that one fixed action (jarvis/actions.py); "नहीं" or silence cancels it.
 Install the extras with:  pip install -r jarvis/requirements-voice.txt
 """
 from __future__ import annotations
 
 import sys
 
-from jarvis import core, hindi
+from jarvis import actions, core, hindi
 
 RATE = 16000
 SECONDS = 5
@@ -58,8 +59,17 @@ def listen(model) -> str:
     return " ".join(s.text for s in segments).strip()
 
 
-def answer(question: str) -> str:
+def answer(question: str, model=None, hear=None) -> str:
     kind = hindi.intent(question)
+    key = hindi.action_key(question) if kind == "action" else None
+    if key:
+        p = actions.APPROVALS.propose(key, source="voice")
+        speak(hindi.ask_permission(p["title_hi"], actions.APPROVAL_SECONDS))
+        said = (hear or listen)(model) if (hear or model) else ""
+        print(f"आपने कहा: {said or '(कुछ सुनाई नहीं दिया)'}")
+        approve = hindi.yes_no(said) is True
+        done = actions.APPROVALS.decide(p["id"], key, approve, channel="local")
+        return hindi.outcome(done["state"], done["title_hi"])
     status = core.full_status() if kind not in ("action", "unknown", "help") else {}
     return hindi.reply(kind, status)
 
@@ -80,7 +90,7 @@ def main() -> int:
             print("सुन रहा हूँ…")
             heard = listen(model)
             print(f"आपने कहा: {heard or '(कुछ सुनाई नहीं दिया)'}")
-            speak(answer(heard) if heard else "माफ़ कीजिए सर, कुछ सुनाई नहीं दिया।")
+            speak(answer(heard, model) if heard else "माफ़ कीजिए सर, कुछ सुनाई नहीं दिया।")
         except KeyboardInterrupt:
             return 0
 

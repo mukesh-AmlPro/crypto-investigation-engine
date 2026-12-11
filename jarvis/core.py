@@ -1,14 +1,15 @@
 """AMLPro JARVIS core: a local, read-only status assistant for the owner's PC (roadmap J01–J04, J06).
 
 What it does now: reports AMLPro roadmap progress, this repository's git state, GitHub pull requests and CI on
-main, production health, and the PC's CPU/RAM/disk. It takes no actions (approval-gated actions are J08).
+main, production health, and the PC's CPU/RAM/disk. It acts only through jarvis/actions.py: fixed actions, each run only after the owner's yes (J08).
 
 Security (docs/roadmap/JARVIS_PLAN.md):
 * Listens on 127.0.0.1 only; refuses to start on any other address.
 * Every request needs the local access token, sent as the X-Jarvis-Token header (the token is created on first
   run and stored in the user's profile with owner-only permissions; it is never logged).
 * The Host header must be 127.0.0.1 or localhost with the configured port, which blocks DNS-rebinding pages.
-* Outbound requests go only to api.github.com and the AMLPro production URL; a GitHub token is optional (the
+* Outbound requests go only to api.github.com, the AMLPro production URL and, only if the owner turns on phone
+  approvals (jarvis/remote.py), api.telegram.org; a GitHub token is optional (the
   repository is public), read from the JARVIS_GITHUB_TOKEN environment variable, and is never logged or shown.
 * Anything that cannot be read is reported as UNKNOWN or STALE, never guessed.
 """
@@ -30,7 +31,7 @@ PRODUCTION = os.getenv("JARVIS_PRODUCTION_URL", "https://amlpro-intelligence.up.
 HOST = "127.0.0.1"
 PORT = int(os.getenv("JARVIS_PORT", "8765"))
 ROOT = Path(__file__).resolve().parents[1]
-SECRET_PATTERNS = [re.compile(p) for p in (r"gh[pousr]_[A-Za-z0-9]{20,}", r"github_pat_[A-Za-z0-9_]{20,}", r"xkeysib-[A-Za-z0-9-]{20,}",
+SECRET_PATTERNS = [re.compile(p) for p in (r"gh[pousr]_[A-Za-z0-9]{20,}", r"github_pat_[A-Za-z0-9_]{20,}", r"xkeysib-[A-Za-z0-9-]{20,}", r"\d{6,12}:[A-Za-z0-9_-]{30,}",
                                               r"(?i)(password|secret|token|api[_-]?key)\s*[=:]\s*\S+")]
 
 
