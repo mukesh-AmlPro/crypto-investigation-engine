@@ -321,3 +321,9 @@ $('resetForm').addEventListener('submit',async e=>{e.preventDefault();
  catch(err){msg($('loginMessage'),err.message,'error');}});
 if(resetToken){showAuth('none');$('resetForm').classList.remove('hidden');}
 else bootAuthenticatedWorkspace();
+
+// Load the static, provenance-checked incident examples panel for Explorer.
+const incidentExamplesScript = document.createElement('script');
+incidentExamplesScript.src = 'incident-examples.js';
+incidentExamplesScript.async = true;
+document.head.appendChild(incidentExamplesScript);

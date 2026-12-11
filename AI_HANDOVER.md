@@ -29,3 +29,14 @@
 - 2026-12-04 (evening): PRs #38–#44 merged by Claude at owner's request. Scam network `app/intel/scam_network.py` + `frontend/scamnetwork.js`. Tests 346.
 - 2026-12-04 (evening): PR #45 merged. Approvals `app/intel/approvals.py` + `frontend/approvals.js`, docs/APPROVALS.md. Tests 350. All master-prompt feature sections now have code; next = live verification on the owner's machine.
 - 2026-12-04 (night): PRs #49–#52: screening, intelligence review workflow, case links/findings/decision/report, public website + scam reports. Tests 362. All master-prompt sections now have code; remaining work is live verification and provider keys (Polygon/Base history, Polkadot Subscan, Bitcoin Cash).
+
+
+## 2026-12-11 — S4.5 current checkpoint
+
+- Base `main`: `721e7ef15e8313e76a4d413ec23043a0357e2d76`.
+- Focused branch: `feat/s4-5-incident-examples`; no owner-modified local working files were changed.
+- Existing overlap audited: main's incident intelligence API and open PR #103 cover accepted community reports and matching against wallet/transaction evidence. They are distinct from the new static famous-incident examples; existing transaction analysis is reused.
+- Added `frontend/incident-examples.js`, its UI regression test, workflow step, provenance documentation and S4.5 roadmap/docs updates. The examples are one Euler transaction and two Ronin Ethereum withdrawals. Each has first-party incident documentation and exact-hash provenance; the Ronin date caveat is displayed.
+- Focused verification: Node 22 test — 9 passed; `node --check` — passed. Local Python unavailable, so full backend tests and roadmap generator could not be run locally. PR CI is required for exact-head checks.
+- S4.5 remains IN PROGRESS pending PR CI, owner review/merge and authorized production real-data verification. Project 4 could not be inspected/edited through the available GitHub connector. `FEATURE_REGISTER.md` and `NETWORK_STATUS.md` are not present at this `main` snapshot.
+- Next eligible roadmap task after S4.5 PR verification: S2.5 network capability register. Recheck latest `main` and existing docs first.
