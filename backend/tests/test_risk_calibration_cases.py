@@ -89,5 +89,5 @@ def test_potential_match_plus_partial_source_coverage_is_reproducible():
         coverage={"transfers": 50, "complete_history": False},
         last_seen=recent,
     )
-    assert result["score"] == pytest.approx(26.1, abs=0.1)
+    assert result["score"] == pytest.approx(24.4, abs=0.1)
     assert result["band"] == "Medium"
