@@ -49,6 +49,9 @@ jobs:
       - name: Run overview UI regressions
         run: node --test scripts/tests/test_overview_ui.cjs
 
+      - name: Run customers UI regressions
+        run: node --test scripts/tests/test_customers_ui.cjs
+
       - name: Run risk rules UI regressions
         run: node --test scripts/tests/test_risk_rules_ui.cjs
 
