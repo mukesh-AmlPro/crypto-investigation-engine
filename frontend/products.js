@@ -66,6 +66,7 @@
       caps: [[A, 'OFAC address screening', 'Single and batch, with dataset version and freshness.'],
         [A, 'Explainable risk', 'Every factor shows its evidence; methodology is versioned.'],
         [A, 'Labels with sources', 'Each label shows its source and reliability.'],
+        [A, 'Customer profiles', 'Group a customer\'s addresses across networks, screen them together and see the most serious result.'],
         [A, 'Custom risk rules', 'Your own rules by counterparty category, direction, minimum amount and asset, with severity; checked on every screening, with templates.'],
         [A, 'Organisation blacklist and whitelist', 'Your own lists; screening flags listed addresses and counterparties. The whitelist never hides a sanctions match.'],
         [A, 'Stablecoin freeze status', 'Tether USDT (Ethereum, TRON) and Circle USDC (Ethereum) freeze status, read from the token contracts.'],

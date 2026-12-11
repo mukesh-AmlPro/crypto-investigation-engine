@@ -339,9 +339,9 @@
         {
           "id": "S8.4",
           "title": "Customer profiles (group addresses, screen together)",
-          "status": "IN PROGRESS",
-          "evidence": "Branch feat/customers (paused by owner)",
-          "next": "Rename the screen route so the launch-scope test passes, then merge"
+          "status": "TESTING",
+          "evidence": "tests/test_customers.py, scripts/tests/test_customers_ui.cjs",
+          "next": "Owner tries one customer with 2-3 addresses on production"
         },
         {
           "id": "S8.5",

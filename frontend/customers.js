@@ -1,0 +1,112 @@
+// AMLPro: customer profiles (Workspace → Customers). Group addresses, screen them together, show the worst result.
+'use strict';
+(function () {
+  const el = id => document.getElementById(id);
+  const e = s => (typeof escapeHtml === 'function' ? escapeHtml(String(s ?? '')) : String(s ?? ''));
+  const RISKY = ['Official Sanctions Match', 'Verified Illicit Attribution', 'High-Risk Exposure'];
+  let current = null, armed = false, networksLoaded = false;
+
+  function badge(status) {
+    if (!status) return '<span class="badge">Not screened</span>';
+    const cls = RISKY.includes(status) ? 'b-bad' : status === 'Suspicious / Under Review' ? 'b-warn' : status === 'No Direct Match Found' ? 'b-ok' : '';
+    return `<span class="badge ${cls}">${e(status)}</span>`;
+  }
+
+  function listHtml(items) {
+    if (!items.length) return '<p class="hint">No customers yet. Create one above, then add its addresses.</p>';
+    return '<div class="tablewrap"><table><thead><tr><th>Customer</th><th>Reference</th><th>Addresses</th><th>Networks</th><th>Overall result</th></tr></thead><tbody>' +
+      items.map(c => `<tr class="cu-row" data-cu="${e(c.id)}" tabindex="0" style="cursor:pointer"><td><b>${e(c.name)}</b><br><span class="hint">${e(c.id)}</span></td>` +
+        `<td>${e(c.reference || '—')}</td><td>${Number(c.address_count)}${c.unscreened ? ` <span class="hint">(${Number(c.unscreened)} not screened)</span>` : ''}</td>` +
+        `<td>${e((c.networks || []).join(', ') || '—')}</td><td>${badge(c.overall_status)}</td></tr>`).join('') + '</tbody></table></div>';
+  }
+
+  function tilesHtml(p) {
+    const tiles = [['Overall result', badge(p.overall_status)], ['Addresses', String(p.addresses.length)],
+      ['Networks', e(p.networks.join(', ') || '—')], ['Not screened', String(p.unscreened)]];
+    return tiles.map(([k, v]) => `<div class="an-tile"><span>${e(k)}</span><b style="font-size:16px">${v}</b></div>`).join('');
+  }
+
+  function addrsHtml(p) {
+    if (!p.addresses.length) return '<p class="hint">No addresses yet.</p>';
+    const net = a => (typeof addrLink === 'function' ? addrLink(a.network, a.address, a.address) : e(a.address));
+    return '<div class="tablewrap"><table><thead><tr><th>Network</th><th>Address</th><th>Label</th><th>Latest result</th><th>Screened</th>' +
+      (p.can_edit ? '<th></th>' : '') + '</tr></thead><tbody>' + p.addresses.map(a => `<tr><td>${e(a.network)}</td><td class="mono">${net(a)}</td>` +
+        `<td>${e(a.label || '—')}</td><td>${badge(a.last_status)}${a.last_reasons ? `<br><span class="hint">${e(a.last_reasons)}</span>` : ''}</td>` +
+        `<td><span class="hint">${e(a.last_screened_at ? String(a.last_screened_at).slice(0, 16).replace('T', ' ') : '—')}</span></td>` +
+        (p.can_edit ? `<td><button class="btn secondary sm" type="button" data-cu-rm="${e(a.id)}">Remove</button></td>` : '') + '</tr>').join('') + '</tbody></table></div>';
+  }
+
+  function show(text, kind) { const m = el('cuMsg'); m.textContent = text; m.className = 'message ' + (kind || ''); }
+
+  function renderDetail(p) {
+    current = p; armed = false;
+    el('cuDetail').classList.remove('hidden');
+    el('cuTitle').textContent = p.name;
+    el('cuSub').textContent = `${p.id}${p.reference ? ' · ' + p.reference : ''} · created by ${p.created_by}`;
+    el('cuTiles').innerHTML = tilesHtml(p);
+    el('cuAddrs').innerHTML = addrsHtml(p);
+    el('cuAddrForm').classList.toggle('hidden', !p.can_edit);
+    el('cuDelete').classList.toggle('hidden', !p.can_edit);
+    el('cuDelete').textContent = 'Delete customer';
+  }
+
+  async function loadList() {
+    try { el('cuList').innerHTML = listHtml((await api('/api/v1/customers')).items || []); }
+    catch (err) { el('cuList').innerHTML = `<div class="message error">${e(err.message)}</div>`; }
+  }
+
+  async function open(id) {
+    try { renderDetail(await api(`/api/v1/customers/${encodeURIComponent(id)}`)); el('cuDetail').scrollIntoView({behavior: 'smooth'}); }
+    catch (err) { show(err.message, 'error'); }
+  }
+
+  async function loadNetworks() {
+    if (networksLoaded) return;
+    try {
+      const d = await api('/api/v1/chains');
+      el('cuNet').innerHTML = (d.networks || []).map(n => `<option value="${e(n.id)}">${e(n.name)}</option>`).join('');
+      networksLoaded = true;
+    } catch (err) { /* the add form shows an error on submit */ }
+  }
+
+  async function act(fn) { try { await fn(); } catch (err) { show(err.message, 'error'); } }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    if (!el('cuForm')) return;
+    el('cuForm').addEventListener('submit', ev => { ev.preventDefault(); act(async () => {
+      const p = await api('/api/v1/customers', {method: 'POST', body: JSON.stringify({name: el('cuName').value.trim(), reference: el('cuRef').value.trim()})});
+      el('cuName').value = ''; el('cuRef').value = ''; show('Customer created. Add its addresses below.', 'success');
+      loadList(); open(p.id);
+    }); });
+    el('cuList').addEventListener('click', ev => { const r = ev.target.closest('[data-cu]'); if (r) open(r.dataset.cu); });
+    el('cuList').addEventListener('keydown', ev => { const r = ev.target.closest('[data-cu]'); if (r && ev.key === 'Enter') open(r.dataset.cu); });
+    el('cuAddrForm').addEventListener('submit', ev => { ev.preventDefault(); act(async () => {
+      const p = await api(`/api/v1/customers/${encodeURIComponent(current.id)}/addresses`, {method: 'POST',
+        body: JSON.stringify({network: el('cuNet').value, address: el('cuAddr').value.trim(), label: el('cuLabel').value.trim()})});
+      el('cuAddr').value = ''; el('cuLabel').value = '';
+      renderDetail({...p, can_edit: current.can_edit}); loadList();
+    }); });
+    el('cuAddrs').addEventListener('click', ev => { const b = ev.target.closest('[data-cu-rm]'); if (b) act(async () => {
+      const p = await api(`/api/v1/customers/${encodeURIComponent(current.id)}/addresses/${encodeURIComponent(b.dataset.cuRm)}`, {method: 'DELETE'});
+      renderDetail({...p, can_edit: current.can_edit}); loadList();
+    }); });
+    el('cuScreen').addEventListener('click', () => act(async () => {
+      const b = el('cuScreen'); b.disabled = true; b.textContent = 'Screening…';
+      try {
+        const p = await api(`/api/v1/customers/${encodeURIComponent(current.id)}/screen`, {method: 'POST'});
+        renderDetail({...p, can_edit: current.can_edit}); loadList();
+        show((p.errors || []).length ? `Screened with ${p.errors.length} network error(s): ${p.errors.map(x => x.network + ': ' + x.error).join('; ')}` : 'All addresses screened.',
+          (p.errors || []).length ? 'error' : 'success');
+      } finally { b.disabled = false; b.textContent = 'Screen all addresses'; }
+    }));
+    el('cuDelete').addEventListener('click', () => act(async () => {
+      if (!armed) { armed = true; el('cuDelete').textContent = 'Click again to delete'; return; }
+      await api(`/api/v1/customers/${encodeURIComponent(current.id)}`, {method: 'DELETE'});
+      el('cuDetail').classList.add('hidden'); current = null; show('Customer deleted.', 'success'); loadList();
+    }));
+    const onPage = () => { if ((location.hash || '').slice(1) === 'customers' && typeof signedInUser !== 'undefined' && signedInUser) { loadList(); loadNetworks(); } };
+    window.addEventListener('hashchange', onPage);
+    const wait = setInterval(() => { if (typeof signedInUser !== 'undefined' && signedInUser) { clearInterval(wait); onPage(); } }, 500);
+  });
+  globalThis.customersUx = {listHtml, addrsHtml, tilesHtml, badge};
+}());
