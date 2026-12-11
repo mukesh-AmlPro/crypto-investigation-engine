@@ -1,17 +1,22 @@
-# AMLPro JARVIS (stage 1: read-only status)
+# AMLPro JARVIS
 
 Local assistant for the owner's Windows PC. It shows AMLPro's roadmap %, GitHub pull requests and CI on main,
-production health, this repository's state and the PC's CPU/RAM/disk. It takes **no actions** yet.
+production health, this repository's state and the PC's CPU/RAM/disk, speaks Hindi, and runs a few fixed
+actions only after your "हाँ".
 
-## Start (Windows, inside the repository folder)
+## Install once (Windows)
 
-```powershell
-py -m venv %USERPROFILE%\amlpro-jarvis-venv
-%USERPROFILE%\amlpro-jarvis-venv\Scripts\pip install -r jarvis\requirements.txt
-%USERPROFILE%\amlpro-jarvis-venv\Scripts\python -m jarvis
-```
+1. Install Python 3.11+ from python.org (tick "Add to PATH") and Git, then clone the repository.
+2. Double-click `jarvis\windows\install.bat`. It makes a private environment (`.venv-jarvis`), installs JARVIS,
+   optionally installs the offline Hindi voice, and puts **JARVIS start** and **JARVIS stop** on the desktop.
 
-Open the printed `http://127.0.0.1:8765/#token=…` link. Keep it private.
+## Daily use
+
+- **JARVIS start** opens JARVIS in your browser (only on this PC, 127.0.0.1).
+- **JARVIS stop** stops it. `jarvis\windows\voice.bat` starts Hindi push-to-talk.
+- From a terminal: `python -m jarvis --open`, `python -m jarvis status`, `python -m jarvis stop`.
+
+The link contains a private token. Do not share it. Stopping needs the same token.
 
 ## Hindi voice
 

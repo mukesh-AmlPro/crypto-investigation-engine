@@ -560,7 +560,9 @@
         {
           "id": "J10",
           "title": "Windows install, start, stop, uninstall",
-          "status": "NOT STARTED"
+          "status": "TESTING",
+          "evidence": "jarvis/windows/*.bat; python -m jarvis --open|status|stop; jarvis/tests/test_cli.py (runs on Windows and Linux in CI)",
+          "next": "Owner runs install.bat and the desktop shortcuts"
         }
       ]
     }
