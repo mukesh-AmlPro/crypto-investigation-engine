@@ -55,10 +55,10 @@
         },
         {
           "id": "S1.6",
-          "title": "Branch protection on main",
-          "status": "BLOCKED",
-          "evidence": "Repo is private on GitHub Free: rulesets are not enforced",
-          "next": "Owner: GitHub Pro, or make the repo public again"
+          "title": "Protect main on GitHub Free: main guard check, CODEOWNERS, Dependabot, read-only workflow tokens",
+          "status": "CODE COMPLETE",
+          "evidence": ".github/workflows/main-guard.yml, .github/dependabot.yml",
+          "next": "Full enforced branch protection after GitHub Pro (owner, at launch)"
         },
         {
           "id": "S1.7",
@@ -391,14 +391,15 @@
         {
           "id": "S10.2",
           "title": "Domain and URL intelligence (RDAP, DNS, certificate transparency, Wayback)",
-          "status": "NOT STARTED"
+          "status": "NOT STARTED",
+          "next": "Owner approved 2026-12-11: build with public sources only"
         },
         {
           "id": "S10.3",
           "title": "Person identifiers (name, email, phone, username)",
           "status": "BLOCKED",
-          "evidence": "Conflicts with the current no-person-screening scope, legal page and launch-scope test",
-          "next": "Owner and lawyer decide; DPDP lawful basis needed"
+          "evidence": "Owner decision 2026-12-11: public sources only, no private data; person identifiers only after a lawyer says yes",
+          "next": "Lawyer review of lawful basis under DPDP; then update legal page and launch-scope test"
         }
       ]
     },
@@ -464,6 +465,11 @@
           "title": "Operator name, address and grievance officer published",
           "status": "BLOCKED",
           "next": "Owner: register the business, then set the settings"
+        },
+        {
+          "id": "S12.6",
+          "title": "Dashboard and website polish: icon set, typography, charts (MIT/ISC/OFL licences)",
+          "status": "NOT STARTED"
         }
       ]
     },
