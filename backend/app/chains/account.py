@@ -196,7 +196,7 @@ SOL_TOKENS = {"EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v": "USDC", "Es9vMFrza
 class Solana(ChainAdapter):
     id, name, symbol, decimals, family = "solana", "Solana", "SOL", 9, "Account"
     env_url, default_url = "SOLANA_RPC_URL", "https://api.mainnet-beta.solana.com"
-    history_note = ("Solana JSON-RPC: recent signatures (20 per page) with SOL and SPL token movements derived from "
+    history_note = ("Solana JSON-RPC: recent signatures (10 on first view, then 25 per page) with SOL and SPL token movements derived from "
                     "balance changes. Public RPC history depth depends on the node.")
     min_interval, min_interval_with_key = 0.35, 0.0
     first_view_pages = 1  # wallet first view: one short page (SOLANA_FIRST_PAGE); "Load more" continues

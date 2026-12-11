@@ -361,7 +361,25 @@ class EVMChain(ChainAdapter):
     async def transaction(self, tx_hash):
         from app.chains.base import ChainError, RateLimited  # local: keeps the shared import line untouched
         try:
-            return await self._rpc_transaction(tx_hash)
+            result = await self._rpc_transaction(tx_hash)
+            if result.get("status") is None and result.get("block") is not None:
+                # Mined, but the node returned no receipt (pruned nodes often drop old receipts). Without it the
+                # status and every token transfer are missing, so read the explorer record instead.
+                for kind, base_url in self.history_candidates():
+                    if kind != "blockscout":
+                        continue
+                    try:
+                        explorer = await self._blockscout_transaction(
+                            tx_hash, base_url, SourceUnavailable("public RPC node returned no receipt"))
+                        explorer["fallback_reason"] = ("public RPC node returned the transaction without its receipt; "
+                                                       "status and token transfers read from Blockscout")
+                        return explorer
+                    except ChainError:
+                        continue
+                result["receipt_unavailable"] = True
+                result["fallback_reason"] = ("The RPC node returned no receipt for this mined transaction, so its status and "
+                                             "token transfers are unknown here. Try again later or check an explorer.")
+            return result
         except NotFound as missing:
             # Public RPC nodes are often pruned and drop the index of old transactions. An explorer
             # is an independent record of the same chain, so ask it before reporting "not found".
