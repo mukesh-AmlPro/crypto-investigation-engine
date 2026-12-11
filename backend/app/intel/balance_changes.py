@@ -124,6 +124,39 @@ def compute_changes(tx: dict, receipt: dict) -> dict:
             "skipped_logs": skipped, "log_count": len(logs), "logs_truncated": len(logs) > MAX_LOGS}
 
 
+async def blockscout_receipt(adapter: EVMChain, h: str) -> tuple[dict, dict]:
+    """(tx, receipt) in JSON-RPC shape from Blockscout, for transactions the RPC node no longer serves."""
+    bases = [url for kind, url in adapter.history_candidates() if kind == "blockscout"]
+    if not bases:
+        raise NotFound("Transaction receipt not found on the configured RPC")
+    last = None
+    for base in bases:
+        try:
+            tx = await adapter.request("GET", f"{base}/transactions/{h}", not_found_ok=True, source="Blockscout")
+            if not tx or not tx.get("hash"):
+                raise NotFound("Transaction not found on Blockscout")
+            logs, params = [], None
+            for _ in range(5):  # at most 5 pages of 50 logs
+                page = await adapter.request("GET", f"{base}/transactions/{h}/logs", params=params, source="Blockscout") or {}
+                logs += page.get("items") or []
+                params = page.get("next_page_params")
+                if not params:
+                    break
+        except ChainError as exc:
+            last = exc
+            continue
+        to_hash = (tx.get("to") or {}).get("hash") if isinstance(tx.get("to"), dict) else None
+        rpc_tx = {"from": (tx.get("from") or {}).get("hash"), "to": to_hash, "value": hex(int(tx.get("value") or 0)),
+                  "gasPrice": hex(int(tx.get("gas_price") or 0))}
+        receipt = {"status": "0x1" if tx.get("status") == "ok" else "0x0", "gasUsed": hex(int(tx.get("gas_used") or 0)),
+                   "effectiveGasPrice": hex(int(tx.get("gas_price") or 0)),
+                   "contractAddress": (tx.get("created_contract") or {}).get("hash"),
+                   "logs": [{"address": (l.get("address") or {}).get("hash"), "topics": [t for t in (l.get("topics") or []) if t],
+                             "data": l.get("data") or "0x", "logIndex": hex(int(l.get("index") or 0))} for l in logs]}
+        return rpc_tx, receipt
+    raise last or NotFound("Transaction receipt not found on the configured RPC")
+
+
 async def balance_changes(network: str, tx_hash: str, adapter: EVMChain | None = None) -> dict:
     if network not in EVM_CONFIG or network not in ORDER:
         raise NotSupported("Balance changes are available for enabled EVM networks")
@@ -132,9 +165,13 @@ async def balance_changes(network: str, tx_hash: str, adapter: EVMChain | None =
     adapter = adapter or EVMChain(network)
     h = tx_hash.lower()
     receipt = await adapter.rpc("eth_getTransactionReceipt", [h])
-    if not receipt:
-        raise NotFound("Transaction receipt not found on the configured RPC")
-    tx = await adapter.rpc("eth_getTransactionByHash", [h]) or {}
+    method, source = "eth_getTransactionReceipt + eth_getTransactionByHash", adapter.source_name()
+    if receipt:
+        tx = await adapter.rpc("eth_getTransactionByHash", [h]) or {}
+    else:
+        # Pruned public nodes drop old receipts. Blockscout keeps the same logs, so rebuild the receipt from it.
+        tx, receipt = await blockscout_receipt(adapter, h)
+        method, source = "Blockscout transaction + logs (the RPC node returned no receipt)", "Blockscout"
     c = compute_changes(tx, receipt)
 
     tokens = sorted({asset for (_, asset) in c["deltas"] if asset != NATIVE})
@@ -176,7 +213,7 @@ async def balance_changes(network: str, tx_hash: str, adapter: EVMChain | None =
     return {"network": network, "tx_hash": h, "status": "success" if c["success"] else "reverted",
             "sender": c["sender"], "gas_fee": scaled(c["fee"], 18), "value": scaled(c["value"], 18),
             "accounts": accounts, "nft_transfers": c["nfts"], "token_count": len(tokens),
-            "method": "eth_getTransactionReceipt + eth_getTransactionByHash", "source": adapter.source_name(),
+            "method": method, "source": source,
             "retrieved_at": now_iso(), "limitations": limitations}
 
 

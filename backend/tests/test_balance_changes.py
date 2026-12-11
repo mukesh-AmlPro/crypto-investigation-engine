@@ -137,3 +137,41 @@ async def test_result_is_scaled_with_token_metadata_and_states_limits():
 def test_endpoint_validation():
     client = TestClient(app)
     assert client.get(f"/api/v1/intel/balance-changes/bitcoin/{TX}").status_code in (401, 422)
+
+
+class PrunedAdapter(FakeAdapter):
+    """The RPC has no receipt (pruned node); Blockscout has the transaction and its logs, across two pages."""
+    async def rpc(self, method, params, cache=True):
+        return None
+
+    def history_candidates(self):
+        return [("blockscout", "https://eth.blockscout.com/api/v2")]
+
+    async def request(self, method, url, params=None, not_found_ok=False, source=None):
+        if url.endswith(f"/transactions/{TX}"):
+            return {"hash": TX, "status": "ok", "value": str(10**18), "gas_used": "21000", "gas_price": str(10**9),
+                    "from": {"hash": A}, "to": {"hash": POOL}}
+        if url.endswith("/logs") and not params:
+            return {"items": [{"address": {"hash": USDC}, "topics": [bc.TRANSFER, t(POOL), t(A), None], "data": "0x" + w(3_000 * 10**6), "index": 0}],
+                    "next_page_params": {"index": 1}}
+        if url.endswith("/logs"):
+            return {"items": [{"address": {"hash": USDC}, "topics": [bc.TRANSFER, t(POOL), t(A)], "data": "0x" + w(2_000 * 10**6), "index": 1}],
+                    "next_page_params": None}
+
+
+@pytest.mark.asyncio
+async def test_pruned_rpc_falls_back_to_blockscout_logs():
+    out = await bc.balance_changes("ethereum", TX, PrunedAdapter())
+    sender = out["accounts"][0]
+    by_asset = {c["asset"]: c for c in sender["changes"]}
+    assert by_asset[USDC]["delta"] == "5000" and out["source"] == "Blockscout" and "no receipt" in out["method"]
+    assert by_asset["native"]["delta"].startswith("-1.000021")
+
+
+@pytest.mark.asyncio
+async def test_no_receipt_and_no_explorer_is_not_found():
+    class Nothing(PrunedAdapter):
+        def history_candidates(self):
+            return []
+    with pytest.raises(bc.NotFound):
+        await bc.balance_changes("ethereum", TX, Nothing())
