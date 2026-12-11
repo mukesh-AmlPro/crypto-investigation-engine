@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-11 — J10 JARVIS Windows lifecycle runner
+
+- Added per-user PowerShell install/start/stop/uninstall controls, hidden loopback process startup, authenticated readiness probing, stale PID protection, token-safe logs and marked-path uninstall safeguards.
+- Added a Windows CI lifecycle test. User token and audit history are preserved unless an explicit purge option is approved.
+
+
 ## 2026-12-04 — Cinematic public home page
 
 - New hero, "See Beyond Transactions. Uncover the Hidden Flow.", with a lightweight rotating 3D dotted globe (canvas, no library). It is labelled as an illustration and respects reduced motion.
