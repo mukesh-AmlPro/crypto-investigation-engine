@@ -157,6 +157,9 @@ def send(kind: str, config: dict, alert: dict, client: httpx.Client | None = Non
 def deliver(db, owner_user_id: str, alert: dict, client: httpx.Client | None = None) -> int:
     """Send an alert to every enabled channel of its owner at or above the channel's severity."""
     ensure_schema(db)
+    from app.features import is_enabled  # switched off by the Super Admin → in-app alerts only
+    if not is_enabled(db, alert.get("tenant_id") or "default", "alert_channels"):
+        return 0
     rows = db.execute("SELECT * FROM alert_channels WHERE user_id=? AND enabled=1", (owner_user_id,)).fetchall()
     sent = 0
     for row in rows:
