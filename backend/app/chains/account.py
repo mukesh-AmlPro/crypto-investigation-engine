@@ -14,6 +14,10 @@ from app.chains.base import (ChainAdapter, InvalidCursor, NotConfigured, NotFoun
 from app.chains.validation import InvalidAddress, ss58_decode, v_tron
 
 
+# Solana transactions fetched in parallel per history page (public RPCs rate-limit beyond a few at a time).
+SOLANA_TX_CONCURRENCY = int(os.getenv("AMLPRO_SOLANA_TX_CONCURRENCY", "5"))
+
+
 def _enc(obj) -> str | None:
     return base64.urlsafe_b64encode(json.dumps(obj).encode()).decode() if obj else None
 
@@ -268,9 +272,18 @@ class Solana(ChainAdapter):
         if cursor:
             opts["before"] = cursor
         sigs = await self.rpc("getSignaturesForAddress", [a, opts]) or []
+        # Fetch the transactions a few at a time instead of one after another (25 serial calls took >35 s on the
+        # public RPC); results keep the newest-first order of the signatures.
+        import asyncio
+        gate = asyncio.Semaphore(SOLANA_TX_CONCURRENCY)
+
+        async def one(sig):
+            async with gate:
+                return await self._tx(sig)
+        txs = await asyncio.gather(*(one(s["signature"]) for s in sigs))
         items = []
-        for s in sigs:
-            items.extend(self._movements(s["signature"], await self._tx(s["signature"]), a))
+        for s, tx in zip(sigs, txs):
+            items.extend(self._movements(s["signature"], tx, a))
         nxt = sigs[-1]["signature"] if len(sigs) >= opts["limit"] else None
         return self.history_result(a, items, next_cursor=nxt, complete=nxt is None, url=self.base_url)
 

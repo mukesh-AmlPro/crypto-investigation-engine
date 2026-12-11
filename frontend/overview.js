@@ -52,8 +52,20 @@
     ].join('');
   }
 
+  // The "OFAC-listed address" example uses an address that is on the current dataset (listings change: Tornado Cash
+  // was delisted in 2025), so the demo always shows a real match.
+  async function sanctionedExample() {
+    const chip = byId('ovSanctionedChip'); if (!chip || chip.dataset.ovExample) return;
+    try {
+      const d = await api('/api/v1/intel/sanctions/changes?limit=100');
+      const hit = (d.items || []).find(x => x.change === 'added' && /^0x[0-9a-fA-F]{40}$/.test(x.address || ''));
+      if (hit) { chip.dataset.ovExample = hit.address; chip.title = `${hit.entity_name || 'OFAC SDN'} · ${hit.address}`; chip.classList.remove('hidden'); }
+    } catch (e) { /* the chip stays hidden */ }
+  }
+
   async function load() {
     greeting();
+    sanctionedExample();
     const get = p => api(p).catch(() => null);
     const [cases, alerts, inv] = await Promise.all([get('/api/v1/cases?limit=5'), get('/api/v1/monitoring/alerts?status=open&limit=5'), get('/api/v1/workspace/investigations')]);
     byId('ovCases').innerHTML = cases ? caseRows(cases.items || []) : empty('Cases could not be loaded.');
