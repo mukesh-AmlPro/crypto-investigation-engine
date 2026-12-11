@@ -92,8 +92,10 @@ async def lifespan(_app):
     task = asyncio.create_task(monitoring.background_loop()) if monitoring.interval_minutes() > 0 else None
     event_task = asyncio.create_task(monitoring.event_subscription_loop()) if monitoring.subscription_enabled() else None
     health_task = asyncio.create_task(health.background_loop()) if health.interval_hours() > 0 else None
+    from app.intel import sanctions as _sanctions
+    sanctions_task = asyncio.create_task(_sanctions.background_loop()) if _sanctions.refresh_hours() > 0 and not os.getenv("PYTEST_CURRENT_TEST") else None
     yield
-    for t in (task, event_task, health_task):
+    for t in (task, event_task, health_task, sanctions_task):
         if t:
             t.cancel()
 

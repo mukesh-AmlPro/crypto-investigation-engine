@@ -291,3 +291,49 @@ def main(argv: list[str]) -> int:
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv))
+
+
+# ------------------------------------------------------------------ scheduled refresh
+def refresh_hours() -> float:
+    """Hours between automatic OFAC refreshes (AMLPRO_SANCTIONS_REFRESH_HOURS, default 24; 0 turns it off)."""
+    try:
+        return max(0.0, float(os.getenv("AMLPRO_SANCTIONS_REFRESH_HOURS", "24")))
+    except ValueError:
+        return 24.0
+
+
+def refresh_due(now: datetime | None = None) -> bool:
+    """True when no dataset was ever ingested or the last successful one is older than the refresh interval."""
+    hours = refresh_hours()
+    if hours <= 0:
+        return False
+    with connect() as db:
+        last = snapshot_state(db)["last_successful_update"]
+    if not last:
+        return True
+    age = (now or datetime.now(timezone.utc)) - datetime.fromisoformat(last["retrieved_at"])
+    return age >= timedelta(hours=hours)
+
+
+async def background_loop(first_delay: float = 60, tick_minutes: float = 30) -> None:
+    """Keeps the OFAC dataset current without anyone pressing Update: loads it on first start, then refreshes it on
+    the interval. A failed download keeps the previous dataset (ingest is all-or-nothing) and is retried next tick."""
+    import asyncio
+    import logging
+    from app import audit
+    log = logging.getLogger("amlpro.sanctions")
+    if refresh_hours() <= 0:
+        return
+    await asyncio.sleep(first_delay)
+    while True:
+        try:
+            if refresh_due():
+                result = await asyncio.to_thread(update_from_source)
+                log.info("OFAC refresh: %s addresses (+%s / -%s)", result.get("addresses"), result.get("added"), result.get("removed"))
+                audit.record_standalone("sanctions.auto_update", actor={"email": "system:sanctions"},
+                                        details={k: result.get(k) for k in ("addresses", "added", "removed", "amended")})
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:  # keep the previous dataset; try again on the next tick
+            log.warning("OFAC refresh failed: %s: %s", type(exc).__name__, str(exc)[:200])
+        await asyncio.sleep(tick_minutes * 60)
