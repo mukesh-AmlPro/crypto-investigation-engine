@@ -85,3 +85,16 @@ The per-host pacing fix resolved the earlier 429s on TronGrid, Solana public RPC
 - **PARTIAL (3):** Arbitrum One and Polkadot history need API keys; Monero is partial by design because on-chain amounts and destinations are private.
 
 A provider policy refusal is reported as a configuration limitation, not misrepresented as a general network outage. Re-run `py start_amlpro.py verify-networks` on the actual production environment after provider variables are configured, and record the exact result separately.
+
+
+## S4.5 focused verification — 2026-12-11 (feature branch)
+
+Branch: `feat/s4-5-incident-examples`, based on `main` commit `721e7ef15e8313e76a4d413ec23043a0357e2d76`. Implementation commit under test: `9aac89b2c5e0b08d89045b14a2877e08a4f0a54d` (subsequent documentation and roadmap commits followed).
+
+- `node --test scripts/tests/test_incident_examples_ui.cjs` — **8 passed, 0 failed**, run in an isolated snapshot populated from the feature branch.
+- `node --check frontend/incident-examples.js` — **passed**.
+- Exact-head GitHub Actions — pending pull request creation.
+- Backend tests — no backend files changed. Local full backend suite not run: this Windows environment has no installed Python interpreter (`py -3 --version` reports no installed Python; `python.exe` resolves to the WindowsApps stub). Backend CI will run against the exact PR head.
+- Browser/production real-data verification — pending; no production deployment or production access was used.
+
+See [Explorer incident example provenance](docs/EXPLORER_INCIDENT_EXAMPLES.md). S4.5 must remain unaccepted until CI passes and an owner-authorized production real-data check is recorded.
