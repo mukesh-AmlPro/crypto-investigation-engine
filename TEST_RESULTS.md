@@ -85,3 +85,9 @@ The per-host pacing fix resolved the earlier 429s on TronGrid, Solana public RPC
 - **PARTIAL (3):** Arbitrum One and Polkadot history need API keys; Monero is partial by design because on-chain amounts and destinations are private.
 
 A provider policy refusal is reported as a configuration limitation, not misrepresented as a general network outage. Re-run `py start_amlpro.py verify-networks` on the actual production environment after provider variables are configured, and record the exact result separately.
+
+
+## J10 Windows lifecycle — pending exact-head CI
+
+- Added a per-user PowerShell lifecycle runner and a Windows-only integration test that installs an isolated venv, starts the hidden loopback service, verifies authenticated access and unauthenticated rejection, checks token absence from process/log files, stops only the recorded process, and removes only a marked temporary environment.
+- No local Python or Windows process execution is claimed in this session. The test is configured to run in the existing Windows JARVIS Actions matrix; its exact-head result will determine verification status.
