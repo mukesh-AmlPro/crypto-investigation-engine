@@ -101,3 +101,13 @@ See [Explorer incident example provenance](docs/EXPLORER_INCIDENT_EXAMPLES.md). 
 
 
 - `python scripts/roadmap.py` is run in the frontend CI job; the generated `ROADMAP.md` is verified with `git diff --exit-code -- ROADMAP.md`. Both steps passed for the recorded head. Local Python execution was unavailable.
+
+
+### Completed PR CI at `1876cfdec9641427dbd02ff286d0f84a773615e7`
+
+All workflows on this exact head completed successfully on 2026-12-11:
+
+- [Backend CI](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48810871097): Ubuntu 1,042 passed; Windows 1,042 passed; one Starlette/httpx deprecation warning on each runner.
+- [Frontend syntax/UI and roadmap consistency](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48810871454): passed, including `node --test scripts/tests/test_incident_examples_ui.cjs`, all frontend syntax checks, and `python scripts/roadmap.py` followed by `git diff --exit-code -- ROADMAP.md`.
+- [Security](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48810871504), [live networks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48810871409), [Chromium browser security](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48810871418), [commercial entitlements](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48810871427), and [JARVIS](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48810871395): all passed.
+- Production real-data verification was not performed. S4.5 remains IN PROGRESS pending owner-authorized merge and production verification.
