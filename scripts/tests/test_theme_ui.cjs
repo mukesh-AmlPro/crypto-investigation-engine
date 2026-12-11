@@ -29,3 +29,11 @@ test('light theme stylesheet is linked after the other stylesheets', () => {
   const links = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map(m => m[1]);
   assert.equal(links.at(-1), 'light.css');
 });
+
+test('public pages load the light website stylesheet after their own styles', () => {
+  for (const f of ['home.html', 'products.html', 'legal.html', 'report.html']) {
+    const html = fs.readFileSync(path.join(__dirname, '../../frontend', f), 'utf8');
+    const at = html.indexOf('site-light.css');
+    assert.ok(at > html.lastIndexOf('</style>') && at < html.indexOf('</head>'), f);
+  }
+});
