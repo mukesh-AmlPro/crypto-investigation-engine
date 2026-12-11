@@ -77,7 +77,9 @@
         {
           "id": "S1.9",
           "title": "External security review",
-          "status": "NOT STARTED"
+          "status": "IN PROGRESS",
+          "evidence": "docs/SECURITY_REVIEW.md: internal pass 2026-12-11 (Bandit, pip-audit, headers, cookies; OFAC XML now parsed with defusedxml)",
+          "next": "Owner engages an external reviewer with docs/SECURITY_REVIEW.md as the brief"
         }
       ]
     },
@@ -101,9 +103,9 @@
         {
           "id": "S2.3",
           "title": "Solana wallet speed",
-          "status": "TESTING",
-          "evidence": "PR #285: 35 s to 31 s. Now: first view reads 10 transactions instead of 50, confirmed transactions cached for a day, one failed transaction no longer fails the page (backend/tests/test_chains.py)",
-          "next": "Owner times a Solana wallet in production (expected about a fifth of the RPC calls)"
+          "status": "ACCEPTED",
+          "evidence": "Production 2026-12-11: Solana wallet first view 6.4 s (was 31 s); owner signed in",
+          "next": ""
         },
         {
           "id": "S2.4",
@@ -203,7 +205,7 @@
           "id": "S4.5",
           "title": "Famous incident example transactions",
           "status": "TESTING",
-          "evidence": "frontend/examples.js (4 public incidents, hashes checked on Etherscan 2026-12-11, each with a post-mortem link); scripts/tests/test_examples_ui.cjs",
+          "evidence": "frontend/examples.js (4 public incidents, hashes checked on Etherscan 2026-12-11, each with a post-mortem link); scripts/tests/test_examples_ui.cjs; production 2026-12-11: Beanstalk and Nomad complete; Bybit/Euler receipt gap fixed in PR #336",
           "next": "Owner opens each example in production; add Bitcoin and TRON cases"
         }
       ]
@@ -492,7 +494,7 @@
           "id": "S12.6",
           "title": "Dashboard and website polish: icon set, typography, charts (MIT/ISC/OFL licences)",
           "status": "IN PROGRESS",
-          "evidence": "Lucide icons (ISC) and Inter font (OFL) shipped; scripts/tests/test_navicons_ui.cjs",
+          "evidence": "Lucide icons (ISC) and Inter font (OFL) shipped; scripts/tests/test_navicons_ui.cjs; scripts/ui_page_audit.py: 26 pages, 0 issues after PR #335",
           "next": "Page-by-page polish: empty states, tables, mobile; check each page with Playwright screenshots"
         }
       ]

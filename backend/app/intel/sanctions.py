@@ -14,7 +14,10 @@ import json
 import os
 import sys
 import uuid
-import xml.etree.ElementTree as ET
+import xml.etree.ElementTree as ET  # element types only; parsing goes through defusedxml
+
+from defusedxml import DefusedXmlException
+from defusedxml.ElementTree import fromstring as safe_fromstring
 from datetime import datetime, timedelta, timezone
 
 import httpx
@@ -71,7 +74,7 @@ def _local(tag: str) -> str:
 
 
 def parse_sdn_xml(data: bytes) -> dict:
-    root = ET.fromstring(data)
+    root = safe_fromstring(data)  # refuses entity expansion (XML bombs) and external entities
     publish_date, entries, total = None, [], 0
     for el in root.iter():
         if _local(el.tag) == "Publish_Date":
@@ -120,7 +123,7 @@ def ingest(data: bytes, url: str = OFAC_URL) -> dict:
     digest = hashlib.sha256(data).hexdigest()
     try:
         parsed = parse_sdn_xml(data)
-    except ET.ParseError as exc:
+    except (ET.ParseError, DefusedXmlException) as exc:
         _record_failure(version_id, url, f"Invalid XML: {exc}", digest)
         raise
     if parsed["records"] == 0:
