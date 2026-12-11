@@ -677,7 +677,7 @@ def status(user=Depends(get_current_user)):
     return {"interval_minutes": interval_minutes(), "background_job": interval_minutes() > 0,
             "last_run_at": STATE["last_run_at"], "last_run": STATE["last_run_summary"],
             "coverage": coverage_statement(), "real_time": False,
-            "mode": "websocket_accelerated_polling" if subscription_enabled() else "polling",
+            "mode": "websocket_accelerated_polling" if (subscription_enabled(BSC_EVENT_NETWORK) or subscription_enabled(ETH_EVENT_NETWORK)) else "polling",
             "event_subscription": subscription_status(BSC_EVENT_NETWORK),
             "event_subscriptions": {
                 BSC_EVENT_NETWORK: subscription_status(BSC_EVENT_NETWORK),
