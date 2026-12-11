@@ -1,3 +1,8 @@
+## 2026-12-11 — S4.4 raw storage state diffs
+
+- Extend the existing provider-gated EVM state-diff response with capped raw slot before/after values and explicit insert/update/clear labels. Slot meaning is not decoded.
+- Add transaction-page storage-diff rendering, provenance, truncation disclosure, and focused UI/backend tests. Exact-head CI is pending; status remains IN PROGRESS.
+
 # Changelog
 
 ## 2026-12-04 — Cinematic public home page
