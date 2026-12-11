@@ -71,3 +71,6 @@ Each entry is stored with category `bridge`, classification `OFFICIALLY CONFIRME
 ## Verified EVM contract metadata
 
 Contract ABI inspection uses the configured Blockscout public API or optional Blockscout PRO API. The explorer returns ABI and verification/proxy metadata where available. AMLPro displays the provider's verification status and source provenance; it does not independently audit verified source code. Public explorer availability varies by network, so contract inspection may be unavailable or incomplete on some chains.
+
+### OFAC refresh schedule
+The OFAC SDN dataset is loaded on first start and refreshed automatically every `AMLPRO_SANCTIONS_REFRESH_HOURS` hours (default 24; `0` turns it off). A failed download keeps the previous dataset and is retried every 30 minutes. Each refresh is audited as `sanctions.auto_update` and re-screens watchlists. Super Admins can still update by hand (Sanctions data → Update).
