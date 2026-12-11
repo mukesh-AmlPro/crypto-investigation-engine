@@ -80,7 +80,7 @@ test('mounted example action navigates through the existing investigateTx entry 
     getElementById: id => elements[id] || null,
     createElement: tag => {
       const node = new FakeElement(tag);
-      if (tag === 'button') elements.exampleButton = node;
+      if (tag === 'button') (elements.exampleButtons || (elements.exampleButtons = [])).push(node);
       if (tag === 'div' && elements.exampleList == null) {
         // The list gets its id after creation, so register by the returned id property lazily.
         const original = Object.getOwnPropertyDescriptor(node, 'id');
@@ -92,7 +92,7 @@ test('mounted example action navigates through the existing investigateTx entry 
   const opened = [];
   assert.equal(mount(document, { investigateTx: (...args) => opened.push(args) }), true);
   await Promise.resolve();
-  assert.ok(elements.exampleButton);
-  elements.exampleButton.listeners.click();
+  assert.ok(elements.exampleButtons && elements.exampleButtons.length === EXAMPLES.length);
+  elements.exampleButtons[0].listeners.click();
   assert.deepEqual(opened, [['ethereum', EXAMPLES[0].txHash]]);
 });
