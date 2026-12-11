@@ -52,3 +52,6 @@ tr:hover td{background:#ffffff05}
 
 /* Tables built by the shared table() helper in the control centre can hold long values: scroll them inside their card instead of widening the page. */
 [data-page="control"] .card{min-width:0}[data-page="control"] .card>div:not(.sectionhead){overflow-x:auto;max-width:100%}
+.freeze-chip{display:inline-block;margin:2px 4px 2px 0;padding:3px 9px;border-radius:999px;border:1px solid #ffffff22;background:#ffffff08;font-size:13px}
+.freeze-chip.on{border-color:#ff4d6a;background:#ff4d6a1f}
+.freeze-chip .good{color:#4fe0b3}.freeze-chip .bad{color:#ff6b84}
