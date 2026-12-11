@@ -69,10 +69,10 @@
         },
         {
           "id": "S1.8",
-          "title": "Evidence upload malware scanning (ClamAV)",
-          "status": "BLOCKED",
-          "evidence": "Fail-closed setting; no ClamAV daemon provisioned",
-          "next": "Owner decides: add a ClamAV service or allow uploads without scanning"
+          "title": "Evidence upload safety (type allowlist; ClamAV optional)",
+          "status": "TESTING",
+          "evidence": "Owner decision 2026-12-11: uploads without a ClamAV daemon. backend/app/upload_safety.py checks the file bytes (PDF without scripts, images, UTF-8 text, .docx/.xlsx without macros); backend/tests/test_upload_safety.py. ClamAV still used when configured.",
+          "next": "Owner uploads a PDF and an .exe renamed to .pdf in production"
         },
         {
           "id": "S1.9",

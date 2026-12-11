@@ -23,7 +23,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import Response
 from pydantic import BaseModel
 
-from app import audit, malware
+from app import audit, malware, upload_safety
 from app.auth import get_current_user, require_recent_authentication, require_roles
 from app.roles import SUPER_ADMIN
 from app.case_management import connect, ensure_case, record_event, utc_now
@@ -188,6 +188,15 @@ async def upload_evidence_file(case_id: str, file: UploadFile = File(...),
     data = b"".join(chunks)
     digest = hasher.hexdigest()
     filename = safe_filename(file.filename)
+    if upload_safety.enabled():
+        try:
+            kind = upload_safety.classify(data, file.filename or filename)
+        except upload_safety.Refused as exc:
+            audit.record_standalone("evidence.type_refused", actor=user, outcome="denied", target_type="case",
+                                    target_id=case_id, details={"sha256": digest, "filename": filename, "reason": str(exc)})
+            raise HTTPException(status_code=415, detail=str(exc)) from None
+    else:
+        kind = "unchecked"
     scan = await run_in_threadpool(malware.scan_bytes, data)
     if scan["status"] == "infected":
         audit.record_standalone("evidence.malware_rejected", actor=user, outcome="denied", target_type="case",
@@ -223,7 +232,8 @@ async def upload_evidence_file(case_id: str, file: UploadFile = File(...),
             db.execute("UPDATE cases SET updated_at=? WHERE id=?", (now, case_id))
             record_event(db, case_id, "evidence_file_uploaded", user["email"],
                          {"file_id": file_id, "evidence_id": evidence_id, "sha256": digest,
-                          "size_bytes": size, "filename": filename, "malware_scan": scan["status"]}, user=user)
+                          "size_bytes": size, "filename": filename, "malware_scan": scan["status"],
+                          "detected_type": kind}, user=user)
             row = db.execute("SELECT * FROM evidence_files WHERE id=?", (file_id,)).fetchone()
     except Exception:
         path.unlink(missing_ok=True)
