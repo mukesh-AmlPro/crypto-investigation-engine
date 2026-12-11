@@ -24,6 +24,7 @@ MAX_DEPTH = 8
 MAX_CALLS = 200
 MAX_LOGS = 500
 MAX_ACCOUNTS = 200
+MAX_STORAGE_SLOTS = 500
 TRANSFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
 ERROR_SELECTOR, PANIC_SELECTOR = "0x08c379a0", "0x4e487b71"
 PANIC_CODES = {0x01: "assertion failed", 0x11: "arithmetic overflow or underflow", 0x12: "division or modulo by zero",
