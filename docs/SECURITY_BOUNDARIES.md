@@ -15,6 +15,7 @@ This is the policy record for issue #143. Each section says what the code does t
 - Notes, case narratives, labels and imported canvases are stored and rendered as escaped text. The stored-XSS check runs in CI against the real API in Chromium.
 - Uploaded evidence files are encrypted at rest and checked by SHA-256 on download; they are never executed or served inline.
 - The password-reset link base (`AMLPRO_PASSWORD_RESET_URL`) is operator configuration, not user input.
+- Alert channels (`app/intel/alert_channels.py`): Slack, Discord and Telegram targets must be on the provider's own host (`hooks.slack.com`, `discord.com`/`discordapp.com`, `api.telegram.org`). A generic webhook must be `https` on port 443 without credentials; its host is refused if it is, or at send time resolves to, a private, loopback, link-local or reserved address, and redirects are not followed. Targets are stored encrypted, shown only as a hint, and never logged or audited. Webhook bodies are signed (HMAC-SHA256, `X-AMLPro-Signature`).
 
 ## Tenancy
 

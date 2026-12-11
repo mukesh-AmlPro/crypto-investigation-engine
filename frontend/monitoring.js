@@ -145,7 +145,7 @@
     $('monRun').addEventListener('click', runNow);
     $('alStatus').addEventListener('change', () => loadAlerts(true));
     $('npForm').addEventListener('submit', savePrefs);
-    const onPage = () => { if ((location.hash || '').slice(1) === 'watchlist' && signedInUser) { loadStatus(); loadAlerts(); loadPrefs(); } };
+    const onPage = () => { if ((location.hash || '').slice(1) === 'watchlist' && signedInUser) { loadStatus(); loadAlerts(); loadPrefs(); if (window.loadAlertChannels) window.loadAlertChannels(); } };
     window.addEventListener('hashchange', onPage);
     const wait = setInterval(() => { if (signedInUser) { clearInterval(wait); onPage(); } }, 500);
   });

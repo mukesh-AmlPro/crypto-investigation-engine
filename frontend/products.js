@@ -28,6 +28,7 @@
       lead: 'Watch addresses and Safe multisig wallets on a schedule and get alerts you can turn into cases.',
       caps: [[A, 'Address watchlists', 'Rules for incoming, outgoing and large transfers and new counterparties.'],
         [A, 'Alert lifecycle', 'Severity, acknowledgement, history and case-from-alert.'],
+        [A, 'Alert channels', 'In-app and email, plus Slack, Discord, Telegram and signed webhooks, each with its own severity level.'],
         [A, 'Safe multisig monitoring', 'Owners, threshold, pending and executed transactions, configuration changes.'],
         [P, 'Timing', 'Checks run on a schedule (polling). Real-time event subscriptions are not offered yet.']],
       steps: ['Add an address to the watchlist.', 'Choose the alert rules.', 'Review alerts as they arrive.', 'Open a case from an alert.'],

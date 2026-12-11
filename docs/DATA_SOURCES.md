@@ -48,6 +48,16 @@ UN, EU and UK consolidated lists do not publish blockchain addresses as structur
 ## Address labels
 Analyst notes (USER-ADDED NOTE) and sourced labels added or imported by the Super Admin, each with source URL or evidence reference, classification, confidence, publication and retrieval dates. AMLPro ships no pre-filled label database.
 
+## Outbound alert delivery
+
+Not a data source: AMLPro only sends to these hosts when a user adds an alert channel.
+
+| Host | Used for | Terms |
+|---|---|---|
+| hooks.slack.com | Slack incoming webhooks | https://slack.com/terms-of-service |
+| discord.com | Discord channel webhooks | https://discord.com/terms |
+| api.telegram.org | Telegram Bot API `sendMessage` | https://telegram.org/tos/bot-developers |
+
 ## Known limitations
 - Public explorers can be incomplete, delayed or rate limited; use the coverage indicators.
 - Balances are current values, never historical balances.
