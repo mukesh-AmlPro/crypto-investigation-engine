@@ -9,13 +9,18 @@ from decimal import Decimal
 
 import httpx
 
-from app.chains.base import (ChainAdapter, InvalidCursor, NotConfigured, NotFound, NotSupported, RateLimited, SourceUnavailable, decode_json_cursor,
+from app.chains.base import (_TTLCache, ChainAdapter, InvalidCursor, NotConfigured, NotFound, NotSupported, RateLimited, SourceUnavailable, decode_json_cursor,
                              scaled, transfer, ts_iso)
 from app.chains.validation import InvalidAddress, ss58_decode, v_tron
 
 
 # Solana transactions fetched in parallel per history page (public RPCs rate-limit beyond a few at a time).
 SOLANA_TX_CONCURRENCY = int(os.getenv("AMLPRO_SOLANA_TX_CONCURRENCY", "5"))
+# First wallet view fetches fewer transactions (each needs its own getTransaction call on the public RPC);
+# "Load more" continues from the cursor with the normal page size.
+SOLANA_FIRST_PAGE = int(os.getenv("AMLPRO_SOLANA_FIRST_PAGE", "10"))
+# Confirmed transactions never change, so their bodies are kept for a day (repeat views and paging are instant).
+SOLANA_TX_CACHE = _TTLCache(float(os.getenv("AMLPRO_SOLANA_TX_CACHE_SECONDS", "86400")), max_items=5000)
 
 
 def _enc(obj) -> str | None:
@@ -194,6 +199,7 @@ class Solana(ChainAdapter):
     history_note = ("Solana JSON-RPC: recent signatures (20 per page) with SOL and SPL token movements derived from "
                     "balance changes. Public RPC history depth depends on the node.")
     min_interval, min_interval_with_key = 0.35, 0.0
+    first_view_pages = 1  # wallet first view: one short page (SOLANA_FIRST_PAGE); "Load more" continues
     sources = [{"name": "Solana public RPC", "url": "https://api.mainnet-beta.solana.com", "type": "public RPC node",
                 "terms": "https://solana.com/rpc", "notes": "Heavily rate limited; set SOLANA_RPC_URL to a dedicated endpoint for volume."}]
 
@@ -264,11 +270,16 @@ class Solana(ChainAdapter):
         return out
 
     async def _tx(self, sig):
-        return await self.rpc("getTransaction", [sig, {"encoding": "jsonParsed", "maxSupportedTransactionVersion": 1}])
+        if (hit := SOLANA_TX_CACHE.get(sig)) is not None:
+            return hit
+        tx = await self.rpc("getTransaction", [sig, {"encoding": "jsonParsed", "maxSupportedTransactionVersion": 1}])
+        if tx and tx.get("blockTime"):
+            SOLANA_TX_CACHE.put(sig, tx)
+        return tx
 
     async def history(self, address, limit=20, cursor=None):
         a = self.validate(address)
-        opts = {"limit": min(max(limit, 1), 25)}
+        opts = {"limit": min(max(limit, 1), 25 if cursor else SOLANA_FIRST_PAGE)}
         if cursor:
             opts["before"] = cursor
         sigs = await self.rpc("getSignaturesForAddress", [a, opts]) or []
@@ -280,12 +291,21 @@ class Solana(ChainAdapter):
         async def one(sig):
             async with gate:
                 return await self._tx(sig)
-        txs = await asyncio.gather(*(one(s["signature"]) for s in sigs))
+        txs = await asyncio.gather(*(one(s["signature"]) for s in sigs), return_exceptions=True)
+        failed = [s["signature"] for s, tx in zip(sigs, txs) if isinstance(tx, BaseException)]
+        if sigs and len(failed) == len(sigs):
+            raise next(tx for tx in txs if isinstance(tx, BaseException))  # nothing usable: report the real error
         items = []
         for s, tx in zip(sigs, txs):
-            items.extend(self._movements(s["signature"], tx, a))
+            if not isinstance(tx, BaseException):
+                items.extend(self._movements(s["signature"], tx, a))
         nxt = sigs[-1]["signature"] if len(sigs) >= opts["limit"] else None
-        return self.history_result(a, items, next_cursor=nxt, complete=nxt is None, url=self.base_url)
+        result = self.history_result(a, items, next_cursor=nxt, complete=nxt is None and not failed, url=self.base_url)
+        if failed:  # one rate-limited transaction no longer fails the whole page; the gap is stated
+            result["partial_note"] = (f"{len(failed)} of {len(sigs)} transactions on this page could not be read from the RPC "
+                                      "(rate limit or timeout) and are missing; reload to retry.")
+            result["missing_transactions"] = failed
+        return result
 
     async def transaction(self, tx_hash):
         sig = tx_hash.strip()

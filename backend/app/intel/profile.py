@@ -44,6 +44,8 @@ async def collect_history(adapter, address: str, pages: int) -> tuple[list, dict
                              returned_transfers=len(page["items"]))
             source_retrievals.append(retrieval)
         complete, note = page.get("complete_history"), page.get("coverage_note") or note
+        if page.get("partial_note"):
+            partial_note = partial_note or page["partial_note"]
         if page.get("partial_source") or page.get("history_coverage") == "bounded":
             partial_note = partial_note or page.get("coverage_note") or "A source returned partial history."
         cursor = page.get("next_cursor")
@@ -139,6 +141,8 @@ async def build_profile(network: str, address: str, pages: int = 2, tenant_id: s
         result["balance"] = await adapter.balance(a)
     except ChainError as exc:
         result["balance"] = {"error": str(exc), "code": exc.code}
+    if pages == 2:  # the default first view; slow sources (one RPC call per transaction) show one short page first
+        pages = getattr(adapter, "first_view_pages", pages)
     items, coverage = await collect_history(adapter, a, pages)
     summary = summarise(items, a)
     coverage["transfers"] = len(items)
