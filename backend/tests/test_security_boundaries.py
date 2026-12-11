@@ -104,3 +104,19 @@ def test_evm_address_detection_lists_ethereum_first():
     ids = [c["id"] for c in _Client(app).get("/api/v1/chains/detect/0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045").json()["candidates"]]
     assert ids[0] == "ethereum"
     assert ids.index("near") > ids.index("polygon")
+
+
+@pytest.mark.parametrize("network, value, ok", [
+    ("ethereum", "undefined", False), ("ethereum", "0x" + "ab" * 32, True), ("ethereum", "ab" * 32, False),
+    ("bitcoin", "f4184fc596403b9d638783cf57adfe4c75c605f6356fbc91338530e9831e9e16", True), ("bitcoin", "undefined", False),
+    ("solana", "5" * 88, True), ("bitcoin", "has spaces in it and more text", False),
+])
+def test_transaction_hash_shape_is_checked_before_provider_calls(network, value, ok):
+    from app.intel.routes import tx_hash_format_ok
+    assert tx_hash_format_ok(network, value) is ok
+
+
+def test_malformed_transaction_hash_answers_422():
+    from fastapi.testclient import TestClient as _Client
+    r = _Client(app).get("/api/v1/intel/tx/ethereum/undefined1")
+    assert r.status_code == 422
