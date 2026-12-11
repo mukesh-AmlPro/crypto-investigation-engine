@@ -11,4 +11,4 @@ Order and reasons: [`docs/roadmap/ANALYSIS.md`](docs/roadmap/ANALYSIS.md).
    - Page-by-page polish with Playwright screenshots (S12.6).
    - For each change: branch from `origin/main`, add tests, run the backend suite, the node UI tests and `jarvis/tests`,
      update `docs/roadmap/roadmap.json`, run `python scripts/roadmap.py`, and open a PR. Only the owner approves merges.
-4. **Owner decisions still open:** STR/SAR (S8.5), ClamAV (S1.8), lawyer review and operator details (S12.4, S12.5), free API keys (S2.4), person OSINT after a lawyer (S10.3).
+4. **Owner:** free API keys (S2.4) and an external security reviewer (S1.9, brief in `docs/SECURITY_REVIEW.md`). Lawyer review, operator details and person OSINT are deferred (see ROADMAP.md).
