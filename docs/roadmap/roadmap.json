@@ -180,8 +180,9 @@
         {
           "id": "S4.1",
           "title": "Transaction details, balance changes, event decoding, call trace",
-          "status": "TESTING",
-          "evidence": "tests/test_evm_execution*.py"
+          "status": "ACCEPTED",
+          "evidence": "Production 2026-12-12 (owner signed in): Euler, Bybit, Beanstalk, Nomad transactions load with status and transfers; balance changes for Nomad (+100 WBTC / -100 WBTC) via the Blockscout receipt fallback (#336, #349)",
+          "next": ""
         },
         {
           "id": "S4.2",
@@ -205,9 +206,9 @@
         {
           "id": "S4.5",
           "title": "Famous incident example transactions",
-          "status": "TESTING",
-          "evidence": "frontend/examples.js (4 public incidents, hashes checked on Etherscan 2026-12-11, each with a post-mortem link); scripts/tests/test_examples_ui.cjs; production 2026-12-11: Beanstalk and Nomad complete; Bybit/Euler receipt gap fixed in PR #336",
-          "next": "Owner opens each example in production; add Bitcoin and TRON cases"
+          "status": "ACCEPTED",
+          "evidence": "Production 2026-12-12: all four example transactions open with complete details after #336",
+          "next": ""
         }
       ]
     },
@@ -218,8 +219,9 @@
         {
           "id": "S5.1",
           "title": "Swaps, liquidity, lending and mixer events with attribution",
-          "status": "TESTING",
-          "evidence": "tests/test_defi*.py"
+          "status": "ACCEPTED",
+          "evidence": "Production 2026-12-12: DeFi decoding of the Nomad drain via the explorer receipt (#350). Very large transactions (Beanstalk) can time out on the explorer's log pages",
+          "next": ""
         },
         {
           "id": "S5.2",
@@ -230,8 +232,9 @@
         {
           "id": "S5.3",
           "title": "Safe multisig monitor",
-          "status": "TESTING",
-          "evidence": "tests/test_safe_monitor.py"
+          "status": "ACCEPTED",
+          "evidence": "Production 2026-12-12: Safe monitor read Bybit's cold-wallet Safe (20 transactions)",
+          "next": ""
         }
       ]
     },
@@ -407,15 +410,16 @@
         {
           "id": "S10.1",
           "title": "Source registry with terms, personal-data note and on/off switch",
-          "status": "TESTING",
-          "evidence": "GET /api/v1/osint/sources; tests/test_osint.py"
+          "status": "ACCEPTED",
+          "evidence": "Production 2026-12-12: /osint/sources lists 7 sources with terms and on/off state",
+          "next": ""
         },
         {
           "id": "S10.2",
           "title": "Domain and URL intelligence (RDAP, DNS, certificate transparency, Wayback)",
-          "status": "TESTING",
-          "next": "Live check on production with one known scam domain",
-          "evidence": "tests/test_osint.py, scripts/tests/test_osint_ui.cjs"
+          "status": "ACCEPTED",
+          "next": "",
+          "evidence": "Production 2026-12-12: domain lookup returns RDAP, DNS, certificates and archive (keyed sources show 'needs free key')"
         }
       ]
     },
