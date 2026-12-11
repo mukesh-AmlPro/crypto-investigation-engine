@@ -1,10 +1,8 @@
+## 2026-12-11 — Public all-network evidence register
+
+- Link the public landing-page Coverage section to the dated 40-network register, with a safe new-tab link and a UI regression test. Keep the live network status and provider limitations explicit.
+
 # Changelog
-
-## 2026-12-11 — S2.5 per-network capability register
-
-- Added `NETWORK_STATUS.md` with all 40 registered networks, the 37 default-enabled distinction, dated public-source results, pagination evidence and explicit provider/protocol limitations.
-- Added a PowerShell refresh command alongside the POSIX command. Network status remains a dated observation, not a permanent guarantee.
-
 
 ## 2026-12-04 — Cinematic public home page
 
