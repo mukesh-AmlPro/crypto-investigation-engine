@@ -31,6 +31,7 @@ from app.intel.analytics import router as analytics_router
 from app.intel.org_lists import router as org_lists_router
 from app.intel.risk_rules import router as risk_rules_router
 from app.intel.osint import router as osint_router
+from app.intel.customers import router as customers_router
 from app.intel.scam_network import router as scam_router
 from app.intel.approvals import router as approvals_router
 from app.intel.safe_monitor import router as safe_router
@@ -149,6 +150,7 @@ app.include_router(analytics_router, prefix=settings.API_PREFIX, dependencies=in
 app.include_router(org_lists_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(risk_rules_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(osint_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
+app.include_router(customers_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(scam_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(approvals_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(safe_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)

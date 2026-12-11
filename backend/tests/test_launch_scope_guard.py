@@ -38,7 +38,10 @@ def test_screening_routes_are_blockchain_only():
     paths = [p for p in _api_paths() if "screen" in p]
     # Every screening route takes blockchain addresses or transactions. A new one must be reviewed and added here.
     assert sorted(paths) == sorted(["/api/v1/intel/sanctions/screen/{network}/{address}", "/api/v1/workspace/watchlist/rescreen",
-                                    "/api/v1/intel/screen", "/api/v1/intel/screen/transaction"])
+                                    "/api/v1/intel/screen", "/api/v1/intel/screen/transaction",
+                                    # Reviewed 2026-12-11: screens a customer's saved blockchain addresses via /intel/screen;
+                                    # a customer record holds no identity data and no person is screened.
+                                    "/api/v1/customers/{customer_id}/screen"])
     person = re.compile(r"\b(pep|politically exposed|adverse[- ]media|date of birth|passport|national id|kyc)\b", re.I)
     for p in (APP / "intel" / "screening.py", FRONTEND / "index.html"):
         text = p.read_text(encoding="utf-8")
