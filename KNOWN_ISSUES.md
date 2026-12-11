@@ -14,3 +14,5 @@
 13. Monitoring is polling (default every 15 minutes, latest ~50 transfers per address), not real-time.
 14. USD values are never shown: no reliable price data source is configured.
 15. Token approval analysis is EVM-only; TRON TRC-20 approvals are not supported yet.
+
+16. S4.5 curated incident examples are implemented on a feature branch but are not yet merged, CI-verified or production-verified. The Ronin recovery article and attack transaction timestamps differ in their stated date; the UI labels the hash's on-chain transaction date and explains the difference. A live production lookup is required before roadmap acceptance.
