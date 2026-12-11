@@ -29,3 +29,7 @@
 - 2026-12-04 (evening): PRs #38–#44 merged by Claude at owner's request. Scam network `app/intel/scam_network.py` + `frontend/scamnetwork.js`. Tests 346.
 - 2026-12-04 (evening): PR #45 merged. Approvals `app/intel/approvals.py` + `frontend/approvals.js`, docs/APPROVALS.md. Tests 350. All master-prompt feature sections now have code; next = live verification on the owner's machine.
 - 2026-12-04 (night): PRs #49–#52: screening, intelligence review workflow, case links/findings/decision/report, public website + scam reports. Tests 362. All master-prompt sections now have code; remaining work is live verification and provider keys (Polygon/Base history, Polkadot Subscan, Bitcoin Cash).
+
+
+## 2026-12-11 S2.5 network register
+- Branch `docs/s2-5-network-status` is based on latest verified main `721e7ef15e8313e76a4d413ec23043a0357e2d76`. Added the 40-network register with 37 default-enabled entries, dated public matrix results, pagination caveats and refresh instructions. CI run 48813215512 logged 32 LIVE, 5 PARTIAL, 3 RATE_LIMITED (of 40); backend regression run 48813215748 passed 1,042 tests on Linux and Windows. Documentation branch is not merged; S2.5 remains IN PROGRESS until review/merge and live production verification. Next eligible roadmap task is S7.4 after PR preparation.
