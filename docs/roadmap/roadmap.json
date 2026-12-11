@@ -265,7 +265,9 @@
         {
           "id": "S6.5",
           "title": "Real-time subscriptions beyond BNB Smart Chain",
-          "status": "NOT STARTED"
+          "status": "TESTING",
+          "evidence": "backend/app/intel/monitoring.py EVENT_NETWORKS (BNB, Ethereum, Polygon, Arbitrum, Optimism, Avalanche); tests/test_monitoring.py",
+          "next": "Production: watch an Ethereum address and confirm event_subscriptions shows it connected"
         },
         {
           "id": "S6.6",
