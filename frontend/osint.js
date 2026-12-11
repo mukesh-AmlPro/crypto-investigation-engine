@@ -45,6 +45,16 @@
     return kv([['Latest snapshot', e(ts || 'None')]]) +
       (d.snapshot_url ? `<p><a href="${e(d.snapshot_url)}" target="_blank" rel="noopener noreferrer nofollow">Open archived copy</a></p>` : '') + src(sec);
   }
+  function sbHtml(sec) {
+    if (!sec) return '';
+    if (sec.status === 'not_configured') return `<p class="hint">${e(sec.source)}: ${e(sec.hint || 'not configured')}</p>`;
+    if (!sec.data) return `<p class="hint">${e(sec.source)}: ${e(STATE[sec.status] ? STATE[sec.status][1] : sec.status)}</p>`;
+    const d = sec.data;
+    return (d.listed
+      ? `<div class="ind on">⚠ Suspected: ${e(d.described.join(', '))}. <a href="${e(d.advisory)}" target="_blank" rel="noopener noreferrer">Advisory provided by Google</a></div>`
+      : '<p class="hint">Google Safe Browsing: not on Google\'s lists of unsafe sites.</p>') +
+      `<p class="hint">${e(d.note)}</p>` + src(sec);
+  }
   function threatHtml(uh, tf) {
     const part = (sec, body) => {
       if (!sec) return '';
@@ -75,7 +85,7 @@
     el('osDns').innerHTML = dnsHtml(r.dns); badge('osDnsState', r.dns);
     el('osCerts').innerHTML = certHtml(r.certificates); badge('osCertState', r.certificates);
     el('osWb').innerHTML = wbHtml(r.wayback); badge('osWbState', r.wayback);
-    if (el('osThreat')) { el('osThreat').innerHTML = threatHtml(r.urlhaus, r.threatfox); badge('osThreatState', r.urlhaus); }
+    if (el('osThreat')) { el('osThreat').innerHTML = sbHtml(r.safebrowsing) + threatHtml(r.urlhaus, r.threatfox); badge('osThreatState', r.safebrowsing); }
     el('osNote').textContent = r.note || '';
   }
 
