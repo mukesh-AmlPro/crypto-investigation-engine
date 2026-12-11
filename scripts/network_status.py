@@ -32,7 +32,7 @@ def row(network: str) -> list[str]:
     if not enabled:
         status = f"Off: {registry.DISABLED_REASONS.get(network, 'switched off in this deployment')}"
     elif key:
-        status = f"On ({key[0]} needs free `{key[1]}`)"
+        status = f"On ({key[0]} needs {key[2]})" if len(key) > 2 else f"On ({key[0]} needs free `{key[1]}`)"
     else:
         status = "On"
     return [

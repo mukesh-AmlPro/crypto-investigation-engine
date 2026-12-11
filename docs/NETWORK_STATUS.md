@@ -16,7 +16,7 @@ What AMLPro can do on each network. Columns come from each adapter's declared ca
 | Bitcoin ⭐ | UTXO | BTC | On | ✅ | ✅ | ✅ | — | ✅ | — | [Blockstream Esplora](https://blockstream.info/api) |
 | Ethereum ⭐ | EVM | ETH | On | ✅ | ✅ | ✅ | ✅ | — | USDT, USDC | [Ethereum JSON-RPC](https://ethereum-rpc.publicnode.com); [Ethereum JSON-RPC (eth.llamarpc.com)](https://eth.llamarpc.com) |
 | TRON ⭐ | Account | TRX | On | ✅ | ✅ | ✅ | — | — | USDT | [TronGrid](https://api.trongrid.io) |
-| BNB Smart Chain | EVM | BNB | On (history needs free `AMLPRO_ETHERSCAN_API_KEY`) | ✅ | ✅ | ✅ | ✅ | — | — | [BNB Smart Chain JSON-RPC](https://bsc-rpc.publicnode.com); [BNB Smart Chain JSON-RPC (bsc-dataseed.bnbchain.org)](https://bsc-dataseed.bnbchain.org) |
+| BNB Smart Chain | EVM | BNB | On (history needs a paid Etherscan plan; free keys do not cover BNB Smart Chain) | ✅ | ✅ | ✅ | ✅ | — | — | [BNB Smart Chain JSON-RPC](https://bsc-rpc.publicnode.com); [BNB Smart Chain JSON-RPC (bsc-dataseed.bnbchain.org)](https://bsc-dataseed.bnbchain.org) |
 | Polygon | EVM | POL | On | ✅ | ✅ | ✅ | ✅ | — | — | [Polygon JSON-RPC](https://polygon-bor-rpc.publicnode.com); [Polygon JSON-RPC (polygon-rpc.com)](https://polygon-rpc.com) |
 | Arbitrum One | EVM | ETH | On | ✅ | ✅ | ✅ | ✅ | — | — | [Arbitrum One JSON-RPC](https://arbitrum-one-rpc.publicnode.com); [Arbitrum One JSON-RPC (arb1.arbitrum.io)](https://arb1.arbitrum.io/rpc) |
 | Optimism | EVM | ETH | On | ✅ | ✅ | ✅ | ✅ | — | — | [Optimism JSON-RPC](https://optimism-rpc.publicnode.com); [Optimism JSON-RPC (mainnet.optimism.io)](https://mainnet.optimism.io) |
