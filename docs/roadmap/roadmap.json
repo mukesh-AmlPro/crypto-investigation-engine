@@ -55,10 +55,10 @@
         },
         {
           "id": "S1.6",
-          "title": "Protect main on GitHub Free: main guard check, CODEOWNERS, Dependabot, read-only workflow tokens",
-          "status": "CODE COMPLETE",
-          "evidence": ".github/workflows/main-guard.yml, .github/dependabot.yml",
-          "next": "Full enforced branch protection after GitHub Pro (owner, at launch)"
+          "title": "Branch protection on main (ruleset with 6 required checks) plus main guard, CODEOWNERS, Dependabot",
+          "status": "ACCEPTED",
+          "evidence": "Repo public again (owner decision); ruleset 'AMLPro Main Branch Protection' active, checked on production GitHub 2026-12-11",
+          "next": "—"
         },
         {
           "id": "S1.7",
@@ -94,8 +94,8 @@
           "id": "S2.2",
           "title": "Bitcoin, Ethereum, TRON end-to-end (wallet, tx, trace)",
           "status": "TESTING",
-          "evidence": "Production spot checks 2026-12-11 (BTC wallet 376 ms, TRON wallet, BTC trace)",
-          "next": "Record a repeatable live check in TEST_RESULTS.md"
+          "evidence": "backend/scripts/tier1_live_check.py runs daily and on every PR (job \"Tier-1 end-to-end\"); tests/test_tier1_live_check.py",
+          "next": "Mark ACCEPTED after the first green CI run on main"
         },
         {
           "id": "S2.3",

@@ -33,8 +33,9 @@ Reviewed 2026-12-11 against `main` (#298). Status per item is in [`ROADMAP.md`](
    AMLPro does not screen people, which keeps DPDP risk low. Recommendation: build OSINT for domains/URLs and
    wallet-linked public pages first; add person identifiers only after a lawyer confirms a lawful basis and
    the legal page is updated. Marked BLOCKED (S10.3).
-2. **Private repository vs. branch protection.** Making the repo private on GitHub Free switched off ruleset
-   enforcement. Either GitHub Pro (paid) or accept merges without enforced protection. Marked BLOCKED (S1.6).
+2. **Private repository vs. branch protection and CI minutes.** Resolved 2026-12-11: the private repo used up the
+   free Actions minutes and switched off ruleset enforcement, so the owner made it public again (history scanned
+   for secrets first: none). CI is free and the ruleset is enforced again.
 3. **"Mostly free" vs. data quality.** Free public RPCs and explorers limit history on some networks
    (PARTIAL/DEGRADED). Free API keys (Etherscan, Subscan, Blockchair) fix most of it; no payment needed.
 4. **Ollama vs. 8 GB RAM.** A 3B model runs but slowly next to the browser and IDE; the LLM stays optional so

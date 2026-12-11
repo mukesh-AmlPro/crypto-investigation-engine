@@ -4,7 +4,7 @@ Generated from `docs/roadmap/roadmap.json` by `scripts/roadmap.py` · last updat
 
 ## Overall: 51% █████░░░░░
 
-ACCEPTED: 17 · TESTING: 22 · CODE COMPLETE: 4 · IN PROGRESS: 4 · BLOCKED: 6 · NOT STARTED: 22 · total items: 75
+ACCEPTED: 18 · TESTING: 22 · CODE COMPLETE: 3 · IN PROGRESS: 4 · BLOCKED: 6 · NOT STARTED: 22 · total items: 75
 
 Percentages are calculated from status weights, not estimated: NOT STARTED = 0%, IN PROGRESS = 30%, BLOCKED = 0%, CODE COMPLETE = 60%, TESTING = 80%, ACCEPTED = 100%. Code being complete is not the same as being accepted: ACCEPTED needs CI tests plus a production check with real data.
 
@@ -12,7 +12,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0%,
 
 | Section | Progress | Accepted | Testing | Code complete | In progress | Blocked | Not started |
 |---|---|---|---|---|---|---|---|
-| [S1 Platform, security and access](#s1) | 56% ██████░░░░ | 2 | 3 | 1 | 0 | 1 | 2 |
+| [S1 Platform, security and access](#s1) | 60% ██████░░░░ | 3 | 3 | 0 | 0 | 1 | 2 |
 | [S2 Data engine and networks](#s2) | 52% █████░░░░░ | 2 | 1 | 0 | 1 | 1 | 1 |
 | [S3 AMLPro Trace](#s3) | 78% ████████░░ | 3 | 1 | 1 | 1 | 0 | 0 |
 | [S4 AMLPro Explorer](#s4) | 52% █████░░░░░ | 1 | 2 | 0 | 0 | 0 | 2 |
@@ -36,7 +36,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0%,
 - **ACCEPTED**: Automated tests pass in CI and the feature was verified on production with real data (date in evidence).
 
 <a id="s1"></a>
-## S1 Platform, security and access: 56%
+## S1 Platform, security and access: 60%
 
 | ID | Item | Status | Evidence | Next step |
 |---|---|---|---|---|
@@ -45,7 +45,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0%,
 | S1.3 | Email delivery through Brevo HTTPS | **ACCEPTED** | tests/test_email_https_provider.py; production email test 2026-12-10 | — |
 | S1.4 | RBAC, tenant isolation, CSRF, rate limits, tamper-evident audit log | **TESTING** | tests/test_rbac_matrix.py, test_security_*.py, Stored XSS check (Chromium) | — |
 | S1.5 | Secrets kept out of code and logs; egress host review | **TESTING** | tests/test_security_boundaries.py, docs/EGRESS_HOSTS.txt | — |
-| S1.6 | Protect main on GitHub Free: main guard check, CODEOWNERS, Dependabot, read-only workflow tokens | **CODE COMPLETE** | .github/workflows/main-guard.yml, .github/dependabot.yml | Full enforced branch protection after GitHub Pro (owner, at launch) |
+| S1.6 | Branch protection on main (ruleset with 6 required checks) plus main guard, CODEOWNERS, Dependabot | **ACCEPTED** | Repo public again (owner decision); ruleset 'AMLPro Main Branch Protection' active, checked on production GitHub 2026-12-11 | — |
 | S1.7 | Backup and tested restore | **NOT STARTED** | — | Document Railway volume backup and run one restore drill |
 | S1.8 | Evidence upload malware scanning (ClamAV) | **BLOCKED** | Fail-closed setting; no ClamAV daemon provisioned | Owner decides: add a ClamAV service or allow uploads without scanning |
 | S1.9 | External security review | **NOT STARTED** | — | — |
@@ -56,7 +56,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0%,
 | ID | Item | Status | Evidence | Next step |
 |---|---|---|---|---|
 | S2.1 | Network registry with live health checks (37 networks) | **ACCEPTED** | tests/test_chains.py; production overview 36/37 LIVE 2026-12-11 | — |
-| S2.2 | Bitcoin, Ethereum, TRON end-to-end (wallet, tx, trace) | **TESTING** | Production spot checks 2026-12-11 (BTC wallet 376 ms, TRON wallet, BTC trace) | Record a repeatable live check in TEST_RESULTS.md |
+| S2.2 | Bitcoin, Ethereum, TRON end-to-end (wallet, tx, trace) | **TESTING** | backend/scripts/tier1_live_check.py runs daily and on every PR (job "Tier-1 end-to-end"); tests/test_tier1_live_check.py | Mark ACCEPTED after the first green CI run on main |
 | S2.3 | Solana wallet speed | **IN PROGRESS** | PR #285: 35 s to 31 s | Cache signatures and fetch fewer transactions on first view |
 | S2.4 | Provider keys for PARTIAL networks (Etherscan, Subscan, Blockchair) | **BLOCKED** | — | Owner adds free API keys in Control centre |
 | S2.5 | Per-network feature register (NETWORK_STATUS.md) | **NOT STARTED** | — | — |

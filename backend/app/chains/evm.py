@@ -148,6 +148,8 @@ def _is_restricted_log_query_error(exc: Exception | str) -> bool:
     ))
 
 
+TOKEN_BALANCE_TIMEOUT = float(os.getenv("AMLPRO_TOKEN_BALANCE_TIMEOUT_SECONDS", "8"))
+
 class EVMChain(ChainAdapter):
     family = "EVM"
     decimals = 18
@@ -311,14 +313,16 @@ class EVMChain(ChainAdapter):
     async def balance(self, address):
         a = self.validate(address)
         wei = await self.rpc("eth_getBalance", [a, "latest"])
-        tokens = []
+        tokens, token_note = [], None
         bases = [c for c in self.history_candidates() if c[0] == "blockscout"]
         if bases:
             try:
                 api_base = bases[0][1]
                 key = {"apikey": self.blockscout_key} if "api.blockscout.com" in api_base else None
+                # Wallets holding thousands of (mostly spam) tokens make this list slow; the native balance must not
+                # wait for it. One attempt, bounded time; on failure say so instead of showing "no tokens".
                 rows = await self.request("GET", f"{api_base}/addresses/{a}/token-balances", params=key, not_found_ok=True,
-                                          source="Blockscout") or []
+                                          source="Blockscout", timeout=TOKEN_BALANCE_TIMEOUT, attempts=1) or []
                 for row in rows:
                     tok = row.get("token") or {}
                     if tok.get("type") == "ERC-20" and row.get("value") not in (None, "0"):
@@ -326,8 +330,11 @@ class EVMChain(ChainAdapter):
                                        "balance": scaled(row.get("value"), int(tok.get("decimals") or 0))})
             except Exception:
                 tokens = []
-        return self.balance_result(a, scaled(int(wei, 16), 18), tokens=tokens, url=self.rpc_url,
-                                   extra={"token_balances_source": "Blockscout" if tokens else None})
+                token_note = "Token balances could not be retrieved in time from Blockscout; the native balance is shown."
+        extra = {"token_balances_source": "Blockscout" if tokens else None}
+        if token_note:
+            extra["token_balances_note"] = token_note
+        return self.balance_result(a, scaled(int(wei, 16), 18), tokens=tokens, url=self.rpc_url, extra=extra)
 
     async def _token_meta(self, contract: str) -> tuple[str | None, int | None]:
         try:
