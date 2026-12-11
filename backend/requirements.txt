@@ -4,7 +4,7 @@ pydantic
 pytest
 pytest-asyncio
 httpx
-cryptography>=43
+cryptography>=51.0.1
 python-multipart>=0.0.18
 reportlab>=4.2
 openpyxl>=3.1.5
