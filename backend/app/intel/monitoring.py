@@ -225,6 +225,10 @@ def ensure_schema(db):
         assigned_user_id TEXT, case_id TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, resolved_at TEXT,
         UNIQUE(watch_id, alert_type, tx_hash))""")
     db.execute("CREATE INDEX IF NOT EXISTS idx_alerts_owner ON monitor_alerts(owner_user_id, status, created_at)")
+    db.execute("""CREATE TABLE IF NOT EXISTS monitor_alert_comments (
+        id TEXT PRIMARY KEY, alert_id TEXT NOT NULL, tenant_id TEXT NOT NULL, user_id TEXT NOT NULL,
+        body TEXT NOT NULL, created_at TEXT NOT NULL)""")
+    db.execute("CREATE INDEX IF NOT EXISTS idx_alert_comments ON monitor_alert_comments(alert_id, created_at)")
     db.execute("""CREATE TABLE IF NOT EXISTS notification_prefs (
         user_id TEXT PRIMARY KEY, email_enabled INTEGER NOT NULL DEFAULT 0,
         min_severity TEXT NOT NULL DEFAULT 'high', updated_at TEXT NOT NULL)""")
@@ -651,14 +655,37 @@ def _decode_alert_cursor(cursor: str) -> tuple[str, str]:
         raise HTTPException(status_code=400, detail="Invalid alert pagination cursor") from exc
 
 
+def _alert_extras(db, alert_ids: list[str]) -> dict:
+    """Assignee e-mail and comment count for a page of alerts."""
+    if not alert_ids:
+        return {}
+    marks = ",".join("?" * len(alert_ids))
+    out = {i: {"assignee_email": None, "comment_count": 0} for i in alert_ids}
+    for r in db.execute(f"""SELECT a.id, u.email FROM monitor_alerts a JOIN users u ON u.id=a.assigned_user_id
+                           WHERE a.id IN ({marks})""", alert_ids).fetchall():
+        out[r[0]]["assignee_email"] = r[1]
+    for r in db.execute(f"""SELECT alert_id, COUNT(*) FROM monitor_alert_comments WHERE alert_id IN ({marks})
+                           GROUP BY alert_id""", alert_ids).fetchall():
+        out[r[0]]["comment_count"] = r[1]
+    return out
+
+
 @router.get("/alerts")
 def list_alerts(status: str | None = Query(default=None, pattern="^(open|acknowledged|resolved)$"),
                 network: str | None = Query(default=None, max_length=40),
+                severity: str | None = Query(default=None, pattern="^(low|medium|high|critical)$"),
+                assigned: str | None = Query(default=None, pattern="^(me|unassigned|any)$"),
                 limit: int = Query(default=100, ge=1, le=500),
                 cursor: str | None = Query(default=None, max_length=512), user=Depends(get_current_user)):
     where, params = _alert_scope(user)
     if status:
         where += " AND status=?"; params.append(status)
+    if severity:
+        where += " AND severity=?"; params.append(severity)
+    if assigned == "me":
+        where += " AND assigned_user_id=?"; params.append(user["id"])
+    elif assigned == "unassigned":
+        where += " AND assigned_user_id IS NULL"
     if network:
         where += " AND network=?"; params.append(network)
     if cursor:
@@ -672,10 +699,11 @@ def list_alerts(status: str | None = Query(default=None, pattern="^(open|acknowl
         counts_where, counts_params = _alert_scope(user)
         counts = dict(db.execute(f"SELECT status, COUNT(*) FROM monitor_alerts WHERE {counts_where} GROUP BY status",
                                  counts_params).fetchall())
-    has_more = len(rows) > limit
-    page = rows[:limit]
+        has_more = len(rows) > limit
+        page = rows[:limit]
+        extra = _alert_extras(db, [r["id"] for r in page])
     next_cursor = _encode_alert_cursor(page[-1]["created_at"], page[-1]["id"]) if has_more and page else None
-    return {"items": [{**dict(r), "details": json.loads(r["details_json"])} for r in page],
+    return {"items": [{**dict(r), "details": json.loads(r["details_json"]), **extra.get(r["id"], {})} for r in page],
             "counts": counts, "next_cursor": next_cursor, "has_more": has_more,
             "coverage": coverage_statement()}
 
@@ -723,6 +751,54 @@ def update_alert(alert_id: str, payload: AlertUpdate, user=Depends(get_current_u
         audit.record(db, "monitoring.alert_updated", actor=user, target_type="alert", target_id=alert_id, details=changes)
         r = db.execute("SELECT * FROM monitor_alerts WHERE id=?", (alert_id,)).fetchone()
         return {**dict(r), "details": json.loads(r["details_json"])}
+
+
+class CommentIn(BaseModel):
+    model_config = {"extra": "forbid"}
+    body: str = Field(min_length=1, max_length=2000)
+
+
+def _comments(db, alert_id: str) -> list[dict]:
+    rows = db.execute("""SELECT c.id, c.body, c.created_at, c.user_id, u.email FROM monitor_alert_comments c
+                         LEFT JOIN users u ON u.id=c.user_id WHERE c.alert_id=? ORDER BY c.created_at, c.id""",
+                      (alert_id,)).fetchall()
+    return [{"id": r["id"], "body": r["body"], "created_at": r["created_at"], "author": r["email"] or "former user"}
+            for r in rows]
+
+
+@router.get("/alerts/{alert_id}/comments")
+def list_alert_comments(alert_id: str, user=Depends(get_current_user)):
+    with connect() as db:
+        ensure_schema(db)
+        _get_alert(db, alert_id, user)
+        return {"items": _comments(db, alert_id)}
+
+
+@router.post("/alerts/{alert_id}/comments", status_code=201)
+def add_alert_comment(alert_id: str, payload: CommentIn, user=Depends(get_current_user)):
+    body = payload.body.strip()
+    if not body:
+        raise HTTPException(status_code=422, detail="Comment is empty")
+    with connect() as db:
+        ensure_schema(db)
+        row = _get_alert(db, alert_id, user)
+        db.execute("INSERT INTO monitor_alert_comments (id,alert_id,tenant_id,user_id,body,created_at) VALUES (?,?,?,?,?,?)",
+                   (str(uuid.uuid4()), alert_id, row["tenant_id"], user["id"], body, now_iso()))
+        db.execute("UPDATE monitor_alerts SET updated_at=? WHERE id=?", (now_iso(), alert_id))
+        audit.record(db, "monitoring.alert_commented", actor=user, target_type="alert", target_id=alert_id,
+                     details={"length": len(body)})
+        return {"items": _comments(db, alert_id)}
+
+
+@router.get("/assignees")
+def alert_assignees(user=Depends(get_current_user)):
+    """Who an alert can be assigned to: any active user of the tenant for a Super Admin, otherwise only yourself."""
+    if user["role"] != SUPER_ADMIN:
+        return {"items": [{"email": user["email"], "self": True}]}
+    with connect() as db:
+        rows = db.execute("SELECT email FROM users WHERE tenant_id=? AND is_active=1 ORDER BY lower(email)",
+                          (user.get("tenant_id", "default"),)).fetchall()
+    return {"items": [{"email": r["email"], "self": r["email"] == user["email"]} for r in rows]}
 
 
 @router.post("/alerts/{alert_id}/case", status_code=201)
