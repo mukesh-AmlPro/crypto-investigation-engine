@@ -4,7 +4,7 @@ AMLPro Crypto Investigator is a standalone blockchain investigation product. Its
 
 **In scope:** sanctions screening is limited to blockchain addresses and the distinct addresses participating in blockchain transactions. It uses network-aware address matching, source provenance, reviewable intelligence labels, and explicit data-coverage limitations.
 
-**Out of scope (deliberately removed):** AML learning academy, PEP/adverse-media screening, customer onboarding and customer risk assessment, JRA, and STR/SMR reporting studio. AMLPro is not a general customer due-diligence or regulatory filing platform.
+**Out of scope (deliberately removed):** AML learning academy, PEP/adverse-media screening, customer onboarding and customer risk assessment, JRA, and STR/SMR reporting studio (owner decision 2026-12-11: a case can export a *draft facts sheet* for the reporting entity's MLRO; AMLPro never files reports or imitates an official form). AMLPro is not a general customer due-diligence or regulatory filing platform.
 
 ## Modules and status
 

@@ -361,10 +361,10 @@
         },
         {
           "id": "S8.5",
-          "title": "STR/SAR report template",
-          "status": "BLOCKED",
-          "evidence": "Earlier master plan §5 (AI_HANDOVER.md) excludes exchange-style STR / maker-checker workflows",
-          "next": "Owner decides: keep excluded, or allow an analyst-reviewed STR draft from a case"
+          "title": "STR/SAR draft facts sheet from a case",
+          "status": "TESTING",
+          "evidence": "Owner decision 2026-12-11. backend/app/case_report.py str_facts (report?format=str-facts, Markdown, marked DRAFT, no filing, not an official form); backend/tests/test_case_report.py; \"STR facts (draft)\" button on the case",
+          "next": "MLRO reviews one real draft"
         }
       ]
     },
