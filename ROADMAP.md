@@ -4,7 +4,7 @@ Generated from `docs/roadmap/roadmap.json` by `scripts/roadmap.py` · last updat
 
 ## Overall: 67% ███████░░░
 
-ACCEPTED: 20 · TESTING: 33 · CODE COMPLETE: 4 · IN PROGRESS: 5 · BLOCKED: 6 · NOT STARTED: 7 · total items: 75
+ACCEPTED: 20 · TESTING: 33 · CODE COMPLETE: 4 · IN PROGRESS: 6 · BLOCKED: 6 · NOT STARTED: 6 · total items: 75
 
 Percentages are calculated from status weights, not estimated: NOT STARTED = 0%, IN PROGRESS = 30%, BLOCKED = 0%, CODE COMPLETE = 60%, TESTING = 80%, ACCEPTED = 100%. Code being complete is not the same as being accepted: ACCEPTED needs CI tests plus a production check with real data.
 
@@ -15,7 +15,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0%,
 | [S1 Platform, security and access](#s1) | 71% ███████░░░ | 4 | 3 | 0 | 0 | 1 | 1 |
 | [S2 Data engine and networks](#s2) | 55% ██████░░░░ | 3 | 0 | 0 | 1 | 1 | 1 |
 | [S3 AMLPro Trace](#s3) | 78% ████████░░ | 3 | 1 | 1 | 1 | 0 | 0 |
-| [S4 AMLPro Explorer](#s4) | 52% █████░░░░░ | 1 | 2 | 0 | 0 | 0 | 2 |
+| [S4 AMLPro Explorer](#s4) | 58% ██████░░░░ | 1 | 2 | 0 | 1 | 0 | 1 |
 | [S5 AMLPro DeFi](#s5) | 87% █████████░ | 1 | 2 | 0 | 0 | 0 | 0 |
 | [S6 AMLPro Monitor](#s6) | 63% ██████░░░░ | 0 | 4 | 1 | 0 | 0 | 1 |
 | [S7 AMLPro Risk](#s7) | 74% ███████░░░ | 3 | 2 | 1 | 0 | 0 | 1 |
@@ -75,14 +75,14 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0%,
 | S3.6 | Account-model (EVM) wallet clustering | **IN PROGRESS** | UTXO clustering exists; EVM heuristics partial | — |
 
 <a id="s4"></a>
-## S4 AMLPro Explorer: 52%
+## S4 AMLPro Explorer: 58%
 
 | ID | Item | Status | Evidence | Next step |
 |---|---|---|---|---|
 | S4.1 | Transaction details, balance changes, event decoding, call trace | **TESTING** | tests/test_evm_execution*.py | — |
 | S4.2 | Call-data decoder and contract inspector | **ACCEPTED** | Production check 2026-12-11 | — |
 | S4.3 | Transaction simulation and gas profiler | **TESTING** | docs/EVM_GAS_PROFILER.md | — |
-| S4.4 | State changes view (storage diffs) | **NOT STARTED** | — | — |
+| S4.4 | State changes view (storage diffs) | **IN PROGRESS** | Existing main exposed provider-gated balance deltas and changed-slot counts; this branch adds bounded raw slot before/after values, typed provider behavior, and UI regression tests. | Exact-head backend/UI/security CI, owner review/merge, then authorized production check with a supported RPC; do not infer ABI meaning or mark accepted from fixtures. |
 | S4.5 | Famous incident example transactions | **NOT STARTED** | — | — |
 
 <a id="s5"></a>
