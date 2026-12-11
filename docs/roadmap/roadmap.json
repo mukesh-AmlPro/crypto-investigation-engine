@@ -192,7 +192,9 @@
         {
           "id": "S4.4",
           "title": "State changes view (storage diffs)",
-          "status": "NOT STARTED"
+          "status": "IN PROGRESS",
+          "evidence": "Existing main exposed provider-gated balance deltas and changed-slot counts; this branch adds bounded raw slot before/after values, typed provider behavior, and UI regression tests.",
+          "next": "Exact-head backend/UI/security CI, owner review/merge, then authorized production check with a supported RPC; do not infer ABI meaning or mark accepted from fixtures."
         },
         {
           "id": "S4.5",
