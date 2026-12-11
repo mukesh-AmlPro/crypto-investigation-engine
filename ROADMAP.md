@@ -4,7 +4,7 @@ Generated from `docs/roadmap/roadmap.json` by `scripts/roadmap.py` · last updat
 
 ## Overall: 67% ███████░░░
 
-ACCEPTED: 20 · TESTING: 33 · CODE COMPLETE: 4 · IN PROGRESS: 5 · BLOCKED: 6 · NOT STARTED: 7 · total items: 75
+ACCEPTED: 20 · TESTING: 33 · CODE COMPLETE: 4 · IN PROGRESS: 6 · BLOCKED: 6 · NOT STARTED: 6 · total items: 75
 
 Percentages are calculated from status weights, not estimated: NOT STARTED = 0%, IN PROGRESS = 30%, BLOCKED = 0%, CODE COMPLETE = 60%, TESTING = 80%, ACCEPTED = 100%. Code being complete is not the same as being accepted: ACCEPTED needs CI tests plus a production check with real data.
 
@@ -24,7 +24,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0%,
 | [S10 OSINT engine](#s10) | 53% █████░░░░░ | 0 | 2 | 0 | 0 | 1 | 0 |
 | [S11 Admin control centre](#s11) | 90% █████████░ | 2 | 2 | 0 | 0 | 0 | 0 |
 | [S12 Website, design and legal](#s12) | 48% █████░░░░░ | 1 | 2 | 0 | 1 | 2 | 0 |
-| [S13 JARVIS (local assistant on the owner's PC)](#s13) | 62% ██████░░░░ | 0 | 7 | 1 | 2 | 0 | 1 |
+| [S13 JARVIS (local assistant on the owner's PC)](#s13) | 65% ██████░░░░ | 0 | 7 | 1 | 3 | 0 | 0 |
 
 ## Status meanings
 
@@ -172,7 +172,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0%,
 | S12.6 | Dashboard and website polish: icon set, typography, charts (MIT/ISC/OFL licences) | **IN PROGRESS** | Lucide icons (ISC) and Inter font (OFL) shipped; scripts/tests/test_navicons_ui.cjs | Page-by-page polish: empty states, tables, mobile; check each page with Playwright screenshots |
 
 <a id="s13"></a>
-## S13 JARVIS (local assistant on the owner's PC): 62%
+## S13 JARVIS (local assistant on the owner's PC): 65%
 
 | ID | Item | Status | Evidence | Next step |
 |---|---|---|---|---|
@@ -186,7 +186,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0%,
 | J07 | Scheduled and event-driven reports | **IN PROGRESS** | jarvis/remote.py watch_once: asks on the phone when GitHub main moves ahead | — |
 | J08 | Approval-gated actions (exact preview, expiry, no replay, audit) | **TESTING** | jarvis/actions.py, jarvis/remote.py; jarvis/tests/test_actions.py | Owner tries "टेस्ट चलाओ" → हाँ on the PC; optional Telegram setup (jarvis/README.md) |
 | J09 | Security tests (no public listener, token redaction) | **IN PROGRESS** | Loopback-only, token, Host check (DNS rebinding), cross-site POST refused, approval binding/expiry/replay, Telegram chat and secret checks, redaction tested | — |
-| J10 | Windows install, start, stop, uninstall | **NOT STARTED** | — | — |
+| J10 | Windows install, start, stop, uninstall | **IN PROGRESS** | jarvis/windows.ps1; jarvis/tests/test_windows_runner.py adds isolated Windows install/start/authenticated-probe/stop/uninstall coverage; exact-head CI pending. | Verify the Windows lifecycle job at the PR head; owner performs optional local install only after reviewing the PR. |
 
 ## Waiting on the owner
 
