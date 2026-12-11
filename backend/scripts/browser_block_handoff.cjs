@@ -33,6 +33,25 @@ async function checkBlockHandoff() {
     assert.equal(new URL(page.url()).hash, '#transaction');
     assert.equal(await page.locator('#txNetwork').inputValue(), 'ethereum');
     await page.locator('#txResult:not(.hidden)').getByText(hash, {exact: true}).waitFor();
+
+    // ROADMAP S4.5: the curated incident list comes from the real API; opening an example starts the
+    // full transaction investigation (the provider response is a fixture, the list is not).
+    const euler = '0xc310a0affe2169d1f6feec1c63dbc7f7c62a887fa48795d327d4d2da2d6b111d';
+    await page.route('**/api/v1/intel/tx/ethereum/' + euler, route => route.fulfill({json: {
+      network: 'ethereum', tx_hash: euler, block: 16817996, status: 'success',
+      risk: {band: 'Unverified'}, transfers: [], parties: [], source: 'Browser fixture'
+    }}));
+    await page.goto('http://localhost:8765/dashboard/#utilities');
+    const example = page.getByRole('button', {name: new RegExp('Euler Finance transaction ' + euler)});
+    await example.waitFor();
+    assert.match(await page.locator('#utIncidents').innerText(), /DeFiHackLabs/);
+    const exampleLoaded = page.waitForRequest(request =>
+      new URL(request.url()).pathname === '/api/v1/intel/tx/ethereum/' + euler);
+    await example.click();
+    await exampleLoaded;
+    assert.equal(await page.evaluate(() => location.hash), '#transaction');
+    assert.equal(await page.locator('#txHash').inputValue(), euler);
+    await page.locator('#txResult:not(.hidden)').getByText(euler, {exact: true}).waitFor();
   } finally {
     await browser.close();
   }

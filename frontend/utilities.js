@@ -14,6 +14,8 @@
 <label>Block height <input class="field" id="utBlockHeight" type="number" min="0" max="9007199254740991" step="1" required></label>
 <button class="btn" id="utBlockBtn" type="submit" disabled>Look up block</button></form>
 <div id="utBlockOut" class="mt" role="status" aria-live="polite"></div></div>
+<div class="card mt"><div class="sectionhead"><div><h2>Incident example transactions</h2><small>Publicly documented exploit transactions to practise investigation on real data</small></div><span class="badge">SOURCE-PINNED</span></div>
+<div id="utIncidents" role="status" aria-live="polite"><p class="hint">Open Explorer utilities to load the examples.</p></div></div>
 <div class="card mt"><div class="sectionhead"><div><h2>Call data decoder</h2><small>Offline · standard ERC-20 / ERC-721 / ERC-1155 / EIP-2612 / Safe interfaces, or an ABI you paste</small></div><span class="tag">OFFLINE</span></div>
 <form id="utDecodeForm" class="grid" style="gap:10px">
 <label style="display:grid;gap:6px">EVM call data (hex)<textarea class="field" id="utCalldata" rows="4" style="width:100%;box-sizing:border-box;font-family:monospace" maxlength="131074" placeholder="0xa9059cbb…" spellcheck="false" required></textarea></label>
@@ -52,9 +54,42 @@
     $('utBlockBtn').disabled = !blockNetworks.length;
     if (!blockNetworks.length) $('utBlockOut').textContent = 'Block lookup is unavailable on the enabled networks.';
   }
-  window.addEventListener('hashchange', () => { if (location.hash === '#utilities') fillNetworks(); });
-  window.addEventListener('amlpro:networks-ready', fillNetworks);
-  document.addEventListener('DOMContentLoaded', () => setTimeout(fillNetworks, 0));
+  let incidentsLoaded = false;
+  async function loadIncidents() {
+    const onPage = typeof location !== 'undefined' && location.hash === '#utilities';
+    if (incidentsLoaded || !onPage) return;
+    incidentsLoaded = true;
+    const out = $('utIncidents');
+    out.textContent = 'Loading incident examples…';
+    try {
+      const pack = await api('/api/v1/intel/utilities/incident-examples');
+      const name = id => (Array.isArray(NETS) && NETS.find(n => n.id === id)?.name) || id;
+      const rows = (pack.entries || []).map(x =>
+        `<li class="mt"><b>${e(x.date)} · ${e(x.incident)}</b> <span class="tag">${e(name(x.network))}</span><br>` +
+        `<small>${e(x.source_classification)} · ${e(x.role)}</small><br>` +
+        `<button type="button" class="btn secondary mono" style="overflow-wrap:anywhere;text-align:left" data-net="${e(x.network)}" data-tx="${e(x.tx_hash)}" data-tx-open="investigation" ` +
+        `aria-label="Investigate ${e(x.incident)} transaction ${e(x.tx_hash)}">${e(x.tx_hash)}</button>` +
+        `<br><small class="hint">Observed in block ${e(x.observed?.block ?? 'unknown')} · <a href="${e(x.source_url)}" target="_blank" rel="noopener noreferrer">source analysis</a>` +
+        (x.note ? ` · ${e(x.note)}` : '') + '</small></li>').join('');
+      out.innerHTML = (rows ? `<ul style="list-style:none;padding:0;margin:0">${rows}</ul>` : '<p class="hint">No incident examples are available on the enabled networks.</p>') +
+        (pack.hidden_on_disabled_networks ? `<p class="hint">${e(pack.hidden_on_disabled_networks)} example(s) hidden because their network is disabled.</p>` : '') +
+        `<p class="hint mt">${e(pack.analyst_notes)}</p>` +
+        `<p class="hint">Source: <a href="${e(pack.source_repository)}" target="_blank" rel="noopener noreferrer">DeFiHackLabs</a> at commit <span class="mono">${e(String(pack.source_commit).slice(0, 12))}</span> (${e(pack.license)}) · verified ${e(pack.verified_at)} with ${e(pack.verified_with)}.</p>`;
+    } catch (err) {
+      incidentsLoaded = false;
+      out.innerHTML = `<div class="message error">${e(err.message)}</div>`;
+    }
+  }
+  $('utIncidents').addEventListener('click', ev => {
+    const button = ev.target.closest('button[data-net][data-tx][data-tx-open="investigation"]');
+    if (!button) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    investigateTx(button.dataset.net, button.dataset.tx);
+  });
+  window.addEventListener('hashchange', () => { if (location.hash === '#utilities') { fillNetworks(); loadIncidents(); } });
+  window.addEventListener('amlpro:networks-ready', () => { fillNetworks(); loadIncidents(); });
+  document.addEventListener('DOMContentLoaded', () => setTimeout(() => { fillNetworks(); loadIncidents(); }, 0));
 
   function argValue(v) {
     if (Array.isArray(v)) return v.length ? v.map(argValue).join('<br>') : '[]';

@@ -197,7 +197,9 @@
         {
           "id": "S4.5",
           "title": "Famous incident example transactions",
-          "status": "NOT STARTED"
+          "status": "IN PROGRESS",
+          "evidence": "Branch feat/s4.5-incident-example-transactions: 13 exploit transactions on 6 networks, each hash pinned to a DeFiHackLabs commit (Apache-2.0) and observed on-chain through AMLPro adapters on 2026-12-11; Explorer card opens the full transaction investigation; tests/test_incident_examples.py, scripts/tests/test_incident_examples_ui.cjs, browser_block_handoff.cjs",
+          "next": "Owner review and merge; then confirm the card on production with a real lookup"
         }
       ]
     },

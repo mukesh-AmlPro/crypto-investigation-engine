@@ -8,6 +8,9 @@
 * Explorer links: public block-explorer pages for an address or transaction, built only from input
   that passed the network's own validation, so a link can never point anywhere except the fixed host.
 """
+import json
+from functools import lru_cache
+from pathlib import Path as FilePath
 from urllib.parse import quote
 
 from fastapi import APIRouter, HTTPException, Path
@@ -227,6 +230,31 @@ def decode_calldata_route(body: DecodeRequest):
                 **decode_calldata(body.calldata, body.abi)}
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+INCIDENT_EXAMPLES_PATH = FilePath(__file__).with_name("reference_data") / "incident_examples.json"
+
+
+@lru_cache(maxsize=1)
+def load_incident_examples() -> dict:
+    """Curated public incident transactions (ROADMAP S4.5). Each entry cites a reproduction file pinned to a
+    commit that contains the hash, plus the on-chain observation recorded when the entry was verified."""
+    return json.loads(INCIDENT_EXAMPLES_PATH.read_text(encoding="utf-8"))
+
+
+@router.get("/incident-examples")
+def incident_examples():
+    pack = load_incident_examples()
+    enabled = set(ORDER)
+    entries = [e for e in pack["entries"] if e["network"] in enabled]
+    return {
+        "pack": pack["pack"], "version": pack["version"], "description": pack["description"],
+        "source_repository": pack["source_repository"], "source_commit": pack["source_commit"], "license": pack["license"],
+        "verified_at": pack["verified_at"], "verified_with": pack["verified_with"], "analyst_notes": pack["analyst_notes"],
+        "excluded": pack.get("excluded", []),
+        "hidden_on_disabled_networks": len(pack["entries"]) - len(entries),
+        "entries": sorted(entries, key=lambda e: e["date"], reverse=True),
+    }
 
 
 @router.get("/selectors")

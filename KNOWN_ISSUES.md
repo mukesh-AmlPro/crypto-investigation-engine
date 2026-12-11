@@ -14,3 +14,5 @@
 13. Monitoring is polling (default every 15 minutes, latest ~50 transfers per address), not real-time.
 14. USD values are never shown: no reliable price data source is configured.
 15. Token approval analysis is EVM-only; TRON TRC-20 approvals are not supported yet.
+16. Explorer incident examples (S4.5) cover EVM networks only. Each listed hash was observed through AMLPro's adapters on 2026-12-11. Radiant Capital (Arbitrum One) is excluded because AMLPro's Arbitrum sources could not return that 2024 transaction.
+17. Windows test flake: `tests/test_backup.py::test_restore_evidence_requires_separately_recovered_keys` failed once in a full local Windows run on 2026-12-11 (1045 passed, 1 failed). It passed when run alone (twice) and with its whole file (13/13). It is order-dependent, so check hosted Linux CI before treating it as a regression.

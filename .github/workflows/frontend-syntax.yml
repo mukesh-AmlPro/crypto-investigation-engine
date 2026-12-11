@@ -109,3 +109,6 @@ jobs:
 
       - name: Run read-only simulation UI regressions
         run: node --test scripts/tests/test_simulate_ui.cjs
+
+      - name: Run Explorer block lookup and incident example UI regressions
+        run: node --test scripts/tests/test_block_lookup_ui.cjs scripts/tests/test_incident_examples_ui.cjs

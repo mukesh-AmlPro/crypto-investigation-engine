@@ -1,0 +1,273 @@
+{
+ "pack": "incident-example-transactions",
+ "version": "2026-12-11",
+ "description": "Publicly documented exploit transactions for Explorer practice and training. Each hash appears in the cited reproduction file, pinned to a commit, and was observed on-chain through AMLPro's own network adapters.",
+ "source_repository": "https://github.com/SunWeb3Sec/DeFiHackLabs",
+ "source_commit": "e5b02c741c30c0cdea450848912b55a8631f3abd",
+ "license": "Apache-2.0 (see LICENSE_DeFiHackLabs.txt)",
+ "verified_at": "2026-12-11",
+ "verified_with": "AMLPro chain adapters (read-only transaction lookup)",
+ "analyst_notes": "Examples are for investigation practice. A listing says the transaction was part of a published incident analysis; it does not identify a person, establish intent beyond the cited analysis, or replace sanctions screening. Loss amounts are omitted because they are reported claims, not chain facts.",
+ "excluded": [
+  {
+   "incident": "Ronin Bridge (2022-03)",
+   "reason": "The cited reproduction records no transaction hash."
+  },
+  {
+   "incident": "Radiant Capital (2024-01, Arbitrum One)",
+   "reason": "The cited hash could not be observed through AMLPro's Arbitrum sources on 2026-12-11."
+  }
+ ],
+ "entries": [
+  {
+   "id": "pancakebunny-2021",
+   "incident": "PancakeBunny",
+   "date": "2021-05-19",
+   "network": "bnb-smart-chain",
+   "tx_hash": "0x897c2de73dd55d7701e1b69ffb3a17b0f4801ced88b0c75fe1551c5fcce6a979",
+   "role": "Price-manipulation transaction (second of two attack transactions)",
+   "source_classification": "Price oracle manipulation",
+   "observed": {
+    "block": 7556391,
+    "from": "0xa0acc61547f6bd066f7c9663c17a312b6ad7e187",
+    "to": "0xcc598232a75fb1b361510bce4ca39d7bc39cf498",
+    "status": "success",
+    "timestamp": "2021-05-19T22:34:28+00:00"
+   },
+   "source": "DeFiHackLabs reproduction (Apache-2.0)",
+   "source_url": "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/e5b02c741c30c0cdea450848912b55a8631f3abd/src/test/2021-05/PancakeBunny_exp.sol",
+   "source_fork_block": 7556330,
+   "note": "61 blocks after the source's fork block, consistent with the two-step attack the source describes."
+  },
+  {
+   "id": "poly-network-2021",
+   "incident": "Poly Network",
+   "date": "2021-08-10",
+   "network": "ethereum",
+   "tx_hash": "0xb1f70464bd95b774c6ce60fc706eb5f9e35cb5f06e6cfe7c17dcda46ffd59581",
+   "role": "Keeper public-key replacement transaction",
+   "source_classification": "Bridge: cross-chain message reached a privileged contract",
+   "observed": {
+    "block": 12996659,
+    "from": "0xc8a65fadf0e0ddaf421f28feab69bf6e2e589963",
+    "to": "0x838bf9e95cb12dd76a54c9f9d2e3082eaf928270",
+    "status": null,
+    "timestamp": "2021-08-10T09:48:40+00:00"
+   },
+   "source": "DeFiHackLabs reproduction (Apache-2.0)",
+   "source_url": "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/e5b02c741c30c0cdea450848912b55a8631f3abd/src/test/2021-08/PolyNetwork_exp.sol",
+   "source_fork_block": 12996658
+  },
+  {
+   "id": "beanstalk-2022",
+   "incident": "Beanstalk Farms",
+   "date": "2022-04-16",
+   "network": "ethereum",
+   "tx_hash": "0x68cdec0ac76454c3b0f7af0b8a3895db00adf6daaf3b50a99716858c4fa54c6f",
+   "role": "Governance exploit transaction",
+   "source_classification": "DAO governance takeover with a flash loan",
+   "observed": {
+    "block": 14595906,
+    "from": "0x1c5dcdd006ea78a7e4783f9e6021c32935a10fb4",
+    "to": "0xc1e088fc1323b20bcbee9bd1b9fc9546db5624c5",
+    "status": null,
+    "timestamp": "2022-04-16T10:54:45+00:00"
+   },
+   "source": "DeFiHackLabs reproduction (Apache-2.0)",
+   "source_url": "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/e5b02c741c30c0cdea450848912b55a8631f3abd/src/test/2022-04/Beanstalk_exp.sol",
+   "source_fork_block": 14595905
+  },
+  {
+   "id": "nomad-bridge-2022",
+   "incident": "Nomad Bridge",
+   "date": "2022-08-01",
+   "network": "ethereum",
+   "tx_hash": "0xa5fe9d044e4f3e5aa5bc4c0709333cd2190cba0f4e7f16bcf73f49f83e4a5460",
+   "role": "One message-processing transaction (100 WBTC) out of many replayed exploit messages",
+   "source_classification": "Business logic flaw: incorrect acceptable Merkle root",
+   "observed": {
+    "block": 15259101,
+    "from": "0xa8c83b1b30291a3a1a118058b5445cc83041cd9d",
+    "to": "0x5d94309e5a0090b165fa4181519701637b6daeba",
+    "status": "success",
+    "timestamp": "2022-08-01T21:32:31+00:00"
+   },
+   "source": "DeFiHackLabs reproduction (Apache-2.0)",
+   "source_url": "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/e5b02c741c30c0cdea450848912b55a8631f3abd/src/test/2022-08/NomadBridge_exp.sol",
+   "source_fork_block": 15259100
+  },
+  {
+   "id": "bonqdao-2023",
+   "incident": "BonqDAO",
+   "date": "2023-02-01",
+   "network": "polygon",
+   "tx_hash": "0x31957ecc43774d19f54d9968e95c69c882468b46860f921668f2c55fadd51b19",
+   "role": "Oracle manipulation transaction for BEUR (first of two)",
+   "source_classification": "Price oracle manipulation",
+   "observed": {
+    "block": 38792978,
+    "from": "0xcacf2d28b2a5309e099f0c6e8c60ec3ddf656642",
+    "to": "0xed596991ac5f1aa1858da66c67f7cfa76e54b5f1",
+    "status": "success",
+    "timestamp": "2023-02-01T18:29:18+00:00"
+   },
+   "source": "DeFiHackLabs reproduction (Apache-2.0)",
+   "source_url": "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/e5b02c741c30c0cdea450848912b55a8631f3abd/src/test/2023-02/BonqDAO_exp.sol",
+   "source_fork_block": 38792977
+  },
+  {
+   "id": "platypus-2023",
+   "incident": "Platypus Finance",
+   "date": "2023-02-16",
+   "network": "avalanche-c",
+   "tx_hash": "0x1266a937c2ccd970e5d7929021eed3ec593a95c68a99b4920c2efa226679b430",
+   "role": "Exploit transaction",
+   "source_classification": "Business logic flaw",
+   "observed": {
+    "block": 26343614,
+    "from": "0xeff003d64046a6f521ba31f39405cb720e953958",
+    "to": "0x67afdd6489d40a01dae65f709367e1b1d18a5322",
+    "status": "success",
+    "timestamp": "2023-02-16T19:16:54+00:00"
+   },
+   "source": "DeFiHackLabs reproduction (Apache-2.0)",
+   "source_url": "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/e5b02c741c30c0cdea450848912b55a8631f3abd/src/test/2023-02/Platypus_exp.sol",
+   "source_fork_block": 26343613
+  },
+  {
+   "id": "euler-2023",
+   "incident": "Euler Finance",
+   "date": "2023-03-13",
+   "network": "ethereum",
+   "tx_hash": "0xc310a0affe2169d1f6feec1c63dbc7f7c62a887fa48795d327d4d2da2d6b111d",
+   "role": "Exploit transaction",
+   "source_classification": "Business logic flaw",
+   "observed": {
+    "block": 16817996,
+    "from": "0x5f259d0b76665c337c6104145894f4d1d2758b8c",
+    "to": "0xebc29199c817dc47ba12e3f86102564d640cbf99",
+    "status": "success",
+    "timestamp": "2023-03-13T08:50:59+00:00"
+   },
+   "source": "DeFiHackLabs reproduction (Apache-2.0)",
+   "source_url": "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/e5b02c741c30c0cdea450848912b55a8631f3abd/src/test/2023-03/Euler_exp.sol",
+   "source_fork_block": 16817995
+  },
+  {
+   "id": "hundred-finance-2023",
+   "incident": "Hundred Finance",
+   "date": "2023-04-15",
+   "network": "optimism",
+   "tx_hash": "0x6e9ebcdebbabda04fa9f2e3bc21ea8b2e4fb4bf4f4670cb8483e2f0b2604f451",
+   "role": "Exploit transaction",
+   "source_classification": "Exchange-rate inflation by donation and rounding error",
+   "observed": {
+    "block": 90761918,
+    "from": "0x155da45d374a286d383839b1ef27567a15e67528",
+    "to": "0x978d0ce23869ec666bfde9868a8514f3d2754982",
+    "status": "success",
+    "timestamp": "2023-04-15T14:12:00.000000Z"
+   },
+   "source": "DeFiHackLabs reproduction (Apache-2.0)",
+   "source_url": "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/e5b02c741c30c0cdea450848912b55a8631f3abd/src/test/2023-04/HundredFinance_2_exp.sol",
+   "source_fork_block": 90760765,
+   "note": "The transaction is 1,153 blocks after the source's fork block; the source names it as the attack transaction."
+  },
+  {
+   "id": "curve-vyper-2023",
+   "incident": "Curve pool (Vyper compiler reentrancy)",
+   "date": "2023-07-30",
+   "network": "ethereum",
+   "tx_hash": "0xa84aa065ce61dbb1eb50ab6ae67fc31a9da50dd2c74eefd561661bfce2f1620c",
+   "role": "Exploit transaction",
+   "source_classification": "Vyper compiler bug and reentrancy",
+   "observed": {
+    "block": 17806056,
+    "from": "0x6ec21d1868743a44318c3c259a6d4953f9978538",
+    "to": "0x9420f8821ab4609ad9fa514f8d2f5344c3c0a6ab",
+    "status": null,
+    "timestamp": "2023-07-30T13:10:35+00:00"
+   },
+   "source": "DeFiHackLabs reproduction (Apache-2.0)",
+   "source_url": "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/e5b02c741c30c0cdea450848912b55a8631f3abd/src/test/2023-07/Curve_exp01.sol",
+   "source_fork_block": 17806055
+  },
+  {
+   "id": "kyberswap-2023",
+   "incident": "KyberSwap Elastic",
+   "date": "2023-11-22",
+   "network": "ethereum",
+   "tx_hash": "0x485e08dc2b6a4b3aeadcb89c3d18a37666dc7d9424961a2091d6b3696792f0f3",
+   "role": "Exploit transaction on Ethereum",
+   "source_classification": "Precision loss",
+   "observed": {
+    "block": 18630392,
+    "from": "0x50275e0b7261559ce1644014d4b78d4aa63be836",
+    "to": "0xaf2acf3d4ab78e4c702256d214a3189a874cdc13",
+    "status": "success",
+    "timestamp": "2023-11-22T22:55:11+00:00"
+   },
+   "source": "DeFiHackLabs reproduction (Apache-2.0)",
+   "source_url": "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/e5b02c741c30c0cdea450848912b55a8631f3abd/src/test/2023-11/KyberSwap_exp.eth.1.sol",
+   "source_fork_block": 18630391
+  },
+  {
+   "id": "sonne-2024",
+   "incident": "Sonne Finance",
+   "date": "2024-05-14",
+   "network": "optimism",
+   "tx_hash": "0x45c0ccfd3ca1b4a937feebcb0f5a166c409c9e403070808835d41da40732db96",
+   "role": "Exploit transaction (first of two)",
+   "source_classification": "Precision loss",
+   "observed": {
+    "block": 120062493,
+    "from": "0x5d0d99e9886581ff8fcb01f35804317f5ed80bbb",
+    "to": "0xa78aefd483ce3919c0ad55c8a2e5c97cbac1caf8",
+    "status": "success",
+    "timestamp": "2024-05-14T21:56:03+00:00"
+   },
+   "source": "DeFiHackLabs reproduction (Apache-2.0)",
+   "source_url": "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/e5b02c741c30c0cdea450848912b55a8631f3abd/src/test/2024-05/Sonne_exp.sol",
+   "source_fork_block": 120062492
+  },
+  {
+   "id": "penpie-2024",
+   "incident": "Penpie",
+   "date": "2024-09-03",
+   "network": "ethereum",
+   "tx_hash": "0x42b2ec27c732100dd9037c76da415e10329ea41598de453bb0c0c9ea7ce0d8e5",
+   "role": "Attack transaction (second of two; the first created the market)",
+   "source_classification": "Reentrancy and reward manipulation",
+   "observed": {
+    "block": 20671892,
+    "from": "0x7a2f4d625fb21f5e51562ce8dc2e722e12a61d1b",
+    "to": "0x4476b6ca46b28182944ed750e74e2bb1752f87ae",
+    "status": "success",
+    "timestamp": "2024-09-03T18:37:59+00:00"
+   },
+   "source": "DeFiHackLabs reproduction (Apache-2.0)",
+   "source_url": "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/e5b02c741c30c0cdea450848912b55a8631f3abd/src/test/2024-09/Penpiexyzio_exp.sol",
+   "source_fork_block": 20671877,
+   "note": "15 blocks after the source's fork block, consistent with the two-step attack the source describes."
+  },
+  {
+   "id": "balancer-v2-2025",
+   "incident": "Balancer V2",
+   "date": "2025-11-03",
+   "network": "ethereum",
+   "tx_hash": "0x6ed07db1a9fe5c0794d44cd36081d6a6df103fab868cdd75d581e3bd23bc9742",
+   "role": "Exploit transaction (contract creation)",
+   "source_classification": "Precision loss",
+   "observed": {
+    "block": 23717397,
+    "from": "0x506d1f9efe24f0d47853adca907eb8d89ae03207",
+    "to": null,
+    "status": "success",
+    "timestamp": "2025-11-03T07:46:47+00:00"
+   },
+   "source": "DeFiHackLabs reproduction (Apache-2.0)",
+   "source_url": "https://github.com/SunWeb3Sec/DeFiHackLabs/blob/e5b02c741c30c0cdea450848912b55a8631f3abd/src/test/2025-11/BalancerV2_exp.sol",
+   "source_fork_block": 23717396
+  }
+ ]
+}
