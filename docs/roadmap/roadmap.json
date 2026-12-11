@@ -101,9 +101,9 @@
         {
           "id": "S2.3",
           "title": "Solana wallet speed",
-          "status": "IN PROGRESS",
-          "evidence": "PR #285: 35 s to 31 s",
-          "next": "Cache signatures and fetch fewer transactions on first view"
+          "status": "TESTING",
+          "evidence": "PR #285: 35 s to 31 s. Now: first view reads 10 transactions instead of 50, confirmed transactions cached for a day, one failed transaction no longer fails the page (backend/tests/test_chains.py)",
+          "next": "Owner times a Solana wallet in production (expected about a fifth of the RPC calls)"
         },
         {
           "id": "S2.4",
@@ -114,9 +114,9 @@
         {
           "id": "S2.5",
           "title": "Per-network feature register (NETWORK_STATUS.md)",
-          "status": "IN PROGRESS",
-          "evidence": "NETWORK_STATUS.md records all 40 registered networks and 37 defaults; public-source Actions matrix run 48813215512 on 2026-12-11: 32 LIVE, 5 PARTIAL, 3 RATE_LIMITED. This is dated provider evidence, not production acceptance.",
-          "next": "Owner review and merge; refresh the matrix after material provider or adapter changes."
+          "status": "TESTING",
+          "evidence": "docs/NETWORK_STATUS.md generated from adapter capabilities and tests; root NETWORK_STATUS.md records the 40 registered / 37 default-enabled network snapshot and public-source matrix (Actions run 48810871409, head 1876cfdec9641427dbd02ff286d0f84a773615e7); public Coverage page links the dated evidence register.",
+          "next": "Owner review/merge, then verify the link and network status on the authorized production site; live provider results remain time-bounded."
         },
         {
           "id": "S2.6",
@@ -164,8 +164,9 @@
         {
           "id": "S3.6",
           "title": "Account-model (EVM) wallet clustering",
-          "status": "IN PROGRESS",
-          "evidence": "UTXO clustering exists; EVM heuristics partial"
+          "status": "TESTING",
+          "evidence": "Common EOA funder (low) + shared exchange deposit address (medium) in backend/app/intel/account_clustering.py; backend/tests/test_account_clustering.py",
+          "next": "Production check on a wallet that paid an exchange deposit address (needs exchange labels)"
         }
       ]
     },
@@ -194,12 +195,16 @@
         {
           "id": "S4.4",
           "title": "State changes view (storage diffs)",
-          "status": "NOT STARTED"
+          "status": "CODE COMPLETE",
+          "evidence": "backend/app/intel/evm_execution.py state_diff (prestateTracer diffMode) + balance_changes.py; tests test_execution_forensics.py, test_balance_changes.py; Transaction page \"Balance changes (state diff)\"",
+          "next": "Production check on a provider that serves debug_traceTransaction"
         },
         {
           "id": "S4.5",
           "title": "Famous incident example transactions",
-          "status": "NOT STARTED"
+          "status": "TESTING",
+          "evidence": "frontend/examples.js (4 public incidents, hashes checked on Etherscan 2026-12-11, each with a post-mortem link); scripts/tests/test_examples_ui.cjs",
+          "next": "Owner opens each example in production; add Bitcoin and TRON cases"
         }
       ]
     },
@@ -297,7 +302,9 @@
         {
           "id": "S7.4",
           "title": "Risk score calibration on golden test cases",
-          "status": "NOT STARTED"
+          "status": "TESTING",
+          "evidence": "backend/tests/golden/risk_cases.json (15 cases); backend/tests/test_risk_golden.py; floors documented in docs/RISK_METHODOLOGY.md (risk-0.2)",
+          "next": "Owner/analyst reviews 20 real past cases for false positives and negatives"
         },
         {
           "id": "S7.5",
@@ -539,8 +546,9 @@
         {
           "id": "J07",
           "title": "Scheduled and event-driven reports",
-          "status": "IN PROGRESS",
-          "evidence": "jarvis/remote.py watch_once: asks on the phone when GitHub main moves ahead"
+          "status": "TESTING",
+          "evidence": "jarvis/reports.py (daily report at JARVIS_REPORT_TIME, change alerts: production, main checks, new owner decisions; Telegram if on); jarvis/tests/test_reports.py",
+          "next": "Owner reads the first report"
         },
         {
           "id": "J08",
@@ -552,13 +560,15 @@
         {
           "id": "J09",
           "title": "Security tests (no public listener, token redaction)",
-          "status": "IN PROGRESS",
-          "evidence": "Loopback-only, token, Host check (DNS rebinding), cross-site POST refused, approval binding/expiry/replay, Telegram chat and secret checks, redaction tested"
+          "status": "TESTING",
+          "evidence": "jarvis/tests: loopback-only, token, Host check, cross-site POST refused, approval binding/expiry/replay, Telegram chat+secret checks, shutdown token, redaction"
         },
         {
           "id": "J10",
           "title": "Windows install, start, stop, uninstall",
-          "status": "NOT STARTED"
+          "status": "TESTING",
+          "evidence": "jarvis/windows/*.bat; python -m jarvis --open|status|stop; jarvis/tests/test_cli.py (runs on Windows and Linux in CI)",
+          "next": "Owner runs install.bat and the desktop shortcuts"
         }
       ]
     }
