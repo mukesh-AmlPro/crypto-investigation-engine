@@ -26,6 +26,7 @@ test('unsupported networks are rejected before navigation', () => {
 test('missing provenance metadata is rejected', () => {
   assert.match(validateExample({ ...EXAMPLES[0], sourceUrl: '' }), /sourceUrl/);
   assert.match(validateExample({ ...EXAMPLES[0], sourceName: undefined }), /sourceName/);
+  assert.match(validateExample({ ...EXAMPLES[0], hashSourceUrl: '' }), /hashSourceUrl/);
 });
 
 test('only HTTPS provenance and transaction links are accepted', () => {
