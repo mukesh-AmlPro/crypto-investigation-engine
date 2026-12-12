@@ -26,10 +26,44 @@
     } catch (err) { $('monStatus').textContent = err.message; }
   }
 
+  function confirmationSummary(alert) {
+    const evidence = alert && alert.details && alert.details.confirmation;
+    if (!evidence || typeof evidence !== 'object' || Array.isArray(evidence)) return '';
+    const status = evidence.status;
+    const note = typeof evidence.note === 'string' ? e(evidence.note) : '';
+    const height = value => Number.isSafeInteger(value) && value >= 0 ? String(value) : 'unavailable';
+    let summary;
+    if (status === 'observed' && Number.isSafeInteger(evidence.confirmations) && evidence.confirmations > 0) {
+      summary = '<strong>Observed confirmation depth:</strong> ' + e(String(evidence.confirmations)) + ' block' +
+        (evidence.confirmations === 1 ? '' : 's') + '.';
+      if (evidence.inclusion_block !== undefined || evidence.latest_block !== undefined) {
+        summary += ' Inclusion block ' + e(height(evidence.inclusion_block)) +
+          '; latest observed head ' + e(height(evidence.latest_block)) + '.';
+      }
+    } else if (status === 'pending') {
+      summary = '<strong>Provider reports pending.</strong> No confirmed depth is claimed.';
+    } else if (status === 'height_mismatch') {
+      summary = '<strong>Height mismatch.</strong> Inclusion block ' + e(height(evidence.inclusion_block)) +
+        '; latest observed head ' + e(height(evidence.latest_block)) +
+        '. Provider lag or a reorganization may explain the mismatch; neither is established.';
+    } else if (status === 'not_available') {
+      summary = '<strong>Confirmation depth unavailable.</strong> This network height model is not verified.';
+    } else if (status === 'not_checked') {
+      summary = '<strong>Confirmation depth not checked.</strong> No observation was recorded for this alert.';
+    } else if (status === 'unknown' || status === 'observed') {
+      summary = '<strong>Confirmation depth unknown.</strong> Required provider status or block-height evidence was unavailable.';
+    } else {
+      summary = '<strong>Confirmation depth unknown.</strong> The evidence state is not recognized.';
+    }
+    return '<div class="hint confirmation-observation" aria-label="Observed confirmation evidence">' + summary +
+      (note ? '<p>' + note + '</p>' : '') +
+      '<p>Observed block-height evidence only; this is not protocol finality or a risk classification.</p></div>';
+  }
+
   function renderAlertRows(items) {
     $('alTable').innerHTML = items.length ? table(['Raised', 'Severity', 'Alert', 'Address', 'Transaction', 'Status', 'Owner', 'Actions'], items.map(a => [
         e(fmtTime(a.created_at)), `<span class="badge ${sevClass(a.severity)}">${e(a.severity)}</span>`,
-        `${e(a.title)}${flaggedSummary(a)}<details><summary class="hint">Details</summary><pre class="message" style="max-height:200px;overflow:auto">${e(JSON.stringify(a.details, null, 2))}</pre></details>` +
+        `${e(a.title)}${flaggedSummary(a)}${confirmationSummary(a)}<details><summary class="hint">Details</summary><pre class="message" style="max-height:200px;overflow:auto">${e(JSON.stringify(a.details, null, 2))}</pre></details>` +
           `<div class="al-comments hidden" data-alc="${e(a.id)}"></div>`,
         addrLink(a.network, a.address), a.tx_hash && a.tx_hash !== 'self' ? txLink(a.network, a.tx_hash) : '—',
         e(a.status) + (a.case_id ? `<br><span class="hint">case ${e(a.case_id)}</span>` : ''),
