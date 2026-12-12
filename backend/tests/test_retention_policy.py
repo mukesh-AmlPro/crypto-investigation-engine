@@ -81,6 +81,7 @@ def test_case_deletion_request_requires_expiry_closed_case_and_no_hold(retention
     assert requested.status_code == 202
     assert requested.json()["physical_deletion"] is False
     assert requested.json()["case"]["deletion_requested_at"]
+    assert client.post(f"/api/v1/cases/{case_id}/deletion-request").status_code == 409
     assert client.get(f"/api/v1/cases/{case_id}").status_code == 200
     with sqlite3.connect(db_path) as db:
         assert db.execute("SELECT COUNT(*) FROM cases WHERE id=?", (case_id,)).fetchone()[0] == 1
@@ -140,9 +141,12 @@ def test_saved_investigation_deletion_is_pending_and_inherits_case_hold(retentio
 def test_investigation_legal_hold_endpoint_is_admin_only_and_audited(retention_client, monkeypatch):
     client, db_path = retention_client
     saved = client.post("/api/v1/workspace/investigations", json={"title": "Hold test"}).json()
+    with sqlite3.connect(db_path) as db:
+        db.execute("UPDATE investigations SET retention_until='2000-01-01T00:00:00+00:00' WHERE id=?", (saved["id"],))
     held = client.patch(f"/api/v1/workspace/investigations/{saved['id']}/legal-hold",
                         json={"legal_hold": True})
     assert held.status_code == 200 and held.json()["legal_hold"] is True
+    assert client.delete(f"/api/v1/workspace/investigations/{saved['id']}").status_code == 409
     with sqlite3.connect(db_path) as db:
         action = db.execute(
             "SELECT action FROM audit_log WHERE target_type='investigation' AND target_id=? ORDER BY seq DESC LIMIT 1",
