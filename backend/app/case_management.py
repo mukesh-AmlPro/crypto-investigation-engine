@@ -8,6 +8,7 @@ import os
 import sqlite3
 import uuid
 from datetime import datetime, timezone
+from urllib.parse import urlsplit
 from pathlib import Path
 from typing import Any
 
@@ -16,7 +17,7 @@ from app import audit
 from app.auth import get_current_user, require_roles
 from app.roles import SUPER_ADMIN
 from app.db import connect as _shared_connect
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 router = APIRouter(prefix="/api/v1/cases", tags=["Case Management"])
 DEFAULT_DB = Path(__file__).resolve().parents[2] / "data" / "amlpro_cases.sqlite3"
@@ -32,6 +33,24 @@ def db_path() -> Path:
 
 def connect() -> sqlite3.Connection:
     return _shared_connect()
+
+
+def ensure_evidence_metadata_schema(db: sqlite3.Connection) -> None:
+    """Additive migration for provenance metadata on legacy case evidence rows."""
+    columns = {row["name"] for row in db.execute("PRAGMA table_info(case_evidence)")}
+    additions = {
+        "source": "TEXT NOT NULL DEFAULT ''",
+        "source_url": "TEXT NOT NULL DEFAULT ''",
+        "captured_at": "TEXT",
+        "retrieved_at": "TEXT",
+        "published_at": "TEXT",
+        "verification_status": "TEXT NOT NULL DEFAULT 'unverified'",
+        "limitations": "TEXT NOT NULL DEFAULT ''",
+        "linked_findings_json": "TEXT NOT NULL DEFAULT '[]'",
+    }
+    for name, declaration in additions.items():
+        if name not in columns:
+            db.execute(f"ALTER TABLE case_evidence ADD COLUMN {name} {declaration}")
 
 
 def initialize_case_store() -> None:
@@ -60,6 +79,7 @@ def initialize_case_store() -> None:
             details_json TEXT NOT NULL, created_at TEXT NOT NULL
         );
         """)
+        ensure_evidence_metadata_schema(db)
         columns = {row["name"] for row in db.execute("PRAGMA table_info(cases)")}
         migrations = {
             "tenant_id": "TEXT NOT NULL DEFAULT 'default'",
