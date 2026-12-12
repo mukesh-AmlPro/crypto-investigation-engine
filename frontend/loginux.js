@@ -182,6 +182,7 @@
       return state;
     }
     async function create({ name, scopes, expiresInDays }) {
+      if (state.oneTimeSecret) throw new Error('Clear the existing one-time token before creating another.');
       const cleanName = String(name || '').trim();
       const allowed = ['wallet:read', 'trace:read'];
       const uniqueScopes = Array.isArray(scopes) ? [...new Set(scopes)] : [];
@@ -251,7 +252,7 @@
       reveal.classList.toggle('hidden', !manager.state.oneTimeSecret);
       secret.value = manager.state.oneTimeSecret;
       const createButton = byId('scopedTokenCreate');
-      createButton.disabled = manager.state.status !== 'ready';
+      createButton.disabled = manager.state.status !== 'ready' || !!manager.state.oneTimeSecret;
       for (const item of manager.state.items) {
         const row = document.createElement('li'), details = document.createElement('span'), revoke = document.createElement('button');
         details.textContent = String(item.name || 'Unnamed token') + ' · scopes: ' + item.scopes.join(', ') +
