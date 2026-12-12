@@ -80,11 +80,16 @@ def apply_prices(network: str, tx: dict, prices: dict, native_symbol: str) -> di
             try:
                 price = Decimal(str(quote["price"]))
                 timestamp = quote.get("timestamp")
-                if isinstance(timestamp, bool):
+                if isinstance(timestamp, bool) or timestamp is None:
                     raise ValueError("invalid timestamp")
-                quote_time = int(timestamp)
-                if not price.is_finite() or price <= 0:
+                timestamp_decimal = Decimal(str(timestamp))
+                if not timestamp_decimal.is_finite() or timestamp_decimal != timestamp_decimal.to_integral_value():
+                    raise ValueError("invalid timestamp")
+                quote_time = int(timestamp_decimal)
+                price_float = float(price)
+                if not price.is_finite() or price <= 0 or not math.isfinite(price_float):
                     raise ValueError("invalid price")
+                price_time = datetime.fromtimestamp(quote_time, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
             except (InvalidOperation, OverflowError, TypeError, ValueError):
                 reason = "invalid_price_quote"
             else:
@@ -94,13 +99,17 @@ def apply_prices(network: str, tx: dict, prices: dict, native_symbol: str) -> di
                     reason = "price_outside_search_window"
                 else:
                     delta = quote_time - transaction_time
-                    row.update(usd_value=format((amount * price).quantize(Decimal("0.01")), "f"),
-                               usd_price=float(price),
-                               price_time=datetime.fromtimestamp(quote_time, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                    try:
+                        usd_value = format((amount * price).quantize(Decimal("0.01")), "f")
+                    except InvalidOperation:
+                        reason = "valuation_out_of_range"
+                    else:
+                        row.update(usd_value=usd_value, usd_price=price_float,
+                               price_time=price_time,
                                price_time_delta_seconds=delta,
                                confidence=quote.get("confidence"))
-                    total += amount * price
-                    priced += 1
+                        total += amount * price
+                        priced += 1
         if reason:
             row.update(usd_value=None, price_unavailable_reason=reason)
             unpriced.append(item.get("asset") or "?")
