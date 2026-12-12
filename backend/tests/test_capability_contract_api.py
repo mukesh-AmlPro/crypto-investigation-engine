@@ -142,3 +142,35 @@ def test_contract_matrix_is_cached_for_repeated_public_reads(monkeypatch):
 
     assert first == second
     assert calls == [1]
+
+
+def test_public_contract_endpoint_preserves_unverified_status_without_calling_it_fail(monkeypatch):
+    monkeypatch.setattr(capability_contracts, "build_matrix", lambda: {
+        "schema_version": 1,
+        "evidence_kind": "offline_adapter_declaration_contracts",
+        "registered_network_count": 1,
+        "status": "PARTIAL",
+        "networks": [{
+            "network": "testnet",
+            "default_enabled": True,
+            "declared_capabilities": ["balance", "trace"],
+            "status": "PARTIAL",
+            "capability_contracts": [
+                {"capability": "balance", "method": "balance", "status": "PASS",
+                 "implementation": "internal.adapter.balance", "evidence_kind": "adapter_contract"},
+                {"capability": "trace", "method": None, "status": "UNVERIFIED",
+                 "implementation": None, "evidence_kind": "adapter_contract"},
+            ],
+        }],
+    })
+
+    response = TestClient(app).get("/api/v1/chains/capability-contracts")
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["status"] == "PARTIAL"
+    assert payload["networks"][0]["adapter_contract_status"] == "PARTIAL"
+    assert payload["networks"][0]["capability_contracts"] == [
+        {"capability": "balance", "status": "PASS", "evidence_kind": "adapter_contract"},
+        {"capability": "trace", "status": "UNVERIFIED", "evidence_kind": "adapter_contract"},
+    ]
