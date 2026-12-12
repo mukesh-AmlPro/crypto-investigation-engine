@@ -109,3 +109,9 @@ The OFAC SDN dataset is loaded on first start and refreshed automatically every 
 | Google Safe Browsing Lookup API v4 | Google's lists of phishing and malware sites | https://safebrowsing.googleapis.com/v4/threatMatches:find | https://developers.google.com/safe-browsing/terms | OSINT: domains. Free key `AMLPRO_GOOGLE_SAFE_BROWSING_KEY`. **Non-commercial use only** (owner decision 2026-12-12: AMLPro runs non-commercially; switch to Google Web Risk if that changes). Results are never cached, warnings say "suspected" and carry Google's advisory link, as the terms require. |
 | URLhaus (abuse.ch) | malware-URL database | https://urlhaus-api.abuse.ch/v1/host/ | https://abuse.ch/terms-of-use/ | Host lookup in OSINT: domains. Needs a free `AMLPRO_ABUSECH_AUTH_KEY` (mandatory since 2025). Free under fair use; for-profit use may need abuse.ch's commercial API. |
 | ThreatFox (abuse.ch) | IOC database | https://threatfox-api.abuse.ch/api/v1/ | https://abuse.ch/terms-of-use/ | `search_ioc` for the domain. Same key and terms. |
+
+## Exchange wallets (labels)
+
+| Source | Type | URL | Terms | Notes |
+|---|---|---|---|---|
+| Binance proof-of-reserves wallet list | exchange-published | https://www.binance.com/en/blog/community/2895840147147652626 | Public post by the exchange | 39 wallets on Ethereum, BNB Smart Chain, TRON and Bitcoin, labelled `exchange`, OFFICIALLY CONFIRMED (self-published). The snapshot is from 2022 (updated 2023), and exchanges rotate wallets. Not used: Dune Spellbook (BSL-1.1, which forbids analytics-platform use until it becomes GPL on 2027-03-03) and Etherscan labels (not licensed for reuse). |
