@@ -219,17 +219,17 @@
           "wave": "v2",
           "priority": "P0",
           "next": "Test authentication recovery, session invalidation and scope denial",
-          "evidence": "[PR #412](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/412), exact head `9071cef11c0294ee4fc503384fa84bda9374e61e`: scoped opaque read-only tokens with hash-only storage, expiry/revocation, step-up lifecycle, scope guards and token-safe audit. Linux and Windows each passed 1,138 tests/2 warnings; security, frontend, browser and commercial checks passed. All-registered and configured-source checks passed; Tier-1 failed on Ethereum history/trace timeouts and missing transaction fixture. S1.13 remains IN PROGRESS. Current passkey increment is on `feat/s1-13-passkey-stepup`, based on verified main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`; dependency/licence and W3C challenge/origin requirements were audited, implementation is active, and no tests or acceptance are claimed yet.",
+          "evidence": "[PR #412](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/412), exact head `9071cef11c0294ee4fc503384fa84bda9374e61e`: scoped opaque read-only tokens with hash-only storage, expiry/revocation, step-up lifecycle, scope guards and token-safe audit. Linux and Windows each passed 1,138 tests/2 warnings; security, frontend, browser and commercial checks passed. All-registered and configured-source checks passed; Tier-1 failed on Ethereum history/trace timeouts and missing transaction fixture. S1.13 remains IN PROGRESS. Current passkey increment is on `feat/s1-13-passkey-stepup`, based on verified main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`; dependency/licence, W3C challenge/origin requirements, and existing recent-auth/session hooks were audited. The branch remains pre-code while route integration is evaluated; no tests or acceptance are claimed.",
           "active_execution": {
             "agent_id": "/root/backend_s28",
             "role": "Backend Engineering",
             "branch": "feat/s1-13-passkey-stepup",
             "latest_commit": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
             "agent_active": true,
-            "activity": "Audited WebAuthn dependency and security requirements; isolated passkey step-up implementation branch from verified main. Implementing authenticated enrollment/list/revocation and UV-required step-up with one-use session-bound challenges and strict RP/origin allowlists.",
-            "stage": "Coding",
+            "activity": "Verified isolated branch feat/s1-13-passkey-stepup exists at the pre-code head. Audited existing recent-auth/session step-up hooks; evaluating focused enrollment and step-up routes. No code has landed and no tests are claimed.",
+            "stage": "Analysing passkey route and step-up integration",
             "workflow_runs": [],
-            "verified_at": "2026-12-12 17:56:56 UTC"
+            "verified_at": "2026-12-12 17:58:00 UTC"
           }
         },
         {
