@@ -112,3 +112,6 @@ jobs:
 
       - name: Run read-only simulation UI regressions
         run: node --test scripts/tests/test_simulate_ui.cjs
+
+      - name: Run trace-weighted exposure UI regressions
+        run: node --test scripts/tests/test_trace_exposure_ui.cjs
