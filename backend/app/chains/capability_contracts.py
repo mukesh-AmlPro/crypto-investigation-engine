@@ -4,6 +4,8 @@ These checks inspect adapter classes only. They make no provider requests and do
 not establish live data coverage, test execution status, or advanced capability
 support.
 """
+from functools import lru_cache
+
 from app.chains.base import ChainAdapter
 from app.chains.registry import ALL_NETWORKS, DEFAULT_DISABLED, get_adapter
 
@@ -95,6 +97,7 @@ def build_matrix(networks=None) -> dict:
     }
 
 
+@lru_cache(maxsize=1)
 def public_contract_matrix() -> dict:
     """Project structural contract findings into a bounded, secret-free API schema."""
     matrix = build_matrix()
