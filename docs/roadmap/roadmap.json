@@ -161,7 +161,7 @@
           "id": "S3.6",
           "title": "Account-model (EVM) wallet clustering",
           "status": "TESTING",
-          "evidence": "Common EOA funder (low) + shared exchange deposit address (medium) in backend/app/intel/account_clustering.py; backend/tests/test_account_clustering.py; 2026-12-12: production check found token transfers had no status, so USDT deposits were ignored by the deposit heuristic; fixed (token transfer rows are marked success)",
+          "evidence": "Common EOA funder (low) + shared exchange deposit address (medium) in backend/app/intel/account_clustering.py; backend/tests/test_account_clustering.py; 2026-12-12: production check found token transfers had no status, so USDT deposits were ignored by the deposit heuristic; fixed (token transfer rows are marked success); address-poisoning spam (zero-value and look-alike rows) is flagged in history and ignored by clustering",
           "next": "Production check on a wallet that paid an exchange deposit address (needs exchange labels)"
         }
       ]

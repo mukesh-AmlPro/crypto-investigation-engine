@@ -370,8 +370,10 @@ class ChainAdapter:
 
     def history_result(self, address: str, items: list, *, next_cursor: str | None = None,
                        complete: bool | None = None, url: str | None = None, note: str = "") -> dict:
+        from app.intel.poisoning import annotate  # local: keeps chains importable without intel
+        flagged = annotate(address, items)
         return {"network": self.id, "address": address, "items": items, "count": len(items),
-                "next_cursor": next_cursor, "complete_history": complete,
+                "next_cursor": next_cursor, "complete_history": complete, "flagged_spam": flagged,
                 "coverage_note": note or self.history_note, **self.provenance(url)}
 
     def tx_result(self, tx_hash: str, *, timestamp=None, block=None, status=None, fee=None,

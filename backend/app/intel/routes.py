@@ -428,7 +428,7 @@ async def _evm_account_cluster(network: str, address: str, limit: int, tenant_id
     funders: dict[str, dict] = {}
     for item in seed_page.get("items", []):
         if (not isinstance(item, dict) or item.get("status") not in account_clustering.CONFIRMED_STATUSES
-                or item.get("contract") or item.get("kind") not in (None, "native")
+                or item.get("flags") or item.get("contract") or item.get("kind") not in (None, "native")
                 or item.get("asset") != adapter.symbol
                 or str(item.get("to_address") or "").lower() != seed_key):
             continue
@@ -482,7 +482,8 @@ async def _evm_account_cluster(network: str, address: str, limit: int, tenant_id
     recipients = []
     for item in sorted(seed_page.get("items", []), key=lambda i: str(i.get("timestamp") or ""), reverse=True):
         to = str(item.get("to_address") or "").lower()
-        if (item.get("status") in account_clustering.CONFIRMED_STATUSES and str(item.get("from_address") or "").lower() == seed_key
+        if (item.get("status") in account_clustering.CONFIRMED_STATUSES and not item.get("flags")
+                and str(item.get("from_address") or "").lower() == seed_key
                 and to and to != seed_key and to not in recipients):
             recipients.append(to)
     deposit_pages, checked = {}, 0
