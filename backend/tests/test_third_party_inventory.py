@@ -64,3 +64,12 @@ def test_reviewed_record_requires_license_identifier_and_evidence():
     data["python_direct"][0]["review_status"] = "REVIEWED"
     errors, _, _ = inventory.validate(ROOT, data)
     assert any("REVIEWED requires a valid SPDX expression and evidence_url" in error for error in errors)
+
+
+
+def test_non_text_license_header_is_reported_without_crashing():
+    data = manifest()
+    record = next(item for item in data["vendored_assets"] if item["path"] == "frontend/vendor/qrcode-generator.js")
+    record["license_header"] = ["not", "text"]
+    errors, _, _ = inventory.validate(ROOT, data)
+    assert any("license_header must be nonempty text" in error for error in errors)
