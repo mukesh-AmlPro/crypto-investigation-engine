@@ -4,7 +4,12 @@ from scripts.network_matrix import classify, history_sample, pagination_sample
 
 
 def page(items, cursor=None):
-    return {"items": items, "next_cursor": cursor}
+    return {
+        "items": items,
+        "next_cursor": cursor,
+        "source": "Fixture",
+        "retrieved_at": "2026-12-08T00:00:00Z",
+    }
 
 
 TRANSFER = {"network": "ethereum", "tx_hash": "sample", "amount": "1", "asset": "ETH"}
@@ -23,6 +28,13 @@ def test_pagination_sample(first, second, expected):
     status, detail = pagination_sample(first, second)
     assert status == expected
     assert f"page 2: {len(second['items'])} transfers" in detail
+
+
+def test_pagination_requires_provenance_for_both_pages():
+    first = page([TRANSFER], "next")
+    second = {"items": [{**TRANSFER, "amount": "2"}], "next_cursor": None}
+    status, _ = pagination_sample(first, second)
+    assert status == "unverified: a page lacks source provenance"
 
 
 @pytest.mark.parametrize(("sample", "expected_sample", "expected_status"), [
