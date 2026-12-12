@@ -99,6 +99,46 @@
           "wave": "v2",
           "priority": "P2",
           "next": "Case members table; server-side checks on every case route"
+        },
+        {
+          "id": "S1.13",
+          "title": "Passkeys, session revocation and scoped API tokens",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P0",
+          "next": "Test authentication recovery, session invalidation and scope denial"
+        },
+        {
+          "id": "S1.14",
+          "title": "Privacy minimisation, redaction and deletion",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P0",
+          "next": "Test tenant isolation, legal hold and deletion conflicts"
+        },
+        {
+          "id": "S1.15",
+          "title": "SBOM, dependency licence and data permission gates",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P0",
+          "next": "Pin versions and review commercial SaaS, cache, redistribution and AI terms"
+        },
+        {
+          "id": "S1.16",
+          "title": "Hard zero-spend quotas and abuse prevention",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P0",
+          "next": "Test quota exhaustion, no paid fallback, scraping and upload limits"
+        },
+        {
+          "id": "S1.17",
+          "title": "Security disclosure and AI permission boundaries",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P1",
+          "next": "Test untrusted input and read-only access"
         }
       ]
     },
@@ -183,6 +223,46 @@
           "priority": "P0",
           "evidence": "Risk golden cases G1-G19 exist",
           "next": "Add trace and clustering golden cases with expected hops; publish the pass rate"
+        },
+        {
+          "id": "S2.12",
+          "title": "Provider failover, deduplication and permitted caching",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P0",
+          "next": "Test missing, inconsistent and stale records; preserve provenance"
+        },
+        {
+          "id": "S2.13",
+          "title": "Asset, stablecoin and bridge registry",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P0",
+          "next": "Version chain-specific identifiers, issuer and message metadata"
+        },
+        {
+          "id": "S2.14",
+          "title": "Smart account, sponsored transaction and settlement normalisation",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P1",
+          "next": "Test UserOperation, paymaster and supported intent events"
+        },
+        {
+          "id": "S2.15",
+          "title": "Historical prices and balance reconstruction",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P1",
+          "next": "Verify timestamped licensed sources and missing data"
+        },
+        {
+          "id": "S2.16",
+          "title": "Provider schema regression and partial coverage confidence",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P0",
+          "next": "Test schema drift and publish per-network capabilities"
         }
       ]
     },
@@ -290,6 +370,70 @@
           "wave": "v2",
           "priority": "P2",
           "next": "Batch compare view with shared counterparties and confidence"
+        },
+        {
+          "id": "S3.14",
+          "title": "Bounded one-click forensic investigation",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P1",
+          "next": "Collect funding, counterparties, paths, risk and gaps with evidence; no ownership assumptions"
+        },
+        {
+          "id": "S3.15",
+          "title": "Advanced path filters and fund reconciliation",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P1",
+          "next": "Time, amount, asset, first/gas funder, circular flows and alternative allocation models"
+        },
+        {
+          "id": "S3.16",
+          "title": "Bitcoin clustering and dynamic entity profiles",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P1",
+          "next": "Common-input/change, CoinJoin safeguards, negative evidence and versioned corrections"
+        },
+        {
+          "id": "S3.17",
+          "title": "Cross-chain and multi-asset continuity expansion",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P1",
+          "next": "Message IDs, wrapped assets, swaps, confidence and unsupported gaps; extend S3.5"
+        },
+        {
+          "id": "S3.18",
+          "title": "Temporal graph and similarity analytics",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P2",
+          "next": "Centrality, communities, historical reconstruction, sequence similarity and uncertainty propagation"
+        },
+        {
+          "id": "S3.19",
+          "title": "Graph studio scalability and replay",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P2",
+          "next": "Compression, layouts, annotations, filters, GraphML and reproducible replay; extend existing canvas"
+        },
+        {
+          "id": "S3.20",
+          "title": "Stolen-fund response workflow",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P1",
+          "next": "Link victim cases, monitored destinations and authorised reporting evidence"
+        },
+        {
+          "id": "S3.21",
+          "title": "Independent trace verification",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P0",
+          "next": "Cross-check approved sources and measure at least 95% correctness on supported held-out paths"
         }
       ]
     },
@@ -356,6 +500,54 @@
           "wave": "v2",
           "priority": "P2",
           "next": "Decode TransferSingle/TransferBatch and ERC-721 Transfer"
+        },
+        {
+          "id": "S4.9",
+          "title": "Transaction digital twin expansion",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P1",
+          "next": "Historical replay, before/after state, asset flow and contract dependencies; extend S4.3–S4.4"
+        },
+        {
+          "id": "S4.10",
+          "title": "Advanced transaction search and comparison",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P1",
+          "next": "Fingerprint by partial details, time, asset, amount and fees"
+        },
+        {
+          "id": "S4.11",
+          "title": "Token and NFT intelligence",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P1",
+          "next": "Creator, holders, concentration, supply, ownership, wash indicators and impersonation"
+        },
+        {
+          "id": "S4.12",
+          "title": "Pre-signing safety preview",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P1",
+          "next": "Unsigned transaction, recipient, network mismatch, poisoning, approvals and expected effects; no signing or custody"
+        },
+        {
+          "id": "S4.13",
+          "title": "Smart account and signature forensics",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P2",
+          "next": "UserOperation, paymaster, EIP-712, Permit2, batch and multisig context"
+        },
+        {
+          "id": "S4.14",
+          "title": "Historical portfolio and contract similarity",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P2",
+          "next": "Supported historical balances, valuation, bytecode similarity and execution evidence export"
         }
       ]
     },
@@ -417,6 +609,38 @@
           "priority": "P2",
           "evidence": "FBI Bybit pack and incident library exist",
           "next": "Add more official exploit advisories with sources"
+        },
+        {
+          "id": "S5.8",
+          "title": "Protocol dependency and security observatory",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P1",
+          "next": "Permissions, upgrades, governance, pause, liquidity and historical security events"
+        },
+        {
+          "id": "S5.9",
+          "title": "Exploit and economic anomaly intelligence",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P1",
+          "next": "Public incident reconstruction, oracle, MEV, rug-pull and liquidity indicators; link S5.7"
+        },
+        {
+          "id": "S5.10",
+          "title": "Advanced protocol activity",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P2",
+          "next": "Staking/restaking, liquidation, yield, collateral concentration, RWA and intent settlement"
+        },
+        {
+          "id": "S5.11",
+          "title": "Protocol invariant and stablecoin monitoring",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P1",
+          "next": "Document expected conditions, depeg and supply alerts; integrate Monitor"
         }
       ]
     },
@@ -515,6 +739,54 @@
           "wave": "v2",
           "priority": "P1",
           "next": "Store block time on each alert; show median and p95"
+        },
+        {
+          "id": "S6.13",
+          "title": "Expanded watch targets",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P1",
+          "next": "Entity, bridge, token, NFT, stablecoin, contract, approvals and protocol events"
+        },
+        {
+          "id": "S6.14",
+          "title": "Behavioural and multi-event detection",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P1",
+          "next": "Baseline, velocity, aggregation, dormant activation, new counterparties and correlated alerts"
+        },
+        {
+          "id": "S6.15",
+          "title": "Adaptive quota-aware monitoring",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P1",
+          "next": "Priority scheduling, pending feeds where supported, polling fallback, checkpoint and missed-event reconciliation"
+        },
+        {
+          "id": "S6.16",
+          "title": "Rule versioning and backtesting",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P1",
+          "next": "Historical replay, alert volume simulation and reviewed effectiveness"
+        },
+        {
+          "id": "S6.17",
+          "title": "Crime early warning network",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P1",
+          "next": "Verified scam, sanctions and exploit intelligence with victim cluster and destination alerts"
+        },
+        {
+          "id": "S6.18",
+          "title": "Response and delivery reliability",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P1",
+          "next": "Alert-to-case, delivery verification, retries and authorised sharing"
         }
       ]
     },
@@ -626,6 +898,54 @@
           "wave": "v2",
           "priority": "P2",
           "next": "Detect conflicting categories for one address"
+        },
+        {
+          "id": "S7.15",
+          "title": "Financial Crime DNA behavioural profile",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P1",
+          "next": "Temporal, peer-group, graph, asset preference, velocity and concentration features; explain uncertainty"
+        },
+        {
+          "id": "S7.16",
+          "title": "Advanced exposure and risk propagation safeguards",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P1",
+          "next": "Directional, time, unknown and cross-chain exposure; extend S3.8 without double counting"
+        },
+        {
+          "id": "S7.17",
+          "title": "Expanded crime typology tests",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P1",
+          "next": "Scam, mule, poisoning, drainer, ransomware, mixer, CoinJoin, wash, rug-pull and stablecoin indicators; not proof of crime"
+        },
+        {
+          "id": "S7.18",
+          "title": "Explainable anomaly models and calibration",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P2",
+          "next": "Alternative models, negative evidence, held-out tests, drift and reviewed false-positive learning"
+        },
+        {
+          "id": "S7.19",
+          "title": "Attribution expiry and historical risk reconstruction",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P1",
+          "next": "Version sources and methodology; integrate correction and conflict workflows"
+        },
+        {
+          "id": "S7.20",
+          "title": "Public recipient and transaction safety assessment",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P1",
+          "next": "Evidence-backed warnings and no-known-risk disclaimer; address/transaction scope only"
         }
       ]
     },
@@ -727,6 +1047,54 @@
           "priority": "P1",
           "evidence": "Tamper-evident audit log exists",
           "next": "Per-evidence custody view built from the audit log"
+        },
+        {
+          "id": "S8.13",
+          "title": "Reproducible evidence dependency graph",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P1",
+          "next": "Link conclusions to sources, hashes, methods, contradictions and replay"
+        },
+        {
+          "id": "S8.14",
+          "title": "Evidence manifest and selective disclosure",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P1",
+          "next": "Redaction, offline verification, export manifest and authorised sharing"
+        },
+        {
+          "id": "S8.15",
+          "title": "Incident and victim response workspace",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P1",
+          "next": "Intake, evidence checklist, destination reporting, monitoring and privacy; no recovery guarantee"
+        },
+        {
+          "id": "S8.16",
+          "title": "Forensic interoperability",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P2",
+          "next": "Standard JSON, GraphML, permitted STIX and read-only integration"
+        },
+        {
+          "id": "S8.17",
+          "title": "Case collaboration and quality gates",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P1",
+          "next": "Assignment, comments, finding review, closure checklist and handover; respect S1.12"
+        },
+        {
+          "id": "S8.18",
+          "title": "Jurisdiction-aware report templates",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P2",
+          "next": "Human-reviewed supporting drafts only; no filing"
         }
       ]
     },
@@ -802,6 +1170,38 @@
           "wave": "v2",
           "priority": "P2",
           "next": "Generated from case timeline and decision log"
+        },
+        {
+          "id": "S9.10",
+          "title": "Bounded read-only investigation copilot",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P1",
+          "next": "Plan, collect authorised evidence, test hypotheses and compare wallets; no autonomous enforcement"
+        },
+        {
+          "id": "S9.11",
+          "title": "Multi-perspective evidence review",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P1",
+          "next": "Forensic, risk, threat and contradiction checks; link evidence and limitations"
+        },
+        {
+          "id": "S9.12",
+          "title": "Alert triage and victim guidance",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P1",
+          "next": "Safe response checklist, evidence preservation and multilingual explanations"
+        },
+        {
+          "id": "S9.13",
+          "title": "AI governance and deterministic fallback",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P0",
+          "next": "Audit model and evidence, protect case data, test prompt injection and hallucinations; extend S9.4"
         }
       ]
     },
@@ -871,6 +1271,46 @@
           "wave": "v2",
           "priority": "P3",
           "next": "Reuse the monitor job engine"
+        },
+        {
+          "id": "S10.10",
+          "title": "Independent crypto crime knowledge graph",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P1",
+          "next": "Versioned legally sourced wallet, incident, contract and domain intelligence; confidence and expiry"
+        },
+        {
+          "id": "S10.11",
+          "title": "Intelligence fusion and campaign correlation",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P1",
+          "next": "Multi-source corroboration, conflicts, temporal links and public incident timelines"
+        },
+        {
+          "id": "S10.12",
+          "title": "Intelligence Commons moderation",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P1",
+          "next": "Evidence-backed contributions, quarantine, duplicate detection, corrections and victim privacy; extend S13.5"
+        },
+        {
+          "id": "S10.13",
+          "title": "Threat sharing interoperability",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P2",
+          "next": "Approved STIX import/export, source permissions and aggregate crime trends"
+        },
+        {
+          "id": "S10.14",
+          "title": "Official advisory and scam infrastructure intelligence",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P1",
+          "next": "Public reporting directory, impersonation indicators and verified malicious domains; no deferred person identifiers"
         }
       ]
     },
@@ -920,6 +1360,22 @@
           "wave": "v2",
           "priority": "P2",
           "next": "Collect from audit and alerts; admin page"
+        },
+        {
+          "id": "S11.7",
+          "title": "Operational cost and licence command centre",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P0",
+          "next": "Hard limits, provider permissions, security, backups and feature release gates"
+        },
+        {
+          "id": "S11.8",
+          "title": "Independent quality and impact dashboard",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P1",
+          "next": "Publish trace accuracy, false positives, latency median/p95, evidence and verified outcomes; extend S11.6"
         }
       ]
     },
@@ -1013,6 +1469,30 @@
           "wave": "v2",
           "priority": "P1",
           "next": "Header with Platform, Solutions, Networks, Resources; three task buttons under the search"
+        },
+        {
+          "id": "S12.14",
+          "title": "Public safety portal using existing eight tools",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P1",
+          "next": "Wallet, transaction, token, website, approvals, preview, scam report, trace and watch entry points"
+        },
+        {
+          "id": "S12.15",
+          "title": "Accessible multilingual professional workspace",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P1",
+          "next": "Responsive navigation, keyboard access, dark/light and English/Hindi guidance"
+        },
+        {
+          "id": "S12.16",
+          "title": "Public service legal and capacity release gate",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P0",
+          "next": "First four months free service with fair-use limits; terms, privacy, AUP, notices, correction, trademark and regulatory review; preserve owner deferrals"
         }
       ]
     },
@@ -1061,6 +1541,38 @@
           "priority": "P2",
           "evidence": "Public scam reports are stored UNVERIFIED until Super Admin review",
           "next": "Contributor credit, correction path and public statistics"
+        },
+        {
+          "id": "S13.6",
+          "title": "Global 50-candidate competitor and academic register",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P1",
+          "next": "Review public features, missions, challenges and sources; distinguish forecast from confirmed plans"
+        },
+        {
+          "id": "S13.7",
+          "title": "Open-source research and permission register",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P1",
+          "next": "Evaluate GraphSense, ChainGraph, graph/ML libraries and academic methods; exact licences and dependencies"
+        },
+        {
+          "id": "S13.8",
+          "title": "Independent forensic benchmark programme",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P1",
+          "next": "Held-out traces, exact sanctions fixtures, false positives, AI grounding, reproducibility and security"
+        },
+        {
+          "id": "S13.9",
+          "title": "2027–2029 research and release review",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P2",
+          "next": "Monthly competitor review, quarterly gap audit, annual accuracy review; research-to-production gate"
         }
       ]
     }
@@ -1112,6 +1624,6 @@
   ],
   "wave_meaning": {
     "v1": "Original roadmap: built and accepted in production.",
-    "v2": "Blueprint v2 (owner proposal 2026-12-12): compliance-officer and investigator upgrades. Status reflects what already exists in code today."
+    "v2": "Expanded V2: global crypto crime prevention and forensic intelligence, 2027–2029; eight tools, no additional standalone products. Existing acceptance evidence retained."
   }
 }
