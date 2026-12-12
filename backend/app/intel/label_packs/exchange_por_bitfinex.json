@@ -1,0 +1,422 @@
+{
+  "pack": "exchange-por-bitfinex",
+  "version": "2026-12-12",
+  "description": "Exchange wallets that the exchange itself published (Bitfinex public wallet list, pinned to a commit).",
+  "analyst_notes": "Self-published by Bitfinex (list last changed 2022-12-12), so ownership is confirmed by the operator. Exchanges rotate wallets: a missing label does not mean an address is not Bitfinex. The label says who controls the wallet, nothing about risk. Networks AMLPro does not support were left out.",
+  "entries": [
+    {
+      "network": "bitcoin",
+      "address": "1Kr6QSydW9bFQG1mXiPNNu6WpJGmUa9i1g",
+      "label": "Bitfinex hot wallet (exchange-published)",
+      "category": "exchange",
+      "entity": "Bitfinex",
+      "source": "Bitfinex public wallet list on GitHub (BTC hot wallet)",
+      "source_url": "https://github.com/bitfinexcom/pub/blob/83d06bdb5f5a2ce05d5ba2db5a426dd44c9f5128/wallets.txt"
+    },
+    {
+      "network": "bitcoin",
+      "address": "3JZq4atUahhuA9rLhXLMhhTo133J9rF97j",
+      "label": "Bitfinex cold wallet (exchange-published)",
+      "category": "exchange",
+      "entity": "Bitfinex",
+      "source": "Bitfinex public wallet list on GitHub (BTC cold wallet)",
+      "source_url": "https://github.com/bitfinexcom/pub/blob/83d06bdb5f5a2ce05d5ba2db5a426dd44c9f5128/wallets.txt"
+    },
+    {
+      "network": "bitcoin",
+      "address": "bc1qgdjqv0av3q56jvd82tkdjpy7gdp9ut8tlqmgrpmv24sq90ecnvqqjwvw97",
+      "label": "Bitfinex cold wallet (exchange-published)",
+      "category": "exchange",
+      "entity": "Bitfinex",
+      "source": "Bitfinex public wallet list on GitHub (BTC cold wallet)",
+      "source_url": "https://github.com/bitfinexcom/pub/blob/83d06bdb5f5a2ce05d5ba2db5a426dd44c9f5128/wallets.txt"
+    },
+    {
+      "network": "ethereum",
+      "address": "0x77134cbc06cb00b66f4c7e623d5fdbf6777635ec",
+      "label": "Bitfinex hot wallet (exchange-published)",
+      "category": "exchange",
+      "entity": "Bitfinex",
+      "source": "Bitfinex public wallet list on GitHub (ETH/ERC20 hot wallet)",
+      "source_url": "https://github.com/bitfinexcom/pub/blob/83d06bdb5f5a2ce05d5ba2db5a426dd44c9f5128/wallets.txt"
+    },
+    {
+      "network": "ethereum",
+      "address": "0x742d35Cc6634C0532925a3b844Bc454e4438f44e",
+      "label": "Bitfinex cold wallet (exchange-published)",
+      "category": "exchange",
+      "entity": "Bitfinex",
+      "source": "Bitfinex public wallet list on GitHub (ETH/ERC20 cold wallet)",
+      "source_url": "https://github.com/bitfinexcom/pub/blob/83d06bdb5f5a2ce05d5ba2db5a426dd44c9f5128/wallets.txt"
+    },
+    {
+      "network": "ethereum",
+      "address": "0xC61b9BB3A7a0767E3179713f3A5c7a9aeDCE193C",
+      "label": "Bitfinex cold wallet (exchange-published)",
+      "category": "exchange",
+      "entity": "Bitfinex",
+      "source": "Bitfinex public wallet list on GitHub (ETH/ERC20 cold wallet)",
+      "source_url": "https://github.com/bitfinexcom/pub/blob/83d06bdb5f5a2ce05d5ba2db5a426dd44c9f5128/wallets.txt"
+    },
+    {
+      "network": "ethereum",
+      "address": "0x876EabF441B2EE5B5b0554Fd502a8E0600950cFa",
+      "label": "Bitfinex hot wallet (exchange-published)",
+      "category": "exchange",
+      "entity": "Bitfinex",
+      "source": "Bitfinex public wallet list on GitHub (ETH/ERC20 (old) hot wallet)",
+      "source_url": "https://github.com/bitfinexcom/pub/blob/83d06bdb5f5a2ce05d5ba2db5a426dd44c9f5128/wallets.txt"
+    },
+    {
+      "network": "polygon",
+      "address": "0x77134cbc06cb00b66f4c7e623d5fdbf6777635ec",
+      "label": "Bitfinex hot wallet (exchange-published)",
+      "category": "exchange",
+      "entity": "Bitfinex",
+      "source": "Bitfinex public wallet list on GitHub (Polygon hot wallet)",
+      "source_url": "https://github.com/bitfinexcom/pub/blob/83d06bdb5f5a2ce05d5ba2db5a426dd44c9f5128/wallets.txt"
+    },
+    {
+      "network": "polygon",
+      "address": "0x742d35Cc6634C0532925a3b844Bc454e4438f44e",
+      "label": "Bitfinex cold wallet (exchange-published)",
+      "category": "exchange",
+      "entity": "Bitfinex",
+      "source": "Bitfinex public wallet list on GitHub (Polygon cold wallet)",
+      "source_url": "https://github.com/bitfinexcom/pub/blob/83d06bdb5f5a2ce05d5ba2db5a426dd44c9f5128/wallets.txt"
+    },
+    {
+      "network": "polygon",
+      "address": "0x876EabF441B2EE5B5b0554Fd502a8E0600950cFa",
+      "label": "Bitfinex hot wallet (exchange-published)",
+      "category": "exchange",
+      "entity": "Bitfinex",
+      "source": "Bitfinex public wallet list on GitHub (Polygon (old) hot wallet)",
+      "source_url": "https://github.com/bitfinexcom/pub/blob/83d06bdb5f5a2ce05d5ba2db5a426dd44c9f5128/wallets.txt"
+    },
+    {
+      "network": "avalanche-c",
+      "address": "0x77134cbc06cb00b66f4c7e623d5fdbf6777635ec",
+      "label": "Bitfinex hot wallet (exchange-published)",
+      "category": "exchange",
+      "entity": "Bitfinex",
+      "source": "Bitfinex public wallet list on GitHub (Avalanche (C-Chain) hot wallet)",
+      "source_url": "https://github.com/bitfinexcom/pub/blob/83d06bdb5f5a2ce05d5ba2db5a426dd44c9f5128/wallets.txt"
+    },
+    {
+      "network": "avalanche-c",
+      "address": "0x742d35Cc6634C0532925a3b844Bc454e4438f44e",
+      "label": "Bitfinex cold wallet (exchange-published)",
+      "category": "exchange",
+      "entity": "Bitfinex",
+      "source": "Bitfinex public wallet list on GitHub (Avalanche (C-Chain) cold wallet)",
+      "source_url": "https://github.com/bitfinexcom/pub/blob/83d06bdb5f5a2ce05d5ba2db5a426dd44c9f5128/wallets.txt"
+    },
+    {
+      "network": "avalanche-c",
+      "address": "0x876EabF441B2EE5B5b0554Fd502a8E0600950cFa",
+      "label": "Bitfinex hot wallet (exchange-published)",
+      "category": "exchange",
+      "entity": "Bitfinex",
+      "source": "Bitfinex public wallet list on GitHub (Avalanche (old) hot wallet)",
+      "source_url": "https://github.com/bitfinexcom/pub/blob/83d06bdb5f5a2ce05d5ba2db5a426dd44c9f5128/wallets.txt"
+    },
+    {
+      "network": "cardano",
+      "address": "DdzFFzCqrhstFM5XQYA28G2ekCkvpb6bPdhUT5vcsZtqYT3i7wAtjNPCTEGNbUmgL4ym9udeV5k6Utc3vCmAbky6Bvda72r1SQknZH9L",
+      "label": "Bitfinex hot wallet (exchange-published)",
+      "category": "exchange",
+      "entity": "Bitfinex",
+      "source": "Bitfinex public wallet list on GitHub (Cardano ADA hot wallet)",
+      "source_url": "https://github.com/bitfinexcom/pub/blob/83d06bdb5f5a2ce05d5ba2db5a426dd44c9f5128/wallets.txt"
+    },
+    {
+      "network": "cardano",
+      "address": "addr1qxrlkh6yh0km5m5n7923syel0yqqvc3pjrnqrzrz3gwpxd70prfqwehanuxzkwmv55ff9gr7tjx5vymykd2galr9chaqlwjwm9",
+      "label": "Bitfinex cold wallet (exchange-published)",
+      "category": "exchange",
+      "entity": "Bitfinex",
+      "source": "Bitfinex public wallet list on GitHub (Cardano ADA cold wallet)",
+      "source_url": "https://github.com/bitfinexcom/pub/blob/83d06bdb5f5a2ce05d5ba2db5a426dd44c9f5128/wallets.txt"
+    },
+    {
+      "network": "algorand",
+      "address": "JDQ7EW3VY2ZHK4DKUHMNP35XLFPRJBND6M7SZ7W5RCFDNYAA47OC5IS62I",
+      "label": "Bitfinex hot wallet (exchange-published)",
+      "category": "exchange",
+      "entity": "Bitfinex",
+      "source": "Bitfinex public wallet list on GitHub (Algorand hot wallet)",
+      "source_url": "https://github.com/bitfinexcom/pub/blob/83d06bdb5f5a2ce05d5ba2db5a426dd44c9f5128/wallets.txt"
+    },
+    {
+      "network": "aptos",
+      "address": "0xfd9192f8ad8dc60c483a884f0fbc8940f5b8618f3cf2bbf91693982b373dfdea",
+      "label": "Bitfinex hot wallet (exchange-published)",
+      "category": "exchange",
+      "entity": "Bitfinex",
+      "source": "Bitfinex public wallet list on GitHub (Aptos hot wallet)",
+      "source_url": "https://github.com/bitfinexcom/pub/blob/83d06bdb5f5a2ce05d5ba2db5a426dd44c9f5128/wallets.txt"
+    },
+    {
+      "network": "bitcoin-cash",
+      "address": "19PYCUcpLsUSFUeLt4u9a1z8QyJYQMyGqB",
+      "label": "Bitfinex hot wallet (exchange-published)",
+      "category": "exchange",
+      "entity": "Bitfinex",
+      "source": "Bitfinex public wallet list on GitHub (Bitcoin Cash hot wallet)",
+      "source_url": "https://github.com/bitfinexcom/pub/blob/83d06bdb5f5a2ce05d5ba2db5a426dd44c9f5128/wallets.txt"
+    },
+    {
+      "network": "bitcoin-cash",
+      "address": "bitcoincash:prseh0a4aejjcewhc665wjqhppgwrz2lw5txgn666a",
+      "label": "Bitfinex cold wallet (exchange-published)",
+      "category": "exchange",
+      "entity": "Bitfinex",
+      "source": "Bitfinex public wallet list on GitHub (Bitcoin Cash cold wallet)",
+      "source_url": "https://github.com/bitfinexcom/pub/blob/83d06bdb5f5a2ce05d5ba2db5a426dd44c9f5128/wallets.txt"
+    },
+    {
+      "network": "cosmos",
+      "address": "cosmos1h9ymfm2fxrqgd257dlw5nku3jgqjgpl59sm5ns",
+      "label": "Bitfinex hot wallet (exchange-published)",
+      "category": "exchange",
+      "entity": "Bitfinex",
+      "source": "Bitfinex public wallet list on GitHub (Cosmos hot wallet)",
+      "source_url": "https://github.com/bitfinexcom/pub/blob/83d06bdb5f5a2ce05d5ba2db5a426dd44c9f5128/wallets.txt"
+    },
+    {
+      "network": "cosmos",
+      "address": "cosmos1jtdkj8hxhj88jxv8lul9xvdpnwsl00evvvpnhj",
+      "label": "Bitfinex cold wallet (exchange-published)",
+      "category": "exchange",
+      "entity": "Bitfinex",
+      "source": "Bitfinex public wallet list on GitHub (Cosmos cold wallet)",
+      "source_url": "https://github.com/bitfinexcom/pub/blob/83d06bdb5f5a2ce05d5ba2db5a426dd44c9f5128/wallets.txt"
+    },
+    {
+      "network": "litecoin",
+      "address": "LXTQdps2Pf83WdAXMinboiqLsEjSWrwJCD",
+      "label": "Bitfinex hot wallet (exchange-published)",
+      "category": "exchange",
+      "entity": "Bitfinex",
+      "source": "Bitfinex public wallet list on GitHub (Litecoin hot wallet)",
+      "source_url": "https://github.com/bitfinexcom/pub/blob/83d06bdb5f5a2ce05d5ba2db5a426dd44c9f5128/wallets.txt"
+    },
+    {
+      "network": "near",
+      "address": "383e50ea1a754ed3acd0d59116f221add87adb82559f31ca6d377f058fe83375",
+      "label": "Bitfinex hot wallet (exchange-published)",
+      "category": "exchange",
+      "entity": "Bitfinex",
+      "source": "Bitfinex public wallet list on GitHub (Near hot wallet)",
+      "source_url": "https://github.com/bitfinexcom/pub/blob/83d06bdb5f5a2ce05d5ba2db5a426dd44c9f5128/wallets.txt"
+    },
+    {
+      "network": "polkadot",
+      "address": "12T1tgaYZzEkFpnPvyqttmPRJxbGbR4uDx49cvZR5SRF8QDu",
+      "label": "Bitfinex hot wallet (exchange-published)",
+      "category": "exchange",
+      "entity": "Bitfinex",
+      "source": "Bitfinex public wallet list on GitHub (Polkadot hot wallet)",
+      "source_url": "https://github.com/bitfinexcom/pub/blob/83d06bdb5f5a2ce05d5ba2db5a426dd44c9f5128/wallets.txt"
+    },
+    {
+      "network": "rootstock",
+      "address": "0x9ac376f749fff5b70d893f63b70ffa9e2f5012f7",
+      "label": "Bitfinex hot wallet (exchange-published)",
+      "category": "exchange",
+      "entity": "Bitfinex",
+      "source": "Bitfinex public wallet list on GitHub (RBTC and RSK tokens (RIF) hot wallet)",
+      "source_url": "https://github.com/bitfinexcom/pub/blob/83d06bdb5f5a2ce05d5ba2db5a426dd44c9f5128/wallets.txt"
+    },
+    {
+      "network": "xrp-ledger",
+      "address": "rLW9gnQo7BQhU6igk5keqYnH3TVrCxGRzm",
+      "label": "Bitfinex hot wallet (exchange-published)",
+      "category": "exchange",
+      "entity": "Bitfinex",
+      "source": "Bitfinex public wallet list on GitHub (Ripple XRP hot wallet)",
+      "source_url": "https://github.com/bitfinexcom/pub/blob/83d06bdb5f5a2ce05d5ba2db5a426dd44c9f5128/wallets.txt"
+    },
+    {
+      "network": "xrp-ledger",
+      "address": "rE3hWEGquaixF2XwirNbA1ds4m55LxNZPk",
+      "label": "Bitfinex cold wallet (exchange-published)",
+      "category": "exchange",
+      "entity": "Bitfinex",
+      "source": "Bitfinex public wallet list on GitHub (Ripple XRP cold wallet)",
+      "source_url": "https://github.com/bitfinexcom/pub/blob/83d06bdb5f5a2ce05d5ba2db5a426dd44c9f5128/wallets.txt"
+    },
+    {
+      "network": "solana",
+      "address": "FxteHmLwG9nk1eL4pjNve3Eub2goGkkz6g6TbvdmW46a",
+      "label": "Bitfinex hot wallet (exchange-published)",
+      "category": "exchange",
+      "entity": "Bitfinex",
+      "source": "Bitfinex public wallet list on GitHub (Solana hot wallet)",
+      "source_url": "https://github.com/bitfinexcom/pub/blob/83d06bdb5f5a2ce05d5ba2db5a426dd44c9f5128/wallets.txt"
+    },
+    {
+      "network": "solana",
+      "address": "FyJBKcfcEBzGN74uNxZ95GxnCxeuJJujQCELpPv14ZfN",
+      "label": "Bitfinex cold wallet (exchange-published)",
+      "category": "exchange",
+      "entity": "Bitfinex",
+      "source": "Bitfinex public wallet list on GitHub (Solana cold wallet)",
+      "source_url": "https://github.com/bitfinexcom/pub/blob/83d06bdb5f5a2ce05d5ba2db5a426dd44c9f5128/wallets.txt"
+    },
+    {
+      "network": "stellar",
+      "address": "GAWPTHY6233GRWZZ7JXDMVXDUDCVQVVQ2SXCSTG3R3CNP5LQPDAHNBKL",
+      "label": "Bitfinex hot wallet (exchange-published)",
+      "category": "exchange",
+      "entity": "Bitfinex",
+      "source": "Bitfinex public wallet list on GitHub (Stellar (XLM) and VELO hot wallet)",
+      "source_url": "https://github.com/bitfinexcom/pub/blob/83d06bdb5f5a2ce05d5ba2db5a426dd44c9f5128/wallets.txt"
+    },
+    {
+      "network": "solana",
+      "address": "GnCRxKqUEPouYMvTb5nJMGrDB3VkTXZnDTaDuVZdnWA3",
+      "label": "Bitfinex hot wallet (exchange-published)",
+      "category": "exchange",
+      "entity": "Bitfinex",
+      "source": "Bitfinex public wallet list on GitHub (Tether USDt (Solana) hot wallet)",
+      "source_url": "https://github.com/bitfinexcom/pub/blob/83d06bdb5f5a2ce05d5ba2db5a426dd44c9f5128/wallets.txt"
+    },
+    {
+      "network": "algorand",
+      "address": "UGYKOYFAEB6373DVH6ME6BFVHNG6BMWTYU6VZBMFFI2YQ72QACBSZLNYZ4",
+      "label": "Bitfinex hot wallet (exchange-published)",
+      "category": "exchange",
+      "entity": "Bitfinex",
+      "source": "Bitfinex public wallet list on GitHub (Tether USDt (Algorand) hot wallet)",
+      "source_url": "https://github.com/bitfinexcom/pub/blob/83d06bdb5f5a2ce05d5ba2db5a426dd44c9f5128/wallets.txt"
+    },
+    {
+      "network": "polkadot",
+      "address": "1UJSCYLh44UYhkm1WwXAwT2W8nirTD74VzPsdhfsstY8S3u",
+      "label": "Bitfinex wallet (exchange-published)",
+      "category": "exchange",
+      "entity": "Bitfinex",
+      "source": "Bitfinex public wallet list on GitHub (Tether USDt (Polkadot))",
+      "source_url": "https://github.com/bitfinexcom/pub/blob/83d06bdb5f5a2ce05d5ba2db5a426dd44c9f5128/wallets.txt"
+    },
+    {
+      "network": "near",
+      "address": "965c8b57b7f36fe9a40ce6188d444ca78708e4d83843b108f7f53d0fe5332076",
+      "label": "Bitfinex hot wallet (exchange-published)",
+      "category": "exchange",
+      "entity": "Bitfinex",
+      "source": "Bitfinex public wallet list on GitHub (Tether USDt (Near) hot wallet)",
+      "source_url": "https://github.com/bitfinexcom/pub/blob/83d06bdb5f5a2ce05d5ba2db5a426dd44c9f5128/wallets.txt"
+    },
+    {
+      "network": "tron",
+      "address": "TXFBqBbqJommqZf7BV8NNYzePh97UmJodJ",
+      "label": "Bitfinex hot wallet (exchange-published)",
+      "category": "exchange",
+      "entity": "Bitfinex",
+      "source": "Bitfinex public wallet list on GitHub (Tron TRX/TRC10/TRC20 hot wallet)",
+      "source_url": "https://github.com/bitfinexcom/pub/blob/83d06bdb5f5a2ce05d5ba2db5a426dd44c9f5128/wallets.txt"
+    },
+    {
+      "network": "tron",
+      "address": "TMhJviFWiaxvqKLdng9dmsi1H5H5yTGEeu",
+      "label": "Bitfinex cold wallet (exchange-published)",
+      "category": "exchange",
+      "entity": "Bitfinex",
+      "source": "Bitfinex public wallet list on GitHub (Tron TRX/TRC10/TRC20 cold wallet)",
+      "source_url": "https://github.com/bitfinexcom/pub/blob/83d06bdb5f5a2ce05d5ba2db5a426dd44c9f5128/wallets.txt"
+    },
+    {
+      "network": "litecoin",
+      "address": "LNSFU7hmF6GP2AFdcrCgd4QvFimvspviSs",
+      "label": "Bitfinex cold wallet (exchange-published)",
+      "category": "exchange",
+      "entity": "Bitfinex",
+      "source": "Bitfinex public wallet list on GitHub (LTC Cold wallet 1DOT)",
+      "source_url": "https://github.com/bitfinexcom/pub/blob/83d06bdb5f5a2ce05d5ba2db5a426dd44c9f5128/wallets.txt"
+    },
+    {
+      "network": "monero",
+      "address": "48iVBYd8rHfH4aTKffWXwpTqpo83dKUthimYZbHfPF3W4P66mEw2f8yCNg4JfY8pgkjge1fnpT8XuLwgUekQnKK8SqGj3a8",
+      "label": "Bitfinex hot wallet (exchange-published)",
+      "category": "exchange",
+      "entity": "Bitfinex",
+      "source": "Bitfinex public wallet list on GitHub (Monero XMR hot wallet)",
+      "source_url": "https://github.com/bitfinexcom/pub/blob/83d06bdb5f5a2ce05d5ba2db5a426dd44c9f5128/wallets.txt"
+    },
+    {
+      "network": "monero",
+      "address": "42CU1xexo9PB2uM3B3iwgcA49Phzq6QJsMZhw469XYTVdX1Y9WXV4R4asR6qBFL7xuCBYNfXodmSiTyWf7Hi23ckQDTaauH",
+      "label": "Bitfinex cold wallet (exchange-published)",
+      "category": "exchange",
+      "entity": "Bitfinex",
+      "source": "Bitfinex public wallet list on GitHub (Monero XMR cold wallet)",
+      "source_url": "https://github.com/bitfinexcom/pub/blob/83d06bdb5f5a2ce05d5ba2db5a426dd44c9f5128/wallets.txt"
+    },
+    {
+      "network": "bitcoin-cash",
+      "address": "1NNAdw8phoJcQYJVvNKuD3QebGhdpWqNiW",
+      "label": "Bitfinex cold wallet (exchange-published)",
+      "category": "exchange",
+      "entity": "Bitfinex",
+      "source": "Bitfinex public wallet list on GitHub (BCH cold wallet)",
+      "source_url": "https://github.com/bitfinexcom/pub/blob/83d06bdb5f5a2ce05d5ba2db5a426dd44c9f5128/wallets.txt"
+    },
+    {
+      "network": "stellar",
+      "address": "GD2TRYZSEGDYSBD65KWLTDWAZEJBT5OBJWBHMBSZAERMOCOJWP7DKJWH",
+      "label": "Bitfinex cold wallet (exchange-published)",
+      "category": "exchange",
+      "entity": "Bitfinex",
+      "source": "Bitfinex public wallet list on GitHub (XLM cold wallet)",
+      "source_url": "https://github.com/bitfinexcom/pub/blob/83d06bdb5f5a2ce05d5ba2db5a426dd44c9f5128/wallets.txt"
+    },
+    {
+      "network": "rootstock",
+      "address": "0x85dafb8136644f0a1028888290e88d19e3dc8feb",
+      "label": "Bitfinex cold wallet (exchange-published)",
+      "category": "exchange",
+      "entity": "Bitfinex",
+      "source": "Bitfinex public wallet list on GitHub (RBTC Cold Wallet)",
+      "source_url": "https://github.com/bitfinexcom/pub/blob/83d06bdb5f5a2ce05d5ba2db5a426dd44c9f5128/wallets.txt"
+    },
+    {
+      "network": "algorand",
+      "address": "NWPUVAIOBZHBVLCCYGERFGQ3ZRQPSJ7R6UB3NXFBF552BGYAGX4I5TCVCY",
+      "label": "Bitfinex cold wallet (exchange-published)",
+      "category": "exchange",
+      "entity": "Bitfinex",
+      "source": "Bitfinex public wallet list on GitHub (Algorand Cold Wallet)",
+      "source_url": "https://github.com/bitfinexcom/pub/blob/83d06bdb5f5a2ce05d5ba2db5a426dd44c9f5128/wallets.txt"
+    },
+    {
+      "network": "polkadot",
+      "address": "13AE11jLvxcxsjqaSoWFXCTGUfbjXb1gmZTY8x3TXJzWutmf",
+      "label": "Bitfinex cold wallet (exchange-published)",
+      "category": "exchange",
+      "entity": "Bitfinex",
+      "source": "Bitfinex public wallet list on GitHub (Polkadot cold wallet)",
+      "source_url": "https://github.com/bitfinexcom/pub/blob/83d06bdb5f5a2ce05d5ba2db5a426dd44c9f5128/wallets.txt"
+    },
+    {
+      "network": "solana",
+      "address": "J4rzLDLhLWFpjSgCMCcxTU84bQ8AH5vhgjwq7SjYVk8Q",
+      "label": "Bitfinex wallet (exchange-published)",
+      "category": "exchange",
+      "entity": "Bitfinex",
+      "source": "Bitfinex public wallet list on GitHub (Tether USDt (Solana))",
+      "source_url": "https://github.com/bitfinexcom/pub/blob/83d06bdb5f5a2ce05d5ba2db5a426dd44c9f5128/wallets.txt"
+    },
+    {
+      "network": "dogecoin",
+      "address": "DQQckuSMsiFjaAdGiNjvDyswcz9RWQU2xe",
+      "label": "Bitfinex hot wallet (exchange-published)",
+      "category": "exchange",
+      "entity": "Bitfinex",
+      "source": "Bitfinex public wallet list on GitHub (Dogecoin hot wallet)",
+      "source_url": "https://github.com/bitfinexcom/pub/blob/83d06bdb5f5a2ce05d5ba2db5a426dd44c9f5128/wallets.txt"
+    }
+  ]
+}
