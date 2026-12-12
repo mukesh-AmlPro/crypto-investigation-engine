@@ -77,7 +77,7 @@ def test_password_required_and_locked_after_failures():
     assert view(c, token, "Share-Pass-2026").status_code == 429  # locked even with the right password
 
 
-def test_invalid_expired_revoked_and_deleted_look_identical():
+def test_invalid_expired_revoked_and_unknown_links_match_while_pending_delete_preserves_evidence():
     as_user(OWNER)
     client = TestClient(app)
     iid = saved_investigation(client)
@@ -87,11 +87,17 @@ def test_invalid_expired_revoked_and_deleted_look_identical():
     assert client.delete(f"/api/v1/shares/{t1['id']}").json()["active"] is False
     with sqlite3.connect(os.environ["AMLPRO_CASES_DB_PATH"]) as db:
         db.execute("UPDATE investigation_shares SET expires_at='2000-01-01' WHERE id=?", (t2["id"],))
-    client.delete(f"/api/v1/workspace/investigations/{iid}")
+    # Retention has not expired, so DELETE cannot purge the investigation or invalidate its share.
+    pending = client.delete(f"/api/v1/workspace/investigations/{iid}")
+    assert pending.status_code == 409
     anonymous()
     c = TestClient(app)
-    answers = {view(c, t["token"]).text for t in (t1, t2, t3)} | {view(c, "x" * 43).text}
-    assert len(answers) == 1 and "invalid, expired or has been revoked" in answers.pop()
+    invalid_answers = {view(c, t["token"]).text for t in (t1, t2)} | {view(c, "x" * 43).text}
+    assert len(invalid_answers) == 1
+    assert "invalid, expired or has been revoked" in invalid_answers.pop()
+    retained = view(c, t3["token"])
+    assert retained.status_code == 200
+    assert retained.json()["investigation_id"] == iid
 
 
 def test_only_owner_can_share_and_super_admin_can_revoke():
