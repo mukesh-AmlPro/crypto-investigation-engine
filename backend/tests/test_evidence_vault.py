@@ -68,7 +68,7 @@ def test_tampered_ciphertext_is_detected_and_not_released(client_case):
     verify = client.get(f"/api/v1/cases/{case_id}/evidence/files/{item['id']}/verify")
     assert verify.status_code == 200 and verify.json()["intact"] is False
     detail = client.get(f"/api/v1/cases/{case_id}").json()
-    assert detail["evidence"][0]["verification_status"] == "integrity_unavailable"
+    assert detail["evidence"][0]["verification_status"] == "integrity_failed"
     download = client.get(f"/api/v1/cases/{case_id}/evidence/files/{item['id']}/download")
     assert download.status_code == 409
 
@@ -90,7 +90,7 @@ def test_missing_file_is_reported(client_case):
     result = client.get(f"/api/v1/cases/{case_id}/evidence/files/{item['id']}/verify").json()
     assert result["status"] == "missing" and result["intact"] is False
     detail = client.get(f"/api/v1/cases/{case_id}").json()
-    assert detail["evidence"][0]["verification_status"] == "integrity_failed"
+    assert detail["evidence"][0]["verification_status"] == "integrity_unavailable"
 
 
 def test_empty_case_does_not_claim_evidence_was_verified(client_case):
