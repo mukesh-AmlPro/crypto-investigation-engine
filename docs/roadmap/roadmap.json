@@ -1226,14 +1226,14 @@
               {
                 "id": 49030359875,
                 "name": "AMLPro Live Network Smoke Checks",
-                "status": "queued",
+                "status": "in_progress",
                 "conclusion": null,
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49030359875"
               },
               {
                 "id": 49030359871,
                 "name": "AMLPro Trace Backend Tests",
-                "status": "queued",
+                "status": "in_progress",
                 "conclusion": null,
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49030359871"
               },
@@ -1254,7 +1254,7 @@
               {
                 "id": 49030360014,
                 "name": "AMLPro Browser Security Check",
-                "status": "queued",
+                "status": "in_progress",
                 "conclusion": null,
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49030360014"
               },
