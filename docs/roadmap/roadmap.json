@@ -249,14 +249,14 @@
             "agent_id": "/root/frontend_s68",
             "role": "Frontend Engineering",
             "branch": "feat/s1-14-evidence-retention-ui",
-            "latest_commit": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
+            "latest_commit": "0b289f6a0100bb437b33943ceee7233793eb2dc7",
             "base_branch": "main",
             "base_sha": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
             "agent_active": true,
-            "activity": "Implementing the audited evidence retention UI: display server-provided retention/legal-hold state and expose deletion only to authenticated Super Admin after confirmation; safe hold/expiry/deleted conflicts. Redaction has no backend API and is excluded.",
-            "stage": "Coding focused evidence-vault retention UI and tests",
+            "activity": "Retention UI is implemented on an isolated branch; focused Windows validation currently has syntax pass and 5/6 UI tests passing. One VM test compares cross-realm objects and is being corrected. No PR opened yet. Server authorization remains authoritative; redaction is a separate backend gap.",
+            "stage": "Focused UI tests running; one test harness assertion under correction",
             "workflow_runs": [],
-            "verified_at": "2026-12-12 20:10:00 UTC",
+            "verified_at": "2026-12-12 20:18:00 UTC",
             "stale": false
           }
         },
@@ -567,21 +567,65 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "[PR #399](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/399), exact head `c1ae2ae65ebcf1c83793f29d7644a0fdd6196830`: Linux backend 1,137 passed/1 warning; Windows, frontend, security, browser and commercial checks passed. All-registered and configured-source checks passed; Tier-1 failed only on the provider-sensitive Ethereum one-hop trace timeout at 60 s. The PR adds evidence-qualified observed confirmation depth; broader network finality/reorg verification remains. Frontend draft [PR #426](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/426), exact head `994a836e0673962cd7be2079e241117eceb26aeb`, stacks on #399 and explains all six confirmation states in monitor alerts. Exact Windows checks: `node --check frontend/monitoring.js` exit 0; `node --test scripts/tests/test_monitor_case_ui.cjs` 3 passed/0 failed. No workflow attaches to the feature-base PR; PR remains unmerged and does not establish finality.",
-          "next": "Confirmation depth per network in monitoring; reorg test fixtures",
+          "evidence": "[PR #399](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/399), exact head `c1ae2ae65ebcf1c83793f29d7644a0fdd6196830`: Linux backend 1,137 passed/1 warning; Windows, frontend, security, browser and commercial checks passed. All-registered and configured-source checks passed; Tier-1 failed only on the provider-sensitive Ethereum one-hop trace timeout at 60 s. The PR adds evidence-qualified observed confirmation depth; broader network finality/reorg verification remains. Frontend draft [PR #426](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/426), exact head `994a836e0673962cd7be2079e241117eceb26aeb`, stacks on #399 and explains all six confirmation states in monitor alerts. Exact Windows checks: `node --check frontend/monitoring.js` exit 0; `node --test scripts/tests/test_monitor_case_ui.cjs` 3 passed/0 failed. No workflow attaches to the feature-base PR; PR remains unmerged and does not establish finality. Backend follow-up [PR #430](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/430), exact head `6114a2c74156ff406bc103cae5eb53f78203f4bb`, adds EVM/TRON reorg fixtures for orphaned-activity removal, stacked on #399. Linux backend passed; Windows regression and remaining workflows are still running. No runtime logic or finality claims changed.",
+          "next": "Verify #430 focused reorg fixtures and exact-head Windows/CI; then expand verified network height models and reorg/finality acceptance.",
           "active_execution": {
             "agent_id": "/root/backend_s28",
             "role": "Backend Engineering",
             "branch": "test/s2-10-reorg-orphaned-activity",
-            "latest_commit": "c1ae2ae65ebcf1c83793f29d7644a0fdd6196830",
-            "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/399",
-            "base_branch": "feat/s2-10-observed-confirmation-depth",
-            "base_sha": "c1ae2ae65ebcf1c83793f29d7644a0fdd6196830",
+            "latest_commit": "6114a2c74156ff406bc103cae5eb53f78203f4bb",
+            "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/430",
+            "base_branch": "main",
+            "dependency_base_branch": "feat/s2-10-observed-confirmation-depth",
+            "dependency_base_sha": "c1ae2ae65ebcf1c83793f29d7644a0fdd6196830",
             "agent_active": true,
-            "activity": "Adding focused EVM/TRON reorg regression fixtures to verify orphaned transfer/activity records are removed or corrected, stacked on #399; no finality claims or production logic changes planned.",
-            "stage": "Coding isolated reorg regression tests",
-            "workflow_runs": [],
-            "verified_at": "2026-12-12 20:10:00 UTC",
+            "activity": "PR #430 adds an EVM fork-replacement regression and a TRON orphaned-activity reorg regression, stacked on #399. Linux backend passed; Windows and remaining workflows are running. No runtime logic changed.",
+            "stage": "Exact-head CI running after reorg regression commit",
+            "workflow_runs": [
+              {
+                "id": 49020690838,
+                "name": "AMLPro Trace Backend Tests",
+                "status": "in_progress",
+                "conclusion": null,
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49020690838"
+              },
+              {
+                "id": 49020690767,
+                "name": "AMLPro Frontend Syntax Checks",
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49020690767"
+              },
+              {
+                "id": 49020690810,
+                "name": "AMLPro Commercial Entitlements Tests",
+                "status": "in_progress",
+                "conclusion": null,
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49020690810"
+              },
+              {
+                "id": 49020690862,
+                "name": "AMLPro Security Checks",
+                "status": "in_progress",
+                "conclusion": null,
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49020690862"
+              },
+              {
+                "id": 49020690803,
+                "name": "AMLPro Browser Security Check",
+                "status": "in_progress",
+                "conclusion": null,
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49020690803"
+              },
+              {
+                "id": 49020690835,
+                "name": "AMLPro Live Network Smoke Checks",
+                "status": "in_progress",
+                "conclusion": null,
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49020690835"
+              }
+            ],
+            "verified_at": "2026-12-12 20:18:00 UTC",
             "stale": false,
             "parallel_agents": [
               {
@@ -604,7 +648,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "[PR #398](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/398), exact head `702ab07319b44888ff001a617dac6dc76c297872`: seven synthetic trace/clustering scenarios; Linux backend 1,140 passed/1 warning, Windows and frontend/security/browser/commercial passed. All-network/configured-source checks passed; Tier-1 failed only on Ethereum one-hop trace timeout at 60 s. Synthetic cases are regression fixtures, not a statistical or real-world accuracy score. Follow-up draft [PR #428](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/428), exact head `70bf8839e59e497bade59a7e83983fb597e9f792`, adds explicit expected-hop assertions to all existing trace goldens and one synthetic backward two-hop path. Eight synthetic scenarios are not a statistical or real-world accuracy benchmark. Exact-head CI is running; no merge.",
+          "evidence": "[PR #398](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/398), exact head `702ab07319b44888ff001a617dac6dc76c297872`: seven synthetic trace/clustering scenarios; Linux backend 1,140 passed/1 warning, Windows and frontend/security/browser/commercial passed. All-network/configured-source checks passed; Tier-1 failed only on Ethereum one-hop trace timeout at 60 s. Synthetic cases are regression fixtures, not a statistical or real-world accuracy score. Follow-up draft [PR #428](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/428), exact head `70bf8839e59e497bade59a7e83983fb597e9f792`, adds explicit expected-hop assertions to all existing trace goldens and one synthetic backward two-hop path. Eight synthetic scenarios are not a statistical or real-world accuracy benchmark. Exact-head CI is running; no merge. Exact-head PR #428 verification is now terminal green: Linux and Windows each passed 1,141 tests/1 warning (Windows 760.27s); frontend, security, browser, commercial, Tier-1 BTC/ETH/TRON, configured-source and all-registered checks passed. Owner-key checks were skipped because no provider keys were configured. PR remains open/unmerged; the eight synthetic scenarios do not meet independent accuracy acceptance.",
           "next": "Verify exact-head Linux/Windows tests and CI, then continue held-out, independently sourced trace validation without overstating fixture pass rates.",
           "active_execution": {
             "agent_id": "/root/backend_s28",
@@ -614,15 +658,15 @@
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/428",
             "base_branch": "test/s2-11-trace-accuracy-goldens",
             "base_sha": "702ab07319b44888ff001a617dac6dc76c297872",
-            "agent_active": true,
-            "activity": "PR #428 adds explicit expected-hop assertions to all trace goldens and a backward two-hop synthetic case. Exact-head Linux passed 1,141 tests/1 warning; Windows regression remains in progress. Frontend, security, browser, commercial and live network workflows passed; no accuracy claim beyond deterministic fixtures.",
-            "stage": "Exact-head Linux and live checks passed; Windows regression running",
+            "agent_active": false,
+            "activity": "PR #428 exact-head checks passed: Linux/Windows 1,141 tests/1 warning; other automated and live workflows green. Eight synthetic scenarios remain regression evidence only, not statistical accuracy. No active agent remains on S2.11; PR awaits review/integration and independent validation.",
+            "stage": "Exact-head CI passed; draft PR awaits review and independent accuracy validation",
             "workflow_runs": [
               {
                 "id": 49019459195,
                 "name": "AMLPro Trace Backend Tests",
-                "status": "in_progress",
-                "conclusion": null,
+                "status": "completed",
+                "conclusion": "success",
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49019459195"
               },
               {
@@ -661,7 +705,7 @@
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49019459086"
               }
             ],
-            "verified_at": "2026-12-12 20:10:00 UTC",
+            "verified_at": "2026-12-12 20:18:00 UTC",
             "stale": false
           }
         },
