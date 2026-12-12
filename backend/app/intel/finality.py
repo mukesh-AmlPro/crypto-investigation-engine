@@ -1,0 +1,42 @@
+"""Conservative confirmation-depth evidence for wallet monitoring.
+
+Depth is an observed block-height delta, not a network finality guarantee or
+risk threshold. Unknown/non-monotonic height models remain explicitly unknown.
+"""
+
+
+def _height(value):
+    if isinstance(value, bool) or value is None:
+        return None
+    try:
+        return int(value, 0) if isinstance(value, str) and value.lower().startswith("0x") else int(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+
+
+def supports_height_depth(network: str, family: str | None) -> bool:
+    """Networks with a verified monotonic block-height comparison in current adapters."""
+    return family in {"EVM", "UTXO"} or network == "tron"
+
+
+def confirmation_evidence(network: str, family: str | None, transfer: dict, latest_block=None) -> dict:
+    if not supports_height_depth(network, family):
+        return {"status": "not_available", "confirmations": None,
+                "note": "This network's confirmation-height model has not been verified."}
+    status = str(transfer.get("status") or "").lower()
+    if status in {"pending", "unconfirmed", "mempool"}:
+        return {"status": "pending", "confirmations": 0, "note": "Provider reports an unconfirmed transfer."}
+    if status not in {"confirmed", "success", "finalized"}:
+        return {"status": "unknown", "confirmations": None,
+                "note": "Provider did not report a confirmed transfer status."}
+    inclusion, head = _height(transfer.get("block")), _height(latest_block)
+    if inclusion is None or head is None:
+        return {"status": "unknown", "confirmations": None,
+                "note": "A numeric inclusion block and latest block were unavailable."}
+    if inclusion > head:
+        return {"status": "height_mismatch", "confirmations": None, "inclusion_block": inclusion,
+                "latest_block": head,
+                "note": "Inclusion block is above the observed head; provider lag or a chain reorganization may explain the mismatch."}
+    return {"status": "observed", "confirmations": head - inclusion + 1, "inclusion_block": inclusion,
+            "latest_block": head, "basis": "latest block height minus inclusion height plus one",
+            "note": "Observed confirmation depth only; this does not establish protocol finality."}
