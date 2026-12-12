@@ -138,7 +138,7 @@ test('missing sanctions snapshot is reported as unavailable rather than a clean 
   });
   await element('scForm').listeners.submit(submit);
   const html = element('scResult').innerHTML;
-  assert.match(html, /List snapshot:<\\/b> unavailable/);
+  assert.ok(html.includes('List snapshot:</b> unavailable'));
   assert.match(html, /could not be assessed because no verified snapshot is available/);
   assert.doesNotMatch(html, /No exact, potential or historical address match was returned in this list snapshot/);
 });
