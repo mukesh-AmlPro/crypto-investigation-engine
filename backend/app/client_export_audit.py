@@ -34,6 +34,7 @@ class ClientExportEvent(BaseModel):
         "fund_flow_transfers",
         "scam_analysis",
         "screening_results",
+        "general_investigation_export",
     ]
     format: Literal["json", "csv", "png"]
     mime_type: Literal["application/json", "text/csv", "image/png"]
