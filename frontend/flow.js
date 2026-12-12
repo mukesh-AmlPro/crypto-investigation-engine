@@ -195,7 +195,7 @@ function fcCompareEvidence(selectedIds, transfers, addressId) {
       let records = group.get(wallet);
       if (!records) group.set(wallet, records = []);
       records.push({
-        network, wallet_id: wallet, counterparty_id: counterparty,
+        network, wallet_id: wallet, counterparty_id: counterparty, direction: wallet === from ? 'outgoing' : 'incoming',
         from_address: tx.from_address, to_address: tx.to_address,
         tx_hash: tx.tx_hash || null, asset: tx.asset || null, amount: tx.amount ?? null,
         timestamp: tx.timestamp || null, source: tx.source || null, retrieved_at: tx.retrieved_at || null
@@ -925,7 +925,7 @@ function fcShowCompareResults() {
       const walletName = wallet ? (wallet.alias || fcTitle(wallet)) : splitId(item.wallet_id)[1];
       const values = [item.amount == null ? null : String(item.amount), item.asset, item.timestamp ? fmtTime(item.timestamp) : 'Time unavailable',
         item.source || 'Source unavailable', item.tx_hash || 'Transaction hash unavailable'].filter(Boolean);
-      return '<li><b>' + escapeHtml(walletName) + '</b> · ' + escapeHtml(values.join(' · ')) + '</li>';
+      return '<li><b>' + escapeHtml(walletName) + '</b> · ' + escapeHtml(item.direction === 'outgoing' ? 'sent to shared address' : 'received from shared address') + ' · ' + escapeHtml(values.join(' · ')) + '</li>';
     }).join('');
     return '<article class="card mt"><h4>' + escapeHtml(netName(net)) + ' shared observed address</h4><p><code>' + escapeHtml(address) +
       '</code> · observed beside ' + group.wallet_ids.length + ' selected wallets · confidence not assessed</p><ul>' + evidence + '</ul></article>';
