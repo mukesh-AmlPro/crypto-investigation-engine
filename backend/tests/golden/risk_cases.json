@@ -32,6 +32,16 @@
     {"id": "G14", "name": "Heuristic scam label only", "expect": ["Medium"],
      "labels": [["scam", "HEURISTIC"]], "transfers": 50, "complete": true, "counterparties": 20, "days_since": 15},
     {"id": "G15", "name": "Officially confirmed ransomware address, dormant 3 years", "expect": ["High", "Critical"],
-     "labels": [["ransomware", "OFFICIALLY CONFIRMED"]], "transfers": 20, "complete": true, "counterparties": 8, "days_since": 1100}
-  ]
+     "labels": [["ransomware", "OFFICIALLY CONFIRMED"]], "transfers": 20, "complete": true, "counterparties": 8, "days_since": 1100},
+    {"id": "G16", "name": "Exchange hot wallet (exchange-published), busy bulk movement", "expect": ["Low"],
+     "labels": [["exchange", "OFFICIALLY CONFIRMED"]], "behaviour": ["splitting", "consolidation", "unusual_frequency", "high_volume"],
+     "transfers": 100, "complete": false, "counterparties": 60, "days_since": 0},
+    {"id": "G17", "name": "Busy private wallet, three ordinary indicators, no labels", "expect": ["Low"],
+     "behaviour": ["repeated_counterparty", "unusual_frequency", "high_volume"], "transfers": 100, "complete": false, "counterparties": 50, "days_since": 1},
+    {"id": "G18", "name": "Unlabelled wallet, four indicators", "expect": ["Medium"],
+     "behaviour": ["rapid_movement", "splitting", "peel_chain_like", "dormant_activation"], "transfers": 80, "complete": false, "counterparties": 40, "days_since": 2},
+    {"id": "G19", "name": "Exchange wallet with a direct sanctioned counterparty", "expect": ["High", "Critical"],
+     "labels": [["exchange", "OFFICIALLY CONFIRMED"]], "direct_sanctioned": 1, "behaviour": ["splitting", "consolidation"],
+     "transfers": 100, "complete": false, "counterparties": 60, "days_since": 0}
+]
 }
