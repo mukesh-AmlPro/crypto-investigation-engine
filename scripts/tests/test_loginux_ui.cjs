@@ -78,6 +78,7 @@ test('passkey registration options and credential response use WebAuthn base64ur
   assert.deepEqual(Array.from(decoded.challenge), [1, 2, 3]);
   assert.deepEqual(Array.from(decoded.user.id), [4, 5, 6]);
   assert.deepEqual(Array.from(decoded.excludeCredentials[0].id), [7, 8, 9]);
+  assert.equal(utils.encodeBase64url(Uint8Array.from([251, 255])), '-_8');
   const credential = utils.serializeRegistrationCredential({
     id: 'synthetic-test-credential', rawId: Uint8Array.from([1, 2, 3]).buffer, type: 'public-key',
     response: { clientDataJSON: Uint8Array.from([4, 5]).buffer, attestationObject: Uint8Array.from([6, 7]).buffer, getTransports: () => ['internal'] },
