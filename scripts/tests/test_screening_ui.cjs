@@ -125,6 +125,24 @@ const row = {
   freshness: { screened_at: '2026-12-08T00:00:00Z' },
 };
 
+test('missing sanctions snapshot is reported as unavailable rather than a clean result', async () => {
+  const { element, replies } = dashboard();
+  replies.push({
+    network: 'bitcoin', counts: { 'Insufficient Data': 1 }, invalid: [],
+    results: [{
+      ...row, status: 'Insufficient Data', status_rank: 6,
+      sanctions: {classification: 'Insufficient data', confirmed: [], potential: [], historical: [],
+        dataset_available: false, dataset_stale: null, dataset_version: {}},
+    }],
+    note: 'Test-only missing-snapshot fixture.', methodology_version: 'fixture-only',
+  });
+  await element('scForm').listeners.submit(submit);
+  const html = element('scResult').innerHTML;
+  assert.match(html, /List snapshot:<\\/b> unavailable/);
+  assert.match(html, /could not be assessed because no verified snapshot is available/);
+  assert.doesNotMatch(html, /No exact, potential or historical address match was returned in this list snapshot/);
+});
+
 test('transaction export has separate records, plain-text cells and data gaps', async () => {
   const { element, replies, downloads } = dashboard();
   replies.push({ network: 'bitcoin', tx_hash: 'tx-hash', counts: {}, results: [row],
