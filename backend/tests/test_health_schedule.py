@@ -64,3 +64,29 @@ def test_run_check_job_passes_scheduler_options_as_keywords(monkeypatch):
     asyncio.run(health.run_check_job("admin_manual", ["bitcoin"], retry_offline=True, retry_delay=0))
 
     assert received == {"networks": ["bitcoin"], "retry_offline": True, "retry_delay": 0}
+
+
+
+def test_loop_rechecks_due_offline_results_via_wrapper(monkeypatch):
+    calls = []
+
+    async def fake_check_all(**kwargs):
+        calls.append(kwargs)
+        return []
+
+    async def fake_sleep(seconds):
+        if seconds > 0:
+            raise asyncio.CancelledError
+
+    monkeypatch.setenv("AMLPRO_HEALTH_INTERVAL_HOURS", "6")
+    monkeypatch.setattr(health, "check_all", fake_check_all)
+    monkeypatch.setattr(health, "_latest_check_age_hours", lambda: 1.0)
+    monkeypatch.setattr(health, "_offline_due", lambda: ["bitcoin"])
+    monkeypatch.setattr(health, "record_job_run", lambda **kwargs: None)
+    monkeypatch.setattr(health.asyncio, "sleep", fake_sleep)
+    try:
+        asyncio.run(health.background_loop(first_delay=0))
+    except asyncio.CancelledError:
+        pass
+
+    assert calls == [{"networks": ["bitcoin"], "retry_offline": False, "retry_delay": 30}]
