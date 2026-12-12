@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-12 — Bounded network health history (S2.8, partial)
+
+- Persist up to 100 recent coarse health events per network and retain the last successful LIVE check timestamp independently from history pruning.
+- Add an authenticated, bounded history endpoint. Persisted/public health summaries omit provider exception text and reduce checks to coarse states.
+- This is per-network health evidence, not upstream-provider attribution or complete chain-history coverage.
+
+
 ## 2026-12-04 — Cinematic public home page
 
 - New hero, "See Beyond Transactions. Uncover the Hidden Flow.", with a lightweight rotating 3D dotted globe (canvas, no library). It is labelled as an illustration and respects reduced motion.
