@@ -126,7 +126,11 @@ def test_health_history_keeps_last_success_and_redacts_provider_details():
     history = health.load_history("ethereum", limit=3)["ethereum"]
     assert latest["status"] == "DEGRADED"
     assert latest["last_success_at"] == success_time.isoformat()
+    assert isinstance(latest["check_age_seconds"], int) and latest["check_age_seconds"] >= 0
+    assert isinstance(latest["last_success_age_seconds"], int) and latest["last_success_age_seconds"] >= 0
     assert history["last_success_at"] == success_time.isoformat()
+    assert isinstance(history["check_age_seconds"], int) and history["check_age_seconds"] >= 0
+    assert isinstance(history["last_success_age_seconds"], int) and history["last_success_age_seconds"] >= 0
     assert len(history["events"]) == 3
     assert history["events"][0]["error_code"] == "provider_error"
     assert history["events"][0]["checks"]["history"] == "failed: provider request failed"
@@ -219,5 +223,7 @@ def test_source_observations_store_unknown_without_urls_and_preserve_success():
     sources = health.load_history("bitcoin")["bitcoin"]["sources"]["history"]
     by_id = {item["source_id"]: item for item in sources}
     assert by_id["esplora"]["last_success_at"] == "2026-12-12T00:00:00+00:00"
+    assert isinstance(by_id["esplora"]["check_age_seconds"], int)
+    assert isinstance(by_id["esplora"]["last_success_age_seconds"], int)
     assert by_id["unknown"]["attribution"] == "unknown"
     assert "source_url" not in repr(sources) and "PRIVATE_SENTINEL" not in repr(sources)
