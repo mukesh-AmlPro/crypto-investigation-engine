@@ -20,6 +20,11 @@
       const v = a.value, ok = { len: v.length >= 12, upper: /[A-Z]/.test(v), lower: /[a-z]/.test(v), digit: /\d/.test(v), match: v.length > 0 && v === b.value };
       for (const li of list.children) li.classList.toggle('ok', !!ok[li.dataset.rule]);
       button.disabled = !Object.values(ok).every(Boolean);
+      const why = byId(button.id === 'suSubmit' ? 'suWhy' : '');
+      if (why) {
+        const left = [...list.children].filter(li => !ok[li.dataset.rule]).map(li => li.textContent.toLowerCase());
+        why.textContent = left.length && (a.value || b.value) ? 'To continue, the password still needs: ' + left.join(', ') + '.' : '';
+      }
     };
     a.addEventListener('input', update); b.addEventListener('input', update); update();
   }
