@@ -1,6 +1,7 @@
 """Monitoring and alerts (section 28). All chain data here is TEST FIXTURE data."""
 import asyncio
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
 from threading import Event
 
 import pytest
@@ -494,3 +495,70 @@ def test_no_alert_for_activity_from_before_the_watch_was_added():
     assert client.post("/api/v1/monitoring/run").json()["alerts"] == 0
     FakeChain.rows.append(("newer", "tb1-later-peer", W, "9"))
     assert client.post("/api/v1/monitoring/run").json()["alerts"] == 2
+
+
+
+def test_per_watch_health_exposes_schedule_and_enforces_watch_ownership(monkeypatch):
+    as_user(INV)
+    client = TestClient(app)
+    wid = watch(client)
+    monkeypatch.setenv("AMLPRO_MONITOR_INTERVAL_MINUTES", "15")
+    assert client.post("/api/v1/monitoring/run").json()["results"][0]["status"] == "baseline"
+
+    health = client.get(f"/api/v1/monitoring/health/{wid}")
+    assert health.status_code == 200
+    body = health.json()
+    assert body["last_check_at"] and body["last_attempt_at"] and body["last_success_at"]
+    assert body["next_check_at"] and body["next_check_is_estimate"] is True
+    assert body["missed_runs"] == 0 and body["retry_state"] == "scheduled"
+    assert body["last_alert_delay_seconds"] is None and body["failure"] is None
+
+    as_user(INV2)
+    denied = client.get(f"/api/v1/monitoring/health/{wid}")
+    assert denied.status_code == 404
+    assert "last_success_at" not in denied.json()
+
+
+def test_per_watch_health_reports_measured_alert_delay(monkeypatch):
+    as_user(INV)
+    client = TestClient(app)
+    wid = watch(client)
+    monkeypatch.setenv("AMLPRO_MONITOR_INTERVAL_MINUTES", "15")
+    assert client.put(f"/api/v1/monitoring/rules/{wid}", json={
+        "alert_activity": True, "alert_new_counterparty": False,
+        "alert_high_risk": False, "alert_sanctions": False,
+    }).status_code == 200
+    assert client.post("/api/v1/monitoring/run").json()["results"][0]["status"] == "baseline"
+    stamp = (datetime.now(timezone.utc) - timedelta(seconds=42)).isoformat()
+    FakeChain.stamps["delay-tx"] = stamp
+    FakeChain.rows.append(("delay-tx", "tb1-peer", W, "1"))
+
+    result = client.post("/api/v1/monitoring/run").json()
+    assert result["alerts"] == 1
+    body = client.get(f"/api/v1/monitoring/health/{wid}").json()
+    assert 40 <= body["last_alert_delay_seconds"] <= 50
+    alert = next(a for a in alerts(client) if a["tx_hash"] == "delay-tx")
+    assert alert["details"]["alert_delay_basis"] == "observed transfer timestamp to AMLPro alert insertion"
+
+
+def test_per_watch_health_sanitizes_failure_details(monkeypatch):
+    from app.chains.base import ChainError
+
+    as_user(INV)
+    client = TestClient(app)
+    wid = watch(client)
+    monkeypatch.setenv("AMLPRO_MONITOR_INTERVAL_MINUTES", "15")
+
+    class Broken(FakeChain):
+        async def history(self, *args, **kwargs):
+            raise ChainError("provider timed out token=fixture-secret endpoint=https://example.invalid/?key=fixture-secret")
+
+    monkeypatch.setattr(monitoring, "get_adapter", lambda network: Broken())
+    assert client.post("/api/v1/monitoring/run").json()["results"][0]["status"] == "error"
+
+    body = client.get(f"/api/v1/monitoring/health/{wid}").json()
+    assert body["retry_state"] == "retry_on_next_poll"
+    assert body["failure"]["code"] == "provider_timeout"
+    assert "fixture-secret" not in str(body)
+    assert "example.invalid" not in str(body)
+    assert body["last_success_at"] is None
