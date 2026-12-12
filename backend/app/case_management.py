@@ -354,7 +354,7 @@ def get_case(case_id: str, user=Depends(get_current_user)):
         files = list_case_files(db, case_id)
     result = case_payload(row)
     result.update({"can_edit": can_edit_case(row, user), "notes": [dict(x) for x in notes], "evidence_files": files,
-                   "evidence": [dict(x) for x in evidence],
+                   "evidence": [case_evidence_payload(x) for x in evidence],
                    "events": [{**dict(x), "details": json.loads(x["details_json"])} for x in events]})
     return result
 
@@ -413,13 +413,23 @@ def add_evidence(case_id: str, payload: EvidenceCreate, user=Depends(get_current
     now, evidence_id = utc_now(), str(uuid.uuid4())
     with connect() as db:
         ensure_case(db, case_id, user)
-        db.execute("INSERT INTO case_evidence VALUES (?,?,?,?,?,?,?,?)",
-                   (evidence_id, case_id, payload.evidence_type, payload.label,
-                    payload.reference, payload.description, user["email"], now))
+        for finding_id in payload.linked_findings:
+            if not _finding_belongs_to_case(db, case_id, finding_id):
+                raise HTTPException(status_code=422, detail="One or more linked findings are unavailable for this case")
+        insert_case_evidence(
+            db, evidence_id=evidence_id, case_id=case_id, evidence_type=payload.evidence_type,
+            label=payload.label, reference=payload.reference, description=payload.description,
+            created_by=user["email"], created_at=now, source=payload.source,
+            source_url=payload.source_url, captured_at=_evidence_timestamp(payload.captured_at),
+            retrieved_at=now, published_at=_evidence_timestamp(payload.published_at),
+            verification_status="unverified", limitations=payload.limitations,
+            linked_findings=payload.linked_findings)
         db.execute("UPDATE cases SET updated_at=? WHERE id=?", (now, case_id))
         record_event(db, case_id, "evidence_added", user["email"],
-                     {"evidence_id": evidence_id, "evidence_type": payload.evidence_type}, user=user)
-        return dict(db.execute("SELECT * FROM case_evidence WHERE id=?", (evidence_id,)).fetchone())
+                     {"evidence_id": evidence_id, "evidence_type": payload.evidence_type,
+                      "source": payload.source, "linked_findings_count": len(payload.linked_findings)}, user=user)
+        return case_evidence_payload(db.execute(
+            "SELECT * FROM case_evidence WHERE id=?", (evidence_id,)).fetchone())
 
 
 @router.get("/{case_id}/events")
