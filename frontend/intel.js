@@ -839,7 +839,7 @@ function renderNetworkCentre(d, contractMap, contractState) {
       n.default_enabled === false ? 'Disabled by default' : contractState === 'available' ? 'Enabled by default' : 'Unknown',
       esc(n.family || 'Unknown'), esc(n.implementation_status || 'Unknown'), sb(n.runtime_status || 'UNVERIFIED'),
       esc(h.latest_block || '—'), esc(fmtTime(h.checked_at)), h.latency_ms ? h.latency_ms + ' ms' : '—',
-      capabilities, (n.sources || []).filter(s => s && /^https?:\\/\\//i.test(s.url || '')).map(s => `<a class="link" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.name || 'Source')}</a>`).join('<br>') || 'Source metadata unavailable',
+      capabilities, (n.sources || []).filter(s => s && /^https?:\/\//i.test(s.url || '')).map(s => `<a class="link" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.name || 'Source')}</a>`).join('<br>') || 'Source metadata unavailable',
       esc([n.requires_key ? `${n.requires_key.capability} needs key/configuration` : '', n.limitations || '', h.checks ? Object.entries(h.checks).filter(([, v]) => v !== 'ok').map(([k, v]) => k + ': ' + v).join('; ') : ''].filter(Boolean).join(' · ') || '—')];
   }));
 }
