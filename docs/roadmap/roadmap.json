@@ -1614,8 +1614,19 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "Duplicate counters and stats removed earlier",
-          "next": "Merge remaining repeated blocks; 8-module tour"
+          "evidence": "Main-branch audit: four homepage resource cards are followed by 12 inert duplicates; the tour/demo show 6 of 8 modules. Open PR #395 only adds the network-capabilities script in `frontend/home.html` and does not overlap the duplicate/tour regions; #402 touches `flow.js`/`intel.js`. Active isolated branch `feat/s12-9-homepage-consolidation` is based on verified main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`; implementation and focused tests are pending.",
+          "next": "Merge remaining repeated blocks; 8-module tour",
+          "active_execution": {
+            "agent_id": "/root/frontend_s68",
+            "role": "Frontend Engineering",
+            "branch": "feat/s12-9-homepage-consolidation",
+            "latest_commit": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
+            "agent_active": true,
+            "activity": "Overlap audit complete; isolated branch created. Verifying exact tour interaction and test seam before focused implementation.",
+            "stage": "Analysing",
+            "workflow_runs": [],
+            "verified_at": "2026-12-12 17:34:00 UTC"
+          }
         },
         {
           "id": "S12.10",
