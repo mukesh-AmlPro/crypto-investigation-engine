@@ -6,11 +6,11 @@ Mission: Detect Early. Investigate Deeply. Verify Everything. Prevent Financial 
 
 Expanded V2 strategy and acceptance gates: [V2 mission](docs/roadmap/V2_MISSION.md).
 
-## Overall: 39.42% ▓▓▓▓░░░░░░
+## Overall: 39.58% ▓▓▓▓░░░░░░
 
 Monochrome progress bars and percentages; status labels indicate verification stage.
 
-ACCEPTED: 60 · TESTING: 4 · CODE COMPLETE: 0 · IN PROGRESS: 39 · BLOCKED: 1 · NOT STARTED: 86 · total items: 190
+ACCEPTED: 60 · TESTING: 4 · CODE COMPLETE: 0 · IN PROGRESS: 40 · BLOCKED: 1 · NOT STARTED: 85 · total items: 190
 
 Percentages are calculated from status weights, not estimated: NOT STARTED = 0.00%, IN PROGRESS = 30.00%, BLOCKED = 0.00%, CODE COMPLETE = 60.00%, TESTING = 80.00%, ACCEPTED = 100.00%. Code being complete is not the same as being accepted: ACCEPTED needs CI tests plus a production check with real data.
 
@@ -19,14 +19,14 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | Wave | Meaning | Items | Progress | Stage |
 |---|---|---|---|---|
 | v1 | Original roadmap: built and accepted in production. | 59 | 100.00% ▓▓▓▓▓▓▓▓▓▓ | Done (accepted in production) |
-| v2 | Expanded V2: global crypto crime prevention and forensic intelligence, 2027–2029; eight tools, no additional standalone products. Existing acceptance evidence retained. | 131 | 12.14% ▓░░░░░░░░░ | Started |
+| v2 | Expanded V2: global crypto crime prevention and forensic intelligence, 2027–2029; eight tools, no additional standalone products. Existing acceptance evidence retained. | 131 | 12.37% ▓░░░░░░░░░ | Started |
 
 ## Sections
 
 | Section | Overall | v1 built | v2 blueprint | v2 stage | Accepted | Testing | Code complete | In progress | Blocked | Not started |
 |---|---|---|---|---|---|---|---|---|---|---|
 | [S1 Platform, security and access](#s1) | 57.50% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 15.00% ▓▓░░░░░░░░ | Started | 8 | 0 | 0 | 4 | 0 | 4 |
-| [S2 Data engine and networks](#s2) | 45.33% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 18.00% ▓▓░░░░░░░░ | Started | 5 | 0 | 0 | 6 | 0 | 4 |
+| [S2 Data engine and networks](#s2) | 47.33% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 21.00% ▓▓░░░░░░░░ | Started | 5 | 0 | 0 | 7 | 0 | 3 |
 | [S3 AMLPro Trace](#s3) | 41.90% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 18.67% ▓▓░░░░░░░░ | Started | 6 | 2 | 0 | 4 | 0 | 9 |
 | [S4 AMLPro Explorer](#s4) | 44.29% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 13.00% ▓░░░░░░░░░ | Started | 5 | 0 | 0 | 4 | 0 | 5 |
 | [S5 AMLPro DeFi](#s5) | 38.18% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 15.00% ▓▓░░░░░░░░ | Started | 3 | 0 | 0 | 4 | 0 | 4 |
@@ -81,7 +81,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S1.17 | v2 | P1 | Security disclosure and AI permission boundaries | **NOT STARTED** | — | Test untrusted input and read-only access |
 
 <a id="s2"></a>
-## S2 Data engine and networks: 45.33% · v1 100.00% · v2 18.00% (Started)
+## S2 Data engine and networks: 47.33% · v1 100.00% · v2 21.00% (Started)
 
 | ID | Wave | Priority | Item | Status | Evidence | Next step |
 |---|---|---|---|---|---|---|
@@ -96,7 +96,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S2.10 | v2 | P1 | Reorg and finality handling in history and monitoring (confirmations per network) | **IN PROGRESS** | [PR #399](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/399), exact head `c1ae2ae65ebcf1c83793f29d7644a0fdd6196830`: Linux backend 1,137 passed/1 warning; Windows, frontend, security, browser and commercial checks passed. All-registered and configured-source checks passed; Tier-1 failed only on the provider-sensitive Ethereum one-hop trace timeout at 60 s. The PR adds evidence-qualified observed confirmation depth; broader network finality/reorg verification remains. Frontend draft [PR #426](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/426), exact head `994a836e0673962cd7be2079e241117eceb26aeb`, stacks on #399 and explains all six confirmation states in monitor alerts. Exact Windows checks: `node --check frontend/monitoring.js` exit 0; `node --test scripts/tests/test_monitor_case_ui.cjs` 3 passed/0 failed. No workflow attaches to the feature-base PR; PR remains unmerged and does not establish finality. Backend follow-up [PR #430](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/430), exact head `6114a2c74156ff406bc103cae5eb53f78203f4bb`, adds EVM/TRON reorg fixtures for orphaned-activity removal, stacked on #399. Linux backend passed; Windows regression and remaining workflows are still running. No runtime logic or finality claims changed. Draft PR #430 exact head `6114a2c74156ff406bc103cae5eb53f78203f4bb` adds EVM/TRON synthetic reorg activity-removal fixtures, stacked on #399. Exact-head Linux/Windows each passed 1,139 tests/1 warning; frontend, security, browser, commercial, Tier-1 BTC/ETH/TRON, configured-source and all-registered checks passed. Owner-key steps were skipped because no keys were configured; live artifacts uploaded. PR remains open/unmerged; this verifies index-store rollback only, not protocol finality or production behavior. | Verify #430 focused reorg fixtures and exact-head Windows/CI; then expand verified network height models and reorg/finality acceptance. |
 | S2.11 | v2 | P0 | Independent accuracy test set: known traces, missing-data and deliberately ambiguous cases | **IN PROGRESS** | [PR #398](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/398), exact head `702ab07319b44888ff001a617dac6dc76c297872`: seven synthetic trace/clustering scenarios; Linux backend 1,140 passed/1 warning, Windows and frontend/security/browser/commercial passed. All-network/configured-source checks passed; Tier-1 failed only on Ethereum one-hop trace timeout at 60 s. Synthetic cases are regression fixtures, not a statistical or real-world accuracy score. Follow-up draft [PR #428](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/428), exact head `70bf8839e59e497bade59a7e83983fb597e9f792`, adds explicit expected-hop assertions to all existing trace goldens and one synthetic backward two-hop path. Eight synthetic scenarios are not a statistical or real-world accuracy benchmark. Exact-head CI is running; no merge. Exact-head PR #428 verification is now terminal green: Linux and Windows each passed 1,141 tests/1 warning (Windows 760.27s); frontend, security, browser, commercial, Tier-1 BTC/ETH/TRON, configured-source and all-registered checks passed. Owner-key checks were skipped because no provider keys were configured. PR remains open/unmerged; the eight synthetic scenarios do not meet independent accuracy acceptance. | Verify exact-head Linux/Windows tests and CI, then continue held-out, independently sourced trace validation without overstating fixture pass rates. |
 | S2.12 | v2 | P0 | Provider failover, deduplication and permitted caching | **IN PROGRESS** | [PR #403](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/403), exact head `6833bec7fc8f8eadb87c3e46afbbea4f1f83900d`: Linux and Windows each 1,137 passed/1 warning; frontend, security, browser, commercial, all-registered-network and configured-source checks passed. Tier-1 failed because Ethereum history timed out at 60,001 ms and the dependent transaction lookup had no hash; Ethereum trace passed in 45,003 ms, and BTC/TRON checks passed. Provider failover and permitted caching remain open. | Continue provider failover and permitted caching; isolate live provider latency from transaction and trace verification. |
-| S2.13 | v2 | P0 | Asset, stablecoin and bridge registry | **NOT STARTED** | — | Version chain-specific identifiers, issuer and message metadata |
+| S2.13 | v2 | P1 | Asset, stablecoin and bridge registry | **🟢 ACTIVE · IN PROGRESS** | Active backend work on `feat/s2-13-asset-bridge-registry`, based on exact main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`. Duplicate audit found no S2.13 registry PR. Existing PR #113 contains official bridge source entries and is being reviewed for reuse; no duplicate bridge rows will be added. Current stage is schema/source audit; no implementation or provider support is claimed yet. | Reuse verified existing registry entries; define provenance/version fields and focused validation before adding only independently verified assets, stablecoins, and bridge identifiers. |
 | S2.14 | v2 | P1 | Smart account, sponsored transaction and settlement normalisation | **NOT STARTED** | — | Test UserOperation, paymaster and supported intent events |
 | S2.15 | v2 | P1 | Historical prices and balance reconstruction | **NOT STARTED** | — | Verify timestamped licensed sources and missing data |
 | S2.16 | v2 | P0 | Provider schema regression and partial coverage confidence | **NOT STARTED** | — | Test schema drift and publish per-network capabilities |
