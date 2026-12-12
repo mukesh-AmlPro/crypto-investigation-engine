@@ -1,0 +1,130 @@
+{
+  "schema_version": 1,
+  "registry_version": "2026-12-13",
+  "assets": [
+    {
+      "symbol": "USDC",
+      "name": "USD Coin",
+      "issuer": "Circle",
+      "network": "ethereum",
+      "identifier": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+      "standard": "ERC-20",
+      "source_url": "https://developers.circle.com/stablecoins/usdc-contract-addresses",
+      "last_reviewed": "2026-12-13"
+    },
+    {
+      "symbol": "USDC",
+      "name": "USD Coin",
+      "issuer": "Circle",
+      "network": "arbitrum-one",
+      "identifier": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+      "standard": "ERC-20",
+      "source_url": "https://developers.circle.com/stablecoins/usdc-contract-addresses",
+      "last_reviewed": "2026-12-13"
+    },
+    {
+      "symbol": "USDC",
+      "name": "USD Coin",
+      "issuer": "Circle",
+      "network": "avalanche-c",
+      "identifier": "0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E",
+      "standard": "ERC-20",
+      "source_url": "https://developers.circle.com/stablecoins/usdc-contract-addresses",
+      "last_reviewed": "2026-12-13"
+    },
+    {
+      "symbol": "USDC",
+      "name": "USD Coin",
+      "issuer": "Circle",
+      "network": "base",
+      "identifier": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      "standard": "ERC-20",
+      "source_url": "https://developers.circle.com/stablecoins/usdc-contract-addresses",
+      "last_reviewed": "2026-12-13"
+    },
+    {
+      "symbol": "USDC",
+      "name": "USD Coin",
+      "issuer": "Circle",
+      "network": "optimism",
+      "identifier": "0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85",
+      "standard": "ERC-20",
+      "source_url": "https://developers.circle.com/stablecoins/usdc-contract-addresses",
+      "last_reviewed": "2026-12-13"
+    },
+    {
+      "symbol": "USDC",
+      "name": "USD Coin",
+      "issuer": "Circle",
+      "network": "polygon",
+      "identifier": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
+      "standard": "ERC-20",
+      "source_url": "https://developers.circle.com/stablecoins/usdc-contract-addresses",
+      "last_reviewed": "2026-12-13"
+    },
+    {
+      "symbol": "USDC",
+      "name": "USD Coin",
+      "issuer": "Circle",
+      "network": "solana",
+      "identifier": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "standard": "SPL token mint",
+      "source_url": "https://developers.circle.com/stablecoins/usdc-contract-addresses",
+      "last_reviewed": "2026-12-13"
+    },
+    {
+      "symbol": "USDT",
+      "name": "Tether USD",
+      "issuer": "Tether",
+      "network": "ethereum",
+      "identifier": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+      "standard": "ERC-20",
+      "source_url": "https://tether.to/en/supported-protocols/",
+      "last_reviewed": "2026-12-13"
+    },
+    {
+      "symbol": "USDT",
+      "name": "Tether USD",
+      "issuer": "Tether",
+      "network": "avalanche-c",
+      "identifier": "0x9702230a8ea53601f5cd2dc00fdbc13d4df4a8c7",
+      "standard": "ERC-20",
+      "source_url": "https://tether.to/en/supported-protocols/",
+      "last_reviewed": "2026-12-13"
+    },
+    {
+      "symbol": "USDT",
+      "name": "Tether USD",
+      "issuer": "Tether",
+      "network": "celo",
+      "identifier": "0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e",
+      "standard": "ERC-20",
+      "source_url": "https://tether.to/en/supported-protocols/",
+      "last_reviewed": "2026-12-13"
+    },
+    {
+      "symbol": "USDT",
+      "name": "Tether USD",
+      "issuer": "Tether",
+      "network": "tron",
+      "identifier": "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t",
+      "standard": "TRC-20",
+      "source_url": "https://tether.to/en/supported-protocols/",
+      "last_reviewed": "2026-12-13"
+    },
+    {
+      "symbol": "USDT",
+      "name": "Tether USD",
+      "issuer": "Tether",
+      "network": "solana",
+      "identifier": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+      "standard": "SPL token mint",
+      "source_url": "https://tether.to/en/supported-protocols/",
+      "last_reviewed": "2026-12-13"
+    }
+  ],
+  "disclaimers": [
+    "Records represent issuer-listed, chain-specific identifiers as reviewed on the stated date; they do not establish current contract state, ownership, reserves, or transaction attribution.",
+    "The same symbol across different networks is not a canonical cross-chain asset link. Bridged or wrapped representations are not inferred or merged."
+  ]
+}
