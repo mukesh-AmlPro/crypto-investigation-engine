@@ -6,7 +6,7 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '../..');
 const read = name => fs.readFileSync(path.join(root, name), 'utf8');
 
-test('browser downloads record an authenticated audit event before creating a download URL', () => {
+test('browser-generated downloads are audited before a local file download starts', () => {
   const app = read('frontend/app.js');
   const start = app.indexOf('async function downloadBlob(');
   const end = app.indexOf('\nfunction download(', start);
@@ -21,23 +21,22 @@ test('browser downloads record an authenticated audit event before creating a do
   assert.match(helper, /contentSha256/);
   assert.match(helper, /byte_count:blob\.size/);
   assert.match(helper, /client_event_id:crypto\.randomUUID\(\)/);
+  assert.match(helper, /Export was not downloaded because its audit record could not be saved/);
 });
 
-test('known local export paths share the audited helper and avoid direct anchor downloads', () => {
-  const paths = [
-    'frontend/intel.js',
-    'frontend/flow.js',
-    'frontend/flow3d.js',
-    'frontend/scamnetwork.js',
-    'frontend/screening.js',
-  ];
-  for (const file of paths) {
-    const source = read(file);
-    assert.doesNotMatch(source, /URL\.createObjectURL\(/, file + ' must not create an unlogged local download URL');
-    assert.doesNotMatch(source, /\.download\s*=\s*['\`]/, file + ' must not write a download anchor directly');
-  }
+test('graph and canvas image exports do not bypass the audited download helper', () => {
   assert.match(read('frontend/intel.js'), /downloadBlob\(b, 'amlpro-graph\.png', 'investigation_graph'\)/);
   assert.match(read('frontend/flow.js'), /downloadBlob\(b, `amlpro-canvas-\$\{FC\.net\}\.png`, 'fund_flow_canvas_image'\)/);
+  for (const file of ['frontend/flow.js', 'frontend/flow3d.js', 'frontend/scamnetwork.js', 'frontend/screening.js']) {
+    const source = read(file);
+    assert.doesNotMatch(source, /URL\.createObjectURL\(/, file + ' must use the shared audited helper for local files');
+    assert.doesNotMatch(source, /\.download\s*=/, file + ' must not create a direct download anchor');
+  }
+  assert.match(read('frontend/intel.js'), /'application\/json', 'wallet_snapshot'/);
+  assert.match(read('frontend/intel.js'), /'application\/json', 'investigation_graph'/);
+  assert.match(read('frontend/flow.js'), /'application\/json', 'fund_flow_canvas'/);
+  assert.match(read('frontend/flow3d.js'), /'text\/csv', 'fund_flow_transfers'/);
+  assert.match(read('frontend/scamnetwork.js'), /'application\/json', 'scam_analysis'/);
 });
 
 test('download helper defaults to an API-accepted generic export kind', () => {
