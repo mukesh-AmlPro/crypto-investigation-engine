@@ -36,3 +36,85 @@ test('the data transparency page loads the authenticated source health view', ()
   assert.match(page, /id="dsHealth"/);
   assert.match(page, /source-health\.js[\s\S]*intel\.js/);
 });
+
+
+test('health history displays bounded checks, freshness age, measured duration and explicit gaps', () => {
+  const html = health.renderHistory({
+    last_success_at: '2026-12-13T00:00:00Z',
+    events: [
+      {status: 'PARTIAL', checked_at: '2026-12-13T01:00:00Z', latest_block: '456', latency_ms: 925, error_code: 'coverage_partial'}
+    ],
+    sources: {
+      history: [{source_id: 'unknown', source_name: null, attribution: 'unknown', status: 'partial',
+        checked_at: '2026-12-13T01:00:00Z', last_success_at: null, latency_ms: 925, error_code: null,
+        events: [{checked_at: '2026-12-13T01:00:00Z', status: 'partial', latency_ms: 925, error_code: null}]}]
+    }
+  });
+  assert.match(html, /Last successful check/);
+  assert.match(html, /PARTIAL/);
+  assert.match(html, /456/);
+  assert.match(html, /925 ms/);
+  assert.match(html, /unknown attribution/);
+  assert.match(html, /Background job execution status/);
+  assert.match(html, /reference block height/);
+  assert.match(html, /total measured balance\/history check/);
+  assert.doesNotMatch(html, /https?:\/\//);
+});
+
+test('health history has explicit empty, malformed and unavailable age states', () => {
+  assert.match(health.renderHistory(null), /No saved health history is available/);
+  assert.match(health.renderHistory({last_success_at: null, events: [], sources: {}}), /Not recorded/);
+  assert.match(health.renderHistory({events: [], sources: {}}), /No network check events/);
+  assert.equal(health.ageSince('2026-12-13T00:00:00Z', Date.parse('2026-12-13T01:00:00Z')), '1 hour');
+  assert.equal(health.ageSince('invalid', Date.now()), 'Age unavailable');
+  assert.equal(health.ageSince('2026-12-13T02:00:00Z', Date.parse('2026-12-13T01:00:00Z')), 'Age unavailable');
+  assert.equal(health.measuredDuration(0), '0 ms');
+  assert.equal(health.measuredDuration(null), 'Unavailable');
+});
+
+test('history data is safely escaped and omits any raw provider details', () => {
+  const html = health.renderHistory({
+    last_success_at: null,
+    events: [{status: '<script>', checked_at: 'bad-date', latest_block: '<img>', latency_ms: 3,
+      error_code: 'provider_error', error: 'https://rpc.example/?token=PRIVATE_SENTINEL'}],
+    sources: {
+      balance: [{source_id: '<svg>', source_name: '<script>', attribution: 'identified', status: 'failed',
+        checked_at: null, last_success_at: null, latency_ms: 4, error_code: 'provider_error',
+        source_url: 'https://rpc.example/?token=PRIVATE_SENTINEL',
+        events: [{status: 'failed', checked_at: null, latency_ms: 4, error_code: 'provider_error',
+          source_url: 'https://rpc.example/?token=PRIVATE_SENTINEL'}]}]
+    }
+  });
+  assert.doesNotMatch(html, /<script>|<img>|<svg>|PRIVATE_SENTINEL|rpc\.example/);
+  assert.match(html, /&lt;script&gt;/);
+  assert.match(html, /provider_error/);
+});
+
+test('health history click uses authenticated API and shows a network event', async () => {
+  const fs = require('node:fs');
+  const vm = require('node:vm');
+  const source = fs.readFileSync(path.join(__dirname, '../../frontend/source-health.js'), 'utf8');
+  let clickHandler, requested = '';
+  const panel = {hidden: true, dataset: {}, textContent: '', innerHTML: ''};
+  const button = {disabled: false, setAttribute(name, value) { this[name] = value; },
+    getAttribute(name) { return name === 'data-health-history' ? 'ethereum' : null; },
+    parentNode: {}, nextElementSibling: panel};
+  const context = {
+    module: {exports: {}},
+    document: {addEventListener(type, handler) { if (type === 'click') clickHandler = handler; }},
+    window: {api: async url => { requested = url; return {items: {ethereum: {
+      last_success_at: '2026-12-13T00:00:00Z',
+      events: [{status: 'LIVE', checked_at: '2026-12-13T01:00:00Z', latest_block: '123', latency_ms: 50}],
+      sources: {}
+    }}}; }}
+  };
+  vm.runInNewContext(source, context);
+  const event = {target: {closest: () => button}};
+  await clickHandler(event);
+  assert.match(requested, /^\/api\/v1\/chains\/health\/history\?network=ethereum&limit=20$/);
+  assert.equal(panel.hidden, false);
+  assert.equal(panel.dataset.loaded, 'true');
+  assert.match(panel.innerHTML, /123/);
+  assert.match(panel.innerHTML, /50 ms/);
+  assert.equal(button['aria-expanded'], 'true');
+});
