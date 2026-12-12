@@ -21,7 +21,7 @@ test('matrix separates declared adapter features from observed source checks', (
 test('missing capability and health metadata is reported as unknown, not unsupported', () => {
   const rows = capabilities.rows({});
   assert.ok(rows.every(row => row.declared === false && row.liveStatus === 'Not checked'));
-  assert.match(capabilities.matrixHtml({}), /does not prove a capability is unsupported/);
+  assert.match(capabilities.matrixHtml({}), /do not prove a capability is unsupported/);
 });
 
 test('capability summaries stay plain text and matrices never inject unknown metadata', () => {
@@ -80,6 +80,6 @@ test('authenticated network centre and public cards consume only the validated c
   assert.match(home,/fetch\('\/api\/v1\/chains\/capability-contracts', \{credentials: 'omit'\}\)/);
   assert.match(home,/contractState = 'unavailable'/);
   assert.match(intel,/api\('\/api\/v1\/chains\/capability-contracts'\)/);
-  assert.match(intel,/contractState === 'loading'/);
-  assert.match(intel,/contractState === 'unavailable'/);
+  assert.match(intel,/renderNetworkCentre\(d, emptyContractMap, 'loading'\)/);
+  assert.match(intel,/renderNetworkCentre\(d, null, 'unavailable'\)/);
 });
