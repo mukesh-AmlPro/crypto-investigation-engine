@@ -59,3 +59,43 @@ test('connections are numbered by their first transfer', () => {
   assert.equal(order.get('late'), 2);
   assert.equal(order.get('undated'), 3);
 });
+
+test('graph comparison reports only exact shared neighbors with transaction provenance', () => {
+  const a = 'eth|0xa', b = 'eth|0xb', shared = 'eth|0xshared';
+  const selected = new Set([a, b]);
+  const records = [
+    {net:'eth', from_address:'0xa', to_address:'0xshared', tx_hash:'tx-a', asset:'ETH', amount:'2', source:'provider-a'},
+    {net:'eth', from_address:'0xb', to_address:'0xshared', tx_hash:'tx-b', asset:'USDC', amount:'5', source:'provider-b'},
+    {net:'eth', from_address:'0xa', to_address:'0xonly-a', tx_hash:'tx-c'},
+    {net:'eth', from_address:'0xa', to_address:'0xb', tx_hash:'between-selected-wallets'},
+    {net:'eth', from_address:'0xa', to_address:'0xa', tx_hash:'self'},
+    {net:'eth', from_address:'0xb', to_address:'0xshared'} // no hash remains a record, with missing provenance visible
+  ];
+  const source = src.slice(src.indexOf('function fcCompareEvidence'), src.indexOf('// ------------------------------------------------------------------ render'));
+  const helper = new Function(source + '; return fcCompareEvidence;')();
+  const result = helper([...selected], records, (network,address) => network + '|' + address);
+  assert.equal(result.length, 1);
+  assert.equal(result[0].counterparty_id, shared);
+  assert.deepEqual(result[0].wallet_ids.sort(), [a,b]);
+  assert.deepEqual(result[0].evidence.map(x => x.tx_hash), ['tx-a','tx-b',null]);
+  assert.deepEqual(result[0].evidence.map(x => x.source), ['provider-a','provider-b',null]);
+});
+
+test('graph comparison keeps network-qualified addresses distinct and ignores malformed records', () => {
+  const source = src.slice(src.indexOf('function fcCompareEvidence'), src.indexOf('// ------------------------------------------------------------------ render'));
+  const helper = new Function(source + '; return fcCompareEvidence;')();
+  const result = helper(['eth|0xa', 'btc|A'], [
+    {net:'eth', from_address:'0xa', to_address:'0xsame', tx_hash:'e'},
+    {net:'btc', from_address:'A', to_address:'0xsame', tx_hash:'b'},
+    {net:'eth', from_address:'0xa', to_address:'0xsame'}, 
+    {from_address:'x',to_address:'y',tx_hash:'missing-network'}
+  ], (network,address) => network + '|' + address);
+  assert.equal(result.length, 0);
+});
+
+test('compare UI labels limits, loaded-graph scope and unavailable confidence', () => {
+  assert.match(src, /Compare up to three wallets at a time/);
+  assert.match(src, /Coverage is limited to transfer records loaded in this graph/);
+  assert.match(src, /confidence not assessed/);
+  assert.match(src, /does not establish common control or causal linkage/);
+});
