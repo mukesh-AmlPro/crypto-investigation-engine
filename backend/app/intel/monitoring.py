@@ -48,7 +48,8 @@ ALERT_TYPES = {
     "safe_pending_high_risk": "high", "safe_pending_transaction": "medium", "safe_executed": "low",
     "safe_execution_failed": "medium", "safe_config_changed": "high", "safe_sanctions_counterparty": "critical",
 }
-STATE = {"last_run_at": None, "last_run_summary": None, "next_run_at": None}
+STATE = {"last_run_at": None, "last_run_summary": None, "next_run_at": None,
+         "run_in_progress": False, "run_started_at": None}
 # Raised when a check could not reach already-seen activity: transfers between checks may be missing.
 ALERT_TYPES["coverage_gap"] = "medium"
 # Opt-in: an unconfirmed transfer in the provider's mempool (Esplora networks). Not settled; may be replaced or dropped.
@@ -543,37 +544,48 @@ async def _pending_alerts(watch, rules: dict) -> dict:
 
 
 async def run_monitoring(owner_user_id: str | None = None, network_id: str | None = None) -> dict:
-    with connect() as db:
-        ensure_schema(db)
-        sql = """SELECT w.id FROM watchlist w LEFT JOIN monitor_rules r ON r.watch_id=w.id
-                 WHERE w.kind='watch' AND COALESCE(r.enabled,1)=1"""
-        params = []
-        if owner_user_id:
-            sql += " AND w.owner_user_id=?"; params.append(owner_user_id)
-        if network_id:
-            sql += " AND w.network=?"; params.append(network_id)
-        rows = db.execute(sql, params).fetchall()
-    results = []
-    for r in rows:
-        try:
-            results.append(await check_watch(r[0]))
-        except Exception as exc:  # one bad address must not stop the others
-            log.warning("monitoring check failed for %s: %s", r[0], type(exc).__name__)
-            results.append({"watch_id": r[0], "status": "error", "error": type(exc).__name__})
-    # A BNB block event only rechecks BNB address watches; Safe checks stay on the slower polling loop.
-    if network_id is None:
-        from app.intel import safe_monitor
-        try:
-            safe = await safe_monitor.run_safe_monitoring(owner_user_id)
-            results.extend(safe["results"])
-        except Exception as exc:
-            log.warning("safe monitoring run failed: %s", type(exc).__name__)
-    summary = {"checked": len(results), "alerts": sum(x.get("alerts", 0) for x in results),
-               "errors": sum(x.get("status") == "error" for x in results),
-               "coverage_gaps": sum(bool(x.get("coverage_gap")) for x in results), "finished_at": now_iso()}
-    if owner_user_id is None:
-        STATE.update(last_run_at=summary["finished_at"], last_run_summary=summary)
-    return {**summary, "results": results}
+    full_cycle = owner_user_id is None
+    if full_cycle:
+        STATE.update(run_in_progress=True, run_started_at=now_iso(), next_run_at=None)
+    try:
+        with connect() as db:
+            ensure_schema(db)
+            sql = """SELECT w.id FROM watchlist w LEFT JOIN monitor_rules r ON r.watch_id=w.id
+                     WHERE w.kind='watch' AND COALESCE(r.enabled,1)=1"""
+            params = []
+            if owner_user_id:
+                sql += " AND w.owner_user_id=?"; params.append(owner_user_id)
+            if network_id:
+                sql += " AND w.network=?"; params.append(network_id)
+            rows = db.execute(sql, params).fetchall()
+        results = []
+        for r in rows:
+            try:
+                results.append(await check_watch(r[0]))
+            except Exception as exc:  # one bad address must not stop the others
+                log.warning("monitoring check failed for %s: %s", r[0], type(exc).__name__)
+                results.append({"watch_id": r[0], "status": "error", "error": type(exc).__name__})
+        # A BNB block event only rechecks BNB address watches; Safe checks stay on the slower polling loop.
+        if network_id is None:
+            from app.intel import safe_monitor
+            try:
+                safe = await safe_monitor.run_safe_monitoring(owner_user_id)
+                results.extend(safe["results"])
+            except Exception as exc:
+                log.warning("safe monitoring run failed: %s", type(exc).__name__)
+        summary = {"checked": len(results), "alerts": sum(x.get("alerts", 0) for x in results),
+                   "errors": sum(x.get("status") == "error" for x in results),
+                   "coverage_gaps": sum(bool(x.get("coverage_gap")) for x in results), "finished_at": now_iso()}
+        if owner_user_id is None:
+            STATE.update(last_run_at=summary["finished_at"], last_run_summary=summary)
+        return {**summary, "results": results}
+    finally:
+        if full_cycle:
+            # Do not leave the due timestamp for this cycle visible as the next cycle.
+            STATE.update(run_in_progress=False, run_started_at=None)
+            minutes = interval_minutes()
+            STATE["next_run_at"] = ((datetime.now(timezone.utc) + timedelta(minutes=minutes)).isoformat()
+                                    if minutes > 0 else None)
 
 
 async def background_loop():
@@ -739,28 +751,47 @@ def watch_health(watch_id: str, user=Depends(get_current_user)):
     now = datetime.now(timezone.utc)
     minutes = interval_minutes()
     last_attempt = _parse_time(rules.get("last_attempt_at"))
+    run_started = _parse_time(STATE.get("run_started_at"))
+    pending_current_cycle = bool(
+        STATE.get("run_in_progress") and run_started and
+        (last_attempt is None or last_attempt < run_started)
+    )
     if minutes > 0:
-        next_check = _parse_time(STATE.get("next_run_at"))
-        if next_check is None and last_attempt is not None:
-            next_check = last_attempt + timedelta(minutes=minutes)
-        # Before the first attempt, the global scheduler is the only available estimate.
-        if next_check is None and watch["created_at"]:
-            created = _parse_time(watch["created_at"])
-            next_check = created + timedelta(minutes=minutes) if created else None
-        if next_check is None:
-            next_check = now + timedelta(minutes=minutes)
+        if last_attempt is not None:
+            # Per-watch schedule takes precedence over a stale global due timestamp.
+            per_watch_next = last_attempt + timedelta(minutes=minutes)
+            global_next = _parse_time(STATE.get("next_run_at"))
+            next_check = max(per_watch_next, global_next) if global_next and global_next > last_attempt else per_watch_next
+        else:
+            # With a cycle currently running the watch may still be queued; its exact turn is unknown.
+            global_next = _parse_time(STATE.get("next_run_at"))
+            created = _parse_time(watch["created_at"]) if watch["created_at"] else None
+            next_check = global_next or (created + timedelta(minutes=minutes) if created else now + timedelta(minutes=minutes))
+        if pending_current_cycle:
+            next_check = None
         if last_attempt is None:
             missed_runs = None
         else:
             due_after_attempt = last_attempt + timedelta(minutes=minutes)
             missed_runs = (max(0, int((now - due_after_attempt).total_seconds() // (minutes * 60)) + 1)
                            if now >= due_after_attempt else 0)
+            # A due poll already in progress is pending, not missed.
+            if pending_current_cycle and missed_runs:
+                missed_runs -= 1
     else:
         next_check, missed_runs = None, 0
+        pending_current_cycle = False
+
+    if minutes and not pending_current_cycle and missed_runs and missed_runs > 0:
+        # The stored due time is already in the past; the exact next global run may vary.
+        # Report an immediate estimate instead of presenting that stale timestamp as a future check.
+        next_check = now
 
     has_error = bool(rules.get("last_error"))
     if not minutes:
         retry_state = "manual_retry_only" if has_error else "manual_checks_only"
+    elif pending_current_cycle:
+        retry_state = "retry_in_progress" if has_error else "check_in_progress"
     elif missed_runs and missed_runs > 0:
         retry_state = "retry_overdue" if has_error else "check_overdue"
     elif has_error:
@@ -788,6 +819,9 @@ def watch_health(watch_id: str, user=Depends(get_current_user)):
         "last_success_at": rules.get("last_success_at"),
         "next_check_at": next_check.isoformat() if next_check else None,
         "next_check_is_estimate": bool(minutes),
+        "check_state": ("manual_only" if not minutes else
+                        "pending_current_cycle" if pending_current_cycle else
+                        "overdue" if missed_runs and missed_runs > 0 else "scheduled"),
         "missed_runs": missed_runs,
         "retry_state": retry_state,
         "retry_after": next_check.isoformat() if has_error and next_check else None,
