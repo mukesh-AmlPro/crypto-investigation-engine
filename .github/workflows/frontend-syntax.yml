@@ -112,3 +112,6 @@ jobs:
 
       - name: Run read-only simulation UI regressions
         run: node --test scripts/tests/test_simulate_ui.cjs
+
+      - name: Run network capability matrix UI regressions
+        run: node --test scripts/tests/test_network_capabilities_ui.cjs
