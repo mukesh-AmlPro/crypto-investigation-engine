@@ -1344,21 +1344,52 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Join existing execution-frame and movement evidence with explicit unsupported/partial states; add focused regressions and verify exact-head CI.",
-          "evidence": "Active frontend work on `feat/s4-9-execution-replay-ui`, created from exact main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`. Audit found provider-backed call frames and token/native movements plus a separate transaction-wide prestate diff, but no intermediate state snapshots or joined step view. PRs #437/#439/#440/#443 do not cover joined call-frame replay. Implementing a read-only execution evidence view linked by existing call indexes, with explicit reverted/unsupported/truncated states and no causal or intermediate-state claims. Focused tests and PR are pending.",
+          "next": "Complete exact-head workflows and verify provider-order rendering, missing/reverted frames, and uncertainty labels.",
+          "evidence": "Draft PR #445 exact head `b387383a5290a941d393be1e1c4bccf18afd975b`, based on main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`, joins provider-ordered call frames and internal native/token transfer evidence by existing `call_index`; reverted/unmatched records are excluded. It explicitly states that there are no intermediate-state snapshots or simulation and infers no causality. Exact branch checks passed: `node --check frontend/intel.js`; `node --test scripts/tests/test_execution_replay_ui.cjs` (6 passed, 0 failed). Frontend and commercial workflows passed; backend, security, browser-security and live-network workflows are running. S4.9 remains IN PROGRESS pending exact-head CI, integration and provider-backed verification.",
           "active_execution": {
             "agent_id": "/root/frontend_s55",
             "role": "Frontend Engineering",
             "branch": "feat/s4-9-execution-replay-ui",
             "base_branch": "main",
             "base_sha": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
-            "latest_commit": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
-            "pr_url": null,
-            "agent_active": true,
-            "activity": "Coding an evidence-linked execution-frame view from existing call-index data; state replay remains unavailable.",
-            "stage": "Coding",
-            "workflow_runs": [],
-            "verified_at": "2026-12-12 22:56:59 UTC",
+            "latest_commit": "b387383a5290a941d393be1e1c4bccf18afd975b",
+            "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/445",
+            "agent_active": false,
+            "activity": "Exact-head backend, security, browser and live workflows are running.",
+            "stage": "CI running",
+            "workflow_runs": [
+              {
+                "name": "AMLPro Browser Security Check",
+                "status": "in_progress",
+                "conclusion": null
+              },
+              {
+                "name": "AMLPro Trace Backend Tests",
+                "status": "in_progress",
+                "conclusion": null
+              },
+              {
+                "name": "AMLPro Live Network Smoke Checks",
+                "status": "in_progress",
+                "conclusion": null
+              },
+              {
+                "name": "AMLPro Frontend Syntax Checks",
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "AMLPro Commercial Entitlements Tests",
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "AMLPro Security Checks",
+                "status": "completed",
+                "conclusion": "success"
+              }
+            ],
+            "verified_at": "2026-12-12 23:00:12 UTC",
             "stale": false
           }
         },
