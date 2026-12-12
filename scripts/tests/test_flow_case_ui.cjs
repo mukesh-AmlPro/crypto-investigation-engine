@@ -79,6 +79,7 @@ test('graph comparison reports only exact shared neighbors with transaction prov
   assert.deepEqual(result[0].wallet_ids.sort(), [a,b]);
   assert.deepEqual(result[0].evidence.map(x => x.tx_hash), ['tx-a','tx-b',null]);
   assert.deepEqual(result[0].evidence.map(x => x.source), ['provider-a','provider-b',null]);
+  assert.deepEqual(result[0].evidence.map(x => x.direction), ['outgoing','outgoing','outgoing']);
 });
 
 test('graph comparison keeps network-qualified addresses distinct and ignores malformed records', () => {
