@@ -11,7 +11,7 @@
     if (info.operator_name) parts.push(info.operator_name);
     if (info.operator_address) parts.push(info.operator_address);
     if (info.contact_email) parts.push(info.contact_email);
-    return parts.length ? parts.join(' · ') : 'Operator details will be published before commercial launch.';
+    return parts.length ? parts.join(' · ') : '';
   }
 
   function footer(info) {
@@ -19,9 +19,9 @@
       if (f.querySelector('.site-op')) return;
       const box = document.createElement('div');
       box.className = 'site-op';
-      box.style.cssText = 'margin-top:10px;font-size:12.5px;opacity:.85;line-height:1.6';
-      box.appendChild(text('span', operatorLine(info)));
-      box.appendChild(document.createTextNode(' · '));
+      box.style.cssText = 'max-width:1240px;margin:10px auto 0;padding:0 28px 18px;box-sizing:border-box;font-size:12.5px;opacity:.85;line-height:1.6';
+      const op = operatorLine(info);
+      if (op) { box.appendChild(text('span', op)); box.appendChild(document.createTextNode(' · ')); }
       [['/legal#privacy', 'Privacy'], ['/legal#terms', 'Terms'], ['/legal#refunds', 'Refunds'], ['/legal#cookies', 'Cookies'], ['/legal#grievance', 'Grievance officer']]
         .forEach(([href, label], i) => {
           if (i) box.appendChild(document.createTextNode(' · '));

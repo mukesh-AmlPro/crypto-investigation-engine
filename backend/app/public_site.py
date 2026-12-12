@@ -64,8 +64,9 @@ def public_networks():
                                                                 if d.get("requires_key") else None)})
     from app.chains.registry import DISABLED
     return {"items": items, "disabled": [{"id": n, "name": describe(n)["name"], "live_status": "DISABLED"} for n in sorted(DISABLED)],
-            "statement": "Status comes from real checks against each network's public data source. "
-                                         "PARTIAL means some capabilities need an API key or are limited by design."}
+            "statement": "Status reflects the latest automated check of each network's data source. Operational: all "
+                                         "features available. Limited: some features need an API key or are limited by design. "
+                                         "Maintenance: the data source is being re-checked."}
 
 
 TERMS_VERSION = "2026-12-11"  # bump when the privacy policy or terms change materially
