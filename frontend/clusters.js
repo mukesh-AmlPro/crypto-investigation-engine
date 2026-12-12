@@ -37,6 +37,7 @@
         (rows.length ? table(['Wallet', 'Relationship', family === 'UTXO' ? 'Shared transactions' : 'Shared links', 'Evidence', 'Confidence'], rows)
           : '<p class="hint">No related-wallet lead in the retrieved history. This does not mean the wallet has no related wallets.</p>') +
         (d.errors || []).map(x => `<p class="hint">• ${e(x.address || '')} ${e(x.stage || '')}: ${e(x.message || x.error || '')}</p>`).join('') +
+        ((d.excluded_service_wallets || []).length ? `<p class="hint">Left out as service wallets (not the account owner): ${(d.excluded_service_wallets || []).map(x => `${e(x.address)} (${e(x.reason)})`).join('; ')}</p>` : '') +
         (d.limitations || []).map(x => `<p class="hint">• ${e(x)}</p>`).join('');
     } catch (err) { out.innerHTML = `<div class="message error">${e(err.message)}</div>`; }
     finally { b.disabled = false; }
