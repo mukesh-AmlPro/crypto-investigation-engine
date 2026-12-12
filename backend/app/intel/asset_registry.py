@@ -5,6 +5,7 @@ assets or bridge deployments on different chains are interchangeable or connecte
 """
 import json
 import re
+from datetime import date
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -36,6 +37,14 @@ _MESSAGE_UNCERTAINTY = (
 )
 
 
+def _review_date(value: object) -> bool:
+    try:
+        date.fromisoformat(value)
+        return True
+    except (TypeError, ValueError):
+        return False
+
+
 def _https_source(value: object) -> bool:
     if not isinstance(value, str):
         return False
@@ -65,7 +74,7 @@ def _load_assets() -> dict:
         network, identifier, standard = row.get("network"), row.get("identifier"), row.get("standard")
         if network not in ALL_NETWORKS or not isinstance(identifier, str):
             raise ValueError("Asset registry contains an unsupported network or identifier")
-        if not _https_source(row.get("source_url")) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", row.get("last_reviewed", "")):
+        if not _https_source(row.get("source_url")) or not _review_date(row.get("last_reviewed")):
             raise ValueError("Asset registry source metadata is incomplete")
         chain_id, numeric_chain_id = _chain_identifier(network)
         if standard == "ERC-20":
@@ -110,7 +119,7 @@ def _load_bridges() -> tuple[str, list[dict]]:
     pack = json.loads(_BRIDGES_PATH.read_text(encoding="utf-8"))
     version = pack.get("version")
     entries = pack.get("entries")
-    if not isinstance(version, str) or not isinstance(entries, list):
+    if not _review_date(version) or not isinstance(entries, list):
         raise ValueError("Official bridge source pack is malformed")
     records = []
     for row in entries:
@@ -122,6 +131,7 @@ def _load_bridges() -> tuple[str, list[dict]]:
         chain_id = EVM_CONFIG[network][2]
         records.append({
             "bridge_deployment_id": f"eip155:{chain_id}/address:{address.lower()}",
+            "source_pack": pack["pack"],
             "network": network,
             "chain_identifier": f"eip155:{chain_id}",
             "chain_id": chain_id,
