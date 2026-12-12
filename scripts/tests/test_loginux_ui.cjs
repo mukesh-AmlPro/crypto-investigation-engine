@@ -156,6 +156,8 @@ test('scoped token manager requests only supported read scopes and keeps the one
   assert.equal(manager.state.oneTimeSecret, 'amlpro_at_SYNTHETIC_TEST_SECRET');
   assert.equal(manager.state.items[0].token, undefined);
   assert.equal(manager.state.items[0].id, 'synthetic-token-id');
+  await assert.rejects(manager.create({name: 'Second token', scopes: ['trace:read'], expiresInDays: 7}), /Clear the existing one-time token/);
+  assert.equal(calls.filter(call => call.options.method === 'POST').length, 1, 'do not replace an undisclosed token');
   manager.dismissSecret();
   assert.equal(manager.state.oneTimeSecret, '');
 });
