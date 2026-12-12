@@ -13,6 +13,8 @@ where py >nul 2>nul && (set "PY=py -3") || (set "PY=python")
 if not exist ".venv-jarvis\Scripts\python.exe" %PY% -m venv .venv-jarvis || (popd & exit /b 1)
 ".venv-jarvis\Scripts\python.exe" -m pip install --upgrade pip >nul
 ".venv-jarvis\Scripts\python.exe" -m pip install -r jarvis\requirements.txt || (popd & exit /b 1)
+set /p NEURAL="Install the natural male Hindi voice (small, needs internet when speaking)? [Y/n] "
+if /i not "%NEURAL%"=="n" ".venv-jarvis\Scripts\python.exe" -m pip install "edge-tts>=6.1"
 set /p VOICE="Install offline Hindi voice too (about 500 MB)? [y/N] "
 if /i "%VOICE%"=="y" ".venv-jarvis\Scripts\python.exe" -m pip install -r jarvis\requirements-voice.txt
 powershell -NoProfile -ExecutionPolicy Bypass -Command ^

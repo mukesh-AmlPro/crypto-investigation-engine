@@ -5,6 +5,7 @@
     python -m jarvis stop       stop a running JARVIS (uses the private token; nothing else is touched)
     python -m jarvis status     say whether JARVIS is running
     python -m jarvis report     write today's report now and print where it is
+    python -m jarvis setkey     store an AI key on this PC so JARVIS can answer any question (typed, not shown)
 """
 import sys
 import threading
@@ -83,6 +84,17 @@ def main(argv=None) -> int:
         return 0
     if "status" in args:
         print("JARVIS is running." if running() else "JARVIS is not running.")
+        return 0
+    if "setkey" in args:
+        import getpass
+        from jarvis import brain
+        print("Free key: https://aistudio.google.com/apikey  (Create API key, then copy it).")
+        key = getpass.getpass("Paste the key here (it will not be shown) and press Enter: ").strip()
+        if not key:
+            print("No key entered; nothing changed.")
+            return 1
+        brain.save_key(key)
+        print("Saved on this PC only. Restart JARVIS (JARVIS stop, then JARVIS start) and ask it anything.")
         return 0
     return start("--open" in args)
 

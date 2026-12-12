@@ -26,6 +26,16 @@ for important changes: the website going down or coming back, checks failing or 
 item waiting for your decision. With Telegram on, the Hindi summary and these alerts also reach your phone.
 Reports are read-only. Turn them off with `set JARVIS_REPORTS=off`.
 
+## Ask JARVIS anything (optional, free)
+JARVIS answers its own questions (status, pending work, website, GitHub, PC) without any AI. For everything else
+(general knowledge, how-to, explanations, AMLPro questions) it uses an AI model you choose:
+1. Get a free key at https://aistudio.google.com/apikey (Create API key).
+2. On the PC: `.venv-jarvis\Scripts\python.exe -m jarvis setkey`, paste the key (it is not shown) and press Enter.
+   It is saved only in `%APPDATA%\AMLProJarvis\llm.json`, never in the repository.
+3. Restart JARVIS and type or say any question in the पूछिए box.
+Any OpenAI-compatible provider works: set `JARVIS_LLM_BASE_URL` and `JARVIS_LLM_MODEL`. The model only answers; it can
+never run an action, and requests to do things on the PC still get the fixed, approval-gated list.
+
 ## Hindi voice
 
 - On the status page: **🔊 हिंदी में सुनाओ** reads the briefing aloud with your browser's Hindi voice (Chrome: "Google हिन्दी"),
@@ -33,7 +43,10 @@ Reports are read-only. Turn them off with `set JARVIS_REPORTS=off`.
 - Offline push-to-talk on the PC: `pip install -r jarvis\requirements-voice.txt`, then `python -m jarvis.voice`
   (speech recognition stays on the PC; answers use the Windows Hindi voice "Microsoft Hemant" if installed:
   Settings → Time & language → Speech → Add voices → Hindi).
-- JARVIS has its own calm, polite Hindi persona; it does not imitate any real voice actor.
+- Natural male Hindi voice: install.bat offers it (Microsoft neural voice "hi-IN-MadhurNeural" via the optional
+  edge-tts package, LGPL-3.0; needs internet when speaking). JARVIS tunes it calm and measured, a little slower and
+  lower, like a composed assistant. Without it the page uses the browser's Hindi voice.
+- JARVIS has its own calm, polite Hindi persona; it does not imitate any real actor's or dubbing artist's voice.
 
 ## Actions, only after your "हाँ"
 
