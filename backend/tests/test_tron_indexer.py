@@ -166,3 +166,36 @@ async def test_indexer_rejects_ranges_over_limit(tmp_path):
     store = TronIndexStore(str(tmp_path / "limit.sqlite3"))
     with pytest.raises(ValueError, match="cannot exceed"):
         await TronIndexer(adapter, store).index_range(0, 100)
+
+
+
+def test_reorg_removes_orphaned_tron_wallet_activity_and_keeps_replacement(tmp_path):
+    store = TronIndexStore(str(tmp_path / "tron-reorg.sqlite3"))
+    wallet, sender = address("11"), address("22")
+
+    def tx(tx_hash, number):
+        return {"tx_hash": tx_hash, "transaction_index": 0, "contract_count": 1, "result": "SUCCESS"}
+
+    def activity(tx_hash, number):
+        return {
+            "tx_hash": tx_hash, "activity_type": "native", "event_index": 0,
+            "transaction_index": 0, "timestamp": 1760000000000 + number,
+            "from_address": sender, "to_address": wallet, "raw_amount": str(number),
+            "decimals": 6, "asset": "TRX", "contract_address": None,
+        }
+
+    block1 = make_block(1, "block1", "genesis")
+    block2 = make_block(2, "old2", "block1")
+    store.apply_block(block1, [tx("a" * 64, 1)], [activity("a" * 64, 1)])
+    store.apply_block(block2, [tx("b" * 64, 2)], [activity("b" * 64, 2)])
+
+    replacement = make_block(2, "new2", "block1")
+    result = store.apply_block(replacement, [tx("c" * 64, 2)], [activity("c" * 64, 2)])
+
+    rows = store.wallet_activity(wallet, 10, 0)["activities"]
+    assert result["reorg_detected"] is True
+    assert {item["tx_hash"] for item in rows} == {"a" * 64, "c" * 64}
+    assert "b" * 64 not in {item["tx_hash"] for item in rows}
+    canonical = next(item for item in rows if item["tx_hash"] == "c" * 64)
+    assert canonical["block_hash"] == "new2"
+    assert canonical["block_number"] == 2
