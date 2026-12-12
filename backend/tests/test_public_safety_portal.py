@@ -43,7 +43,7 @@ def test_public_safety_portal_discloses_read_only_and_unverified_report_limits()
     assert "does not run a lookup or display simulated intelligence" in page
     assert "contains no live blockchain findings" in page
     assert "read-only" in page.lower()
-    assert "never share a seed phrase or private key" in page
+    assert "never share a seed phrase or private key" in page.lower()
     assert "Reports are reviewed before any intelligence is accepted" in page
     assert "not a confirmed fact" in page
     assert "A blockchain indicator alone is not proof" in page
