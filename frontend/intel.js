@@ -293,7 +293,16 @@ const SPAM_FLAGS = {zero_value: 'Zero-value transfer (common in address-poisonin
 function filteredRows() {
   const d = $('fDir').value, a = $('fAsset').value, hideSpam = $('fSpam').checked, f = $('fFrom').value, to = $('fTo').value, min = parseFloat($('fMin').value), q = $('fText').value.trim().toLowerCase();
   return W.rows.filter(t => (!hideSpam || !(t.flags || []).length) && (!d || t.direction === d) && (!a || t.asset === a) && (!f || (t.timestamp || '') >= f) && (!to || (t.timestamp || '').slice(0, 10) <= to) &&
-    (isNaN(min) || parseFloat(t.amount) >= min) && (!q || [t.tx_hash, t.from_address, t.to_address].some(x => String(x || '').toLowerCase().includes(q))));
+    (isNaN(min) || parseFloat(t.amount) >= min) && (!q || [t.tx_hash, t.from_address, t.to_address, t.token_id, t.token_standard].some(x => String(x || '').toLowerCase().includes(q))));
+}
+function nftIdentityLabel(transfer) {
+  const item = transfer && typeof transfer === 'object' ? transfer : {};
+  const rawId = item.token_id;
+  const hasId = rawId !== null && rawId !== undefined && String(rawId) !== '';
+  const standard = item.token_standard === 'ERC-721' || item.token_standard === 'ERC-1155' ? item.token_standard : null;
+  const kind = item.kind === 'nft' ? 'NFT' : item.kind === 'multi_token' ? 'Multi-token' : null;
+  if (!hasId) return kind ? kind + ' token ID unavailable' : '—';
+  return standard ? standard + ' #' + String(rawId) : (kind ? kind + ' token ID #' : 'Token ID #') + String(rawId);
 }
 function renderTxRows() {
   const rows = filteredRows(), pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
@@ -301,8 +310,8 @@ function renderTxRows() {
   const slice = rows.slice(W.page * PAGE_SIZE, (W.page + 1) * PAGE_SIZE);
   $('wTxRows').innerHTML = slice.length ? slice.map((t, i) => {
     const cp = t.direction === 'out' ? t.to_address : t.from_address;
-    return `<tr><td>${esc(fmtTime(t.timestamp))}</td><td>${esc(t.direction || '—')}</td><td>${addrLink(net, cp)}</td><td>${esc(t.asset)}</td><td>${esc(t.amount)}</td><td>${esc(t.status || '—')}${(t.flags || []).length ? ` <span class="badge warn" title="${esc(t.flags.map(f => SPAM_FLAGS[f] || f).join('; '))}">possible spam</span>` : ''}</td><td>${txLink(net, t.tx_hash)}</td><td><button class="btn secondary" type="button" data-addtx="${esc(t.tx_hash)}">+ Case</button></td></tr>`;
-  }).join('') : '<tr><td colspan="8" class="empty">No transfers match the filters.</td></tr>';
+    return `<tr><td>${esc(fmtTime(t.timestamp))}</td><td>${esc(t.direction || '—')}</td><td>${addrLink(net, cp)}</td><td>${esc(t.asset)}</td><td>${esc(t.amount)}</td><td>${esc(nftIdentityLabel(t))}</td><td>${esc(t.status || '—')}${(t.flags || []).length ? ` <span class="badge warn" title="${esc(t.flags.map(f => SPAM_FLAGS[f] || f).join('; '))}">possible spam</span>` : ''}</td><td>${txLink(net, t.tx_hash)}</td><td><button class="btn secondary" type="button" data-addtx="${esc(t.tx_hash)}">+ Case</button></td></tr>`;
+  }).join('') : '<tr><td colspan="9" class="empty">No transfers match the filters.</td></tr>';
   $('wPageInfo').textContent = `${rows.length} of ${W.rows.length} transfers · page ${W.page + 1}/${pages}`;
   $('wTxCaption').textContent = W.cursor ? 'More history is available from the source' : 'All retrieved history shown';
 }
@@ -416,7 +425,7 @@ async function investigateTx(network, hash) {
       ['Source', t.source]];
     $('txKv').innerHTML = kv.map(([k, v]) => `<div><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join('') +
       (t.privacy_note ? `<div style="grid-column:1/-1"><small>Privacy</small><b>${esc(t.privacy_note)}</b></div>` : '');
-    $('txTransfers').innerHTML = table(['From', 'To', 'Asset', 'Amount', 'Type'], t.transfers.map(x => [addrLink(network, x.from_address), addrLink(network, x.to_address), esc(x.asset), esc(x.amount), esc(x.kind)])) +
+    $('txTransfers').innerHTML = table(['From', 'To', 'Asset', 'Amount', 'Type', 'Token standard / ID'], t.transfers.map(x => [addrLink(network, x.from_address), addrLink(network, x.to_address), esc(x.asset), esc(x.amount), esc(x.kind), esc(nftIdentityLabel(x))])) +
       (t.inputs ? '<p class="hint">UTXO inputs: ' + t.inputs.map(i => esc(short(i.address)) + ' ' + esc(i.amount)).join(', ') + '</p>' : '');
     if (typeof loadTxUsd === 'function') loadTxUsd(network, t.tx_hash);
     $('txParties').innerHTML = table(['Address', 'Sanctions', 'Labels'], t.parties.map(p => [addrLink(network, p.address, p.address), `<span class="${sancClass(p.sanctions)}">${esc(p.sanctions)}</span>`, esc(p.labels.map(l => l.label).join(', ') || '—')]));
