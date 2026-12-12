@@ -1,4 +1,15 @@
-def test_health_schema_migration_backfills_existing_live_result():
+import json
+from datetime import datetime, timedelta, timezone
+
+from fastapi.testclient import TestClient
+
+from app.auth import get_current_user
+from app.chains import health
+from app.db import connect
+from app.main import app
+
+
+def test_health_schema_migration_backfills_and_redacts_legacy_live_result():
     with connect() as db:
         db.execute("DROP TABLE IF EXISTS network_health_history")
         db.execute("DROP TABLE IF EXISTS network_health")
@@ -9,7 +20,7 @@ def test_health_schema_migration_backfills_existing_live_result():
                       (network,status,latest_block,checked_at,latency_ms,checks_json,error)
                       VALUES (?,?,?,?,?,?,?)""",
                    ("ethereum", "LIVE", "100", "2026-12-11T00:00:00+00:00", 100,
-                    '{"status":"failed: https://rpc.example/?token=PRIVATE_SENTINEL'}',
+                    json.dumps({"status": "failed: https://rpc.example/?token=PRIVATE_SENTINEL"}),
                     "https://rpc.example/?token=PRIVATE_SENTINEL"))
         health.ensure_health_schema(db)
         migrated = db.execute(
@@ -19,16 +30,6 @@ def test_health_schema_migration_backfills_existing_live_result():
     assert "PRIVATE_SENTINEL" not in migrated["checks_json"]
     assert "PRIVATE_SENTINEL" not in migrated["error"]
     assert migrated["error"] == "provider_error"
-
-
-from datetime import datetime, timedelta, timezone
-
-from fastapi.testclient import TestClient
-
-from app.auth import get_current_user
-from app.chains import health
-from app.db import connect
-from app.main import app
 
 
 def test_health_history_keeps_last_success_and_redacts_provider_details():
@@ -88,22 +89,16 @@ def test_authenticated_health_history_endpoint_returns_bounded_summary():
         "checks": {"status": "ok", "history": "partial: source returned limited records"},
         "error": None,
     }])
-    response = TestClient(app).get("/api/v1/chains/health/history?network=bitcoin&limit=1")
+    client = TestClient(app)
+    response = client.get("/api/v1/chains/health/history?network=bitcoin&limit=1")
     assert response.status_code == 200
     payload = response.json()["items"]["bitcoin"]
     assert payload["last_success_at"] is None
     assert len(payload["events"]) == 1
     assert payload["events"][0]["checks"]["history"] == "partial: limited coverage"
-    assert TestClient(app).get(
-        "/api/v1/chains/health/history?network=not-a-network"
-    ).status_code == 404
-    assert TestClient(app).get(
-        "/api/v1/chains/health/history?limit=0"
-    ).status_code == 422
-    assert TestClient(app).get(
-        "/api/v1/chains/health/history?limit=51"
-    ).status_code == 422
-
+    assert client.get("/api/v1/chains/health/history?network=not-a-network").status_code == 404
+    assert client.get("/api/v1/chains/health/history?limit=0").status_code == 422
+    assert client.get("/api/v1/chains/health/history?limit=51").status_code == 422
 
 
 def test_health_history_endpoint_requires_authentication():
