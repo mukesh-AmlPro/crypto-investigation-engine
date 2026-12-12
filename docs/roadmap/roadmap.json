@@ -138,7 +138,7 @@
         {
           "id": "S1.11",
           "title": "Export audit: every PDF/JSON/CSV export logged with who, what and when",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
           "next": "Audit event on each export; show in case history",
@@ -152,7 +152,8 @@
             "stage": "Analysing",
             "workflow_runs": [],
             "verified_at": "2026-12-12 17:19:00 UTC"
-          }
+          },
+          "evidence": "Active audit linked to umbrella issue #144; branch `feat/s1-11-export-audit` is based on verified main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`. Open-PR and issue searches found no duplicate S1.11 export-audit task. Implementation and tests have not yet been committed."
         },
         {
           "id": "S1.12",
