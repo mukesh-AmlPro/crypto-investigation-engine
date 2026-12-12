@@ -1614,7 +1614,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "Main-branch audit: four homepage resource cards are followed by 12 inert duplicates; the tour/demo show 6 of 8 modules. Open PR #395 only adds the network-capabilities script in `frontend/home.html` and does not overlap the duplicate/tour regions; #402 touches `flow.js`/`intel.js`. Active isolated branch `feat/s12-9-homepage-consolidation` is based on verified main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`; implementation and focused tests are pending.",
+          "evidence": "Branch `feat/s12-9-homepage-consolidation` based on verified main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`. Audit found 12 inert duplicate resources after the 4 intended cards and only 6 tour tab/scene pairs for 8 modules. The hero trace legend and network globe legend describe different visualizations, so both are preserved. Focused implementation/tests are underway; no acceptance claimed.",
           "next": "Merge remaining repeated blocks; 8-module tour",
           "active_execution": {
             "agent_id": "/root/frontend_s68",
@@ -1622,10 +1622,10 @@
             "branch": "feat/s12-9-homepage-consolidation",
             "latest_commit": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
             "agent_active": true,
-            "activity": "Overlap audit complete; isolated branch created. Verifying exact tour interaction and test seam before focused implementation.",
-            "stage": "Analysing",
+            "activity": "Implementing removal of 12 inert duplicate resource copies and adding the two missing module tour tab/scene pairs; preserving the distinct trace and network-globe legends.",
+            "stage": "Coding",
             "workflow_runs": [],
-            "verified_at": "2026-12-12 17:34:00 UTC"
+            "verified_at": "2026-12-12 17:36:00 UTC"
           }
         },
         {
