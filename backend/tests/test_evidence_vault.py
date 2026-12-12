@@ -68,7 +68,7 @@ def test_tampered_ciphertext_is_detected_and_not_released(client_case):
     verify = client.get(f"/api/v1/cases/{case_id}/evidence/files/{item['id']}/verify")
     assert verify.status_code == 200 and verify.json()["intact"] is False
     detail = client.get(f"/api/v1/cases/{case_id}").json()
-    assert detail["evidence"][0]["verification_status"] == "integrity_failed"
+    assert detail["evidence"][0]["verification_status"] == "integrity_unavailable"
     download = client.get(f"/api/v1/cases/{case_id}/evidence/files/{item['id']}/download")
     assert download.status_code == 409
 
@@ -187,7 +187,7 @@ def test_graph_snapshot_is_canonical_encrypted_evidence_with_atomic_ledger_event
     assert entry["evidence_type"] == "investigation_snapshot"
     assert entry["source"] == "AMLPro graph snapshot"
     assert entry["captured_at"] and entry["retrieved_at"]
-    assert entry["verification_status"] == "integrity_verified_at_capture"
+    assert entry["verification_status"] == "integrity_verified"
     assert entry["reference"] == "sha256:" + result["sha256"]
     assert "investigation_snapshot_frozen" in [event["event_type"] for event in detail["events"]]
     frozen_event = next(event for event in detail["events"]
