@@ -64,6 +64,11 @@ def test_health_history_keeps_last_success_and_redacts_provider_details():
     assert "PRIVATE_SENTINEL" not in repr(latest)
     assert "PRIVATE_SENTINEL" not in repr(history)
     assert "rpc.example" not in repr(history)
+    with connect() as db:
+        stored = db.execute(
+            "SELECT COUNT(*) FROM network_health_history WHERE network='ethereum'"
+        ).fetchone()[0]
+    assert stored == 100
 
 
 def test_authenticated_health_history_endpoint_returns_bounded_summary():
@@ -82,6 +87,15 @@ def test_authenticated_health_history_endpoint_returns_bounded_summary():
     assert payload["last_success_at"] is None
     assert len(payload["events"]) == 1
     assert payload["events"][0]["checks"]["history"] == "partial: limited coverage"
+    assert TestClient(app).get(
+        "/api/v1/chains/health/history?network=not-a-network"
+    ).status_code == 404
+    assert TestClient(app).get(
+        "/api/v1/chains/health/history?limit=0"
+    ).status_code == 422
+    assert TestClient(app).get(
+        "/api/v1/chains/health/history?limit=51"
+    ).status_code == 422
 
 
 
