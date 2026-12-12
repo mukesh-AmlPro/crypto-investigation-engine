@@ -21,18 +21,24 @@ from app.chains.validation import b58decode
 EVM_ADDR = re.compile(r"^0x[0-9a-fA-F]{40}$")
 TRON_ADDR = re.compile(r"^T[1-9A-HJ-NP-Za-km-z]{33}$")
 
-CONTRACTS = {
-    "ethereum": [
-        {"token": "USDT", "issuer": "Tether", "contract": "0xdac17f958d2ee523a2206206994597c13d831ec7",
-         "function": "isBlackListed(address)"},
-        {"token": "USDC", "issuer": "Circle", "contract": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
-         "function": "isBlacklisted(address)"},
-    ],
-    "tron": [
-        {"token": "USDT", "issuer": "Tether", "contract": "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t",
-         "function": "isBlackListed(address)"},
-    ],
+from app.intel.asset_registry import issuer_asset_records
+
+_FREEZE_METHODS = {
+    ("ethereum", "USDT"): "isBlackListed(address)",
+    ("ethereum", "USDC"): "isBlacklisted(address)",
+    ("tron", "USDT"): "isBlackListed(address)",
 }
+CONTRACTS = {}
+for _asset in issuer_asset_records():
+    _key = (_asset["network"], _asset["symbol"])
+    _method = _FREEZE_METHODS.get(_key)
+    if _method:
+        CONTRACTS.setdefault(_asset["network"], []).append({
+            "token": _asset["symbol"],
+            "issuer": _asset["issuer"],
+            "contract": _asset["identifier"],
+            "function": _method,
+        })
 
 NOTE = ("Issuer freeze status is read from the token contract. A frozen address cannot send that token; "
         "incoming transfers can still arrive and become stuck. Only the issuer can remove a freeze.")
