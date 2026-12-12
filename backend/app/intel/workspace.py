@@ -251,7 +251,7 @@ def set_investigation_legal_hold(iid: str, payload: LegalHoldUpdate,
         db.execute("UPDATE investigations SET legal_hold=? WHERE id=?", (int(payload.legal_hold), iid))
         audit.record(db, "investigation.legal_hold_changed", actor=user, target_type="investigation",
                      target_id=iid, details={"legal_hold": payload.legal_hold})
-    return get_investigation(iid, user)
+    return {"id": iid, "legal_hold": payload.legal_hold}
 
 
 @router.delete("/investigations/{iid}", status_code=202)
