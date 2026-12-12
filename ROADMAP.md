@@ -4,7 +4,7 @@ Generated from `docs/roadmap/roadmap.json` by `scripts/roadmap.py` · last updat
 
 ## Overall: 93% █████████░
 
-ACCEPTED: 48 · TESTING: 18 · CODE COMPLETE: 4 · IN PROGRESS: 0 · BLOCKED: 0 · NOT STARTED: 0 · total items: 70
+ACCEPTED: 49 · TESTING: 18 · CODE COMPLETE: 3 · IN PROGRESS: 0 · BLOCKED: 0 · NOT STARTED: 0 · total items: 70
 
 Percentages are calculated from status weights, not estimated: NOT STARTED = 0%, IN PROGRESS = 30%, BLOCKED = 0%, CODE COMPLETE = 60%, TESTING = 80%, ACCEPTED = 100%. Code being complete is not the same as being accepted: ACCEPTED needs CI tests plus a production check with real data.
 
@@ -15,7 +15,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0%,
 | [S1 Platform, security and access](#s1) | 98% ██████████ | 7 | 1 | 0 | 0 | 0 | 0 |
 | [S2 Data engine and networks](#s2) | 100% ██████████ | 5 | 0 | 0 | 0 | 0 | 0 |
 | [S3 AMLPro Trace](#s3) | 90% █████████░ | 4 | 1 | 1 | 0 | 0 | 0 |
-| [S4 AMLPro Explorer](#s4) | 92% █████████░ | 4 | 0 | 1 | 0 | 0 | 0 |
+| [S4 AMLPro Explorer](#s4) | 100% ██████████ | 5 | 0 | 0 | 0 | 0 | 0 |
 | [S5 AMLPro DeFi](#s5) | 100% ██████████ | 3 | 0 | 0 | 0 | 0 | 0 |
 | [S6 AMLPro Monitor](#s6) | 87% █████████░ | 3 | 2 | 1 | 0 | 0 | 0 |
 | [S7 AMLPro Risk](#s7) | 100% ██████████ | 7 | 0 | 0 | 0 | 0 | 0 |
@@ -83,14 +83,14 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0%,
 | S3.6 | Account-model (EVM) wallet clustering | **TESTING** | Common EOA funder (low) + shared exchange deposit address (medium) in backend/app/intel/account_clustering.py; backend/tests/test_account_clustering.py; 2026-12-12: production check found token transfers had no status, so USDT deposits were ignored by the deposit heuristic; fixed (token transfer rows are marked success); address-poisoning spam (zero-value and look-alike rows) is flagged in history and ignored by clustering | Production check on a wallet that paid an exchange deposit address (needs exchange labels) |
 
 <a id="s4"></a>
-## S4 AMLPro Explorer: 92%
+## S4 AMLPro Explorer: 100%
 
 | ID | Item | Status | Evidence | Next step |
 |---|---|---|---|---|
 | S4.1 | Transaction details, balance changes, event decoding, call trace | **ACCEPTED** | Production 2026-12-12 (owner signed in): Euler, Bybit, Beanstalk, Nomad transactions load with status and transfers; balance changes for Nomad (+100 WBTC / -100 WBTC) via the Blockscout receipt fallback (#336, #349) |  |
 | S4.2 | Call-data decoder and contract inspector | **ACCEPTED** | Production check 2026-12-11 | — |
 | S4.3 | Transaction simulation and gas profiler | **ACCEPTED** | docs/EVM_GAS_PROFILER.md; Production check 2026-12-12: simulation of an ETH transfer on Ethereum JSON-RPC returned outcome success, gas 21000 |  |
-| S4.4 | State changes view (storage diffs) | **CODE COMPLETE** | backend/app/intel/evm_execution.py state_diff (prestateTracer diffMode) + balance_changes.py; tests test_execution_forensics.py, test_balance_changes.py; Transaction page "Balance changes (state diff)" | Production check on a provider that serves debug_traceTransaction |
+| S4.4 | State changes view (storage diffs) | **ACCEPTED** | backend/app/intel/evm_execution.py state_diff (prestateTracer diffMode) + balance_changes.py; tests test_execution_forensics.py, test_balance_changes.py; Transaction page "Balance changes (state diff)"; Production check 2026-12-12: state diff of a real Ethereum tx returned geth_prestateTracer_diff with per-account balances and storage slots, served by the free dRPC debug endpoint (PR #366) |  |
 | S4.5 | Famous incident example transactions | **ACCEPTED** | Production 2026-12-12: all four example transactions open with complete details after #336 |  |
 
 <a id="s5"></a>

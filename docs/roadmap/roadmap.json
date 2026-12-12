@@ -189,9 +189,9 @@
         {
           "id": "S4.4",
           "title": "State changes view (storage diffs)",
-          "status": "CODE COMPLETE",
-          "evidence": "backend/app/intel/evm_execution.py state_diff (prestateTracer diffMode) + balance_changes.py; tests test_execution_forensics.py, test_balance_changes.py; Transaction page \"Balance changes (state diff)\"",
-          "next": "Production check on a provider that serves debug_traceTransaction"
+          "status": "ACCEPTED",
+          "evidence": "backend/app/intel/evm_execution.py state_diff (prestateTracer diffMode) + balance_changes.py; tests test_execution_forensics.py, test_balance_changes.py; Transaction page \"Balance changes (state diff)\"; Production check 2026-12-12: state diff of a real Ethereum tx returned geth_prestateTracer_diff with per-account balances and storage slots, served by the free dRPC debug endpoint (PR #366)",
+          "next": ""
         },
         {
           "id": "S4.5",
