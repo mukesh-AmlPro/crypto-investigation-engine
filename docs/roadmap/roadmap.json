@@ -872,8 +872,8 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "Draft PR #436 exact head `145df5cb3c5d115eb3af1fd33f6d42e1679c9336` expands transaction-linked behavioural findings and synthetic coverage for splitting, consolidation, peel chains, dormant activation, unusual frequency, repeated counterparties, high-volume evidence links, missing transaction hashes, no-inference behavior and evidence truncation. Exact-head CI is running; earlier head `a2ed58b9322190e5db1dc8bb1a16138551c706b1` passed Linux/Windows (1,136 tests/1 warning each) and frontend, security, browser, commercial and live workflows, but those results do not verify the newer test-only head. PR remains open/unmerged.",
-          "next": "Complete exact-head Linux/Windows and security/regression checks, then review evidence-link coverage and limitations.",
+          "evidence": "Draft PR #436 exact head `145df5cb3c5d115eb3af1fd33f6d42e1679c9336` expands transaction-linked behavioural findings and synthetic coverage for splitting, consolidation, peel chains, dormant activation, unusual frequency, repeated counterparties, high-volume evidence links, missing transaction hashes, no-inference behavior and evidence truncation. Exact-head Linux backend passed 1,138 tests/1 warning in 66.25s; Windows passed 1,138/1 warning in 570.60s. Frontend syntax, security, browser, commercial and live-network workflows all passed; owner-key checks skipped because no provider credentials were configured. PR remains open/unmerged; S3.9 is IN PROGRESS pending review/integration and broader pattern/transaction coverage acceptance.",
+          "next": "Review exact-head evidence-linked pattern coverage and limitations; integrate only after authorized review.",
           "active_execution": {
             "agent_id": "/root/backend_s28",
             "role": "Backend Engineering",
@@ -881,36 +881,29 @@
             "latest_commit": "145df5cb3c5d115eb3af1fd33f6d42e1679c9336",
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/436",
             "base_branch": "main",
-            "agent_active": true,
-            "activity": "Expanded synthetic pattern and evidence-link regression coverage is committed; exact-head CI running.",
-            "stage": "Exact-head CI running",
+            "agent_active": false,
+            "activity": "PR #436 exact-head workflows are terminal green. Linux 1,138 passed/1 warning/66.25s; Windows 1,138/1 warning/570.60s; frontend/security/browser/commercial/live passed. Draft PR remains open/unmerged.",
+            "stage": "Exact-head CI passed; awaiting review and authorized integration",
             "workflow_runs": [
               {
                 "id": 49028069887,
                 "name": "AMLPro Trace Backend Tests",
-                "status": "in_progress",
-                "conclusion": null,
+                "status": "completed",
+                "conclusion": "success",
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49028069887"
-              },
-              {
-                "id": 49028069847,
-                "name": "AMLPro Live Network Smoke Checks",
-                "status": "in_progress",
-                "conclusion": null,
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49028069847"
               },
               {
                 "id": 49028069835,
                 "name": "AMLPro Browser Security Check",
-                "status": "in_progress",
-                "conclusion": null,
+                "status": "completed",
+                "conclusion": "success",
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49028069835"
               },
               {
                 "id": 49028069858,
                 "name": "AMLPro Security Checks",
-                "status": "in_progress",
-                "conclusion": null,
+                "status": "completed",
+                "conclusion": "success",
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49028069858"
               },
               {
@@ -926,9 +919,16 @@
                 "status": "completed",
                 "conclusion": "success",
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49028069846"
+              },
+              {
+                "id": 49028069847,
+                "name": "AMLPro Live Network Smoke Checks",
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49028069847"
               }
             ],
-            "verified_at": "2026-12-12 21:25:04 UTC",
+            "verified_at": "2026-12-12 21:39:00 UTC",
             "stale": false
           }
         },
