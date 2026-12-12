@@ -291,6 +291,8 @@ def pagination_sample(first, second):
         return "unverified: both pages need transfer samples", detail
     if any(not row.get("tx_hash") for row in [*first_items, *second_items]):
         return "unverified: a sample lacks a transaction identifier", detail
+    if not _provenance(first) or not _provenance(second):
+        return "unverified: a page lacks source provenance", detail
     if overlap:
         return "partial: overlapping transfer evidence", detail
     return "ok", detail
