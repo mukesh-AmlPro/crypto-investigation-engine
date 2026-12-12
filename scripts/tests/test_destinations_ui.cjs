@@ -11,6 +11,46 @@ const ctx = {esc: s => String(s ?? '').replace(/</g, '&lt;'), G: {network: 'ethe
   table: (h, rows) => JSON.stringify(rows)};
 vm.runInNewContext(chunk + '\nthis.landedHtml = landedHtml;', ctx);
 
+const deletionStart = src.indexOf('function pendingInvestigationDeletionHtml');
+const deletionEnd = src.indexOf('async function loadInvestigations()', deletionStart);
+const deletionContext = {
+  esc: value => String(value ?? '').replace(/[&<>"']/g, char =>
+    ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[char])),
+  fmtTime: value => value,
+  badgeClass: () => 'b-warn',
+};
+vm.runInNewContext(src.slice(deletionStart, deletionEnd) +
+  '\nthis.applySavedInvestigationDeletionResponse = applySavedInvestigationDeletionResponse;' +
+  '\nthis.savedInvestigationDetailHtml = savedInvestigationDetailHtml;', deletionContext);
+
+test('202 pending-deletion response keeps saved investigation detail accessible', () => {
+  const classes = new Set(['hidden']);
+  const detail = {
+    classList: {remove: name => classes.delete(name), contains: name => classes.has(name)},
+    innerHTML: '<p>old detail</p>',
+  };
+  const record = {
+    id: 'test-saved-investigation', title: 'TEST FIXTURE <script>not real</script>',
+    snapshot_integrity: 'intact', snapshot_sha256: 'a'.repeat(64), notes: 'fixture only',
+    network: 'ethereum', address: '0xTEST', graph: {}, deletion_requested_at: '2026-12-12T00:00:00Z',
+  };
+  const button = {disabled: false, textContent: 'Delete'};
+  const response = {status: 'deletion_requested', physical_deletion: false, investigation: record};
+  assert.equal(deletionContext.applySavedInvestigationDeletionResponse(detail, response), true);
+  assert.equal(classes.has('hidden'), false);
+  assert.equal(detail.invData, record);
+  assert.match(detail.innerHTML, /role="status"/);
+  assert.match(detail.innerHTML, /Deletion request pending/);
+  assert.match(detail.innerHTML, /remains available/);
+  assert.match(detail.innerHTML, /no records or files have been physically deleted/);
+  assert.match(detail.innerHTML, /disabled aria-disabled="true">Deletion request pending/);
+  assert.doesNotMatch(detail.innerHTML, /data-invact="delete"/);
+  assert.match(detail.innerHTML, /&lt;script&gt;not real/);
+  const reopened = deletionContext.savedInvestigationDetailHtml(record);
+  assert.match(reopened, /role="status"/);
+  assert.match(reopened, /disabled aria-disabled="true">Deletion request pending/);
+});
+
 test('destinations table shows entity, share and deposit addresses', () => {
   const html = ctx.landedHtml({available: true, seed_sent: [{asset: 'ETH', amount: '12'}], unlabelled_endpoints: 2, note: 'Not taint-adjusted.',
     categories: [{category: 'exchange', received: [{asset: 'ETH', amount: '8.5', share_of_sent: 70.8}],
