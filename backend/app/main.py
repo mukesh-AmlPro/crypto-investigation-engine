@@ -186,6 +186,7 @@ app.include_router(auth_router)
 from app.signup import router as signup_router  # noqa: E402
 app.include_router(signup_router)
 app.include_router(audit_router)
+app.include_router(client_export_audit_router)
 app.include_router(development_progress_router)
 app.include_router(entitlements_router)
 app.include_router(entitlements_admin_router)
