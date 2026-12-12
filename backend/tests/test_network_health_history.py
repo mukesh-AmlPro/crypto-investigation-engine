@@ -111,3 +111,43 @@ def test_health_history_endpoint_requires_authentication():
         if saved is not None:
             app.dependency_overrides[get_current_user] = saved
     assert response.status_code == 401
+
+
+def test_source_identity_requires_explicit_declared_name_and_origin():
+    class Adapter:
+        family = "UTXO"
+        sources = [{"name": "Esplora", "url": "https://blockstream.info/api", "type": "public API"}]
+
+    adapter = Adapter()
+    valid = {"source": "Esplora", "source_url": "https://blockstream.info/api/address/example?token=PRIVATE_SENTINEL"}
+    assert health._source_identity(adapter, valid, "balance") == ("esplora", "Esplora")
+    assert health._source_identity(adapter, {**valid, "source_url": "https://attacker.example/?key=PRIVATE_SENTINEL"}, "balance") == ("unknown", None)
+    assert health._source_identity(adapter, {**valid, "source": "Unknown"}, "balance") == ("unknown", None)
+    assert "PRIVATE_SENTINEL" not in repr(health._source_identity(adapter, valid, "balance"))
+
+
+def test_source_observations_store_unknown_without_urls_and_preserve_success():
+    health.store([{
+        "network": "bitcoin", "status": "LIVE", "latest_block": "1",
+        "checked_at": "2026-12-12T00:00:00+00:00", "latency_ms": 50,
+        "checks": {"status": "ok"}, "error": None,
+        "source_observations": [{
+            "capability": "history", "source_id": "esplora", "source_name": "Esplora",
+            "attribution": "identified", "status": "ok", "checked_at": "2026-12-12T00:00:00+00:00",
+            "latency_ms": 42, "error_code": None,
+        }],
+    }, {
+        "network": "bitcoin", "status": "DEGRADED", "latest_block": "1",
+        "checked_at": "2026-12-12T00:05:00+00:00", "latency_ms": 100,
+        "checks": {"status": "ok"}, "error": None,
+        "source_observations": [{
+            "capability": "history", "source_id": "unknown", "source_name": None,
+            "attribution": "unknown", "status": "failed", "checked_at": "2026-12-12T00:05:00+00:00",
+            "latency_ms": 50, "error_code": "provider_error",
+        }],
+    }])
+    sources = health.load_history("bitcoin")["bitcoin"]["sources"]["history"]
+    by_id = {item["source_id"]: item for item in sources}
+    assert by_id["esplora"]["last_success_at"] == "2026-12-12T00:00:00+00:00"
+    assert by_id["unknown"]["attribution"] == "unknown"
+    assert "source_url" not in repr(sources) and "PRIVATE_SENTINEL" not in repr(sources)
