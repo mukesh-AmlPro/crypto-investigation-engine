@@ -231,8 +231,7 @@ def update_investigation(iid: str, payload: InvestigationUpdate, user=Depends(ge
     return get_investigation(iid, user)
 
 
-@router.delete("/investigations/{iid}")
-def _linked_case_policy(db, row, user) -> tuple[str | None, bool]:
+def _linked_case_policy(db, row, user) -> tuple[str | None, bool, str | None]:
     case_id = row["case_id"]
     if not case_id:
         return None, False
