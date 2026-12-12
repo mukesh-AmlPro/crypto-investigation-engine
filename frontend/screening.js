@@ -68,6 +68,7 @@
       return '<article class="sanctions-match">' +
         '<h4>' + e(label) + '</h4>' +
         '<p><b>Basis:</b> ' + e(matchBasis(address, match, kind)) + '</p>' +
+        (match.address ? '<p><b>Listed address:</b> ' + e(match.address) + '</p>' : '') +
         (match.entity_name ? '<p><b>Listed name (source text):</b> ' + e(match.entity_name) + '</p>' : '') +
         (networks ? '<p><b>Networks listed:</b> ' + e(networks) + '</p>' : '') +
         (match.reason ? '<p><b>Why potential:</b> ' + e(match.reason) + '</p>' : '') +
