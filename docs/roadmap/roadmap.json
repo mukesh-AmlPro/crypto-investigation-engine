@@ -424,7 +424,7 @@
           "title": "Domain and URL intelligence (RDAP, DNS, certificate transparency, Wayback)",
           "status": "ACCEPTED",
           "next": "",
-          "evidence": "Production 2026-12-12: domain lookup returns RDAP, DNS, certificates and archive (keyed sources show 'needs free key')"
+          "evidence": "Production 2026-12-12: domain lookup returns RDAP, DNS, certificates and archive (keyed sources show 'needs free key'); abuse.ch key added by the owner: URLhaus and ThreatFox answer in production 2026-12-12 (example.com shows 6 historical malware URLs, none online, which shows why the flag now warns that legitimate sites get abused)"
         }
       ]
     },

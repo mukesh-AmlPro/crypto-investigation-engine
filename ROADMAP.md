@@ -154,7 +154,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0%,
 | ID | Item | Status | Evidence | Next step |
 |---|---|---|---|---|
 | S10.1 | Source registry with terms, personal-data note and on/off switch | **ACCEPTED** | Production 2026-12-12: /osint/sources lists 7 sources with terms and on/off state |  |
-| S10.2 | Domain and URL intelligence (RDAP, DNS, certificate transparency, Wayback) | **ACCEPTED** | Production 2026-12-12: domain lookup returns RDAP, DNS, certificates and archive (keyed sources show 'needs free key') |  |
+| S10.2 | Domain and URL intelligence (RDAP, DNS, certificate transparency, Wayback) | **ACCEPTED** | Production 2026-12-12: domain lookup returns RDAP, DNS, certificates and archive (keyed sources show 'needs free key'); abuse.ch key added by the owner: URLhaus and ThreatFox answer in production 2026-12-12 (example.com shows 6 historical malware URLs, none online, which shows why the flag now warns that legitimate sites get abused) |  |
 
 <a id="s11"></a>
 ## S11 Admin control centre: 95%

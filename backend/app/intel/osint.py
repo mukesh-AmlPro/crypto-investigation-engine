@@ -166,7 +166,9 @@ def flags(result: dict) -> list[str]:
                    ". Advisory provided by Google.")
     uh = ((result.get("urlhaus") or {}).get("data") or {})
     if uh.get("listed"):
-        out.append(f"URLhaus lists {uh['urls']} malware URL(s) on this host ({uh.get('online_now', 0)} online now).")
+        when = "still online" if uh.get("online_now") else "none online now; historical"
+        out.append(f"URLhaus lists {uh['urls']} malware URL(s) on this host ({uh.get('online_now', 0)} {when}). "
+                   "Legitimate sites are sometimes abused to host malware; check the listed URLs before concluding.")
     tf = ((result.get("threatfox") or {}).get("data") or {})
     if tf.get("listed"):
         out.append(f"ThreatFox lists {tf['indicators']} indicator(s) for this domain: {', '.join(tf.get('malware') or tf.get('threat_types') or [])}.")
