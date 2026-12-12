@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-13 — Frozen case graph snapshots (S3.12, partial)
+
+- Add a bounded canonical JSON endpoint that freezes a graph into encrypted case evidence with SHA-256 integrity metadata.
+- Reuse case edit authorization, evidence vault retention/legal hold, download verification, and case/audit event recording.
+- Add focused endpoint tests; this is a partial implementation and is not production accepted.
+
 ## 2026-12-04 — Cinematic public home page
 
 - New hero, "See Beyond Transactions. Uncover the Hidden Flow.", with a lightweight rotating 3D dotted globe (canvas, no library). It is labelled as an illustration and respects reduced motion.
