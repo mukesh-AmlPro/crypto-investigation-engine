@@ -1274,7 +1274,7 @@
         {
           "id": "S4.8",
           "title": "NFT transfers (ERC-721/1155) in transaction and wallet views",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P2",
           "next": "Decode TransferSingle/TransferBatch and ERC-721 Transfer",
