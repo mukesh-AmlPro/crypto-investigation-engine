@@ -142,5 +142,6 @@ def test_str_facts_draft_uses_only_case_facts():
     assert "**Verified fact**" in text and "Victim sent 1 BTC" in text
     assert "Hypotheses (not established, do not report as fact):" in text and "Collector may be" in text
     assert "theft / &lt;b>x&lt;/b>" in text  # table-safe and no HTML
+    assert "## 8. To complete before filing" in text and "Customer identity and KYC" in text and "Case opened" in text
     as_user(OTHER)
     assert client.get(f"/api/v1/cases/{cid}/report?format=str-facts").status_code == 404
