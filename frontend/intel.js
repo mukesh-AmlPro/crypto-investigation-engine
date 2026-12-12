@@ -283,9 +283,10 @@ function renderWallet(p) {
   $('fAsset').innerHTML = '<option value="">All assets</option>' + assets.map(a => `<option>${esc(a)}</option>`).join('');
   $('wMore').disabled = !W.cursor; renderTxRows();
 }
+const SPAM_FLAGS = {zero_value: 'Zero-value transfer (common in address-poisoning spam)', lookalike_address: 'Counterparty imitates another counterparty address (possible address poisoning)'};
 function filteredRows() {
-  const d = $('fDir').value, a = $('fAsset').value, f = $('fFrom').value, to = $('fTo').value, min = parseFloat($('fMin').value), q = $('fText').value.trim().toLowerCase();
-  return W.rows.filter(t => (!d || t.direction === d) && (!a || t.asset === a) && (!f || (t.timestamp || '') >= f) && (!to || (t.timestamp || '').slice(0, 10) <= to) &&
+  const d = $('fDir').value, a = $('fAsset').value, hideSpam = $('fSpam').checked, f = $('fFrom').value, to = $('fTo').value, min = parseFloat($('fMin').value), q = $('fText').value.trim().toLowerCase();
+  return W.rows.filter(t => (!hideSpam || !(t.flags || []).length) && (!d || t.direction === d) && (!a || t.asset === a) && (!f || (t.timestamp || '') >= f) && (!to || (t.timestamp || '').slice(0, 10) <= to) &&
     (isNaN(min) || parseFloat(t.amount) >= min) && (!q || [t.tx_hash, t.from_address, t.to_address].some(x => String(x || '').toLowerCase().includes(q))));
 }
 function renderTxRows() {
@@ -294,12 +295,12 @@ function renderTxRows() {
   const slice = rows.slice(W.page * PAGE_SIZE, (W.page + 1) * PAGE_SIZE);
   $('wTxRows').innerHTML = slice.length ? slice.map((t, i) => {
     const cp = t.direction === 'out' ? t.to_address : t.from_address;
-    return `<tr><td>${esc(fmtTime(t.timestamp))}</td><td>${esc(t.direction || '—')}</td><td>${addrLink(net, cp)}</td><td>${esc(t.asset)}</td><td>${esc(t.amount)}</td><td>${esc(t.status || '—')}</td><td>${txLink(net, t.tx_hash)}</td><td><button class="btn secondary" type="button" data-addtx="${esc(t.tx_hash)}">+ Case</button></td></tr>`;
+    return `<tr><td>${esc(fmtTime(t.timestamp))}</td><td>${esc(t.direction || '—')}</td><td>${addrLink(net, cp)}</td><td>${esc(t.asset)}</td><td>${esc(t.amount)}</td><td>${esc(t.status || '—')}${(t.flags || []).length ? ` <span class="badge warn" title="${esc(t.flags.map(f => SPAM_FLAGS[f] || f).join('; '))}">possible spam</span>` : ''}</td><td>${txLink(net, t.tx_hash)}</td><td><button class="btn secondary" type="button" data-addtx="${esc(t.tx_hash)}">+ Case</button></td></tr>`;
   }).join('') : '<tr><td colspan="8" class="empty">No transfers match the filters.</td></tr>';
   $('wPageInfo').textContent = `${rows.length} of ${W.rows.length} transfers · page ${W.page + 1}/${pages}`;
   $('wTxCaption').textContent = W.cursor ? 'More history is available from the source' : 'All retrieved history shown';
 }
-['fDir', 'fAsset', 'fFrom', 'fTo', 'fMin', 'fText'].forEach(id => $(id).addEventListener('input', () => { W.page = 0; renderTxRows(); }));
+['fDir', 'fAsset', 'fFrom', 'fTo', 'fMin', 'fText', 'fSpam'].forEach(id => $(id).addEventListener('input', () => { W.page = 0; renderTxRows(); }));
 $('wPrev').addEventListener('click', () => { W.page = Math.max(0, W.page - 1); renderTxRows(); });
 $('wNext').addEventListener('click', () => { W.page += 1; renderTxRows(); });
 $('wTxRows').addEventListener('click', e => { const b = e.target.closest('[data-addtx]'); if (b) addReferenceToCase('transaction_hash', W.profile.network + ' transaction', b.dataset.addtx, 'From wallet investigation of ' + W.profile.address); });

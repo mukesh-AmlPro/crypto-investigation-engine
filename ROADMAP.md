@@ -80,7 +80,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0%,
 | S3.3 | 3D canvas | **ACCEPTED** | scripts/tests/test_flow3d_ui.cjs; production 2026-12-10 | — |
 | S3.4 | Where the funds went (destinations, case report) | **TESTING** | PR #291, #297; tests/test_destinations.py | — |
 | S3.5 | Cross-chain bridge correlation with evidence | **CODE COMPLETE** | docs/CROSSCHAIN_EVIDENCE.md | Live check on one ETH to Arbitrum bridge case |
-| S3.6 | Account-model (EVM) wallet clustering | **TESTING** | Common EOA funder (low) + shared exchange deposit address (medium) in backend/app/intel/account_clustering.py; backend/tests/test_account_clustering.py; 2026-12-12: production check found token transfers had no status, so USDT deposits were ignored by the deposit heuristic; fixed (token transfer rows are marked success) | Production check on a wallet that paid an exchange deposit address (needs exchange labels) |
+| S3.6 | Account-model (EVM) wallet clustering | **TESTING** | Common EOA funder (low) + shared exchange deposit address (medium) in backend/app/intel/account_clustering.py; backend/tests/test_account_clustering.py; 2026-12-12: production check found token transfers had no status, so USDT deposits were ignored by the deposit heuristic; fixed (token transfer rows are marked success); address-poisoning spam (zero-value and look-alike rows) is flagged in history and ignored by clustering | Production check on a wallet that paid an exchange deposit address (needs exchange labels) |
 
 <a id="s4"></a>
 ## S4 AMLPro Explorer: 88%

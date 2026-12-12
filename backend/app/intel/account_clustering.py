@@ -17,7 +17,7 @@ CONFIRMED_STATUSES = ("success", "confirmed")  # EVM adapters report "success"; 
 
 def _native_confirmed(item: dict, symbol: str) -> bool:
     return (
-        item.get("status") in CONFIRMED_STATUSES
+        item.get("status") in CONFIRMED_STATUSES and not item.get("flags")
         and not item.get("contract")
         and item.get("asset") == symbol
         and item.get("kind") in (None, "native")
@@ -175,7 +175,8 @@ DEPOSIT_MIN_SWEEPS = 2
 
 
 def _confirmed(item: dict) -> bool:
-    return isinstance(item, dict) and item.get("status") in CONFIRMED_STATUSES
+    # rows flagged as address-poisoning spam (app.intel.poisoning) would create fake links: ignore them
+    return isinstance(item, dict) and item.get("status") in CONFIRMED_STATUSES and not item.get("flags")
 
 
 def deposit_profile(address: str, page: dict, exchange_labels: dict[str, list]) -> dict | None:
