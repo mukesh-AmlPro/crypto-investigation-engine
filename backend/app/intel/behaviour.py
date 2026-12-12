@@ -166,17 +166,18 @@ def analyse(transfers: list[dict], address: str, family: str = "") -> dict:
                            "A gap of >=180 days between consecutive transfers in the sample.", f"{len(gaps)} dormancy gaps", period, gaps))
 
     # 6 Unusual frequency: >=20 transfers within any 24h window.
-    peak, peak_start = 0, None
+    peak, peak_start, peak_start_index = 0, None, 0
     j = 0
     for i, t in enumerate(times):
         while times[j] < t - timedelta(hours=24):
             j += 1
         if i - j + 1 > peak:
-            peak, peak_start = i - j + 1, times[j]
+            peak, peak_start, peak_start_index = i - j + 1, times[j], j
     indicators.append(_ind("unusual_frequency", "Unusually high activity frequency", peak >= 20,
                            ">=20 transfers within a rolling 24-hour window.", f"peak {peak} transfers in 24h",
                            period, [{"window_start": peak_start.isoformat() if peak_start else None, "transfers": peak,
-                                     "transaction_hashes": [t.get("tx_hash") for t in rows[j:j + peak] if t.get("tx_hash")]}]
+                                     "transaction_hashes": [t.get("tx_hash") for t in rows[peak_start_index:peak_start_index + peak]
+                                                           if t.get("tx_hash")]}]
                            if peak >= 20 else []))
 
     # 7 Repeated counterparty: >=5 interactions with the same counterparty.
