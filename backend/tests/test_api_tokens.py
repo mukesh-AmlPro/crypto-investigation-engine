@@ -62,11 +62,11 @@ def test_scoped_token_is_hash_only_and_reads_wallet_through_existing_service(mon
         stored = db.execute("SELECT token_hash FROM api_tokens WHERE id=?", (created["id"],)).fetchone()
         events = db.execute(
             """SELECT action,details_json FROM audit_log
-               WHERE action IN ('auth.api_token_created','auth.api_token_authenticated')"""
+               WHERE action IN ('auth.api_token_created','auth.api_token_authenticated','auth.api_token_wallet_read')"""
         ).fetchall()
     assert stored["token_hash"] == hashlib.sha256(raw.encode()).hexdigest()
     assert raw not in stored["token_hash"]
-    assert {row["action"] for row in events} == {"auth.api_token_created", "auth.api_token_authenticated"}
+    assert {row["action"] for row in events} == {"auth.api_token_created", "auth.api_token_authenticated", "auth.api_token_wallet_read"}
     assert all(raw not in row["details_json"] and "fixture-tx" not in row["details_json"] for row in events)
 
 
