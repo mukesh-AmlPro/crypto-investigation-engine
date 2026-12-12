@@ -116,7 +116,7 @@ function evidenceDeletionError(error){
  if(error?.status!==409)return 'Evidence deletion could not be completed. Check your access and refresh the case.';
  const detail=String(error.message||'');
  if(detail==='Evidence file is under legal hold')return 'Deletion is blocked by the active legal hold.';
- const retained=detail.match(/^Evidence is retained until (\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2}))$/);
+const retained=detail.match(/^Evidence is retained until (\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2}))$/);
  if(retained&&Number.isFinite(Date.parse(retained[1])))return 'Deletion is blocked by the retention period until '+retained[1]+'.';
  return 'Deletion is blocked by a server-side retention or legal-hold rule. Refresh the case and try again only if authorized.';
 }
