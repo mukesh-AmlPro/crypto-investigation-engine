@@ -93,7 +93,7 @@
   function tasksForUser(items, user) {
     const email = String(user && user.email || '').trim().toLowerCase();
     if (!email) return [];
-    return (items || []).filter(c => c && c.status !== 'closed' &&
+    return (items || []).filter(c => c && String(c.status || '').trim().toLowerCase() !== 'closed' &&
       [c.assigned_to, c.reviewer_email].some(value => String(value || '').trim().toLowerCase() === email));
   }
   function myTaskRows(items, user) {
