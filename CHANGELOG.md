@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-13 — Case evidence provenance metadata (S8.6, partial)
+
+- Additive case-ledger migration for source, source URL, capture/retrieval/publication times, vault-integrity status, limitations, and linked finding IDs.
+- Restrict linked findings to accepted records in the same case; normalize source-reported timestamps and keep analyst identity server-authoritative.
+- Project vault integrity verification results into the evidence ledger without claiming source authenticity.
+- Add legacy migration, case API, assistant, and vault regression coverage. S8.6 remains IN PROGRESS.
+
 ## 2026-12-13 — Frozen case graph snapshots (S3.12, partial)
 
 - Add a bounded canonical JSON endpoint that freezes a graph into encrypted case evidence with SHA-256 integrity metadata.
