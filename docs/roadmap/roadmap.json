@@ -219,15 +219,15 @@
           "wave": "v2",
           "priority": "P0",
           "next": "Test authentication recovery, session invalidation and scope denial",
-          "evidence": "[PR #412](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/412) adds scoped opaque read-only tokens at exact head `9071cef11c0294ee4fc503384fa84bda9374e61e`; Linux/Windows each passed 1,138 tests/2 warnings, security/frontend/browser/commercial passed. Tier-1 live smoke failed on Ethereum history/trace timeouts and a missing transaction fixture. Current passkey increment is draft [PR #413](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/413), exact head `ace7fb04a90729cb2fc1acd96fb266cff643b72e`. Linux backend passed 1,138 tests/1 warning, including all five focused passkey tests; frontend syntax, security, browser-security and commercial checks passed. Windows backend and live-network checks remain in progress. No test suite is yet fully terminal, and S1.13 remains IN PROGRESS.",
+          "evidence": "[PR #412](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/412) adds scoped opaque read-only tokens at exact head `9071cef11c0294ee4fc503384fa84bda9374e61e`; Linux/Windows each passed 1,138 tests/2 warnings, security/frontend/browser/commercial passed. Tier-1 live smoke failed on Ethereum history/trace timeouts and a missing transaction fixture. Current passkey increment is draft [PR #413](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/413), exact head `ace7fb04a90729cb2fc1acd96fb266cff643b72e`. Linux backend passed 1,138 tests/1 warning, including all five focused passkey tests; frontend syntax, security, browser-security and commercial checks passed. Windows backend remains in progress. Live all-registered-network and Tier-1 BTC/ETH/TRON jobs passed; the configured public-source matrix is still in progress. No test suite is yet fully terminal, and S1.13 remains IN PROGRESS.",
           "active_execution": {
             "agent_id": "/root/backend_s28",
             "role": "Backend Engineering",
             "branch": "feat/s1-13-passkey-stepup",
             "latest_commit": "ace7fb04a90729cb2fc1acd96fb266cff643b72e",
             "agent_active": true,
-            "activity": "PR #413 exact head ace7fb04a90729cb2fc1acd96fb266cff643b72e: Linux backend passed 1,138 tests/1 warning, including all five new passkey tests; frontend syntax, security, browser-security and commercial checks passed. Windows regression and live-network checks remain in progress. No acceptance is claimed.",
-            "stage": "Linux backend passed; Windows and live checks running",
+            "activity": "PR #413 exact head ace7fb04a90729cb2fc1acd96fb266cff643b72e: Linux backend 1,138 passed/1 warning including five passkey tests; security, frontend syntax, browser and commercial passed. Windows regression is running. Live-network all-registered and Tier-1 BTC/ETH/TRON jobs passed; configured public-source matrix continues.",
+            "stage": "Linux tests and core live-network checks passed; Windows/configured checks running",
             "workflow_runs": [
               {
                 "id": 49007673767,
@@ -272,7 +272,7 @@
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49007673706"
               }
             ],
-            "verified_at": "2026-12-12 18:08:00 UTC",
+            "verified_at": "2026-12-12 18:09:30 UTC",
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/413"
           },
           "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/413"
