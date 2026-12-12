@@ -566,7 +566,7 @@ function traceGapRecords(nodes) {
     address: n.address,
     coverage: n.history_coverage || 'UNKNOWN',
     source: n.source || null,
-    source_url: /^https?:\\/\\//i.test(n.source_url || '') ? n.source_url : null,
+    source_url: /^https?:\/\//i.test(n.source_url || '') ? n.source_url : null,
     retrieved_at: n.retrieved_at || null,
     reason: n.error
       ? 'The provider request failed for this address; no next transfer is asserted.'
@@ -716,7 +716,7 @@ function applyView(fit) {
 function selectEdge(index) {
   const e = G.edges[index]; if (!e) return;
   const p = $('nodePanel'); p.classList.remove('hidden');
-  const sourceUrl = /^https?:\\/\\//i.test(e.source_url || '') ? `<a href="${esc(e.source_url)}" target="_blank" rel="noopener noreferrer">${esc(e.source || 'Source')}</a>` : esc(e.source || 'Unknown');
+  const sourceUrl = /^https?:\/\//i.test(e.source_url || '') ? `<a href="${esc(e.source_url)}" target="_blank" rel="noopener noreferrer">${esc(e.source || 'Source')}</a>` : esc(e.source || 'Unknown');
   p.innerHTML = `<b>Observed transaction evidence</b><p>${esc(e.from)} → ${esc(e.to)}</p>` +
     table(['Field', 'Evidence'], [
       ['Transaction', txLink(G.network, e.tx_hash)], ['Block', esc(String(e.block ?? e.block_number ?? 'Unverified'))],
