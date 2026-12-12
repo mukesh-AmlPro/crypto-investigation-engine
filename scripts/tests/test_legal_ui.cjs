@@ -58,7 +58,7 @@ test('public research pages resolve and are linked from public and report surfac
     assert.ok(methodology.includes(label), label);
   }
   assert.match(methodology, /proof of wrongdoing/i);
-  assert.match(read('limitations.html'), /not proof of common ownership/i);
+  assert.match(read('limitations.html'), /do not establish common control/i);
   assert.match(read('data-sources.html'), /last successful sync/i);
 });
 
