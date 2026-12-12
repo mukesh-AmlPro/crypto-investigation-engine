@@ -1828,15 +1828,15 @@
             "branch": "feat/s12-15-bilingual-workspace-guide",
             "latest_commit": "6429900db6072ea65623a080aec17e9f933ca57d",
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/417",
-            "agent_active": true,
-            "stage": "Linux backend, frontend, security, browser, commercial and live checks passed; Windows backend running",
-            "activity": "PR #417 exact head 6429900db6072ea65623a080aec17e9f933ca57d: frontend workflow passed including navigation UI regression (3 tests, 0 failures); Linux backend, security, browser-security, commercial, and all live-network checks passed. Windows backend remains in progress. No acceptance claimed.",
+            "agent_active": false,
+            "stage": "All exact-head CI and live checks passed; awaiting review and authorized integration",
+            "activity": "PR #417 exact head 6429900db6072ea65623a080aec17e9f933ca57d: Linux and Windows each passed 1,133 tests/1 warning (Windows 508.47s); frontend/navigation regression passed 3/3, security, browser, commercial and all live-network checks passed. PR remains open; S12.15 remains IN PROGRESS pending review and authorized integration; workspace-wide accessibility and translation criteria remain.",
             "workflow_runs": [
               {
                 "id": 49012192721,
                 "name": "AMLPro Trace Backend Tests",
-                "status": "in_progress",
-                "conclusion": null,
+                "status": "completed",
+                "conclusion": "success",
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49012192721"
               },
               {
@@ -1875,9 +1875,9 @@
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49012192693"
               }
             ],
-            "verified_at": "2026-12-12 18:55:19 UTC"
+            "verified_at": "2026-12-12 18:57:24 UTC"
           },
-          "evidence": "Draft [PR #417](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/417), exact head `6429900db6072ea65623a080aec17e9f933ca57d`, adds expandable English/Hindi workspace guidance in `frontend/shell.js`. Exact-head frontend workflow passed, including the repaired navigation UI regression (3 tests, 0 failures); security, browser-security and commercial checks passed. Linux/Windows backend and live-network checks remain in progress. S12.15 remains IN PROGRESS and is not accepted."
+          "evidence": "Draft [PR #417](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/417), exact head `6429900db6072ea65623a080aec17e9f933ca57d`, adds expandable English/Hindi workspace guidance in `frontend/shell.js`. Exact-head Linux and Windows backend suites each passed 1,133 tests/1 warning (Windows 508.47s); frontend/navigation regression passed 3/3, security, browser-security, commercial and all live-network checks passed. S12.15 remains IN PROGRESS and is not accepted: full workspace localization/accessibility coverage and review/integration remain."
         },
         {
           "id": "S12.16",
