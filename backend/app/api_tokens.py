@@ -214,4 +214,10 @@ async def token_wallet(network: str = Path(..., pattern=r"^[a-z0-9-]{2,40}$"),
 
 @router.post("/trace")
 async def token_trace(payload: intel_routes.TraceIn, user=Depends(require_scope("trace:read"))):
-    return await intel_routes.trace_funds(payload, user)
+    result = await intel_routes.trace_funds(payload, user)
+    audit.record_standalone(
+        "auth.api_token_trace_read", actor=user, target_type="address",
+        target_id=f"{payload.network}:{payload.seed}",
+        details={"api_token_id": user["api_token_id"], "scope": "trace:read"},
+    )
+    return result
