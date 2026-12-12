@@ -96,7 +96,7 @@ def build_matrix(networks=None) -> dict:
     return {
         "schema_version": 1,
         "evidence_kind": "offline_adapter_declaration_contracts",
-        "scope": "For every registered network, declared capabilities map to a callable adapter method; non-validation methods must override the generic ChainAdapter stub.",
+        "scope": "For every registered network, mapped declarations are checked against callable adapter methods; unmapped declarations remain UNVERIFIED. Non-validation mapped methods must override the generic ChainAdapter stub.",
         "limitations": [
             "PASS is adapter contract evidence only, not a live-provider or end-to-end capability result.",
             "Only declared capabilities are listed; undeclared or advanced UI capabilities remain unverified here.",
