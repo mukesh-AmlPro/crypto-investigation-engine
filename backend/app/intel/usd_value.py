@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
+import math
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Path
@@ -20,6 +21,7 @@ from app.chains.registry import UnknownNetwork, get_adapter
 API = "https://coins.llama.fi/prices/historical"
 SOURCE = {"name": "DefiLlama coins API", "url": "https://coins.llama.fi", "terms": "https://defillama.com/docs/api"}
 SEARCH_WIDTH = "6h"   # how far from the transaction time a price may be
+MAX_PRICE_DELTA_SECONDS = 6 * 60 * 60
 MAX_ASSETS = 40
 # DefiLlama chain names for contract tokens, and CoinGecko ids for native coins.
 CHAINS = {"ethereum": "ethereum", "bnb-smart-chain": "bsc", "polygon": "polygon", "arbitrum-one": "arbitrum",
@@ -45,36 +47,67 @@ def coin_key(network: str, item: dict, native_symbol: str) -> str | None:
 
 
 def _unix(ts) -> int | None:
+    """Convert an ISO timestamp deterministically; naive chain timestamps are interpreted as UTC."""
     try:
-        return int(datetime.fromisoformat(str(ts).replace("Z", "+00:00")).timestamp())
-    except (TypeError, ValueError):
+        parsed = datetime.fromisoformat(str(ts).replace("Z", "+00:00"))
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=timezone.utc)
+        return int(parsed.timestamp())
+    except (OverflowError, OSError, TypeError, ValueError):
         return None
 
 
 def apply_prices(network: str, tx: dict, prices: dict, native_symbol: str) -> dict:
     rows, total, priced, unpriced = [], Decimal(0), 0, []
+    transaction_time = _unix(tx.get("timestamp"))
     for item in tx.get("transfers") or []:
         key = coin_key(network, item, native_symbol)
-        p = prices.get(key) if key else None
+        quote = prices.get(key) if key else None
         row = {"from_address": item.get("from_address"), "to_address": item.get("to_address"), "asset": item.get("asset"),
                "amount": item.get("amount"), "contract": item.get("contract"), "coin": key}
+        reason = None
         try:
             amount = Decimal(str(item.get("amount")))
-        except (InvalidOperation, TypeError):
+            if not amount.is_finite():
+                amount = None
+        except (InvalidOperation, TypeError, ValueError):
             amount = None
-        if p and p.get("price") is not None and amount is not None:
-            value = amount * Decimal(str(p["price"]))
-            row.update(usd_value=format(value.quantize(Decimal("0.01")), "f"), usd_price=p["price"],
-                       price_time=datetime.fromtimestamp(p["timestamp"], timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") if p.get("timestamp") else None,
-                       confidence=p.get("confidence"))
-            total += value
-            priced += 1
+        if amount is None:
+            reason = "invalid_transfer_amount"
+        elif not isinstance(quote, dict) or quote.get("price") is None:
+            reason = "price_unavailable"
         else:
-            row["usd_value"] = None
+            try:
+                price = Decimal(str(quote["price"]))
+                timestamp = quote.get("timestamp")
+                if isinstance(timestamp, bool):
+                    raise ValueError("invalid timestamp")
+                quote_time = int(timestamp)
+                if not price.is_finite() or price <= 0:
+                    raise ValueError("invalid price")
+            except (InvalidOperation, OverflowError, TypeError, ValueError):
+                reason = "invalid_price_quote"
+            else:
+                if transaction_time is None:
+                    reason = "transaction_time_unavailable"
+                elif abs(quote_time - transaction_time) > MAX_PRICE_DELTA_SECONDS:
+                    reason = "price_outside_search_window"
+                else:
+                    delta = quote_time - transaction_time
+                    row.update(usd_value=format((amount * price).quantize(Decimal("0.01")), "f"),
+                               usd_price=float(price),
+                               price_time=datetime.fromtimestamp(quote_time, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                               price_time_delta_seconds=delta,
+                               confidence=quote.get("confidence"))
+                    total += amount * price
+                    priced += 1
+        if reason:
+            row.update(usd_value=None, price_unavailable_reason=reason)
             unpriced.append(item.get("asset") or "?")
         rows.append(row)
+    unpriced_assets = sorted(set(unpriced))
     return {"rows": rows, "total_usd": format(total.quantize(Decimal("0.01")), "f") if priced else None,
-            "priced": priced, "not_priced": sorted(set(unpriced))}
+            "priced": priced, "not_priced": unpriced_assets, "total_is_partial": bool(priced and unpriced_assets)}
 
 
 async def fetch_prices(keys: list[str], when: int, client: httpx.AsyncClient | None = None) -> dict:
