@@ -311,6 +311,16 @@ def _d(v):
 
 # ------------------------------------------------------------------ alert creation + notification
 
+def dashboard_url() -> str:
+    """Public dashboard address for links in emails: AMLPRO_PUBLIC_URL, else the password-reset page's address."""
+    from urllib.parse import urlsplit
+    explicit = os.getenv("AMLPRO_PUBLIC_URL", "").strip().rstrip("/")
+    if explicit:
+        return explicit + "/dashboard/"
+    reset = urlsplit(os.getenv("AMLPRO_PASSWORD_RESET_URL", "").strip())
+    return f"{reset.scheme}://{reset.netloc}/dashboard/" if reset.scheme == "https" and reset.netloc else ""
+
+
 def _notify(db, owner_user_id: str, alert: dict):
     try:  # Slack / Discord / Telegram / webhook channels, each with its own severity threshold
         from app.intel.alert_channels import deliver
@@ -325,9 +335,12 @@ def _notify(db, owner_user_id: str, alert: dict):
     if not smtp_configured() or not user:
         return
     try:
+        base = dashboard_url()
+        link = (f"\n\nOpen this alert (acknowledge, assign or create a case in one click):\n"
+                f"{base}?alert={alert['id']}#watchlist") if base else "\n\nOpen AMLPro → Watchlist → Alerts to review it."
         _send_email(user["email"], f"AMLPro alert ({alert['severity']}): {alert['title']}",
                     f"{alert['title']}\nNetwork: {alert['network']}\nAddress: {alert['address']}\n"
-                    f"Transaction: {alert['tx_hash'] or '-'}\n\nOpen AMLPro → Watchlist → Alerts to review it.")
+                    f"Transaction: {alert['tx_hash'] or '-'}{link}")
     except Exception as exc:  # email is best effort; the in-app alert always exists
         log.warning("alert email failed: %s", type(exc).__name__)
 
@@ -799,6 +812,16 @@ def _get_alert(db, alert_id, user):
     if row is None:
         raise HTTPException(status_code=404, detail="Alert not found")
     return row
+
+
+@router.get("/alerts/{alert_id}")
+def get_alert(alert_id: str, user=Depends(get_current_user)):
+    """One alert (the link in an alert email opens it directly). Same visibility rules as the list."""
+    with connect() as db:
+        ensure_schema(db)
+        row = _get_alert(db, alert_id, user)
+        extra = _alert_extras(db, [row["id"]]).get(row["id"], {})
+    return {**dict(row), "details": json.loads(row["details_json"]), **extra}
 
 
 @router.patch("/alerts/{alert_id}")
