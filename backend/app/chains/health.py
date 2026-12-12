@@ -46,6 +46,8 @@ def ensure_health_schema(db) -> None:
     columns = {row["name"] for row in db.execute("PRAGMA table_info(network_health)")}
     if "last_success_at" not in columns:
         db.execute("ALTER TABLE network_health ADD COLUMN last_success_at TEXT")
+    db.execute("""UPDATE network_health SET last_success_at=checked_at
+                  WHERE status='LIVE' AND last_success_at IS NULL""")
     db.execute("""CREATE TABLE IF NOT EXISTS network_health_history (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         network TEXT NOT NULL,
