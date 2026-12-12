@@ -18,7 +18,7 @@ test('wallet investigation makes trace optional and renders weighted evidence wi
 
 test('sample value display separates terminal amount from seed denominator and handles missing data', () => {
   const source = fs.readFileSync(path.join(__dirname, '../../frontend/intel.js'), 'utf8');
-  const match = source.match(/function formatTraceSampleValue\\(v\\) \\{[\\s\\S]*?\\n\\}/);
+  const match = source.match(/function formatTraceSampleValue\(v\) \{[\s\S]*?\n\}/);
   assert.ok(match, 'sample formatter exists');
   const format = runInNewContext(match[0] + '; formatTraceSampleValue');
   assert.equal(format({amount: '8', asset: 'BTC', seed_outgoing_sample: '10', value_weight_pct: 80}),
