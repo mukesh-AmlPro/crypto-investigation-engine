@@ -124,6 +124,9 @@ def test_accept_and_reject_commit_cited_evidence_once(env):
     assert "E1" in note and TX1 in note and "Blockscout" in note and "2026-12-10T10:00:00Z" in note
     assert "not proof of wrongdoing" in note and "no generative AI" in note
     assert [e["reference"] for e in ev] == [TX1]
+    assert json.loads(ev[0]["linked_findings_json"]) == ["F-dust"]
+    assert ev[0]["source"] == "Blockscout"
+    assert ev[0]["verification_status"] == "unverified"
     again = client.post(url, json={"accept": ["F-dust"]})
     assert again.status_code == 409
     # A second run that cites the same transaction does not duplicate the evidence entry.
