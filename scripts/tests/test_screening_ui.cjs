@@ -228,7 +228,7 @@ test('transaction screening displays participant sync provenance and warning', a
   assert.match(html, /Sanctions source and freshness/);
   assert.match(html, /Synthetic source \(test fixture only\)/);
   assert.match(html, /2026-12-10/);
-  assert.match(html, /Age at screening:<\\/b> 0\\.9 hours/);
+  assert.ok(html.includes('Age at screening:</b> 0.9 hours'));
   assert.match(html, /Freshness warning:/);
 });
 
