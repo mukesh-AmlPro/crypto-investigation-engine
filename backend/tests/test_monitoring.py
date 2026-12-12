@@ -599,7 +599,7 @@ def test_watch_health_reports_overdue_poll_intervals_and_manual_retry(monkeypatc
     assert body["missed_runs"] == 3
     assert body["retry_state"] == "retry_overdue"
     assert datetime.fromisoformat(body["next_check_at"]) >= datetime.now(timezone.utc) - timedelta(seconds=1)
-    assert body["check_state"] == "scheduled"
+    assert body["check_state"] == "overdue"
 
     monkeypatch.setenv("AMLPRO_MONITOR_INTERVAL_MINUTES", "0")
     manual = client.get(f"/api/v1/monitoring/health/{wid}").json()
