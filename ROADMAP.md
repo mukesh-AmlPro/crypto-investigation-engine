@@ -308,7 +308,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S12.12 | v2 | P2 | About and support pages | **NOT STARTED** | — | Operator identity waits for business registration (S12.5) |
 | S12.13 | v2 | P1 | Simpler navigation with three entry paths: Investigate, Screen, Build a case | **NOT STARTED** | — | Header with Platform, Solutions, Networks, Resources; three task buttons under the search |
 | S12.14 | v2 | P1 | Public safety portal using existing eight tools | **NOT STARTED** | — | Wallet, transaction, token, website, approvals, preview, scam report, trace and watch entry points |
-| S12.15 | v2 | P1 | Accessible multilingual professional workspace | **NOT STARTED** | — | Responsive navigation, keyboard access, dark/light and English/Hindi guidance |
+| S12.15 | v2 | P1 | Accessible multilingual professional workspace | **🟢 ACTIVE · NOT STARTED** | Draft [PR #417](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/417), exact head `039d26b8dc3c40a425ca4ddd057f89734d1bb10e`, adds expandable English/Hindi workspace guidance in `frontend/shell.js`, with keyboard, screen-reader, read-only and data-coverage reminders. Exact-head syntax checks passed, but the navigation-icon regression step failed; targeted fix and retest are active. Security/commercial checks passed; backend/browser/live checks remain in progress. S12.15 remains IN PROGRESS and is not accepted. | Responsive navigation, keyboard access, dark/light and English/Hindi guidance |
 | S12.16 | v2 | P0 | Public service legal and capacity release gate | **NOT STARTED** | — | First four months free service with fair-use limits; terms, privacy, AUP, notices, correction, trademark and regulatory review; preserve owner deferrals |
 
 <a id="s13"></a>
