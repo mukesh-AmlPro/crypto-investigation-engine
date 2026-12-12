@@ -32,8 +32,34 @@ test('data-collecting forms ask for consent', () => {
   for (const f of ['home.html', 'products.html', 'report.html', 'legal.html', 'index.html']) assert.match(read(f), /sitefooter\.js/, f);
 });
 
+test('public research pages resolve and are linked from public and report surfaces', () => {
+  const pages = ['methodology.html', 'data-sources.html', 'limitations.html'];
+  for (const page of pages) {
+    assert.ok(fs.existsSync(path.join(__dirname, '../../frontend', page)), page);
+    const html = read(page);
+    assert.match(html, /<main\\b/i, page);
+    assert.match(html, /<meta name="viewport"/i, page);
+    assert.match(html, /methodology\\.css/, page);
+    assert.match(html, /<nav\\b[\\s\\S]*aria-label=/i, page);
+    assert.match(html, /<script src="\\/dashboard\\/sitefooter\\.js"/, page);
+  }
+  const main = fs.readFileSync(path.join(__dirname, '../../backend/app/main.py'), 'utf8');
+  assert.match(main, /app\\.mount\\(["']\\/dashboard["'], StaticFiles\\(directory=str\\(FRONTEND_DIR\\), html=True\\)/);
+  const footer = read('sitefooter.js');
+  for (const page of pages) assert.ok(footer.includes('/dashboard/' + page), page);
+  assert.match(read('casereport.js'), /\\/dashboard\\/methodology\\.html#how-to-read/);
+  const methodology = read('methodology.html');
+  for (const label of ['Verified blockchain facts', 'Source-reported intelligence', 'Heuristic indicators', 'Analyst hypotheses and conclusions']) {
+    assert.ok(methodology.includes(label), label);
+  }
+  assert.match(methodology, /not proof of wrongdoing/i);
+  assert.match(read('limitations.html'), /not proof of common ownership/i);
+  assert.match(read('data-sources.html'), /last successful sync/i);
+});
+
 test('no third-party scripts, embeds or tracking on public pages', () => {
-  for (const f of ['home.html', 'products.html', 'report.html', 'legal.html', 'index.html', '404.html', 'share.html']) {
+  for (const f of ['home.html', 'products.html', 'report.html', 'legal.html', 'index.html', '404.html', 'share.html',
+    'methodology.html', 'data-sources.html', 'limitations.html']) {
     assert.doesNotMatch(read(f), /<(script|iframe|img|link)[^>]+(src|href)="https?:\/\//i, f);
     assert.doesNotMatch(read(f), /google-analytics|googletagmanager|facebook\.net|hotjar|clarity\.ms/i, f);
   }
