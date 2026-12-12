@@ -284,7 +284,7 @@ function renderWallet(p) {
   $('fAsset').innerHTML = '<option value="">All assets</option>' + assets.map(a => `<option>${esc(a)}</option>`).join('');
   $('wMore').disabled = !W.cursor; renderTxRows();
 }
-const SPAM_FLAGS = {zero_value: 'Zero-value transfer (common in address-poisoning spam)', lookalike_address: 'Counterparty imitates another counterparty address (possible address poisoning)', lookalike_token: 'Token symbol uses hidden or look-alike characters (possible fake token)'};
+const SPAM_FLAGS = {zero_value: 'Zero-value transfer (common in address-poisoning spam)', lookalike_address: 'Counterparty imitates another counterparty address (possible address poisoning)', lookalike_token: 'Token symbol uses hidden or look-alike characters (possible fake token)', dust_token: 'Incoming token dust below 0.000001 (common in spam-token airdrops)'};
 function filteredRows() {
   const d = $('fDir').value, a = $('fAsset').value, hideSpam = $('fSpam').checked, f = $('fFrom').value, to = $('fTo').value, min = parseFloat($('fMin').value), q = $('fText').value.trim().toLowerCase();
   return W.rows.filter(t => (!hideSpam || !(t.flags || []).length) && (!d || t.direction === d) && (!a || t.asset === a) && (!f || (t.timestamp || '') >= f) && (!to || (t.timestamp || '').slice(0, 10) <= to) &&
