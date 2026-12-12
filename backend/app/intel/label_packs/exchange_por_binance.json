@@ -1,0 +1,359 @@
+{
+  "pack": "exchange-por-binance",
+  "version": "2026-12-12",
+  "description": "Exchange wallets that the exchange itself published in its proof-of-reserves list.",
+  "analyst_notes": "Self-published by the exchange, so ownership is confirmed by the operator. The list is a 2022 snapshot (updated 2023): exchanges rotate wallets, and Binance moved withdrawals to new addresses in late 2026, so a missing label does not mean an address is not Binance. A label here says who controls the wallet, nothing about risk.",
+  "entries": [
+    {
+      "network": "ethereum",
+      "address": "0xbe0eb53f46cd790cd13851d5eff43d12404d33e8",
+      "label": "Binance (exchange-published reserve wallet)",
+      "category": "exchange",
+      "entity": "Binance",
+      "source": "Binance blog: Our Commitment To Transparency (proof-of-reserves wallet list, snapshot 2022-11-10, updated 2023-10-09)",
+      "source_url": "https://www.binance.com/en/blog/community/2895840147147652626"
+    },
+    {
+      "network": "ethereum",
+      "address": "0xf977814e90da44bfa03b6295a0616a897441acec",
+      "label": "Binance (exchange-published reserve wallet)",
+      "category": "exchange",
+      "entity": "Binance",
+      "source": "Binance blog: Our Commitment To Transparency (proof-of-reserves wallet list, snapshot 2022-11-10, updated 2023-10-09)",
+      "source_url": "https://www.binance.com/en/blog/community/2895840147147652626"
+    },
+    {
+      "network": "ethereum",
+      "address": "0x5a52e96bacdabb82fd05763e25335261b270efcb",
+      "label": "Binance (exchange-published reserve wallet)",
+      "category": "exchange",
+      "entity": "Binance",
+      "source": "Binance blog: Our Commitment To Transparency (proof-of-reserves wallet list, snapshot 2022-11-10, updated 2023-10-09)",
+      "source_url": "https://www.binance.com/en/blog/community/2895840147147652626"
+    },
+    {
+      "network": "ethereum",
+      "address": "0x28c6c06298d514db089934071355e5743bf21d60",
+      "label": "Binance (exchange-published reserve wallet)",
+      "category": "exchange",
+      "entity": "Binance",
+      "source": "Binance blog: Our Commitment To Transparency (proof-of-reserves wallet list, snapshot 2022-11-10, updated 2023-10-09)",
+      "source_url": "https://www.binance.com/en/blog/community/2895840147147652626"
+    },
+    {
+      "network": "ethereum",
+      "address": "0x9696f59e4d72e237be84ffd425dcad154bf96976",
+      "label": "Binance (exchange-published reserve wallet)",
+      "category": "exchange",
+      "entity": "Binance",
+      "source": "Binance blog: Our Commitment To Transparency (proof-of-reserves wallet list, snapshot 2022-11-10, updated 2023-10-09)",
+      "source_url": "https://www.binance.com/en/blog/community/2895840147147652626"
+    },
+    {
+      "network": "ethereum",
+      "address": "0x21a31ee1afc51d94c2efccaa2092ad1028285549",
+      "label": "Binance (exchange-published reserve wallet)",
+      "category": "exchange",
+      "entity": "Binance",
+      "source": "Binance blog: Our Commitment To Transparency (proof-of-reserves wallet list, snapshot 2022-11-10, updated 2023-10-09)",
+      "source_url": "https://www.binance.com/en/blog/community/2895840147147652626"
+    },
+    {
+      "network": "ethereum",
+      "address": "0xdfd5293d8e347dfe59e90efd55b2956a1343963d",
+      "label": "Binance (exchange-published reserve wallet)",
+      "category": "exchange",
+      "entity": "Binance",
+      "source": "Binance blog: Our Commitment To Transparency (proof-of-reserves wallet list, snapshot 2022-11-10, updated 2023-10-09)",
+      "source_url": "https://www.binance.com/en/blog/community/2895840147147652626"
+    },
+    {
+      "network": "ethereum",
+      "address": "0x56eddb7aa87536c09ccc2793473599fd21a8b17f",
+      "label": "Binance (exchange-published reserve wallet)",
+      "category": "exchange",
+      "entity": "Binance",
+      "source": "Binance blog: Our Commitment To Transparency (proof-of-reserves wallet list, snapshot 2022-11-10, updated 2023-10-09)",
+      "source_url": "https://www.binance.com/en/blog/community/2895840147147652626"
+    },
+    {
+      "network": "ethereum",
+      "address": "0x4976a4a02f38326660d17bf34b431dc6e2eb2327",
+      "label": "Binance (exchange-published reserve wallet)",
+      "category": "exchange",
+      "entity": "Binance",
+      "source": "Binance blog: Our Commitment To Transparency (proof-of-reserves wallet list, snapshot 2022-11-10, updated 2023-10-09)",
+      "source_url": "https://www.binance.com/en/blog/community/2895840147147652626"
+    },
+    {
+      "network": "ethereum",
+      "address": "0xa344c7aDA83113B3B56941F6e85bf2Eb425949f3",
+      "label": "Binance (exchange-published reserve wallet)",
+      "category": "exchange",
+      "entity": "Binance",
+      "source": "Binance blog: Our Commitment To Transparency (proof-of-reserves wallet list, snapshot 2022-11-10, updated 2023-10-09)",
+      "source_url": "https://www.binance.com/en/blog/community/2895840147147652626"
+    },
+    {
+      "network": "ethereum",
+      "address": "0x47ac0Fb4F2D84898e4D9E7b4DaB3C24507a6D503",
+      "label": "Binance (exchange-published reserve wallet)",
+      "category": "exchange",
+      "entity": "Binance",
+      "source": "Binance blog: Our Commitment To Transparency (proof-of-reserves wallet list, snapshot 2022-11-10, updated 2023-10-09)",
+      "source_url": "https://www.binance.com/en/blog/community/2895840147147652626"
+    },
+    {
+      "network": "bnb-smart-chain",
+      "address": "0xf977814e90da44bfa03b6295a0616a897441acec",
+      "label": "Binance (exchange-published reserve wallet)",
+      "category": "exchange",
+      "entity": "Binance",
+      "source": "Binance blog: Our Commitment To Transparency (proof-of-reserves wallet list, snapshot 2022-11-10, updated 2023-10-09)",
+      "source_url": "https://www.binance.com/en/blog/community/2895840147147652626"
+    },
+    {
+      "network": "bnb-smart-chain",
+      "address": "0xBE0eB53F46cd790Cd13851d5EFf43D12404d33E8",
+      "label": "Binance (exchange-published reserve wallet)",
+      "category": "exchange",
+      "entity": "Binance",
+      "source": "Binance blog: Our Commitment To Transparency (proof-of-reserves wallet list, snapshot 2022-11-10, updated 2023-10-09)",
+      "source_url": "https://www.binance.com/en/blog/community/2895840147147652626"
+    },
+    {
+      "network": "bnb-smart-chain",
+      "address": "0x5a52e96bacdabb82fd05763e25335261b270efcb",
+      "label": "Binance (exchange-published reserve wallet)",
+      "category": "exchange",
+      "entity": "Binance",
+      "source": "Binance blog: Our Commitment To Transparency (proof-of-reserves wallet list, snapshot 2022-11-10, updated 2023-10-09)",
+      "source_url": "https://www.binance.com/en/blog/community/2895840147147652626"
+    },
+    {
+      "network": "bnb-smart-chain",
+      "address": "0x3c783c21a0383057d128bae431894a5c19f9cf06",
+      "label": "Binance (exchange-published reserve wallet)",
+      "category": "exchange",
+      "entity": "Binance",
+      "source": "Binance blog: Our Commitment To Transparency (proof-of-reserves wallet list, snapshot 2022-11-10, updated 2023-10-09)",
+      "source_url": "https://www.binance.com/en/blog/community/2895840147147652626"
+    },
+    {
+      "network": "bnb-smart-chain",
+      "address": "0xdccf3b77da55107280bd850ea519df3705d1a75a",
+      "label": "Binance (exchange-published reserve wallet)",
+      "category": "exchange",
+      "entity": "Binance",
+      "source": "Binance blog: Our Commitment To Transparency (proof-of-reserves wallet list, snapshot 2022-11-10, updated 2023-10-09)",
+      "source_url": "https://www.binance.com/en/blog/community/2895840147147652626"
+    },
+    {
+      "network": "bnb-smart-chain",
+      "address": "0x8894e0a0c962cb723c1976a4421c95949be2d4e3",
+      "label": "Binance (exchange-published reserve wallet)",
+      "category": "exchange",
+      "entity": "Binance",
+      "source": "Binance blog: Our Commitment To Transparency (proof-of-reserves wallet list, snapshot 2022-11-10, updated 2023-10-09)",
+      "source_url": "https://www.binance.com/en/blog/community/2895840147147652626"
+    },
+    {
+      "network": "bnb-smart-chain",
+      "address": "0x515b72ed8a97f42c568d6a143232775018f133c8",
+      "label": "Binance (exchange-published reserve wallet)",
+      "category": "exchange",
+      "entity": "Binance",
+      "source": "Binance blog: Our Commitment To Transparency (proof-of-reserves wallet list, snapshot 2022-11-10, updated 2023-10-09)",
+      "source_url": "https://www.binance.com/en/blog/community/2895840147147652626"
+    },
+    {
+      "network": "bnb-smart-chain",
+      "address": "0xbd612a3f30dca67bf60a39fd0d35e39b7ab80774",
+      "label": "Binance (exchange-published reserve wallet)",
+      "category": "exchange",
+      "entity": "Binance",
+      "source": "Binance blog: Our Commitment To Transparency (proof-of-reserves wallet list, snapshot 2022-11-10, updated 2023-10-09)",
+      "source_url": "https://www.binance.com/en/blog/community/2895840147147652626"
+    },
+    {
+      "network": "bnb-smart-chain",
+      "address": "0x01c952174c24e1210d26961d456a77a39e1f0bb0",
+      "label": "Binance (exchange-published reserve wallet)",
+      "category": "exchange",
+      "entity": "Binance",
+      "source": "Binance blog: Our Commitment To Transparency (proof-of-reserves wallet list, snapshot 2022-11-10, updated 2023-10-09)",
+      "source_url": "https://www.binance.com/en/blog/community/2895840147147652626"
+    },
+    {
+      "network": "bnb-smart-chain",
+      "address": "0x29bdfbf7d27462a2d115748ace2bd71a2646946c",
+      "label": "Binance (exchange-published reserve wallet)",
+      "category": "exchange",
+      "entity": "Binance",
+      "source": "Binance blog: Our Commitment To Transparency (proof-of-reserves wallet list, snapshot 2022-11-10, updated 2023-10-09)",
+      "source_url": "https://www.binance.com/en/blog/community/2895840147147652626"
+    },
+    {
+      "network": "bnb-smart-chain",
+      "address": "0xe2fc31f816a9b94326492132018c3aecc4a93ae1",
+      "label": "Binance (exchange-published reserve wallet)",
+      "category": "exchange",
+      "entity": "Binance",
+      "source": "Binance blog: Our Commitment To Transparency (proof-of-reserves wallet list, snapshot 2022-11-10, updated 2023-10-09)",
+      "source_url": "https://www.binance.com/en/blog/community/2895840147147652626"
+    },
+    {
+      "network": "bnb-smart-chain",
+      "address": "0x73f5ebe90f27b46ea12e5795d16c4b408b19cc6f",
+      "label": "Binance (exchange-published reserve wallet)",
+      "category": "exchange",
+      "entity": "Binance",
+      "source": "Binance blog: Our Commitment To Transparency (proof-of-reserves wallet list, snapshot 2022-11-10, updated 2023-10-09)",
+      "source_url": "https://www.binance.com/en/blog/community/2895840147147652626"
+    },
+    {
+      "network": "bnb-smart-chain",
+      "address": "0x161ba15a5f335c9f06bb5bbb0a9ce14076fbb645",
+      "label": "Binance (exchange-published reserve wallet)",
+      "category": "exchange",
+      "entity": "Binance",
+      "source": "Binance blog: Our Commitment To Transparency (proof-of-reserves wallet list, snapshot 2022-11-10, updated 2023-10-09)",
+      "source_url": "https://www.binance.com/en/blog/community/2895840147147652626"
+    },
+    {
+      "network": "bnb-smart-chain",
+      "address": "0x1fbe2acee135d991592f167ac371f3dd893a508b",
+      "label": "Binance (exchange-published reserve wallet)",
+      "category": "exchange",
+      "entity": "Binance",
+      "source": "Binance blog: Our Commitment To Transparency (proof-of-reserves wallet list, snapshot 2022-11-10, updated 2023-10-09)",
+      "source_url": "https://www.binance.com/en/blog/community/2895840147147652626"
+    },
+    {
+      "network": "bnb-smart-chain",
+      "address": "0xeb2d2f1b8c558a40207669291fda468e50c8a0bb",
+      "label": "Binance (exchange-published reserve wallet)",
+      "category": "exchange",
+      "entity": "Binance",
+      "source": "Binance blog: Our Commitment To Transparency (proof-of-reserves wallet list, snapshot 2022-11-10, updated 2023-10-09)",
+      "source_url": "https://www.binance.com/en/blog/community/2895840147147652626"
+    },
+    {
+      "network": "bnb-smart-chain",
+      "address": "0xa180fe01b906a1be37be6c534a3300785b20d947",
+      "label": "Binance (exchange-published reserve wallet)",
+      "category": "exchange",
+      "entity": "Binance",
+      "source": "Binance blog: Our Commitment To Transparency (proof-of-reserves wallet list, snapshot 2022-11-10, updated 2023-10-09)",
+      "source_url": "https://www.binance.com/en/blog/community/2895840147147652626"
+    },
+    {
+      "network": "tron",
+      "address": "TV6MuMXfmLbBqPZvBHdwFsDnQeVfnmiuSi",
+      "label": "Binance (exchange-published reserve wallet)",
+      "category": "exchange",
+      "entity": "Binance",
+      "source": "Binance blog: Our Commitment To Transparency (proof-of-reserves wallet list, snapshot 2022-11-10, updated 2023-10-09)",
+      "source_url": "https://www.binance.com/en/blog/community/2895840147147652626"
+    },
+    {
+      "network": "tron",
+      "address": "TMuA6YqfCeX8EhbfYEg5y7S4DqzSJireY9",
+      "label": "Binance (exchange-published reserve wallet)",
+      "category": "exchange",
+      "entity": "Binance",
+      "source": "Binance blog: Our Commitment To Transparency (proof-of-reserves wallet list, snapshot 2022-11-10, updated 2023-10-09)",
+      "source_url": "https://www.binance.com/en/blog/community/2895840147147652626"
+    },
+    {
+      "network": "tron",
+      "address": "TWd4WrZ9wn84f5x1hZhL4DHvk738ns5jwb",
+      "label": "Binance (exchange-published reserve wallet)",
+      "category": "exchange",
+      "entity": "Binance",
+      "source": "Binance blog: Our Commitment To Transparency (proof-of-reserves wallet list, snapshot 2022-11-10, updated 2023-10-09)",
+      "source_url": "https://www.binance.com/en/blog/community/2895840147147652626"
+    },
+    {
+      "network": "tron",
+      "address": "TJDENsfBJs4RFETt1X1W8wMDc8M5XnJhCe",
+      "label": "Binance (exchange-published reserve wallet)",
+      "category": "exchange",
+      "entity": "Binance",
+      "source": "Binance blog: Our Commitment To Transparency (proof-of-reserves wallet list, snapshot 2022-11-10, updated 2023-10-09)",
+      "source_url": "https://www.binance.com/en/blog/community/2895840147147652626"
+    },
+    {
+      "network": "tron",
+      "address": "TAzsQ9Gx8eqFNFSKbeXrbi45CuVPHzA8wr",
+      "label": "Binance (exchange-published reserve wallet)",
+      "category": "exchange",
+      "entity": "Binance",
+      "source": "Binance blog: Our Commitment To Transparency (proof-of-reserves wallet list, snapshot 2022-11-10, updated 2023-10-09)",
+      "source_url": "https://www.binance.com/en/blog/community/2895840147147652626"
+    },
+    {
+      "network": "tron",
+      "address": "TQrY8tryqsYVCYS3MFbtffiPp2ccyn4STm",
+      "label": "Binance (exchange-published reserve wallet)",
+      "category": "exchange",
+      "entity": "Binance",
+      "source": "Binance blog: Our Commitment To Transparency (proof-of-reserves wallet list, snapshot 2022-11-10, updated 2023-10-09)",
+      "source_url": "https://www.binance.com/en/blog/community/2895840147147652626"
+    },
+    {
+      "network": "tron",
+      "address": "TNXoiAJ3dct8Fjg4M9fkLFh9S2v9TXc32G",
+      "label": "Binance (exchange-published reserve wallet)",
+      "category": "exchange",
+      "entity": "Binance",
+      "source": "Binance blog: Our Commitment To Transparency (proof-of-reserves wallet list, snapshot 2022-11-10, updated 2023-10-09)",
+      "source_url": "https://www.binance.com/en/blog/community/2895840147147652626"
+    },
+    {
+      "network": "tron",
+      "address": "TYASr5UV6HEcXatwdFQfmLVUqQQQMUxHLS",
+      "label": "Binance (exchange-published reserve wallet)",
+      "category": "exchange",
+      "entity": "Binance",
+      "source": "Binance blog: Our Commitment To Transparency (proof-of-reserves wallet list, snapshot 2022-11-10, updated 2023-10-09)",
+      "source_url": "https://www.binance.com/en/blog/community/2895840147147652626"
+    },
+    {
+      "network": "bitcoin",
+      "address": "34xp4vRoCGJym3xR7yCVPFHoCNxv4Twseo",
+      "label": "Binance (exchange-published reserve wallet)",
+      "category": "exchange",
+      "entity": "Binance",
+      "source": "Binance blog: Our Commitment To Transparency (proof-of-reserves wallet list, snapshot 2022-11-10, updated 2023-10-09)",
+      "source_url": "https://www.binance.com/en/blog/community/2895840147147652626"
+    },
+    {
+      "network": "bitcoin",
+      "address": "3LYJfcfHPXYJreMsASk2jkn69LWEYKzexb",
+      "label": "Binance (exchange-published reserve wallet)",
+      "category": "exchange",
+      "entity": "Binance",
+      "source": "Binance blog: Our Commitment To Transparency (proof-of-reserves wallet list, snapshot 2022-11-10, updated 2023-10-09)",
+      "source_url": "https://www.binance.com/en/blog/community/2895840147147652626"
+    },
+    {
+      "network": "bitcoin",
+      "address": "3M219KR5vEneNb47ewrPfWyb5jQ2DjxRP6",
+      "label": "Binance (exchange-published reserve wallet)",
+      "category": "exchange",
+      "entity": "Binance",
+      "source": "Binance blog: Our Commitment To Transparency (proof-of-reserves wallet list, snapshot 2022-11-10, updated 2023-10-09)",
+      "source_url": "https://www.binance.com/en/blog/community/2895840147147652626"
+    },
+    {
+      "network": "bitcoin",
+      "address": "bc1qm34lsc65zpw79lxes69zkqmk6ee3ewf0j77s3h",
+      "label": "Binance (exchange-published reserve wallet)",
+      "category": "exchange",
+      "entity": "Binance",
+      "source": "Binance blog: Our Commitment To Transparency (proof-of-reserves wallet list, snapshot 2022-11-10, updated 2023-10-09)",
+      "source_url": "https://www.binance.com/en/blog/community/2895840147147652626"
+    }
+  ]
+}
