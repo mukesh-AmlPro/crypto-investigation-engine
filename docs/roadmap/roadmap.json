@@ -90,7 +90,7 @@
             "latest_commit": "e8a456ca1980cb5366e3984208b0f91d3fd4a277",
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/407",
             "agent_active": true,
-            "activity": "Exact-head CI restarted after RBAC and pending-deletion contract tests were aligned; awaiting full results.",
+            "activity": "Exact-head CI: Linux backend 1,141 passed/1 warning; security, frontend, browser and commercial checks passed. Windows regression and live-network checks remain in progress.",
             "stage": "CI running",
             "workflow_runs": [
               {
@@ -102,35 +102,39 @@
               {
                 "id": 49001318093,
                 "name": "AMLPro Security Checks",
-                "status": "queued",
+                "status": "completed",
+                "conclusion": "success",
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49001318093"
               },
               {
                 "id": 49001318118,
                 "name": "AMLPro Frontend Syntax Checks",
-                "status": "queued",
+                "status": "completed",
+                "conclusion": "success",
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49001318118"
               },
               {
                 "id": 49001318207,
                 "name": "AMLPro Browser Security Check",
-                "status": "queued",
+                "status": "completed",
+                "conclusion": "success",
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49001318207"
               },
               {
                 "id": 49001318092,
                 "name": "AMLPro Commercial Entitlements Tests",
-                "status": "pending",
+                "status": "completed",
+                "conclusion": "success",
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49001318092"
               },
               {
                 "id": 49001318114,
                 "name": "AMLPro Live Network Smoke Checks",
-                "status": "queued",
+                "status": "in_progress",
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49001318114"
               }
             ],
-            "verified_at": "2026-12-12 17:03:44 UTC"
+            "verified_at": "2026-12-12 17:08:00 UTC"
           }
         },
         {
@@ -897,7 +901,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "[PR #406](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/406), exact head `31991fa5cff2b2b346606bceae52c3c1c1b792c0`: UI fixtures cover exact/normalized, potential cross-network and historical evidence, listed address, source and snapshot dates, missing source/snapshot, and explicit absence of analyst disposition. Frontend, security, browser, commercial, standard backend and live network checks passed; Windows backend regression remains in progress. No production or real-address claim.",
+          "evidence": "[PR #406](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/406), exact head `31991fa5cff2b2b346606bceae52c3c1c1b792c0`: sanctions match evidence UI distinguishes exact, normalized, possible and historical matches, shows source/snapshot metadata when available, and explicitly leaves analyst disposition to human review. Frontend/UI, Linux and Windows backend, security, browser, commercial, and live-network checks all passed. PR remains open; S7.8 is IN PROGRESS, not accepted.",
           "next": "Add match basis, list date and potential-vs-confirmed review state",
           "active_execution": {
             "agent_id": "/root/frontend_s68",
@@ -905,9 +909,9 @@
             "branch": "feat/s7-8-sanctions-match-evidence-ui",
             "latest_commit": "31991fa5cff2b2b346606bceae52c3c1c1b792c0",
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/406",
-            "agent_active": true,
-            "activity": "Frozen exact head; frontend, security, browser, commercial and live-network checks passed; backend workflow still running for Windows regression.",
-            "stage": "CI running",
+            "agent_active": false,
+            "activity": "Frozen exact head completed all frontend, Linux/Windows backend, security, browser, commercial and live-network checks. Open PR awaits review; S7.8 remains IN PROGRESS and is not accepted.",
+            "stage": "CI passed",
             "workflow_runs": [
               {
                 "id": 48999894143,
@@ -919,7 +923,8 @@
               {
                 "id": 48999894116,
                 "name": "AMLPro Trace Backend Tests",
-                "status": "in_progress",
+                "status": "completed",
+                "conclusion": "success",
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48999894116"
               },
               {
@@ -951,7 +956,7 @@
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48999894105"
               }
             ],
-            "verified_at": "2026-12-12 17:03:44 UTC"
+            "verified_at": "2026-12-12 17:08:00 UTC"
           }
         },
         {
