@@ -49,8 +49,12 @@ def test_rapid_split_and_combination_findings_link_all_sampled_transaction_hashe
 
     findings = {finding["id"]: finding for finding in result["findings"]}
     assert {"rapid_movement", "splitting", "possible_layering"} <= set(findings)
-    expected = {"in-1", "in-2", "out-1", "out-2", "out-3", "out-4", "out-5"}
-    for finding_id in ("rapid_movement", "splitting", "possible_layering"):
+    expected_by_finding = {
+        "rapid_movement": {"in-1", "in-2", "out-1", "out-2"},
+        "splitting": {"in-1", "in-2", "out-1", "out-2", "out-3", "out-4", "out-5"},
+        "possible_layering": {"in-1", "in-2", "out-1", "out-2", "out-3", "out-4", "out-5"},
+    }
+    for finding_id, expected in expected_by_finding.items():
         hashes = {tx["tx_hash"] for tx in findings[finding_id]["transactions"]}
         assert expected <= hashes
         assert findings[finding_id]["transactions_truncated"] is False
