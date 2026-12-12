@@ -40,7 +40,7 @@ test('the data transparency page loads the authenticated source health view', ()
 
 test('health history displays bounded checks, freshness age, measured duration and explicit gaps', () => {
   const html = health.renderHistory({
-    last_success_at: '2026-12-13T00:00:00Z',
+    last_success_at: '2026-12-13T00:00:00Z', last_success_age_seconds: 3600,
     events: [
       {status: 'PARTIAL', checked_at: '2026-12-13T01:00:00Z', latest_block: '456', latency_ms: 925, error_code: 'coverage_partial'}
     ],
@@ -49,8 +49,9 @@ test('health history displays bounded checks, freshness age, measured duration a
         checked_at: '2026-12-13T01:00:00Z', last_success_at: null, latency_ms: 925, error_code: null,
         events: [{checked_at: '2026-12-13T01:00:00Z', status: 'partial', latency_ms: 925, error_code: null}]}]
     }
-  }, Date.parse('2026-12-13T02:00:00Z'));
+  });
   assert.match(html, /Last successful check/);
+  assert.match(html, /age 1 hour/);
   assert.match(html, /PARTIAL/);
   assert.match(html, /456/);
   assert.match(html, /925 ms/);
@@ -65,16 +66,18 @@ test('health history has explicit empty, malformed and unavailable age states', 
   assert.match(health.renderHistory(null), /No saved health history is available/);
   assert.match(health.renderHistory({last_success_at: null, events: [], sources: {}}), /Not recorded/);
   assert.match(health.renderHistory({events: [], sources: {}}), /No network check events/);
-  assert.equal(health.ageSince('2026-12-13T00:00:00Z', Date.parse('2026-12-13T01:00:00Z')), '1 hour');
-  assert.equal(health.ageSince('invalid', Date.now()), 'Age unavailable');
-  assert.equal(health.ageSince('2026-12-13T02:00:00Z', Date.parse('2026-12-13T01:00:00Z')), 'Age unavailable');
+  assert.equal(health.serverAge(3600), '1 hour');
+  assert.equal(health.serverAge(0), 'less than 1 minute');
+  assert.equal(health.serverAge(null), 'Age unavailable');
+  assert.equal(health.serverAge(-1), 'Age unavailable');
+  assert.equal(health.serverAge('60'), 'Age unavailable');
   assert.equal(health.measuredDuration(0), '0 ms');
   assert.equal(health.measuredDuration(null), 'Unavailable');
 });
 
 test('history data is safely escaped and omits any raw provider details', () => {
   const html = health.renderHistory({
-    last_success_at: null,
+    last_success_at: '2026-12-13T00:00:00Z',
     events: [{status: '<script>', checked_at: 'bad-date', latest_block: '<img>', latency_ms: 3,
       error_code: 'provider_error', error: 'https://rpc.example/?token=PRIVATE_SENTINEL'}],
     sources: {
@@ -87,6 +90,7 @@ test('history data is safely escaped and omits any raw provider details', () => 
   });
   assert.doesNotMatch(html, /<script>|<img>|<svg>|PRIVATE_SENTINEL|rpc\.example/);
   assert.match(html, /&lt;script&gt;/);
+  assert.match(html, /Age unavailable/, 'missing API age is never recomputed from the browser clock');
   assert.match(html, /provider_error/);
 });
 
