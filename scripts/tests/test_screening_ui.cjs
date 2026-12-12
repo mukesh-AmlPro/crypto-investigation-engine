@@ -96,6 +96,7 @@ test('address screening shows sanctions match basis separately from analyst disp
   const html = element('scResult').innerHTML;
   assert.match(html, /Sanctions evidence \(separate from risk score\)/);
   assert.match(html, /Exact address match for this network/);
+  assert.match(html, /Listed address:<\/b> 0xAbC0000000000000000000000000000000000001/);
   assert.match(html, /Case-normalized address-key match for this network/);
   assert.match(html, /Possible cross-network EVM address match/);
   assert.match(html, /Synthetic fixture: same address key is listed on a different EVM chain/);
