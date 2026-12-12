@@ -58,3 +58,11 @@ html body.has-h3 header:not(.scrolled) .bar a.btn.ghost,html body.has-h3 header:
 .tilt3d > *{transform:translateZ(18px)}
 
 .ctaband{padding-bottom:28px!important}
+
+/* Real-case screenshots */
+.realcase .rcgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:28px;margin:28px auto 0;max-width:1080px}
+.realcase .rcshot{margin:0;border-radius:16px;overflow:hidden;border:1px solid #f2b54433;background:#120d08;box-shadow:0 18px 44px #00000040}
+.realcase .rcshot img{display:block;width:100%;height:auto}
+.realcase figcaption{padding:14px 18px 16px;font-size:14px;line-height:1.5;color:#cbbba5}
+.realcase figcaption b{display:block;color:#f6e7cf;font-size:15px;margin-bottom:4px}
+.realcase .rcnote{font-size:13px;margin-top:16px}
