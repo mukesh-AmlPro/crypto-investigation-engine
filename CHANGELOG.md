@@ -1,4 +1,4 @@
-# Changelog
+# S2.8 provider source observations\n- Persist bounded balance/history capability latency, status, safe error code and last-success timestamps. A provider is named only when response metadata matches a declared source and its HTTPS origin; configured RPC, mixed-source and ambiguous results remain `unknown`.\n- Extend the authenticated health history payload with bounded per-source observations; endpoint URLs, query values, credentials and raw errors are not stored or returned.\n\n# Changelog
 
 ## 2026-12-12 — Bounded network health history (S2.8, partial)
 
