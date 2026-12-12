@@ -766,10 +766,26 @@
         {
           "id": "S2.13",
           "title": "Asset, stablecoin and bridge registry",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "next": "Version chain-specific identifiers, issuer and message metadata"
+          "next": "Reuse verified existing registry entries; define provenance/version fields and focused validation before adding only independently verified assets, stablecoins, and bridge identifiers.",
+          "evidence": "Active backend work on `feat/s2-13-asset-bridge-registry`, based on exact main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`. Duplicate audit found no S2.13 registry PR. Existing PR #113 contains official bridge source entries and is being reviewed for reuse; no duplicate bridge rows will be added. Current stage is schema/source audit; no implementation or provider support is claimed yet.",
+          "active_execution": {
+            "agent_id": "/root/backend_s86",
+            "role": "Backend Engineering",
+            "branch": "feat/s2-13-asset-bridge-registry",
+            "base_branch": "main",
+            "base_sha": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
+            "latest_commit": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
+            "pr_url": null,
+            "agent_active": true,
+            "activity": "Auditing existing asset/bridge registries and official source provenance; checking reuse from PR #113.",
+            "stage": "Analysing",
+            "workflow_runs": [],
+            "verified_at": "2026-12-12 23:12:02 UTC",
+            "stale": false
+          }
         },
         {
           "id": "S2.14",
