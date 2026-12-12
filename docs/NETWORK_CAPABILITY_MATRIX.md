@@ -19,3 +19,10 @@ The live network verifier reports LIVE only when balance, history and transactio
 The all-registered-network CI job also runs `backend/scripts/capability_contracts.py` and uploads `all-registered-capability-contracts.json` with the live matrix artifact. Its unit contract is exercised by `backend/tests/test_capability_contracts.py` across the complete 40-network registry, including the three default-disabled adapters.
 
 A `PASS` in that report means only that a declared capability maps to a callable adapter method (and non-validation methods override the generic `ChainAdapter` stub). It does not prove provider availability or successful end-to-end behavior. Live balance, history, and transaction observations remain in the separate network matrix; block, tokens, tracing, call trace, decoding, cross-chain correlation, and monitoring are not promoted to live-verified by this artifact.
+
+## Public adapter-contract API (S2.7 partial)
+
+`GET /api/v1/chains/capability-contracts` returns a fixed, bounded matrix for the registered networks, including default-disabled adapters. It calls the same pure adapter-inspection function used by the CI artifact generator; it constructs adapters and inspects declared capability names and callable method overrides without invoking adapter methods or making provider requests.
+
+The response labels this evidence `adapter_contract` and omits implementation module names, source/provider metadata, endpoint URLs, configuration names, raw errors, and secret values. It is a runtime structural inspection, not a CI test result or a live-provider result. Use `GET /api/v1/chains/health` for separately stored live check observations; those may be absent or stale. Advanced UI capabilities are not verified by this endpoint.
+
