@@ -91,3 +91,24 @@ def test_contract_inspection_uses_adapter_structure_without_calling_methods(monk
     assert all(row["capability_contracts"] for row in payload["networks"])
     assert "PRIVATE_SENTINEL" not in repr(payload)
     assert "provider.invalid" not in repr(payload)
+
+
+
+def test_public_contract_endpoint_covers_all_registered_adapters_without_provider_data():
+    response = TestClient(app).get("/api/v1/chains/capability-contracts")
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["registered_network_count"] == 40
+    assert len(payload["networks"]) == 40
+    assert payload["evidence_kind"] == "adapter_contract"
+    assert payload["verification"] == "runtime_structural_inspection"
+    assert all(set(row) == {
+        "network", "default_enabled", "declared_capabilities",
+        "adapter_contract_status", "capability_contracts",
+    } for row in payload["networks"])
+    serialized = repr(payload)
+    assert "http://" not in serialized and "https://" not in serialized
+    assert "AMLPRO_" not in serialized
+    assert "implementation" not in serialized
+    assert "source_url" not in serialized
