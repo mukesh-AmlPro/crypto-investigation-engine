@@ -81,7 +81,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "[PR #407](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/407), exact head `e8a456ca1980cb5366e3984208b0f91d3fd4a277`: backend adds UTC retention deadlines and legal-hold/pending-deletion metadata with legacy backfill; physical deletion is not performed. RBAC and sharing regression expectations were aligned to the restricted pending-deletion contract. Exact-head CI restarted and is still running; no acceptance claimed.",
+          "evidence": "[PR #407](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/407), exact head `e8a456ca1980cb5366e3984208b0f91d3fd4a277`: UTC retention deadlines and audited pending-deletion controls are implemented; no physical purge. Linux backend 1,141 passed/1 warning; security, frontend, browser and commercial checks passed. All registered-network and configured-source smoke jobs passed. Tier-1 failed only for Ethereum history/trace timeouts and missing transaction fixture; BTC/TRON checks passed. Windows regression and the separate pending-state UI follow-up remain open; S1.10 is not accepted.",
           "next": "Extend policy-based retention and deletion to cases, reports and saved investigations",
           "active_execution": {
             "agent_id": "/root/backend_s28",
@@ -90,8 +90,8 @@
             "latest_commit": "e8a456ca1980cb5366e3984208b0f91d3fd4a277",
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/407",
             "agent_active": true,
-            "activity": "Exact-head CI: Linux backend 1,141 passed/1 warning; security, frontend, browser and commercial checks passed. Windows regression and live-network checks remain in progress.",
-            "stage": "CI running",
+            "activity": "Exact head e8a456c: Linux backend 1,141 passed/1 warning; security, frontend, browser, commercial, all-registered and configured-source checks passed. Tier-1 failed for Ethereum history/trace timeouts and no transaction fixture; BTC/TRON checks passed. Windows regression and frontend UI follow-up remain active.",
+            "stage": "Windows regression / follow-up coding",
             "workflow_runs": [
               {
                 "id": 49001318087,
@@ -130,11 +130,12 @@
               {
                 "id": 49001318114,
                 "name": "AMLPro Live Network Smoke Checks",
-                "status": "in_progress",
+                "status": "completed",
+                "conclusion": "failure",
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49001318114"
               }
             ],
-            "verified_at": "2026-12-12 17:08:00 UTC"
+            "verified_at": "2026-12-12 17:16:00 UTC"
           }
         },
         {
