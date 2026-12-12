@@ -15,6 +15,7 @@ class GoldenAdapter(ChainAdapter):
     id, name, symbol, decimals, family = "bitcoin", "Bitcoin fixture", "BTC", 8, "UTXO"
     history_note = "Synthetic golden test fixture"
     base_url = "fixture://synthetic-history"
+    sources = [{"name": "SYNTHETIC TEST FIXTURE"}]
 
     def __init__(self, histories):
         self.histories = histories
