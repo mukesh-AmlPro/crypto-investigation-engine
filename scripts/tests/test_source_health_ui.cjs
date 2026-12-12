@@ -49,13 +49,13 @@ test('health history displays bounded checks, freshness age, measured duration a
         checked_at: '2026-12-13T01:00:00Z', last_success_at: null, latency_ms: 925, error_code: null,
         events: [{checked_at: '2026-12-13T01:00:00Z', status: 'partial', latency_ms: 925, error_code: null}]}]
     }
-  });
+  }, Date.parse('2026-12-13T02:00:00Z'));
   assert.match(html, /Last successful check/);
   assert.match(html, /PARTIAL/);
   assert.match(html, /456/);
   assert.match(html, /925 ms/);
   assert.match(html, /unknown attribution/);
-  assert.match(html, /Background job execution status/);
+  assert.match(html, /background job execution status/i);
   assert.match(html, /reference block height/);
   assert.match(html, /total measured balance\/history check/);
   assert.doesNotMatch(html, /https?:\/\//);
