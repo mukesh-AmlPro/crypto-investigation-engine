@@ -22,6 +22,7 @@ from app.blockchain.metering import meter_blockchain_search
 from app.chains.routes import router as chains_router
 from app.intel.routes import router as intel_router
 from app.intel.labels import router as labels_router
+from app.intel.asset_registry import router as asset_registry_router
 from app.intel.workspace import router as workspace_router
 from app.intel.history_export import router as history_router
 from app.intel.playbooks import router as playbooks_router
@@ -147,6 +148,7 @@ app.include_router(investigation_router, prefix=settings.API_PREFIX, dependencie
 app.include_router(chains_router, prefix=settings.API_PREFIX, dependencies=blockchain_investigation_guard)
 app.include_router(intel_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(labels_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
+app.include_router(asset_registry_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(workspace_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(history_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(playbooks_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("playbooks")])
