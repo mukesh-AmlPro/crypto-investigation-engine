@@ -17,12 +17,14 @@ def test_module_cards_link_to_every_product_page():
     assert sorted(links) == sorted(PRODUCT_PAGES)
 
 
-def test_cinematic_hero_has_headline_prelaunch_badge_and_safe_fallbacks():
+def test_cinematic_hero_has_headline_badge_3d_scene_and_safe_fallbacks():
     html = (FRONTEND / "home.html").read_text(encoding="utf-8")
-    assert "Follow the Funds." in html and "Investigate Beyond Boundaries." in html
-    assert "Pre-launch" in html and '<canvas id="constellation" aria-hidden="true">' in html
-    js = (FRONTEND / "constellation.js").read_text(encoding="utf-8")
+    assert "Build cases you can defend." in html and "Early access" in html
+    assert 'class="h3stage" data-hero3d' in html and "Illustrative visualisation · not live data" in html
+    assert '<script type="module" src="/dashboard/hero3d.bundle.js"></script>' in html
+    js = (FRONTEND / "src" / "hero3d.js").read_text(encoding="utf-8")
     assert "prefers-reduced-motion" in js and "fallback" in js and "visibilitychange" in js
+    assert (FRONTEND / "hero3d.bundle.js").is_file()
 
 
 def test_interactive_fund_flow_canvas_is_wired_labelled_and_licensed():

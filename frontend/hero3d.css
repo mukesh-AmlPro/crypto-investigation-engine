@@ -1,0 +1,51 @@
+/* AMLPro cinematic hero (home) and the 3D sign-in panel. Loaded after site-light.css so the hero stays dark. */
+.h3sec{display:block!important;min-height:auto!important;position:relative;overflow:hidden;background:radial-gradient(1200px 700px at 78% 40%,#2a1608 0%,#0b0705 45%,#050403 100%);color:#f4ecdf;padding:118px 0 56px;isolation:isolate}
+.h3sec:before{content:"";position:absolute;inset:0;background-image:radial-gradient(#ffffff0d 1px,transparent 1px);background-size:24px 24px;mask-image:linear-gradient(180deg,#000 0%,transparent 85%);z-index:-1}
+.h3sec:after{content:"";position:absolute;left:0;right:0;bottom:0;height:120px;background:linear-gradient(180deg,transparent,#05040300);pointer-events:none}
+.h3sec .wrap{width:100%;box-sizing:border-box}.h3sec:before,.h3sec:after{opacity:1!important}
+.h3grid{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1fr);gap:28px;align-items:center;position:relative;z-index:1}
+.h3copy{max-width:640px}
+.h3badge{display:inline-flex;align-items:center;gap:9px;font-size:12.5px;font-weight:600;letter-spacing:.2px;color:#f6dcb0;border:1px solid #f2b5443a;background:#f2b5440f;padding:6px 14px;border-radius:999px;margin-bottom:22px;backdrop-filter:blur(8px)}
+.h3badge i{width:7px;height:7px;border-radius:50%;background:#2ee59d;box-shadow:0 0 12px #2ee59d;animation:h3blink 2.4s infinite}@keyframes h3blink{50%{opacity:.35}}
+.h3sec h1{font-size:clamp(34px,4vw,56px);line-height:1.04;letter-spacing:-1.6px;margin:0 0 20px;color:#fff7ea;font-weight:700;background:none;-webkit-text-fill-color:currentColor}
+.h3sec h1 .g{background:linear-gradient(110deg,#ffe2a6 0%,#ffb24a 45%,#ff7a2f 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+.h3sec .lead{font-size:clamp(16px,1.25vw,18.5px);line-height:1.6;color:#cdbfae;margin:0 0 26px;max-width:600px}
+.h3sec .omni{margin:0;max-width:620px;background:#120c08e6!important;border:1px solid #f2b5443d;box-shadow:0 24px 70px #000a,0 0 0 1px #ffffff08 inset}
+.h3sec .omni .field{color:#fff3e2!important;background:transparent!important}.h3sec .omni .field::placeholder{color:#9b8a77}.h3sec .omni-ic{color:#f2b544}
+.h3sec .omni-row{justify-content:flex-start;max-width:620px;margin:12px 0 0}
+.h3sec .chip{background:#ffffff0a;border:1px solid #ffffff1c;color:#e9dccb}.h3sec .chip:hover{border-color:#f2b54466;color:#fff}
+.h3sec .omni-hint{color:#9b8a77;text-align:left;margin:10px 0 0;font-size:12.5px}
+.h3ctas{display:flex;gap:10px;flex-wrap:wrap;margin:26px 0 0}
+.h3ctas .btn{padding:13px 22px;border-radius:12px;font-weight:600}
+.h3ctas .btn.ghost{background:transparent;color:#f4ecdf;border:1px solid #ffffff2e}.h3ctas .btn.ghost:hover{border-color:#f2b54480}
+.h3trust{display:grid;grid-template-columns:repeat(3,auto);gap:34px;margin-top:34px;padding-top:22px;border-top:1px solid #ffffff14;justify-content:start}
+.h3trust b{display:block;font-size:26px;letter-spacing:-.6px;color:#fff3e0;font-variant-numeric:tabular-nums}.h3trust span{font-size:12.5px;color:#a8988a}
+.h3vis{position:relative;aspect-ratio:1/1;width:100%;max-width:640px;justify-self:end}
+.h3stage{position:absolute;inset:-6%;cursor:grab;-webkit-mask-image:radial-gradient(circle at 50% 50%,#000 63%,transparent 74%);mask-image:radial-gradient(circle at 50% 50%,#000 63%,transparent 74%)}.h3stage canvas{width:100%!important;height:100%!important;display:block;opacity:0;transition:opacity 1.4s ease}
+.h3stage.h3d-ready canvas{opacity:1}
+.h3stage.h3d-fallback{background:radial-gradient(circle at 50% 50%,#3a2210 0%,#120a05 52%,transparent 70%);border-radius:50%}
+.h3legend{position:absolute;left:6%;bottom:3%;display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:#cbbba8;background:#0a0705b8;border:1px solid #ffffff14;padding:7px 12px;border-radius:999px;backdrop-filter:blur(8px)}
+.h3legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:0}
+.h3cap{position:absolute;right:4%;top:3%;font-size:11px;color:#9b8a77;border:1px solid #ffffff12;background:#0a0705b8;padding:4px 10px;border-radius:999px}
+.h3chains{margin-top:44px;position:relative;z-index:1}
+.h3chains .chainrow{mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent)}
+.h3chains .chainrow .pill,.h3chains .chainrow a{background:#ffffff08!important;border-color:#ffffff17!important;color:#e9dccb!important}
+.demo3d{padding:70px 0 30px}
+@media(max-width:1060px){.h3grid{grid-template-columns:1fr}.h3vis{justify-self:center;max-width:520px;margin-top:6px}.h3copy{max-width:none}}
+@media(max-width:640px){.h3sec{padding-top:96px}.h3trust{grid-template-columns:repeat(2,auto);gap:18px}.h3legend{display:none}}
+@media(prefers-reduced-motion:reduce){.h3badge i{animation:none}}
+
+/* Sign-in panel with the same scene */
+.auth-visual{position:relative;overflow:hidden;background:radial-gradient(900px 600px at 60% 45%,#2a1608 0%,#0b0705 55%,#050403 100%)!important;color:#f4ecdf}
+.auth-visual .h3stage{inset:auto -18% -22% auto;width:120%;height:86%;position:absolute;opacity:.95}
+.auth-visual h1,.auth-visual h2,.auth-visual p,.auth-visual li,.auth-visual ul,.auth-visual small,.auth-visual .auth-side-mark{position:relative;z-index:1}
+html body .auth-visual h2{color:#fff7ea!important;font-size:31px;line-height:1.14}
+html body .auth-visual p,html body .auth-visual li{color:#d9c8b3!important}
+html body .auth-visual small{color:#a8988a!important}
+html body .auth-visual li span{background:#ffffff10!important;border-color:#ffffff22!important}
+.auth-visual .h3stage{-webkit-mask-image:radial-gradient(circle at 50% 50%,#000 55%,transparent 72%);mask-image:radial-gradient(circle at 50% 50%,#000 55%,transparent 72%);pointer-events:none;z-index:0}
+
+/* Header sits on the dark hero until the page scrolls */
+html body.has-h3 header:not(.scrolled){background:transparent;border-bottom-color:transparent;backdrop-filter:none}
+html body.has-h3 header:not(.scrolled) .bar a:not(.btn),html body.has-h3 header:not(.scrolled) .bar nav a,html body.has-h3 header:not(.scrolled) .bar .brand,html body.has-h3 header:not(.scrolled) .bar b{color:#f4ecdf}
+html body.has-h3 header:not(.scrolled) .bar a.btn.ghost,html body.has-h3 header:not(.scrolled) .bar .btn:not(.primary):not(.sm:last-child){background:transparent;color:#f4ecdf;border-color:#ffffff33}
