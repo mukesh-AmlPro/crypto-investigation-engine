@@ -104,6 +104,10 @@ def build_pdf(profile: dict, *, trace: dict | None = None, notes: str = "", anal
                      f"{item.get('address')} | {item.get('classification')} | path {' → '.join(item.get('path') or [])} | "
                      f"{values} | evidence tx: {evidence_txs or 'not available'}"])
     if trace_exposure:
+        rows.append(["Trace sources", "; ".join(
+            f"{src.get('source')}: {src.get('source_url')}" if src.get("source_url") else str(src.get("source") or "source metadata unavailable")
+            for src in trace_exposure.get("sources", [])
+        ) or "Source metadata unavailable"])
         rows.append(["Trace coverage", f"{trace_exposure.get('status')} · up to {trace_exposure.get('max_hops')} hops. "
                      + str(trace_exposure.get('note') or "")])
     s.append(_table([["Item", "Detail"]] + rows, [40 * mm, W - 40 * mm], styles))
