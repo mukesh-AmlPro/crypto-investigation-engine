@@ -33,6 +33,60 @@
     return [version.id, version.source, version.sha256, version.retrieved_at, status];
   }
 
+  function matchBasis(address, match, kind) {
+    if (kind === 'potential') return 'Possible cross-network EVM address match';
+    if (kind === 'historical') return 'Historical address match; removed from the active snapshot';
+    const shown = String(address || ''), listed = String(match.address || '');
+    if (shown === listed) return 'Exact address match for this network';
+    if (shown && listed && shown.toLowerCase() === listed.toLowerCase()) {
+      return 'Case-normalized address-key match for this network';
+    }
+    return 'Address-key match for this network';
+  }
+
+  function sanctionsEvidence(address, sanctions) {
+    const s = sanctions || {};
+    const version = s.dataset_version || {};
+    const groups = [
+      ['Confirmed network match', s.confirmed || [], 'confirmed'],
+      ['Potential match', s.potential || [], 'potential'],
+      ['Historical match', s.historical || [], 'historical'],
+    ];
+    const records = groups.flatMap(([label, matches, kind]) => matches.map(match => ({label, match, kind})));
+    const listedDate = version.publish_date || version.publication_date;
+    const snapshot = [
+      version.source,
+      listedDate ? 'published ' + listedDate : '',
+      version.retrieved_at ? 'retrieved ' + fmtTime(version.retrieved_at) : '',
+      version.id ? 'snapshot ' + version.id : '',
+    ].filter(Boolean).map(e).join(' · ');
+    const details = records.map(({label, match, kind}) => {
+      const networks = Array.isArray(match.listed_networks) ? match.listed_networks.join(', ') : '';
+      const programs = Array.isArray(match.programs) ? match.programs.join(', ') : '';
+      const removed = match.removed_version ? 'removed in snapshot ' + match.removed_version : '';
+      return '<article class="sanctions-match">' +
+        '<h4>' + e(label) + '</h4>' +
+        '<p><b>Basis:</b> ' + e(matchBasis(address, match, kind)) + '</p>' +
+        (match.entity_name ? '<p><b>Listed name (source text):</b> ' + e(match.entity_name) + '</p>' : '') +
+        (networks ? '<p><b>Networks listed:</b> ' + e(networks) + '</p>' : '') +
+        (match.reason ? '<p><b>Why potential:</b> ' + e(match.reason) + '</p>' : '') +
+        (programs ? '<p><b>Programs:</b> ' + e(programs) + '</p>' : '') +
+        (removed ? '<p>' + e(removed) + '</p>' : '') +
+        (match.source || match.source_url ? '<p><b>Source:</b> ' + sourceLink(match.source || 'Open source', match.source_url) + '</p>' : '') +
+        '</article>';
+    }).join('');
+    const review = records.some(record => record.kind === 'potential')
+      ? 'Potential match; analyst review is required. No analyst disposition is recorded in this screening result.'
+      : 'This automated match classification is not an analyst disposition; no human review decision is recorded here.';
+    return '<section class="sanctions-evidence" aria-label="Sanctions evidence">' +
+      '<h3>Sanctions evidence (separate from risk score)</h3>' +
+      '<p><b>Match classification:</b> ' + e(s.classification || 'Unavailable') + '</p>' +
+      '<p><b>Analyst disposition:</b> ' + e(review) + '</p>' +
+      (snapshot ? '<p><b>List snapshot:</b> ' + snapshot + '</p>' : '<p><b>List snapshot:</b> unavailable</p>') +
+      (details || '<p>No exact, potential or historical address match was returned for this snapshot. No match does not establish safety.</p>') +
+      '</section>';
+  }
+
   function render(d) {
     const net = d.network;
     const counts = Object.entries(d.counts).filter(([, n]) => n).map(([k, n]) => `<span class="badge ${cls(k)}">${e(k)}: ${n}</span>`).join(' ');
@@ -40,8 +94,7 @@
       (d.invalid.length ? `<div class="message error">${d.invalid.map(i => `${e(i.address)}: ${e(i.reason)}`).join('<br>')}</div>` : '') +
       d.results.map(r => `<details class="ind ${r.status_rank <= 3 ? 'on' : ''}"><summary>${addrLink(net, r.address, r.address)} <span class="badge ${cls(r.status)}">${e(r.status)}</span></summary>` +
         `<p><b>Why:</b> ${e(r.reasons.join(' '))}</p>` +
-        `<p><b>Sanctions:</b> ${e(r.sanctions.classification)}` + (r.sanctions.confirmed.length ? ` — ${e(r.sanctions.confirmed.map(m => m.entity_name + ' (' + m.source + ')').join('; '))}` : '') +
-        (r.sanctions.dataset_version && r.sanctions.dataset_version.retrieved_at ? ` · dataset retrieved ${e(fmtTime(r.sanctions.dataset_version.retrieved_at))}` : '') + '</p>' +
+        sanctionsEvidence(r.address, r.sanctions) +
         (r.labels.length ? '<p><b>Labels (with source reliability):</b></p>' + table(['Label', 'Category', 'Classification', 'Source', 'Reviewed'], r.labels.map(l => [e(l.label), e(l.category), e(l.classification),
           sourceLink(l.source, l.source_url), e(fmtTime(l.last_reviewed))])) : '<p class="hint">No labels for this address.</p>') +
         (r.direct_exposure.length ? '<p><b>Direct exposure:</b></p>' + table(['Counterparty', 'Sanctions', 'Labels', 'Transactions'], r.direct_exposure.map(x => [addrLink(net, x.address), e(x.sanctions),
