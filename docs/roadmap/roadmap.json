@@ -1167,7 +1167,21 @@
           "wave": "v2",
           "priority": "P1",
           "evidence": "Contract inspector exists (S4.2)",
-          "next": "Read EIP-1967 slots and owner() calls; show creator and creation tx"
+          "next": "Read EIP-1967 slots and owner() calls; show creator and creation tx",
+          "active_execution": {
+            "agent_id": "/root/frontend_s68",
+            "role": "Frontend Engineering",
+            "branch": "feat/s4-7-contract-evidence-ui",
+            "base_branch": "main",
+            "base_sha": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
+            "latest_commit": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
+            "agent_active": true,
+            "activity": "Auditing contract inspection API/UI and separating existing provider verification, ABI, proxy, implementation, compiler and provenance fields from unavailable owner/admin, creation and slot evidence.",
+            "stage": "Analysing",
+            "workflow_runs": [],
+            "verified_at": "2026-12-12 21:47:00 UTC",
+            "stale": false
+          }
         },
         {
           "id": "S4.8",
