@@ -23,10 +23,9 @@
     const parsed = new Date(value);
     return Number.isNaN(parsed.getTime()) ? 'Timestamp unavailable' : parsed.toLocaleString();
   }
-  function ageSince(value, now = Date.now()) {
-    const then = value ? Date.parse(value) : NaN;
-    if (!Number.isFinite(then) || !Number.isFinite(Number(now)) || then > Number(now)) return 'Age unavailable';
-    const minutes = Math.floor((Number(now) - then) / 60000);
+  function serverAge(value) {
+    if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) return 'Age unavailable';
+    const minutes = Math.floor(value / 60);
     if (minutes < 1) return 'less than 1 minute';
     if (minutes < 60) return minutes + ' minute' + (minutes === 1 ? '' : 's');
     const hours = Math.floor(minutes / 60), remaining = minutes % 60;
@@ -44,7 +43,7 @@
         '</td><td>' + esc(measuredDuration(event?.latency_ms)) + '</td><td>' + esc(event?.error_code || '—') + '</td></tr>').join('') +
       '</tbody></table></div>';
   }
-  function sourceRows(sources, now) {
+  function sourceRows(sources) {
     if (!sources || typeof sources !== 'object' || Array.isArray(sources) || !Object.keys(sources).length) {
       return '<p class="hint">Per-source observations have not been recorded.</p>';
     }
@@ -55,7 +54,7 @@
         const attribution = source?.attribution === 'identified' && source?.source_name ? 'identified source' : 'unknown attribution';
         return '<li><details><summary>' + esc(name) + ' — ' + esc(attribution) + ' — ' + esc(source?.status || 'Unknown') + '</summary>' +
           '<p>Checked: ' + esc(checkedAt(source?.checked_at)) + '<br>Last successful check: ' +
-          esc(source?.last_success_at ? checkedAt(source.last_success_at) + ' (' + ageSince(source.last_success_at, now) + ' ago)' : 'Not recorded') +
+          esc(source?.last_success_at ? checkedAt(source.last_success_at) + ' · age ' + serverAge(source.last_success_age_seconds) : 'Timestamp not recorded · age unavailable') +
           '<br>Observed total check duration: ' + esc(measuredDuration(source?.latency_ms)) +
           '<br>Safe error code: ' + esc(source?.error_code || '—') + '</p>' +
           '<details><summary>Recent source events (' + (Array.isArray(source?.events) ? source.events.length : 0) + ')</summary>' +
@@ -63,12 +62,12 @@
       }).join('') + '</ul>';
     }).join('');
   }
-  function renderHistory(item, now = Date.now()) {
+  function renderHistory(item) {
     if (!item || typeof item !== 'object' || Array.isArray(item)) return '<p class="notice">No saved health history is available for this network.</p>';
     const events = Array.isArray(item.events) ? item.events : [];
     const lastSuccess = item.last_success_at
-      ? esc(checkedAt(item.last_success_at)) + ' (' + esc(ageSince(item.last_success_at)) + ' ago)'
-      : 'Not recorded';
+      ? esc(checkedAt(item.last_success_at)) + ' · age ' + esc(serverAge(item.last_success_age_seconds))
+      : 'Timestamp not recorded · age unavailable';
     const eventTable = events.length
       ? '<div class="tablewrap"><table><thead><tr><th>Checked</th><th>Status</th><th>Block at check</th><th>Observed total check duration</th><th>Safe error code</th></tr></thead><tbody>' +
         events.map(event => '<tr><td>' + esc(checkedAt(event?.checked_at)) + '</td><td>' + esc(event?.status || 'Unknown') +
@@ -76,7 +75,7 @@
           '</td><td>' + esc(event?.error_code || '—') + '</td></tr>').join('') + '</tbody></table></div>'
       : '<p class="notice">No network check events have been recorded.</p>';
     return '<section aria-label="Saved network health history"><p><strong>Last successful check:</strong> ' + lastSuccess + '</p>' +
-      '<h4>Recent network checks</h4>' + eventTable + '<h4>Per-source observations</h4>' + sourceRows(item.sources, now) +
+      '<h4>Recent network checks</h4>' + eventTable + '<h4>Per-source observations</h4>' + sourceRows(item.sources) +
       '<p class="hint">History is bounded. Duration is the total measured balance/history check, not provider-only latency. This API does not expose background job execution status or a reference block height for calculating chain lag.</p></section>';
   }
   function render(items) {
@@ -129,5 +128,5 @@
       }
     });
   }
-  return {render, renderHistory, checkLabel, checkedAt, ageSince, measuredDuration};
+  return {render, renderHistory, checkLabel, checkedAt, serverAge, measuredDuration};
 });
