@@ -176,3 +176,30 @@ def test_investigation_migration_backfills_retention_metadata(retention_client):
         row = db.execute("SELECT retention_until, legal_hold, deletion_requested_at FROM investigations WHERE id='legacy-inv'").fetchone()
     assert row["retention_until"] == "2026-01-31T00:00:00+00:00"
     assert row["legal_hold"] == 0 and row["deletion_requested_at"] is None
+
+
+def test_investigator_cannot_probe_unowned_linked_case_retention(retention_client, monkeypatch):
+    client, db_path = retention_client
+    case = client.post("/api/v1/cases", json={"title": "Other investigator case"}).json()
+    case_id = case["id"]
+    assert client.patch(f"/api/v1/cases/{case_id}", json={"status": "closed"}).status_code == 200
+    with sqlite3.connect(db_path) as db:
+        db.execute("UPDATE cases SET retention_until='2000-01-01T00:00:00+00:00' WHERE id=?", (case_id,))
+
+    monkeypatch.setitem(app.dependency_overrides, get_current_user, lambda: ANALYST)
+    saved = client.post("/api/v1/workspace/investigations", json={
+        "title": "Investigation with an unowned case reference", "case_id": case_id
+    }).json()
+    with sqlite3.connect(db_path) as db:
+        db.execute("UPDATE investigations SET retention_until='2000-01-01T00:00:00+00:00' WHERE id=?",
+                   (saved["id"],))
+    response = client.delete(f"/api/v1/workspace/investigations/{saved['id']}")
+    assert response.status_code == 404
+    with sqlite3.connect(db_path) as db:
+        row = db.execute("SELECT deletion_requested_at FROM investigations WHERE id=?", (saved["id"],)).fetchone()
+        assert row[0] is None
+        denial = db.execute(
+            "SELECT action FROM audit_log WHERE action='case.access_denied' AND target_id=? ORDER BY seq DESC LIMIT 1",
+            (case_id,),
+        ).fetchone()
+    assert denial is not None
