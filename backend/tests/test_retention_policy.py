@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 
 from app.auth import get_current_user, require_recent_authentication
 from app.case_management import initialize_case_store
+from app.db import connect
 from app.intel.workspace import ensure_schema as ensure_workspace_schema
 from app.main import app
 from app.retention import retention_deadline, retention_expired
@@ -102,7 +103,6 @@ def test_case_hold_and_deletion_mutations_require_super_admin(retention_client, 
 
 def test_saved_investigation_deletion_is_pending_and_inherits_case_hold(retention_client):
     client, db_path = retention_client
-    ensure_workspace_schema(__import__("app.db", fromlist=["connect"]).connect())
     case = client.post("/api/v1/cases", json={"title": "Linked case"}).json()
     saved = client.post("/api/v1/workspace/investigations", json={
         "title": "Saved evidence graph", "case_id": case["id"], "snapshot": {"finding": "fixture"}
@@ -110,6 +110,7 @@ def test_saved_investigation_deletion_is_pending_and_inherits_case_hold(retentio
     iid = saved["id"]
     assert saved["retention_until"] and saved["legal_hold"] is False
 
+    client.patch(f"/api/v1/cases/{case['id']}", json={"status": "closed"})
     with sqlite3.connect(db_path) as db:
         db.execute("UPDATE investigations SET retention_until='2000-01-01T00:00:00+00:00' WHERE id=?", (iid,))
         db.execute("UPDATE cases SET retention_until='2000-01-01T00:00:00+00:00' WHERE id=?", (case["id"],))
@@ -147,3 +148,23 @@ def test_investigation_legal_hold_endpoint_is_admin_only_and_audited(retention_c
     monkeypatch.setitem(app.dependency_overrides, get_current_user, lambda: ANALYST)
     assert client.patch(f"/api/v1/workspace/investigations/{saved['id']}/legal-hold",
                         json={"legal_hold": False}).status_code == 403
+
+
+def test_investigation_migration_backfills_retention_metadata(retention_client):
+    _, db_path = retention_client
+    with sqlite3.connect(db_path) as db:
+        db.execute("DROP TABLE IF EXISTS investigations")
+        db.execute("""CREATE TABLE investigations (
+            id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, owner_user_id TEXT NOT NULL, title TEXT NOT NULL,
+            network TEXT, address TEXT, notes TEXT NOT NULL DEFAULT '', snapshot_json TEXT NOT NULL DEFAULT '{}',
+            graph_json TEXT NOT NULL DEFAULT '{}', snapshot_sha256 TEXT, case_id TEXT,
+            created_at TEXT NOT NULL, updated_at TEXT NOT NULL)""")
+        db.execute("""INSERT INTO investigations
+                      (id,tenant_id,owner_user_id,title,created_at,updated_at)
+                      VALUES ('legacy-inv','default','admin-1','Legacy investigation',
+                              '2026-01-01T00:00:00Z','2026-01-02T00:00:00Z')""")
+    with connect() as db:
+        ensure_workspace_schema(db)
+        row = db.execute("SELECT retention_until, legal_hold, deletion_requested_at FROM investigations WHERE id='legacy-inv'").fetchone()
+    assert row["retention_until"] == "2026-01-31T00:00:00+00:00"
+    assert row["legal_hold"] == 0 and row["deletion_requested_at"] is None
