@@ -33,14 +33,26 @@ def inspect_adapter(network: str, adapter) -> dict:
         implemented = callable_method and (
             capability == "validate" or method is not base_method
         )
+        contract_status = (
+            "UNVERIFIED" if method_name is None
+            else "PASS" if implemented
+            else "FAIL"
+        )
         rows.append({
             "capability": capability,
             "method": method_name,
-            "status": "PASS" if implemented else "FAIL",
+            "status": contract_status,
             "implementation": f"{method.__module__}.{method.__qualname__}" if callable_method else None,
             "evidence_kind": "adapter_contract",
         })
     unknown = [cap for cap in capabilities if cap not in CAPABILITY_METHODS]
+    mapped_failure = any(row["status"] == "FAIL" for row in rows)
+    if getattr(adapter, "id", None) != network or mapped_failure:
+        adapter_status = "FAIL"
+    elif unknown:
+        adapter_status = "PARTIAL"
+    else:
+        adapter_status = "PASS"
     return {
         "network": network,
         "adapter_id": getattr(adapter, "id", None),
@@ -48,11 +60,7 @@ def inspect_adapter(network: str, adapter) -> dict:
         "default_enabled": network not in DEFAULT_DISABLED_NETWORKS,
         "declared_capabilities": capabilities,
         "capability_contracts": rows,
-        "status": "PASS" if (
-            getattr(adapter, "id", None) == network
-            and not unknown
-            and all(row["status"] == "PASS" for row in rows)
-        ) else "FAIL",
+        "status": adapter_status,
         "unknown_capabilities": unknown,
     }
 
@@ -76,9 +84,15 @@ def build_matrix(networks=None) -> dict:
             })
     names = [row["network"] for row in rows]
     duplicate_networks = sorted({name for name in names if names.count(name) > 1})
-    failures = [row["network"] for row in rows if row["status"] != "PASS"]
+    failures = [row["network"] for row in rows if row["status"] == "FAIL"]
     if duplicate_networks:
         failures.extend(duplicate_networks)
+    if len(rows) != 40 or duplicate_networks or failures:
+        matrix_status = "FAIL"
+    elif any(row["status"] != "PASS" for row in rows):
+        matrix_status = "PARTIAL"
+    else:
+        matrix_status = "PASS"
     return {
         "schema_version": 1,
         "evidence_kind": "offline_adapter_declaration_contracts",
@@ -91,7 +105,7 @@ def build_matrix(networks=None) -> dict:
         "registered_network_count": len(rows),
         "expected_registered_network_count": 40,
         "duplicate_networks": duplicate_networks,
-        "status": "PASS" if len(rows) == 40 and not failures else "FAIL",
+        "status": matrix_status,
         "failed_networks": sorted(set(failures)),
         "networks": rows,
     }
