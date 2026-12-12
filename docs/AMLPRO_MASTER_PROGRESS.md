@@ -23,25 +23,26 @@ This file, together with the four files below, is the source of truth for projec
 
 Current Expanded V2 checkpoint authority is `ROADMAP.md` and `docs/roadmap/roadmap.json` on `docs/expanded-v2-crime-prevention-2029` (PR #401). Older references to `amlpro/master-execution-status` and PR #147 below are historical; use the current register and exact-head evidence.
 
-## Resume procedure (every new session)
+## Resume procedure (Expanded V2)
 
-1. Read these five documents, `AMLPRO_COMPLETION_SCORECARD.md` and `AMLPRO_MASTER_EXECUTION_STATUS.md`.
-2. Run `git fetch origin && git log --oneline -15 origin/amlpro/master-execution-status` to see the latest commits.
-3. Check the CI status of the head commit:
-   `gh api "repos/mukesh-AmlPro/crypto-investigation-engine/actions/runs?head_sha=<sha>"`
-4. Get the live matrix from the "AMLPro Live Network Smoke Checks" job log:
-   `gh api repos/.../actions/jobs/<id>/logs`
-5. Resume from the first item in **Next actionable tasks** below. Do not redo DONE items.
+1. Inspect the existing worktree and branch before changing files; preserve all uncommitted owner changes.
+2. Verify the repository remote, current `origin/main`, open feature branches/PRs, exact-head CI, and the current task checkpoint.
+3. Use `ROADMAP.md` and `docs/roadmap/roadmap.json` as the authoritative Expanded V2 task queue. Check dependencies and existing PRs before selecting the highest-priority eligible task.
+4. Treat an active task row as current only when its agent/workflow metadata has a recent verified checkpoint. Keep active highlighting limited to those exact rows.
+5. Run the actual roadmap generator and consistency tests for roadmap edits; run focused, regression, security and platform checks for code changes. Record exact commit SHAs and workflow links.
+6. Update the task register and this checkpoint at meaningful transitions. Keep implementation, testing, merge, and production acceptance distinct.
+7. Use isolated task branches and focused PRs. Never merge to `main` or deploy without explicit owner approval; do not push directly to protected `main`.
 
-Status vocabulary:
+Current status vocabulary is defined by the Expanded V2 roadmap:
 
 | Status | Meaning |
 |---|---|
-| DONE | Committed, pushed and tested; real-data evidence where applicable |
-| TESTING | Pushed; waiting for CI or the live matrix |
-| IN PROGRESS | Being worked on |
-| PENDING | Not started |
-| BLOCKED | Needs an owner action or an external change |
+| NOT STARTED | No implementation work has begun |
+| IN PROGRESS | Active analysis or implementation is underway |
+| CODE COMPLETE | Implementation exists; acceptance checks remain |
+| TESTING | Required automated or real-data checks are running |
+| BLOCKED | A named dependency, security issue or owner decision prevents progress |
+| ACCEPTED | Acceptance criteria, tests, review and authorized merge are satisfied |
 
 "Production verified" is never claimed without a deployment check (see `AMLPRO_DEPLOYMENT_STATUS.md`).
 
