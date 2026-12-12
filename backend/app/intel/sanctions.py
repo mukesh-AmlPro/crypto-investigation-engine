@@ -227,12 +227,41 @@ def snapshot_state(db) -> dict:
     }
 
 
+WARN_HOURS = 48  # results say so when the last successful list sync is older than this
+
+
+def list_info(db, now: datetime | None = None) -> dict:
+    """Which sanctions list version a screening result rests on: source, when AMLPro last synced it successfully,
+    OFAC's own publication date, and a plain warning when the sync is old or the latest attempt failed."""
+    ensure_schema(db)
+    ok = db.execute("SELECT * FROM sanctions_versions WHERE status='success' ORDER BY retrieved_at DESC LIMIT 1").fetchone()
+    failed = db.execute("SELECT retrieved_at, error FROM sanctions_versions WHERE status='failed' ORDER BY retrieved_at DESC LIMIT 1").fetchone()
+    info = {"source": SOURCE, "source_url": SOURCE_PAGE, "version_id": None, "last_successful_sync": None,
+            "publication_date": None, "addresses": None, "age_hours": None, "last_failed_sync": None, "warning": None}
+    if ok is None:
+        info["warning"] = "No sanctions list has been synced yet; official sanctions screening could not run."
+        return info
+    age = (now or datetime.now(timezone.utc)) - datetime.fromisoformat(ok["retrieved_at"])
+    info.update(version_id=ok["id"], last_successful_sync=ok["retrieved_at"], publication_date=ok["publish_date"],
+                addresses=ok["address_count"], age_hours=round(age.total_seconds() / 3600, 1))
+    if failed is not None and failed["retrieved_at"] > ok["retrieved_at"]:
+        info["last_failed_sync"] = failed["retrieved_at"]
+    if age > timedelta(hours=WARN_HOURS):
+        info["warning"] = (f"The sanctions list was last synced {int(age.total_seconds() // 3600)} hours ago "
+                           f"(more than {WARN_HOURS} h). Results reflect that version.")
+    elif info["last_failed_sync"]:
+        info["warning"] = "The latest sync attempt failed; results use the previous successful version."
+    return info
+
+
 def status() -> dict:
     with connect() as db:
         snapshot = snapshot_state(db)
         versions = [dict(r) for r in db.execute("SELECT * FROM sanctions_versions ORDER BY retrieved_at DESC LIMIT 20")]
         active = db.execute("SELECT COUNT(*) FROM sanctions_addresses WHERE active=1").fetchone()[0]
-    return {"source": SOURCE, "source_url": OFAC_URL, "active_addresses": active, **snapshot, "versions": versions,
+    with connect() as db:
+        current = list_info(db)
+    return {"source": SOURCE, "source_url": OFAC_URL, "active_addresses": active, **snapshot, "versions": versions, "list": current,
             "other_lists": "UN, EU and UK consolidated lists do not currently publish blockchain addresses as structured "
                            "identifiers; they are not ingested. Names are never converted to addresses."}
 

@@ -160,11 +160,11 @@
         {
           "id": "S2.9",
           "title": "OFAC last-successful-sync time and failed-sync warning in screening results and reports",
-          "status": "IN PROGRESS",
+          "status": "TESTING",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "Refresh job and timestamps exist in the backend",
-          "next": "Show the sync time beside every screening result; warn when older than 48 h"
+          "evidence": "tests/test_sanctions_refresh.py; list version, last sync, publication date and a warning (over 48 h or failed latest sync) on the wallet sanctions card, in case reports (PDF and Markdown) and in the sanctions status API",
+          "next": "Production check after deploy"
         },
         {
           "id": "S2.10",
