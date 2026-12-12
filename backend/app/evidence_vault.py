@@ -359,7 +359,8 @@ async def create_investigation_snapshot(case_id: str, request: Request,
     try:
         payload = json.loads(b"".join(chunks))
         graph = payload.get("graph") if isinstance(payload, dict) else None
-        if (not isinstance(payload, dict) or payload.get("schema_version") != 1 or
+        if (not isinstance(payload, dict) or set(payload) != {"schema_version", "graph"} or
+                type(payload.get("schema_version")) is not int or payload["schema_version"] != 1 or
                 not isinstance(graph, dict) or not isinstance(graph.get("nodes"), list) or
                 not isinstance(graph.get("edges"), list)):
             raise ValueError("invalid snapshot shape")
