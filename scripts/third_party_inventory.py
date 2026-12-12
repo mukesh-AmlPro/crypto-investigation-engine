@@ -26,7 +26,7 @@ def parse_requirements(contents: str) -> dict[str, str]:
     found: dict[str, str] = {}
     for line_number, line in enumerate(contents.splitlines(), 1):
         declaration = line.split("#", 1)[0].strip()
-        if not declaration or declaration.startswith(("-", "\"")):
+        if not declaration or declaration.startswith("-"):
             continue
         match = re.match(r"^([A-Za-z0-9][A-Za-z0-9._-]*)", declaration)
         if not match:
@@ -115,6 +115,7 @@ def validate(root: Path, manifest: dict[str, Any]) -> tuple[list[str], list[str]
         errors.append("vendored_assets must be a list")
         assets = []
     by_path: dict[str, dict[str, Any]] = {}
+    asset_digests: dict[str, str] = {}
     for record in assets:
         if not isinstance(record, dict) or not isinstance(record.get("path"), str):
             errors.append("each vendored_assets entry needs a string path")
@@ -127,6 +128,7 @@ def validate(root: Path, manifest: dict[str, Any]) -> tuple[list[str], list[str]
         if file_path is None or not file_path.is_file():
             errors.append(f"vendored asset does not exist or escapes repository: {asset_path}")
             continue
+        asset_digests[asset_path] = hashlib.sha256(file_path.read_bytes()).hexdigest()
         _validate_evidence_record(record, f"Vendored asset {asset_path}", root, errors)
         license_file = record.get("license_file")
         license_header = record.get("license_header")
@@ -171,6 +173,7 @@ def validate(root: Path, manifest: dict[str, Any]) -> tuple[list[str], list[str]
             for requirement in actual_requirements.values()
         ),
         "vendored_asset_count": len(actual_assets),
+        "vendored_asset_sha256": dict(sorted(asset_digests.items())),
         "open_review_count": sum(
             record.get("review_status") != "REVIEWED"
             for record in list(by_name.values()) + list(by_path.values())
@@ -182,7 +185,7 @@ def validate(root: Path, manifest: dict[str, Any]) -> tuple[list[str], list[str]
 
 def _validate_evidence_record(record: dict[str, Any], label: str, root: Path, errors: list[str]) -> None:
     status = record.get("review_status")
-    if status not in VALID_STATUS:
+    if not isinstance(status, str) or status not in VALID_STATUS:
         errors.append(f"{label}: invalid review_status")
     if not isinstance(record.get("notes"), str) or not record["notes"].strip():
         errors.append(f"{label}: notes must explain evidence or uncertainty")
@@ -203,6 +206,7 @@ def _validate_evidence_record(record: dict[str, Any], label: str, root: Path, er
 
 def main() -> int:
     parser = argparse.ArgumentParser()
+    parser.add_argument("--check", action="store_true", help="validate inventory integrity")
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
     parser.add_argument("--inventory", default="docs/third_party_inventory.json")
     args = parser.parse_args()
@@ -215,6 +219,9 @@ def main() -> int:
         manifest = json.loads(inventory_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         print(f"Invalid inventory JSON: {exc}", file=sys.stderr)
+        return 2
+    if not isinstance(manifest, dict):
+        print("Invalid inventory JSON: top-level value must be an object", file=sys.stderr)
         return 2
     errors, warnings, report = validate(root, manifest)
     print(json.dumps(report, indent=2, sort_keys=True))
