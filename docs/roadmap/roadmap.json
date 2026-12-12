@@ -389,46 +389,46 @@
             "stage": "Exact-head CI passed; awaiting review and integration; capability limits remain",
             "workflow_runs": [
               {
-                "id": 49027142091,
+                "id": 49023842329,
                 "name": "AMLPro Trace Backend Tests",
                 "status": "completed",
                 "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49027142091"
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49023842329"
               },
               {
-                "id": 49027142181,
+                "id": 49023842357,
                 "name": "AMLPro Frontend Syntax Checks",
                 "status": "completed",
                 "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49027142181"
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49023842357"
               },
               {
-                "id": 49027142101,
+                "id": 49023842398,
                 "name": "AMLPro Commercial Entitlements Tests",
                 "status": "completed",
                 "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49027142101"
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49023842398"
               },
               {
-                "id": 49027142216,
+                "id": 49023842326,
                 "name": "AMLPro Security Checks",
                 "status": "completed",
                 "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49027142216"
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49023842326"
               },
               {
-                "id": 49027142158,
+                "id": 49023842347,
                 "name": "AMLPro Browser Security Check",
                 "status": "completed",
                 "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49027142158"
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49023842347"
               },
               {
-                "id": 49027142457,
+                "id": 49023842354,
                 "name": "AMLPro Live Network Smoke Checks",
                 "status": "completed",
                 "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49027142457"
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49023842354"
               }
             ],
             "verified_at": "2026-12-12 21:25:04 UTC",
