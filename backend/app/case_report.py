@@ -383,7 +383,9 @@ def str_facts(r: dict) -> str:
            "## 1. Summary", f"- Case title: {_md(c['title'])}", f"- Status / priority: {_md(c['status'])} / {_md(c['priority'])}",
            f"- Investigator: {_md(r['investigator'])}",
            f"- Investigator decision: {_md(d['decision'] or 'Not recorded')}" + (f" — {_md(d['rationale'])}" if d.get('rationale') else ""),
-           f"- Description: {_md(c['description'] or '—')}", "",
+           f"- Description: {_md(c['description'] or '—')}",
+           f"- Case opened (suspicion first recorded in AMLPro): {_md(c.get('created_at') or '—')}"
+           + (f"; closed: {_md(c['closed_at'])}" if c.get("closed_at") else ""), "",
            "## 2. Subject wallets and screening", "", "| Network | Address | Sanctions screening | Labels |", "|---|---|---|---|"]
     for w in r["wallets"]:
         labels = "; ".join(f"{l['label']} ({l['classification']})" for l in w["labels"]) or "—"
@@ -410,6 +412,15 @@ def str_facts(r: dict) -> str:
         out.append("- None recorded")
     out += ["", "## 7. Sources and limitations", f"- Sanctions dataset as of: {_md(r['sanctions_dataset'] or 'not loaded')}"]
     out += [f"- {_md(x)}" for x in r["limitations"]]
+    # Pre-review (2026-12-12): an STR needs facts AMLPro does not hold. List them so the draft is not mistaken for complete.
+    out += ["", "## 8. To complete before filing (the reporting entity adds these; AMLPro does not hold them)", "",
+            "- [ ] Reporting entity details and the Principal Officer / MLRO who signs the report",
+            "- [ ] Customer identity and KYC (name, identifiers, address, occupation, risk category) and the account or relationship",
+            "- [ ] Each transaction's date, amount and value in the reporting currency (for example INR) at the time",
+            "- [ ] Date the suspicion arose and how it was detected (alert, referral, investigation)",
+            "- [ ] Grounds of suspicion as a short narrative in the regulator's format, citing only verified facts above",
+            "- [ ] Action taken (account restricted, relationship exited, law-enforcement request) and linked reports",
+            "- [ ] Filing deadline under the applicable rules, checked by the MLRO"]
     return "\n".join(out) + "\n"
 
 
