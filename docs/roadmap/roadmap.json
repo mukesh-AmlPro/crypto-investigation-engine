@@ -1777,7 +1777,64 @@
           "status": "NOT STARTED",
           "wave": "v2",
           "priority": "P1",
-          "next": "Responsive navigation, keyboard access, dark/light and English/Hindi guidance"
+          "next": "Responsive navigation, keyboard access, dark/light and English/Hindi guidance",
+          "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/417",
+          "active_execution": {
+            "agent_id": "/root/frontend_s68",
+            "role": "Frontend Engineering",
+            "branch": "feat/s12-15-bilingual-workspace-guide",
+            "latest_commit": "039d26b8dc3c40a425ca4ddd057f89734d1bb10e",
+            "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/417",
+            "agent_active": true,
+            "stage": "Fixing failed navigation UI regression; other exact-head checks running",
+            "activity": "Draft PR #417 adds an expandable English/Hindi workspace guide in shell.js and navigation UI regression tests. Exact-head frontend workflow failed at `Run navigation icon regressions`; syntax and earlier UI steps passed. Security and commercial checks passed; backend, browser and live checks remain in progress. Agent is fixing the targeted regression; no acceptance claimed.",
+            "workflow_runs": [
+              {
+                "id": 49011912030,
+                "name": "AMLPro Frontend Syntax Checks",
+                "status": "completed",
+                "conclusion": "failure",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49011912030"
+              },
+              {
+                "id": 49011912066,
+                "name": "AMLPro Security Checks",
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49011912066"
+              },
+              {
+                "id": 49011912117,
+                "name": "AMLPro Commercial Entitlements Tests",
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49011912117"
+              },
+              {
+                "id": 49011912033,
+                "name": "AMLPro Browser Security Check",
+                "status": "in_progress",
+                "conclusion": null,
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49011912033"
+              },
+              {
+                "id": 49011911960,
+                "name": "AMLPro Trace Backend Tests",
+                "status": "in_progress",
+                "conclusion": null,
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49011911960"
+              },
+              {
+                "id": 49011911961,
+                "name": "AMLPro Live Network Smoke Checks",
+                "status": "in_progress",
+                "conclusion": null,
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49011911961"
+              }
+            ],
+            "verified_at": "2026-12-12 18:45:00 UTC"
+          },
+          "evidence": "Draft [PR #417](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/417), exact head `039d26b8dc3c40a425ca4ddd057f89734d1bb10e`, adds expandable English/Hindi workspace guidance in `frontend/shell.js`, with keyboard, screen-reader, read-only and data-coverage reminders. Exact-head syntax checks passed, but the navigation-icon regression step failed; targeted fix and retest are active. Security/commercial checks passed; backend/browser/live checks remain in progress. S12.15 remains IN PROGRESS and is not accepted."
         },
         {
           "id": "S12.16",
