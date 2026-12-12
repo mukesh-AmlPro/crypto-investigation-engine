@@ -70,9 +70,9 @@
         {
           "id": "S1.8",
           "title": "Evidence upload safety (type allowlist; ClamAV optional)",
-          "status": "TESTING",
-          "evidence": "Owner decision 2026-12-11: uploads without a ClamAV daemon. backend/app/upload_safety.py checks the file bytes (PDF without scripts, images, UTF-8 text, .docx/.xlsx without macros); backend/tests/test_upload_safety.py. ClamAV still used when configured.",
-          "next": "Owner uploads a PDF and an .exe renamed to .pdf in production"
+          "status": "ACCEPTED",
+          "evidence": "Production 2026-12-12: a Windows program renamed to invoice.pdf was refused with HTTP 415 ('Programs are not accepted')",
+          "next": ""
         },
         {
           "id": "S1.9",
@@ -245,8 +245,9 @@
         {
           "id": "S6.1",
           "title": "Watchlists, rules and scheduled polling",
-          "status": "TESTING",
-          "evidence": "tests/test_monitoring.py"
+          "status": "ACCEPTED",
+          "evidence": "Production 2026-12-12: watch added on an Ethereum address, monitoring run read 94 transfers as the baseline, watch removed",
+          "next": ""
         },
         {
           "id": "S6.2",
@@ -271,9 +272,9 @@
         {
           "id": "S6.5",
           "title": "Real-time subscriptions beyond BNB Smart Chain",
-          "status": "TESTING",
-          "evidence": "backend/app/intel/monitoring.py EVENT_NETWORKS (BNB, Ethereum, Polygon, Arbitrum, Optimism, Avalanche); tests/test_monitoring.py",
-          "next": "Production: watch an Ethereum address and confirm event_subscriptions shows it connected"
+          "status": "ACCEPTED",
+          "evidence": "Production 2026-12-12: with an Ethereum watch, event_subscriptions showed ethereum active, connected and subscribed (block 0x1960efb)",
+          "next": ""
         },
         {
           "id": "S6.6",
@@ -318,13 +319,15 @@
           "id": "S7.5",
           "title": "Custom risk rules",
           "status": "TESTING",
-          "evidence": "PR #298; tests/test_risk_rules.py"
+          "evidence": "PR #298; tests/test_risk_rules.py",
+          "next": "Needs exchange/scam labels on counterparties to fire in production (see S7.7); create a rule on a category that has labels"
         },
         {
           "id": "S7.6",
           "title": "Organisation blacklist / whitelist",
-          "status": "TESTING",
-          "evidence": "PR #292; tests/test_org_lists.py"
+          "status": "ACCEPTED",
+          "evidence": "Production 2026-12-12: a blacklisted test address screened as 'Suspicious / Under Review' with the list reason; after removal the match was gone",
+          "next": ""
         },
         {
           "id": "S7.7",
@@ -341,8 +344,9 @@
         {
           "id": "S8.1",
           "title": "Cases, findings, encrypted evidence vault, hashed PDF/JSON report",
-          "status": "TESTING",
-          "evidence": "tests/test_case_report.py, test_case_management.py"
+          "status": "ACCEPTED",
+          "evidence": "Production 2026-12-12: test case with a linked transaction and a finding; PDF report generated (5.3 KB); case closed",
+          "next": ""
         },
         {
           "id": "S8.2",
@@ -359,15 +363,15 @@
         {
           "id": "S8.4",
           "title": "Customer profiles (group addresses, screen together)",
-          "status": "TESTING",
-          "evidence": "tests/test_customers.py, scripts/tests/test_customers_ui.cjs",
-          "next": "Owner tries one customer with 2-3 addresses on production"
+          "status": "ACCEPTED",
+          "evidence": "Production 2026-12-12: test customer with an Ethereum and a TRON address screened together, then deleted",
+          "next": ""
         },
         {
           "id": "S8.5",
           "title": "STR/SAR draft facts sheet from a case",
           "status": "TESTING",
-          "evidence": "Owner decision 2026-12-11. backend/app/case_report.py str_facts (report?format=str-facts, Markdown, marked DRAFT, no filing, not an official form); backend/tests/test_case_report.py; \"STR facts (draft)\" button on the case",
+          "evidence": "Owner decision 2026-12-11. backend/app/case_report.py str_facts (report?format=str-facts, Markdown, marked DRAFT, no filing, not an official form); backend/tests/test_case_report.py; \"STR facts (draft)\" button on the case; production 2026-12-12: draft generated for a test case (marked DRAFT, no-filing notice, verified fact included)",
           "next": "MLRO reviews one real draft"
         }
       ]
