@@ -7,7 +7,7 @@ from app.auth import get_current_user, require_roles
 from app.roles import SUPER_ADMIN
 from app.chains import health
 from app.chains.base import ChainError
-from app.chains.registry import ORDER, UnknownNetwork, all_networks, describe, get_adapter
+from app.chains.registry import ALL_NETWORKS, ORDER, UnknownNetwork, all_networks, describe, get_adapter
 from app.chains.validation import FORMAT_ONLY, InvalidAddress, detect, validate
 
 router = APIRouter(prefix="/chains", tags=["Multi-chain investigation"])
