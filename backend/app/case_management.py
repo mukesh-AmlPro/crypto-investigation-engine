@@ -180,7 +180,9 @@ def ensure_case(db: sqlite3.Connection, case_id: str,
 
 
 def case_payload(row: sqlite3.Row) -> dict[str, Any]:
-    return dict(row)
+    item = dict(row)
+    item["legal_hold"] = bool(item.get("legal_hold"))
+    return item
 
 
 def resolve_assignee(db: sqlite3.Connection, email: str, tenant_id: str, *, role_name: str = "Assignee") -> sqlite3.Row | None:
