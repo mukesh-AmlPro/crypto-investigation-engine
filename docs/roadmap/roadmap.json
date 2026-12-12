@@ -81,7 +81,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "[PR #407](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/407), exact head `e8a456ca1980cb5366e3984208b0f91d3fd4a277`: UTC retention deadlines and audited pending-deletion controls are implemented; no physical purge. Linux backend 1,141 passed/1 warning; security, frontend, browser and commercial checks passed. All registered-network and configured-source smoke jobs passed. Tier-1 failed only for Ethereum history/trace timeouts and missing transaction fixture; BTC/TRON checks passed. Windows regression and the separate pending-state UI follow-up remain open; S1.10 is not accepted.",
+          "evidence": "[PR #407](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/407), exact head `e8a456ca1980cb5366e3984208b0f91d3fd4a277`: backend retention metadata and audited pending-only deletion requests; Linux/Windows each 1,141 passed/1 warning, security/frontend/browser/commercial passed. All registered/configured-source smoke jobs passed; Tier-1 failed on Ethereum history/trace timeouts and no transaction fixture. The separate UI follow-up is in [PR #409](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/409), exact head `fcd4f65f7e10becd19986ab96c984a6b605f5227`: frontend/UI, security, browser, commercial and Linux backend passed; Windows is running; live Tier-1 failed on Ethereum trace timeout, TRON history HTTP 429, and no transaction fixture. S1.10 remains in progress and is not accepted.",
           "next": "Extend policy-based retention and deletion to cases, reports and saved investigations",
           "active_execution": {
             "agent_id": "/root/frontend_s68",
@@ -90,9 +90,22 @@
             "latest_commit": "fcd4f65f7e10becd19986ab96c984a6b605f5227",
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/409",
             "agent_active": true,
-            "activity": "Implements accessible pending-deletion state for HTTP 202, preserving the saved investigation detail; only the two scoped UI/test files changed. PR #408 is stacked on #407 and has no Actions due main-only workflow filters; clean main-based #409 is the CI candidate.",
+            "activity": "PR #409 exact head frontend/UI, Linux backend, security, browser and commercial checks passed. Windows regression is running. Live all-registered/configured checks passed; Tier-1 failed on Ethereum trace timeout, TRON history HTTP 429 and no transaction fixture. PR #407 backend Windows passed; its Tier-1 had Ethereum history/trace timeouts and no fixture.",
             "stage": "CI running",
             "workflow_runs": [
+              {
+                "id": 49002492859,
+                "name": "AMLPro Trace Backend Tests",
+                "status": "in_progress",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49002492859"
+              },
+              {
+                "id": 49002492874,
+                "name": "AMLPro Security Checks",
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49002492874"
+              },
               {
                 "id": 49002492891,
                 "name": "AMLPro Frontend Syntax Checks",
@@ -101,37 +114,28 @@
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49002492891"
               },
               {
-                "id": 49002492859,
-                "name": "AMLPro Trace Backend Tests",
-                "status": "queued",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49002492859"
-              },
-              {
-                "id": 49002492874,
-                "name": "AMLPro Security Checks",
-                "status": "in_progress",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49002492874"
-              },
-              {
                 "id": 49002492880,
                 "name": "AMLPro Browser Security Check",
-                "status": "in_progress",
+                "status": "completed",
+                "conclusion": "success",
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49002492880"
               },
               {
                 "id": 49002492885,
                 "name": "AMLPro Commercial Entitlements Tests",
-                "status": "in_progress",
+                "status": "completed",
+                "conclusion": "success",
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49002492885"
               },
               {
                 "id": 49002492866,
                 "name": "AMLPro Live Network Smoke Checks",
-                "status": "in_progress",
+                "status": "completed",
+                "conclusion": "failure",
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49002492866"
               }
             ],
-            "verified_at": "2026-12-12 17:19:00 UTC",
+            "verified_at": "2026-12-12 17:29:00 UTC",
             "related_backend_pr": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/407"
           }
         },
