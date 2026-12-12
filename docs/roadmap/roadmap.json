@@ -1730,9 +1730,9 @@
             "role": "Frontend Engineering",
             "branch": "feat/s12-10-demo-clarity",
             "latest_commit": "7af2f93eaf1edf16e4b3b5dbdc013beba122b737",
-            "agent_active": true,
-            "activity": "PR #414 exact head 7af2f93eaf1edf16e4b3b5dbdc013beba122b737: focused tests and Linux backend 1,135 passed/1 warning; Windows regression passed (count not reported); frontend syntax/UI, security, browser and commercial passed. All-registered/configured live jobs passed; Tier-1 failed at TRON history HTTP 429 and missing transaction fixture. Agent is updating PR evidence; task remains IN PROGRESS.",
-            "stage": "Linux/Windows, frontend, security, browser, commercial passed; Tier-1 live smoke externally limited",
+            "agent_active": false,
+            "activity": "PR #414 exact head 7af2f93eaf1edf16e4b3b5dbdc013beba122b737: Linux and Windows each passed 1,135 tests/1 warning; both focused tests passed on Linux; frontend syntax/UI, security, browser and commercial passed. Configured/all-registered network jobs passed; Tier-1 was limited by TRON history HTTP 429 and a missing transaction fixture. No S12.10 agent or workflow activity remains; task is not accepted.",
+            "stage": "Exact-head CI terminal; PR awaits review and acceptance",
             "workflow_runs": [
               {
                 "id": 49007917888,
@@ -1777,7 +1777,7 @@
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49007917972"
               }
             ],
-            "verified_at": "2026-12-12 18:19:00 UTC",
+            "verified_at": "2026-12-12 18:20:15 UTC",
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/414"
           },
           "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/414"
