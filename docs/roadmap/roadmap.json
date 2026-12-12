@@ -219,20 +219,20 @@
           "wave": "v2",
           "priority": "P0",
           "next": "Test authentication recovery, session invalidation and scope denial",
-          "evidence": "Backend draft [PR #413](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/413), exact head `167c5461549cdaa05a7fba2d3473d0b20743febe`, adds fail-closed configured WebAuthn enrollment and session step-up; Linux/Windows each passed 1,140 tests/1 warning and frontend/security/browser/commercial/live checks passed. A separate UI branch `feat/s1-13-passkey-management-ui`, based on #413, is implementing owner-only credential listing/enrollment/revocation with explicit config/browser-unavailable states. Production RP/origin configuration and authenticator interoperability remain unverified.",
+          "evidence": "Backend draft [PR #413](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/413), exact head `167c5461549cdaa05a7fba2d3473d0b20743febe`, adds fail-closed configured WebAuthn enrollment/session step-up; Linux/Windows each passed 1,140 tests/1 warning and frontend/security/browser/commercial/live checks passed. UI draft [PR #423](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/423), exact head `1cb742cfe0a46c646f43debe664f21b635cd260a`, is stacked on #413. Exact-head isolated checks passed: `node --check frontend/loginux.js` exit 0; `node --test scripts/tests/test_loginux_ui.cjs` 6 passed/0 failed. No GitHub workflows are attached to this feature-base PR. S1.13 remains IN PROGRESS pending #413 integration, browser authenticator interoperability and authorized production RP/origin validation.",
           "active_execution": {
             "agent_id": "/root/frontend_s68",
             "role": "Frontend Engineering",
             "branch": "feat/s1-13-passkey-management-ui",
-            "latest_commit": "167c5461549cdaa05a7fba2d3473d0b20743febe",
-            "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/413",
+            "latest_commit": "1cb742cfe0a46c646f43debe664f21b635cd260a",
+            "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/423",
             "base_branch": "feat/s1-13-passkey-stepup",
             "base_sha": "167c5461549cdaa05a7fba2d3473d0b20743febe",
             "agent_active": true,
-            "activity": "Implementing the missing owner-only passkey management UI stacked on green PR #413: audit confirms GET safe metadata, registration options/verification and DELETE revoke endpoints; UI will reuse authenticated account-security controls, show config/browser unavailable states and require recent-auth step-up. No RP/origin will be invented.",
-            "stage": "Frontend audit complete; implementing enrollment/list/revocation UI and focused tests",
+            "activity": "Draft PR #423 adds owner-only passkey listing/enrollment/revocation UI stacked on PR #413. It reuses the authenticated API/session step-up, handles configuration and browser-unavailable states, and does not invent RP/origin values. Exact-head isolated checks passed: node --check frontend/loginux.js (exit 0), node --test scripts/tests/test_loginux_ui.cjs (6 passed/0 failed). No GitHub workflow runs attach to the feature-base PR.",
+            "stage": "Focused syntax/UI tests passed; stacked integration and authenticator/production verification pending",
             "workflow_runs": [],
-            "verified_at": "2026-12-12 19:26:32 UTC",
+            "verified_at": "2026-12-12 19:29:00 UTC",
             "parallel_agents": [
               {
                 "agent_id": "/root/backend_s28",
@@ -368,7 +368,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "Open PR #395 provides test-gated live network capability evidence: at exact head `c4c31e0ad49368559af74bd8db399055c95e179b`, Linux/Windows each passed 1,139/1 warning and bounded live coverage was 14 LIVE, 24 PARTIAL, 2 RATE_LIMITED across 40 registered; 15 LIVE, 21 PARTIAL, 1 RATE_LIMITED across 37 default-enabled. These are balance/history/transaction bounds, not complete advanced-feature support. Dependent draft [PR #422](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/422), head `e1fdba26f43cb873fd69758a0871293450e75556`, adds adapter-declaration tests across all 40 networks and a machine-readable contract artifact while explicitly preserving unverified capability limits. Exact-head CI is running; #395 remains unchanged and unmerged.",
+          "evidence": "Open draft PR #395's baseline exact head `c4c31e0ad49368559af74bd8db399055c95e179b` passed Linux/Windows 1,139 tests/1 warning and bounded live checks (40 registered: 14 LIVE/24 PARTIAL/2 RATE_LIMITED; 37 enabled: 15 LIVE/21 PARTIAL/1 RATE_LIMITED). Dependent draft [PR #422](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/422), head `e1fdba26f43cb873fd69758a0871293450e75556`, adds adapter-declaration contract tests across all 40 registered networks and publishes `all-registered-capability-contracts.json`; Linux passed 1,141 tests/1 warning and both new tests passed. The artifact reports PASS for all 40 declarations; all-registered, configured-source, Tier-1 live jobs, frontend, security, browser and commercial checks passed. Windows backend remains in progress. Declaration evidence is not proof of advanced live support; #395 remains an explicit dependency.",
           "next": "Generate the matrix from test results and show it in the Network centre and on network cards",
           "active_execution": {
             "agent_id": "/root/backend_s28",
@@ -380,28 +380,28 @@
             "dependency_base_branch": "feat/s2-7-network-capability-matrix",
             "dependency_base_sha": "c4c31e0ad49368559af74bd8db399055c95e179b",
             "agent_active": true,
-            "activity": "Dependent draft PR #422 adds test-derived adapter contract coverage for all 40 registered networks and a machine-readable artifact; its ancestry includes #395 because that is the declared dependency. Exact-head frontend and commercial checks passed; backend, browser, security and live workflows are running.",
-            "stage": "Follow-up implementation committed; exact-head CI running",
+            "activity": "PR #422 exact head e1fdba26f43cb873fd69758a0871293450e75556: Linux passed 1,141 tests/1 warning; both new 40-network contract tests passed. Frontend, security, browser and commercial checks passed. All-registered, configured-source, Tier-1 BTC/ETH/TRON live jobs and the 40-network JSON artifact passed. Windows backend remains in progress.",
+            "stage": "Linux/contract tests and all live jobs passed; Windows backend running",
             "workflow_runs": [
               {
                 "id": 49016017525,
                 "name": "AMLPro Live Network Smoke Checks",
-                "status": "in_progress",
-                "conclusion": null,
+                "status": "completed",
+                "conclusion": "success",
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49016017525"
               },
               {
                 "id": 49016017513,
                 "name": "AMLPro Browser Security Check",
-                "status": "in_progress",
-                "conclusion": null,
+                "status": "completed",
+                "conclusion": "success",
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49016017513"
               },
               {
                 "id": 49016017523,
                 "name": "AMLPro Security Checks",
-                "status": "queued",
-                "conclusion": null,
+                "status": "completed",
+                "conclusion": "success",
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49016017523"
               },
               {
@@ -426,7 +426,7 @@
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49016017627"
               }
             ],
-            "verified_at": "2026-12-12 19:26:32 UTC"
+            "verified_at": "2026-12-12 19:29:00 UTC"
           }
         },
         {
