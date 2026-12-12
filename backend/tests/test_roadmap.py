@@ -25,8 +25,8 @@ def test_percentages_come_from_status_weights():
 def test_every_evidence_file_exists():
     for s in roadmap.load()["sections"]:
         for item in s["items"]:
-            for ref in re.findall(r"((?:jarvis/|backend/)?tests/[\w*./]+\.py|scripts/tests/[\w.]+\.cjs|docs/[\w./]+\.md)", item.get("evidence", "")):
-                pattern = ref if ref.startswith(("scripts", "docs", "jarvis/", "backend/")) else "backend/" + ref
+            for ref in re.findall(r"((?:backend/)?tests/[\w*./]+\.py|scripts/tests/[\w.]+\.cjs|docs/[\w./]+\.md)", item.get("evidence", "")):
+                pattern = ref if ref.startswith(("scripts", "docs", "backend/")) else "backend/" + ref
                 assert glob.glob(str(ROOT / pattern)), f"{item['id']}: {ref} not found"
 
 

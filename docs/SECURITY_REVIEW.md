@@ -40,8 +40,6 @@ fixed, and where an outside reviewer should spend their time. It is not a substi
 - Outbound requests: server-side requests to blockchain sources, OSINT (RDAP, DNS-over-HTTPS, crt.sh, Wayback) and
   alert webhooks. Check the redirect guard, the host allowlist (`docs/EGRESS_HOSTS.txt`) and SSRF protections.
 - Evidence uploads: size and type limits. Malware scanning is not enabled (S1.8 is waiting on the owner).
-- JARVIS on the owner's PC: the loopback-only listener, the token, approval binding and the opt-in Telegram channel
-  (`jarvis/`).
 - The public scam-report form: abuse, rate limits and review workflow.
 
 ## How to repeat this pass

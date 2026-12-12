@@ -19,7 +19,7 @@ Reviewed 2026-12-11 against `main` (#298). Status per item is in [`ROADMAP.md`](
 |---|---|---|
 | LLM engine | No LLM yet | Provider abstraction, **off by default**. Local Ollama on the owner's PC, or a hosted key the owner adds. Railway's free tier cannot run a local model. The LLM only summarises retrieved evidence with citations and cannot change scores. |
 | OSINT engine | Not started | Start with domains/URLs of scam sites: RDAP (WHOIS), DNS, certificate transparency (crt.sh), Wayback Machine. All free, no personal data. |
-| JARVIS | Not started | See [`JARVIS_PLAN.md`](JARVIS_PLAN.md). Local only, free components. |
+| JARVIS | Removed | Owner decision 2026-12-12: JARVIS is not part of AMLPro; code and roadmap section removed. |
 | Risk calibration | Weights are provisional | Build 30–50 labelled golden cases from public incidents (OFAC listings, published hack reports) and test the score bands. |
 | Tier-1 networks | BTC/ETH/TRON checked by hand | A repeatable live check script that writes `TEST_RESULTS.md`. |
 | Backups | No restore drill | Scheduled SQLite backup to a private location plus one documented restore. |
