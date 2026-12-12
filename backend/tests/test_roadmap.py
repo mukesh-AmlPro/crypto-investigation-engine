@@ -53,8 +53,8 @@ def test_only_verified_active_task_rows_receive_green_marker():
 
     rendered = roadmap.render(data)
     assert "| S1.10 | v2 | P1 | Retention controls" in rendered
-    assert "| 🟢 ACTIVE · IN PROGRESS |" in next(line for line in rendered.splitlines() if line.startswith("| S1.10 |"))
-    assert "| 🟢 ACTIVE · IN PROGRESS |" in next(line for line in rendered.splitlines() if line.startswith("| S7.8 |"))
+    assert "| **🟢 ACTIVE · IN PROGRESS** |" in next(line for line in rendered.splitlines() if line.startswith("| S1.10 |"))
+    assert "| **🟢 ACTIVE · IN PROGRESS** |" in next(line for line in rendered.splitlines() if line.startswith("| S7.8 |"))
     assert "| 🟢 ACTIVE" not in next(line for line in rendered.splitlines() if line.startswith("| S12.8 |"))
 
     blocked = {"status": "BLOCKED", "active_execution": {"agent_active": True}}
