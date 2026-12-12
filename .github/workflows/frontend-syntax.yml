@@ -112,3 +112,6 @@ jobs:
 
       - name: Run read-only simulation UI regressions
         run: node --test scripts/tests/test_simulate_ui.cjs
+
+      - name: Run network source health UI regressions
+        run: node --test scripts/tests/test_source_health_ui.cjs
