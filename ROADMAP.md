@@ -6,11 +6,11 @@ Mission: Detect Early. Investigate Deeply. Verify Everything. Prevent Financial 
 
 Expanded V2 strategy and acceptance gates: [V2 mission](docs/roadmap/V2_MISSION.md).
 
-## Overall: 39.05% ▓▓▓▓░░░░░░
+## Overall: 39.21% ▓▓▓▓░░░░░░
 
 Monochrome progress bars and percentages; status labels indicate verification stage.
 
-ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 0 · IN PROGRESS: 34 · BLOCKED: 0 · NOT STARTED: 91 · total items: 190
+ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 0 · IN PROGRESS: 35 · BLOCKED: 0 · NOT STARTED: 90 · total items: 190
 
 Percentages are calculated from status weights, not estimated: NOT STARTED = 0.00%, IN PROGRESS = 30.00%, BLOCKED = 0.00%, CODE COMPLETE = 60.00%, TESTING = 80.00%, ACCEPTED = 100.00%. Code being complete is not the same as being accepted: ACCEPTED needs CI tests plus a production check with real data.
 
@@ -19,7 +19,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | Wave | Meaning | Items | Progress | Stage |
 |---|---|---|---|---|
 | v1 | Original roadmap: built and accepted in production. | 59 | 100.00% ▓▓▓▓▓▓▓▓▓▓ | Done (accepted in production) |
-| v2 | Expanded V2: global crypto crime prevention and forensic intelligence, 2027–2029; eight tools, no additional standalone products. Existing acceptance evidence retained. | 131 | 11.60% ▓░░░░░░░░░ | Started |
+| v2 | Expanded V2: global crypto crime prevention and forensic intelligence, 2027–2029; eight tools, no additional standalone products. Existing acceptance evidence retained. | 131 | 11.83% ▓░░░░░░░░░ | Started |
 
 ## Sections
 
@@ -36,7 +36,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | [S9 AMLPro Assistant and LLM engine](#s9) | 35.38% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 6.67% ▓░░░░░░░░░ | Started | 4 | 0 | 0 | 2 | 0 | 7 |
 | [S10 OSINT engine](#s10) | 23.08% ▓▓░░░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 9.09% ▓░░░░░░░░░ | Started | 3 | 0 | 0 | 0 | 0 | 10 |
 | [S11 Admin control centre](#s11) | 53.75% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 7.50% ▓░░░░░░░░░ | Started | 4 | 0 | 0 | 1 | 0 | 3 |
-| [S12 Website, design and legal](#s12) | 42.86% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 20.00% ▓▓░░░░░░░░ | Started | 4 | 1 | 0 | 4 | 0 | 5 |
+| [S12 Website, design and legal](#s12) | 45.00% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 23.00% ▓▓░░░░░░░░ | Started | 4 | 1 | 0 | 5 | 0 | 4 |
 | [S13 Knowledge and research programme](#s13) | 6.67% ▓░░░░░░░░░ | — | 6.67% ▓░░░░░░░░░ | Started | 0 | 0 | 0 | 2 | 0 | 7 |
 
 ## Deferred by the owner (not counted in the percentages)
@@ -292,7 +292,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S11.8 | v2 | P1 | Independent quality and impact dashboard | **NOT STARTED** | — | Publish trace accuracy, false positives, latency median/p95, evidence and verified outcomes; extend S11.6 |
 
 <a id="s12"></a>
-## S12 Website, design and legal: 42.86% · v1 100.00% · v2 20.00% (Started)
+## S12 Website, design and legal: 45.00% · v1 100.00% · v2 23.00% (Started)
 
 | ID | Wave | Priority | Item | Status | Evidence | Next step |
 |---|---|---|---|---|---|---|
@@ -307,7 +307,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S12.11 | v2 | P1 | Public "Report incorrect attribution" form feeding the correction centre (S7.13) | **NOT STARTED** | — | Rate-limited form, review queue, no auto changes |
 | S12.12 | v2 | P2 | About and support pages | **NOT STARTED** | — | Operator identity waits for business registration (S12.5) |
 | S12.13 | v2 | P1 | Simpler navigation with three entry paths: Investigate, Screen, Build a case | **NOT STARTED** | — | Header with Platform, Solutions, Networks, Resources; three task buttons under the search |
-| S12.14 | v2 | P1 | Public safety portal using existing eight tools | **NOT STARTED** | — | Wallet, transaction, token, website, approvals, preview, scam report, trace and watch entry points |
+| S12.14 | v2 | P1 | Public safety portal using existing eight tools | **🟢 ACTIVE · IN PROGRESS** | Active branch `feat/s12-14-public-safety-portal`, verified commit [`745d3b5b022d3e48aedf2a8e86de53b5a257cdd9`](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/745d3b5b022d3e48aedf2a8e86de53b5a257cdd9): adds `frontend/public-safety.html` and a discoverable link in `frontend/products.js`. Route, destination and safety-claim tests are in progress. Not complete or accepted. | Wallet, transaction, token, website, approvals, preview, scam report, trace and watch entry points |
 | S12.15 | v2 | P1 | Accessible multilingual professional workspace | **IN PROGRESS** | Draft [PR #417](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/417), exact head `6429900db6072ea65623a080aec17e9f933ca57d`, adds expandable English/Hindi workspace guidance in `frontend/shell.js`. Exact-head Linux and Windows backend suites each passed 1,133 tests/1 warning (Windows 508.47s); frontend/navigation regression passed 3/3, security, browser-security, commercial and all live-network checks passed. S12.15 remains IN PROGRESS and is not accepted: full workspace localization/accessibility coverage and review/integration remain. | Responsive navigation, keyboard access, dark/light and English/Hindi guidance |
 | S12.16 | v2 | P0 | Public service legal and capacity release gate | **NOT STARTED** | — | First four months free service with fair-use limits; terms, privacy, AUP, notices, correction, trademark and regulatory review; preserve owner deferrals |
 
