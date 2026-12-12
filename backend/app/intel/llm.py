@@ -39,7 +39,12 @@ SYSTEM = ("You write a short investigation summary for a financial-crime analyst
 
 
 def config() -> dict:
-    return {"provider": os.getenv("AMLPRO_LLM_PROVIDER", "off").strip().lower() or "off",
+    provider = os.getenv("AMLPRO_LLM_PROVIDER", "").strip().lower()
+    if not provider:
+        # Set from Control centre: a base URL, model and key together mean a hosted OpenAI-compatible provider.
+        provider = "openai-compatible" if all(os.getenv(k, "").strip() for k in
+                                              ("AMLPRO_LLM_BASE_URL", "AMLPRO_LLM_MODEL", "AMLPRO_LLM_API_KEY")) else "off"
+    return {"provider": provider,
             "base_url": os.getenv("AMLPRO_LLM_BASE_URL", "").strip().rstrip("/"),
             "model": os.getenv("AMLPRO_LLM_MODEL", "").strip(),
             "api_key": os.getenv("AMLPRO_LLM_API_KEY", "").strip()}

@@ -18,6 +18,7 @@ api.blockscout.com
 api.brevo.com
 api.chaingate.dev
 api.etherscan.io
+api.groq.com
 api.koios.rest
 api.mainnet-beta.solana.com
 api.mainnet.aptoslabs.com
@@ -75,6 +76,7 @@ flare-api.flare.network
 flare-explorer.flare.network
 forno.celo.org
 free.rpc.fastnear.com
+generativelanguage.googleapis.com
 github.com
 graphql.mainnet.sui.io
 hooks.slack.com
