@@ -381,8 +381,8 @@
             "latest_commit": "85b1f226f81ae717ada0fbb3c170b74a3b7861e1",
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/420",
             "agent_active": true,
-            "activity": "Backend PR #420 adds sanctions freshness metadata to wallet/transaction results; Linux passed 1,135 tests/1 warning, frontend/security/browser/commercial/live checks passed, Windows remains running. Frontend agent is implementing the sync-status display on a separate stacked branch based on the green PR #406 head; no merge or acceptance claimed.",
-            "stage": "Backend PR #420 Windows regression running; complementary frontend implementation underway",
+            "activity": "Backend PR #420 exact head 85b1f226f81ae717ada0fbb3c170b74a3b7861e1: Linux passed 1,135 tests/1 warning; frontend syntax, security, browser, commercial and live-network checks passed. Windows backend remains active. Frontend agent is implementing the sync-status UI on a separate stacked branch based on green PR #406; no acceptance claimed.",
+            "stage": "Linux, frontend, security, browser, commercial and live checks passed; Windows backend running; frontend UI implementation underway",
             "workflow_runs": [
               {
                 "id": 49013690375,
@@ -394,8 +394,8 @@
               {
                 "id": 49013690475,
                 "name": "AMLPro Live Network Smoke Checks",
-                "status": "in_progress",
-                "conclusion": null,
+                "status": "completed",
+                "conclusion": "success",
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49013690475"
               },
               {
@@ -427,7 +427,7 @@
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49013690510"
               }
             ],
-            "verified_at": "2026-12-12 19:12:00 UTC",
+            "verified_at": "2026-12-12 19:14:00 UTC",
             "parallel_agents": [
               {
                 "agent_id": "/root/frontend_s68",
