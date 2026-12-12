@@ -97,6 +97,8 @@ def test_authenticated_health_history_endpoint_returns_bounded_summary():
     assert len(payload["events"]) == 1
     assert payload["events"][0]["checks"]["history"] == "partial: limited coverage"
     assert client.get("/api/v1/chains/health/history?network=not-a-network").status_code == 404
+    # Registered networks remain queryable even when switched off by default.
+    assert client.get("/api/v1/chains/health/history?network=monero").status_code == 200
     assert client.get("/api/v1/chains/health/history?limit=0").status_code == 422
     assert client.get("/api/v1/chains/health/history?limit=51").status_code == 422
 
