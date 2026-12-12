@@ -10,5 +10,6 @@ test('wallet investigation makes trace optional and renders weighted evidence wi
   assert.match(js, /Calculate indirect exposure \(2-hop trace\)/);
   assert.match(js, /renderTraceExposure/);
   assert.match(js, /Partial coverage can omit paths/);
+  assert.match(js, /Trace sources:/);
   assert.match(js, /txLink\(network, hash\)/);
 });
