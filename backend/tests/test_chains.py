@@ -1243,3 +1243,19 @@ def test_mined_transaction_without_receipt_reads_the_explorer(transport):
 
 def test_etherscan_calls_are_paced_for_the_shared_free_quota():
     assert base.HOST_MIN_INTERVAL["api.etherscan.io"] >= 1 / 3
+
+
+def test_etherscan_token_transfers_count_as_confirmed(mock, monkeypatch):
+    """A token Transfer row only exists for a successful transaction. Marking it "success" lets exchange-deposit
+    clustering (S3.6) use USDT and other token deposits, not just native coin."""
+    from app.intel import account_clustering as ac
+
+    monkeypatch.setenv("AMLPRO_ETHERSCAN_API_KEY", "k")
+    monkeypatch.setenv("AMLPRO_EVM_RPC_HISTORY", "off")
+    mock([("GET", "action=txlist", None, {"status": "0", "message": "No transactions found", "result": []}),
+          ("GET", "action=tokentx", None, {"status": "1", "result": [
+              {"hash": "0xt1", "from": ETH, "to": CP, "value": "5000000", "tokenSymbol": "USDT", "tokenDecimal": "6",
+               "contractAddress": "0x" + "d" * 40, "timeStamp": "1700000000", "blockNumber": "5"}]})])
+    hist = run(get_adapter("bnb-smart-chain").history(ETH))
+    assert hist["items"][0]["status"] == "success" and hist["items"][0]["kind"] == "token"
+    assert ac._confirmed(hist["items"][0])

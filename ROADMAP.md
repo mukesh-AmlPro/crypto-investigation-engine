@@ -4,7 +4,7 @@ Generated from `docs/roadmap/roadmap.json` by `scripts/roadmap.py` · last updat
 
 ## Overall: 88% █████████░
 
-ACCEPTED: 34 · TESTING: 32 · CODE COMPLETE: 4 · IN PROGRESS: 1 · BLOCKED: 0 · NOT STARTED: 0 · total items: 71
+ACCEPTED: 35 · TESTING: 31 · CODE COMPLETE: 4 · IN PROGRESS: 1 · BLOCKED: 0 · NOT STARTED: 0 · total items: 71
 
 Percentages are calculated from status weights, not estimated: NOT STARTED = 0%, IN PROGRESS = 30%, BLOCKED = 0%, CODE COMPLETE = 60%, TESTING = 80%, ACCEPTED = 100%. Code being complete is not the same as being accepted: ACCEPTED needs CI tests plus a production check with real data.
 
@@ -18,7 +18,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0%,
 | [S4 AMLPro Explorer](#s4) | 88% █████████░ | 3 | 1 | 1 | 0 | 0 | 0 |
 | [S5 AMLPro DeFi](#s5) | 100% ██████████ | 3 | 0 | 0 | 0 | 0 | 0 |
 | [S6 AMLPro Monitor](#s6) | 83% ████████░░ | 2 | 3 | 1 | 0 | 0 | 0 |
-| [S7 AMLPro Risk](#s7) | 91% █████████░ | 4 | 3 | 0 | 0 | 0 | 0 |
+| [S7 AMLPro Risk](#s7) | 94% █████████░ | 5 | 2 | 0 | 0 | 0 | 0 |
 | [S8 AMLPro Cases and workspace](#s8) | 92% █████████░ | 3 | 2 | 0 | 0 | 0 | 0 |
 | [S9 AMLPro Assistant and LLM engine](#s9) | 85% ████████░░ | 1 | 3 | 0 | 0 | 0 | 0 |
 | [S10 OSINT engine](#s10) | 100% ██████████ | 2 | 0 | 0 | 0 | 0 | 0 |
@@ -80,7 +80,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0%,
 | S3.3 | 3D canvas | **ACCEPTED** | scripts/tests/test_flow3d_ui.cjs; production 2026-12-10 | — |
 | S3.4 | Where the funds went (destinations, case report) | **TESTING** | PR #291, #297; tests/test_destinations.py | — |
 | S3.5 | Cross-chain bridge correlation with evidence | **CODE COMPLETE** | docs/CROSSCHAIN_EVIDENCE.md | Live check on one ETH to Arbitrum bridge case |
-| S3.6 | Account-model (EVM) wallet clustering | **TESTING** | Common EOA funder (low) + shared exchange deposit address (medium) in backend/app/intel/account_clustering.py; backend/tests/test_account_clustering.py | Production check on a wallet that paid an exchange deposit address (needs exchange labels) |
+| S3.6 | Account-model (EVM) wallet clustering | **TESTING** | Common EOA funder (low) + shared exchange deposit address (medium) in backend/app/intel/account_clustering.py; backend/tests/test_account_clustering.py; 2026-12-12: production check found token transfers had no status, so USDT deposits were ignored by the deposit heuristic; fixed (token transfer rows are marked success) | Production check on a wallet that paid an exchange deposit address (needs exchange labels) |
 
 <a id="s4"></a>
 ## S4 AMLPro Explorer: 88%
@@ -115,7 +115,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0%,
 | S6.6 | Inflow alert when flagged funds reach a watched address | **TESTING** | backend/app/intel/flagged_inflow.py; backend/tests/test_flagged_inflow.py; alert explanation in frontend/monitoring.js | Production check: blacklist a test address, send from it to a watched address |
 
 <a id="s7"></a>
-## S7 AMLPro Risk: 91%
+## S7 AMLPro Risk: 94%
 
 | ID | Item | Status | Evidence | Next step |
 |---|---|---|---|---|
@@ -123,7 +123,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0%,
 | S7.2 | USDT/USDC issuer freeze status | **ACCEPTED** | PR #286; production frozen TRON address 2026-12-11 | — |
 | S7.3 | Explainable risk score | **TESTING** | docs/RISK_METHODOLOGY.md; calibrated on 15 golden cases (risk-0.2, S7.4); every floor states its reason | Real-case review with S7.4 |
 | S7.4 | Risk score calibration on golden test cases | **TESTING** | backend/tests/golden/risk_cases.json (15 cases); backend/tests/test_risk_golden.py; floors documented in docs/RISK_METHODOLOGY.md (risk-0.2) | Owner/analyst reviews 20 real past cases for false positives and negatives |
-| S7.5 | Custom risk rules | **TESTING** | PR #298; tests/test_risk_rules.py | Needs exchange/scam labels on counterparties to fire in production (see S7.7); create a rule on a category that has labels |
+| S7.5 | Custom risk rules | **ACCEPTED** | Production check 2026-12-12: a test rule "exchange, sent to, low" raised a real Ethereum sender to "Suspicious / Under Review" with the hit on the labelled Binance hot wallet (counterparty, amount, asset, transactions listed); test rule deleted afterwards. |  |
 | S7.6 | Organisation blacklist / whitelist | **ACCEPTED** | Production 2026-12-12: a blacklisted test address screened as 'Suspicious / Under Review' with the list reason; after removal the match was gone |  |
 | S7.7 | Compliance hotspots | **ACCEPTED** | PR #289; production 2026-12-11 First pack: backend/app/intel/label_packs/exchange_por_binance.json (39 Binance wallets on Ethereum, BNB Smart Chain, TRON and Bitcoin from Binance's own proof-of-reserves post; every address checksum-validated); backend/tests/test_labels_packs_exchange.py; production 2026-12-12: Binance 14 (Ethereum) and a TRON reserve wallet show the exchange label; second pack: Bitfinex public wallet list (46 wallets on 19 networks, commit-pinned) |  |
 
