@@ -366,7 +366,7 @@ async def create_investigation_snapshot(case_id: str, request: Request,
             raise ValueError("invalid snapshot shape")
         data = json.dumps({"schema_version": 1, "graph": graph}, sort_keys=True,
                           separators=(",", ":"), ensure_ascii=False, allow_nan=False).encode("utf-8")
-    except (UnicodeDecodeError, json.JSONDecodeError, TypeError, ValueError, RecursionError):
+    except (UnicodeDecodeError, UnicodeEncodeError, json.JSONDecodeError, TypeError, ValueError, RecursionError):
         raise HTTPException(status_code=422, detail="Snapshot must contain schema_version 1 and a graph with nodes and edges") from None
     if len(data) > limit:
         raise HTTPException(status_code=413, detail="Canonical investigation snapshot exceeds the configured size limit")
