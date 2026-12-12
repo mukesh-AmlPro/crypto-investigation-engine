@@ -448,6 +448,27 @@ function defiParties(e) {
   return ['sender', 'recipient', 'to', 'user', 'on_behalf_of', 'liquidator', 'initiator', 'owner', 'receiver', 'buyer', 'dst', 'src', 'token_in', 'token_out', 'token0', 'token1', 'reserve', 'asset', 'collateral_asset', 'debt_asset']
     .filter(k => f[k]).map(k => `${esc(k)}: ${addrLink(TX.network, f[k])}`).join('<br>');
 }
+function defiActivityNarrative(d) {
+  const events = Array.isArray(d && d.events) ? d.events : [];
+  if (!events.length) return '<p class="hint">No catalogued DeFi receipt event was decoded. This does not establish that the transaction had no DeFi activity.</p>';
+  const txReference = TX && TX.network && TX.tx_hash ? txLink(TX.network, TX.tx_hash) : 'transaction reference unavailable';
+  const entries = events.map(e => {
+    const item = e && typeof e === 'object' ? e : {};
+    const log = Number.isInteger(item.log_index) ? item.log_index : '—';
+    const event = esc(item.event || 'unnamed event');
+    const action = esc(String(item.action || 'event').replace(/_/g, ' '));
+    const contract = item.contract ? addrLink(TX.network, item.contract) : 'contract unavailable';
+    const attribution = item.attribution && typeof item.attribution === 'object' ? item.attribution : {};
+    const level = ['OFFICIAL CONTRACT', 'FACTORY VERIFIED', 'SIGNATURE ONLY'].includes(attribution.level) ? attribution.level : 'UNVERIFIED';
+    const verifiedName = (level === 'OFFICIAL CONTRACT' || level === 'FACTORY VERIFIED') && typeof attribution.protocol === 'string' && attribution.protocol;
+    const attributionText = verifiedName
+      ? `Attribution: ${esc(level)} — ${esc(attribution.protocol)}${attribution.contract_label ? ' (' + esc(attribution.contract_label) + ')' : ''}.`
+      : `Attribution: ${esc(level)}; no protocol attribution is stated.`;
+    return `<li><b>Log ${esc(log)}:</b> decoded ${event} event (action ${action}) was emitted by ${contract}. Transaction evidence: ${txReference}.<br><span class="hint">${attributionText}</span><br><span class="hint">Decoded amounts: ${defiAmounts(item)}</span>${defiParties(item) ? '<br><span class="hint">Decoded parties: ' + defiParties(item) + '</span>' : ''}</li>`;
+  }).join('');
+  return '<section class="defi-narrative" aria-label="Decoded DeFi activity narrative"><h3 style="font-size:14px;margin-top:12px">Observed activity narrative</h3><p class="hint">This summarizes decoded receipt logs. It is not a complete economic reconstruction, and event signatures alone do not identify a protocol.</p><ol>' + entries + '</ol></section>';
+}
+
 function balDelta(c) {
   const neg = String(c.raw_delta).startsWith('-');
   const amt = c.delta != null ? c.delta : c.raw_delta + ' (raw)';
@@ -496,7 +517,7 @@ $('txDefiBtn').addEventListener('click', async () => {
   try {
     const d = await api(`/api/v1/intel/defi/${encodeURIComponent(TX.network)}/tx/${encodeURIComponent(TX.tx_hash)}`);
     const acts = Object.entries(d.actions).map(([k, v]) => `${esc(k.replace('_', ' '))} × ${v}`).join(' · ') || 'none';
-    panel.innerHTML = `<p><b>${d.decoded_count}</b> DeFi event(s) of ${d.log_count} log(s) · ${acts}${d.protocols.length ? ' · Protocols: <b>' + d.protocols.map(esc).join(', ') + '</b>' : ''}${d.truncated ? ' · <b>Truncated by safety limits</b>' : ''}</p>` +
+    panel.innerHTML = defiActivityNarrative(d) + `<p><b>${d.decoded_count}</b> DeFi event(s) of ${d.log_count} log(s) · ${acts}${d.protocols.length ? ' · Protocols: <b>' + d.protocols.map(esc).join(', ') + '</b>' : ''}${d.truncated ? ' · <b>Truncated by safety limits</b>' : ''}</p>` +
       (d.mixer_interaction && d.mixer_interaction.detected ? `<div class="message ${d.mixer_interaction.attributed ? 'error' : ''}"><b>Mixer interaction${d.mixer_interaction.attributed ? ' (official mixer contract)' : ' (mixer-style event, contract not attributed)'}.</b> ${esc(d.mixer_interaction.note)}</div>` : '') +
       (d.events.length ? '<div class="tablewrap">' + table(['Log', 'Action', 'Contract', 'Attribution', 'Parties', 'Amounts'], d.events.map(e => [
         e.log_index ?? '—', esc(e.action.replace('_', ' ')) + `<br><span class="hint">${esc(e.event)}</span>`, addrLink(TX.network, e.contract),
