@@ -1657,7 +1657,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "[PR #411](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/411), exact head `082ad994c2206b05fbdd988af5ea45e8afaba524`: removes 12 inert duplicate resources, leaves one responsive four-card section, and adds 8 unique data-linked tour modules. Focused tests now assert one resources collection and all 8 unique module IDs. Linux backend 1,134 passed/1 warning; frontend, security, browser and commercial passed. All-registered/configured-source checks passed; Tier-1 failed on Ethereum history/trace timeouts and missing transaction fixture (BTC/TRON passed). Windows regression remains in progress; S12.9 is not accepted.",
+          "evidence": "[PR #411](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/411), exact head `082ad994c2206b05fbdd988af5ea45e8afaba524`: removes 12 inert duplicate resources, keeps one responsive four-card section, and provides 8 unique data-linked tour modules. Linux and Windows backend each 1,134 passed/1 warning; frontend, security, browser and commercial checks passed. Configured-source and all-registered checks passed; Tier-1 failed on Ethereum history/trace timeouts and missing transaction fixture (BTC/TRON passed). S12.9 remains IN PROGRESS, not accepted.",
           "next": "Merge remaining repeated blocks; 8-module tour",
           "active_execution": {
             "agent_id": "/root/frontend_s68",
@@ -1665,14 +1665,15 @@
             "branch": "feat/s12-9-homepage-consolidation",
             "latest_commit": "082ad994c2206b05fbdd988af5ea45e8afaba524",
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/411",
-            "agent_active": true,
-            "activity": "Linux backend 1,134 passed/1 warning; focused frontend tests, security, browser and commercial passed. All-registered/configured-source live jobs passed; Tier-1 failed for Ethereum history/trace timeouts and an unavailable transaction fixture. Windows regression remains active.",
-            "stage": "Windows regression / live smoke",
+            "agent_active": false,
+            "activity": "All exact-head CI is terminal. Windows/Linux and frontend/security/browser/commercial passed; Tier-1 external provider checks failed as recorded. No S12.9 workflow or implementation activity remains active.",
+            "stage": "CI terminal; acceptance pending",
             "workflow_runs": [
               {
                 "id": 49005266663,
                 "name": "AMLPro Trace Backend Tests",
-                "status": "in_progress",
+                "status": "completed",
+                "conclusion": "success",
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49005266663"
               },
               {
@@ -1711,7 +1712,7 @@
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49005266642"
               }
             ],
-            "verified_at": "2026-12-12 17:45:00 UTC"
+            "verified_at": "2026-12-12 17:52:00 UTC"
           }
         },
         {
@@ -1720,8 +1721,17 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "2D/3D toggle and illustrative label exist",
-          "next": "Rename 4D; detail panel in demo"
+          "evidence": "Existing demo interaction audit is active on main-derived work. The current implementation defaults to 3D, labels the replay control “4D”, and has a node/edge detail drawer; exact visual interaction, accessibility and test overlap are being verified before the focused change. No implementation or acceptance claim yet.",
+          "next": "Rename 4D; detail panel in demo",
+          "active_execution": {
+            "agent_id": "/root/frontend_s68",
+            "role": "Frontend Engineering",
+            "agent_active": true,
+            "activity": "Auditing the demo graph interaction, default view, replay label and existing detail drawer; checking active PR/file overlap before creating the focused task branch.",
+            "stage": "Analysing",
+            "workflow_runs": [],
+            "verified_at": "2026-12-12 17:52:00 UTC"
+          }
         },
         {
           "id": "S12.11",
