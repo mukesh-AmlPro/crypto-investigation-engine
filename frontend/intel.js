@@ -813,7 +813,7 @@ async function loadNetworks() {
   const sb = s => `<span class="badge ${s === 'LIVE' ? 'b-ok' : s === 'UNAVAILABLE' || s === 'DEGRADED' ? 'b-bad' : 'b-warn'}">${esc(s)}</span>`;
   $('ncTable').innerHTML = table(['Network', 'Family', 'Implementation', 'Live status', 'Latest block', 'Last check', 'Latency', 'Capabilities', 'Sources', 'Notes'], d.networks.map(n => {
     const h = n.health || {}; return [`<b>${esc(n.name)}</b><br><span class="hint">${esc(n.symbol)}</span>`, esc(n.family), esc(n.implementation_status), sb(n.runtime_status), esc(h.latest_block || '—'), esc(fmtTime(h.checked_at)),
-      h.latency_ms ? h.latency_ms + ' ms' : '—', esc(n.capabilities.join(', ')), n.sources.map(s => `<a class="link" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a>`).join('<br>'),
+      h.latency_ms ? h.latency_ms + ' ms' : '—', window.AMLProNetworkCapabilities ? window.AMLProNetworkCapabilities.matrixHtml(n) : esc(n.capabilities.join(', ')), n.sources.map(s => `<a class="link" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a>`).join('<br>'),
       esc([n.requires_key ? `${n.requires_key.capability} needs ${n.requires_key.env}` : '', n.limitations || '', h.checks ? Object.entries(h.checks).filter(([, v]) => v !== 'ok').map(([k, v]) => k + ': ' + v).join('; ') : ''].filter(Boolean).join(' · ') || '—')]; }));
 }
 $('ncCheck').addEventListener('click', async () => { $('ncCheck').disabled = true; msg($('ncMessage'), 'Checking every enabled network against its real sources (a minute or two)…', '');
