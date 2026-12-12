@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Public blockchain, sanctions and open-source intelligence sources used by AMLPro, with provenance and coverage caveats.">
+<title>AMLPro | Data Sources and Provenance</title>
+<link rel="stylesheet" href="/dashboard/methodology.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header><nav aria-label="Public research pages">
+<a href="/">AMLPro</a><a href="/dashboard/methodology.html">Methodology</a>
+<a href="/dashboard/data-sources.html" aria-current="page">Data sources</a><a href="/dashboard/limitations.html">Limitations</a>
+</nav></header>
+<main id="main">
+<p class="eyebrow">Sources and provenance</p>
+<h1>Where investigation data comes from</h1>
+<p class="lead">AMLPro retrieves public blockchain data and public intelligence sources. Each result should be reviewed with its source and freshness metadata where supplied.</p>
+<p class="muted">Reviewed 12 December 2026 against docs/DATA_SOURCES.md. This page describes source categories; the source and retrieval metadata on an individual result is authoritative for that result.</p>
+<section class="panel">
+<h2>Source categories</h2>
+<div class="wrap"><table>
+<thead><tr><th scope="col">Category</th><th scope="col">Examples documented by AMLPro</th><th scope="col">What to check</th></tr></thead>
+<tbody>
+<tr><th scope="row">Blockchain data</th><td>Public RPC nodes and explorers, including Blockstream Esplora, Ethereum-compatible public nodes, Blockscout, TronGrid and chain-specific public services.</td><td>Provider, network, retrieval time, rate limits, history depth, pagination and partial-coverage notes.</td></tr>
+<tr><th scope="row">Sanctions</th><td>OFAC SDN digital-currency address identifiers explicitly published in the ingested list snapshot.</td><td>Exact address match, source/list version, publication date, last successful sync and stale/failed-sync warning. AMLPro does not convert a person or entity name into a wallet address.</td></tr>
+<tr><th scope="row">Address labels</th><td>Analyst-submitted, imported or bundled labels with their recorded source and review classification.</td><td>Source URL or reference, classification, confidence, review status and whether the record is pending or approved.</td></tr>
+<tr><th scope="row">Public OSINT</th><td>Public RDAP, DNS, certificate-transparency and web-archive lookups where enabled.</td><td>Lookup time, source, returned fields and whether the result is current, historical or incomplete.</td></tr>
+</tbody></table></div>
+</section>
+<section class="panel note">
+<h2>Provider terms and freshness</h2>
+<p>Public endpoints can change terms, impose rate limits, prune history or become unavailable. Optional provider configuration may affect availability. AMLPro should report an unavailable or partial source rather than silently treating missing data as a clean result.</p>
+<p>Source labels and public accessibility do not grant permission to redistribute provider data. Consult each provider’s current terms and the repository’s source documentation before building a downstream data service.</p>
+</section>
+<p>Read the <a href="/dashboard/methodology.html#how-to-read">methodology and how to read findings</a>, plus <a href="/dashboard/limitations.html">coverage limitations</a>.</p>
+</main>
+<footer>Source descriptions are summaries; inspect each result’s provenance and the source’s current terms.</footer>
+<script src="/dashboard/sitefooter.js" defer></script>
+</body></html>
