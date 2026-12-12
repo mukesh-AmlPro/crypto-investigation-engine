@@ -188,3 +188,11 @@ def test_labelled_service_sender_is_excluded():
     from app.intel import account_clustering as ac
     assert "labelled exchange" in ac.service_wallet_reason([{"category": "exchange", "label": "Coinbase"}], None)
     assert ac.service_wallet_reason([{"category": "scam", "label": "x"}], {"items": []}) is None
+
+
+def test_spam_rows_do_not_make_a_person_look_like_a_hot_wallet():
+    from app.intel import account_clustering as ac
+    me = "0x" + "1" * 40
+    spam = [{"from_address": "0x" + f"{i:02x}" * 20, "to_address": me, "flags": ["lookalike_token"]} for i in range(30)]
+    real = [{"from_address": me, "to_address": "0x" + "2" * 40}]
+    assert ac.service_wallet_reason([], {"items": spam + real}, me) is None
