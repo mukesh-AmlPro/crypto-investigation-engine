@@ -42,5 +42,13 @@
     $('crPdf').addEventListener('click', () => downloadGet(`/api/v1/cases/${encodeURIComponent(selectedCaseId)}/report?format=pdf`, `case-report-${selectedCaseId}.pdf`).catch(err => notify(err.message, 'error')));
     $('crStr').addEventListener('click', () => downloadGet(`/api/v1/cases/${encodeURIComponent(selectedCaseId)}/report?format=str-facts`, `str-facts-${selectedCaseId}.md`).catch(err => notify(err.message, 'error')));
     $('crJson').addEventListener('click', () => downloadGet(`/api/v1/cases/${encodeURIComponent(selectedCaseId)}/report?format=json`, `case-report-${selectedCaseId}.json`).catch(err => notify(err.message, 'error')));
+    const methodologyLink = document.createElement('a');
+    methodologyLink.href = '/dashboard/methodology.html#how-to-read';
+    methodologyLink.target = '_blank';
+    methodologyLink.rel = 'noopener noreferrer';
+    methodologyLink.className = 'btn secondary';
+    methodologyLink.textContent = 'How to read this report';
+    methodologyLink.setAttribute('aria-label', 'Open AMLPro methodology and how to read findings');
+    $('crPdf').parentElement.appendChild(methodologyLink);
   });
 })();
