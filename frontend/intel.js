@@ -771,15 +771,28 @@ function investigationDeletionButton(investigation) {
     ? '<button class="btn secondary" type="button" disabled aria-disabled="true">Deletion request pending</button>'
     : '<button class="btn secondary" type="button" data-invact="delete" data-id="' + esc(investigation.id) + '">Delete</button>';
 }
-function applySavedInvestigationDeletionResponse(detail, button, response) {
+function savedInvestigationDetailHtml(i) {
+  const snap = i.snapshot || {};
+  return '<h3>' + esc(i.title) + ' <span class="badge ' + (i.snapshot_integrity === 'intact' ? 'b-ok' : 'b-bad') +
+    '">snapshot ' + esc(i.snapshot_integrity) + '</span></h3>' +
+    pendingInvestigationDeletionHtml(i) +
+    '<p class="hint mono">SHA-256 ' + esc(i.snapshot_sha256) + '</p>' +
+    (snap.risk ? '<p>Risk at save: <span class="' + badgeClass(snap.risk.band) + '">' + esc(snap.risk.band) +
+      '</span> · Sanctions: ' + esc(snap.sanctions?.classification) + ' · Retrieved ' + esc(fmtTime(snap.generated_at)) + '</p>' : '') +
+    '<textarea class="field" id="invNotes" rows="5" style="width:100%">' + esc(i.notes) + '</textarea>' +
+    '<div class="formrow mt"><button class="btn" type="button" data-invact="save" data-id="' + esc(i.id) + '">Save notes</button>' +
+    (i.address ? '<button class="btn secondary" type="button" data-investigate="' + esc(i.address) + '" data-net="' + esc(i.network) + '">Re-run investigation</button>' : '') +
+    ((i.graph || {}).nodes?.length ? '<button class="btn secondary" type="button" data-invact="graph" data-id="' + esc(i.id) + '">Open graph</button>' : '') +
+    '<button class="btn secondary" type="button" data-invshare="' + esc(i.id) + '" data-title="' + esc(i.title) + '">Share…</button>' +
+    '<button class="btn secondary" type="button" data-invact="json" data-id="' + esc(i.id) + '">Download JSON</button>' +
+    investigationDeletionButton(i) + '</div>';
+}
+function applySavedInvestigationDeletionResponse(detail, response) {
   if (!response || response.status !== 'deletion_requested' || response.physical_deletion !== false ||
       !response.investigation || !response.investigation.deletion_requested_at) return false;
-  const investigation = response.investigation;
   detail.classList.remove('hidden');
-  detail.invData = investigation;
-  detail.innerHTML = pendingInvestigationDeletionHtml(investigation) + detail.innerHTML;
-  button.disabled = true;
-  button.textContent = 'Deletion request pending';
+  detail.invData = response.investigation;
+  detail.innerHTML = savedInvestigationDetailHtml(response.investigation);
   return true;
 }
 
@@ -790,14 +803,9 @@ async function loadInvestigations() {
 $('invSearch').addEventListener('input', () => loadInvestigations().catch(() => {}));
 $('invTable').addEventListener('click', async e => {
   const b = e.target.closest('[data-invopen]'); if (!b) return;
-  const i = await api('/api/v1/workspace/investigations/' + b.dataset.invopen); const snap = i.snapshot || {}; const pending = pendingInvestigationDeletionHtml(i);
+  const i = await api('/api/v1/workspace/investigations/' + b.dataset.invopen);
   $('invDetail').classList.remove('hidden');
-  $('invDetail').innerHTML = `<h3>${esc(i.title)} <span class="badge ${i.snapshot_integrity === 'intact' ? 'b-ok' : 'b-bad'}">snapshot ${esc(i.snapshot_integrity)}</span></h3><p class="hint mono">SHA-256 ${esc(i.snapshot_sha256)}</p>${pending}` +
-    (snap.risk ? `<p>Risk at save: <span class="${badgeClass(snap.risk.band)}">${esc(snap.risk.band)}</span> · Sanctions: ${esc(snap.sanctions?.classification)} · Retrieved ${esc(fmtTime(snap.generated_at))}</p>` : '') +
-    `<textarea class="field" id="invNotes" rows="5" style="width:100%">${esc(i.notes)}</textarea><div class="formrow mt"><button class="btn" type="button" data-invact="save" data-id="${esc(i.id)}">Save notes</button>` +
-    (i.address ? `<button class="btn secondary" type="button" data-investigate="${esc(i.address)}" data-net="${esc(i.network)}">Re-run investigation</button>` : '') +
-    ((i.graph || {}).nodes?.length ? `<button class="btn secondary" type="button" data-invact="graph" data-id="${esc(i.id)}">Open graph</button>` : '') +
-    `<button class="btn secondary" type="button" data-invshare="${esc(i.id)}" data-title="${esc(i.title)}">Share…</button><button class="btn secondary" type="button" data-invact="json" data-id="${esc(i.id)}">Download JSON</button>${investigationDeletionButton(i)}</div>`;
+  $('invDetail').innerHTML = savedInvestigationDetailHtml(i);
   $('invDetail').dataset.current = JSON.stringify({id: i.id, network: i.network, graph: i.graph});
   $('invDetail').invData = i;
 });
@@ -809,7 +817,7 @@ $('invDetail').addEventListener('click', async e => {
     if (b.dataset.invact === 'json') download(i.id + '.json', JSON.stringify(i, null, 2), 'application/json');
     if (b.dataset.invact === 'delete' && confirm('Request deletion of this saved investigation?')) {
       const response = await api('/api/v1/workspace/investigations/' + i.id, {method: 'DELETE'});
-      if (applySavedInvestigationDeletionResponse($('invDetail'), b, response)) {
+      if (applySavedInvestigationDeletionResponse($('invDetail'), response)) {
         notify('Deletion request recorded. This investigation remains available while the request is pending.', 'success');
         loadInvestigations();
         return;
