@@ -1220,8 +1220,8 @@
             "base_sha": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
             "latest_commit": "c428059306044db0455b96835795c905a89a65b4",
             "agent_active": true,
-            "activity": "Provider-backed panel committed; focused isolated Windows syntax and 4/4 UI tests passed. Exact-head workflows queued/running; unavailable API fields remain explicitly unreported.",
-            "stage": "Focused tests passed; exact-head CI running",
+            "activity": "Focused Windows syntax and 4/4 UI tests passed. Hosted frontend syntax, security, and commercial checks passed; backend, Windows, browser/XSS, Tier-1, configured-source, and all-registered checks continue.",
+            "stage": "Frontend syntax/security/commercial checks passed; backend, Windows, browser and live checks running",
             "workflow_runs": [
               {
                 "id": 49030359875,
@@ -1240,15 +1240,15 @@
               {
                 "id": 49030360094,
                 "name": "AMLPro Commercial Entitlements Tests",
-                "status": "queued",
-                "conclusion": null,
+                "status": "completed",
+                "conclusion": "success",
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49030360094"
               },
               {
                 "id": 49030359832,
                 "name": "AMLPro Security Checks",
-                "status": "in_progress",
-                "conclusion": null,
+                "status": "completed",
+                "conclusion": "success",
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49030359832"
               },
               {
@@ -1261,12 +1261,12 @@
               {
                 "id": 49030359974,
                 "name": "AMLPro Frontend Syntax Checks",
-                "status": "in_progress",
-                "conclusion": null,
+                "status": "completed",
+                "conclusion": "success",
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49030359974"
               }
             ],
-            "verified_at": "2026-12-12 22:04:00 UTC",
+            "verified_at": "2026-12-12 22:06:00 UTC",
             "stale": false,
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/439"
           }
