@@ -36,9 +36,37 @@ async def _guard(coro):
         raise HTTPException(status_code=exc.status_code, detail={"code": exc.code, "message": str(exc)})
 
 
+def _apply_trace_exposure(profile: dict, trace_result: dict) -> dict:
+    summary = risk.summarize_trace_exposure(trace_result)
+    if summary is None:
+        return profile
+    exposure = profile.setdefault("exposure", {})
+    exposure["trace"] = summary
+    if summary["findings"]:
+        if exposure.get("classification") == "No direct exposure found in sample":
+            exposure["classification"] = "Indirect exposure in retrieved trace sample"
+        exposure["indirect"] = (f"{len(summary['findings'])} indirect flagged counterparty finding(s) "
+                                f"in a {summary.get('status', 'unknown')} trace sample.")
+    profile["trace_exposure"] = summary
+    counterparties = profile.get("counterparties") or []
+    profile["risk"] = risk.wallet_risk(
+        sanctions=profile.get("sanctions") or {},
+        exposure=exposure,
+        behaviour=profile.get("behaviour"),
+        labels=profile.get("labels") or [],
+        counterparty_labels={c.get("address"): c.get("labels") or [] for c in counterparties},
+        coverage=profile.get("coverage") or {},
+        counterparties=counterparties,
+        last_seen=profile.get("last_seen_in_sample"),
+        trace_exposure=summary,
+    )
+    return profile
+
+
 @router.get("/wallet/{network}/{address}")
 async def wallet_intelligence(network: str = NET, address: str = Path(..., min_length=2, max_length=130),
-                              pages: int = Query(default=2, ge=1, le=6), user=Depends(get_current_user)):
+                              pages: int = Query(default=2, ge=1, le=6),
+                              trace_hops: int = Query(default=0, ge=0, le=4), user=Depends(get_current_user)):
     reservation = reserve_search(user, "wallet_searches")
     try:
         result = await _guard(build_profile(network, address, pages, user.get("tenant_id", "default")))
@@ -46,6 +74,16 @@ async def wallet_intelligence(network: str = NET, address: str = Path(..., min_l
         finish_search(reservation, False)
         raise
     finish_search(reservation, True)
+    if trace_hops:
+        trace_reservation = reserve_search(user, "wallet_searches")
+        try:
+            traced = await _guard(run_trace(network, address, direction="both", max_hops=trace_hops,
+                                            max_addresses=15, tenant_id=user.get("tenant_id", "default")))
+        except BaseException:
+            finish_search(trace_reservation, False)
+            raise
+        finish_search(trace_reservation, True)
+        result = _apply_trace_exposure(result, traced)
     return result
 
 
@@ -384,6 +422,7 @@ async def wallet_report(payload: ReportIn, user=Depends(get_current_user)):
             finish_search(trace_reservation, False)
             raise
         finish_search(trace_reservation, True)
+        profile = _apply_trace_exposure(profile, tr)
     pdf, meta = reports.build_pdf(profile, trace=tr, notes=payload.notes, analyst=user["email"])
     audit.record_standalone("report.generated", actor=user, target_type="address", target_id=f"{payload.network}:{profile['address']}",
                             details=meta)
