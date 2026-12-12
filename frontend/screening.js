@@ -91,6 +91,28 @@
       '</section>';
   }
 
+  function sanctionsSyncStatus(status) {
+    const s = status || {};
+    const hasStatus = Boolean(status && typeof status === 'object');
+    const age = s.age_hours !== null && s.age_hours !== undefined && Number.isFinite(Number(s.age_hours))
+      ? Math.max(0, Math.floor(Number(s.age_hours))) + ' hours'
+      : 'unavailable';
+    const warning = s.warning
+      ? '<p class="notice" role="note"><b>Freshness warning:</b> ' + e(s.warning) + '</p>'
+      : '<p class="hint">No freshness warning was reported by the API.</p>';
+    return '<section class="sanctions-sync" aria-label="Sanctions list synchronization status">' +
+      '<h4>Sanctions list source and freshness</h4>' +
+      (hasStatus
+        ? '<p><b>Source:</b> ' + e(s.source || 'unavailable') +
+          ' · <b>Version:</b> ' + e(s.version_id || 'unavailable') + '</p>' +
+          '<p><b>Publication date:</b> ' + e(s.publication_date || 'unavailable') +
+          ' · <b>Last successful sync:</b> ' + e(s.last_successful_sync ? fmtTime(s.last_successful_sync) : 'unavailable') +
+          ' · <b>Age at screening:</b> ' + e(age) + '</p>' +
+          '<p><b>Latest failed sync:</b> ' + e(s.last_failed_sync ? fmtTime(s.last_failed_sync) : 'none recorded') + '</p>' + warning
+        : '<p class="hint">Sync metadata is unavailable in this API response; freshness cannot be verified.</p>') +
+      '</section>';
+  }
+
   function render(d) {
     const net = d.network;
     const counts = Object.entries(d.counts).filter(([, n]) => n).map(([k, n]) => `<span class="badge ${cls(k)}">${e(k)}: ${n}</span>`).join(' ');
@@ -99,6 +121,7 @@
       d.results.map(r => `<details class="ind ${r.status_rank <= 3 ? 'on' : ''}"><summary>${addrLink(net, r.address, r.address)} <span class="badge ${cls(r.status)}">${e(r.status)}</span></summary>` +
         `<p><b>Why:</b> ${e(r.reasons.join(' '))}</p>` +
         sanctionsEvidence(r.address, r.sanctions) +
+        sanctionsSyncStatus(r.sanctions && r.sanctions.sync_status) +
         (r.labels.length ? '<p><b>Labels (with source reliability):</b></p>' + table(['Label', 'Category', 'Classification', 'Source', 'Reviewed'], r.labels.map(l => [e(l.label), e(l.category), e(l.classification),
           sourceLink(l.source, l.source_url), e(fmtTime(l.last_reviewed))])) : '<p class="hint">No labels for this address.</p>') +
         (r.direct_exposure.length ? '<p><b>Direct exposure:</b></p>' + table(['Counterparty', 'Sanctions', 'Labels', 'Transactions'], r.direct_exposure.map(x => [addrLink(net, x.address), e(x.sanctions),
@@ -154,9 +177,9 @@
         ' participants screened' + (d.addresses_truncated ? ' · <span class="badge b-warn">Participant cap reached</span>' : '') + '</p>' +
         '<p class="hint">' + e(txMeta) + ' · ' + txSource + '</p>' +
         '<p>' + (counts || 'No screening results') + '</p>' +
-        (d.results.length ? table(['Address', 'Screening result', 'Reason'], d.results.map(r => [
+        (d.results.length ? table(['Address', 'Screening result', 'Reason', 'Sanctions source and freshness'], d.results.map(r => [
           addrLink(network, r.address, r.address), '<span class="badge ' + cls(r.status) + '">' + e(r.status) + '</span>',
-          e(r.reasons.concat(r.data_gaps || []).join(' '))
+          e(r.reasons.concat(r.data_gaps || []).join(' ')), sanctionsSyncStatus(r.sanctions && r.sanctions.sync_status)
         ])) : '') +
         (d.invalid_addresses.length ? '<p class="hint">Skipped invalid participant addresses: ' +
           e(d.invalid_addresses.map(x => x.address).join(', ')) + '</p>' : '') +
