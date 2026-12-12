@@ -108,7 +108,7 @@ def render(data: dict) -> str:
         " · ".join(f"{s}: {counts.get(s, 0)}" for s in ORDER) + f" · total items: {len(all_items)}",
         "",
         "Percentages are calculated from status weights, not estimated: "
-        + ", ".join(f"{k} = {v}%" for k, v in w.items()) + ". "
+        + ", ".join(f"{k} = {v:.2f}%" for k, v in w.items()) + ". "
         "Code being complete is not the same as being accepted: ACCEPTED needs CI tests plus a production check with real data.",
         "",
     ]
