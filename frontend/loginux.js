@@ -191,7 +191,7 @@
       else message.textContent = manager.state.passkeys.length ? 'Passkeys registered to this account:' : 'No passkeys are registered to this account.';
       const supported = credentialApi && typeof credentialApi.create === 'function';
       byId('passkeyEnroll').disabled = !supported || status !== 'ready';
-      if (!supported) message.textContent = 'This browser does not support passkey registration. You can still view or remove existing passkeys.';
+      if (!supported && status === 'ready') message.textContent = 'This browser does not support passkey registration. You can still view or remove existing passkeys.';
       for (const item of manager.state.passkeys) {
         const row = document.createElement('li'), label = document.createElement('span'), remove = document.createElement('button');
         label.textContent = String(item.name || 'Unnamed passkey') + ' · added ' + String(item.created_at || 'date unavailable') +
