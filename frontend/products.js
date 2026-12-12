@@ -2,7 +2,7 @@
 // every capability carries its real status. No live data is shown here.
 'use strict';
 (function () {
-  const A = 'Available', P = 'Partial', N = 'Not yet';
+  const A = 'Available', P = 'Limited', N = 'Not yet';
   const PRODUCTS = {
     trace: {name: 'AMLPro Trace', acc: '#f2b544', app: 'flow', tag: 'Fund-flow investigation',
       lead: 'Follow funds forward and backward, hop by hop, on an interactive canvas. Every edge is a real transfer with its transaction, source and time.',
@@ -11,8 +11,8 @@
         [A, 'Where the funds went', 'Labelled destinations of a forward trace by category and entity, with amounts, share of what was sent and the deposit transfers.'],
         [A, 'Path to a target address', 'Highlights the path when the target is reached within the traced hops.'],
         [A, 'Trace completeness', 'Each node states how much of its history was read; gaps are listed, never guessed.'],
-        [P, 'Cross-chain hops', 'Bridge legs are linked only with contract evidence on both sides, for the bridges in the label pack.'],
-        [P, 'Wallet clustering', 'UTXO co-spend clustering exists; account-model (EVM) clustering is in development.']],
+        [A, 'Cross-chain hops', 'Bridge legs are linked only with contract evidence on both sides; Hyperlane messages are matched by message ID.'],
+        [A, 'Wallet clustering', 'UTXO co-spend clustering, and EVM clustering by shared exchange deposit address and common funder, each with its evidence. Other exchanges\' withdrawal wallets are left out.']],
       steps: ['Paste an address and choose the network.', 'Run a trace with your hop and amount limits.', 'Expand, filter and annotate the graph.', 'Save it to a case and export the evidence.'],
       limits: ['Movement between addresses does not prove who controls them.', 'History depth depends on each network\'s public data source (see Networks).']},
     explorer: {name: 'AMLPro Explorer', acc: '#e3893b', app: 'transaction', tag: 'Transaction forensics',
@@ -20,11 +20,11 @@
       caps: [[A, 'Transaction details', 'Status, sender, receiver, value, fee, block and method id.'],
         [A, 'Balance changes', 'Per-address token and native changes computed from the receipt, on any standard RPC.'],
         [A, 'Event decoding', 'Standard token, DeFi and mixer events decoded from the logs.'],
-        [P, 'Internal call trace', 'Nested call tree, internal value and revert reasons where the provider allows debug tracing.'],
-        [P, 'State diff', 'Exact pre/post native balances and changed storage counts where the provider allows it.'],
-        [N, 'Simulation', 'Not offered: AMLPro reports only executed, canonical state.']],
+        [A, 'Internal call trace', 'Nested call tree, internal value and revert reasons on Ethereum, Arbitrum, Polygon, Optimism, Base and Avalanche.'],
+        [A, 'State diff', 'Exact before-and-after balances and changed storage slots on the same six networks.'],
+        [A, 'Simulation', 'Dry-run a call against the latest state and estimate its gas before anything is signed.']],
       steps: ['Paste a transaction hash.', 'Read the transfers and balance changes.', 'Decode DeFi events and trace execution.', 'Add the transaction to a case.'],
-      limits: ['Debug tracing is refused by many free public nodes; the page then says so.', 'Rebasing tokens that change balances without Transfer events are not reflected.']},
+      limits: ['Call traces and state diffs are available on the six networks listed; elsewhere the page says so.', 'Rebasing tokens that change balances without Transfer events are not reflected.']},
     monitor: {name: 'AMLPro Monitor', acc: '#f5b942', app: 'watchlist', tag: 'Watchlists and alerts',
       lead: 'Watch addresses and Safe multisig wallets on a schedule and get alerts you can turn into cases.',
       caps: [[A, 'Address watchlists', 'Rules for incoming, outgoing and large transfers and new counterparties.'],
@@ -48,10 +48,10 @@
       caps: [[A, 'Investigation leads', 'Token, dust and phishing checks, payout and peel-chain patterns.'],
         [A, 'Evidence per finding', 'Supporting transactions, confidence basis and what the finding does not prove.'],
         [A, 'Playbooks', 'Step-by-step guides for approval phishing, rug pulls, bridge laundering and more.'],
-        [N, 'Natural-language questions', 'Not offered. No investigation data is sent to external AI providers.']],
+        [A, 'AI case summary (optional)', 'Off by default. With your own provider key it drafts a summary from the case evidence only, cites every sentence and cannot change scores.']],
       steps: ['Open a wallet.', 'Read the assistant\'s findings and their evidence.', 'Follow the suggested next steps or a playbook.', 'Record your own conclusion.'],
-      limits: ['Findings are leads for an investigator, not conclusions.', 'They cover the transactions that were retrieved, not necessarily the full history.']},
-    suite: {name: 'AMLPro Suite', acc: '#e3893b', app: 'transaction', tag: 'Explorer utilities',
+      limits: ['Findings are leads for an investigator, not conclusions.', 'No investigation data is sent to an AI provider unless the Super Admin turns on AI summaries with the organisation\'s own key.', 'They cover the transactions that were retrieved, not necessarily the full history.']},
+    suite: {name: 'AMLPro Utilities', acc: '#e3893b', app: 'transaction', tag: 'Investigator utilities',
       lead: 'Everyday tools for investigators: call-data decoding, selector lookup, token approvals and explorer links.',
       caps: [[A, 'Call-data decoder', 'Standard selectors computed locally, or an ABI you paste. Unknown selectors are reported as unknown.'],
         [A, 'Token approvals', 'Approval and ApprovalForAll logs with a live allowance re-check (EVM).'],
@@ -65,7 +65,7 @@
       lead: 'Screen blockchain addresses and transactions against official sanctions data, with explainable, sourced risk factors.',
       caps: [[A, 'OFAC address screening', 'Single and batch, with dataset version and freshness.'],
         [A, 'Explainable risk', 'Every factor shows its evidence; methodology is versioned.'],
-        [A, 'Labels with sources', 'Each label shows its source and reliability.'],
+        [A, 'Labels with sources', 'Each label shows its source and reliability. Official sources include OFAC, FBI-published theft addresses and exchange-published wallets.'],
         [A, 'Customer profiles', 'Group a customer\'s addresses across networks, screen them together and see the most serious result.'],
         [A, 'Custom risk rules', 'Your own rules by counterparty category, direction, minimum amount and asset, with severity; checked on every screening, with templates.'],
         [A, 'Organisation blacklist and whitelist', 'Your own lists; screening flags listed addresses and counterparties. The whitelist never hides a sanctions match.'],
@@ -81,7 +81,7 @@
         [A, 'Reports', 'PDF, CSV and JSON with a content hash and data-source citations.'],
         [A, 'Audit trail', 'Tamper-evident (hash-chained) log of security and investigation actions.']],
       steps: ['Open a case.', 'Link wallets, transactions and graphs.', 'Add findings and evidence.', 'Generate the hashed report.'],
-      limits: ['Accounts are created by the Super Admin; there is no public sign-up.']}
+      limits: ['Anyone can request an account; the Super Admin reviews every request before granting access.', 'A case report supports an investigation; it is not a regulatory filing.']}
   };
   const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
   const key = location.pathname.replace(/\/+$/, '').split('/').pop();
