@@ -145,12 +145,9 @@ async function investigateWallet(network, address) {
   location.hash = '#wallet'; $('walletAddress').value = address;
   if (!network) {
     const d = await api('/api/v1/chains/detect/' + encodeURIComponent(address)).catch(e => ({candidates: [], error: e.message}));
-    if (d.candidates.length !== 1) {
-      msg($('walletMessage'), d.candidates.length ? 'Several networks match this format. Choose the network in the list, then Investigate.' : 'Address format not recognised for any supported network.', d.candidates.length ? '' : 'error');
-      if (d.candidates.length) $('walletNetwork').value = d.candidates[0].id;
-      return;
-    }
-    network = d.candidates[0].id;
+    if (!d.candidates.length) { msg($('walletMessage'), 'Address format not recognised for any supported network.', 'error'); return; }
+    network = d.candidates[0].id;  // most likely network first; the others stay one click away in the list
+    if (d.candidates.length > 1) msg($('walletMessage'), `Investigating on ${d.candidates[0].name || network}. This address format is also valid on ${d.candidates.length - 1} other network(s); choose one in the list to check it there.`, '');
   }
   $('walletNetwork').value = network; currentNetwork = network;
   $('walletGo').disabled = true; $('walletGo').textContent = 'Investigating…';
@@ -198,20 +195,24 @@ function renderWallet(p) {
   const kv = [['Network', p.network_name], ['Balance', bal.error ? 'Unavailable' : `${bal.balance ?? '—'} ${bal.asset || ''}`],
     ['Tokens held', bal.tokens ? bal.tokens.length : '—'], ['Transactions (sample)', p.transaction_count_in_sample],
     ['First seen (sample)', fmtTime(p.first_seen_in_sample)], ['Last seen (sample)', fmtTime(p.last_seen_in_sample)],
-    ['Counterparties', p.counterparties.length], ['History', cov.complete_history ? 'Complete' : cov.history_error ? 'Unavailable' : 'Partial sample']];
+    ['Counterparties', p.counterparties.length], ['History', cov.complete_history ? 'Complete' : (p.transaction_count_in_sample ? 'Recent sample' : cov.history_error ? 'Unavailable' : 'Recent sample')]];
   $('wKv').innerHTML = kv.map(([k, v]) => `<div><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join('');
   // Risk
   const r = p.risk; $('wRiskBadge').className = badgeClass(r.band);
   $('wRiskBadge').textContent = r.band + (r.score != null ? ` · ${r.score}` : '');
+  const FACTOR = {sanctions: 'Sanctions', exposure: 'Direct exposure', behaviour: 'Behaviour', attribution: 'Attribution',
+    source_reliability: 'Data coverage', relationships: 'Relationships', recency: 'Recency'};
   $('wRisk').innerHTML = table(['Factor', 'Weight', 'Score', 'Explanation'], r.factors.map(f =>
-    [esc(f.factor), f.weight + '%', f.available ? esc(f.score) : 'n/a', esc(f.explanation)])) +
+    [esc(FACTOR[f.factor] || f.factor), f.weight + '%', f.available ? esc(f.score) : 'n/a', esc(String(f.explanation).replace(/\b([a-z]+)_([a-z_]+)\b/g, (m) => m.replace(/_/g, ' ')))])) +
     r.overrides.map(o => `<div class="notice">${esc(o)}</div>`).join('') + `<p class="hint">${esc(r.disclaimer)} Methodology ${esc(r.methodology_version)}.</p>`;
   // Sanctions & exposure
   const s = p.sanctions; $('wSancBadge').className = sancClass(s.classification); $('wSancBadge').textContent = s.classification;
   const matches = (s.confirmed || []).concat(s.potential || []).map(m => `<div class="ind on"><b>${esc(m.entity_name)}</b> · ${esc(m.source)} · ${esc((m.programs || []).join(', '))}<br><span class="hint">Listed as ${esc(m.currency_code)} address on ${esc((m.listed_networks || []).join(', '))}. ${esc(m.reason || '')}</span> <a class="link" href="${esc(m.source_url)}" target="_blank" rel="noopener">source</a></div>`).join('');
   const ex = p.exposure;
   $('wSanctions').innerHTML = matches + (s.note ? `<p class="hint">${esc(s.note)}</p>` : '') +
-    `<p><b>Exposure:</b> <span class="${sancClass(ex.classification)}">${esc(ex.classification)}</span></p>` +
+    `<p><b>Exposure:</b> ` + (ex.direct_high_risk.length && !ex.direct_sanctioned.length
+      ? `<span class="badge b-warn">${ex.direct_high_risk.length} high-risk counterparties · no sanctioned ones</span>`
+      : `<span class="${sancClass(ex.classification)}">${esc(ex.classification)}</span>`) + `</p>` +
     (ex.direct_sanctioned.length ? table(['Counterparty', 'Result', 'Entity'], ex.direct_sanctioned.map(d => [addrLink(p.network, d.address), esc(d.classification), esc(d.entities.join(', '))])) : '') +
     (ex.direct_high_risk.length ? '<p class="hint">High-risk labelled counterparties:</p>' + table(['Counterparty', 'Labels'], ex.direct_high_risk.map(d => [addrLink(p.network, d.address), esc(d.labels.join(', '))])) : '') +
     `<p class="hint">${esc(ex.indirect)}</p>` + '<div id="wFreeze" aria-live="polite"></div>';

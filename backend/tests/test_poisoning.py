@@ -49,3 +49,22 @@ def test_risk_rules_skip_flagged_rows():
     cps = {OTHER: {"exchange"}}
     assert risk_rules.evaluate([rule], [spam], cps) == []
     assert len(risk_rules.evaluate([rule], [real], cps)) == 1
+
+
+def test_flow_canvas_hides_spam_rows_and_says_how_many(monkeypatch):
+    from fastapi.testclient import TestClient
+    from app.main import app
+    from app.chains.base import ChainAdapter, transfer
+
+    class Fake(ChainAdapter):
+        id, name, symbol, decimals, family = "ethereum", "Ethereum", "ETH", 18, "EVM"
+        sources = [{"name": "TEST FIXTURE", "url": "test://", "type": "test", "notes": ""}]
+        def validate(self, a): return a.lower()
+        async def history(self, address, limit=50, cursor=None):
+            rows = [transfer("ethereum", "0x1", from_address=address, to_address=OTHER, amount="2", asset="ETH", address=address, status="success"),
+                    transfer("ethereum", "0x2", from_address=OTHER, to_address=address, amount="0", asset="USDT", address=address, kind="token")]
+            return self.history_result(address, rows)
+    monkeypatch.setattr("app.intel.routes.get_adapter", lambda n: Fake())
+    body = TestClient(app).get(f"/api/v1/intel/flow/ethereum/{ME}").json()
+    assert [t["tx_hash"] for t in body["transfers"]] == ["0x1"] and body["spam_hidden"] == 1
+    assert "1 suspected spam transfer(s)" in body["coverage_note"]

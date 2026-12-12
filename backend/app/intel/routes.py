@@ -224,7 +224,10 @@ async def _flow_node(network: str, address: str, cursor: str | None, tenant_id: 
     adapter = get_adapter(network)
     a = adapter.validate(address)
     page = await adapter.history(a, 50, cursor)
-    items = page["items"]
+    # Suspected address-poisoning spam and fake tokens (app.intel.poisoning) stay out of the canvas: they are not
+    # fund flows and they bury the real ones. The count is reported so nothing disappears silently.
+    items = [i for i in page["items"] if not i.get("flags")]
+    spam_hidden = len(page["items"]) - len(items)
     summary = summarise(items, a)
     cps = summary["counterparties"]
     addrs = [a] + [c["address"] for c in cps]
@@ -241,7 +244,9 @@ async def _flow_node(network: str, address: str, cursor: str | None, tenant_id: 
             "sanctions": screens[a], "sanctions_dataset": dataset, "transfers": items, "counterparties": cps,
             "node_info": {x: {"labels": labels.get(x, []), "sanctions": screens.get(x)} for x in addrs},
             "next_cursor": page.get("next_cursor"), "complete_history": page.get("complete_history"),
-            "coverage_note": page.get("coverage_note") or adapter.history_note, "source": page.get("source")}
+            "coverage_note": (page.get("coverage_note") or adapter.history_note)
+            + (f" {spam_hidden} suspected spam transfer(s) (zero-value, look-alike address or fake token) are hidden."
+               if spam_hidden else ""), "spam_hidden": spam_hidden, "source": page.get("source")}
 
 
 class TraceIn(BaseModel):
