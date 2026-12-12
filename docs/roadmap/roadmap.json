@@ -1427,7 +1427,8 @@
           "status": "NOT STARTED",
           "wave": "v2",
           "priority": "P1",
-          "next": "Build from decoded swap, lending and bridge events"
+          "next": "Verify exact-head hosted CI after integration onto main; preserve the decoded-event evidence links and protocol attribution guard.",
+          "evidence": "Draft PR #442 exact head `4fca514f018f79010a0b9032b89c796197f3e952`, stacked on S4.8 PR #440 at exact base `7cf2b68b2f0cca2527201d5d027afbf607e529f3`, adds evidence-linked narration of decoded DeFi receipt events and amounts/parties; protocol names appear only for official/factory-verified contracts. Exact isolated-branch checks passed: `node --check frontend/intel.js` (exit 0) and `node --test scripts/tests/test_defi_event_narrative_ui.cjs` (5 passed, 0 failed). No hosted workflow is attached because the feature PR targets a feature branch; PR remains open/unmerged. S5.5 is IN PROGRESS pending hosted CI and dependency integration."
         },
         {
           "id": "S5.6",
@@ -1882,24 +1883,25 @@
         {
           "id": "S8.6",
           "title": "Evidence ledger: ID, type, source, capture/retrieval/publication time, raw snapshot, hash, analyst, verification status, limitations, linked findings",
-          "status": "IN PROGRESS",
+          "status": "BLOCKED",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "S8.6 implementation is on `feat/s8-6-evidence-ledger-fields`, stacked at PR #438 head `38974033f60c11cfe8048d8b8cf793e0a75ddfb1`; current commit `99391c020d1f14f54868e8bd673e813628f44c97`. An additive legacy migration and bounded provenance model/API helper are committed in `backend/app/case_management.py`, with focused migration/provenance/source-URL/same-case finding tests in `backend/tests/test_case_management.py`. Vault and assistant evidence insertion paths/regressions remain in progress. No tests have run on S8.6 yet; no result is claimed.",
-          "next": "Complete explicit-column/helper conversion for vault upload, S3.12 snapshot, and assistant evidence inserts; run migration and authorization regression tests.",
+          "evidence": "Implementation is on `feat/s8-6-evidence-ledger-fields`, stacked on PR #438 at base `38974033f60c11cfe8048d8b8cf793e0a75ddfb1`; exact current head `0bc265d152c7f0f3dd4c3c9f027d20fa2a8143d0`. Draft PR #441 adds the additive provenance migration/helper and explicit evidence insertion metadata across case management, evidence vault, and assistant paths, with focused regression cases. Exact-head backend tests have not run and the commit has no Actions checks; PR #441 records the limitation. This status is blocked pending a clean isolated checkout for verification.",
+          "next": "Run focused backend and regression tests from a clean isolated checkout, verify exact-head CI, then reassess integration.",
           "active_execution": {
-            "agent_id": "/root/backend_s28",
+            "agent_id": "/root/backend_s86",
             "role": "Backend Engineering",
             "branch": "feat/s8-6-evidence-ledger-fields",
             "base_branch": "feat/s3-12-case-investigation-snapshot",
             "base_sha": "38974033f60c11cfe8048d8b8cf793e0a75ddfb1",
-            "latest_commit": "99391c020d1f14f54868e8bd673e813628f44c97",
-            "pr_url": null,
-            "agent_active": true,
-            "activity": "Additive migration, bounded provenance helper/API and focused tests committed; updating all evidence insertion paths and regressions. No test result yet.",
-            "stage": "Coding",
+            "latest_commit": "0bc265d152c7f0f3dd4c3c9f027d20fa2a8143d0",
+            "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/441",
+            "agent_active": false,
+            "activity": "Draft PR opened; exact-head tests and workflows are not yet verified.",
+            "stage": "Blocked",
             "workflow_runs": [],
-            "verified_at": "2026-12-12 22:16:00 UTC",
+            "verified_at": "2026-12-12 22:23:15 UTC",
+            "blocker": "Current checkout contains unrelated owner changes; sandbox denied writes to .git/FETCH_HEAD, and no clean isolated checkout is available to run the exact branch.",
             "stale": false
           }
         },
