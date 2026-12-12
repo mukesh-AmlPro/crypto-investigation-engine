@@ -70,7 +70,7 @@
 
   // ---------------------------------------------------------------- 3D tilt cards (desktop pointers only)
   if (!reduced && matchMedia('(hover: hover) and (pointer: fine)').matches) {
-    document.querySelectorAll('.mod, .sols > *, .pillars > *, .fgrid > .card, .netgrid').forEach(el => {
+    document.querySelectorAll('.mod, .sols > *, .pillars > *, .fgrid > .card, .rcshot, .netgrid').forEach(el => {
       if (el.classList.contains('netgrid')) return;
       el.classList.add('tilt3d');
       el.addEventListener('pointermove', e => {
