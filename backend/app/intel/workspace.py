@@ -9,11 +9,13 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from app import audit
-from app.auth import get_current_user
+from app.auth import get_current_user, require_recent_authentication, require_roles
 from app.chains.registry import ORDER
 from app.chains.validation import InvalidAddress, validate
 from app.db import connect
 from app.intel import sanctions
+from app.retention import retention_deadline, retention_expired
+from app.roles import SUPER_ADMIN
 
 router = APIRouter(prefix="/workspace", tags=["Personal workspace"])
 
@@ -32,7 +34,25 @@ def ensure_schema(db) -> None:
         id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, owner_user_id TEXT NOT NULL, title TEXT NOT NULL,
         network TEXT, address TEXT, notes TEXT NOT NULL DEFAULT '', snapshot_json TEXT NOT NULL DEFAULT '{}',
         graph_json TEXT NOT NULL DEFAULT '{}', snapshot_sha256 TEXT, case_id TEXT,
-        created_at TEXT NOT NULL, updated_at TEXT NOT NULL)""")
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+        retention_until TEXT, legal_hold INTEGER NOT NULL DEFAULT 0,
+        deletion_requested_at TEXT, deletion_requested_by TEXT)""")
+    columns = {row["name"] for row in db.execute("PRAGMA table_info(investigations)")}
+    migrations = {
+        "retention_until": "TEXT",
+        "legal_hold": "INTEGER NOT NULL DEFAULT 0",
+        "deletion_requested_at": "TEXT",
+        "deletion_requested_by": "TEXT",
+    }
+    for name, declaration in migrations.items():
+        if name not in columns:
+            db.execute(f"ALTER TABLE investigations ADD COLUMN {name} {declaration}")
+    for row in db.execute("SELECT id, created_at FROM investigations WHERE retention_until IS NULL OR retention_until=''").fetchall():
+        try:
+            deadline = retention_deadline(row["created_at"])
+        except (TypeError, ValueError, OverflowError):
+            deadline = retention_deadline(now())
+        db.execute("UPDATE investigations SET retention_until=? WHERE id=?", (deadline, row["id"]))
 
 
 class WatchIn(BaseModel):
@@ -50,6 +70,10 @@ class InvestigationIn(BaseModel):
     snapshot: dict = Field(default_factory=dict)
     graph: dict = Field(default_factory=dict)
     case_id: str | None = Field(default=None, max_length=80)
+
+
+class LegalHoldUpdate(BaseModel):
+    legal_hold: bool
 
 
 class InvestigationUpdate(BaseModel):
@@ -149,18 +173,24 @@ def save_investigation(payload: InvestigationIn, user=Depends(get_current_user))
     with connect() as db:
         ensure_schema(db)
         db.execute("""INSERT INTO investigations (id,tenant_id,owner_user_id,title,network,address,notes,snapshot_json,graph_json,
-                      snapshot_sha256,case_id,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                      snapshot_sha256,case_id,created_at,updated_at,retention_until,legal_hold)
+                      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,0)""",
                    (iid, user.get("tenant_id", "default"), user["id"], payload.title, payload.network, payload.address, payload.notes,
                     json.dumps(payload.snapshot, default=str), json.dumps(payload.graph, default=str), _snapshot_hash(payload.snapshot),
-                    payload.case_id, ts, ts))
+                    payload.case_id, ts, ts, retention_deadline(ts)))
         audit.record(db, "investigation.saved", actor=user, target_type="investigation", target_id=iid,
                      details={"network": payload.network, "address": payload.address})
     return get_investigation(iid, user)
 
 
-def _load(db, iid, user):
+def _load(db, iid, user, *, allow_admin: bool = False):
     ensure_schema(db)
-    row = db.execute("SELECT * FROM investigations WHERE id=? AND owner_user_id=?", (iid, user["id"])).fetchone()
+    if allow_admin and user.get("role") == SUPER_ADMIN:
+        row = db.execute("SELECT * FROM investigations WHERE id=? AND tenant_id=?",
+                         (iid, user.get("tenant_id", "default"))).fetchone()
+    else:
+        row = db.execute("SELECT * FROM investigations WHERE id=? AND owner_user_id=? AND tenant_id=?",
+                         (iid, user["id"], user.get("tenant_id", "default"))).fetchone()
     if row is None:
         raise HTTPException(status_code=404, detail="Investigation not found")
     return row
@@ -201,9 +231,47 @@ def update_investigation(iid: str, payload: InvestigationUpdate, user=Depends(ge
 
 
 @router.delete("/investigations/{iid}")
+def _linked_case_policy(db, row, user) -> tuple[str | None, bool]:
+    case_id = row["case_id"]
+    if not case_id:
+        return None, False
+    case = db.execute("SELECT id, tenant_id, status, retention_until, legal_hold FROM cases WHERE id=?",
+                      (case_id,)).fetchone()
+    if case is None or case["tenant_id"] != user.get("tenant_id", "default"):
+        raise HTTPException(status_code=404, detail="Linked case not found")
+    return case["retention_until"], bool(case["legal_hold"])
+
+
+@router.patch("/investigations/{iid}/legal-hold")
+def set_investigation_legal_hold(iid: str, payload: LegalHoldUpdate,
+                                 user=Depends(require_roles(SUPER_ADMIN)),
+                                 _step_up=Depends(require_recent_authentication)):
+    with connect() as db:
+        _load(db, iid, user, allow_admin=True)
+        db.execute("UPDATE investigations SET legal_hold=? WHERE id=?", (int(payload.legal_hold), iid))
+        audit.record(db, "investigation.legal_hold_changed", actor=user, target_type="investigation",
+                     target_id=iid, details={"legal_hold": payload.legal_hold})
+    return get_investigation(iid, user)
+
+
+@router.delete("/investigations/{iid}", status_code=202)
 def delete_investigation(iid: str, user=Depends(get_current_user)):
     with connect() as db:
-        _load(db, iid, user)
-        db.execute("DELETE FROM investigations WHERE id=?", (iid,))
-        audit.record(db, "investigation.deleted", actor=user, target_type="investigation", target_id=iid)
-    return {"status": "deleted"}
+        row = _load(db, iid, user)
+        if row["legal_hold"]:
+            raise HTTPException(status_code=409, detail="Investigation is under legal hold")
+        if not row["retention_until"] or not retention_expired(row["retention_until"]):
+            raise HTTPException(status_code=409, detail="Investigation is still within its retention period")
+        linked_deadline, linked_hold = _linked_case_policy(db, row, user)
+        if linked_hold:
+            raise HTTPException(status_code=409, detail="Linked case is under legal hold")
+        if linked_deadline and not retention_expired(linked_deadline):
+            raise HTTPException(status_code=409, detail="Linked case is still within its retention period")
+        if row["deletion_requested_at"]:
+            raise HTTPException(status_code=409, detail="A deletion request is already pending")
+        requested_at = now()
+        db.execute("UPDATE investigations SET deletion_requested_at=?, deletion_requested_by=?, updated_at=? WHERE id=?",
+                   (requested_at, user["id"], requested_at, iid))
+        audit.record(db, "investigation.deletion_requested", actor=user, target_type="investigation", target_id=iid,
+                     details={"physical_deletion": False, "retention_until": row["retention_until"]})
+    return {"status": "deletion_requested", "physical_deletion": False, "investigation": get_investigation(iid, user)}
