@@ -55,6 +55,7 @@ from app.public_site import admin_router as scam_admin_router, public_router as 
 from app.platform_settings import router as settings_router
 from app.case_management import router as case_router, initialize_case_store
 from app.auth import router as auth_router, initialize_auth_store
+from app.api_tokens import router as api_tokens_router
 from app.audit import initialize_audit_store
 from app.audit_routes import router as audit_router
 from app.development_progress import router as development_progress_router
@@ -183,6 +184,7 @@ app.include_router(scam_admin_router)
 app.include_router(evidence_router)
 app.include_router(case_router)
 app.include_router(auth_router)
+app.include_router(api_tokens_router)
 from app.signup import router as signup_router  # noqa: E402
 app.include_router(signup_router)
 app.include_router(audit_router)
