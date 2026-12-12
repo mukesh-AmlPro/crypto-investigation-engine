@@ -150,14 +150,14 @@ def test_authenticated_health_history_endpoint_returns_bounded_summary():
         "checks": {"status": "ok", "history": "partial: source returned limited records"},
         "error": None,
     }])
-    client = TestClient(app)
-    response = client.get("/api/v1/chains/health/history?network=bitcoin&limit=1")
-    assert response.status_code == 200
     health.record_job_run(
         kind="admin_manual", status="completed",
         started_at="2026-12-12T00:00:00+00:00", finished_at="2026-12-12T00:00:01+00:00",
         duration_ms=1000, results=[{"network": "bitcoin", "status": "PARTIAL"}],
     )
+    client = TestClient(app)
+    response = client.get("/api/v1/chains/health/history?network=bitcoin&limit=1")
+    assert response.status_code == 200
     payload = response.json()["items"]["bitcoin"]
     assert payload["last_success_at"] is None
     assert payload["check_age_seconds"] is not None
