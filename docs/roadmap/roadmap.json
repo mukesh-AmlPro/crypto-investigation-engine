@@ -1281,13 +1281,18 @@
           "active_execution": {
             "agent_id": "/root/frontend_s68",
             "role": "Frontend Engineering",
-            "activity": "Auditing NFT transfer decoding and existing wallet/transaction UI coverage before deciding the smallest non-duplicative implementation.",
-            "stage": "Analysing",
+            "branch": "feat/s4-8-nft-transfer-identifiers-ui",
+            "base_branch": "main",
+            "base_sha": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
+            "latest_commit": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
             "agent_active": true,
+            "activity": "Audit complete; implementing display of existing ERC-721/ERC-1155 token_standard and token_id in transaction and wallet transfer views, with explicit missing-identifier states.",
+            "stage": "Coding",
             "workflow_runs": [],
-            "verified_at": "2026-12-12 21:57:00 UTC",
+            "verified_at": "2026-12-12 22:03:00 UTC",
             "stale": false
-          }
+          },
+          "evidence": "S4.8 audit found existing EVM transaction and wallet-history adapters return ERC-721/ERC-1155 `token_standard` and `token_id`, but the wallet transfer table omits them and transaction transfers show only amount/type. Existing backend decoder (`backend/app/chains/evm.py`) and balance-change records (`backend/app/intel/balance_changes.py`) supply the fields; no backend decoder duplication or NFT attribution is needed."
         },
         {
           "id": "S4.9",
