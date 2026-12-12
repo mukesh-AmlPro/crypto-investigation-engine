@@ -48,12 +48,13 @@
     const s = sanctions || {};
     const version = s.dataset_version || {};
     const groups = [
-      ['Confirmed network match', s.confirmed || [], 'confirmed'],
+      ['Address listed for this network', s.confirmed || [], 'confirmed'],
       ['Potential match', s.potential || [], 'potential'],
       ['Historical match', s.historical || [], 'historical'],
     ];
     const records = groups.flatMap(([label, matches, kind]) => matches.map(match => ({label, match, kind})));
     const listedDate = version.publish_date || version.publication_date;
+    const hasSnapshot = Boolean(version.id || s.dataset_available);
     const snapshot = [
       version.source,
       listedDate ? 'published ' + listedDate : '',
@@ -83,7 +84,9 @@
       '<p><b>Match classification:</b> ' + e(s.classification || 'Unavailable') + '</p>' +
       '<p><b>Analyst disposition:</b> ' + e(review) + '</p>' +
       (snapshot ? '<p><b>List snapshot:</b> ' + snapshot + '</p>' : '<p><b>List snapshot:</b> unavailable</p>') +
-      (details || '<p>No exact, potential or historical address match was returned for this snapshot. No match does not establish safety.</p>') +
+      (details || (hasSnapshot
+        ? '<p>No exact, potential or historical address match was returned in this list snapshot. No match does not establish safety.</p>'
+        : '<p>A sanctions-list match could not be assessed because no verified snapshot is available.</p>')) +
       '</section>';
   }
 
