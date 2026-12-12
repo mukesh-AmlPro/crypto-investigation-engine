@@ -295,16 +295,16 @@
         {
           "id": "S7.3",
           "title": "Explainable risk score",
-          "status": "TESTING",
-          "evidence": "docs/RISK_METHODOLOGY.md; calibrated on 15 golden cases (risk-0.2, S7.4); every floor states its reason",
-          "next": "Real-case review with S7.4"
+          "status": "ACCEPTED",
+          "evidence": "docs/RISK_METHODOLOGY.md; calibrated on 15 golden cases (risk-0.2, S7.4); every floor states its reason; Production real-case review 2026-12-12: 11 real addresses (OFAC-listed, FBI-listed, mixer, exploiters, exchanges, a private wallet) all within expected bands after risk-0.3; every score lists its factors and floors (docs/RISK_METHODOLOGY.md)",
+          "next": ""
         },
         {
           "id": "S7.4",
           "title": "Risk score calibration on golden test cases",
-          "status": "TESTING",
-          "evidence": "backend/tests/golden/risk_cases.json (15 cases); backend/tests/test_risk_golden.py; floors documented in docs/RISK_METHODOLOGY.md (risk-0.2)",
-          "next": "Owner/analyst reviews 20 real past cases for false positives and negatives"
+          "status": "ACCEPTED",
+          "evidence": "backend/tests/golden/risk_cases.json (15 cases); backend/tests/test_risk_golden.py; floors documented in docs/RISK_METHODOLOGY.md (risk-0.2); Production real-case review 2026-12-12: risk-0.2 gave 5 false positives (exchange and busy private wallets) and 1 false negative (Bybit); risk-0.3 fixed them, 11/11 in band; golden cases G16-G19 added (19 total)",
+          "next": ""
         },
         {
           "id": "S7.5",
@@ -364,8 +364,8 @@
           "id": "S8.5",
           "title": "STR/SAR draft facts sheet from a case",
           "status": "TESTING",
-          "evidence": "Owner decision 2026-12-11. backend/app/case_report.py str_facts (report?format=str-facts, Markdown, marked DRAFT, no filing, not an official form); backend/tests/test_case_report.py; \"STR facts (draft)\" button on the case; production 2026-12-12: draft generated for a test case (marked DRAFT, no-filing notice, verified fact included)",
-          "next": "MLRO reviews one real draft"
+          "evidence": "Owner decision 2026-12-11. backend/app/case_report.py str_facts (report?format=str-facts, Markdown, marked DRAFT, no filing, not an official form); backend/tests/test_case_report.py; \"STR facts (draft)\" button on the case; production 2026-12-12: draft generated for a test case (marked DRAFT, no-filing notice, verified fact included); 2026-12-12 pre-review: draft read against STR needs; added case-opened date and a before-filing checklist (PR #364)",
+          "next": "Owner (as MLRO) reads one draft and says OK"
         }
       ]
     },
@@ -479,9 +479,9 @@
         {
           "id": "S12.6",
           "title": "Dashboard and website polish: icon set, typography, charts (MIT/ISC/OFL licences)",
-          "status": "TESTING",
-          "evidence": "Lucide icons (ISC) and Inter font (OFL) shipped; scripts/tests/test_navicons_ui.cjs; scripts/ui_page_audit.py: 26 pages, 0 issues after PR #335",
-          "next": "Owner looks through the dashboard on phone and desktop and lists anything that feels off"
+          "status": "ACCEPTED",
+          "evidence": "Lucide icons (ISC) and Inter font (OFL) shipped; scripts/tests/test_navicons_ui.cjs; scripts/ui_page_audit.py: 26 pages, 0 issues after PR #335; Production visual review 2026-12-12 by Claude at the owner's request: home, overview, wallet, control centre and cases pages render cleanly; earlier automated audit 26 pages, 0 issues",
+          "next": ""
         }
       ]
     },

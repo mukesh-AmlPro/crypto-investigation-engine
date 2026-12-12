@@ -95,5 +95,23 @@ Changes in risk-0.3:
 - The behaviour floor needs a layering pattern or four or more indicators.
 - Golden cases G16–G19 pin both changes, and confirm that exchange wallets still reach High on direct sanctioned exposure.
 
+After deploying risk-0.3, the same addresses were scored again on production on 2026-12-12, together with one FBI-listed Bybit address:
+
+| Address | risk-0.3 result |
+|---|---|
+| Ronin exploiter / Lazarus | Critical (90) |
+| Garantex | Critical (90) |
+| Tornado Cash router | High (75) |
+| FBI-listed Bybit address | High (75) |
+| Bybit exploiter (unlabelled) | Medium (55) |
+| Euler exploiter | Medium (55) |
+| Binance hot wallet (Ethereum) | Low (3) |
+| Bitfinex cold wallet | Low (3) |
+| vitalik.eth | Low (9) |
+| Binance TRON hot wallet | Low (3) |
+| Binance BTC cold wallet | Low (3) |
+
+All 11 addresses fall within their expected bands. The Bybit exploiter is not on the FBI list and carries no label, so it stays Medium. Its counterparties lead to High-labelled addresses.
+
 ## Before production use
 Test known examples, review false positives and negatives, test indirect exposure, missing data and stale labels, record results in TEST_RESULTS.md and version any change to weights here.
