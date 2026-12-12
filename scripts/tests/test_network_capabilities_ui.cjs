@@ -24,12 +24,12 @@ test('missing capability and health metadata is reported as unknown, not unsuppo
   assert.match(capabilities.matrixHtml({}), /does not prove a capability is unsupported/);
 });
 
-test('capability summary and matrix escape untrusted values', () => {
+test('capability summaries stay plain text and matrices never inject unknown metadata', () => {
   assert.equal(capabilities.cardSummary({capabilities: ['validate', '<img src=x onerror=1>']}),
     'Address validation · <img src=x onerror=1>');
   const html = capabilities.matrixHtml({capabilities: ['<script>alert(1)</script>']});
   assert.doesNotMatch(html, /<script>/);
-  assert.match(html, /&lt;script&gt;/);
+  assert.doesNotMatch(html, /script/);
 });
 
 test('public cards and investigator network centre both use the shared matrix helper', () => {
