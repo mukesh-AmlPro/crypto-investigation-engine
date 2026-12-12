@@ -144,6 +144,7 @@ class RegistrationStart(BaseModel):
 
 class RegistrationFinish(BaseModel):
     challenge_id: str
+    name: str = Field(min_length=1, max_length=80)
     credential: dict
 
 
@@ -212,7 +213,7 @@ def registration_verify(payload: RegistrationFinish, user=Depends(get_session_us
         audit.record_standalone("auth.passkey_registration", actor=user, outcome="failure",
                                 details={"reason": "verification_failed"})
         raise HTTPException(status_code=400, detail="Passkey registration could not be verified")
-    name = (credential.get("name") or "Passkey").strip()
+    name = payload.name.strip()
     if not NAME_PATTERN.fullmatch(name):
         raise HTTPException(status_code=422, detail="Passkey name is invalid")
     with db_connect() as db:
