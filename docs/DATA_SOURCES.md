@@ -114,4 +114,5 @@ The OFAC SDN dataset is loaded on first start and refreshed automatically every 
 
 | Source | Type | URL | Terms | Notes |
 |---|---|---|---|---|
+| Bitfinex public wallet list | exchange-published | https://github.com/bitfinexcom/pub/blob/83d06bdb5f5a2ce05d5ba2db5a426dd44c9f5128/wallets.txt | Public list by the exchange | 46 hot and cold wallets on 19 networks AMLPro supports (of 135 published), pinned to a commit from 2022-12-12. |
 | Binance proof-of-reserves wallet list | exchange-published | https://www.binance.com/en/blog/community/2895840147147652626 | Public post by the exchange | 39 wallets on Ethereum, BNB Smart Chain, TRON and Bitcoin, labelled `exchange`, OFFICIALLY CONFIRMED (self-published). The snapshot is from 2022 (updated 2023), and exchanges rotate wallets. Not used: Dune Spellbook (BSL-1.1, which forbids analytics-platform use until it becomes GPL on 2027-03-03) and Etherscan labels (not licensed for reuse). |

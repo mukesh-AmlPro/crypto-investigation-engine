@@ -333,7 +333,7 @@
           "id": "S7.7",
           "title": "Compliance hotspots",
           "status": "ACCEPTED",
-          "evidence": "PR #289; production 2026-12-11 First pack: backend/app/intel/label_packs/exchange_por_binance.json (39 Binance wallets on Ethereum, BNB Smart Chain, TRON and Bitcoin from Binance's own proof-of-reserves post; every address checksum-validated); backend/tests/test_labels_packs_exchange.py; production 2026-12-12: Binance 14 (Ethereum) and a TRON reserve wallet show the exchange label",
+          "evidence": "PR #289; production 2026-12-11 First pack: backend/app/intel/label_packs/exchange_por_binance.json (39 Binance wallets on Ethereum, BNB Smart Chain, TRON and Bitcoin from Binance's own proof-of-reserves post; every address checksum-validated); backend/tests/test_labels_packs_exchange.py; production 2026-12-12: Binance 14 (Ethereum) and a TRON reserve wallet show the exchange label; second pack: Bitfinex public wallet list (46 wallets on 19 networks, commit-pinned)",
           "next": ""
         }
       ]
