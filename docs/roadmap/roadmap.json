@@ -108,13 +108,6 @@
           "next": ""
         },
         {
-          "id": "S2.4",
-          "title": "Provider keys for PARTIAL networks (Etherscan, Subscan, Blockchair)",
-          "status": "IN PROGRESS",
-          "next": "BNB history: a paid Etherscan plan, or a free NodeReal/Moralis key (adapter work), or an RPC that allows log scans",
-          "evidence": "Owner added the Etherscan key in Control centre (production 2026-12-12). Sonic history works. BNB Smart Chain: Etherscan free plan answers \"not supported for this chain\"."
-        },
-        {
           "id": "S2.5",
           "title": "Per-network feature register (NETWORK_STATUS.md)",
           "status": "TESTING",
@@ -593,6 +586,15 @@
       "next": "Owner: register the business, then set the settings",
       "section": "S12",
       "deferred_reason": "Owner decision 2026-12-11: no business registered yet; operator details postponed."
+    },
+    {
+      "id": "S2.4",
+      "title": "Provider keys for PARTIAL networks (Etherscan, Subscan, Blockchair)",
+      "status": "BLOCKED",
+      "next": "Only if a free, unlimited BNB history source appears; none exists today",
+      "evidence": "Owner added the Etherscan key in Control centre (production 2026-12-12). Sonic history works. BNB Smart Chain: Etherscan free plan answers \"not supported for this chain\".",
+      "section": "S2",
+      "deferred_reason": "Owner decision 2026-12-12: no paid Etherscan plan. Free BNB history sources (NodeReal, OnFinality, QuickNode) all have daily or monthly caps, so none is unlimited. BNB single-transaction lookup still works over public RPC."
     }
   ]
 }
