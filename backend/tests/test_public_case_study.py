@@ -31,10 +31,10 @@ def test_case_study_preserves_source_attribution_and_evidence_boundaries():
 
     assert "FBI public service announcement" in page
     assert "Bybit's own account" in page
-    assert "attributed to TraderTraitor" in page
+    assert "attributes the activity to TraderTraitor" in page
     assert "statements attributed to the FBI advisory" in page
     assert "has not independently tied a specific transaction" in page
-    assert "address alone does not establish a person's identity or control" in page
+    assert "Address movement alone does not establish a person's identity or control" in page
     assert "https://www.fbi.gov/investigate/cyber/alerts/2025/north-korea-responsible-for-1-5-billion-bybit-hack" in page
     assert "https://www.bybit.com/en/learn/this-week-in-bybit/bybit-security-incident-timeline" in page
 
