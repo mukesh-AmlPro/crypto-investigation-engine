@@ -226,13 +226,14 @@
             "branch": "feat/s1-13-scoped-api-tokens",
             "latest_commit": "9071cef11c0294ee4fc503384fa84bda9374e61e",
             "agent_active": true,
-            "activity": "Linux backend 1,138 passed/2 warnings and security/frontend/browser/commercial passed. All-registered/configured-source live checks passed; Tier-1 failed only for Ethereum history/trace timeouts and unavailable transaction fixture (BTC/TRON passed). Windows regression remains active.",
-            "stage": "Windows regression / live smoke",
+            "activity": "PR #412 scoped-token increment has terminal exact-head checks (Linux/Windows 1,138 passed/2 warnings; security/frontend/browser/commercial passed; live all-registered/configured passed, Tier-1 Ethereum history/trace timeout and missing fixture). Continuing S1.13 with a focused passkey/WebAuthn dependency and architecture audit; passkeys remain unimplemented.",
+            "stage": "Analysing passkey/WebAuthn increment",
             "workflow_runs": [
               {
                 "id": 49005240976,
                 "name": "AMLPro Trace Backend Tests",
-                "status": "in_progress",
+                "status": "completed",
+                "conclusion": "success",
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49005240976"
               },
               {
@@ -271,7 +272,7 @@
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49005241072"
               }
             ],
-            "verified_at": "2026-12-12 17:45:00 UTC",
+            "verified_at": "2026-12-12 17:53:00 UTC",
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/412"
           }
         },
@@ -1721,16 +1722,18 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "Existing demo interaction audit is active on main-derived work. The current implementation defaults to 3D, labels the replay control “4D”, and has a node/edge detail drawer; exact visual interaction, accessibility and test overlap are being verified before the focused change. No implementation or acceptance claim yet.",
+          "evidence": "Main-branch audit and branch `feat/s12-10-demo-clarity` (based on `c87ea5a2de791a212dc84a23b30e1ea34c21c407`) confirm the demo defaults to 3D, calls timeline mode “4D replay”, and already supports node/edge inspection through the existing drawer. Active focused implementation will default to 2D, use “Timeline replay”, and clarify detail affordances while retaining the existing inspector. Exact PR/file overlap and tests are being checked; no implementation acceptance claimed.",
           "next": "Rename 4D; detail panel in demo",
           "active_execution": {
             "agent_id": "/root/frontend_s68",
             "role": "Frontend Engineering",
+            "branch": "feat/s12-10-demo-clarity",
+            "latest_commit": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
             "agent_active": true,
-            "activity": "Auditing the demo graph interaction, default view, replay label and existing detail drawer; checking active PR/file overlap before creating the focused task branch.",
-            "stage": "Analysing",
+            "activity": "Audited the live demo behavior and existing drawer. Starting a focused change for 2D default, Timeline replay wording and clearer node/edge inspection affordances; preserving the established inspector.",
+            "stage": "Analysing / implementation start",
             "workflow_runs": [],
-            "verified_at": "2026-12-12 17:52:00 UTC"
+            "verified_at": "2026-12-12 17:53:00 UTC"
           }
         },
         {
