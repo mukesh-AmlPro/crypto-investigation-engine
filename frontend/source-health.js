@@ -68,6 +68,9 @@
     if (value === 'admin_manual') return 'Administrator-triggered check';
     return 'Unrecognized check type';
   }
+  function safeJobError(value) {
+    return value === 'provider_error' || value === 'internal_error' ? value : '—';
+  }
   function countValue(value) {
     return Number.isSafeInteger(value) && value >= 0 ? String(value) : 'Unavailable';
   }
@@ -82,7 +85,7 @@
         return '<tr><td>' + esc(jobKind(job?.kind)) + '</td><td>' + esc(job?.status || 'Unknown') +
           '</td><td>' + esc(checkedAt(job?.started_at)) + '</td><td>' + esc(checkedAt(job?.finished_at)) +
           '</td><td>' + esc(measuredDuration(job?.duration_ms)) + '</td><td>' + esc(counts) +
-          '</td><td>' + esc(job?.error_code || '—') + '</td></tr>';
+          '</td><td>' + esc(safeJobError(job?.error_code)) + '</td></tr>';
       }).join('') + '</tbody></table></div>' +
       '<p class="hint">These are bounded health-check cycle records. A completed record does not prove that a production scheduler was configured or ran, or that monitoring was continuous.</p>';
   }
