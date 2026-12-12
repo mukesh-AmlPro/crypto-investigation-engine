@@ -95,6 +95,9 @@ jobs:
       - name: Run NFT transfer identifier UI regressions
         run: node --test scripts/tests/test_nft_transfer_ui.cjs
 
+      - name: Run DeFi event narrative UI regressions
+        run: node --test scripts/tests/test_defi_event_narrative_ui.cjs
+
       - name: Run alert hub UI regressions
         run: node --test scripts/tests/test_alert_hub_ui.cjs
 
