@@ -6,11 +6,11 @@ Mission: Detect Early. Investigate Deeply. Verify Everything. Prevent Financial 
 
 Expanded V2 strategy and acceptance gates: [V2 mission](docs/roadmap/V2_MISSION.md).
 
-## Overall: 38.89% ▓▓▓▓░░░░░░
+## Overall: 39.05% ▓▓▓▓░░░░░░
 
 Monochrome progress bars and percentages; status labels indicate verification stage.
 
-ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 0 · IN PROGRESS: 33 · BLOCKED: 0 · NOT STARTED: 92 · total items: 190
+ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 0 · IN PROGRESS: 34 · BLOCKED: 0 · NOT STARTED: 91 · total items: 190
 
 Percentages are calculated from status weights, not estimated: NOT STARTED = 0.00%, IN PROGRESS = 30.00%, BLOCKED = 0.00%, CODE COMPLETE = 60.00%, TESTING = 80.00%, ACCEPTED = 100.00%. Code being complete is not the same as being accepted: ACCEPTED needs CI tests plus a production check with real data.
 
@@ -19,7 +19,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | Wave | Meaning | Items | Progress | Stage |
 |---|---|---|---|---|
 | v1 | Original roadmap: built and accepted in production. | 59 | 100.00% ▓▓▓▓▓▓▓▓▓▓ | Done (accepted in production) |
-| v2 | Expanded V2: global crypto crime prevention and forensic intelligence, 2027–2029; eight tools, no additional standalone products. Existing acceptance evidence retained. | 131 | 11.37% ▓░░░░░░░░░ | Started |
+| v2 | Expanded V2: global crypto crime prevention and forensic intelligence, 2027–2029; eight tools, no additional standalone products. Existing acceptance evidence retained. | 131 | 11.60% ▓░░░░░░░░░ | Started |
 
 ## Sections
 
@@ -36,7 +36,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | [S9 AMLPro Assistant and LLM engine](#s9) | 35.38% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 6.67% ▓░░░░░░░░░ | Started | 4 | 0 | 0 | 2 | 0 | 7 |
 | [S10 OSINT engine](#s10) | 23.08% ▓▓░░░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 9.09% ▓░░░░░░░░░ | Started | 3 | 0 | 0 | 0 | 0 | 10 |
 | [S11 Admin control centre](#s11) | 53.75% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 7.50% ▓░░░░░░░░░ | Started | 4 | 0 | 0 | 1 | 0 | 3 |
-| [S12 Website, design and legal](#s12) | 40.71% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 17.00% ▓▓░░░░░░░░ | Started | 4 | 1 | 0 | 3 | 0 | 6 |
+| [S12 Website, design and legal](#s12) | 42.86% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 20.00% ▓▓░░░░░░░░ | Started | 4 | 1 | 0 | 4 | 0 | 5 |
 | [S13 Knowledge and research programme](#s13) | 6.67% ▓░░░░░░░░░ | — | 6.67% ▓░░░░░░░░░ | Started | 0 | 0 | 0 | 2 | 0 | 7 |
 
 ## Deferred by the owner (not counted in the percentages)
@@ -72,7 +72,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S1.7 | v1 | — | Daily backup, restore drill after every backup, Super Admin download | **ACCEPTED** | tests/test_backup_ops.py; production backup and restore drill passed 2026-12-11 (integrity ok) | Owner: download one backup to an encrypted drive every week |
 | S1.8 | v1 | — | Evidence upload safety (type allowlist; ClamAV optional) | **ACCEPTED** | Production 2026-12-12: a Windows program renamed to invoice.pdf was refused with HTTP 415 ('Programs are not accepted') |  |
 | S1.10 | v2 | P1 | Retention controls for cases and reports (evidence vault already has retention and legal hold) | **IN PROGRESS** | [PR #407](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/407), exact head `e8a456ca1980cb5366e3984208b0f91d3fd4a277`: backend retention metadata and audited pending-only deletion requests; Linux/Windows each 1,141 passed/1 warning, security/frontend/browser/commercial passed. All registered/configured-source smoke jobs passed; Tier-1 failed on Ethereum history/trace timeouts and no transaction fixture. [PR #409](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/409), exact head `fcd4f65f7e10becd19986ab96c984a6b605f5227`: pending-delete UI keeps evidence accessible; frontend, Linux/Windows backend, security, browser and commercial checks passed. All registered/configured-source jobs passed; Tier-1 failed on Ethereum trace timeout, TRON history HTTP 429, and no transaction fixture. Both PRs remain unmerged; S1.10 is not accepted. | Extend policy-based retention and deletion to cases, reports and saved investigations |
-| S1.11 | v2 | P1 | Export audit: every PDF/JSON/CSV export logged with who, what and when | **🟢 ACTIVE · IN PROGRESS** | [PR #410](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/410), exact head `0255cc52d83b7541e45a7f70a726c7ff9a9802e5`: wallet transfer CSV export records actor/target/format/count/digest without copying transaction rows. Focused audit test passed; Linux and Windows backend each 1,134 passed/1 warning. Security, frontend, browser, commercial and all live-network checks passed. Recursive backend export-path audit found no other server-side gaps; browser-generated exports remain unlogged. S1.11 stays IN PROGRESS and is not accepted. | Audit event on each export; show in case history |
+| S1.11 | v2 | P1 | Export audit: every PDF/JSON/CSV export logged with who, what and when | **🟢 ACTIVE · IN PROGRESS** | [PR #410](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/410) covers server wallet CSV audit. Draft [PR #418](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/418), exact head `08f5c52a5d7b172dfe0566d5de32b397110abe24`, adds authenticated, CSRF-protected audit metadata for browser-generated JSON/CSV/PNG without sending file contents, wallet/transaction rows, filename or credentials. Linux backend passed 1,137 tests/1 warning including four new cases; frontend, security, browser and commercial checks passed. Windows backend and configured-source/live checks are running. Client assertions cannot prove browser persistence. S1.11 remains IN PROGRESS and is not accepted. | Audit event on each export; show in case history |
 | S1.12 | v2 | P2 | Case-level permissions (share a case with named teammates only) | **NOT STARTED** | — | Case members table; server-side checks on every case route |
 | S1.13 | v2 | P0 | Passkeys, session revocation and scoped API tokens | **IN PROGRESS** | [PR #412](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/412) adds scoped opaque read-only tokens; its exact-head Linux/Windows checks each passed 1,138 tests/2 warnings. Passkey backend draft [PR #413](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/413) exact head `167c5461549cdaa05a7fba2d3473d0b20743febe` contains explicit configured WebAuthn enrollment/session step-up and seven focused tests, including cross-session and revoked-session challenge rejection. Prior parent head `ace7fb04a90729cb2fc1acd96fb266cff643b72e` passed Linux/Windows (1,138/1 warning each), security/frontend/browser/commercial and all-registered/configured-source/Tier-1 live checks; provider-key-only steps were skipped due absent secrets. On 167c, Linux backend passed 1,140 tests/1 warning including both added session tests; frontend syntax, security, browser and commercial checks passed. Windows regression passed. All-registered, configured-source and Tier-1 BTC/ETH/TRON live jobs passed. Provider-key-only steps were skipped because no provider-key secrets are configured. Superseded draft #415 was closed and its branch retained after its tests were applied to #413. S1.13 remains IN PROGRESS; management/recovery UI, production configuration and authenticator verification remain. | Test authentication recovery, session invalidation and scope denial |
 | S1.14 | v2 | P0 | Privacy minimisation, redaction and deletion | **NOT STARTED** | — | Test tenant isolation, legal hold and deletion conflicts |
@@ -292,7 +292,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S11.8 | v2 | P1 | Independent quality and impact dashboard | **NOT STARTED** | — | Publish trace accuracy, false positives, latency median/p95, evidence and verified outcomes; extend S11.6 |
 
 <a id="s12"></a>
-## S12 Website, design and legal: 40.71% · v1 100.00% · v2 17.00% (Started)
+## S12 Website, design and legal: 42.86% · v1 100.00% · v2 20.00% (Started)
 
 | ID | Wave | Priority | Item | Status | Evidence | Next step |
 |---|---|---|---|---|---|---|
@@ -308,7 +308,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S12.12 | v2 | P2 | About and support pages | **NOT STARTED** | — | Operator identity waits for business registration (S12.5) |
 | S12.13 | v2 | P1 | Simpler navigation with three entry paths: Investigate, Screen, Build a case | **NOT STARTED** | — | Header with Platform, Solutions, Networks, Resources; three task buttons under the search |
 | S12.14 | v2 | P1 | Public safety portal using existing eight tools | **NOT STARTED** | — | Wallet, transaction, token, website, approvals, preview, scam report, trace and watch entry points |
-| S12.15 | v2 | P1 | Accessible multilingual professional workspace | **🟢 ACTIVE · NOT STARTED** | Draft [PR #417](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/417), exact head `039d26b8dc3c40a425ca4ddd057f89734d1bb10e`, adds expandable English/Hindi workspace guidance in `frontend/shell.js`, with keyboard, screen-reader, read-only and data-coverage reminders. Exact-head syntax checks passed, but the navigation-icon regression step failed; targeted fix and retest are active. Security/commercial checks passed; backend/browser/live checks remain in progress. S12.15 remains IN PROGRESS and is not accepted. | Responsive navigation, keyboard access, dark/light and English/Hindi guidance |
+| S12.15 | v2 | P1 | Accessible multilingual professional workspace | **🟢 ACTIVE · IN PROGRESS** | Draft [PR #417](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/417), exact head `6429900db6072ea65623a080aec17e9f933ca57d`, adds expandable English/Hindi workspace guidance in `frontend/shell.js`. Exact-head frontend workflow passed, including the repaired navigation UI regression (3 tests, 0 failures); security, browser-security and commercial checks passed. Linux/Windows backend and live-network checks remain in progress. S12.15 remains IN PROGRESS and is not accepted. | Responsive navigation, keyboard access, dark/light and English/Hindi guidance |
 | S12.16 | v2 | P0 | Public service legal and capacity release gate | **NOT STARTED** | — | First four months free service with fair-use limits; terms, privacy, AUP, notices, correction, trademark and regulatory review; preserve owner deferrals |
 
 <a id="s13"></a>
