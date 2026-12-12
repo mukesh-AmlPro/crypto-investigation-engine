@@ -161,6 +161,7 @@ def require_scope(required_scope: str):
             raise HTTPException(status_code=401, detail="API token is invalid or expired")
         token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
         timestamp = _timestamp(_now())
+        denied_user = None
         with connect() as db:
             ensure_schema(db)
             row = db.execute(
@@ -181,18 +182,21 @@ def require_scope(required_scope: str):
                                  target_type="api_token", target_id=row["api_token_id"],
                                  details={"required_scope": required_scope, "method": request.method,
                                           "path": request.url.path[:160]})
-                    raise HTTPException(status_code=403, detail={
-                        "code": "api_token_scope_required", "required_scope": required_scope,
-                    })
-                db.execute("UPDATE api_tokens SET last_used_at=? WHERE id=?",
-                           (timestamp, row["api_token_id"]))
-                audit.record(db, "auth.api_token_authenticated", actor=user, target_type="api_token",
-                             target_id=row["api_token_id"],
-                             details={"scope": required_scope, "method": request.method,
-                                      "path": request.url.path[:160]})
-                user["api_token_id"] = row["api_token_id"]
-                user["api_token_scopes"] = scopes
-                return user
+                    denied_user = user
+                else:
+                    db.execute("UPDATE api_tokens SET last_used_at=? WHERE id=?",
+                               (timestamp, row["api_token_id"]))
+                    audit.record(db, "auth.api_token_authenticated", actor=user, target_type="api_token",
+                                 target_id=row["api_token_id"],
+                                 details={"scope": required_scope, "method": request.method,
+                                          "path": request.url.path[:160]})
+                    user["api_token_id"] = row["api_token_id"]
+                    user["api_token_scopes"] = scopes
+                    return user
+        if denied_user is not None:
+            raise HTTPException(status_code=403, detail={
+                "code": "api_token_scope_required", "required_scope": required_scope,
+            })
         audit.record_standalone("auth.api_token_rejected", outcome="denied",
                                 target_type="api_token", details={"required_scope": required_scope})
         raise HTTPException(status_code=401, detail="API token is invalid or expired")
