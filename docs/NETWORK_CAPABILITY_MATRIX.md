@@ -18,7 +18,7 @@ The live network verifier reports LIVE only when balance, history and transactio
 
 The all-registered-network CI job also runs `backend/scripts/capability_contracts.py` and uploads `all-registered-capability-contracts.json` with the live matrix artifact. Its unit contract is exercised by `backend/tests/test_capability_contracts.py` across the complete 40-network registry, including the three default-disabled adapters.
 
-A `PASS` in that report means only that a declared capability maps to a callable adapter method (and non-validation methods override the generic `ChainAdapter` stub). It does not prove provider availability or successful end-to-end behavior. Live balance, history, and transaction observations remain in the separate network matrix; block, tokens, tracing, call trace, decoding, cross-chain correlation, and monitoring are not promoted to live-verified by this artifact.
+A per-capability `PASS` means only that a mapped declaration has a callable adapter method (and non-validation methods override the generic `ChainAdapter` stub). A declaration without a checker mapping is `UNVERIFIED`; it is not evidence that the adapter is broken. The network/matrix status is `PARTIAL` when declarations remain unmapped, `FAIL` only for a mapped contract or registry-integrity failure, and `PASS` only when every declared capability is verified. It does not prove provider availability or successful end-to-end behavior. Live balance, history, and transaction observations remain in the separate network matrix; block, tokens, tracing, call trace, decoding, cross-chain correlation, and monitoring are not promoted to live-verified by this artifact.
 
 ## Public adapter-contract API (S2.7 partial)
 
