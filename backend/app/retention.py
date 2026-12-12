@@ -14,7 +14,7 @@ def retention_days() -> int:
         value = int(os.getenv("AMLPRO_EVIDENCE_RETENTION_DAYS", str(DEFAULT_RETENTION_DAYS)))
     except (TypeError, ValueError):
         return DEFAULT_RETENTION_DAYS
-    return value if 1 <= value <= 36500 else DEFAULT_RETENTION_DAYS
+    return value if value > 0 else DEFAULT_RETENTION_DAYS
 
 
 def utc_datetime(value: str) -> datetime:
@@ -32,4 +32,7 @@ def retention_expired(retention_until: str, *, now: datetime | None = None) -> b
     current = now or datetime.now(timezone.utc)
     if current.tzinfo is None:
         current = current.replace(tzinfo=timezone.utc)
-    return utc_datetime(retention_until) <= current.astimezone(timezone.utc)
+    try:
+        return utc_datetime(retention_until) <= current.astimezone(timezone.utc)
+    except (TypeError, ValueError, OverflowError):
+        return False
