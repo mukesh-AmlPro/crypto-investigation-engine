@@ -209,7 +209,12 @@ function renderWallet(p) {
   const s = p.sanctions; $('wSancBadge').className = sancClass(s.classification); $('wSancBadge').textContent = s.classification;
   const matches = (s.confirmed || []).concat(s.potential || []).map(m => `<div class="ind on"><b>${esc(m.entity_name)}</b> · ${esc(m.source)} · ${esc((m.programs || []).join(', '))}<br><span class="hint">Listed as ${esc(m.currency_code)} address on ${esc((m.listed_networks || []).join(', '))}. ${esc(m.reason || '')}</span> <a class="link" href="${esc(m.source_url)}" target="_blank" rel="noopener">source</a></div>`).join('');
   const ex = p.exposure;
-  $('wSanctions').innerHTML = matches + (s.note ? `<p class="hint">${esc(s.note)}</p>` : '') +
+  const L = s.list || {};
+  const listLine = L.last_successful_sync
+    ? `<p class="hint">Screened against <a class="link" href="${esc(L.source_url)}" target="_blank" rel="noopener">${esc(L.source)}</a> · last synced ${esc(fmtTime(L.last_successful_sync))}${L.publication_date ? ' · published ' + esc(L.publication_date) : ''}</p>`
+    : '';
+  const listWarn = L.warning ? `<div class="notice">${esc(L.warning)}</div>` : '';
+  $('wSanctions').innerHTML = listWarn + matches + (s.note ? `<p class="hint">${esc(s.note)}</p>` : '') + listLine +
     `<p><b>Exposure:</b> ` + (ex.direct_high_risk.length && !ex.direct_sanctioned.length
       ? `<span class="badge b-warn">${ex.direct_high_risk.length} high-risk counterparties · no sanctioned ones</span>`
       : `<span class="${sancClass(ex.classification)}">${esc(ex.classification)}</span>`) + `</p>` +

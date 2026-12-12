@@ -43,6 +43,16 @@ LIMITATIONS = [
 
 
 
+
+def list_line(info: dict | None) -> str:
+    """One sentence naming the sanctions list version every screening result in the report rests on."""
+    if not info or not info.get("last_successful_sync"):
+        return "Sanctions list: none synced at report time; official sanctions screening could not run."
+    line = (f"Screened against {info['source']}, last successful sync {info['last_successful_sync']}"
+            + (f", list published {info['publication_date']}" if info.get("publication_date") else "")
+            + (f", {info['addresses']} blockchain addresses" if info.get("addresses") is not None else "") + ".")
+    return line + (f" Warning: {info['warning']}" if info.get("warning") else "")
+
 def destination_rows(d) -> list[dict]:
     """Flatten a trace's "where the funds went" summary for the report (empty when absent or unavailable)."""
     if not isinstance(d, dict) or not d.get("available"):
@@ -197,6 +207,7 @@ def build_report(db, case_id: str, user: dict) -> dict:
         wallets.insert(0, (case["network"], case["subject_address"]))
     screening, seen = [], set()
     dataset = sanctions.dataset_available(db)
+    sanctions_list = sanctions.list_info(db)
     for net, addr in wallets:
         if (net, addr) in seen:
             continue
@@ -237,6 +248,7 @@ def build_report(db, case_id: str, user: dict) -> dict:
         "final_decision": {"decision": case.get("final_decision"), "rationale": case.get("decision_rationale"),
                            "by": case.get("decision_by"), "at": case.get("decision_at")},
         "wallets": screening,
+        "sanctions_list": sanctions_list,
         "transactions": [{"network": l["network"], "tx_hash": l["reference"], "note": l["note"]} for l in links if l["kind"] == "transaction"],
         "investigations": investigations,
         "findings": {NOTE_KINDS[k]: [{"by": n["author"], "at": n["created_at"], "text": n["body"]} for n in v] for k, v in findings.items()},
@@ -283,6 +295,7 @@ def report_pdf(r: dict) -> bytes:
     if c.get("description"):
         s += [_p("Case description", h2), _p(c["description"], body)]
     s.append(_p("1. Wallets, sanctions screening and labels", h2))
+    s.append(_p(list_line(r.get("sanctions_list")), body))
     s.append(_table([["Network", "Address", "Sanctions", "Labels (classification · source)"]] +
                     [[w["network"], w["address"], w["sanctions"] + (f" ({', '.join(w['sanctions_matches'])})" if w["sanctions_matches"] else ""),
                       "; ".join(f"{l['label']} ({l['classification']} · {l['source']})" for l in w["labels"]) or "—"] for w in r["wallets"]],
@@ -386,7 +399,8 @@ def str_facts(r: dict) -> str:
            f"- Description: {_md(c['description'] or '—')}",
            f"- Case opened (suspicion first recorded in AMLPro): {_md(c.get('created_at') or '—')}"
            + (f"; closed: {_md(c['closed_at'])}" if c.get("closed_at") else ""), "",
-           "## 2. Subject wallets and screening", "", "| Network | Address | Sanctions screening | Labels |", "|---|---|---|---|"]
+           "## 2. Subject wallets and screening", "", _md(list_line(r.get("sanctions_list"))), "",
+           "| Network | Address | Sanctions screening | Labels |", "|---|---|---|---|"]
     for w in r["wallets"]:
         labels = "; ".join(f"{l['label']} ({l['classification']})" for l in w["labels"]) or "—"
         sanc = w["sanctions"] + (f": {', '.join(w['sanctions_matches'])}" if w["sanctions_matches"] else "")

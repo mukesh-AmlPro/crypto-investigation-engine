@@ -6,7 +6,7 @@ Generated from `docs/roadmap/roadmap.json` by `scripts/roadmap.py` · last updat
 
 Colours: 🟢 80–100% · 🟡 40–79% · 🔴 below 40%. Item status: 🟢 accepted · 🟡 in progress, built or testing · 🔴 not started or blocked
 
-ACCEPTED: 60 · TESTING: 4 · CODE COMPLETE: 0 · IN PROGRESS: 31 · BLOCKED: 0 · NOT STARTED: 31 · total items: 126
+ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 0 · IN PROGRESS: 30 · BLOCKED: 0 · NOT STARTED: 31 · total items: 126
 
 Percentages are calculated from status weights, not estimated: NOT STARTED = 0%, IN PROGRESS = 30%, BLOCKED = 0%, CODE COMPLETE = 60%, TESTING = 80%, ACCEPTED = 100%. Code being complete is not the same as being accepted: ACCEPTED needs CI tests plus a production check with real data.
 
@@ -15,14 +15,14 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0%,
 | Wave | Meaning | Items | Progress | Stage |
 |---|---|---|---|---|
 | v1 | Original roadmap: built and accepted in production. | 59 | 100% 🟢 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 | Done (accepted in production) |
-| v2 | Blueprint v2 (owner proposal 2026-12-12): compliance-officer and investigator upgrades. Status reflects what already exists in code today. | 67 | 20% 🔴 🟥🟥⬜⬜⬜⬜⬜⬜⬜⬜ | Started |
+| v2 | Blueprint v2 (owner proposal 2026-12-12): compliance-officer and investigator upgrades. Status reflects what already exists in code today. | 67 | 21% 🔴 🟥🟥⬜⬜⬜⬜⬜⬜⬜⬜ | Started |
 
 ## Sections
 
 | Section | Overall | v1 built | v2 blueprint | v2 stage | Accepted | Testing | Code complete | In progress | Blocked | Not started |
 |---|---|---|---|---|---|---|---|---|---|---|
 | [S1 Platform, security and access](#s1) | 75% 🟡 🟨🟨🟨🟨🟨🟨🟨🟨⬜⬜ | 100% 🟢 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 | 10% 🔴 🟥⬜⬜⬜⬜⬜⬜⬜⬜⬜ | Started | 8 | 0 | 0 | 1 | 0 | 2 |
-| [S2 Data engine and networks](#s2) | 65% 🟡 🟨🟨🟨🟨🟨🟨⬜⬜⬜⬜ | 100% 🟢 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 | 30% 🔴 🟥🟥🟥⬜⬜⬜⬜⬜⬜⬜ | Building | 5 | 0 | 0 | 5 | 0 | 0 |
+| [S2 Data engine and networks](#s2) | 70% 🟡 🟨🟨🟨🟨🟨🟨🟨⬜⬜⬜ | 100% 🟢 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 | 40% 🟡 🟨🟨🟨🟨⬜⬜⬜⬜⬜⬜ | Building | 5 | 1 | 0 | 4 | 0 | 0 |
 | [S3 AMLPro Trace](#s3) | 68% 🟡 🟨🟨🟨🟨🟨🟨🟨⬜⬜⬜ | 100% 🟢 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 | 40% 🟡 🟨🟨🟨🟨⬜⬜⬜⬜⬜⬜ | Building | 6 | 2 | 0 | 4 | 0 | 1 |
 | [S4 AMLPro Explorer](#s4) | 70% 🟡 🟨🟨🟨🟨🟨🟨🟨⬜⬜⬜ | 100% 🟢 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 | 20% 🔴 🟥🟥⬜⬜⬜⬜⬜⬜⬜⬜ | Started | 5 | 0 | 0 | 2 | 0 | 1 |
 | [S5 AMLPro DeFi](#s5) | 56% 🟡 🟨🟨🟨🟨🟨🟨⬜⬜⬜⬜ | 100% 🟢 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 | 22% 🔴 🟥🟥⬜⬜⬜⬜⬜⬜⬜⬜ | Started | 3 | 0 | 0 | 3 | 0 | 1 |
@@ -72,7 +72,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0%,
 | S1.12 | v2 | P2 | Case-level permissions (share a case with named teammates only) | 🔴 **NOT STARTED** | — | Case members table; server-side checks on every case route |
 
 <a id="s2"></a>
-## S2 Data engine and networks: 65% · v1 100% · v2 30% (Building)
+## S2 Data engine and networks: 70% · v1 100% · v2 40% (Building)
 
 | ID | Wave | Priority | Item | Status | Evidence | Next step |
 |---|---|---|---|---|---|---|
@@ -83,7 +83,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0%,
 | S2.6 | v1 | — | OFAC dataset with daily automatic refresh | 🟢 **ACCEPTED** | PR #283; production dataset (OFAC publication 12/10/2026, 1,078 addresses) checked 2026-12-11 | — |
 | S2.7 | v2 | P0 | Per-network capability matrix (address, balance, history, tokens, trace, call trace, decoding, cross-chain, monitoring) driven by tests | 🟡 **IN PROGRESS** | docs/NETWORK_STATUS.md exists in the repo | Generate the matrix from test results and show it in the Network centre and on network cards |
 | S2.8 | v2 | P0 | Data-quality and source-health centre: last successful sync, latest block, lag, provider errors, failed jobs | 🟡 **IN PROGRESS** | Health checks every 6 h exist | One page with per-source freshness and error history |
-| S2.9 | v2 | P0 | OFAC last-successful-sync time and failed-sync warning in screening results and reports | 🟡 **IN PROGRESS** | Refresh job and timestamps exist in the backend | Show the sync time beside every screening result; warn when older than 48 h |
+| S2.9 | v2 | P0 | OFAC last-successful-sync time and failed-sync warning in screening results and reports | 🟡 **TESTING** | tests/test_sanctions_refresh.py; list version, last sync, publication date and a warning (over 48 h or failed latest sync) on the wallet sanctions card, in case reports (PDF and Markdown) and in the sanctions status API | Production check after deploy |
 | S2.10 | v2 | P1 | Reorg and finality handling in history and monitoring (confirmations per network) | 🟡 **IN PROGRESS** | EVM and TRON indexers handle reorgs | Confirmation depth per network in monitoring; reorg test fixtures |
 | S2.11 | v2 | P0 | Independent accuracy test set: known traces, missing-data and deliberately ambiguous cases | 🟡 **IN PROGRESS** | Risk golden cases G1-G19 exist | Add trace and clustering golden cases with expected hops; publish the pass rate |
 

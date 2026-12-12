@@ -156,6 +156,7 @@ async def build_profile(network: str, address: str, pages: int = 2, tenant_id: s
         dataset = sanctions.dataset_available(db)
         screen = sanctions.screen_address(db, network, a)
         screen["dataset_available"] = dataset
+        screen["list"] = sanctions.list_info(db)
         if not dataset:
             screen["classification"] = "Insufficient data"
             screen["note"] = "No sanctions dataset has been ingested yet. Run the OFAC update first."

@@ -53,3 +53,28 @@ def test_loop_refreshes_and_survives_failures(monkeypatch):
         task.cancel()
     asyncio.run(run())
     assert len(calls) == 2  # failed once, retried, succeeded, then stopped (not due)
+
+
+def test_list_info_names_the_version_and_warns_when_old_or_failed():
+    from app import case_report
+    now = datetime.now(timezone.utc)
+    _set_last(None)
+    with connect() as db:
+        info = sanctions.list_info(db)
+    assert info["last_successful_sync"] is None and "could not run" in info["warning"]
+    assert "none synced" in case_report.list_line(info)
+    _set_last((now - timedelta(hours=3)).isoformat())
+    with connect() as db:
+        info = sanctions.list_info(db)
+    assert info["version_id"] == "v-test" and info["warning"] is None and 2.5 < info["age_hours"] < 3.5
+    assert case_report.list_line(info).startswith("Screened against OFAC SDN List, last successful sync")
+    with connect() as db:
+        db.execute("INSERT INTO sanctions_versions (id,source,url,retrieved_at,sha256,status,error) VALUES (?,?,?,?,?,'failed',?)",
+                   ("v-fail", "OFAC", "u", now.isoformat(), "", "timeout"))
+        info = sanctions.list_info(db)
+    assert info["last_failed_sync"] and "latest sync attempt failed" in info["warning"]
+    _set_last((now - timedelta(hours=60)).isoformat())
+    with connect() as db:
+        db.execute("DELETE FROM sanctions_versions WHERE status='failed'")
+        info = sanctions.list_info(db)
+    assert "more than 48 h" in info["warning"] and "Warning:" in case_report.list_line(info)
