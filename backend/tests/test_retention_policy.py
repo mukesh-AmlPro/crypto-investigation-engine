@@ -110,10 +110,11 @@ def test_saved_investigation_deletion_is_pending_and_inherits_case_hold(retentio
     iid = saved["id"]
     assert saved["retention_until"] and saved["legal_hold"] is False
 
-    client.patch(f"/api/v1/cases/{case['id']}", json={"status": "closed"})
     with sqlite3.connect(db_path) as db:
         db.execute("UPDATE investigations SET retention_until='2000-01-01T00:00:00+00:00' WHERE id=?", (iid,))
         db.execute("UPDATE cases SET retention_until='2000-01-01T00:00:00+00:00' WHERE id=?", (case["id"],))
+    assert client.delete(f"/api/v1/workspace/investigations/{iid}").status_code == 409
+    client.patch(f"/api/v1/cases/{case['id']}", json={"status": "closed"})
     held = client.patch(f"/api/v1/cases/{case['id']}/legal-hold", json={"legal_hold": True})
     assert held.status_code == 200
     assert client.delete(f"/api/v1/workspace/investigations/{iid}").status_code == 409
@@ -123,6 +124,9 @@ def test_saved_investigation_deletion_is_pending_and_inherits_case_hold(retentio
     assert requested.status_code == 202
     assert requested.json()["physical_deletion"] is False
     assert requested.json()["investigation"]["deletion_requested_at"]
+    listed = client.get("/api/v1/workspace/investigations").json()["items"]
+    listed_item = next(item for item in listed if item["id"] == iid)
+    assert listed_item["legal_hold"] is False and listed_item["deletion_requested_at"]
     assert client.get(f"/api/v1/workspace/investigations/{iid}").status_code == 200
     with sqlite3.connect(db_path) as db:
         assert db.execute("SELECT COUNT(*) FROM investigations WHERE id=?", (iid,)).fetchone()[0] == 1
