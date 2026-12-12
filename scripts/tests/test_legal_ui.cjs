@@ -19,7 +19,7 @@ test('legal page covers the required sections', () => {
   for (const id of ['privacy', 'rights', 'cookies', 'terms', 'refunds', 'disclaimer', 'grievance', 'contact']) assert.match(html, new RegExp(`id="${id}"`));
   assert.match(html, /Digital Personal Data Protection Act, 2023/);
   assert.match(html, /Data Protection Board of India/);
-  assert.match(html, /18 or older/);
+  assert.doesNotMatch(html, /18 or older/);  // owner decision 2026-12-12: no age line
   assert.match(html, /free of charge/);
   assert.doesNotMatch(html, /there is no public sign-up/);
 });
