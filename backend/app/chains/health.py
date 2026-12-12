@@ -43,6 +43,51 @@ def ensure_health_schema(db) -> None:
     db.execute("""CREATE TABLE IF NOT EXISTS network_health (
         network TEXT PRIMARY KEY, status TEXT NOT NULL, latest_block TEXT, checked_at TEXT NOT NULL,
         latency_ms INTEGER, checks_json TEXT NOT NULL DEFAULT '{}', error TEXT)""")
+    db.execute("""CREATE TABLE IF NOT EXISTS network_health_history (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        network TEXT NOT NULL,
+        status TEXT NOT NULL,
+        checked_at TEXT NOT NULL,
+        latest_block TEXT,
+        latency_ms INTEGER,
+        error_code TEXT,
+        checks_json TEXT NOT NULL DEFAULT '{}'
+    )""")
+    db.execute("""CREATE INDEX IF NOT EXISTS idx_network_health_history_latest
+                  ON network_health_history(network, id DESC)""")
+
+
+def _safe_check_state(value) -> str:
+    """Reduce provider errors to a bounded status label before exposing health."""
+    if value == "ok":
+        return "ok"
+    text = str(value or "").lower()
+    if "rate limit" in text or "rate_limited" in text:
+        return "rate_limited"
+    if text.startswith("needs key"):
+        return "needs key: provider key required"
+    if text.startswith("partial"):
+        return "partial: limited coverage"
+    if text.startswith("not supported"):
+        return "not supported"
+    if text.startswith("failed"):
+        return "failed: provider request failed"
+    return "recorded"
+
+
+def _error_code(result: dict) -> str | None:
+    values = [str(v).lower() for v in (result.get("checks") or {}).values()]
+    if any("rate limit" in value or "rate_limited" in value for value in values):
+        return "rate_limited"
+    if any(value.startswith("failed") for value in values):
+        return "provider_error"
+    if any(value.startswith("needs key") for value in values):
+        return "provider_key_required"
+    if result.get("status") == "OFFLINE":
+        return "source_unreachable"
+    if result.get("status") != "LIVE":
+        return "partial_capability"
+    return None
 
 
 def _sample(network: str) -> str | None:
@@ -118,23 +163,88 @@ def store(results: list[dict]) -> None:
     with connect() as db:
         ensure_health_schema(db)
         for r in results:
+            checks = r.get("checks") or {}
+            safe_checks = {str(k): _safe_check_state(v) for k, v in checks.items()}
+            error_code = _error_code(r)
+            latest_block = str(r["latest_block"]) if r.get("latest_block") is not None else None
+            checked_at = r["checked_at"]
             db.execute("""INSERT INTO network_health (network,status,latest_block,checked_at,latency_ms,checks_json,error)
                           VALUES (?,?,?,?,?,?,?) ON CONFLICT(network) DO UPDATE SET status=excluded.status,
                           latest_block=excluded.latest_block, checked_at=excluded.checked_at, latency_ms=excluded.latency_ms,
                           checks_json=excluded.checks_json, error=excluded.error""",
-                       (r["network"], r["status"], str(r["latest_block"]) if r["latest_block"] is not None else None,
-                        r["checked_at"], r["latency_ms"], json.dumps(r["checks"]), r["error"]))
+                       (r["network"], r["status"], latest_block, checked_at, r.get("latency_ms"),
+                        json.dumps(safe_checks), error_code))
+            db.execute("""INSERT INTO network_health_history
+                          (network,status,checked_at,latest_block,latency_ms,error_code,checks_json)
+                          VALUES (?,?,?,?,?,?,?)""",
+                       (r["network"], r["status"], checked_at, latest_block, r.get("latency_ms"),
+                        error_code, json.dumps(safe_checks)))
+            # Keep a bounded recent history per network; the latest state remains
+            # in network_health even when older history rows are pruned.
+            db.execute("""DELETE FROM network_health_history
+                          WHERE network=? AND id NOT IN
+                            (SELECT id FROM network_health_history WHERE network=? ORDER BY id DESC LIMIT 100)""",
+                       (r["network"], r["network"]))
 
 
 def load() -> dict:
     with connect() as db:
         ensure_health_schema(db)
         rows = db.execute("SELECT * FROM network_health").fetchall()
-    # Normalise labels persisted by older releases so API clients only see
-    # the current status contract, even before each network is rechecked.
+        successful = {r["network"]: r["checked_at"] for r in db.execute(
+            """SELECT network, checked_at FROM network_health_history
+               WHERE status='LIVE' ORDER BY id DESC""").fetchall()}
+    # Normalize legacy status labels and expose coarse error/check categories only.
+    # Old installations may not yet have a history row for their latest LIVE check.
     legacy = {"UNAVAILABLE": "OFFLINE", "RATE_LIMITED": "DEGRADED"}
-    return {r["network"]: {**dict(r), "status": legacy.get(r["status"], r["status"]),
-                           "checks": json.loads(r["checks_json"] or "{}")} for r in rows}
+    items = {}
+    for row in rows:
+        item = dict(row)
+        item["status"] = legacy.get(item["status"], item["status"])
+        raw_checks = json.loads(item.pop("checks_json", "{}") or "{}")
+        item["checks"] = {str(k): _safe_check_state(v) for k, v in raw_checks.items()}
+        item["error"] = _error_code({"status": item["status"], "checks": raw_checks})
+        item["last_success_at"] = successful.get(item["network"])
+        if item["last_success_at"] is None and item["status"] == "LIVE":
+            item["last_success_at"] = item["checked_at"]
+        items[item["network"]] = item
+    return items
+
+
+def load_history(network: str | None = None, limit: int = 20) -> dict:
+    """Return bounded, provider-detail-free health history grouped by network."""
+    limit = max(1, min(int(limit), 50))
+    with connect() as db:
+        ensure_health_schema(db)
+        networks = [network] if network else [
+            row["network"] for row in db.execute(
+                "SELECT DISTINCT network FROM network_health_history ORDER BY network"
+            ).fetchall()
+        ]
+        result = {}
+        for name in networks:
+            rows = db.execute("""SELECT id, network, status, checked_at, latest_block, latency_ms,
+                                        error_code, checks_json FROM network_health_history
+                                 WHERE network=? ORDER BY id DESC LIMIT ?""", (name, limit)).fetchall()
+            if not rows:
+                continue
+            events = []
+            last_success_at = None
+            for row in rows:
+                checks = json.loads(row["checks_json"] or "{}")
+                if row["status"] == "LIVE" and last_success_at is None:
+                    last_success_at = row["checked_at"]
+                events.append({
+                    "network": row["network"],
+                    "status": row["status"],
+                    "checked_at": row["checked_at"],
+                    "latest_block": row["latest_block"],
+                    "latency_ms": row["latency_ms"],
+                    "error_code": row["error_code"],
+                    "checks": checks,
+                })
+            result[name] = {"last_success_at": last_success_at, "events": events}
+    return result
 
 
 async def check_all(networks: list[str] | None = None, deep: bool = True, retry_offline: bool = False,
