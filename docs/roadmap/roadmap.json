@@ -1085,20 +1085,58 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "Decoded and raw JSON views exist",
-          "next": "Add the plain-language summary built from decoded events",
+          "evidence": "Draft PR #437 exact head `b2ad52b66a76b824acb53030f2db26bd72cbcdd1` on main `c87ea5a2de791a212dc84a23b30e1ea34c21c407` adds a fact-scoped plain-language summary while retaining decoded technical fields and raw JSON. Summary uses observed normalized status/transfers/parties and labels optional decoded EVM receipt context; it does not infer unsupported facts. Isolated Windows checks passed: `node --check frontend/intel.js`; `node --check scripts/tests/test_tx_views_ui.cjs`; `node --test scripts/tests/test_tx_views_ui.cjs` (5 passed/0 failed). Hosted exact-head checks are running; task remains IN PROGRESS.",
+          "next": "Finish exact-head CI and verify no unsupported inference in summary, empty/degraded responses, and existing transaction panels.",
           "active_execution": {
             "agent_id": "/root/frontend_s68",
             "role": "Frontend Engineering",
             "branch": "feat/s4-6-transaction-views-summary",
             "base_branch": "main",
             "base_sha": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
-            "latest_commit": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
+            "latest_commit": "b2ad52b66a76b824acb53030f2db26bd72cbcdd1",
+            "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/437",
             "agent_active": true,
-            "activity": "Auditing existing transaction response, decoded-event, and raw-response contracts before adding the fact-scoped plain-language summary.",
-            "stage": "Analysing",
-            "workflow_runs": [],
-            "verified_at": "2026-12-12 21:28:00 UTC",
+            "activity": "Implementation and focused isolated Windows UI tests passed 5/5; exact-head GitHub Actions running.",
+            "stage": "Exact-head CI running",
+            "workflow_runs": [
+              {
+                "id": 49028803372,
+                "name": "AMLPro Security Checks",
+                "status": "in_progress",
+                "conclusion": null
+              },
+              {
+                "id": 49028803313,
+                "name": "AMLPro Browser Security Check",
+                "status": "in_progress",
+                "conclusion": null
+              },
+              {
+                "id": 49028803297,
+                "name": "AMLPro Trace Backend Tests",
+                "status": "in_progress",
+                "conclusion": null
+              },
+              {
+                "id": 49028803382,
+                "name": "AMLPro Live Network Smoke Checks",
+                "status": "in_progress",
+                "conclusion": null
+              },
+              {
+                "id": 49028803345,
+                "name": "AMLPro Commercial Entitlements Tests",
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "id": 49028803325,
+                "name": "AMLPro Frontend Syntax Checks",
+                "status": "completed",
+                "conclusion": "success"
+              }
+            ],
+            "verified_at": "2026-12-12 21:33:00 UTC",
             "stale": false
           }
         },
