@@ -46,8 +46,28 @@ def ensure_health_schema(db) -> None:
     columns = {row["name"] for row in db.execute("PRAGMA table_info(network_health)")}
     if "last_success_at" not in columns:
         db.execute("ALTER TABLE network_health ADD COLUMN last_success_at TEXT")
+    if "details_redacted" not in columns:
+        db.execute("ALTER TABLE network_health ADD COLUMN details_redacted INTEGER NOT NULL DEFAULT 0")
     db.execute("""UPDATE network_health SET last_success_at=checked_at
                   WHERE status='LIVE' AND last_success_at IS NULL""")
+    # One-time cleanup for rows written by older versions, which stored raw
+    # provider exception strings in checks_json/error.
+    for row in db.execute(
+        """SELECT network, status, checks_json FROM network_health
+           WHERE details_redacted=0"""
+    ).fetchall():
+        try:
+            old_checks = json.loads(row["checks_json"] or "{}")
+        except (TypeError, ValueError):
+            old_checks = {}
+        safe_checks = {str(k): _safe_check_state(v) for k, v in old_checks.items()}
+        status = {"UNAVAILABLE": "OFFLINE", "RATE_LIMITED": "DEGRADED"}.get(row["status"], row["status"])
+        error_code = _error_code({"status": status, "checks": old_checks})
+        db.execute(
+            """UPDATE network_health SET checks_json=?, error=?, details_redacted=1
+               WHERE network=?""",
+            (json.dumps(safe_checks), error_code, row["network"]),
+        )
     db.execute("""CREATE TABLE IF NOT EXISTS network_health_history (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         network TEXT NOT NULL,
@@ -178,11 +198,11 @@ def store(results: list[dict]) -> None:
             ).fetchone()
             last_success_at = checked_at if r.get("status") == "LIVE" else (previous["last_success_at"] if previous else None)
             db.execute("""INSERT INTO network_health
-                          (network,status,latest_block,checked_at,latency_ms,checks_json,error,last_success_at)
-                          VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(network) DO UPDATE SET status=excluded.status,
+                          (network,status,latest_block,checked_at,latency_ms,checks_json,error,last_success_at,details_redacted)
+                          VALUES (?,?,?,?,?,?,?,?,1) ON CONFLICT(network) DO UPDATE SET status=excluded.status,
                           latest_block=excluded.latest_block, checked_at=excluded.checked_at, latency_ms=excluded.latency_ms,
                           checks_json=excluded.checks_json, error=excluded.error,
-                          last_success_at=excluded.last_success_at""",
+                          last_success_at=excluded.last_success_at, details_redacted=1""",
                        (r["network"], r["status"], latest_block, checked_at, r.get("latency_ms"),
                         json.dumps(safe_checks), error_code, last_success_at))
             db.execute("""INSERT INTO network_health_history
@@ -215,6 +235,7 @@ def load() -> dict:
         raw_checks = json.loads(item.pop("checks_json", "{}") or "{}")
         item["checks"] = {str(k): _safe_check_state(v) for k, v in raw_checks.items()}
         item["error"] = _error_code({"status": item["status"], "checks": raw_checks})
+        item.pop("details_redacted", None)
         item["last_success_at"] = successful.get(item["network"])
         if item["last_success_at"] is None and item["status"] == "LIVE":
             item["last_success_at"] = item["checked_at"]
