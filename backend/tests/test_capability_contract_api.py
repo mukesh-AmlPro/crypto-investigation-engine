@@ -79,9 +79,15 @@ def test_contract_inspection_uses_adapter_structure_without_calling_methods(monk
     monkeypatch.setattr(capability_contracts, "DEFAULT_DISABLED_NETWORKS", {"private-testnet"})
     monkeypatch.setattr(capability_contracts, "get_adapter", get_adapter)
 
-    matrix = capability_contracts.build_matrix()
+    response = TestClient(app).get("/api/v1/chains/capability-contracts")
 
+    assert response.status_code == 200
+    payload = response.json()
     assert calls == ["testnet", "private-testnet"]
-    assert matrix["registered_network_count"] == 2
-    assert [row["status"] for row in matrix["networks"]] == ["PASS", "PASS"]
-    assert [row["default_enabled"] for row in matrix["networks"]] == [True, False]
+    assert payload["registered_network_count"] == 2
+    assert payload["evidence_kind"] == "adapter_contract"
+    assert [row["adapter_contract_status"] for row in payload["networks"]] == ["PASS", "PASS"]
+    assert [row["default_enabled"] for row in payload["networks"]] == [True, False]
+    assert all(row["capability_contracts"] for row in payload["networks"])
+    assert "PRIVATE_SENTINEL" not in repr(payload)
+    assert "provider.invalid" not in repr(payload)
