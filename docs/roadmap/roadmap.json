@@ -1807,16 +1807,16 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "Official sources for this public walkthrough: [FBI advisory](https://www.fbi.gov/investigate/cyber/alerts/2025/north-korea-responsible-for-1-5-billion-bybit-hack) and [Bybit incident timeline](https://www.bybit.com/en/learn/this-week-in-bybit/bybit-security-incident-timeline). The page attributes each source's claims, separates reporting from chain evidence, and avoids unverified transaction hashes/address attribution. Draft [PR #416](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/416), exact head `5872b5bc770f076211c3b47964903c5b4f8a618e`, adds a static responsive case-study walkthrough, public products-page link, and four focused route/content/source-boundary tests. Frontend syntax, security, browser-security and commercial checks passed; Linux backend passed 1,137 tests/1 warning in 78.07s; frontend syntax, security, browser-security and commercial checks passed. Windows backend and configured-source live checks remain in progress; all-registered and Tier-1 BTC/ETH/TRON live jobs passed. Test count is not available in the current summary; no acceptance is claimed.",
+          "evidence": "Official sources for this public walkthrough: [FBI advisory](https://www.fbi.gov/investigate/cyber/alerts/2025/north-korea-responsible-for-1-5-billion-bybit-hack) and [Bybit incident timeline](https://www.bybit.com/en/learn/this-week-in-bybit/bybit-security-incident-timeline). The page attributes each source's claims, separates reporting from chain evidence, and avoids unverified transaction hashes/address attribution. Draft [PR #416](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/416), exact head `5872b5bc770f076211c3b47964903c5b4f8a618e`, adds a static responsive case-study walkthrough, public products-page link, and four focused route/content/source-boundary tests. Frontend syntax, security, browser-security and commercial checks passed; Linux and Windows each passed 1,137 tests/1 warning; frontend syntax, security, browser-security, commercial and configured-source, Tier-1 BTC/ETH/TRON and all-registered live jobs passed. No independently verified transaction-to-incident linkage or production acceptance is claimed.",
           "next": "Step-by-step public walkthrough page",
           "active_execution": {
             "agent_id": "/root/frontend_s68",
             "role": "Frontend Engineering",
             "branch": "feat/s13-2-bybit-case-study-walkthrough",
             "latest_commit": "5872b5bc770f076211c3b47964903c5b4f8a618e",
-            "agent_active": true,
-            "activity": "PR #416 exact head 5872b5bc770f076211c3b47964903c5b4f8a618e: Linux backend passed 1,137 tests/1 warning; frontend syntax, security, browser-security and commercial passed. All-registered, configured-source and Tier-1 BTC/ETH/TRON live jobs passed. Windows regression remains in progress; no acceptance is claimed.",
-            "stage": "Linux backend, all static/security checks and live-network workflows passed; Windows regression running",
+            "agent_active": false,
+            "activity": "PR #416 exact head 5872b5bc770f076211c3b47964903c5b4f8a618e: Linux and Windows backend each passed 1,137 tests/1 warning; frontend syntax, security, browser-security, commercial and all live-network workflows passed. No active S13.2 agent or workflow remains. No independently verified transaction-to-incident linkage or production acceptance is claimed.",
+            "stage": "Exact-head automated and live checks passed; PR awaits review and acceptance",
             "workflow_runs": [
               {
                 "id": 49010225001,
@@ -1856,12 +1856,12 @@
               {
                 "id": 49010224948,
                 "name": "AMLPro Trace Backend Tests",
-                "status": "in_progress",
-                "conclusion": null,
+                "status": "completed",
+                "conclusion": "success",
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49010224948"
               }
             ],
-            "verified_at": "2026-12-12 18:36:30 UTC",
+            "verified_at": "2026-12-12 18:40:00 UTC",
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/416"
           },
           "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/416"
