@@ -53,6 +53,7 @@ test('public research pages resolve and are linked from public and report surfac
   for (const page of pages) assert.ok(footer.includes('/dashboard/' + page), page);
   assert.match(read('casereport.js'), /\/dashboard\/methodology\.html#how-to-read/);
   const methodology = read('methodology.html');
+  assert.match(methodology, /id="how-to-read"/, 'report help anchor target');
   for (const label of ['Verified blockchain facts', 'Source-reported intelligence', 'Heuristic indicators', 'Analyst hypotheses and conclusions']) {
     assert.ok(methodology.includes(label), label);
   }
