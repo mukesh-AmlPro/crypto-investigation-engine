@@ -35,3 +35,29 @@ def test_accepted_items_name_a_production_check():
         for item in s["items"]:
             if item["status"] == "ACCEPTED":
                 assert re.search(r"(production|Production|owner).*20\d\d-\d\d-\d\d", item.get("evidence", "")), item["id"]
+
+
+
+def test_progress_percentages_use_two_decimal_places():
+    data = roadmap.load()
+    sample = [{"status": "IN PROGRESS"}] + [{"status": "NOT STARTED"}] * 6
+    assert roadmap.percent(sample, data["status_weights"]) == 4.29
+    assert roadmap.pct_cell(sample, data["status_weights"]) == "4.29% ░░░░░░░░░░"
+
+
+def test_only_verified_active_task_rows_receive_green_marker():
+    data = roadmap.load()
+    items = [item for section in data["sections"] for item in section["items"]]
+    active = {item["id"] for item in items if roadmap.is_active(item)}
+    assert active == {"S1.10", "S7.8"}
+
+    rendered = roadmap.render(data)
+    assert "| S1.10 | v2 | P1 | Retention controls" in rendered
+    assert "| 🟢 ACTIVE · IN PROGRESS |" in next(line for line in rendered.splitlines() if line.startswith("| S1.10 |"))
+    assert "| 🟢 ACTIVE · IN PROGRESS |" in next(line for line in rendered.splitlines() if line.startswith("| S7.8 |"))
+    assert "| 🟢 ACTIVE" not in next(line for line in rendered.splitlines() if line.startswith("| S12.8 |"))
+
+    blocked = {"status": "BLOCKED", "active_execution": {"agent_active": True}}
+    assert roadmap.is_active(blocked) is False
+    accepted = {"status": "ACCEPTED", "active_execution": {"agent_active": True}}
+    assert roadmap.is_active(accepted) is False
