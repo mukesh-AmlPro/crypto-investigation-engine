@@ -1723,7 +1723,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "S12.10 is implemented on `feat/s12-10-demo-clarity`, draft [PR #414](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/414), exact head `7af2f93eaf1edf16e4b3b5dbdc013beba122b737`. It selects 2D after the existing bundle mounts, labels the existing timeline mode “Timeline replay,” synchronizes `aria-pressed`, improves graph instructions, and preserves node/edge inspection and the illustrative-data notice. It reuses committed bundle behavior; no npm install or bundle/source drift was introduced. Added static backend UI regressions cover controls, accessibility state and inspector wiring. Frontend syntax passed; remaining exact-head backend, security, browser, commercial and live checks are queued. No local test result or acceptance is claimed.",
+          "evidence": "S12.10 is implemented on `feat/s12-10-demo-clarity`, draft [PR #414](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/414), exact head `7af2f93eaf1edf16e4b3b5dbdc013beba122b737`. It selects 2D after the existing bundle mounts, labels the existing timeline mode “Timeline replay,” synchronizes `aria-pressed`, improves graph instructions, and preserves node/edge inspection and the illustrative-data notice. It reuses committed bundle behavior; no npm install or bundle/source drift was introduced. Added static backend UI regressions cover controls, accessibility state and inspector wiring. Frontend syntax, security, browser-security and commercial checks passed; backend and live-network checks are in progress. No local test result or acceptance is claimed.",
           "next": "Rename 4D; detail panel in demo",
           "active_execution": {
             "agent_id": "/root/frontend_s68",
@@ -1731,42 +1731,42 @@
             "branch": "feat/s12-10-demo-clarity",
             "latest_commit": "7af2f93eaf1edf16e4b3b5dbdc013beba122b737",
             "agent_active": true,
-            "activity": "PR #414 contains the focused S12.10 demo changes and static regression tests. Existing 2D/timeline bundle modes and node/edge inspector are reused; no generated bundle changes or npm install required. Frontend syntax passed; remaining exact-head checks are queued. S12.10 remains IN PROGRESS.",
-            "stage": "Draft PR created; exact-head CI queued",
+            "activity": "PR #414 exact head 7af2f93eaf1edf16e4b3b5dbdc013beba122b737: frontend syntax, security, browser-security and commercial checks passed. Backend and live-network checks are in progress; no focused/full backend or live result is available yet.",
+            "stage": "Frontend/security/browser/commercial checks passed; backend and live checks running",
             "workflow_runs": [
               {
                 "id": 49007917888,
                 "name": "AMLPro Security Checks",
-                "status": "queued",
-                "conclusion": null,
+                "status": "completed",
+                "conclusion": "success",
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49007917888"
               },
               {
                 "id": 49007917893,
                 "name": "AMLPro Live Network Smoke Checks",
-                "status": "queued",
+                "status": "in_progress",
                 "conclusion": null,
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49007917893"
               },
               {
                 "id": 49007917916,
                 "name": "AMLPro Trace Backend Tests",
-                "status": "queued",
+                "status": "in_progress",
                 "conclusion": null,
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49007917916"
               },
               {
                 "id": 49007917908,
                 "name": "AMLPro Commercial Entitlements Tests",
-                "status": "queued",
-                "conclusion": null,
+                "status": "completed",
+                "conclusion": "success",
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49007917908"
               },
               {
                 "id": 49007917912,
                 "name": "AMLPro Browser Security Check",
-                "status": "queued",
-                "conclusion": null,
+                "status": "completed",
+                "conclusion": "success",
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49007917912"
               },
               {
@@ -1777,7 +1777,7 @@
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49007917972"
               }
             ],
-            "verified_at": "2026-12-12 18:08:00 UTC",
+            "verified_at": "2026-12-12 18:10:30 UTC",
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/414"
           },
           "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/414"
