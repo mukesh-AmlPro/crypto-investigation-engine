@@ -560,7 +560,7 @@
           "title": "Windows install, start, stop, uninstall",
           "status": "TESTING",
           "evidence": "jarvis/windows/*.bat; python -m jarvis --open|status|stop; jarvis/tests/test_cli.py (runs on Windows and Linux in CI)",
-          "next": "Owner runs install.bat and the desktop shortcuts"
+          "next": "Owner install run on 2026-12-12 left both desktop shortcuts with an empty target (unbracketed Resolve-Path); fixed and checked into a temp folder on fix/jarvis-installer-shortcuts. Owner re-runs install.bat after merge and opens both shortcuts"
         }
       ]
     }

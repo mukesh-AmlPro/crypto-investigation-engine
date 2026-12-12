@@ -69,3 +69,11 @@ def test_windows_scripts_exist_and_stay_local():
         assert "0.0.0.0" not in text and "curl" not in text.lower() and "Invoke-WebRequest" not in text
     assert "-m jarvis --open" in (w / "start.bat").read_text(encoding="utf-8")
     assert "-m jarvis stop" in (w / "stop.bat").read_text(encoding="utf-8")
+
+
+def test_installer_shortcut_target_is_one_resolved_path():
+    # Unbracketed, PowerShell reads  Resolve-Path 'jarvis\windows\'+$n+'.bat'  as three arguments,
+    # fails, and the desktop shortcuts are saved with an empty target.
+    text = (ROOT / "jarvis" / "windows" / "install.bat").read_text(encoding="utf-8")
+    assert r"(Resolve-Path ('jarvis\windows\'+$n+'.bat')).Path" in text
+    assert "Resolve-Path 'jarvis" not in text
