@@ -965,7 +965,21 @@
           "wave": "v2",
           "priority": "P1",
           "evidence": "Evidence digest shown on the canvas; saved investigations exist",
-          "next": "Attach a frozen snapshot (graph JSON + digest) to the case evidence ledger"
+          "next": "Attach a frozen snapshot (graph JSON + digest) to the case evidence ledger",
+          "active_execution": {
+            "agent_id": "/root/backend_s28",
+            "role": "Backend Engineering",
+            "branch": "feat/s3-12-case-investigation-snapshot",
+            "base_branch": "main",
+            "base_sha": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
+            "latest_commit": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
+            "agent_active": true,
+            "activity": "Overlap and contract audit complete; implementing bounded canonical JSON investigation-graph snapshot as case evidence using existing vault authorization, integrity and retention patterns.",
+            "stage": "Coding",
+            "workflow_runs": [],
+            "verified_at": "2026-12-12 21:44:00 UTC",
+            "stale": false
+          }
         },
         {
           "id": "S3.13",
@@ -1085,7 +1099,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "Draft PR #437 exact head `b2ad52b66a76b824acb53030f2db26bd72cbcdd1` on main `c87ea5a2de791a212dc84a23b30e1ea34c21c407` adds a fact-scoped plain-language summary while retaining decoded technical fields and raw JSON. Summary uses observed normalized status/transfers/parties and labels optional decoded EVM receipt context; it does not infer unsupported facts. Isolated Windows checks passed: `node --check frontend/intel.js`; `node --check scripts/tests/test_tx_views_ui.cjs`; `node --test scripts/tests/test_tx_views_ui.cjs` (5 passed/0 failed). Hosted exact-head checks are running; task remains IN PROGRESS.",
+          "evidence": "Draft PR #437 exact head `b2ad52b66a76b824acb53030f2db26bd72cbcdd1` on main `c87ea5a2de791a212dc84a23b30e1ea34c21c407` adds a fact-scoped plain-language summary while retaining decoded technical fields and raw JSON. Summary uses observed normalized status/transfers/parties and labels optional decoded EVM receipt context; it does not infer unsupported facts. Isolated Windows checks passed: `node --check frontend/intel.js`; `node --check scripts/tests/test_tx_views_ui.cjs`; `node --test scripts/tests/test_tx_views_ui.cjs` (5 passed/0 failed). Hosted exact-head checks are running; task remains IN PROGRESS. Exact-head GitHub Actions all passed on `b2ad52b66a76b824acb53030f2db26bd72cbcdd1`: Linux backend 1,133 passed/1 warning (41.96s), Windows 1,133/1 warning (344.72s); frontend, security, browser/XSS, commercial, dependency audit, Tier-1 BTC/ETH/TRON, configured-source and all-registered checks passed. PR #437 remains open/unmerged; S4.6 remains IN PROGRESS pending review/integration.",
           "next": "Finish exact-head CI and verify no unsupported inference in summary, empty/degraded responses, and existing transaction panels.",
           "active_execution": {
             "agent_id": "/root/frontend_s68",
@@ -1095,48 +1109,54 @@
             "base_sha": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
             "latest_commit": "b2ad52b66a76b824acb53030f2db26bd72cbcdd1",
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/437",
-            "agent_active": true,
-            "activity": "Implementation and focused isolated Windows UI tests passed 5/5; exact-head GitHub Actions running.",
-            "stage": "Exact-head CI running",
+            "agent_active": false,
+            "activity": "PR #437 exact-head checks all passed. Draft PR remains open/unmerged; frontend agent auditing S4.7.",
+            "stage": "Exact-head CI passed; awaiting review and authorized integration",
             "workflow_runs": [
-              {
-                "id": 49028803372,
-                "name": "AMLPro Security Checks",
-                "status": "in_progress",
-                "conclusion": null
-              },
-              {
-                "id": 49028803313,
-                "name": "AMLPro Browser Security Check",
-                "status": "in_progress",
-                "conclusion": null
-              },
               {
                 "id": 49028803297,
                 "name": "AMLPro Trace Backend Tests",
-                "status": "in_progress",
-                "conclusion": null
-              },
-              {
-                "id": 49028803382,
-                "name": "AMLPro Live Network Smoke Checks",
-                "status": "in_progress",
-                "conclusion": null
-              },
-              {
-                "id": 49028803345,
-                "name": "AMLPro Commercial Entitlements Tests",
                 "status": "completed",
-                "conclusion": "success"
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49028803297"
               },
               {
                 "id": 49028803325,
                 "name": "AMLPro Frontend Syntax Checks",
                 "status": "completed",
-                "conclusion": "success"
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49028803325"
+              },
+              {
+                "id": 49028803372,
+                "name": "AMLPro Security Checks",
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49028803372"
+              },
+              {
+                "id": 49028803313,
+                "name": "AMLPro Browser Security Check",
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49028803313"
+              },
+              {
+                "id": 49028803345,
+                "name": "AMLPro Commercial Entitlements Tests",
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49028803345"
+              },
+              {
+                "id": 49028803382,
+                "name": "AMLPro Live Network Smoke Checks",
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49028803382"
               }
             ],
-            "verified_at": "2026-12-12 21:33:00 UTC",
+            "verified_at": "2026-12-12 21:44:00 UTC",
             "stale": false
           }
         },
