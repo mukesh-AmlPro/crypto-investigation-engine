@@ -227,10 +227,11 @@
         {
           "id": "S2.12",
           "title": "Provider failover, deduplication and permitted caching",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "next": "Test missing, inconsistent and stale records; preserve provenance"
+          "next": "Verify exact-head Windows and configured-source CI; continue provider failover, deduplication and permitted caching.",
+          "evidence": "PR #403: in-flight trace history requests are bounded by the remaining trace budget; Linux 1,134 passed, 1 warning; BTC/ETH/TRON Tier-1 and 40-network smoke checks passed on exact head 229d48c56cf56372d03211552b9d3ccf9468e7fc. Windows and configured-source checks pending."
         },
         {
           "id": "S2.13",
