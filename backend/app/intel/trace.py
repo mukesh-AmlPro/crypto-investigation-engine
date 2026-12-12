@@ -7,6 +7,7 @@ sanctioned or labelled addresses. Movement between addresses does not
 establish ownership; for UTXO chains this is an address-level (not
 outpoint-exact) view.
 """
+import asyncio
 from collections import deque
 from decimal import Decimal, InvalidOperation
 import time
@@ -57,7 +58,16 @@ async def _collect_history_pages(adapter, address, *, page_budget, deadline):
         page_budget["remaining"] -= 1
         requests += 1
         try:
-            page = await adapter.history(address, HISTORY_PAGE_SIZE, cursor)
+            remaining = max(0.001, deadline - time.monotonic())
+            page = await asyncio.wait_for(
+                adapter.history(address, HISTORY_PAGE_SIZE, cursor), timeout=remaining
+            )
+        except asyncio.TimeoutError:
+            errors.append({"error": "Trace time budget expired while fetching provider history",
+                           "code": "trace_time_budget_exhausted", "status_code": 504,
+                           "page": len(pages) + 1})
+            truncation_reasons.append("trace_time_budget_exhausted")
+            break
         except ChainError as exc:
             errors.append({"error": str(exc), "code": exc.code, "status_code": exc.status_code,
                            "page": len(pages) + 1})
