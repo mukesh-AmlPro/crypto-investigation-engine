@@ -1,0 +1,118 @@
+// AMLPro in-app notifications: a bell in the header for every signed-in user.
+// Shows open monitoring alerts (same visibility rules as the alert hub) and, for admins, sign-up requests waiting
+// for approval. Polls every 60 s while the tab is visible and shows a short toast when something new arrives.
+// Uses app.js helpers (api, escapeHtml, fmtTime). No data leaves the AMLPro API.
+'use strict';
+(function () {
+  const byId = id => document.getElementById(id);
+  const SEV = { critical: 4, high: 3, medium: 2, low: 1 };
+  let seen = null, timer = null, open = false;
+
+  function signedIn() {
+    const shell = byId('appShell');
+    return shell && !shell.classList.contains('hidden');
+  }
+  const isAdmin = () => !!document.querySelector('.admin-only:not(.hidden)');
+
+  function mount() {
+    const tools = document.querySelector('.user-tools');
+    if (!tools || byId('notifBell')) return;
+    const wrap = document.createElement('div');
+    wrap.className = 'notif';
+    wrap.innerHTML = '<button class="notif-btn" id="notifBell" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Notifications">' +
+      '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>' +
+      '<span class="notif-count hidden" id="notifCount"></span></button>' +
+      '<div class="notif-panel hidden" id="notifPanel" role="dialog" aria-label="Notifications"><div class="notif-head"><b>Notifications</b>' +
+      '<a href="#watchlist" id="notifAll">Open alert hub</a></div><div id="notifList" class="notif-list"><div class="notif-empty">Loading…</div></div></div>';
+    tools.insertBefore(wrap, tools.firstChild);
+    const toast = document.createElement('div');
+    toast.className = 'notif-toast hidden'; toast.id = 'notifToast'; toast.setAttribute('role', 'status'); toast.setAttribute('aria-live', 'polite');
+    document.body.appendChild(toast);
+    byId('notifBell').addEventListener('click', e => { e.stopPropagation(); toggle(!open); });
+    byId('notifAll').addEventListener('click', () => toggle(false));
+    document.addEventListener('click', e => { if (open && !wrap.contains(e.target)) toggle(false); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && open) toggle(false); });
+  }
+
+  function toggle(state) {
+    open = state;
+    byId('notifPanel').classList.toggle('hidden', !open);
+    byId('notifBell').setAttribute('aria-expanded', String(open));
+    if (open) refresh();
+  }
+
+  function item(n) {
+    return `<a class="notif-item sev-${escapeHtml(n.sev)}" href="${escapeHtml(n.href)}"><span class="notif-dot" aria-hidden="true"></span>` +
+      `<span class="notif-body"><b>${escapeHtml(n.title)}</b><small>${escapeHtml(n.sub)}</small></span></a>`;
+  }
+
+  async function collect() {
+    const out = [];
+    let alertsOpen = 0, signups = 0;
+    try {
+      const d = await api('/api/v1/monitoring/alerts?status=open&limit=8');
+      alertsOpen = (d.counts && d.counts.open) || 0;
+      for (const a of d.items || []) {
+        out.push({ key: 'a:' + a.id, sev: a.severity, rank: SEV[a.severity] || 0, at: a.created_at,
+          title: a.title, sub: `${(a.severity || '').toUpperCase()} · ${a.network} · ${fmtTime(a.created_at)}`,
+          href: `?alert=${encodeURIComponent(a.id)}#watchlist` });
+      }
+    } catch (e) { /* monitoring unavailable for this role: show nothing */ }
+    if (isAdmin()) {
+      try {
+        const d = await api('/api/v1/auth/signups');
+        const pending = (d.items || []).filter(u => u.signup_status === 'pending');
+        signups = pending.length;
+        for (const u of pending.slice(0, 5)) {
+          out.push({ key: 's:' + u.id, sev: 'info', rank: 0, at: u.created_at, title: `Sign-up request: ${u.display_name}`,
+            sub: `${u.email} · waiting for approval`, href: '#userAdmin' });
+        }
+      } catch (e) { /* not an admin */ }
+    }
+    out.sort((x, y) => String(y.at || '').localeCompare(String(x.at || '')));
+    return { out, total: alertsOpen + signups, alertsOpen, signups };
+  }
+
+  function showToast(text, href) {
+    const t = byId('notifToast');
+    t.innerHTML = `<span>${escapeHtml(text)}</span><a href="${escapeHtml(href)}">View</a>`;
+    t.classList.remove('hidden');
+    clearTimeout(t._h); t._h = setTimeout(() => t.classList.add('hidden'), 8000);
+  }
+
+  async function refresh() {
+    if (!signedIn()) return;
+    mount();
+    const { out, total, alertsOpen, signups } = await collect();
+    const c = byId('notifCount');
+    c.textContent = total > 99 ? '99+' : String(total);
+    c.classList.toggle('hidden', !total);
+    byId('notifBell').setAttribute('aria-label', total ? `Notifications: ${total} need attention` : 'Notifications');
+    const parts = [];
+    if (alertsOpen) parts.push(`<div class="notif-sum">${alertsOpen} open alert${alertsOpen === 1 ? '' : 's'}${alertsOpen > 8 ? ' · latest 8 shown' : ''}</div>`);
+    if (signups) parts.push(`<div class="notif-sum">${signups} sign-up request${signups === 1 ? '' : 's'} waiting</div>`);
+    byId('notifList').innerHTML = out.length ? parts.join('') + out.map(item).join('')
+      : '<div class="notif-empty">You are all caught up. New alerts appear here and, if enabled, by email.</div>';
+    const keys = new Set(out.map(n => n.key));
+    if (seen) {
+      const fresh = out.filter(n => !seen.has(n.key));
+      if (fresh.length) showToast(fresh.length === 1 ? fresh[0].title : `${fresh.length} new notifications`, fresh[0].href);
+    }
+    seen = keys;
+  }
+
+  function loop() {
+    clearInterval(timer);
+    timer = setInterval(() => { if (document.visibilityState === 'visible') refresh(); }, 60000);
+  }
+
+  globalThis.amlNotifications = { refresh };
+  document.addEventListener('DOMContentLoaded', () => {
+    const shell = byId('appShell');
+    if (!shell) return;
+    new MutationObserver(() => { if (signedIn()) { refresh(); loop(); } else { clearInterval(timer); seen = null; } })
+      .observe(shell, { attributes: true, attributeFilter: ['class'] });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh(); });
+    if (signedIn()) { refresh(); loop(); }
+  });
+})();
