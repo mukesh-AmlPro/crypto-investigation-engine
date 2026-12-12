@@ -43,6 +43,9 @@ def test_progress_percentages_use_two_decimal_places():
     sample = [{"status": "IN PROGRESS"}] + [{"status": "NOT STARTED"}] * 6
     assert roadmap.percent(sample, data["status_weights"]) == 4.29
     assert roadmap.pct_cell(sample, data["status_weights"]) == "4.29% ░░░░░░░░░░"
+    rendered = roadmap.render(data)
+    assert "IN PROGRESS = 30.00%" in rendered
+    assert "ACCEPTED = 100.00%" in rendered
 
 
 def test_only_verified_active_task_rows_receive_green_marker():
