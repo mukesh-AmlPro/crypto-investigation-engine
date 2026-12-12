@@ -44,7 +44,7 @@
         '</td><td>' + esc(measuredDuration(event?.latency_ms)) + '</td><td>' + esc(event?.error_code || '—') + '</td></tr>').join('') +
       '</tbody></table></div>';
   }
-  function sourceRows(sources) {
+  function sourceRows(sources, now) {
     if (!sources || typeof sources !== 'object' || Array.isArray(sources) || !Object.keys(sources).length) {
       return '<p class="hint">Per-source observations have not been recorded.</p>';
     }
@@ -55,7 +55,7 @@
         const attribution = source?.attribution === 'identified' && source?.source_name ? 'identified source' : 'unknown attribution';
         return '<li><details><summary>' + esc(name) + ' — ' + esc(attribution) + ' — ' + esc(source?.status || 'Unknown') + '</summary>' +
           '<p>Checked: ' + esc(checkedAt(source?.checked_at)) + '<br>Last successful check: ' +
-          esc(source?.last_success_at ? checkedAt(source.last_success_at) + ' (' + ageSince(source.last_success_at) + ' ago)' : 'Not recorded') +
+          esc(source?.last_success_at ? checkedAt(source.last_success_at) + ' (' + ageSince(source.last_success_at, now) + ' ago)' : 'Not recorded') +
           '<br>Observed total check duration: ' + esc(measuredDuration(source?.latency_ms)) +
           '<br>Safe error code: ' + esc(source?.error_code || '—') + '</p>' +
           '<details><summary>Recent source events (' + (Array.isArray(source?.events) ? source.events.length : 0) + ')</summary>' +
@@ -63,7 +63,7 @@
       }).join('') + '</ul>';
     }).join('');
   }
-  function renderHistory(item) {
+  function renderHistory(item, now = Date.now()) {
     if (!item || typeof item !== 'object' || Array.isArray(item)) return '<p class="notice">No saved health history is available for this network.</p>';
     const events = Array.isArray(item.events) ? item.events : [];
     const lastSuccess = item.last_success_at
@@ -76,7 +76,7 @@
           '</td><td>' + esc(event?.error_code || '—') + '</td></tr>').join('') + '</tbody></table></div>'
       : '<p class="notice">No network check events have been recorded.</p>';
     return '<section aria-label="Saved network health history"><p><strong>Last successful check:</strong> ' + lastSuccess + '</p>' +
-      '<h4>Recent network checks</h4>' + eventTable + '<h4>Per-source observations</h4>' + sourceRows(item.sources) +
+      '<h4>Recent network checks</h4>' + eventTable + '<h4>Per-source observations</h4>' + sourceRows(item.sources, now) +
       '<p class="hint">History is bounded. Duration is the total measured balance/history check, not provider-only latency. This API does not expose background job execution status or a reference block height for calculating chain lag.</p></section>';
   }
   function render(items) {
