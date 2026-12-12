@@ -836,7 +836,7 @@ function renderNetworkCentre(d, contractMap, contractState) {
       ? window.AMLProNetworkCapabilities.matrixHtml(n, contract, contractState)
       : esc((n.capabilities || []).join(', '));
     return [`<b>${esc(n.name)}</b><br><span class="hint">${esc(n.symbol)}</span>`,
-      n.default_enabled === false ? 'Disabled by default' : contractState === 'available' ? 'Enabled by default' : 'Unknown',
+      contract?.default_enabled === false ? 'Disabled by default' : contract?.default_enabled === true ? 'Enabled by default' : 'Unknown',
       esc(n.family || 'Unknown'), esc(n.implementation_status || 'Unknown'), sb(n.runtime_status || 'UNVERIFIED'),
       esc(h.latest_block || '—'), esc(fmtTime(h.checked_at)), h.latency_ms ? h.latency_ms + ' ms' : '—',
       capabilities, (n.sources || []).filter(s => s && /^https?:\/\//i.test(s.url || '')).map(s => `<a class="link" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.name || 'Source')}</a>`).join('<br>') || 'Source metadata unavailable',
