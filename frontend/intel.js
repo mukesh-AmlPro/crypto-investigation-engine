@@ -846,3 +846,51 @@ async function loadDataSources() {
     s.terms && /^https?:/.test(s.terms) ? `<a class="link" href="${esc(s.terms)}" target="_blank" rel="noopener">terms</a>` : esc(s.terms || '—'), esc(s.coverage || s.notes || '—'), esc(s.update_frequency), esc(fmtTime(s.last_update)), esc(s.status)]));
   $('dsMethod').textContent = `${d.statement} Methodology: risk ${d.methodology.risk}, behaviour ${d.methodology.behaviour}. Documents: ${d.methodology.documents.join(', ')}.`;
 }
+
+
+function contractInspectionText(data) {
+  if (!data || typeof data !== 'object') return 'Contract metadata is unavailable.';
+  const clean = (value, max = 160) => String(value == null || value === '' ? 'not supplied' : value).replace(/\s+/g, ' ').slice(0, max);
+  const verified = data.provider_verified === true ? 'Provider reports verified ABI'
+    : data.provider_verified === false ? 'Provider reports unverified ABI'
+      : 'Provider verification status not supplied';
+  const implementations = Array.isArray(data.implementations)
+    ? data.implementations.slice(0, 10).map(x => clean(typeof x === 'string' ? x : JSON.stringify(x), 200)).join('; ') || 'not supplied'
+    : 'not supplied';
+  const functions = Array.isArray(data.abi)
+    ? data.abi.filter(x => x && x.type === 'function').slice(0, 8)
+      .map(x => clean(x.signature || x.name, 120)).join('; ') || 'no function entries returned'
+    : 'ABI unavailable';
+  const entries = Number.isFinite(Number(data.abi_entries)) ? Number(data.abi_entries) : 'unavailable';
+  return [
+    'Provider verification: ' + verified + '.',
+    'Contract name: ' + clean(data.contract_name) + '. Compiler: ' + clean(data.compiler_version) + '.',
+    'Provider proxy type: ' + clean(data.proxy_type) + '. Provider-listed implementation metadata: ' + implementations + '.',
+    'ABI: ' + entries + ' entries' + (data.abi_truncated ? ' (truncated)' : '') + '. Functions shown: ' + functions + '.',
+    'Source: ' + clean(data.verification_source || data.source) + '; retrieved: ' + clean(data.retrieved_at) + '.',
+    'Not supplied by this endpoint: EIP-1967 raw slot values, owner/admin role calls, contract creator, and creation transaction. These are not inferred.',
+    clean(data.verification_note || 'Provider metadata is not an independent source-code audit.')
+  ].join(' ');
+}
+$('txContractBtn').addEventListener('click', async () => {
+  const output = $('txContractOutput'), button = $('txContractBtn');
+  if (!TX) return;
+  if (NET_BY[TX.network]?.family !== 'EVM') {
+    output.textContent = 'Contract ABI inspection is currently available only for EVM networks with a configured Blockscout source.';
+    return;
+  }
+  if (!TX.to) {
+    output.textContent = 'The transaction response has no destination address to inspect; no contract is inferred.';
+    return;
+  }
+  button.disabled = true;
+  output.textContent = 'Loading provider contract metadata…';
+  try {
+    const data = await api('/api/v1/intel/contract/' + encodeURIComponent(TX.network) + '/' + encodeURIComponent(TX.to));
+    output.textContent = contractInspectionText(data);
+  } catch {
+    output.textContent = 'Provider contract metadata is unavailable for this request. No verification, proxy, owner, creator, or creation-transaction conclusion is available.';
+  } finally {
+    button.disabled = false;
+  }
+});
