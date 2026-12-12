@@ -242,9 +242,9 @@
         {
           "id": "S6.2",
           "title": "Alert channels: Slack, Discord, Telegram, signed webhook",
-          "status": "TESTING",
-          "evidence": "PR #287; tests/test_alert_channels.py",
-          "next": "Owner adds one channel and sends a test"
+          "status": "ACCEPTED",
+          "evidence": "PR #287; tests/test_alert_channels.py; Production check 2026-12-12: signed webhook channel created, test delivery answered ok, channel removed",
+          "next": ""
         },
         {
           "id": "S6.3",
@@ -256,9 +256,9 @@
         {
           "id": "S6.4",
           "title": "Email alerts",
-          "status": "CODE COMPLETE",
-          "evidence": "PR #278",
-          "next": "Live alert email check"
+          "status": "TESTING",
+          "evidence": "PR #278; Production check 2026-12-12: email alerts on (min severity medium) for the owner; 9 real large-transfer alerts raised from a watched busy wallet and sent through the configured email provider; preference restored afterwards",
+          "next": "Owner confirms the \"AMLPro alert (medium)\" emails of 2026-12-12 reached the inbox"
         },
         {
           "id": "S6.5",
@@ -270,9 +270,9 @@
         {
           "id": "S6.6",
           "title": "Inflow alert when flagged funds reach a watched address",
-          "status": "TESTING",
-          "evidence": "backend/app/intel/flagged_inflow.py; backend/tests/test_flagged_inflow.py; alert explanation in frontend/monitoring.js",
-          "next": "Production check: blacklist a test address, send from it to a watched address"
+          "status": "ACCEPTED",
+          "evidence": "backend/app/intel/flagged_inflow.py; backend/tests/test_flagged_inflow.py; alert explanation in frontend/monitoring.js; Production check 2026-12-12 without moving funds: a busy Coinbase wallet blacklisted temporarily and a wallet it pays put on watch; 5 real 'Incoming funds from a flagged address' alerts (high), e.g. 2,256.97 USDC; test entries removed. Found and fixed: a later poll could alert on transfers from before the watch existed",
+          "next": ""
         }
       ]
     },

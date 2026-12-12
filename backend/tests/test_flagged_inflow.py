@@ -1,5 +1,6 @@
 """S6.6: flagged funds reaching a watched address. All chain data here is TEST FIXTURE data."""
 import json
+from datetime import datetime, timezone
 
 import pytest
 from fastapi.testclient import TestClient
@@ -26,7 +27,7 @@ class Chain(ChainAdapter):
     async def history(self, address, limit=50, cursor=None):
         Chain.reads.append(address)
         items = [transfer("bitcoin", h, from_address=f, to_address=t, amount=a, asset="BTC",
-                          timestamp="2026-01-01T00:00:00+00:00", source="TEST FIXTURE", address=address)
+                          timestamp=datetime.now(timezone.utc).isoformat(), source="TEST FIXTURE", address=address)
                  for h, f, t, a in Chain.rows.get(address, [])]
         return self.history_result(address, items, complete=None)
 

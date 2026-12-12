@@ -394,6 +394,7 @@ async def check_watch(watch_id: str) -> dict:
         flags = flagged_inflow.flagged(db, watch["tenant_id"], watch["network"], senders, watch["owner_user_id"]) \
             if rules.get("alert_flagged_inflow", 1) and not baseline else {}
         hop_candidates = []
+        watch_started = _parse_time(watch["created_at"])
         for t, cp in zip(items, cps):
             key = _tx_key(t)
             if key in seen:
@@ -409,6 +410,11 @@ async def check_watch(watch_id: str) -> dict:
                 db.execute("INSERT OR IGNORE INTO monitor_counterparties (watch_id, address) VALUES (?,?)", (watch_id, cp))
                 known.add(cp)
             if baseline:
+                continue
+            # Activity from before the address was put on watch is history, not an event: a later page from another
+            # provider can reach further back than the baseline page did (production check 2026-12-12).
+            stamp = _parse_time(t.get("timestamp"))
+            if stamp and watch_started and stamp < watch_started - INDEXING_LAG:  # grace for late-indexed transfers
                 continue
             if rules["direction"] != "both" and t["direction"] != rules["direction"]:
                 continue
