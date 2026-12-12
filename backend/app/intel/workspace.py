@@ -108,7 +108,7 @@ def list_watchlist(user=Depends(get_current_user)):
     with connect() as db:
         ensure_schema(db)
         rows = db.execute("SELECT * FROM watchlist WHERE owner_user_id=? ORDER BY alert DESC, created_at DESC", (user["id"],)).fetchall()
-    return {"items": [dict(r) for r in rows]}
+    return {"items": [{**dict(r), "legal_hold": bool(r["legal_hold"])} for r in rows]}
 
 
 @router.post("/watchlist", status_code=201)
@@ -157,7 +157,7 @@ def _snapshot_hash(snapshot: dict) -> str:
 def list_investigations(q: str | None = Query(default=None, max_length=100), user=Depends(get_current_user)):
     with connect() as db:
         ensure_schema(db)
-        sql = "SELECT id,title,network,address,case_id,snapshot_sha256,created_at,updated_at FROM investigations WHERE owner_user_id=?"
+        sql = "SELECT id,title,network,address,case_id,snapshot_sha256,created_at,updated_at,retention_until,legal_hold,deletion_requested_at FROM investigations WHERE owner_user_id=?"
         params = [user["id"]]
         if q:
             sql += " AND (title LIKE ? OR address LIKE ? OR notes LIKE ?)"
