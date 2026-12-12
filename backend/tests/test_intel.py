@@ -489,6 +489,34 @@ def test_trace_history_collector_enforces_address_and_global_page_budgets():
     assert global_cap["next_page_available"] is True
 
 
+def test_trace_history_collector_cancels_inflight_request_when_budget_expires():
+    class SlowBTC(FakeBTC):
+        def __init__(self):
+            self.calls = 0
+            self.cancelled = False
+
+        async def history(self, address, limit=50, cursor=None):
+            self.calls += 1
+            try:
+                await asyncio.sleep(0.25)
+            except asyncio.CancelledError:
+                self.cancelled = True
+                raise
+            return self.history_result(address, [], complete=True)
+
+    adapter = SlowBTC()
+    result = asyncio.run(trace._collect_history_pages(
+        adapter, SEED, page_budget={"remaining": 10}, deadline=trace.time.monotonic() + 0.02
+    ))
+    assert adapter.calls == 1
+    assert adapter.cancelled is True
+    assert result["requests"] == 1
+    assert result["pages"] == []
+    assert result["errors"][0]["code"] == "trace_time_budget_exhausted"
+    assert result["truncation_reasons"] == ["trace_time_budget_exhausted"]
+    assert result["complete_history"] is None
+
+
 def test_trace_history_collector_honors_expired_time_budget_without_request():
     class NeverCalledBTC(FakeBTC):
         async def history(self, address, limit=50, cursor=None):
