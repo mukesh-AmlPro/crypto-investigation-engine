@@ -136,6 +136,11 @@ def _load_bridges() -> tuple[str, list[dict]]:
     return version, records
 
 
+def issuer_asset_records() -> list[dict]:
+    """Return validated, chain-specific issuer-listed asset records for internal consumers."""
+    return _load_assets()[1]
+
+
 def registry_snapshot() -> dict:
     asset_data, assets = _load_assets()
     bridge_version, bridges = _load_bridges()
