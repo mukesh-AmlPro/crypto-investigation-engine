@@ -6,11 +6,11 @@ Mission: Detect Early. Investigate Deeply. Verify Everything. Prevent Financial 
 
 Expanded V2 strategy and acceptance gates: [V2 mission](docs/roadmap/V2_MISSION.md).
 
-## Overall: 38% ▓▓▓▓░░░░░░
+## Overall: 39% ▓▓▓▓░░░░░░
 
 Monochrome progress bars and percentages; status labels indicate verification stage.
 
-ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 0 · IN PROGRESS: 30 · BLOCKED: 0 · NOT STARTED: 95 · total items: 190
+ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 0 · IN PROGRESS: 31 · BLOCKED: 0 · NOT STARTED: 94 · total items: 190
 
 Percentages are calculated from status weights, not estimated: NOT STARTED = 0%, IN PROGRESS = 30%, BLOCKED = 0%, CODE COMPLETE = 60%, TESTING = 80%, ACCEPTED = 100%. Code being complete is not the same as being accepted: ACCEPTED needs CI tests plus a production check with real data.
 
@@ -26,7 +26,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0%,
 | Section | Overall | v1 built | v2 blueprint | v2 stage | Accepted | Testing | Code complete | In progress | Blocked | Not started |
 |---|---|---|---|---|---|---|---|---|---|---|
 | [S1 Platform, security and access](#s1) | 52% ▓▓▓▓▓░░░░░ | 100% ▓▓▓▓▓▓▓▓▓▓ | 4% ░░░░░░░░░░ | Started | 8 | 0 | 0 | 1 | 0 | 7 |
-| [S2 Data engine and networks](#s2) | 47% ▓▓▓▓▓░░░░░ | 100% ▓▓▓▓▓▓▓▓▓▓ | 20% ▓▓░░░░░░░░ | Started | 5 | 1 | 0 | 4 | 0 | 5 |
+| [S2 Data engine and networks](#s2) | 49% ▓▓▓▓▓░░░░░ | 100% ▓▓▓▓▓▓▓▓▓▓ | 23% ▓▓░░░░░░░░ | Started | 5 | 1 | 0 | 5 | 0 | 4 |
 | [S3 AMLPro Trace](#s3) | 42% ▓▓▓▓░░░░░░ | 100% ▓▓▓▓▓▓▓▓▓▓ | 19% ▓▓░░░░░░░░ | Started | 6 | 2 | 0 | 4 | 0 | 9 |
 | [S4 AMLPro Explorer](#s4) | 40% ▓▓▓▓░░░░░░ | 100% ▓▓▓▓▓▓▓▓▓▓ | 7% ▓░░░░░░░░░ | Started | 5 | 0 | 0 | 2 | 0 | 7 |
 | [S5 AMLPro DeFi](#s5) | 35% ▓▓▓▓░░░░░░ | 100% ▓▓▓▓▓▓▓▓▓▓ | 11% ▓░░░░░░░░░ | Started | 3 | 0 | 0 | 3 | 0 | 5 |
@@ -81,7 +81,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0%,
 | S1.17 | v2 | P1 | Security disclosure and AI permission boundaries | **NOT STARTED** | — | Test untrusted input and read-only access |
 
 <a id="s2"></a>
-## S2 Data engine and networks: 47% · v1 100% · v2 20% (Started)
+## S2 Data engine and networks: 49% · v1 100% · v2 23% (Started)
 
 | ID | Wave | Priority | Item | Status | Evidence | Next step |
 |---|---|---|---|---|---|---|
@@ -95,7 +95,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0%,
 | S2.9 | v2 | P0 | OFAC last-successful-sync time and failed-sync warning in screening results and reports | **TESTING** | tests/test_sanctions_refresh.py; list version, last sync, publication date and a warning (over 48 h or failed latest sync) on the wallet sanctions card, in case reports (PDF and Markdown) and in the sanctions status API | Production check after deploy |
 | S2.10 | v2 | P1 | Reorg and finality handling in history and monitoring (confirmations per network) | **IN PROGRESS** | EVM and TRON indexers handle reorgs | Confirmation depth per network in monitoring; reorg test fixtures |
 | S2.11 | v2 | P0 | Independent accuracy test set: known traces, missing-data and deliberately ambiguous cases | **IN PROGRESS** | Risk golden cases G1-G19 exist | Add trace and clustering golden cases with expected hops; publish the pass rate |
-| S2.12 | v2 | P0 | Provider failover, deduplication and permitted caching | **NOT STARTED** | — | Test missing, inconsistent and stale records; preserve provenance |
+| S2.12 | v2 | P0 | Provider failover, deduplication and permitted caching | **IN PROGRESS** | PR #403: in-flight trace history requests are bounded by the remaining trace budget; Linux 1,134 passed, 1 warning; BTC/ETH/TRON Tier-1 and 40-network smoke checks passed on exact head 229d48c56cf56372d03211552b9d3ccf9468e7fc. Windows and configured-source checks pending. | Verify exact-head Windows and configured-source CI; continue provider failover, deduplication and permitted caching. |
 | S2.13 | v2 | P0 | Asset, stablecoin and bridge registry | **NOT STARTED** | — | Version chain-specific identifiers, issuer and message metadata |
 | S2.14 | v2 | P1 | Smart account, sponsored transaction and settlement normalisation | **NOT STARTED** | — | Test UserOperation, paymaster and supported intent events |
 | S2.15 | v2 | P1 | Historical prices and balance reconstruction | **NOT STARTED** | — | Verify timestamped licensed sources and missing data |
