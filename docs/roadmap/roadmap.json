@@ -2019,8 +2019,23 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "Audit history and findings carry timestamps",
-          "next": "Merge them into one chronological view"
+          "evidence": "Active frontend work on `feat/s8-7-unified-case-timeline-ui`, based on exact main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`. Duplicate audit found no existing PR for a unified case timeline. Existing APIs provide timestamps for case events, notes/findings, evidence, final-decision events, assistant runs, and review decisions; case links provide only added time, and OSINT lookup history is not persisted. UI work will label added time separately from chain/source time and show missing OSINT ordering as unavailable. Tests and PR are pending.",
+          "next": "Build a typed chronological view from authorized case records with explicit timestamp/provenance labels and unavailable ordering; add focused regressions.",
+          "active_execution": {
+            "agent_id": "/root/frontend_s55",
+            "role": "Frontend Engineering",
+            "branch": "feat/s8-7-unified-case-timeline-ui",
+            "base_branch": "main",
+            "base_sha": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
+            "latest_commit": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
+            "pr_url": null,
+            "agent_active": true,
+            "activity": "Implementing the unified typed case timeline from existing authorized API records.",
+            "stage": "Coding",
+            "workflow_runs": [],
+            "verified_at": "2026-12-12 23:19:12 UTC",
+            "stale": false
+          }
         },
         {
           "id": "S8.8",
