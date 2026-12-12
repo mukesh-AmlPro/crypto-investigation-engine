@@ -499,6 +499,69 @@ $('txDefiBtn').addEventListener('click', async () => {
     panel.innerHTML = `<div class="message error">${esc(err.message)}</div>`;
   } finally { button.disabled = false; button.textContent = 'Decode DeFi events'; }
 });
+function executionReplayMarkup(data, network) {
+  const payload = data && typeof data === 'object' ? data : {};
+  const frames = Array.isArray(payload.calls) ? payload.calls : [];
+  const native = Array.isArray(payload.internal_transfers) ? payload.internal_transfers : [];
+  const tokens = Array.isArray(payload.token_transfers) ? payload.token_transfers : [];
+  const frameByIndex = new Map();
+  for (const frame of frames) if (frame && Number.isInteger(frame.index) && !frameByIndex.has(frame.index)) frameByIndex.set(frame.index, frame);
+  const nativeByIndex = new Map(), tokenByIndex = new Map();
+  let excluded = 0;
+  function attach(source, target) {
+    for (const transfer of source) {
+      const index = transfer && transfer.call_index;
+      const frame = Number.isInteger(index) ? frameByIndex.get(index) : null;
+      if (!frame || frame.reverted === true || transfer.reverted === true) { excluded += 1; continue; }
+      if (!target.has(index)) target.set(index, []);
+      target.get(index).push(transfer);
+    }
+  }
+  attach(native, nativeByIndex);
+  attach(tokens, tokenByIndex);
+  const link = address => address && network ? addrLink(network, address) : esc(address || 'unavailable');
+  const transferItems = (index) => {
+    const items = [];
+    for (const movement of nativeByIndex.get(index) || []) {
+      items.push('<li>Provider-reported effective internal native movement: ' + link(movement.from_address) + ' → ' +
+        link(movement.to_address) + ' · ' + esc(movement.amount ?? 'unavailable') + ' native</li>');
+    }
+    for (const transfer of tokenByIndex.get(index) || []) {
+      items.push('<li>Provider-reported ' + esc(transfer.standard || 'token Transfer event') + ' (raw amount): ' +
+        link(transfer.from_address) + ' → ' + link(transfer.to_address) + ' · ' + link(transfer.contract) +
+        ' · ' + esc(transfer.raw_amount ?? 'unavailable') + '</li>');
+    }
+    return items.length ? '<ul>' + items.join('') + '</ul>' : '';
+  };
+  const ordered = frames.slice().sort((a, b) =>
+    Number.isInteger(a && a.index) && Number.isInteger(b && b.index) ? a.index - b.index : 0);
+  const steps = ordered.map(frame => {
+    const index = Number.isInteger(frame && frame.index) ? frame.index : 'unavailable';
+    const depth = Number.isInteger(frame && frame.depth) ? Math.max(0, Math.min(8, frame.depth)) : 0;
+    const reverted = frame && frame.reverted === true;
+    const status = reverted ? 'Reverted frame — effects did not take effect' : frame && frame.error ? 'Provider reported call error' : 'Provider trace frame';
+    const method = frame && frame.method_id ? esc(frame.method_id) : 'method unavailable';
+    const nativeValue = frame && frame.value_native != null && !/^0+(?:\.0+)?$/.test(String(frame.value_native))
+      ? '<span class="hint">· value ' + esc(frame.value_native) + ' native</span>' : '';
+    const error = frame && (frame.error || frame.revert_reason)
+      ? '<p class="hint">Provider error/revert: ' + esc([frame.error, frame.revert_reason].filter(Boolean).join(': ')) + '</p>' : '';
+    const logs = Number.isInteger(frame && frame.log_count) ? frame.log_count : null;
+    const logText = logs == null ? 'log count unavailable' : logs + ' provider log(s) attached';
+    const movements = reverted ? '' : transferItems(index);
+    return '<li class="execution-replay-step" data-call-index="' + esc(index) + '" style="margin-inline-start:' + (depth * 14) + 'px">' +
+      '<b>Frame ' + esc(index) + '</b> · parent ' + esc(frame && frame.parent_index != null ? frame.parent_index : '—') +
+      ' · depth ' + depth + ' · ' + esc(frame && frame.type || 'CALL') + ' · ' + esc(status) + '<br>' +
+      link(frame && frame.from) + ' → ' + link(frame && frame.to) + ' · method ' + method + ' ' + nativeValue +
+      '<p class="hint">' + esc(logText) + '</p>' + error + movements + '</li>';
+  }).join('');
+  const empty = !steps ? '<p class="hint">No provider call frames were returned. No execution replay or intermediate state is available.</p>' : '<ol>' + steps + '</ol>';
+  const limited = payload.truncated === true ? '<p class="message">Provider trace was truncated; the view contains only returned frames and movements.</p>' : '';
+  const excludedNote = excluded ? '<p class="hint">' + excluded + ' movement record(s) had no safe, non-reverted call-frame match and were excluded from the replay.</p>' : '';
+  return '<section class="execution-replay" aria-label="Provider execution evidence replay"><h3 style="font-size:14px;margin-top:14px">Observed execution steps</h3>' +
+    '<p class="hint">Ordered by provider call-frame index. This is execution evidence, not a simulation. No intermediate balance/state snapshots are supplied; the state diff below is transaction-wide before/after only. Nested frames are not timestamps.</p>' +
+    limited + excludedNote + empty + '</section>';
+}
+
 $('txExecutionBtn').addEventListener('click', async () => {
   if (!TX) return;
   const button = $('txExecutionBtn'), panel = $('txExecution');
@@ -527,6 +590,7 @@ $('txExecutionBtn').addEventListener('click', async () => {
           x.index, x.parent_index == null ? '—' : x.parent_index, x.depth, esc(x.type), addrLink(TX.network, x.to),
           esc(x.method_id || '—'), Number(x.gas_used).toLocaleString(), x.gas_limit == null ? '—' : Number(x.gas_limit).toLocaleString()
         ])) + '</div>' + `<p class="hint">${esc(d.gas_profile_note)}</p>` : '<p class="hint">No provider-reported per-frame gas values are available.</p>') +
+      executionReplayMarkup(d, net) +
       '<div class="tablewrap">' + table(['#', 'Parent', 'Depth', 'Type', 'From', 'To', 'Native value', 'Gas used', 'Method', 'Error / revert'], rows) + '</div>' +
       (d.internal_transfers.length ? '<h3 style="font-size:14px;margin-top:14px">Internal native-value movements</h3>' +
         '<div class="tablewrap">' + table(['From', 'To', 'Amount', 'Call type', 'Method'], d.internal_transfers.map(x => [addrLink(TX.network, x.from_address), addrLink(TX.network, x.to_address), esc(x.amount), esc(x.type), esc(x.method_id || '—')])) + '</div>' : '') +
