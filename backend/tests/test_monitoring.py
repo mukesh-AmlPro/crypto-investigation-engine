@@ -8,7 +8,7 @@ from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
 from app.auth import get_current_user
-from app.chains.base import ChainAdapter, SourceUnavailable, transfer
+from app.chains.base import ChainAdapter, SourceUnavailable, now_iso, transfer
 from app.db import connect
 from app.intel import monitoring
 from app.main import app
@@ -23,12 +23,13 @@ class FakeChain(ChainAdapter):
     id, name, symbol, decimals, family = "bitcoin", "Bitcoin", "BTC", 8, "UTXO"
     sources = [{"name": "TEST FIXTURE", "url": "test://", "type": "test", "notes": "test data"}]
     rows: list = []
+    stamps: dict = {}
 
     def validate(self, a):
         return a
 
     async def history(self, address, limit=50, cursor=None):
-        items = [transfer("bitcoin", h, from_address=f, to_address=t, amount=a, asset="BTC", timestamp="2026-01-01T00:00:00+00:00",
+        items = [transfer("bitcoin", h, from_address=f, to_address=t, amount=a, asset="BTC", timestamp=FakeChain.stamps.get(h, now_iso()),
                           source="TEST FIXTURE", address=address) for h, f, t, a in FakeChain.rows]
         return self.history_result(address, items, complete=None)
 
@@ -42,6 +43,7 @@ def setup(monkeypatch):
     monkeypatch.setattr(monitoring, "get_adapter", lambda n: FakeChain())
     monkeypatch.setattr("app.intel.workspace.validate", lambda n, a: a)
     FakeChain.rows = [("old1", "tb1-old-peer", W, "1")]
+    FakeChain.stamps = {}
     with connect() as db:
         for u in (INV, INV2):
             db.execute("INSERT INTO users (id,email,display_name,password_salt,password_hash,role,is_active,created_at,updated_at) "
@@ -478,3 +480,17 @@ def test_new_block_accelerators_for_six_evm_networks(monkeypatch):
     asyncio.run(monitoring.process_new_head(msg, "s", None, 0, now=1000, network="ethereum"))
     assert calls == ["ethereum"] and monitoring.SUBSCRIPTION_STATES["ethereum"]["last_block"] == "0x9"
     assert monitoring.SUBSCRIPTION_STATES["bnb-smart-chain"]["last_block"] != "0x9"
+
+
+def test_no_alert_for_activity_from_before_the_watch_was_added():
+    """A later poll can reach further back than the baseline page (another provider): older rows never alert."""
+    as_user(INV)
+    client = TestClient(app)
+    wid = watch(client)
+    client.put(f"/api/v1/monitoring/rules/{wid}", json={"large_threshold": "1"})
+    assert client.post("/api/v1/monitoring/run").json()["results"][0]["status"] == "baseline"
+    FakeChain.rows.append(("older", "tb1-earlier-peer", W, "9"))
+    FakeChain.stamps["older"] = "2020-01-01T00:00:00+00:00"
+    assert client.post("/api/v1/monitoring/run").json()["alerts"] == 0
+    FakeChain.rows.append(("newer", "tb1-later-peer", W, "9"))
+    assert client.post("/api/v1/monitoring/run").json()["alerts"] == 2
