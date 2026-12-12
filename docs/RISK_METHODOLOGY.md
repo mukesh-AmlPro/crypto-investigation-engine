@@ -1,4 +1,4 @@
-# Risk Methodology (risk-0.2-golden-floors)
+# Risk Methodology (risk-0.3-real-case-calibration)
 
 **Status: provisional design assumptions, not a validated scientific or regulatory standard.** A score is a triage indicator, never proof of wrongdoing.
 
@@ -32,8 +32,11 @@ In risk-0.1, one strong signal was diluted by the weighted average of the other 
 - Own label, category 60–79 (law-enforcement seizure): official → 60; community or heuristic → 25.
 - Possible (unconfirmed) sanctions match → 40 (Medium) until reviewed.
 - Direct transfer with a high-risk-labelled counterparty → 30 (Medium).
-- Behavioural indicators → the behaviour score, capped at 55. Patterns alone never reach High.
+- Behavioural indicators → the behaviour score, capped at 55, only with a possible-layering pattern or four or more indicators (risk-0.3). Patterns alone never reach High.
 - High-risk-labelled counterparties (relationship score ≥ 60) → 30 (Medium).
+
+## Service wallets (risk-0.3)
+A wallet with an officially confirmed or independently verified label in the categories exchange, bridge, DeFi or custodian moves funds in bulk by design. For such a wallet the behaviour factor scores 0 and states why; the indicators are still listed. Sanctions, exposure and relationships are scored as for any wallet, so an exchange wallet that deals directly with a sanctioned address still reaches High.
 
 ## Missing data
 - If the sanctions dataset is not loaded, or factors with data carry <50% of the weight, the band is **Insufficient data** — never Low.
@@ -70,6 +73,27 @@ Rapid movement (≥90% out within 60 min, ≥2 times), splitting (≥5 recipient
 | G15 | Officially confirmed ransomware address, dormant 3 years | High, Critical | High (75) |
 
 These cases test the method's internal consistency. They do not validate it against real outcomes. Real-case review (false positives and negatives) is still needed before a score is used for decisions.
+
+## Real-case review on production (2026-12-12, risk-0.2 → risk-0.3)
+Ten real addresses were scored on production with risk-0.2:
+
+| Address | Expected | risk-0.2 result | Finding |
+|---|---|---|---|
+| Ronin exploiter, Lazarus (OFAC SDN) | Critical | Critical (90) | correct |
+| Garantex (OFAC SDN) | Critical | Critical (90) | correct |
+| Tornado Cash router | High | High (75) | correct: OFAC delisted Tornado Cash in March 2025, so the mixer label drives the score, not sanctions |
+| Bybit exploiter (Feb 2025) | High | Medium (55) | false negative: no hack labels in production. Fixed by the FBI IC3 PSA pack (51 TraderTraitor addresses) |
+| Euler exploiter (2023, funds later returned) | Medium–High | Medium (55) | acceptable |
+| Binance hot wallet (Ethereum) | Low | Medium (55) | false positive from the behaviour floor |
+| Binance TRON hot wallet | Low | Medium (40) | false positive from the behaviour floor |
+| Binance BTC cold wallet | Low | Medium (40) | false positive from the behaviour floor |
+| Bitfinex cold wallet | Low | Medium (55) | false positive from the behaviour floor |
+| vitalik.eth | Low | Medium (40) | false positive: busy private wallets trigger two or three indicators |
+
+Changes in risk-0.3:
+- Service wallets: the behaviour factor is not scored.
+- The behaviour floor needs a layering pattern or four or more indicators.
+- Golden cases G16–G19 pin both changes, and confirm that exchange wallets still reach High on direct sanctioned exposure.
 
 ## Before production use
 Test known examples, review false positives and negatives, test indirect exposure, missing data and stale labels, record results in TEST_RESULTS.md and version any change to weights here.

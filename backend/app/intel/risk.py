@@ -7,12 +7,15 @@ becomes Low risk: it is reported as insufficient data.
 """
 from datetime import datetime, timezone
 
-METHODOLOGY_VERSION = "risk-0.2-golden-floors"
+METHODOLOGY_VERSION = "risk-0.3-real-case-calibration"
 WEIGHTS = {"sanctions": 25, "exposure": 20, "behaviour": 15, "attribution": 15,
            "source_reliability": 10, "relationships": 10, "recency": 5}
 BANDS = [(90, "Critical"), (60, "High"), (25, "Medium"), (0, "Low")]
 HIGH_RISK_CATEGORIES = {"sanctioned": 100, "ransomware": 95, "darknet": 90, "mixer": 80, "scam": 85, "hack": 90,
                         "law-enforcement-seizure": 60, "gambling": 30}
+# Wallets that reliably belong to a service (exchange, bridge, DeFi protocol, custodian) move funds in bulk by design:
+# splitting, consolidation and high frequency are their normal behaviour, not a red flag (risk-0.3, real-case review).
+SERVICE_CATEGORIES = {"exchange", "bridge", "defi", "custodian"}
 CLASSIFICATION_WEIGHT = {"OFFICIALLY CONFIRMED": 1.0, "INDEPENDENTLY VERIFIED": 0.9, "PUBLICLY REPORTED": 0.7,
                          "COMMUNITY LABEL": 0.5, "HEURISTIC": 0.4, "UNVERIFIED": 0.25, "USER-ADDED NOTE": 0.0}
 DISCLAIMER = ("Provisional triage indicator. Weights are unvalidated design assumptions; review false positives/negatives "
@@ -55,7 +58,13 @@ def wallet_risk(*, sanctions: dict, exposure: dict, behaviour: dict | None, labe
                                           "counterparties in the retrieved sample. Indirect exposure requires a fund-flow trace.",
                            [d["address"] for d in direct + risky][:10], available=coverage.get("transfers", 0) > 0))
     # Behaviour
-    if behaviour and behaviour.get("sample_transfers", 0) >= 5:
+    service = next((l for l in labels if l.get("category") in SERVICE_CATEGORIES
+                    and CLASSIFICATION_WEIGHT.get(l.get("classification"), 0) >= 0.9), None)
+    if service and behaviour and behaviour.get("sample_transfers", 0) >= 5:
+        trig = behaviour.get("triggered", [])
+        factors.append(_factor("behaviour", 0, f"Service wallet ({service.get('label')}, {service.get('classification')}): bulk "
+                               f"movement patterns are expected and not scored. Indicators seen: {', '.join(trig) or 'none'}.", trig))
+    elif behaviour and behaviour.get("sample_transfers", 0) >= 5:
         trig = behaviour.get("triggered", [])
         b = min(100, 20 * len([t for t in trig if t != "possible_layering"]) + (30 if "possible_layering" in trig else 0))
         factors.append(_factor("behaviour", b, f"{len(trig)} behavioural indicators triggered: {', '.join(trig) or 'none'}.", trig))
@@ -115,7 +124,9 @@ def wallet_risk(*, sanctions: dict, exposure: dict, behaviour: dict | None, labe
     if risky and not direct:
         floors.append((30, "Direct transfer with a high-risk-labelled counterparty sets a minimum score of 30 (Medium)."))
     b_factor = factors[2]
-    if b_factor["available"] and (b_factor["score"] or 0) >= 30:
+    # risk-0.3: busy ordinary wallets trigger two or three indicators (real-case review 2026-12-12), so behaviour alone
+    # sets a floor only with a layering pattern or four or more indicators.
+    if b_factor["available"] and ((b_factor["score"] or 0) >= 80 or "possible_layering" in (b_factor["evidence"] or [])):
         floors.append((min(55, b_factor["score"]), "Behavioural indicators set a minimum score (capped below High: patterns are not proof)."))
     if factors[5]["available"] and (factors[5]["score"] or 0) >= 60:
         floors.append((30, "Many high-risk-labelled counterparties set a minimum score of 30 (Medium)."))
