@@ -33,6 +33,8 @@ test('my tasks include only the current user assigned or review cases and exclud
     {id:'AML-1',assigned_to:'analyst@example.test',status:'open'},
     {id:'AML-2',reviewer_email:'ANALYST@example.test',status:'pending_review'},
     {id:'AML-3',assigned_to:'analyst@example.test',status:'closed'},
+    {id:'AML-6',assigned_to:'analyst@example.test',status:'CLOSED'},
+    {id:'AML-7',assigned_to:'analyst@example.test',status:' Closed '},
     {id:'AML-4',assigned_to:'other@example.test',status:'open'},
     {id:'AML-5',status:'open'}
   ], {email:'Analyst@example.test'});
