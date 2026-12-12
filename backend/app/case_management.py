@@ -143,7 +143,97 @@ class EvidenceCreate(BaseModel):
     label: str = Field(min_length=1, max_length=180)
     reference: str = Field(default="", max_length=2000)
     description: str = Field(default="", max_length=5000)
+    # Retained for request compatibility; the server always records the authenticated analyst.
     created_by: str = Field(default="", max_length=160)
+    source: str = Field(default="", max_length=300)
+    source_url: str = Field(default="", max_length=1000)
+    captured_at: datetime | None = None
+    published_at: datetime | None = None
+    limitations: str = Field(default="", max_length=3000)
+    linked_findings: list[str] = Field(default_factory=list, max_length=50)
+
+    @field_validator("source_url")
+    @classmethod
+    def safe_source_url(cls, value: str) -> str:
+        if not value:
+            return value
+        try:
+            parsed = urlsplit(value)
+            safe = (parsed.scheme.lower() in {"http", "https"} and bool(parsed.hostname)
+                    and parsed.username is None and parsed.password is None
+                    and not parsed.query and not parsed.fragment)
+        except ValueError:
+            safe = False
+        if not safe:
+            raise ValueError("source_url must be an HTTP(S) URL without credentials, query, or fragment")
+        return value
+
+    @field_validator("captured_at", "published_at")
+    @classmethod
+    def source_times_require_timezone(cls, value: datetime | None) -> datetime | None:
+        if value is not None and value.utcoffset() is None:
+            raise ValueError("source-reported timestamps must include a timezone")
+        return value
+
+    @field_validator("linked_findings")
+    @classmethod
+    def finding_ids_are_bounded_identifiers(cls, values: list[str]) -> list[str]:
+        import re
+        cleaned = []
+        for value in values:
+            if not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9._:-]{1,160}", value):
+                raise ValueError("linked_findings must contain bounded finding identifiers")
+            if value not in cleaned:
+                cleaned.append(value)
+        return cleaned
+
+
+
+def _evidence_timestamp(value: datetime | None) -> str | None:
+    return value.astimezone(timezone.utc).isoformat() if value is not None else None
+
+
+def insert_case_evidence(db: sqlite3.Connection, *, evidence_id: str, case_id: str,
+                         evidence_type: str, label: str, reference: str = "",
+                         description: str = "", created_by: str = "", created_at: str | None = None,
+                         source: str = "", source_url: str = "", captured_at: str | None = None,
+                         retrieved_at: str | None = None, published_at: str | None = None,
+                         verification_status: str = "unverified", limitations: str = "",
+                         linked_findings: list[str] | None = None) -> None:
+    now = created_at or utc_now()
+    db.execute(
+        """INSERT INTO case_evidence
+           (id,case_id,evidence_type,label,reference,description,created_by,created_at,
+            source,source_url,captured_at,retrieved_at,published_at,verification_status,
+            limitations,linked_findings_json)
+           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+        (evidence_id, case_id, evidence_type, label, reference, description, created_by, now,
+         source, source_url, captured_at, retrieved_at or now, published_at, verification_status,
+         limitations, json.dumps(linked_findings or [], separators=(",", ":"))),
+    )
+
+
+def case_evidence_payload(row: sqlite3.Row) -> dict[str, Any]:
+    item = dict(row)
+    try:
+        linked = json.loads(item.pop("linked_findings_json", "[]"))
+    except (TypeError, ValueError):
+        linked = []
+    item["linked_findings"] = linked if isinstance(linked, list) else []
+    return item
+
+
+def _finding_belongs_to_case(db: sqlite3.Connection, case_id: str, finding_id: str) -> bool:
+    tables = {row["name"] for row in db.execute(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('case_assistant_runs','case_assistant_reviews')")}
+    if tables != {"case_assistant_runs", "case_assistant_reviews"}:
+        return False
+    return db.execute(
+        """SELECT 1 FROM case_assistant_reviews r
+           JOIN case_assistant_runs a ON a.id=r.run_id
+           WHERE r.finding_id=? AND r.case_id=? AND a.case_id=? AND r.decision='accepted' LIMIT 1""",
+        (finding_id, case_id, case_id),
+    ).fetchone() is not None
 
 
 def record_event(db: sqlite3.Connection, case_id: str, event_type: str,
