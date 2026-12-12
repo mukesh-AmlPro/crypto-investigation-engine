@@ -1277,22 +1277,66 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P2",
-          "next": "Decode TransferSingle/TransferBatch and ERC-721 Transfer",
+          "next": "Verify exact-head backend/browser/live checks and ensure missing NFT identifiers remain explicitly unavailable.",
           "active_execution": {
             "agent_id": "/root/frontend_s68",
             "role": "Frontend Engineering",
             "branch": "feat/s4-8-nft-transfer-identifiers-ui",
             "base_branch": "main",
             "base_sha": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
-            "latest_commit": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
+            "latest_commit": "7cf2b68b2f0cca2527201d5d027afbf607e529f3",
             "agent_active": true,
-            "activity": "Audit complete; implementing display of existing ERC-721/ERC-1155 token_standard and token_id in transaction and wallet transfer views, with explicit missing-identifier states.",
-            "stage": "Coding",
-            "workflow_runs": [],
-            "verified_at": "2026-12-12 22:03:00 UTC",
-            "stale": false
+            "activity": "NFT transfer identifiers are rendered in transaction and wallet views; isolated Windows syntax checks and 4/4 focused tests passed. Exact-head backend/browser/live checks are running.",
+            "stage": "Focused tests passed; exact-head CI running",
+            "workflow_runs": [
+              {
+                "id": 49032372343,
+                "name": "AMLPro Browser Security Check",
+                "status": "in_progress",
+                "conclusion": null,
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49032372343"
+              },
+              {
+                "id": 49032372452,
+                "name": "AMLPro Trace Backend Tests",
+                "status": "in_progress",
+                "conclusion": null,
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49032372452"
+              },
+              {
+                "id": 49032372298,
+                "name": "AMLPro Security Checks",
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49032372298"
+              },
+              {
+                "id": 49032372295,
+                "name": "AMLPro Commercial Entitlements Tests",
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49032372295"
+              },
+              {
+                "id": 49032372398,
+                "name": "AMLPro Live Network Smoke Checks",
+                "status": "in_progress",
+                "conclusion": null,
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49032372398"
+              },
+              {
+                "id": 49032372440,
+                "name": "AMLPro Frontend Syntax Checks",
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49032372440"
+              }
+            ],
+            "verified_at": "2026-12-12 22:10:00 UTC",
+            "stale": false,
+            "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/440"
           },
-          "evidence": "S4.8 audit found existing EVM transaction and wallet-history adapters return ERC-721/ERC-1155 `token_standard` and `token_id`, but the wallet transfer table omits them and transaction transfers show only amount/type. Existing backend decoder (`backend/app/chains/evm.py`) and balance-change records (`backend/app/intel/balance_changes.py`) supply the fields; no backend decoder duplication or NFT attribution is needed."
+          "evidence": "S4.8 audit found existing EVM transaction and wallet-history adapters return ERC-721/ERC-1155 `token_standard` and `token_id`, but the wallet transfer table omits them and transaction transfers show only amount/type. Existing backend decoder (`backend/app/chains/evm.py`) and balance-change records (`backend/app/intel/balance_changes.py`) supply the fields; no backend decoder duplication or NFT attribution is needed. Draft PR #440 exact head `7cf2b68b2f0cca2527201d5d027afbf607e529f3` adds `token_standard` and `token_id` to transaction and wallet transfer views using existing EVM adapter fields, with explicit missing-identifier labels and no NFT attribution. Isolated Windows checks passed: `node --check frontend/intel.js`; test-file syntax check; `node --test scripts/tests/test_nft_transfer_ui.cjs` (4 passed/0 failed). Exact-head syntax, security and commercial checks passed; backend, browser/XSS and live checks are running. PR is draft/open; S4.8 remains IN PROGRESS."
         },
         {
           "id": "S4.9",
