@@ -1850,19 +1850,58 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "Official source audit: FBI advisory (https://www.fbi.gov/investigate/cyber/alerts/2025/north-korea-responsible-for-1-5-billion-bybit-hack) reports the approximately $1.5B theft on/about 2025-02-21 and attributes it to TraderTraitor; Bybit incident timeline (https://www.bybit.com/en/learn/this-week-in-bybit/bybit-security-incident-timeline) describes the exchange's account. Public walkthrough implementation is active on `feat/s13-2-bybit-case-study-walkthrough`, based on `c87ea5a2de791a212dc84a23b30e1ea34c21c407`. Reporting is clearly attributed; no transaction hash/address will be presented as incident-linked without independently verified explorer evidence. Tests and acceptance pending.",
+          "evidence": "Official sources for this public walkthrough: [FBI advisory](https://www.fbi.gov/investigate/cyber/alerts/2025/north-korea-responsible-for-1-5-billion-bybit-hack) and [Bybit incident timeline](https://www.bybit.com/en/learn/this-week-in-bybit/bybit-security-incident-timeline). The page attributes each source's claims, separates reporting from chain evidence, and avoids unverified transaction hashes/address attribution. Draft [PR #416](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/416), exact head `5872b5bc770f076211c3b47964903c5b4f8a618e`, adds a static responsive case-study walkthrough, public products-page link, and four focused route/content/source-boundary tests. Exact-head CI is queued/running; no test result or acceptance claimed.",
           "next": "Step-by-step public walkthrough page",
           "active_execution": {
             "agent_id": "/root/frontend_s68",
             "role": "Frontend Engineering",
             "branch": "feat/s13-2-bybit-case-study-walkthrough",
-            "latest_commit": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
+            "latest_commit": "5872b5bc770f076211c3b47964903c5b4f8a618e",
             "agent_active": true,
-            "activity": "Implementing a public, source-labeled Bybit 2025 incident walkthrough based on the official FBI advisory and Bybit incident timeline. Distinguishes agency/exchange reporting from on-chain facts; no transaction hash or address attribution is included without independent explorer verification. Audited no overlapping branch/PR.",
-            "stage": "Coding evidence-labeled static walkthrough and focused route tests",
-            "workflow_runs": [],
-            "verified_at": "2026-12-12 18:27:00 UTC"
-          }
+            "activity": "Draft PR #416 is open at exact head 5872b5bc770f076211c3b47964903c5b4f8a618e. Static public walkthrough and products-page link are implemented with four focused route/content/source-boundary tests. The walkthrough attributes claims to FBI/Bybit, includes no unverified transaction hash/address linkage, and states chain limitations. Initial CI shows browser-security in progress; remaining workflows queued. No tests or acceptance claimed yet.",
+            "stage": "Draft PR created; exact-head CI queued/running",
+            "workflow_runs": [
+              {
+                "name": "AMLPro Security Checks",
+                "status": "queued",
+                "conclusion": null,
+                "url": ""
+              },
+              {
+                "name": "AMLPro Frontend Syntax Checks",
+                "status": "queued",
+                "conclusion": null,
+                "url": ""
+              },
+              {
+                "name": "AMLPro Live Network Smoke Checks",
+                "status": "queued",
+                "conclusion": null,
+                "url": ""
+              },
+              {
+                "name": "AMLPro Commercial Entitlements Tests",
+                "status": "queued",
+                "conclusion": null,
+                "url": ""
+              },
+              {
+                "name": "AMLPro Trace Backend Tests",
+                "status": "queued",
+                "conclusion": null,
+                "url": ""
+              },
+              {
+                "name": "AMLPro Browser Security Check",
+                "status": "in_progress",
+                "conclusion": null,
+                "url": ""
+              }
+            ],
+            "verified_at": "2026-12-12 18:31:00 UTC",
+            "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/416"
+          },
+          "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/416"
         },
         {
           "id": "S13.3",
