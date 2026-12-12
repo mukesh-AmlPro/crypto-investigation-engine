@@ -6,11 +6,11 @@ Mission: Detect Early. Investigate Deeply. Verify Everything. Prevent Financial 
 
 Expanded V2 strategy and acceptance gates: [V2 mission](docs/roadmap/V2_MISSION.md).
 
-## Overall: 39.11% ▓▓▓▓░░░░░░
+## Overall: 39.26% ▓▓▓▓░░░░░░
 
 Monochrome progress bars and percentages; status labels indicate verification stage.
 
-ACCEPTED: 60 · TESTING: 4 · CODE COMPLETE: 0 · IN PROGRESS: 37 · BLOCKED: 1 · NOT STARTED: 88 · total items: 190
+ACCEPTED: 60 · TESTING: 4 · CODE COMPLETE: 0 · IN PROGRESS: 38 · BLOCKED: 1 · NOT STARTED: 87 · total items: 190
 
 Percentages are calculated from status weights, not estimated: NOT STARTED = 0.00%, IN PROGRESS = 30.00%, BLOCKED = 0.00%, CODE COMPLETE = 60.00%, TESTING = 80.00%, ACCEPTED = 100.00%. Code being complete is not the same as being accepted: ACCEPTED needs CI tests plus a production check with real data.
 
@@ -19,17 +19,17 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | Wave | Meaning | Items | Progress | Stage |
 |---|---|---|---|---|
 | v1 | Original roadmap: built and accepted in production. | 59 | 100.00% ▓▓▓▓▓▓▓▓▓▓ | Done (accepted in production) |
-| v2 | Expanded V2: global crypto crime prevention and forensic intelligence, 2027–2029; eight tools, no additional standalone products. Existing acceptance evidence retained. | 131 | 11.68% ▓░░░░░░░░░ | Started |
+| v2 | Expanded V2: global crypto crime prevention and forensic intelligence, 2027–2029; eight tools, no additional standalone products. Existing acceptance evidence retained. | 131 | 11.91% ▓░░░░░░░░░ | Started |
 
 ## Sections
 
 | Section | Overall | v1 built | v2 blueprint | v2 stage | Accepted | Testing | Code complete | In progress | Blocked | Not started |
 |---|---|---|---|---|---|---|---|---|---|---|
 | [S1 Platform, security and access](#s1) | 57.50% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 15.00% ▓▓░░░░░░░░ | Started | 8 | 0 | 0 | 4 | 0 | 4 |
-| [S2 Data engine and networks](#s2) | 45.33% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 18.00% ▓▓░░░░░░░░ | Started | 5 | 0 | 0 | 6 | 0 | 4 |
+| [S2 Data engine and networks](#s2) | 45.33% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 18.00% ▓▓░░░░░░░░ | Started | 5 | 0 | 0 | 6 | 0 | 4 |
 | [S3 AMLPro Trace](#s3) | 41.90% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 18.67% ▓▓░░░░░░░░ | Started | 6 | 2 | 0 | 4 | 0 | 9 |
 | [S4 AMLPro Explorer](#s4) | 42.14% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 10.00% ▓░░░░░░░░░ | Started | 5 | 0 | 0 | 3 | 0 | 6 |
-| [S5 AMLPro DeFi](#s5) | 35.45% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 11.25% ▓░░░░░░░░░ | Started | 3 | 0 | 0 | 3 | 0 | 5 |
+| [S5 AMLPro DeFi](#s5) | 38.18% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 15.00% ▓▓░░░░░░░░ | Started | 3 | 0 | 0 | 4 | 0 | 4 |
 | [S6 AMLPro Monitor](#s6) | 39.44% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 9.17% ▓░░░░░░░░░ | Started | 6 | 1 | 0 | 1 | 0 | 10 |
 | [S7 AMLPro Risk](#s7) | 38.00% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 4.62% ░░░░░░░░░░ | Started | 7 | 0 | 0 | 2 | 0 | 11 |
 | [S8 AMLPro Cases and workspace](#s8) | 34.44% ▓▓▓░░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 9.23% ▓░░░░░░░░░ | Started | 5 | 0 | 0 | 4 | 1 | 8 |
@@ -149,7 +149,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S4.14 | v2 | P2 | Historical portfolio and contract similarity | **NOT STARTED** | — | Supported historical balances, valuation, bytecode similarity and execution evidence export |
 
 <a id="s5"></a>
-## S5 AMLPro DeFi: 35.45% · v1 100.00% · v2 11.25% (Started)
+## S5 AMLPro DeFi: 38.18% · v1 100.00% · v2 15.00% (Started)
 
 | ID | Wave | Priority | Item | Status | Evidence | Next step |
 |---|---|---|---|---|---|---|
@@ -157,7 +157,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S5.2 | v1 | — | Token approvals and revocation state | **ACCEPTED** | Production check 2026-12-11 | — |
 | S5.3 | v1 | — | Safe multisig monitor | **ACCEPTED** | Production 2026-12-12: Safe monitor read Bybit's cold-wallet Safe (20 transactions) | — |
 | S5.4 | v2 | P1 | Versioned protocol registry: address, chain, type, deployment source, verification method, last reviewed, confidence | **IN PROGRESS** | Label packs carry source and reliability | Registry file with review dates and a check for stale entries |
-| S5.5 | v2 | P1 | DeFi activity narrative: technical events as a readable story with evidence references | **NOT STARTED** | Draft PR #442 exact head `4fca514f018f79010a0b9032b89c796197f3e952`, stacked on S4.8 PR #440 at exact base `7cf2b68b2f0cca2527201d5d027afbf607e529f3`, adds evidence-linked narration of decoded DeFi receipt events and amounts/parties; protocol names appear only for official/factory-verified contracts. Exact isolated-branch checks passed: `node --check frontend/intel.js` (exit 0) and `node --test scripts/tests/test_defi_event_narrative_ui.cjs` (5 passed, 0 failed). No hosted workflow is attached because the feature PR targets a feature branch; PR remains open/unmerged. S5.5 is IN PROGRESS pending hosted CI and dependency integration. | Verify exact-head hosted CI after integration onto main; preserve the decoded-event evidence links and protocol attribution guard. |
+| S5.5 | v2 | P1 | DeFi activity narrative: technical events as a readable story with evidence references | **IN PROGRESS** | Draft PR #442 exact head `4fca514f018f79010a0b9032b89c796197f3e952`, stacked on S4.8 PR #440 at exact base `7cf2b68b2f0cca2527201d5d027afbf607e529f3`, adds evidence-linked narration of decoded DeFi receipt events and amounts/parties; protocol names appear only for official/factory-verified contracts. Exact isolated-branch checks passed: `node --check frontend/intel.js` (exit 0) and `node --test scripts/tests/test_defi_event_narrative_ui.cjs` (5 passed, 0 failed). No hosted workflow is attached because the feature PR targets a feature branch; PR remains open/unmerged. S5.5 remains IN PROGRESS pending hosted CI and dependency integration. | Verify exact-head hosted CI after integration onto main; preserve the decoded-event evidence links and protocol attribution guard. |
 | S5.6 | v2 | P2 | Flash-loan and aggregator route explanation | **IN PROGRESS** | DeFi decoder recognises flash-loan events | Show the borrow-use-repay sequence and each route hop |
 | S5.7 | v2 | P2 | Known exploit indicators (public exploit addresses and patterns) | **IN PROGRESS** | FBI Bybit pack and incident library exist | Add more official exploit advisories with sources |
 | S5.8 | v2 | P1 | Protocol dependency and security observatory | **NOT STARTED** | — | Permissions, upgrades, governance, pause, liquidity and historical security events |
