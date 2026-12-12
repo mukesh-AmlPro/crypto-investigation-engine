@@ -64,7 +64,9 @@ test('health history displays bounded checks, freshness age, measured duration a
 
 test('health history has explicit empty, malformed and unavailable age states', () => {
   assert.match(health.renderHistory(null), /No saved health history is available/);
-  assert.match(health.renderHistory({last_success_at: null, events: [], sources: {}}), /Not recorded/);
+  assert.match(health.renderHistory({last_success_at: null, events: [], sources: {}}), /Timestamp not recorded · age unavailable/);
+  const missingAge = health.renderHistory({last_success_at: '2026-12-13T00:00:00Z', events: [], sources: {}});
+  assert.match(missingAge, /age Age unavailable/);
   assert.match(health.renderHistory({events: [], sources: {}}), /No network check events/);
   assert.equal(health.serverAge(3600), '1 hour');
   assert.equal(health.serverAge(0), 'less than 1 minute');
