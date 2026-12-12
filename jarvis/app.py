@@ -35,7 +35,7 @@ async def lifespan(_app):
 app = FastAPI(title="AMLPro JARVIS", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
 HEADERS = {"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY",
            "Referrer-Policy": "no-referrer",
-           "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; frame-ancestors 'none'"}
+           "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; media-src blob:; frame-ancestors 'none'"}
 
 
 @app.middleware("http")
@@ -82,8 +82,26 @@ def ask(q: str = ""):
             a = actions.ACTIONS[key]
             return {"intent": "action", "action": key,
                     "answer": hindi.ask_permission(a["title_hi"], actions.APPROVAL_SECONDS)}
+    if kind == "unknown":  # unlisted action requests keep the fixed refusal above; only questions go to the model
+        from jarvis import brain
+        if brain.enabled():  # anything else: general knowledge, how-to, AMLPro questions (text only, never an action)
+            return {"intent": "chat", "answer": brain.answer(q[:1000], core.full_status())}
     s = core.full_status() if kind not in ("action", "unknown", "help") else {}
     return {"intent": kind, "answer": hindi.reply(kind, s)}
+
+
+@app.get("/api/tts")
+async def tts(text: str = ""):
+    """Natural male Hindi voice (optional edge-tts). 404 when not installed: the page then uses the browser voice."""
+    from fastapi import Response
+    from jarvis import tts as voice
+    if not voice.available() or not text.strip():
+        return JSONResponse({"detail": "Neural voice not installed"}, status_code=404, headers=HEADERS)
+    try:
+        audio = await voice.synthesize(text[:1500])
+    except Exception:
+        return JSONResponse({"detail": "Voice service unreachable"}, status_code=502, headers=HEADERS)
+    return Response(audio, media_type="audio/mpeg", headers=HEADERS)
 
 
 def _say(item: dict) -> dict:
@@ -185,8 +203,15 @@ JS = """'use strict';
     const vs = speechSynthesis.getVoices().filter(v => /^hi(-|_|$)/i.test(v.lang));
     return vs.find(v => /male|hemant|madhur|google/i.test(v.name)) || vs[0] || null;
   }
-  function say(text) {
-    if (!('speechSynthesis' in window) || !text) return;
+  let player = null;
+  async function say(text) {
+    if (!text) return;
+    if (player) { player.pause(); player = null; }
+    try {  // natural male Hindi voice when installed (python side, optional); otherwise the browser voice below
+      const r = await fetch('/api/tts?text=' + encodeURIComponent(text.slice(0, 1500)), {headers: {'X-Jarvis-Token': token}});
+      if (r.ok) { player = new Audio(URL.createObjectURL(await r.blob())); player.play(); return; }
+    } catch (e) { /* fall back */ }
+    if (!('speechSynthesis' in window)) return;
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
     const v = voice(); if (v) u.voice = v;
@@ -194,7 +219,7 @@ JS = """'use strict';
     speechSynthesis.speak(u);
   }
   document.getElementById('speak').addEventListener('click', () => say(lastHi));
-  document.getElementById('stop').addEventListener('click', () => speechSynthesis.cancel());
+  document.getElementById('stop').addEventListener('click', () => { if (player) player.pause(); speechSynthesis.cancel(); });
   // Approval-gated actions: JARVIS proposes, the owner says yes (button or typed हाँ), only then it runs.
   let pending = null;
   const YES = /^(haan?|haa|हाँ|हां|हा|yes|ji( haan)?|जी( हाँ)?|ok(ay)?|theek hai|ठीक है|kar do|कर दो|confirm)$/i;
