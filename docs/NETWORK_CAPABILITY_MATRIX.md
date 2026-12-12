@@ -1,0 +1,10 @@
+# Network capability matrix
+
+The public network cards show adapter-declared capability names. The authenticated Network centre expands those declarations into a consistent matrix for address validation, balance, history, transaction lookup, token activity, tracing, call trace, decoding, cross-chain correlation, and monitoring.
+
+The matrix separates two kinds of evidence:
+
+- **Declared** means the network adapter reports that capability in its metadata.
+- **Passed at latest live source check** means the latest live health check exercised that specific check. In the current health checker, balance and history are checked where supported and configured.
+
+**Not declared** and **Not checked** are intentionally distinct from “unsupported.” They do not establish that a feature is absent. Provider-dependent or module-level functionality may be available outside the adapter declaration. This first UI slice does not claim that every capability has a dedicated CI test for every network. S2.7 remains in progress until test-derived coverage is generated and shown for all networks.
