@@ -1,0 +1,40 @@
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { runInNewContext } = require('node:vm');
+const test = require('node:test');
+
+const root = path.join(__dirname, '../..');
+const source = fs.readFileSync(path.join(root, 'frontend/intel.js'), 'utf8');
+const html = fs.readFileSync(path.join(root, 'frontend/index.html'), 'utf8');
+const helper = source.match(/function nftIdentityLabel\(transfer\) \{[\s\S]*?\n\}/);
+assert.ok(helper, 'NFT identifier formatter exists');
+const format = runInNewContext(helper[0] + '; nftIdentityLabel');
+
+// SYNTHETIC TEST FIXTURE values are fabricated for these formatter regressions only.
+test('ERC-721 and ERC-1155 evidence preserves the returned token standard and ID', () => {
+  assert.equal(format({kind: 'nft', token_standard: 'ERC-721', token_id: '42'}), 'ERC-721 #42');
+  assert.equal(format({kind: 'multi_token', token_standard: 'ERC-1155', token_id: '9001'}), 'ERC-1155 #9001');
+});
+
+test('missing identifiers remain explicit and do not infer a token standard', () => {
+  assert.equal(format({kind: 'nft'}), 'NFT token ID unavailable');
+  assert.equal(format({kind: 'multi_token', token_id: '7'}), 'Multi-token token ID #7');
+  assert.equal(format({kind: 'native'}), '—');
+  assert.equal(format({kind: 'nft', token_standard: 'UNKNOWN', token_id: '8'}), 'NFT token ID #8');
+});
+
+test('wallet and transaction tables display and search the returned NFT identifier fields', () => {
+  assert.match(html, /<th>Token standard \/ ID<\/th>/);
+  assert.match(source, /colspan="9" class="empty"/);
+  assert.match(source, /nftIdentityLabel\(t\)/);
+  assert.match(source, /t\.token_id, t\.token_standard/);
+  assert.match(source, /'Type', 'Token standard \/ ID'/);
+  assert.match(source, /nftIdentityLabel\(x\)/);
+});
+
+test('UI does not infer NFT ownership or creator identity', () => {
+  assert.match(source, /Token standard \/ ID/);
+  assert.doesNotMatch(source, /NFT owner verified|NFT creator identified/);
+});
