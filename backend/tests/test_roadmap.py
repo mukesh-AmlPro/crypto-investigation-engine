@@ -59,5 +59,14 @@ def test_only_verified_active_task_rows_receive_green_marker():
 
     blocked = {"status": "BLOCKED", "active_execution": {"agent_active": True}}
     assert roadmap.is_active(blocked) is False
-    accepted = {"status": "ACCEPTED", "active_execution": {"agent_active": True}}
+    accepted = {"status": "ACCEPTED", "active_execution": {"agent_active": True, "verified_at": "2026-12-12T00:00:00Z"}}
     assert roadmap.is_active(accepted) is False
+    stale = {"status": "IN PROGRESS", "active_execution": {
+        "agent_active": True, "verified_at": "2026-12-12T00:00:00Z", "stale": True,
+    }}
+    assert roadmap.is_active(stale) is False
+    running_workflow = {"status": "TESTING", "active_execution": {
+        "agent_active": False, "verified_at": "2026-12-12T00:00:00Z",
+        "workflow_runs": [{"status": "in_progress"}],
+    }}
+    assert roadmap.is_active(running_workflow) is True
