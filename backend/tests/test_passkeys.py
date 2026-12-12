@@ -109,3 +109,42 @@ def test_passkey_listing_and_revocation_are_owner_scoped(make_user, monkeypatch)
     assert deleted.status_code == 404
     with db_connect() as db:
         assert db.execute("SELECT COUNT(*) FROM webauthn_credentials WHERE id='other-key'").fetchone()[0] == 1
+
+
+def test_passkey_challenge_cannot_cross_authenticated_sessions(make_user, monkeypatch):
+    _configure(monkeypatch)
+    client_a = _client(make_user)
+    challenge = client_a.post("/api/v1/auth/passkeys/registration/options", json={"name": "Work key"})
+    assert challenge.status_code == 200
+
+    client_b = TestClient(app)
+    login = login_with_csrf(client_b, {"email": "user@example.test", "password": "Strong-Pass-2026!"})
+    assert login.status_code == 200
+    result = client_b.post("/api/v1/auth/passkeys/registration/verify", json={
+        "challenge_id": challenge.json()["challenge_id"],
+        "name": "Work key",
+        "credential": {"id": "bad", "rawId": "bad", "type": "public-key", "response": {}},
+    })
+    assert result.status_code == 400
+    assert "invalid or expired" in result.json()["detail"]
+
+
+def test_passkey_challenge_fails_after_its_session_is_revoked(make_user, monkeypatch):
+    import hashlib
+    from app.auth import db_connect
+
+    _configure(monkeypatch)
+    client = _client(make_user)
+    challenge = client.post("/api/v1/auth/passkeys/registration/options", json={"name": "Work key"})
+    assert challenge.status_code == 200
+    session_token = client.cookies.get("amlpro_session")
+    token_hash = hashlib.sha256(session_token.encode()).hexdigest()
+    with db_connect() as db:
+        db.execute("UPDATE auth_sessions SET revoked_at=? WHERE token_hash=?", ("2026-12-12T00:00:00+00:00", token_hash))
+    result = client.post("/api/v1/auth/passkeys/registration/verify", json={
+        "challenge_id": challenge.json()["challenge_id"],
+        "name": "Work key",
+        "credential": {"id": "bad", "rawId": "bad", "type": "public-key", "response": {}},
+    })
+    assert result.status_code == 401
+    assert result.json()["detail"] == "Session expired or invalid"
