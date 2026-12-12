@@ -539,7 +539,7 @@ async def run_check_job(kind: str, networks: list[str] | None = None, *, retry_o
     started = time.monotonic()
     target_count = len(networks) if networks is not None else len(ORDER)
     try:
-        results = await check_all(networks, retry_offline=retry_offline, retry_delay=retry_delay)
+        results = await check_all(networks=networks, retry_offline=retry_offline, retry_delay=retry_delay)
     except asyncio.CancelledError:
         record_job_run(kind=kind, status="cancelled", started_at=started_at, finished_at=now_iso(),
                        duration_ms=max(0, int((time.monotonic() - started) * 1000)), target_count=target_count)
