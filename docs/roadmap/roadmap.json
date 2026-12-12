@@ -1341,10 +1341,26 @@
         {
           "id": "S4.9",
           "title": "Transaction digital twin expansion",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Historical replay, before/after state, asset flow and contract dependencies; extend S4.3–S4.4"
+          "next": "Join existing execution-frame and movement evidence with explicit unsupported/partial states; add focused regressions and verify exact-head CI.",
+          "evidence": "Active frontend work on `feat/s4-9-execution-replay-ui`, created from exact main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`. Audit found provider-backed call frames and token/native movements plus a separate transaction-wide prestate diff, but no intermediate state snapshots or joined step view. PRs #437/#439/#440/#443 do not cover joined call-frame replay. Implementing a read-only execution evidence view linked by existing call indexes, with explicit reverted/unsupported/truncated states and no causal or intermediate-state claims. Focused tests and PR are pending.",
+          "active_execution": {
+            "agent_id": "/root/frontend_s55",
+            "role": "Frontend Engineering",
+            "branch": "feat/s4-9-execution-replay-ui",
+            "base_branch": "main",
+            "base_sha": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
+            "latest_commit": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
+            "pr_url": null,
+            "agent_active": true,
+            "activity": "Coding an evidence-linked execution-frame view from existing call-index data; state replay remains unavailable.",
+            "stage": "Coding",
+            "workflow_runs": [],
+            "verified_at": "2026-12-12 22:56:59 UTC",
+            "stale": false
+          }
         },
         {
           "id": "S4.10",
@@ -1543,8 +1559,8 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "Draft PR #444 exact head `47f595eab61340d3148d3a19d7b89cb8c8593bfa`, based on main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`, adds caller-owned `GET /api/v1/monitoring/health/{watch_id}` with last/next check estimates, missed count, retry state, sanitized failure details, and source-to-alert insertion delay basis. Duplicate audit found #427 covers network health, not per-watch health. Exact-head frontend, commercial and security workflows passed; backend, browser-security and live-network workflows are running. Local regression tests were not run; do not mark accepted until exact-head backend CI and integration are verified.",
-          "next": "Review exact-head Linux/Windows regression and security results; add per-watch UI only against this verified API contract.",
+          "evidence": "Draft PR #444 exact head `47f595eab61340d3148d3a19d7b89cb8c8593bfa`, based on main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`, adds caller-owned `GET /api/v1/monitoring/health/{watch_id}` with last/next check estimates, missed count, retry state, sanitized failure details, and source-to-alert insertion delay basis. Duplicate audit found #427 covers network health, not per-watch health. Exact-head Linux backend passed 1,136 tests/1 warning in 141.99s; frontend, security, browser, commercial, and live-network workflows passed. The Windows regression is still running; local tests were not run.",
+          "next": "Verify Windows exact-head regression; then add per-watch UI only against the accepted API contract.",
           "active_execution": {
             "agent_id": "/root/backend_s86",
             "role": "Backend Engineering",
@@ -1553,18 +1569,23 @@
             "base_sha": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
             "latest_commit": "47f595eab61340d3148d3a19d7b89cb8c8593bfa",
             "agent_active": false,
-            "activity": "Exact-head CI underway; three required workflows remain in progress.",
+            "activity": "Exact-head Linux, security, browser, frontend, commercial, and live-network checks passed; Windows regression remains in progress.",
             "stage": "CI running",
             "workflow_runs": [
+              {
+                "name": "AMLPro Live Network Smoke Checks",
+                "status": "completed",
+                "conclusion": "success"
+              },
               {
                 "name": "AMLPro Trace Backend Tests",
                 "status": "in_progress",
                 "conclusion": null
               },
               {
-                "name": "AMLPro Live Network Smoke Checks",
-                "status": "in_progress",
-                "conclusion": null
+                "name": "AMLPro Browser Security Check",
+                "status": "completed",
+                "conclusion": "success"
               },
               {
                 "name": "AMLPro Commercial Entitlements Tests",
@@ -1580,14 +1601,9 @@
                 "name": "AMLPro Frontend Syntax Checks",
                 "status": "completed",
                 "conclusion": "success"
-              },
-              {
-                "name": "AMLPro Browser Security Check",
-                "status": "completed",
-                "conclusion": "success"
               }
             ],
-            "verified_at": "2026-12-12 22:51:00 UTC",
+            "verified_at": "2026-12-12 22:56:59 UTC",
             "stale": false
           }
         },
