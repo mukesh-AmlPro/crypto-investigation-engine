@@ -57,16 +57,21 @@ async def _collect_history_pages(adapter, address, *, page_budget, deadline):
 
         page_budget["remaining"] -= 1
         requests += 1
+        request_task = None
         try:
             remaining = max(0.001, deadline - time.monotonic())
-            page = await asyncio.wait_for(
-                adapter.history(address, HISTORY_PAGE_SIZE, cursor), timeout=remaining
-            )
+            request_task = asyncio.create_task(adapter.history(address, HISTORY_PAGE_SIZE, cursor))
+            page = await asyncio.wait_for(request_task, timeout=remaining)
         except asyncio.TimeoutError:
-            budget_expired = time.monotonic() >= deadline
-            code = "trace_time_budget_exhausted" if budget_expired else "provider_timeout"
-            message = ("Trace time budget expired while fetching provider history" if budget_expired
-                       else "Provider history request timed out")
+            # wait_for raises the same TimeoutError as an adapter. Its own
+            # timeout cancels the task; a provider timeout completes it with an
+            # exception. Use that distinction instead of a clock-edge comparison
+            # that can vary with event-loop scheduling across operating systems.
+            provider_timed_out = bool(request_task and request_task.done() and not request_task.cancelled())
+            budget_expired = not provider_timed_out
+            code = "provider_timeout" if provider_timed_out else "trace_time_budget_exhausted"
+            message = ("Provider history request timed out" if provider_timed_out
+                       else "Trace time budget expired while fetching provider history")
             errors.append({"error": message, "code": code, "status_code": 504,
                            "page": len(pages) + 1})
             truncation_reasons.append("trace_time_budget_exhausted" if budget_expired else "provider_error")
