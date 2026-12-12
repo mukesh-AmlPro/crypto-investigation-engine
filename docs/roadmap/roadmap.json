@@ -219,7 +219,7 @@
           "wave": "v2",
           "priority": "P0",
           "next": "Test authentication recovery, session invalidation and scope denial",
-          "evidence": "[PR #412](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/412) adds scoped opaque read-only tokens at exact head `9071cef11c0294ee4fc503384fa84bda9374e61e`; Linux/Windows each passed 1,138 tests/2 warnings, security/frontend/browser/commercial passed. Tier-1 live smoke failed on Ethereum history/trace timeouts and a missing transaction fixture. Current passkey increment is draft [PR #413](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/413), exact head `ace7fb04a90729cb2fc1acd96fb266cff643b72e`. Linux backend passed 1,138 tests/1 warning, including all five focused passkey tests; frontend syntax, security, browser-security and commercial checks passed. Windows backend remains in progress. Live all-registered-network, configured-source and Tier-1 BTC/ETH/TRON jobs all passed on this exact head. No test suite is yet fully terminal, and S1.13 remains IN PROGRESS.",
+          "evidence": "[PR #412](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/412) adds scoped opaque read-only tokens at exact head `9071cef11c0294ee4fc503384fa84bda9374e61e`; Linux/Windows each passed 1,138 tests/2 warnings, security/frontend/browser/commercial passed. Tier-1 live smoke failed on Ethereum history/trace timeouts and a missing transaction fixture. Current passkey increment is draft [PR #413](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/413), exact head `ace7fb04a90729cb2fc1acd96fb266cff643b72e`. Linux backend passed 1,138 tests/1 warning, including all five focused passkey tests; frontend syntax, security, browser-security and commercial checks passed. Windows backend remains in progress. Live all-registered-network, configured-public-source and Tier-1 BTC/ETH/TRON jobs passed on this exact head; provider-key-dependent steps were skipped because no provider-key secrets are configured, so keyed-provider validation remains unverified. No test suite is yet fully terminal, and S1.13 remains IN PROGRESS.",
           "active_execution": {
             "agent_id": "/root/backend_s28",
             "role": "Backend Engineering",
@@ -272,7 +272,7 @@
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49007673706"
               }
             ],
-            "verified_at": "2026-12-12 18:12:45 UTC",
+            "verified_at": "2026-12-12 18:13:45 UTC",
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/413"
           },
           "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/413"
