@@ -154,8 +154,8 @@
             "latest_commit": "0255cc52d83b7541e45a7f70a726c7ff9a9802e5",
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/410",
             "agent_active": true,
-            "activity": "Focused export-audit implementation committed; awaiting exact-head backend and live-network CI.",
-            "stage": "CI running",
+            "activity": "Exact PR #410 head: focused test passed; Linux backend 1,134 passed/1 warning; security, frontend, browser, commercial and all live-network checks passed. Windows regression is the remaining active CI job.",
+            "stage": "Windows regression",
             "workflow_runs": [
               {
                 "id": 49002773682,
@@ -194,13 +194,14 @@
               {
                 "id": 49002773598,
                 "name": "AMLPro Live Network Smoke Checks",
-                "status": "in_progress",
+                "status": "completed",
+                "conclusion": "success",
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49002773598"
               }
             ],
-            "verified_at": "2026-12-12 17:23:00 UTC"
+            "verified_at": "2026-12-12 17:30:30 UTC"
           },
-          "evidence": "[PR #410](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/410), exact head `0255cc52d83b7541e45a7f70a726c7ff9a9802e5`: wallet transfer CSV responses now receive a tamper-evident audit event with actor, address target, format, row count and delivered-byte SHA-256; no transaction rows are copied into audit details. Focused audit test and inventory documentation added. Security, frontend syntax, browser and commercial checks passed; backend and live-network checks are still running. S1.11 remains in progress; client-side export auditing remains uncovered."
+          "evidence": "[PR #410](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/410), exact head `0255cc52d83b7541e45a7f70a726c7ff9a9802e5`: wallet transfer CSV export now records an actor/target/format/count/digest audit event without copying transaction rows. Focused audit test passed; Linux backend 1,134 passed/1 warning. Security, frontend, browser, commercial and all three live-network jobs passed. Windows regression is still running. Client-side export auditing remains a documented gap; S1.11 is not accepted."
         },
         {
           "id": "S1.12",
