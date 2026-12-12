@@ -197,8 +197,14 @@ function renderTraceExposure(network, trace) {
     esc((f.value_by_asset || []).map(v => `${v.amount} ${v.asset} · ${v.value_weight_pct == null ? 'unweighted' : v.value_weight_pct + '% of sampled seed outflow'}`).join('; ') || 'No comparable amount'),
     (f.value_by_asset || []).flatMap(v => v.tx_hashes || []).map(hash => txLink(network, hash)).join(', ') || '—'
   ]);
+  const sources = (trace.sources || []).map(s => {
+    const name = esc(s.source || 'Provider');
+    return s.source_url && /^https:\/\//i.test(s.source_url)
+      ? `<a class="link" href="${esc(s.source_url)}" target="_blank" rel="noopener noreferrer">${name}</a>` : name;
+  }).join(', ') || 'Source metadata unavailable';
   return '<section class="mt"><h3 style="font-size:12px">Indirect trace exposure</h3>' +
     `<p class="hint">Trace coverage: ${esc(trace.status)} · up to ${esc(trace.max_hops)} hops. ${esc(trace.note || '')}</p>` +
+    `<p class="hint">Trace sources: ${sources}</p>` +
     (findings.length ? table(['Address', 'Observed indicator', 'Hops', 'Sample value weight', 'Evidence transactions'], rows) :
       '<p class="notice">No flagged indirect counterparties were found in this retrieved trace sample. Partial coverage can omit paths.</p>') +
     '</section>';
