@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-13 — Explicit trace hop goldens (S2.11, partial)
+
+- Record expected hop counts for every trace fixture and add a deterministic two-hop backward-trace case.
+- Keep all results labelled synthetic; no statistical, provider, real-world or production accuracy claim is made.
+
+
 - S2.11 in progress: extend deterministic synthetic goldens to cover clustering evidence, ambiguity, missing history and excluded transfers.
 
 ## 2026-12-12 — Trace accuracy goldens (S2.11, partial)
