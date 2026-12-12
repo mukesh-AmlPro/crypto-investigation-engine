@@ -149,9 +149,9 @@
         {
           "id": "S3.5",
           "title": "Cross-chain bridge correlation with evidence",
-          "status": "CODE COMPLETE",
-          "evidence": "docs/CROSSCHAIN_EVIDENCE.md",
-          "next": "Live check on one ETH to Arbitrum bridge case"
+          "status": "ACCEPTED",
+          "evidence": "docs/CROSSCHAIN_EVIDENCE.md; Production check 2026-12-12 on a real Hyperlane warp transfer Ethereum -> Arbitrum (1,510.109644 USDC, source 0x573dafb5...fd87e92, delivery 0x71c847f2...c0d9c3c, per Hyperlane Explorer): correlation High, same documented bridge both sides, Hyperlane message id matched, fee-consistent amount, 18.4 min timing, no counter-evidence",
+          "next": ""
         },
         {
           "id": "S3.6",
