@@ -234,7 +234,7 @@ def update_investigation(iid: str, payload: InvestigationUpdate, user=Depends(ge
 def _linked_case_policy(db, row, user) -> tuple[str | None, bool, str | None]:
     case_id = row["case_id"]
     if not case_id:
-        return None, False
+        return None, False, None
     case = db.execute("SELECT id, tenant_id, status, retention_until, legal_hold FROM cases WHERE id=?",
                       (case_id,)).fetchone()
     if case is None or case["tenant_id"] != user.get("tenant_id", "default"):
