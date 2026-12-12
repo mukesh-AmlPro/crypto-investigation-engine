@@ -1436,23 +1436,8 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P2",
-          "evidence": "Active frontend work on `feat/s5-6-flash-loan-route-sequence`, based exactly on S5.5 PR #442 head `4fca514f018f79010a0b9032b89c796197f3e952`. Contract audit verified receipt-ordered events expose `log_index`, action/event/contract/fields and transaction-level hash, but no route object or explicit loan/use/repay links. UI work is coding an evidence-ordered timeline and labels route hops as candidates; token continuity and borrowing relationships remain unavailable and are not inferred. Tests and PR are pending.",
-          "next": "Add focused event-order, unavailable-data and non-inference tests; then open a dependent draft PR and verify exact-head checks.",
-          "active_execution": {
-            "agent_id": "/root/frontend_s55",
-            "role": "Frontend Engineering",
-            "branch": "feat/s5-6-flash-loan-route-sequence",
-            "base_branch": "feat/s5-5-defi-activity-narrative",
-            "base_sha": "4fca514f018f79010a0b9032b89c796197f3e952",
-            "latest_commit": null,
-            "pr_url": null,
-            "agent_active": true,
-            "activity": "Coding an event-ordered flash-loan timeline; candidate route hops remain explicitly unverified.",
-            "stage": "Coding",
-            "workflow_runs": [],
-            "verified_at": "2026-12-12 22:46:55 UTC",
-            "stale": false
-          }
+          "evidence": "Draft PR #443 exact head `3ab7290bd34e94e442f298b6c5c2ae7d9dbb8f95`, stacked on PR #442 at exact base `4fca514f018f79010a0b9032b89c796197f3e952`, adds an event-ordered flash-loan timeline using decoded receipt events. Swap hops are labelled candidates; unavailable loan relationships, token direction, and route continuity are explicitly not inferred. Exact isolated-branch checks passed: `node --check frontend/intel.js`; `node --test` for the DeFi narrative and sequence suites passed 11/11. No hosted workflows attach to the feature-base PR; S5.6 remains IN PROGRESS pending integration and hosted CI.",
+          "next": "Integrate after dependency review; verify hosted exact-head CI and preserve the evidence/uncertainty labels."
         },
         {
           "id": "S5.7",
@@ -1569,10 +1554,10 @@
             "latest_commit": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
             "pr_url": null,
             "agent_active": true,
-            "activity": "Analysing current monitoring contract and defining an additive per-watch health API.",
-            "stage": "Analysing",
+            "activity": "Retrying publication of the additive per-watch health API and focused tests with the authorized file-update route.",
+            "stage": "Coding",
             "workflow_runs": [],
-            "verified_at": "2026-12-12 22:46:55 UTC",
+            "verified_at": "2026-12-12 22:49:23 UTC",
             "stale": false
           }
         },
