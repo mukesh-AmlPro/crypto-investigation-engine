@@ -53,6 +53,62 @@ function dashboard() {
 }
 
 const submit = { preventDefault() {} };
+
+test('address screening shows sanctions match basis separately from analyst disposition', async () => {
+  const { element, replies } = dashboard();
+  const version = {id: 'test-snapshot', source: 'Synthetic test source', sha256: 'b'.repeat(64),
+    retrieved_at: '2026-12-10T00:00:00Z', publish_date: '2026-12-09'};
+  const makeResult = (address, classification, matches) => ({
+    ...row, network: 'ethereum', address, status: 'Suspicious / Under Review', status_rank: 4,
+    reasons: ['Synthetic fixture only'], sanctions: {classification, dataset_available: true,
+      dataset_stale: false, dataset_version: version, ...matches},
+    labels: [], direct_exposure: [], indirect_exposure: [], data_gaps: [],
+    freshness: {screened_at: '2026-12-10T01:00:00Z'},
+  });
+  replies.push({
+    network: 'ethereum', counts: {'Suspicious / Under Review': 4}, invalid: [],
+    results: [
+      makeResult('0xAbC0000000000000000000000000000000000001', 'Confirmed sanctions address match', {
+        confirmed: [{source: 'Synthetic test source', source_url: 'https://example.test/list',
+          address: '0xAbC0000000000000000000000000000000000001', entity_name: 'Synthetic test entity',
+          listed_networks: ['ethereum'], programs: ['TEST-ONLY']}], potential: [], historical: [],
+      }),
+      makeResult('0xabc0000000000000000000000000000000000002', 'Confirmed sanctions address match', {
+        confirmed: [{source: 'Synthetic test source', source_url: 'https://example.test/list',
+          address: '0xAbC0000000000000000000000000000000000002', entity_name: 'Synthetic normalized record',
+          listed_networks: ['ethereum'], programs: []}], potential: [], historical: [],
+      }),
+      makeResult('0xAbC0000000000000000000000000000000000003', 'Potential match', {
+        confirmed: [], potential: [{source: 'Synthetic test source', source_url: 'https://example.test/list',
+          address: '0xAbC0000000000000000000000000000000000003', entity_name: 'Synthetic possible record',
+          listed_networks: ['polygon'], programs: [], reason: 'Synthetic fixture: same address key is listed on a different EVM chain.'}],
+        historical: [],
+      }),
+      makeResult('0xAbC0000000000000000000000000000000000004', 'Historical exposure', {
+        confirmed: [], potential: [], historical: [{source: 'Synthetic test source', source_url: 'https://example.test/list',
+          address: '0xAbC0000000000000000000000000000000000004', entity_name: 'Synthetic historical record',
+          listed_networks: ['ethereum'], programs: [], removed_version: 'test-removed-snapshot'}],
+      }),
+    ],
+    note: 'Test-only synthetic fixture; no real address or attribution.', methodology_version: 'fixture-only',
+  });
+  await element('scForm').listeners.submit(submit);
+  const html = element('scResult').innerHTML;
+  assert.match(html, /Sanctions evidence \(separate from risk score\)/);
+  assert.match(html, /Exact address match for this network/);
+  assert.match(html, /Case-normalized address-key match for this network/);
+  assert.match(html, /Possible cross-network EVM address match/);
+  assert.match(html, /Synthetic fixture: same address key is listed on a different EVM chain/);
+  assert.match(html, /Historical address match; removed from the active snapshot/);
+  assert.match(html, /removed in snapshot test-removed-snapshot/);
+  assert.match(html, /published 2026-12-09/);
+  assert.match(html, /retrieved 2026-12-10T00:00:00Z/);
+  assert.match(html, /href="https:\/\/example\.test\/list"/);
+  assert.match(html, /Analyst disposition/);
+  assert.match(html, /no human review decision is recorded here/);
+  assert.match(html, /Potential match; analyst review is required/);
+  assert.doesNotMatch(html, /criminal|offender/i);
+});
 const row = {
   network: 'bitcoin',
   address: 'wallet',
