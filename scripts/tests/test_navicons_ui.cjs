@@ -34,7 +34,7 @@ test('workspace guide is bilingual, expandable and keyboard-accessible', () => {
   assert.match(shell, /Escape to close an open transaction drawer/);
   assert.match(shell, /Press Escape to close an open transaction drawer/);
   assert.match(shell, /tab to move between controls and Enter or Space to activate them/i);
-  assert.match(shell, /Switch between light and dark themes/);
+  assert.match(shell, /button to switch between light and dark themes/i);
   assert.match(shell, /grid-template-columns:minmax\(0,1fr\)/);
   assert.match(shell, /summary:focus-visible/);
 });
