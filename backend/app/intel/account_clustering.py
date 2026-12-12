@@ -171,6 +171,26 @@ def build_evm_account_cluster(
 # to the same exchange customer. Stronger than a shared funder, still a lead and not proof.
 MAX_DEPOSITS = 5
 DEPOSIT_SHARE = 0.8   # at least this share of the address's outgoing transfers go to one exchange-labelled wallet
+SERVICE_CATEGORIES = {"exchange", "bridge", "defi", "custodian"}
+HOT_WALLET_COUNTERPARTIES = 15  # distinct counterparties within one recent page: a withdrawal (hot) wallet, not a person
+HOT_WALLET_PAGE = 25
+
+
+def service_wallet_reason(labels: list, page: dict | None, address: str = "") -> str | None:
+    """Why a sender into a deposit address is a service wallet (another exchange's withdrawals), not the account owner.
+
+    Production check 2026-12-12: users withdrawing from Coinbase and Binance into a Bitfinex deposit address made those
+    exchanges' hot wallets look like the depositor's own wallets."""
+    for l in labels or []:
+        if l.get("category") in SERVICE_CATEGORIES:
+            return f"labelled {l.get('category')}: {l.get('label')}"
+    if page:
+        own = address.lower()
+        cps = {str(p or "").lower() for i in page.get("items", []) for p in (i.get("from_address"), i.get("to_address"))}
+        cps -= {"", own}
+        if len(cps) >= HOT_WALLET_COUNTERPARTIES:
+            return f"{len(cps)} different counterparties in its latest {HOT_WALLET_PAGE} transfers (a withdrawal wallet)"
+    return None
 DEPOSIT_MIN_SWEEPS = 2
 
 

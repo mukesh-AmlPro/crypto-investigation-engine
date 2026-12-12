@@ -114,6 +114,7 @@ DEP = "0x" + "d" * 40
 HOT = "0x" + "e" * 40
 OTHER = "0x" + "4" * 40
 EXCH = {HOT: [{"category": "exchange", "label": "Example Exchange hot wallet"}]}
+HOTPEER = "0x" + "5" * 40
 
 
 def test_deposit_profile_needs_sweeps_to_one_exchange_wallet():
@@ -145,6 +146,10 @@ class FakeDepositEVM(FakeEVM):
             return page([row(SEED_TX, FUNDER, SEED), row("0x20", SEED, DEP, block=102)])
         if address == FUNDER:
             return page([row(PEER_TX, FUNDER, PEER, block=101)])
+        if address == OTHER:  # an ordinary person: a few counterparties
+            return page([row("0x30", OTHER, DEP), row("0x31", "0x" + "7" * 40, OTHER)])
+        if address == HOTPEER:  # another exchange's withdrawal wallet: many different counterparties
+            return page([row(f"0x9{i:02d}", HOTPEER, "0x" + f"{i:02x}" * 20) for i in range(20)])
         assert address == DEP
         return page([row("0x20", SEED, DEP), row("0x21", OTHER, DEP), row("0x22", DEP, HOT), row("0x23", DEP, HOT)])
 
@@ -157,3 +162,29 @@ def test_endpoint_adds_deposit_links_first(monkeypatch):
     assert body["candidates"][0]["relationship"] == "SHARED_EXCHANGE_DEPOSIT_ADDRESS"
     assert body["deposit_addresses_found"][0]["address"] == DEP and body["candidate_count"] == 2
     assert body["method"] == "BOUNDED_EVM_SHARED_DEPOSIT_AND_COMMON_FUNDER_HEURISTICS"
+
+
+class FakeDepositWithWithdrawals(FakeDepositEVM):
+    async def history(self, address, limit):
+        if address == DEP:
+            return page([row("0x20", SEED, DEP), row("0x21", OTHER, DEP), row("0x24", HOTPEER, DEP),
+                         row("0x22", DEP, HOT), row("0x23", DEP, HOT)])
+        return await super().history(address, limit)
+
+
+def test_other_exchanges_withdrawal_wallets_are_not_linked(monkeypatch):
+    """Production check 2026-12-12: Coinbase and Binance hot wallets paying a Bitfinex deposit address were listed as
+    the depositor's own wallets. A sender with many counterparties is left out and shown with the reason."""
+    monkeypatch.setattr("app.intel.routes.get_adapter", lambda network: FakeDepositWithWithdrawals())
+    monkeypatch.setattr("app.intel.routes.labels_for", lambda db, net, addrs, tenant="default": {a: (EXCH[a] if a == HOT else []) for a in addrs})
+    body = TestClient(app).get(f"/api/v1/intel/clusters/ethereum/{SEED}/account-model?limit=20").json()
+    addrs = [c["address"] for c in body["candidates"]]
+    assert OTHER in addrs and HOTPEER not in addrs
+    [ex] = body["excluded_service_wallets"]
+    assert ex["address"] == HOTPEER and "withdrawal wallet" in ex["reason"]
+
+
+def test_labelled_service_sender_is_excluded():
+    from app.intel import account_clustering as ac
+    assert "labelled exchange" in ac.service_wallet_reason([{"category": "exchange", "label": "Coinbase"}], None)
+    assert ac.service_wallet_reason([{"category": "scam", "label": "x"}], {"items": []}) is None

@@ -503,6 +503,30 @@ async def _evm_account_cluster(network: str, address: str, limit: int, tenant_id
         if prof:
             deposit_pages[dep] = {"page": page, "profile": prof}
     deposits = account_clustering.deposit_candidates(validated, seed_page, deposit_pages)
+    excluded = []
+    if deposits:
+        import asyncio
+        with connect() as db:
+            peer_labels = labels_for(db, network, [d["address"] for d in deposits], tenant_id)
+        sem = asyncio.Semaphore(5)
+
+        async def peek(addr):
+            async with sem:
+                try:
+                    return await adapter.history(adapter.validate(addr), account_clustering.HOT_WALLET_PAGE)
+                except (ChainError, InvalidAddress):
+                    return None
+        pages = await asyncio.gather(*(peek(d["address"]) for d in deposits))
+        kept = []
+        for d, page in zip(deposits, pages):
+            labels = next((ls for a, ls in peer_labels.items() if a.lower() == d["address"].lower()), [])
+            reason = account_clustering.service_wallet_reason(labels, page, d["address"])
+            if reason:
+                excluded.append({"address": d["address"], "reason": reason})
+            else:
+                kept.append(d)
+        deposits = kept
+    result["excluded_service_wallets"] = excluded
     result["candidates"] = (deposits + result["candidates"])[:account_clustering.MAX_CANDIDATES]
     result["candidate_count"] += len(deposits)
     result["deposit_addresses_checked"] = checked
@@ -512,7 +536,8 @@ async def _evm_account_cluster(network: str, address: str, limit: int, tenant_id
     result["limitations"].append(
         f"Exchange deposit addresses: the {account_clustering.MAX_DEPOSITS} most recent recipients of the seed are checked; an address "
         f"counts as a deposit address only if at least {int(account_clustering.DEPOSIT_SHARE * 100)}% of its outgoing transfers "
-        "go to one wallet labelled as an exchange.")
+        "go to one wallet labelled as an exchange. Senders that are service wallets (labelled exchange, bridge, DeFi or "
+        "custodian, or with many different counterparties) are left out: they are other exchanges' withdrawals.")
     result["coverage_status"] = "PARTIAL" if errors or truncated_funders or result["coverage_status"] == "PARTIAL" else "COMPLETE"
     return result
 
