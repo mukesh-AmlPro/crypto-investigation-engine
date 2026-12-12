@@ -219,18 +219,63 @@
           "wave": "v2",
           "priority": "P0",
           "next": "Test authentication recovery, session invalidation and scope denial",
-          "evidence": "[PR #412](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/412), exact head `9071cef11c0294ee4fc503384fa84bda9374e61e`: scoped opaque read-only tokens with hash-only storage, expiry/revocation, step-up lifecycle, scope guards and token-safe audit. Linux and Windows each passed 1,138 tests/2 warnings; security, frontend, browser and commercial checks passed. All-registered and configured-source checks passed; Tier-1 failed on Ethereum history/trace timeouts and missing transaction fixture. S1.13 remains IN PROGRESS. Current passkey increment is on `feat/s1-13-passkey-stepup`, based on verified main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`; dependency/licence, W3C challenge/origin requirements, and existing recent-auth/session hooks were audited. The passkey branch now contains `backend/app/passkeys.py`, route registration, a pinned BSD-3-Clause `webauthn==3.0.1` dependency, and four focused enrollment/assertion/replay/configuration tests at exact head `b95b93279352531c89fa6fec87a3dc6dde2b10de`. No test execution or workflow result exists for this exact head yet; no acceptance is claimed.",
+          "evidence": "[PR #412](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/412) adds scoped opaque read-only tokens at exact head `9071cef11c0294ee4fc503384fa84bda9374e61e`; Linux/Windows each passed 1,138 tests/2 warnings, with security/frontend/browser/commercial passed. Tier-1 live smoke failed on Ethereum history/trace timeouts and a missing transaction fixture. Current passkey increment is draft [PR #413](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/413), exact head `ace7fb04a90729cb2fc1acd96fb266cff643b72e`. It adds configured fail-closed WebAuthn enrollment and session-bound step-up, four focused lifecycle/security tests, and documentation. Exact-head frontend syntax and commercial checks passed; backend/security/browser/live checks are running or queued. No local tests, terminal backend/security result, browser authenticator verification, or production configuration is claimed. S1.13 remains IN PROGRESS.",
           "active_execution": {
             "agent_id": "/root/backend_s28",
             "role": "Backend Engineering",
             "branch": "feat/s1-13-passkey-stepup",
-            "latest_commit": "b95b93279352531c89fa6fec87a3dc6dde2b10de",
+            "latest_commit": "ace7fb04a90729cb2fc1acd96fb266cff643b72e",
             "agent_active": true,
-            "activity": "Passkey implementation and four focused security/lifecycle tests are committed on the isolated branch. No local test execution or exact-head workflow result yet; preparing focused PR/CI verification.",
-            "stage": "Focused tests authored; exact-head execution pending",
-            "workflow_runs": [],
-            "verified_at": "2026-12-12 18:04:00 UTC"
-          }
+            "activity": "PR #413 is open as draft. The passkey backend and four focused security/lifecycle tests are committed at exact head ace7fb04a90729cb2fc1acd96fb266cff643b72e. Exact-head backend/security/browser/live CI is in progress or queued; frontend syntax and commercial checks passed. No test suite is yet terminal-green and no acceptance is claimed.",
+            "stage": "Exact-head CI running",
+            "workflow_runs": [
+              {
+                "id": 49007673767,
+                "name": "AMLPro Security Checks",
+                "status": "in_progress",
+                "conclusion": null,
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49007673767"
+              },
+              {
+                "id": 49007673725,
+                "name": "AMLPro Commercial Entitlements Tests",
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49007673725"
+              },
+              {
+                "id": 49007673682,
+                "name": "AMLPro Browser Security Check",
+                "status": "queued",
+                "conclusion": null,
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49007673682"
+              },
+              {
+                "id": 49007673701,
+                "name": "AMLPro Frontend Syntax Checks",
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49007673701"
+              },
+              {
+                "id": 49007673696,
+                "name": "AMLPro Live Network Smoke Checks",
+                "status": "queued",
+                "conclusion": null,
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49007673696"
+              },
+              {
+                "id": 49007673706,
+                "name": "AMLPro Trace Backend Tests",
+                "status": "in_progress",
+                "conclusion": null,
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49007673706"
+              }
+            ],
+            "verified_at": "2026-12-12 18:05:31 UTC",
+            "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/413"
+          },
+          "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/413"
         },
         {
           "id": "S1.14",
@@ -1678,7 +1723,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "Main-branch audit and branch `feat/s12-10-demo-clarity` (based on `c87ea5a2de791a212dc84a23b30e1ea34c21c407`) confirm the demo defaults to 3D, calls timeline mode “4D replay”, and already supports node/edge inspection through the existing drawer. Active focused implementation will default to 2D, use “Timeline replay”, and clarify detail affordances while retaining the existing inspector. Exact PR/file overlap and tests are being checked; no implementation acceptance claimed.",
+          "evidence": "S12.10 active on branch `feat/s12-10-demo-clarity`, based on verified main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`. Audit confirms bundled 2D and timeline controls plus node/edge inspector already exist. Implementation reuses those behaviors, updates initial control state and “Timeline replay” labeling, and applies 2D at `ff-ready` while syncing `aria-pressed`; generated Three.js bundle is not required to change. Files/tests and acceptance remain pending; no test or implementation completion claimed.",
           "next": "Rename 4D; detail panel in demo",
           "active_execution": {
             "agent_id": "/root/frontend_s68",
@@ -1686,10 +1731,10 @@
             "branch": "feat/s12-10-demo-clarity",
             "latest_commit": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
             "agent_active": true,
-            "activity": "Audited the live demo behavior and existing drawer. Starting a focused change for 2D default, Timeline replay wording and clearer node/edge inspection affordances; preserving the established inspector.",
-            "stage": "Analysing / implementation start",
+            "activity": "Reusing the already bundled 2D and looping timeline controls. Setting the initial selected view to 2D and visible label to “Timeline replay”; updating ffloader.js to apply 2D immediately on ff-ready and synchronize aria-pressed. Existing node/edge inspector remains unchanged. This avoids npm registry access and source/bundle drift.",
+            "stage": "Coding without generated-bundle changes",
             "workflow_runs": [],
-            "verified_at": "2026-12-12 17:53:00 UTC"
+            "verified_at": "2026-12-12 18:05:31 UTC"
           }
         },
         {
