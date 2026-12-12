@@ -146,14 +146,56 @@
             "agent_id": "/root/backend_s28",
             "role": "Backend Engineering",
             "branch": "feat/s1-11-export-audit",
-            "latest_commit": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
+            "latest_commit": "0255cc52d83b7541e45a7f70a726c7ff9a9802e5",
+            "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/410",
             "agent_active": true,
-            "activity": "Repository/API export-path audit started; no matching open PR found. Scope links to umbrella issue #144.",
-            "stage": "Analysing",
-            "workflow_runs": [],
-            "verified_at": "2026-12-12 17:19:00 UTC"
+            "activity": "Focused export-audit implementation committed; awaiting exact-head backend and live-network CI.",
+            "stage": "CI running",
+            "workflow_runs": [
+              {
+                "id": 49002773682,
+                "name": "AMLPro Trace Backend Tests",
+                "status": "in_progress",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49002773682"
+              },
+              {
+                "id": 49002773617,
+                "name": "AMLPro Security Checks",
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49002773617"
+              },
+              {
+                "id": 49002773549,
+                "name": "AMLPro Frontend Syntax Checks",
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49002773549"
+              },
+              {
+                "id": 49002773569,
+                "name": "AMLPro Browser Security Check",
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49002773569"
+              },
+              {
+                "id": 49002773577,
+                "name": "AMLPro Commercial Entitlements Tests",
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49002773577"
+              },
+              {
+                "id": 49002773598,
+                "name": "AMLPro Live Network Smoke Checks",
+                "status": "in_progress",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49002773598"
+              }
+            ],
+            "verified_at": "2026-12-12 17:23:00 UTC"
           },
-          "evidence": "Active audit linked to umbrella issue #144; branch `feat/s1-11-export-audit` is based on verified main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`. Open-PR and issue searches found no duplicate S1.11 export-audit task. Implementation and tests have not yet been committed."
+          "evidence": "[PR #410](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/410), exact head `0255cc52d83b7541e45a7f70a726c7ff9a9802e5`: wallet transfer CSV responses now receive a tamper-evident audit event with actor, address target, format, row count and delivered-byte SHA-256; no transaction rows are copied into audit details. Focused audit test and inventory documentation added. Security, frontend syntax, browser and commercial checks passed; backend and live-network checks are still running. S1.11 remains in progress; client-side export auditing remains uncovered."
         },
         {
           "id": "S1.12",
