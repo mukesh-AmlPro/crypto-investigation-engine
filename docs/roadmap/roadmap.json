@@ -1850,8 +1850,19 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "Bybit demo case and home-page screenshots from production 2026-12-12",
-          "next": "Step-by-step public walkthrough page"
+          "evidence": "Official source audit: FBI advisory (https://www.fbi.gov/investigate/cyber/alerts/2025/north-korea-responsible-for-1-5-billion-bybit-hack) reports the approximately $1.5B theft on/about 2025-02-21 and attributes it to TraderTraitor; Bybit incident timeline (https://www.bybit.com/en/learn/this-week-in-bybit/bybit-security-incident-timeline) describes the exchange's account. Public walkthrough implementation is active on `feat/s13-2-bybit-case-study-walkthrough`, based on `c87ea5a2de791a212dc84a23b30e1ea34c21c407`. Reporting is clearly attributed; no transaction hash/address will be presented as incident-linked without independently verified explorer evidence. Tests and acceptance pending.",
+          "next": "Step-by-step public walkthrough page",
+          "active_execution": {
+            "agent_id": "/root/frontend_s68",
+            "role": "Frontend Engineering",
+            "branch": "feat/s13-2-bybit-case-study-walkthrough",
+            "latest_commit": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
+            "agent_active": true,
+            "activity": "Implementing a public, source-labeled Bybit 2025 incident walkthrough based on the official FBI advisory and Bybit incident timeline. Distinguishes agency/exchange reporting from on-chain facts; no transaction hash or address attribution is included without independent explorer verification. Audited no overlapping branch/PR.",
+            "stage": "Coding evidence-labeled static walkthrough and focused route tests",
+            "workflow_runs": [],
+            "verified_at": "2026-12-12 18:27:00 UTC"
+          }
         },
         {
           "id": "S13.3",
