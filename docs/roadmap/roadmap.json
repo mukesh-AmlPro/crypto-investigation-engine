@@ -219,61 +219,75 @@
           "wave": "v2",
           "priority": "P0",
           "next": "Test authentication recovery, session invalidation and scope denial",
-          "evidence": "[PR #412](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/412) adds scoped opaque read-only tokens; its exact-head Linux/Windows checks each passed 1,138 tests/2 warnings. Passkey backend draft [PR #413](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/413) exact head `167c5461549cdaa05a7fba2d3473d0b20743febe` contains explicit configured WebAuthn enrollment/session step-up and seven focused tests, including cross-session and revoked-session challenge rejection. Prior parent head `ace7fb04a90729cb2fc1acd96fb266cff643b72e` passed Linux/Windows (1,138/1 warning each), security/frontend/browser/commercial and all-registered/configured-source/Tier-1 live checks; provider-key-only steps were skipped due absent secrets. On 167c, Linux backend passed 1,140 tests/1 warning including both added session tests; frontend syntax, security, browser and commercial checks passed. Windows regression passed. All-registered, configured-source and Tier-1 BTC/ETH/TRON live jobs passed. Provider-key-only steps were skipped because no provider-key secrets are configured. Superseded draft #415 was closed and its branch retained after its tests were applied to #413. S1.13 remains IN PROGRESS; management/recovery UI, production configuration and authenticator verification remain.",
+          "evidence": "Backend draft [PR #413](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/413), exact head `167c5461549cdaa05a7fba2d3473d0b20743febe`, adds fail-closed configured WebAuthn enrollment and session step-up; Linux/Windows each passed 1,140 tests/1 warning and frontend/security/browser/commercial/live checks passed. A separate UI branch `feat/s1-13-passkey-management-ui`, based on #413, is implementing owner-only credential listing/enrollment/revocation with explicit config/browser-unavailable states. Production RP/origin configuration and authenticator interoperability remain unverified.",
           "active_execution": {
-            "agent_id": "/root/backend_s28",
-            "role": "Backend Engineering",
-            "branch": "feat/s1-13-passkey-stepup",
+            "agent_id": "/root/frontend_s68",
+            "role": "Frontend Engineering",
+            "branch": "feat/s1-13-passkey-management-ui",
             "latest_commit": "167c5461549cdaa05a7fba2d3473d0b20743febe",
-            "agent_active": false,
-            "activity": "PR #413 exact head 167c5461549cdaa05a7fba2d3473d0b20743febe: Linux backend passed 1,140 tests/1 warning including both session-binding tests; Windows backend, frontend syntax, security, browser, commercial and all-registered/configured/Tier-1 live jobs passed. Provider-key-only checks were skipped because no secrets are configured. No agent/workflow activity remains on this increment; acceptance requirements remain.",
-            "stage": "Exact-head automated and public-network checks terminal green",
-            "workflow_runs": [
+            "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/413",
+            "base_branch": "feat/s1-13-passkey-stepup",
+            "base_sha": "167c5461549cdaa05a7fba2d3473d0b20743febe",
+            "agent_active": true,
+            "activity": "Implementing the missing owner-only passkey management UI stacked on green PR #413: audit confirms GET safe metadata, registration options/verification and DELETE revoke endpoints; UI will reuse authenticated account-security controls, show config/browser unavailable states and require recent-auth step-up. No RP/origin will be invented.",
+            "stage": "Frontend audit complete; implementing enrollment/list/revocation UI and focused tests",
+            "workflow_runs": [],
+            "verified_at": "2026-12-12 19:26:32 UTC",
+            "parallel_agents": [
               {
-                "id": 49009648067,
-                "name": "AMLPro Security Checks",
-                "status": "completed",
-                "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49009648067"
-              },
-              {
-                "id": 49009648123,
-                "name": "AMLPro Commercial Entitlements Tests",
-                "status": "completed",
-                "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49009648123"
-              },
-              {
-                "id": 49009648096,
-                "name": "AMLPro Browser Security Check",
-                "status": "completed",
-                "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49009648096"
-              },
-              {
-                "id": 49009648021,
-                "name": "AMLPro Frontend Syntax Checks",
-                "status": "completed",
-                "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49009648021"
-              },
-              {
-                "id": 49009648198,
-                "name": "AMLPro Live Network Smoke Checks",
-                "status": "completed",
-                "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49009648198"
-              },
-              {
-                "id": 49009648024,
-                "name": "AMLPro Trace Backend Tests",
-                "status": "completed",
-                "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49009648024"
+                "agent_id": "/root/backend_s28",
+                "role": "Backend Engineering",
+                "branch": "feat/s1-13-passkey-stepup",
+                "latest_commit": "167c5461549cdaa05a7fba2d3473d0b20743febe",
+                "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/413",
+                "agent_active": false,
+                "activity": "PR #413 exact-head backend, frontend, security, browser, commercial and live checks passed; S1.13 backend slice awaits integration and production authenticator verification.",
+                "workflow_runs": [
+                  {
+                    "id": 49009648067,
+                    "name": "AMLPro Security Checks",
+                    "status": "completed",
+                    "conclusion": "success",
+                    "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49009648067"
+                  },
+                  {
+                    "id": 49009648123,
+                    "name": "AMLPro Commercial Entitlements Tests",
+                    "status": "completed",
+                    "conclusion": "success",
+                    "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49009648123"
+                  },
+                  {
+                    "id": 49009648096,
+                    "name": "AMLPro Browser Security Check",
+                    "status": "completed",
+                    "conclusion": "success",
+                    "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49009648096"
+                  },
+                  {
+                    "id": 49009648021,
+                    "name": "AMLPro Frontend Syntax Checks",
+                    "status": "completed",
+                    "conclusion": "success",
+                    "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49009648021"
+                  },
+                  {
+                    "id": 49009648198,
+                    "name": "AMLPro Live Network Smoke Checks",
+                    "status": "completed",
+                    "conclusion": "success",
+                    "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49009648198"
+                  },
+                  {
+                    "id": 49009648024,
+                    "name": "AMLPro Trace Backend Tests",
+                    "status": "completed",
+                    "conclusion": "success",
+                    "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49009648024"
+                  }
+                ]
               }
-            ],
-            "verified_at": "2026-12-12 18:38:00 UTC",
-            "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/413"
+            ]
           },
           "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/413"
         },
@@ -354,21 +368,65 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "Open draft [PR #395](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/395), exact head `c4c31e0ad49368559af74bd8db399055c95e179b`: Linux/Windows each passed 1,139 tests/1 warning; frontend, security, browser, commercial and live checks passed. The 40-network bounded verifier reported 14 LIVE, 24 PARTIAL, 2 RATE_LIMITED; default-enabled 37 reported 15 LIVE, 21 PARTIAL, 1 RATE_LIMITED. These results cover bounded balance/history/transaction evidence, not all advanced capabilities. Follow-up branch `feat/s2-7-test-derived-capability-coverage` is adding test-derived adapter contract coverage; no claim of full live capability verification.",
+          "evidence": "Open PR #395 provides test-gated live network capability evidence: at exact head `c4c31e0ad49368559af74bd8db399055c95e179b`, Linux/Windows each passed 1,139/1 warning and bounded live coverage was 14 LIVE, 24 PARTIAL, 2 RATE_LIMITED across 40 registered; 15 LIVE, 21 PARTIAL, 1 RATE_LIMITED across 37 default-enabled. These are balance/history/transaction bounds, not complete advanced-feature support. Dependent draft [PR #422](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/422), head `e1fdba26f43cb873fd69758a0871293450e75556`, adds adapter-declaration tests across all 40 networks and a machine-readable contract artifact while explicitly preserving unverified capability limits. Exact-head CI is running; #395 remains unchanged and unmerged.",
           "next": "Generate the matrix from test results and show it in the Network centre and on network cards",
           "active_execution": {
             "agent_id": "/root/backend_s28",
             "role": "Backend Engineering",
             "branch": "feat/s2-7-test-derived-capability-coverage",
-            "latest_commit": "c4c31e0ad49368559af74bd8db399055c95e179b",
-            "related_pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/395",
-            "base_branch": "feat/s2-7-network-capability-matrix",
-            "base_sha": "c4c31e0ad49368559af74bd8db399055c95e179b",
+            "latest_commit": "e1fdba26f43cb873fd69758a0871293450e75556",
+            "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/422",
+            "base_branch": "main",
+            "dependency_base_branch": "feat/s2-7-network-capability-matrix",
+            "dependency_base_sha": "c4c31e0ad49368559af74bd8db399055c95e179b",
             "agent_active": true,
-            "activity": "Building a follow-up stacked on green PR #395 to generate machine-readable adapter capability coverage from tests for all 40 registered networks. It will distinguish declared-contract evidence from bounded live checks and leave unsupported advanced capabilities unverified.",
-            "stage": "Follow-up branch created; implementing test-derived capability artifact and adapter contract tests",
-            "workflow_runs": [],
-            "verified_at": "2026-12-12 19:23:00 UTC"
+            "activity": "Dependent draft PR #422 adds test-derived adapter contract coverage for all 40 registered networks and a machine-readable artifact; its ancestry includes #395 because that is the declared dependency. Exact-head frontend and commercial checks passed; backend, browser, security and live workflows are running.",
+            "stage": "Follow-up implementation committed; exact-head CI running",
+            "workflow_runs": [
+              {
+                "id": 49016017525,
+                "name": "AMLPro Live Network Smoke Checks",
+                "status": "in_progress",
+                "conclusion": null,
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49016017525"
+              },
+              {
+                "id": 49016017513,
+                "name": "AMLPro Browser Security Check",
+                "status": "in_progress",
+                "conclusion": null,
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49016017513"
+              },
+              {
+                "id": 49016017523,
+                "name": "AMLPro Security Checks",
+                "status": "queued",
+                "conclusion": null,
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49016017523"
+              },
+              {
+                "id": 49016017549,
+                "name": "AMLPro Frontend Syntax Checks",
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49016017549"
+              },
+              {
+                "id": 49016017545,
+                "name": "AMLPro Commercial Entitlements Tests",
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49016017545"
+              },
+              {
+                "id": 49016017627,
+                "name": "AMLPro Trace Backend Tests",
+                "status": "in_progress",
+                "conclusion": null,
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49016017627"
+              }
+            ],
+            "verified_at": "2026-12-12 19:26:32 UTC"
           }
         },
         {
@@ -386,7 +444,7 @@
           "status": "TESTING",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "Backend draft [PR #420](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/420), exact head `85b1f226f81ae717ada0fbb3c170b74a3b7861e1`: adds sanctions sync metadata without raw errors or provider URLs; Linux/Windows each passed 1,135 tests/1 warning, frontend, security, browser, commercial and public live checks passed. UI draft [PR #421](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/421), exact head `6d9739bec23a4b4b1baa8fcc94abae28e89b2294`, stacks on #406 and renders source, version, publication date, last sync, fractional age, last failed sync and warning on address/transaction screening. Exact-head isolated validation passed: `node --check frontend/screening.js` exit 0; `node --test scripts/tests/test_screening_ui.cjs` 7 passed/0 failed. No GitHub workflow is attached to #421's stacked base. S2.9 remains TESTING pending integration and production verification.",
+          "evidence": "Backend draft [PR #420](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/420), exact head `85b1f226f81ae717ada0fbb3c170b74a3b7861e1`: Linux/Windows each passed 1,135 tests/1 warning; frontend, security, browser, commercial and public live checks passed. UI draft [PR #421](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/421), exact head `6d9739bec23a4b4b1baa8fcc94abae28e89b2294`, stacks on #406 and renders sync provenance/warnings for address and transaction screens. Exact-head isolated checks passed: `node --check frontend/screening.js` exit 0; `node --test scripts/tests/test_screening_ui.cjs` 7 passed/0 failed. No GitHub workflow is attached to the stacked-base PR. Remains TESTING pending integration and production verification.",
           "next": "Production check after deploy",
           "active_execution": {
             "agent_id": "/root/frontend_s68",
@@ -397,10 +455,10 @@
             "base_branch": "feat/s7-8-sanctions-match-evidence-ui",
             "base_sha": "31991fa5cff2b2b346606bceae52c3c1c1b792c0",
             "agent_active": false,
-            "activity": "PR #420 exact head 85b1f226f81ae717ada0fbb3c170b74a3b7861e1: Linux and Windows each passed 1,135 tests/1 warning; frontend, security, browser, commercial and public live-network checks passed. PR #421 exact head 6d9739bec23a4b4b1baa8fcc94abae28e89b2294: exact-branch `node --check frontend/screening.js` passed and `node --test scripts/tests/test_screening_ui.cjs` passed 7/7. PR #421 is stacked on #406 and has no attached GitHub workflows; S2.9 remains TESTING pending integration and production verification.",
-            "stage": "API CI passed; stacked UI syntax and focused tests passed; integration/production verification pending",
+            "activity": "PR #420 API exact-head checks are all green (Linux/Windows each 1,135 passed/1 warning; frontend, security, browser, commercial and live-network checks passed). PR #421 exact head 6d9739bec23a4b4b1baa8fcc94abae28e89b2294 passed isolated exact-branch syntax and UI tests (7/7); no GitHub workflow is attached because the stacked base is #406. No agent active; integration and production verification remain.",
+            "stage": "API CI and isolated UI tests passed; stacked dependencies and production verification pending",
             "workflow_runs": [],
-            "verified_at": "2026-12-12 19:23:00 UTC",
+            "verified_at": "2026-12-12 19:26:32 UTC",
             "parallel_agents": [
               {
                 "agent_id": "/root/backend_s28",
