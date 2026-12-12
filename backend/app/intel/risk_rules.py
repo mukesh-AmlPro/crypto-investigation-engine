@@ -68,6 +68,8 @@ def evaluate(rules: list[dict], items: list[dict], cp_categories: dict[str, set[
         totals: dict[tuple[str, str, str], dict] = {}
         for t in items:
             d = t.get("direction")
+            if t.get("flags"):  # suspected address-poisoning spam or fake token (app.intel.poisoning): not real exposure
+                continue
             if d not in ("in", "out") or (rule["direction"] != "both" and d != rule["direction"]):
                 continue
             cp = t.get("from_address") if d == "in" else t.get("to_address")

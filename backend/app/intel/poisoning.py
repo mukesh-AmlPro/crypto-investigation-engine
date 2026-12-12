@@ -4,21 +4,34 @@ Address poisoning fills a wallet's history with tiny or zero-value transfers fro
 last characters of a real counterparty, hoping the owner later copies the wrong address. These rows are noise for
 an investigation: they create fake "relationships" and hide real deposits.
 
-Two signals, both labelled "possible" because they are heuristics:
+Three signals, all labelled "possible" because they are heuristics:
 - zero_value: the transfer moved nothing (amount 0).
 - lookalike_address: the counterparty shares its first 4 and last 4 characters with another counterparty in the same
   page. In each look-alike group the address with the most transfers is treated as the real one; the others are
   flagged. A tie flags none.
+- lookalike_token: the token symbol hides invisible characters or mixes Latin letters with look-alike letters from
+  other scripts (for example a Cyrillic "Р" inside "USDT"): a fake token made to look like a real one.
 
 Rows are only annotated (``flags``), never removed: the analyst still sees everything. Clustering ignores flagged rows.
 """
 from __future__ import annotations
 
+import unicodedata
 from collections import defaultdict
 from decimal import Decimal, InvalidOperation
 
 FLAGS = {"zero_value": "Zero-value transfer (common in address-poisoning spam)",
-         "lookalike_address": "Counterparty imitates another counterparty's address (possible address poisoning)"}
+         "lookalike_address": "Counterparty imitates another counterparty's address (possible address poisoning)",
+         "lookalike_token": "Token symbol uses hidden or look-alike characters (possible fake token)"}
+
+
+def _fake_symbol(symbol) -> bool:
+    if not isinstance(symbol, str) or symbol.isascii():
+        return False
+    if any(unicodedata.category(c) == "Cf" for c in symbol):  # zero-width and other invisible format characters
+        return True
+    letters = [c for c in symbol if c.isalpha()]
+    return any(c.isascii() for c in letters) and any(not c.isascii() for c in letters)
 
 
 def _key(address: str) -> str | None:
@@ -67,6 +80,8 @@ def annotate(address: str, items: list[dict]) -> int:
             flags.append("zero_value")
         if cp in fakes:
             flags.append("lookalike_address")
+        if _fake_symbol(t.get("asset")):
+            flags.append("lookalike_token")
         if flags:
             t["flags"] = flags
             flagged += 1

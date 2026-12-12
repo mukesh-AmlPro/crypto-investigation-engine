@@ -30,3 +30,22 @@ def test_tie_flags_nobody_and_short_or_case_variants_are_safe():
 def test_clustering_ignores_flagged_rows():
     assert not ac._confirmed({"status": "success", "flags": ["zero_value"]})
     assert ac._confirmed({"status": "success"})
+
+
+def test_fake_token_symbols_are_flagged():
+    fake = "U\u200c\u200d\u0420\u200b\u13de\u200d\u13a2"  # zero-width + Cyrillic/Cherokee look-alikes of "USDT"
+    items = [dict(row("out", OTHER, "0.00555", "0x1"), asset=fake), dict(row("in", OTHER, "5", "0x2"), asset="USDT"),
+             dict(row("in", OTHER, "5", "0x3"), asset="\u5e01"), dict(row("in", OTHER, "5", "0x4"), asset="US\u0420T")]
+    poisoning.annotate(ME, items)
+    assert items[0]["flags"] == ["lookalike_token"] and items[3]["flags"] == ["lookalike_token"]
+    assert "flags" not in items[1] and "flags" not in items[2]  # plain ASCII and plain non-Latin symbols are fine
+
+
+def test_risk_rules_skip_flagged_rows():
+    from app.intel import risk_rules
+    rule = {"id": "r", "name": "Sent to exchange", "categories": ["exchange"], "direction": "out", "severity": "low"}
+    spam = dict(row("out", OTHER, "1", "0x1"), asset="USDT", flags=["lookalike_token"])
+    real = dict(row("out", OTHER, "1", "0x2"), asset="USDT")
+    cps = {OTHER: {"exchange"}}
+    assert risk_rules.evaluate([rule], [spam], cps) == []
+    assert len(risk_rules.evaluate([rule], [real], cps)) == 1
