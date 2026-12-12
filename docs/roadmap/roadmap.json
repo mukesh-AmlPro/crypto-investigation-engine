@@ -1723,7 +1723,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "S12.10 is implemented on `feat/s12-10-demo-clarity`, draft [PR #414](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/414), exact head `7af2f93eaf1edf16e4b3b5dbdc013beba122b737`. It selects 2D after the existing bundle mounts, labels the existing timeline mode “Timeline replay,” synchronizes `aria-pressed`, improves graph instructions, and preserves node/edge inspection and the illustrative-data notice. It reuses committed bundle behavior; no npm install or bundle/source drift was introduced. Added static backend UI regressions cover controls, accessibility state and inspector wiring. Frontend syntax, security, browser-security and commercial checks passed; focused `test_home_demo.py` (2 tests) and the full Linux backend suite (1,135 passed/1 warning), frontend syntax/UI, security, browser-security and commercial checks passed. Windows backend and live-network checks remain in progress. No local test result or acceptance is claimed.",
+          "evidence": "S12.10 is implemented on `feat/s12-10-demo-clarity`, draft [PR #414](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/414), exact head `7af2f93eaf1edf16e4b3b5dbdc013beba122b737`. It selects 2D after the existing bundle mounts, labels the existing timeline mode “Timeline replay,” synchronizes `aria-pressed`, improves graph instructions, and preserves node/edge inspection and the illustrative-data notice. It reuses committed bundle behavior; no npm install or bundle/source drift was introduced. Added static backend UI regressions cover controls, accessibility state and inspector wiring. Frontend syntax, security, browser-security and commercial checks passed; focused `test_home_demo.py` (2 tests) and the full Linux backend suite (1,135 passed/1 warning), frontend syntax/UI, security, browser-security and commercial checks passed. Windows backend remains in progress. All-registered and configured-source live jobs passed; the Tier-1 BTC/ETH/TRON public-source smoke failed at its combined check, and the cause is not yet verified. No local test result or acceptance is claimed.",
           "next": "Rename 4D; detail panel in demo",
           "active_execution": {
             "agent_id": "/root/frontend_s68",
@@ -1731,8 +1731,8 @@
             "branch": "feat/s12-10-demo-clarity",
             "latest_commit": "7af2f93eaf1edf16e4b3b5dbdc013beba122b737",
             "agent_active": true,
-            "activity": "PR #414 exact head 7af2f93eaf1edf16e4b3b5dbdc013beba122b737: focused test_home_demo.py (2 tests) passed within Linux backend suite (1,135 passed/1 warning). Frontend syntax/UI, security, browser-security and commercial checks passed. Windows backend and live-network checks remain in progress.",
-            "stage": "Linux backend and all static/security checks passed; Windows/live checks running",
+            "activity": "PR #414 exact head 7af2f93eaf1edf16e4b3b5dbdc013beba122b737: Linux backend suite and focused tests passed; frontend syntax/UI, security, browser and commercial checks passed. Windows regression runs; all-registered and configured-source live jobs passed. Tier-1 public-source smoke failed; exact cause not yet verified.",
+            "stage": "Linux and static/security checks passed; Windows regression running; live Tier-1 smoke failed",
             "workflow_runs": [
               {
                 "id": 49007917888,
@@ -1744,8 +1744,8 @@
               {
                 "id": 49007917893,
                 "name": "AMLPro Live Network Smoke Checks",
-                "status": "in_progress",
-                "conclusion": null,
+                "status": "completed",
+                "conclusion": "failure",
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49007917893"
               },
               {
@@ -1777,7 +1777,7 @@
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49007917972"
               }
             ],
-            "verified_at": "2026-12-12 18:11:30 UTC",
+            "verified_at": "2026-12-12 18:14:30 UTC",
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/414"
           },
           "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/414"
