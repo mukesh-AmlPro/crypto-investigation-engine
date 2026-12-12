@@ -48,6 +48,15 @@ def test_progress_percentages_use_two_decimal_places():
 def test_only_verified_active_task_rows_receive_green_marker():
     data = roadmap.load()
     items = [item for section in data["sections"] for item in section["items"]]
+    for item in items:
+        item["active_execution"] = {}
+    selected = {item["id"]: item for item in items if item["id"] in {"S1.10", "S7.8"}}
+    for item in selected.values():
+        item["status"] = "IN PROGRESS"
+        item["active_execution"] = {
+            "agent_active": True,
+            "verified_at": "2026-12-12T00:00:00Z",
+        }
     active = {item["id"] for item in items if roadmap.is_active(item)}
     assert active == {"S1.10", "S7.8"}
 
