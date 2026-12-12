@@ -85,7 +85,7 @@ test('address screening shows sanctions match basis separately from analyst disp
         historical: [],
       }),
       makeResult('0xAbC0000000000000000000000000000000000004', 'Historical exposure', {
-        confirmed: [], potential: [], historical: [{source: 'Synthetic test source', source_url: 'https://example.test/list',
+        confirmed: [], potential: [], historical: [{
           address: '0xAbC0000000000000000000000000000000000004', entity_name: 'Synthetic historical record',
           listed_networks: ['ethereum'], programs: [], removed_version: 'test-removed-snapshot'}],
       }),
@@ -101,6 +101,7 @@ test('address screening shows sanctions match basis separately from analyst disp
   assert.match(html, /Possible cross-network EVM address match/);
   assert.match(html, /Synthetic fixture: same address key is listed on a different EVM chain/);
   assert.match(html, /Historical address match; removed from the active snapshot/);
+  assert.ok(html.includes('Source:</b> unavailable'));
   assert.match(html, /removed in snapshot test-removed-snapshot/);
   assert.match(html, /published 2026-12-09/);
   assert.match(html, /retrieved 2026-12-10T00:00:00Z/);
