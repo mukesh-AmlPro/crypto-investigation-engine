@@ -29,14 +29,14 @@
     const names = [item.key, ...(item.aliases || [])];
     const row = contract.capability_contracts.find(entry => entry && names.includes(entry.capability));
     if (!row) return 'Not assessed';
-    if (row.status === 'PASS' || row.status === 'FAIL') return row.status;
+    if (['PASS', 'FAIL', 'UNVERIFIED', 'PARTIAL'].includes(row.status)) return row.status;
     return 'Unknown';
   }
 
   function overallContractStatus(contract, state) {
     if (state === 'loading') return 'Loading';
     if (state !== 'available' || !contract) return 'Unavailable';
-    if (contract.adapter_contract_status === 'PASS' || contract.adapter_contract_status === 'FAIL') return contract.adapter_contract_status;
+    if (['PASS', 'FAIL', 'UNVERIFIED', 'PARTIAL'].includes(contract.adapter_contract_status)) return contract.adapter_contract_status;
     return 'Unknown';
   }
 
@@ -59,7 +59,7 @@
     });
   }
 
-  const STATUS_CLASS = {PASS: 'b-ok', FAIL: 'b-bad', Loading: 'b-warn', Unavailable: 'b-warn',
+  const STATUS_CLASS = {PASS: 'b-ok', FAIL: 'b-bad', UNVERIFIED: 'b-warn', PARTIAL: 'b-warn', Loading: 'b-warn', Unavailable: 'b-warn',
     Unknown: 'b-warn', 'Not assessed': 'b-warn'};
 
   function contractBadge(status) {
@@ -71,8 +71,8 @@
     const data = rows(network, contract, state);
     const overall = overallContractStatus(contract, state);
     return '<details class="network-capability-matrix"><summary>Capability matrix</summary>' +
-      '<p class="hint">Adapter declarations are metadata. Structural contract evidence checks that declared adapter methods exist at runtime; it is not a functional test or live-source result. A latest live check is shown only where the source check exercised that capability. “Not declared,” “Not assessed,” and “Not checked” do not prove a capability is unsupported.</p>' +
-      '<p class="hint">Adapter contract status: ' + contractBadge(overall) + ' · Evidence: AMLPro runtime structural inspection (' + esc(contract?.evidence_kind || 'adapter_contract status unavailable') + '). The API supplies no observation timestamp.</p>' +
+      '<p class="hint">Adapter declarations are metadata. Structural contract evidence reports whether declared adapter methods match the runtime structure; it is not a functional test or live-source result. FAIL does not establish that a network is unsupported. A latest live check is shown only where the source check exercised that capability. “Not declared,” “Not assessed,” and “Not checked” do not prove a capability is unsupported.</p>' +
+      '<p class="hint">Adapter contract status: ' + contractBadge(overall) + ' · Evidence: AMLPro runtime structural inspection (' + 'adapter_contract' + '). The API supplies no observation timestamp.</p>' +
       '<div class="tablewrap"><table><thead><tr><th>Capability</th><th>Adapter declaration</th><th>Structural contract</th><th>Latest live check</th></tr></thead><tbody>' +
       data.map(item => '<tr><td>' + esc(item.label) + '</td><td><span class="badge ' + (item.declared ? 'b-ok' : 'b-warn') + '">' +
         (item.declared ? 'Declared' : 'Not declared') + '</span></td><td>' + contractBadge(item.contractStatus) +
