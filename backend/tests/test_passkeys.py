@@ -3,7 +3,6 @@ from types import SimpleNamespace
 from fastapi.testclient import TestClient
 
 from app.main import app
-from app.auth import get_session_user, require_recent_authentication
 import app.passkeys as passkeys
 from tests.conftest import login_with_csrf
 
@@ -92,3 +91,21 @@ def test_invalid_origin_configuration_is_rejected(make_user, monkeypatch):
     monkeypatch.setenv("AMLPRO_WEBAUTHN_ORIGINS", '["https://evil.example/extra"]')
     response = client.post("/api/v1/auth/passkeys/registration/options", json={"name": "Laptop"})
     assert response.status_code == 503
+
+
+def test_passkey_listing_and_revocation_are_owner_scoped(make_user, monkeypatch):
+    _configure(monkeypatch)
+    client = _client(make_user)
+    make_user("other-user", "other@example.test", "Other-Strong-Pass-2026!", role="investigator")
+    from app.auth import db_connect
+    with db_connect() as db:
+        passkeys._schema(db)
+        db.execute(
+            "INSERT INTO webauthn_credentials(id,user_id,tenant_id,name,credential_id,public_key,created_at) "
+            "VALUES('other-key','other-user','default','Other key','b3RoZXIta2V5','cHVibGlj','2026-01-01T00:00:00+00:00')"
+        )
+    assert client.get("/api/v1/auth/passkeys").json() == {"passkeys": []}
+    deleted = client.delete("/api/v1/auth/passkeys/other-key")
+    assert deleted.status_code == 404
+    with db_connect() as db:
+        assert db.execute("SELECT COUNT(*) FROM webauthn_credentials WHERE id='other-key'").fetchone()[0] == 1
