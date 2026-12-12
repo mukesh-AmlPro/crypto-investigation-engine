@@ -1,0 +1,66 @@
+"""Source and schema checks for the versioned asset and bridge registry."""
+from fastapi.testclient import TestClient
+
+from app.auth import get_current_user
+from app.chains.evm_config import EVM_CONFIG
+from app.intel import asset_registry
+from app.intel.evm_bridge import DISPATCH_ID_TOPIC, PROCESS_ID_TOPIC
+from app.main import app
+
+
+def test_asset_identifiers_are_chain_specific_and_source_attributed():
+    snapshot = asset_registry.registry_snapshot()
+    records = snapshot["assets"]
+    assert snapshot["asset_count"] == len(records) >= 10
+    assert len({item["asset_id"] for item in records}) == len(records)
+    assert len({(item["network"], item["identifier"].casefold()) for item in records}) == len(records)
+    for item in records:
+        assert item["source_url"].startswith("https://")
+        assert item["last_reviewed"] == snapshot["registry_version"]
+        assert item["issuer"] and item["uncertainty"]
+        if item["network"] in EVM_CONFIG:
+            assert item["chain_identifier"] == f"eip155:{EVM_CONFIG[item['network']][2]}"
+            assert item["chain_id"] == EVM_CONFIG[item["network"]][2]
+    usdc_eth = next(item for item in records if item["symbol"] == "USDC" and item["network"] == "ethereum")
+    usdc_base = next(item for item in records if item["symbol"] == "USDC" and item["network"] == "base")
+    assert usdc_eth["asset_id"] != usdc_base["asset_id"]
+    assert not any("linked_asset" in item or "bridge_counterpart" in item for item in records)
+
+
+def test_bridge_registry_projects_official_pack_with_uncertainty():
+    snapshot = asset_registry.registry_snapshot()
+    version, expected = asset_registry._load_bridges()
+    assert snapshot["bridge_registry_version"] == version
+    assert snapshot["bridge_count"] == len(expected) > 0
+    assert {(item["network"], item["address"].lower()) for item in snapshot["bridges"]} == {
+        (item["network"], item["address"].lower()) for item in expected
+    }
+    for item in snapshot["bridges"]:
+        assert item["source_url"].startswith("https://")
+        assert item["last_reviewed"] == version
+        assert "does not prove" in item["uncertainty"]
+        assert not any(key in item for key in ("counterpart", "linked_deployment", "asset_relation"))
+
+
+def test_bridge_message_metadata_is_versioned_and_not_attribution():
+    protocol, = asset_registry.registry_snapshot()["bridge_protocols"]
+    assert protocol["message_identifier_type"] == "bytes32"
+    assert [event["topic0"] for event in protocol["events"]] == [DISPATCH_ID_TOPIC, PROCESS_ID_TOPIC]
+    assert protocol["source_url"] == "https://docs.hyperlane.xyz/docs/protocol/core/mailbox"
+    assert protocol["last_reviewed"] == "2026-12-13"
+    assert "arbitrary contracts" in protocol["uncertainty"]
+
+
+def test_registry_api_requires_authenticated_investigator():
+    anonymous = TestClient(app).get("/api/v1/assets/registry")
+    assert anonymous.status_code == 401
+
+    user = {"id": "registry-test-user", "email": "registry@example.test", "role": "investigator",
+            "tenant_id": "default", "is_active": True}
+    app.dependency_overrides[get_current_user] = lambda: user
+    try:
+        response = TestClient(app).get("/api/v1/assets/registry")
+    finally:
+        app.dependency_overrides.pop(get_current_user, None)
+    assert response.status_code == 200
+    assert response.json()["asset_count"] >= 10
