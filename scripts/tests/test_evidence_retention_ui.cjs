@@ -86,6 +86,8 @@ test('known server conflict states are presented without raw error details', () 
   assert.equal(ctx.evidenceDeletionError({status:409,message:'Evidence file is under legal hold'}),'Deletion is blocked by the active legal hold.');
   assert.equal(ctx.evidenceDeletionError({status:409,message:'Evidence is retained until 2027-01-01T00:00:00+00:00'}),'Deletion is blocked by the retention period until 2027-01-01T00:00:00+00:00.');
   assert.equal(ctx.evidenceDeletionError({status:409,message:'private provider detail'}),'Deletion is blocked by a server-side retention or legal-hold rule. Refresh the case and try again only if authorized.');
+  assert.equal(ctx.evidenceDeletionError({status:409,message:'Evidence is retained until 2027-01-01T00:00:00+00:00 extra internal detail'}),'Deletion is blocked by a server-side retention or legal-hold rule. Refresh the case and try again only if authorized.');
+  assert.equal(ctx.evidenceDeletionError({status:500,message:'internal database path /private/data.sqlite'}),'Evidence deletion could not be completed. Check your access and refresh the case.');
   assert.equal(ctx.evidenceDeletionError({status:410,message:'sensitive details'}),'This evidence file is already deleted.');
 });
 
