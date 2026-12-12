@@ -73,6 +73,7 @@ async def screen_one(network: str, address: str, adapter, *, check_exposure=True
         snapshot = sanctions.snapshot_state(db)
         dataset_version = snapshot["last_successful_update"]
         dataset_stale = snapshot["stale"]
+        sync_info = sanctions.list_info(db)
         sanc = sanctions.screen_address(db, network, address, snapshot=snapshot)
         own_labels = labels_for(db, network, [address], tenant_id, include_pending=True).get(address, [])
         org_entry = org_lists.lookup(db, tenant_id, network, [address]).get(address)
@@ -171,7 +172,10 @@ async def screen_one(network: str, address: str, adapter, *, check_exposure=True
         "reasons": reasons,
         "sanctions": {"classification": sanc["classification"], "confirmed": sanc["confirmed"], "potential": sanc["potential"],
                       "historical": sanc["historical"], "dataset_available": dataset_version is not None,
-                      "dataset_stale": dataset_stale if dataset_version else None, "dataset_version": dataset_version or {}},
+                      "dataset_stale": dataset_stale if dataset_version else None, "dataset_version": dataset_version or {},
+                      "sync_status": {key: sync_info[key] for key in (
+                          "source", "version_id", "last_successful_sync", "publication_date", "age_hours",
+                          "last_failed_sync", "warning")}},
         "labels": [_label_view(l) for l in own_labels], "entity_or_service": services,
         "direct_exposure": direct, "indirect_exposure": indirect,
         "organisation_list": org_entry, "blacklist_interactions": blacklisted_cps, "rule_hits": rule_hits,
