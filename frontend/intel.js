@@ -188,13 +188,21 @@ async function stablecoinFreezeFor(network, address) {
     box.innerHTML = `<p class="hint">Stablecoin freeze status unavailable: ${esc(e.message || e)}</p>`;
   }
 }
+function formatTraceSampleValue(v) {
+  const amount = v && v.amount != null ? `${v.amount} ${v.asset || 'asset'}` : 'amount unavailable';
+  const denominator = v && v.seed_outgoing_sample != null && v.seed_outgoing_sample !== ''
+    ? `${v.seed_outgoing_sample} ${v.asset || 'asset'} seed outgoing sample`
+    : 'seed outgoing sample unavailable';
+  const weight = v && v.value_weight_pct != null ? ` · ${v.value_weight_pct}% per-asset sample weight` : ' · unweighted';
+  return `${amount} terminal-transfer sample / ${denominator}${weight}`;
+}
 function renderTraceExposure(network, trace) {
   const findings = Array.isArray(trace.findings) ? trace.findings : [];
   const rows = findings.map(f => [
     addrLink(network, f.address),
     esc([f.classification, ...(f.labels || [])].filter(Boolean).join(' · ') || 'Flagged in trace sample'),
     esc(f.hop),
-    esc((f.value_by_asset || []).map(v => `${v.amount} ${v.asset} · ${v.value_weight_pct == null ? 'unweighted' : v.value_weight_pct + '% of sampled seed outflow'}`).join('; ') || 'No comparable amount'),
+    esc((f.value_by_asset || []).map(formatTraceSampleValue).join('; ') || 'No comparable amount'),
     (f.value_by_asset || []).flatMap(v => v.tx_hashes || []).map(hash => txLink(network, hash)).join(', ') || '—'
   ]);
   const sources = (trace.sources || []).map(s => {
