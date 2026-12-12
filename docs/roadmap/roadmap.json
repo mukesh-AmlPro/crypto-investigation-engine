@@ -974,14 +974,14 @@
             "base_sha": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
             "latest_commit": "6f4883337ec0157f4a2a4d62be411ef33489f5cc",
             "agent_active": true,
-            "activity": "Linux backend passed 1,136/1 warning; Windows regression and configured-source verification continue. Other frontend/security/browser/commercial/Tier-1/all-registered checks passed.",
-            "stage": "Linux passed; Windows and configured-source checks running",
+            "activity": "Linux backend passed 1,136/1 warning; Windows regression remains active. Frontend/security/browser/commercial and Tier-1/configured-source/all-registered live checks passed.",
+            "stage": "Linux passed; Windows regression remains running; all live checks passed",
             "workflow_runs": [
               {
                 "id": 49029862577,
                 "name": "AMLPro Live Network Smoke Checks",
-                "status": "in_progress",
-                "conclusion": null,
+                "status": "completed",
+                "conclusion": "success",
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49029862577"
               },
               {
@@ -1020,7 +1020,7 @@
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49029862511"
               }
             ],
-            "verified_at": "2026-12-12 21:58:00 UTC",
+            "verified_at": "2026-12-12 22:07:00 UTC",
             "stale": false,
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/438"
           }
