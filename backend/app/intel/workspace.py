@@ -235,10 +235,11 @@ def _linked_case_policy(db, row, user) -> tuple[str | None, bool, str | None]:
     case_id = row["case_id"]
     if not case_id:
         return None, False, None
-    case = db.execute("SELECT id, tenant_id, status, retention_until, legal_hold FROM cases WHERE id=?",
-                      (case_id,)).fetchone()
-    if case is None or case["tenant_id"] != user.get("tenant_id", "default"):
-        raise HTTPException(status_code=404, detail="Linked case not found")
+    # Apply the same tenant and owner/assignee/Super Admin authorization as
+    # case reads. A saved investigation's arbitrary case_id must not become a
+    # side channel for another investigator's retention or hold state.
+    from app.case_management import ensure_case
+    case = ensure_case(db, case_id, user)
     return case["retention_until"], bool(case["legal_hold"]), case["status"]
 
 
