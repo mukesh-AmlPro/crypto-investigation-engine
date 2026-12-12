@@ -105,8 +105,9 @@ async def _collect_history_pages(adapter, address, *, page_budget, deadline):
             # Offset-paged providers shift when new transactions arrive, so a transfer can reappear on a later
             # page. Drop only repeats of an earlier page (two identical movements inside one page can be real),
             # and count them so the overlap is visible.
-            key = (item.get("tx_hash"), item.get("from_address"), item.get("to_address"), item.get("asset"),
-                   item.get("contract"), item.get("amount"), item.get("kind"))
+            key = (item.get("tx_hash"), item.get("log_index"), item.get("event_index"),
+                   item.get("output_index"), item.get("from_address"), item.get("to_address"),
+                   item.get("asset"), item.get("contract"), item.get("amount"), item.get("kind"))
             if key in seen_items:
                 duplicates_removed += 1
                 continue
