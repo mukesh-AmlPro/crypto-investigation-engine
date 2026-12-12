@@ -186,10 +186,11 @@ def service_wallet_reason(labels: list, page: dict | None, address: str = "") ->
             return f"labelled {l.get('category')}: {l.get('label')}"
     if page:
         own = address.lower()
-        cps = {str(p or "").lower() for i in page.get("items", []) for p in (i.get("from_address"), i.get("to_address"))}
+        rows = [i for i in page.get("items", []) if not i.get("flags")]  # address-poisoning spam inflates the count
+        cps = {str(p or "").lower() for i in rows for p in (i.get("from_address"), i.get("to_address"))}
         cps -= {"", own}
         if len(cps) >= HOT_WALLET_COUNTERPARTIES:
-            return f"{len(cps)} different counterparties in its latest {HOT_WALLET_PAGE} transfers (a withdrawal wallet)"
+            return f"{len(cps)} different counterparties in its latest {len(rows)} transfers (a withdrawal wallet)"
     return None
 DEPOSIT_MIN_SWEEPS = 2
 

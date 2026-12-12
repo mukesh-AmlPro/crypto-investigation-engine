@@ -156,9 +156,9 @@
         {
           "id": "S3.6",
           "title": "Account-model (EVM) wallet clustering",
-          "status": "TESTING",
-          "evidence": "Common EOA funder (low) + shared exchange deposit address (medium) in backend/app/intel/account_clustering.py; backend/tests/test_account_clustering.py; 2026-12-12: production check found token transfers had no status, so USDT deposits were ignored by the deposit heuristic; fixed (token transfer rows are marked success); address-poisoning spam (zero-value and look-alike rows) is flagged in history and ignored by clustering",
-          "next": "Production check on a wallet that paid an exchange deposit address (needs exchange labels)"
+          "status": "ACCEPTED",
+          "evidence": "Common EOA funder (low) + shared exchange deposit address (medium) in backend/app/intel/account_clustering.py; backend/tests/test_account_clustering.py; 2026-12-12: production check found token transfers had no status, so USDT deposits were ignored by the deposit heuristic; fixed (token transfer rows are marked success); address-poisoning spam (zero-value and look-alike rows) is flagged in history and ignored by clustering; Production check 2026-12-12: seed 0x037c802f... paid the real Bitfinex deposit address 0x3a4245a2... (48/48 sweeps to the exchange-published Bitfinex hot wallet); the heuristic found it (share 1.0) and listed its other depositors; Coinbase and Binance withdrawal wallets among them are now left out with the reason (PR #377), spam rows ignored in that count",
+          "next": ""
         }
       ]
     },
