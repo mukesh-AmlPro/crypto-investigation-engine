@@ -89,13 +89,14 @@ def test_quote_freshness_boundary_and_missing_quote_metadata():
     prices = {
         "coingecko:ethereum": {"price": 2, "timestamp": when + usd_value.MAX_PRICE_DELTA_SECONDS},
         "ethereum:0x6b17": {"price": 1, "timestamp": when - usd_value.MAX_PRICE_DELTA_SECONDS - 1},
-        "ethereum:0xbeef": {"price": 5, "timestamp": when},
+        "ethereum:0xbeef": {"price": 0, "timestamp": when},
         "ethereum:0xcafe": {"price": 5},
     }
     out = usd_value.apply_prices("ethereum", tx, prices, "ETH")
     assert out["rows"][0]["usd_value"] == "2.00"
     assert out["rows"][0]["price_time_delta_seconds"] == usd_value.MAX_PRICE_DELTA_SECONDS
     assert out["rows"][1]["price_unavailable_reason"] == "price_outside_search_window"
+    assert out["rows"][2]["price_unavailable_reason"] == "invalid_price_quote"
     assert out["rows"][3]["price_unavailable_reason"] == "invalid_price_quote"
     assert out["priced"] == 1 and out["total_usd"] == "2.00" and out["total_is_partial"] is True
 
