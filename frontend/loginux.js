@@ -100,7 +100,7 @@
   function encodeBase64url(value) {
     let binary = '';
     for (const byte of new Uint8Array(value)) binary += String.fromCharCode(byte);
-    return btoa(binary).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/g, '');
+    return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
   }
 
   function prepareRegistrationOptions(options) {
