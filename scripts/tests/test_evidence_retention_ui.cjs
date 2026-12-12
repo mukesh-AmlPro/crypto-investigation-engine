@@ -76,7 +76,7 @@ test('confirmed deletion uses the encoded selected-case route and refreshes only
     openCase:async(id)=>calls.push(['open',id]),msg:()=>{},$:()=>({})});
   runFunction('deleteEvidenceFile',ctx);
   await ctx.deleteEvidenceFile('file/2');
-  assert.deepEqual(calls[0],['/api/v1/cases/tenant%20case%2F1/evidence/files/file%2F2',{method:'DELETE'}]);
+  assert.equal(JSON.stringify(calls[0]),JSON.stringify(['/api/v1/cases/tenant%20case%2F1/evidence/files/file%2F2',{method:'DELETE'}]));
   assert.deepEqual(calls[1],['open','tenant case/1']);
 });
 
