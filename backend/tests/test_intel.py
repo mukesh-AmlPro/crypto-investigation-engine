@@ -620,6 +620,32 @@ def test_trace_history_deduplicates_by_event_identity_and_keeps_distinct_outputs
     assert collected["duplicates_removed"] == 1
 
 
+def test_trace_history_deduplicates_token_ids_when_event_indexes_are_missing():
+    from app.chains.base import transfer
+
+    def movement(token_id):
+        row = transfer("ethereum", "same-token-tx", from_address=SEED, to_address="0x" + "2" * 40,
+                       amount="1", asset="NFT", contract="0x" + "3" * 40,
+                       kind="token", address=SEED)
+        row["token_id"] = token_id
+        row["token_standard"] = "ERC-721"
+        return row
+
+    class IndexedTokenHistory(FakeBTC):
+        async def history(self, address, limit=50, cursor=None):
+            if cursor is None:
+                return self.history_result(address, [movement("10"), movement("11")],
+                                           next_cursor="page-2", complete=False)
+            return self.history_result(address, [movement("11"), movement("12")],
+                                       next_cursor=None, complete=True)
+
+    collected = asyncio.run(trace._collect_history_pages(
+        IndexedTokenHistory(), SEED, page_budget={"remaining": 10}, deadline=trace.time.monotonic() + 10
+    ))
+    assert [item["token_id"] for item in collected["items"]] == ["10", "11", "12"]
+    assert collected["duplicates_removed"] == 1
+
+
 def test_trace_history_collector_reports_provider_record_limit():
     class BoundedBTC(FakeBTC):
         async def history(self, address, limit=50, cursor=None):
