@@ -41,9 +41,6 @@ jobs:
       - name: Run DeFi pool history UI regressions
         run: node --test scripts/tests/test_pool_history_ui.cjs
 
-      - name: Run NFT transfer identifier UI regressions
-        run: node --test scripts/tests/test_nft_transfer_ui.cjs
-
       - name: Run case intake UI regressions
         run: node --test scripts/tests/test_case_intake_ui.cjs
 
@@ -94,6 +91,9 @@ jobs:
 
       - name: Run analytics UI regressions
         run: node --test scripts/tests/test_analytics_ui.cjs
+
+      - name: Run NFT transfer identifier UI regressions
+        run: node --test scripts/tests/test_nft_transfer_ui.cjs
 
       - name: Run alert hub UI regressions
         run: node --test scripts/tests/test_alert_hub_ui.cjs
