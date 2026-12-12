@@ -24,12 +24,15 @@
   // Customer-facing status names (the API keeps its technical values).
   const STATUS = {LIVE: 'Operational', PARTIAL: 'Limited', 'NOT CHECKED': 'Supported'};
   const statusName = s => STATUS[s] || 'Maintenance';
+  const capabilitySummary = n => window.AMLProNetworkCapabilities
+    ? window.AMLProNetworkCapabilities.cardSummary(n)
+    : (Array.isArray(n.capabilities) ? n.capabilities.join(' · ') : 'Capability metadata unavailable');
   function renderNets(filter) {
     const fam = n => String(n.family || '').toUpperCase();
     const list = nets.filter(n => !filter || (filter === 'NONEVM' ? !['EVM', 'UTXO'].includes(fam(n)) : fam(n) === filter));
     $('netGrid').innerHTML = list.length ? list.map(n => `<div class="panel net"><div class="top"><span class="chainico">${esc(chainCode(n))}</span>` +
       `<div class="nm"><h4>${esc(n.name)}</h4><span class="sym">${esc(n.symbol)} · ${esc(n.family || '')}</span></div>` +
-      `<span class="st ${stClass(n.live_status)}">${esc(statusName(n.live_status))}</span></div>` + '</div>').join('')
+      `<span class="st ${stClass(n.live_status)}">${esc(statusName(n.live_status))}</span></div>` + `<small class="sym network-capability-summary">Declared: ${esc(capabilitySummary(n))}</small></div>`).join('')
       : '<div class="muted">No networks in this group right now.</div>';
   }
   fetch('/api/v1/public/networks', {credentials: 'omit'}).then(r => r.json()).then(d => {
