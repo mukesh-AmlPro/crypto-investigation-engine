@@ -215,3 +215,12 @@ def test_snapshot_requires_case_edit_permission(client_case):
         assert list(vault_root().rglob("*.enc")) == []
     finally:
         app.dependency_overrides.pop(get_current_user, None)
+
+
+def test_snapshot_rejects_lone_surrogate_with_validation_error(client_case):
+    client, case_id = client_case
+    malformed_unicode = '{"schema_version":1,"graph":{"nodes":[{"id":"\\ud800"}],"edges":[]}}'
+    response = client.post(f"/api/v1/cases/{case_id}/evidence/snapshots", data=malformed_unicode,
+                           headers={"content-type": "application/json"})
+    assert response.status_code == 422
+    assert list(vault_root().rglob("*.enc")) == []
