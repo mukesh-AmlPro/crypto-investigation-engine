@@ -1817,14 +1817,58 @@
             "agent_id": "/root/frontend_s68",
             "role": "Frontend Engineering",
             "branch": "feat/s12-14-public-safety-portal",
-            "latest_commit": "745d3b5b022d3e48aedf2a8e86de53b5a257cdd9",
+            "latest_commit": "aadc1374f07ad6a19f8a47ea5163654edb71f344",
             "agent_active": true,
-            "activity": "Public safety portal implementation is active. Branch commit adds the portal page and links it from product navigation; route, destination and safety-claim tests are in progress.",
-            "stage": "Coding and adding focused route/content tests",
-            "workflow_runs": [],
-            "verified_at": "2026-12-12 18:59:00 UTC"
+            "activity": "Draft PR #419 adds the public safety portal, products navigation link, and route/content tests. Exact-head frontend, backend, security, browser, commercial and live-network workflows are running; no local test results or acceptance claimed.",
+            "stage": "PR opened; exact-head CI running",
+            "workflow_runs": [
+              {
+                "id": 49013359810,
+                "name": "AMLPro Browser Security Check",
+                "status": "in_progress",
+                "conclusion": null,
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49013359810"
+              },
+              {
+                "id": 49013359795,
+                "name": "AMLPro Frontend Syntax Checks",
+                "status": "in_progress",
+                "conclusion": null,
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49013359795"
+              },
+              {
+                "id": 49013359789,
+                "name": "AMLPro Live Network Smoke Checks",
+                "status": "queued",
+                "conclusion": null,
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49013359789"
+              },
+              {
+                "id": 49013359835,
+                "name": "AMLPro Security Checks",
+                "status": "in_progress",
+                "conclusion": null,
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49013359835"
+              },
+              {
+                "id": 49013359847,
+                "name": "AMLPro Trace Backend Tests",
+                "status": "in_progress",
+                "conclusion": null,
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49013359847"
+              },
+              {
+                "id": 49013359812,
+                "name": "AMLPro Commercial Entitlements Tests",
+                "status": "in_progress",
+                "conclusion": null,
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49013359812"
+              }
+            ],
+            "verified_at": "2026-12-12 19:00:22 UTC",
+            "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/419"
           },
-          "evidence": "Active branch `feat/s12-14-public-safety-portal`, verified commit [`745d3b5b022d3e48aedf2a8e86de53b5a257cdd9`](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/745d3b5b022d3e48aedf2a8e86de53b5a257cdd9): adds `frontend/public-safety.html` and a discoverable link in `frontend/products.js`. Route, destination and safety-claim tests are in progress. Not complete or accepted."
+          "evidence": "Draft [PR #419](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/419), branch `feat/s12-14-public-safety-portal`, exact head `aadc1374f07ad6a19f8a47ea5163654edb71f344`: adds `frontend/public-safety.html`, a discoverable products-page link and focused route/content tests. Exact-head frontend, backend, security, browser, commercial and live-network workflows are running. S12.14 is not complete or accepted."
         },
         {
           "id": "S12.15",
