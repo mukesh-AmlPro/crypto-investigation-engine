@@ -68,3 +68,13 @@ def test_flow_canvas_hides_spam_rows_and_says_how_many(monkeypatch):
     body = TestClient(app).get(f"/api/v1/intel/flow/ethereum/{ME}").json()
     assert [t["tx_hash"] for t in body["transfers"]] == ["0x1"] and body["spam_hidden"] == 1
     assert "1 suspected spam transfer(s)" in body["coverage_note"]
+
+
+def test_incoming_token_dust_is_flagged_but_real_small_amounts_are_not():
+    items = [dict(row("in", OTHER, "0.000000001", "0x1"), kind="token", asset="FAM"),
+             dict(row("in", OTHER, "0.000001", "0x2"), kind="token", asset="USDT"),
+             dict(row("out", OTHER, "0.000000001", "0x3"), kind="token", asset="FAM"),
+             dict(row("in", OTHER, "0.000000001", "0x4"), asset="ETH")]
+    poisoning.annotate(ME, items)
+    assert items[0]["flags"] == ["dust_token"]
+    assert all("flags" not in t for t in items[1:])

@@ -11,6 +11,8 @@ Three signals, all labelled "possible" because they are heuristics:
   flagged. A tie flags none.
 - lookalike_token: the token symbol hides invisible characters or mixes Latin letters with look-alike letters from
   other scripts (for example a Cyrillic "Р" inside "USDT"): a fake token made to look like a real one.
+- dust_token: an incoming token transfer worth less than 0.000001 of a token. Spam tokens are airdropped in such
+  amounts to appear in a wallet's history; real stablecoins cannot move less than 0.000001 (6 decimals).
 
 Rows are only annotated (``flags``), never removed: the analyst still sees everything. Clustering ignores flagged rows.
 """
@@ -22,7 +24,10 @@ from decimal import Decimal, InvalidOperation
 
 FLAGS = {"zero_value": "Zero-value transfer (common in address-poisoning spam)",
          "lookalike_address": "Counterparty imitates another counterparty's address (possible address poisoning)",
-         "lookalike_token": "Token symbol uses hidden or look-alike characters (possible fake token)"}
+         "lookalike_token": "Token symbol uses hidden or look-alike characters (possible fake token)",
+         "dust_token": "Incoming token dust below 0.000001 (common in spam-token airdrops)"}
+
+DUST = Decimal("0.000001")
 
 
 def _fake_symbol(symbol) -> bool:
@@ -48,6 +53,16 @@ def _is_zero(amount) -> bool:
         return amount not in (None, "") and Decimal(str(amount)) == 0
     except InvalidOperation:
         return False
+
+
+def _is_dust_token(t: dict) -> bool:
+    if t.get("kind") != "token" or t.get("direction") != "in":
+        return False
+    try:
+        a = Decimal(str(t.get("amount")))
+    except (InvalidOperation, ValueError):
+        return False
+    return 0 < a < DUST
 
 
 def annotate(address: str, items: list[dict]) -> int:
@@ -82,6 +97,8 @@ def annotate(address: str, items: list[dict]) -> int:
             flags.append("lookalike_address")
         if _fake_symbol(t.get("asset")):
             flags.append("lookalike_token")
+        if _is_dust_token(t) and "zero_value" not in flags:
+            flags.append("dust_token")
         if flags:
             t["flags"] = flags
             flagged += 1
