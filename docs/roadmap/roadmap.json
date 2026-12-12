@@ -223,56 +223,13 @@
           "active_execution": {
             "agent_id": "/root/backend_s28",
             "role": "Backend Engineering",
-            "branch": "feat/s1-13-passkey-stepup",
+            "branch": "test/s1-13-passkey-session-invalidation",
             "latest_commit": "ace7fb04a90729cb2fc1acd96fb266cff643b72e",
             "agent_active": true,
-            "activity": "PR #413 exact head ace7fb04a90729cb2fc1acd96fb266cff643b72e: Linux and Windows backend each passed 1,138 tests/1 warning; security, frontend syntax, browser, commercial and all-registered/configured/Tier-1 live jobs passed. Provider-key-specific live steps were skipped because no keys are configured. Agent is preparing the next independent S1.13 increment; no acceptance is claimed.",
-            "stage": "All exact-head automated and live checks passed; next S1.13 increment pending selection",
-            "workflow_runs": [
-              {
-                "id": 49007673767,
-                "name": "AMLPro Security Checks",
-                "status": "completed",
-                "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49007673767"
-              },
-              {
-                "id": 49007673725,
-                "name": "AMLPro Commercial Entitlements Tests",
-                "status": "completed",
-                "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49007673725"
-              },
-              {
-                "id": 49007673682,
-                "name": "AMLPro Browser Security Check",
-                "status": "completed",
-                "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49007673682"
-              },
-              {
-                "id": 49007673701,
-                "name": "AMLPro Frontend Syntax Checks",
-                "status": "completed",
-                "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49007673701"
-              },
-              {
-                "id": 49007673696,
-                "name": "AMLPro Live Network Smoke Checks",
-                "status": "completed",
-                "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49007673696"
-              },
-              {
-                "id": 49007673706,
-                "name": "AMLPro Trace Backend Tests",
-                "status": "completed",
-                "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49007673706"
-              }
-            ],
-            "verified_at": "2026-12-12 18:17:30 UTC",
+            "activity": "PR #413 exact-head automated and live checks are terminal green (Linux/Windows 1,138 passed/1 warning; provider-key-only steps skipped). The backend agent is adding focused cross-session challenge and revoked-session regression tests on dependent branch test/s1-13-passkey-session-invalidation, based on PR #413 head ace7fb04a90729cb2fc1acd96fb266cff643b72e. No test or code change is claimed yet.",
+            "stage": "Adding session-invalidation regression tests on a dependent branch",
+            "workflow_runs": [],
+            "verified_at": "2026-12-12 18:22:00 UTC",
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/413"
           },
           "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/413"
