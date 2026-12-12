@@ -172,3 +172,32 @@ test('partial source failures and empty timelines are visible without fabricatin
   assert.match(html,/Assistant run history is temporarily unavailable/);
   assert.match(html,/One or more linked alert records could not be retrieved/);
 });
+
+
+test('load fetches only the alert IDs referenced by case activity and merges returned alert timestamps', async () => {
+  const { context, element, calls } = workspace([
+    {can_edit:true,network:'ethereum',subject_address:ETH,events:[{details:{from_alert:'AL-1'}}]},
+    {items:[{kind:'transaction',network:'ethereum',reference:TX,added_at:'2026-12-01T10:10:00Z'}]},
+    {items:[]},
+    {id:'AL-1',title:'Incoming transfer',severity:'high',network:'ethereum',tx_hash:TX,created_at:'2026-12-01T10:20:00Z',
+      details:{timestamp:'2026-12-01T10:15:00Z',source:'provider'}},
+  ]);
+  await context.caseAssistant.load('AML-1');
+  assert.ok(calls.some(([path])=>path==='/api/v1/monitoring/alerts/AL-1'));
+  assert.equal(calls.filter(([path])=>path.includes('/monitoring/alerts/')).length,1);
+  assert.match(element('caseTimelineContent').innerHTML,/Alert raised · high · Incoming transfer/);
+  assert.match(element('caseTimelineContent').innerHTML,/Provider-reported transfer timestamp linked by alert/);
+});
+
+test('timeline remains partial and marked when linked-record APIs fail', async () => {
+  const { context, element } = workspace([
+    {can_edit:true,network:'ethereum',subject_address:ETH,events:[{event_type:'case_created',created_at:'2026-12-01T10:00:00Z',details:{}}]},
+    new Error('links unavailable'),
+    new Error('runs unavailable'),
+  ]);
+  await context.caseAssistant.load('AML-1');
+  assert.match(element('caseTimelineContent').innerHTML,/Case links are temporarily unavailable/);
+  assert.match(element('caseTimelineContent').innerHTML,/Assistant run history is temporarily unavailable/);
+  assert.match(element('caseTimelineContent').innerHTML,/Case created/);
+  assert.match(element('caOut').innerHTML,/Assistant run history is unavailable/);
+});
