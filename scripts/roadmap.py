@@ -33,8 +33,28 @@ def load(path: Path = SOURCE) -> dict:
     return data
 
 
-def percent(items: list[dict], weights: dict) -> int:
-    return round(sum(weights[i["status"]] for i in items) / len(items)) if items else 0
+def percent(items: list[dict], weights: dict) -> float:
+    return round(sum(weights[i["status"]] for i in items) / len(items), 2) if items else 0.0
+
+
+def is_active(item: dict) -> bool:
+    """Whether verified agent or task-specific workflow activity is current in the register."""
+    if item.get("status") in {"ACCEPTED", "BLOCKED"}:
+        return False
+    activity = item.get("active_execution")
+    if not isinstance(activity, dict):
+        return False
+    if activity.get("agent_active") is True:
+        return True
+    return any(
+        isinstance(run, dict) and run.get("status") in {"queued", "in_progress", "pending"}
+        for run in activity.get("workflow_runs", [])
+    )
+
+
+def status_text(item: dict) -> str:
+    status = item["status"]
+    return f"🟢 ACTIVE · {status}" if is_active(item) else status
 
 
 def wave(items: list[dict], name: str) -> list[dict]:
@@ -58,7 +78,7 @@ def stage(items: list[dict], weights: dict) -> str:
 
 
 def pct_cell(items: list[dict], weights: dict) -> str:
-    return f"{percent(items, weights)}% {bar(percent(items, weights))}" if items else "—"
+    return f"{percent(items, weights):.2f}% {bar(percent(items, weights))}" if items else "—"
 
 
 def bar(p: int) -> str:
@@ -81,7 +101,7 @@ def render(data: dict) -> str:
         "",
         "Expanded V2 strategy and acceptance gates: [V2 mission](docs/roadmap/V2_MISSION.md).",
         "",
-        f"## Overall: {overall}% {bar(overall)}",
+        f"## Overall: {overall:.2f}% {bar(overall)}",
         "",
         "Monochrome progress bars and percentages; status labels indicate verification stage.",
         "",
@@ -110,7 +130,7 @@ def render(data: dict) -> str:
         c = Counter(i["status"] for i in s["items"])
         p = percent(s["items"], w)
         s2 = wave(s["items"], "v2")
-        out.append(f"| [{s['id']} {s['name']}](#{s['id'].lower()}) | {p}% {bar(p)} | "
+        out.append(f"| [{s['id']} {s['name']}](#{s['id'].lower()}) | {p:.2f}% {bar(p)} | "
                    f"{pct_cell(wave(s['items'], 'v1'), w)} | {pct_cell(s2, w)} | {stage(s2, w)} | "
                    + " | ".join(str(c.get(k, 0)) for k in ORDER) + " |")
     deferred = data.get("deferred", [])
@@ -123,11 +143,11 @@ def render(data: dict) -> str:
     for s in data["sections"]:
         p = percent(s["items"], w)
         s2 = wave(s["items"], "v2")
-        sub = f" · v1 {percent(wave(s['items'], 'v1'), w)}% · v2 {percent(s2, w)}% ({stage(s2, w)})" if s2 else ""
-        out += ["", f'<a id="{s["id"].lower()}"></a>', f"## {s['id']} {s['name']}: {p}%{sub}", "",
+        sub = f" · v1 {percent(wave(s['items'], 'v1'), w):.2f}% · v2 {percent(s2, w):.2f}% ({stage(s2, w)})" if s2 else ""
+        out += ["", f'<a id="{s["id"].lower()}"></a>', f"## {s['id']} {s['name']}: {p:.2f}%{sub}", "",
                 "| ID | Wave | Priority | Item | Status | Evidence | Next step |", "|---|---|---|---|---|---|---|"]
         for i in s["items"]:
-            cells = [i["id"], i.get("wave", "v1"), i.get("priority", "—"), i["title"], f"**{i['status']}**",
+            cells = [i["id"], i.get("wave", "v1"), i.get("priority", "—"), i["title"], f"**{status_text(i)}**",
                      i.get("evidence", "—"), i.get("next", "—")]
             out.append("| " + " | ".join(str(x).replace("|", "/") for x in cells) + " |")
     blocked = [i for i in all_items if i["status"] == "BLOCKED"]
