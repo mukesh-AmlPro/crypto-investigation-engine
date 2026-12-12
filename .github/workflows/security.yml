@@ -38,6 +38,9 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
+      - name: Validate third-party inventory coverage (unresolved rights remain warnings)
+        run: python scripts/third_party_inventory.py --check
+
       - name: Set up Python
         uses: actions/setup-python@v6
         with:
