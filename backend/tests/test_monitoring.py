@@ -628,3 +628,19 @@ def test_watch_health_does_not_count_a_queued_current_cycle_as_missed(monkeypatc
     assert body["next_check_at"] is None
     assert body["missed_runs"] == 0
     assert body["retry_state"] == "check_in_progress"
+
+
+
+def test_network_scoped_monitoring_run_does_not_change_global_cycle_state(monkeypatch):
+    as_user(INV)
+    client = TestClient(app)
+    watch(client)
+    monkeypatch.setitem(monitoring.STATE, "next_run_at", "2026-12-13T00:15:00+00:00")
+    monkeypatch.setitem(monitoring.STATE, "run_in_progress", False)
+    monkeypatch.setitem(monitoring.STATE, "run_started_at", None)
+
+    result = asyncio.run(monitoring.run_monitoring(network_id="ethereum"))
+    assert result["checked"] == 0
+    assert monitoring.STATE["next_run_at"] == "2026-12-13T00:15:00+00:00"
+    assert monitoring.STATE["run_in_progress"] is False
+    assert monitoring.STATE["run_started_at"] is None
