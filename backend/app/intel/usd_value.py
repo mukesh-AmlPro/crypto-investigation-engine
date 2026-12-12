@@ -7,9 +7,9 @@ price are listed as "not priced" rather than guessed. Read-only; amounts are nev
 """
 from __future__ import annotations
 
+import math
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
-import math
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Path
@@ -19,7 +19,9 @@ from app.chains.base import ChainError, now_iso
 from app.chains.registry import UnknownNetwork, get_adapter
 
 API = "https://coins.llama.fi/prices/historical"
-SOURCE = {"name": "DefiLlama coins API", "url": "https://coins.llama.fi", "terms": "https://defillama.com/docs/api"}
+SOURCE = {"name": "DefiLlama coins API", "url": "https://coins.llama.fi",
+          "documentation": "https://api-docs.defillama.com/",
+          "terms": "https://enterprise.defillama.com/terms"}
 SEARCH_WIDTH = "6h"   # how far from the transaction time a price may be
 MAX_PRICE_DELTA_SECONDS = 6 * 60 * 60
 MAX_ASSETS = 40
@@ -99,6 +101,13 @@ def apply_prices(network: str, tx: dict, prices: dict, native_symbol: str) -> di
                     reason = "price_outside_search_window"
                 else:
                     delta = quote_time - transaction_time
+                    confidence = quote.get("confidence")
+                    try:
+                        confidence_value = Decimal(str(confidence)) if confidence is not None else None
+                        if confidence_value is not None and (not confidence_value.is_finite() or not 0 <= confidence_value <= 1):
+                            confidence_value = None
+                    except (InvalidOperation, TypeError, ValueError):
+                        confidence_value = None
                     try:
                         usd_value = format((amount * price).quantize(Decimal("0.01")), "f")
                     except InvalidOperation:
@@ -107,7 +116,7 @@ def apply_prices(network: str, tx: dict, prices: dict, native_symbol: str) -> di
                         row.update(usd_value=usd_value, usd_price=price_float,
                                price_time=price_time,
                                price_time_delta_seconds=delta,
-                               confidence=quote.get("confidence"))
+                               confidence=float(confidence_value) if confidence_value is not None else None)
                         total += amount * price
                         priced += 1
         if reason:
