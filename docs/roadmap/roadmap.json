@@ -219,61 +219,17 @@
           "wave": "v2",
           "priority": "P0",
           "next": "Test authentication recovery, session invalidation and scope denial",
-          "evidence": "[PR #412](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/412), exact head `9071cef11c0294ee4fc503384fa84bda9374e61e`: scoped opaque read-only tokens with hash-only storage, expiry/revocation, step-up lifecycle, scope guards and token-safe audit. Linux backend 1,138 passed/2 warnings; focused tests, security, frontend, browser and commercial checks passed. All-registered and configured-source checks passed. Tier-1 failed on Ethereum history/trace timeouts and missing transaction fixture; BTC/TRON passed. Windows remains in progress; S1.13 is not accepted (passkeys/UI remain open).",
+          "evidence": "[PR #412](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/412), exact head `9071cef11c0294ee4fc503384fa84bda9374e61e`: scoped opaque read-only tokens with hash-only storage, expiry/revocation, step-up lifecycle, scope guards and token-safe audit. Linux and Windows each passed 1,138 tests/2 warnings; security, frontend, browser and commercial checks passed. All-registered and configured-source checks passed; Tier-1 failed on Ethereum history/trace timeouts and missing transaction fixture. S1.13 remains IN PROGRESS. Current passkey increment is on `feat/s1-13-passkey-stepup`, based on verified main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`; dependency/licence and W3C challenge/origin requirements were audited, implementation is active, and no tests or acceptance are claimed yet.",
           "active_execution": {
             "agent_id": "/root/backend_s28",
             "role": "Backend Engineering",
-            "branch": "feat/s1-13-scoped-api-tokens",
-            "latest_commit": "9071cef11c0294ee4fc503384fa84bda9374e61e",
+            "branch": "feat/s1-13-passkey-stepup",
+            "latest_commit": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
             "agent_active": true,
-            "activity": "PR #412 scoped-token increment has terminal exact-head checks (Linux/Windows 1,138 passed/2 warnings; security/frontend/browser/commercial passed; live all-registered/configured passed, Tier-1 Ethereum history/trace timeout and missing fixture). Continuing S1.13 with a focused passkey/WebAuthn dependency and architecture audit; passkeys remain unimplemented.",
-            "stage": "Analysing passkey/WebAuthn increment",
-            "workflow_runs": [
-              {
-                "id": 49005240976,
-                "name": "AMLPro Trace Backend Tests",
-                "status": "completed",
-                "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49005240976"
-              },
-              {
-                "id": 49005240948,
-                "name": "AMLPro Security Checks",
-                "status": "completed",
-                "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49005240948"
-              },
-              {
-                "id": 49005240981,
-                "name": "AMLPro Frontend Syntax Checks",
-                "status": "completed",
-                "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49005240981"
-              },
-              {
-                "id": 49005241132,
-                "name": "AMLPro Browser Security Check",
-                "status": "completed",
-                "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49005241132"
-              },
-              {
-                "id": 49005240986,
-                "name": "AMLPro Commercial Entitlements Tests",
-                "status": "completed",
-                "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49005240986"
-              },
-              {
-                "id": 49005241072,
-                "name": "AMLPro Live Network Smoke Checks",
-                "status": "completed",
-                "conclusion": "failure",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49005241072"
-              }
-            ],
-            "verified_at": "2026-12-12 17:53:00 UTC",
-            "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/412"
+            "activity": "Audited WebAuthn dependency and security requirements; isolated passkey step-up implementation branch from verified main. Implementing authenticated enrollment/list/revocation and UV-required step-up with one-use session-bound challenges and strict RP/origin allowlists.",
+            "stage": "Coding",
+            "workflow_runs": [],
+            "verified_at": "2026-12-12 17:56:56 UTC"
           }
         },
         {
