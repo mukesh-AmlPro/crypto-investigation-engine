@@ -25,16 +25,39 @@ def test_pagination_sample(first, second, expected):
     assert f"page 2: {len(second['items'])} transfers" in detail
 
 
-@pytest.mark.parametrize(("sample", "expected"), [
-    ({"items": []}, "unverified: no transfers in sample"),
-    ({"items": [{"asset": "ETH"}]}, "partial: sample includes transfers without transaction identifiers"),
-    ({"items": [TRANSFER]}, "partial: sample has no source provenance"),
+@pytest.mark.parametrize(("sample", "expected_sample", "expected_status"), [
+    ({"items": []}, "unverified: no transfers in sample", "PARTIAL"),
+    ({"items": [{"asset": "ETH"}]}, "partial: sample includes transfers without transaction identifiers", "PARTIAL"),
+    ({"items": [TRANSFER]}, "partial: sample has no source provenance", "PARTIAL"),
     ({"items": [TRANSFER], "source": "Fixture", "retrieved_at": "2026-12-08T00:00:00Z", "partial_source": True},
-     "partial: transfers observed through a limited history source"),
-    ({"items": [TRANSFER], "source": "Fixture", "retrieved_at": "2026-12-08T00:00:00Z"}, "ok"),
+     "partial: transfers observed through a limited history source", "PARTIAL"),
+    ({"items": [TRANSFER], "source": "Fixture", "retrieved_at": "2026-12-08T00:00:00Z"}, "ok", "LIVE"),
 ])
-def test_history_sample_separates_transfer_evidence_from_reachability(sample, expected):
+def test_live_requires_attributable_sample_evidence(sample, expected_sample, expected_status):
     checks = dict.fromkeys(("status", "balance", "history", "transaction"), "ok")
-    checks["history_sample"] = history_sample(sample)
-    assert checks["history_sample"] == expected
-    assert classify("ethereum", checks) == "LIVE"
+    checks.update({
+        "history_sample": history_sample(sample),
+        "pagination": "single page (provider reported no further page)",
+    })
+    assert checks["history_sample"] == expected_sample
+    assert classify("ethereum", checks) == expected_status
+
+
+@pytest.mark.parametrize("missing_evidence", [
+    {"history_sample": "unverified: no transfers in sample"},
+    {"balance": "ok (no provenance!)"},
+    {"history": "ok (no provenance!)"},
+    {"transaction": "ok (no provenance!)"},
+    {"pagination": "partial: cursor did not advance"},
+])
+def test_unverified_or_incomplete_evidence_cannot_be_classified_live(missing_evidence):
+    checks = {
+        "status": "ok",
+        "balance": "ok",
+        "history": "ok",
+        "transaction": "ok",
+        "history_sample": "ok",
+        "pagination": "ok",
+    }
+    checks.update(missing_evidence)
+    assert classify("ethereum", checks) == "PARTIAL"
