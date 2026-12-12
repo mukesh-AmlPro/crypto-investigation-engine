@@ -1344,8 +1344,8 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Complete exact-head workflows and verify provider-order rendering, missing/reverted frames, and uncertainty labels.",
-          "evidence": "Draft PR #445 exact head `b387383a5290a941d393be1e1c4bccf18afd975b`, based on main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`, joins provider-ordered call frames and internal native/token transfer evidence by existing `call_index`; reverted/unmatched records are excluded. It explicitly states that there are no intermediate-state snapshots or simulation and infers no causality. Exact branch checks passed: `node --check frontend/intel.js`; `node --test scripts/tests/test_execution_replay_ui.cjs` (6 passed, 0 failed). Frontend and commercial workflows passed; backend, security, browser-security and live-network workflows are running. S4.9 remains IN PROGRESS pending exact-head CI, integration and provider-backed verification.",
+          "next": "Review and integrate; verify provider-backed transaction evidence and retain explicit no-intermediate-state limitations.",
+          "evidence": "Draft PR #445 exact head `b387383a5290a941d393be1e1c4bccf18afd975b`, based on main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`, joins provider-ordered call frames and internal native/token transfer evidence by `call_index`; reverted/unmatched records are excluded. It makes no intermediate-state or simulation claims and infers no causality. Focused exact-branch checks passed: `node --check frontend/intel.js`; `node --test scripts/tests/test_execution_replay_ui.cjs` (6 passed). Exact-head Linux and Windows each passed 1,133 backend tests/1 warning (67.39s/597.57s); all six workflows passed (frontend, backend, security, browser, commercial, live): AMLPro Live Network Smoke Checks: [passed](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49037466945); AMLPro Trace Backend Tests: [passed](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49037466950); AMLPro Frontend Syntax Checks: [passed](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49037467007); AMLPro Commercial Entitlements Tests: [passed](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49037467045); AMLPro Security Checks: [passed](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49037466958); AMLPro Browser Security Check: [passed](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49037466959). PR remains open/draft; S4.9 remains IN PROGRESS pending review, integration and provider-backed verification.",
           "active_execution": {
             "agent_id": "/root/frontend_s55",
             "role": "Frontend Engineering",
@@ -1355,23 +1355,18 @@
             "latest_commit": "b387383a5290a941d393be1e1c4bccf18afd975b",
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/445",
             "agent_active": false,
-            "activity": "Exact-head backend, security, browser and live workflows are running.",
-            "stage": "CI running",
+            "activity": "Exact-head tests and all six workflows verified; awaiting review/integration.",
+            "stage": "Awaiting review/integration",
             "workflow_runs": [
               {
-                "name": "AMLPro Browser Security Check",
-                "status": "in_progress",
-                "conclusion": null
+                "name": "AMLPro Live Network Smoke Checks",
+                "status": "completed",
+                "conclusion": "success"
               },
               {
                 "name": "AMLPro Trace Backend Tests",
-                "status": "in_progress",
-                "conclusion": null
-              },
-              {
-                "name": "AMLPro Live Network Smoke Checks",
-                "status": "in_progress",
-                "conclusion": null
+                "status": "completed",
+                "conclusion": "success"
               },
               {
                 "name": "AMLPro Frontend Syntax Checks",
@@ -1387,9 +1382,14 @@
                 "name": "AMLPro Security Checks",
                 "status": "completed",
                 "conclusion": "success"
+              },
+              {
+                "name": "AMLPro Browser Security Check",
+                "status": "completed",
+                "conclusion": "success"
               }
             ],
-            "verified_at": "2026-12-12 23:00:12 UTC",
+            "verified_at": "2026-12-12 23:10:54 UTC",
             "stale": false
           }
         },
