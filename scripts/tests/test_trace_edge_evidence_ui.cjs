@@ -20,7 +20,7 @@ test('partial and unexpanded histories become unresolved markers, not observed t
     { address: 'partial', expanded: true, history_coverage: 'PARTIAL' },
     { address: 'failed', expanded: true, history_coverage: 'ERROR', error: 'timeout' }
   ]);
-  assert.deepEqual(gaps.map(g => g.address), ['frontier', 'partial', 'failed']);
+  assert.deepEqual(Array.from(gaps, g => g.address), ['frontier', 'partial', 'failed']);
   assert.match(gaps[0].reason, /no next transfer is asserted/);
   assert.match(gaps[2].reason, /provider request failed/);
   assert.equal(gaps[0].tx_hash, undefined);
