@@ -202,7 +202,7 @@
             ],
             "verified_at": "2026-12-12 18:51:08 UTC"
           },
-          "evidence": "[PR #410](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/410), exact head `0255cc52d83b7541e45a7f70a726c7ff9a9802e5`: wallet transfer CSV export records actor/target/format/count/digest without copying transaction rows. Focused audit test passed; Linux and Windows backend each 1,134 passed/1 warning. Security, frontend, browser, commercial and all live-network checks passed. Recursive backend export-path audit found no other server-side gaps; browser-generated exports remain unlogged. S1.11 stays IN PROGRESS and is not accepted."
+          "evidence": "[PR #410](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/410) covers server wallet CSV audit. Draft [PR #418](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/418), exact head `08f5c52a5d7b172dfe0566d5de32b397110abe24`, adds authenticated, CSRF-protected audit metadata for browser-generated JSON/CSV/PNG without sending file contents, wallet/transaction rows, filename or credentials. Linux backend passed 1,137 tests/1 warning including four new cases; frontend, security, browser and commercial checks passed. Windows backend and configured-source/live checks are running. Client assertions cannot prove browser persistence. S1.11 remains IN PROGRESS and is not accepted."
         },
         {
           "id": "S1.12",
@@ -1817,7 +1817,7 @@
         {
           "id": "S12.15",
           "title": "Accessible multilingual professional workspace",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
           "next": "Responsive navigation, keyboard access, dark/light and English/Hindi guidance",
@@ -1877,7 +1877,7 @@
             ],
             "verified_at": "2026-12-12 18:51:08 UTC"
           },
-          "evidence": "Draft [PR #417](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/417), exact head `039d26b8dc3c40a425ca4ddd057f89734d1bb10e`, adds expandable English/Hindi workspace guidance in `frontend/shell.js`, with keyboard, screen-reader, read-only and data-coverage reminders. Exact-head syntax checks passed, but the navigation-icon regression step failed; targeted fix and retest are active. Security/commercial checks passed; backend/browser/live checks remain in progress. S12.15 remains IN PROGRESS and is not accepted."
+          "evidence": "Draft [PR #417](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/417), exact head `6429900db6072ea65623a080aec17e9f933ca57d`, adds expandable English/Hindi workspace guidance in `frontend/shell.js`. Exact-head frontend workflow passed, including the repaired navigation UI regression (3 tests, 0 failures); security, browser-security and commercial checks passed. Linux/Windows backend and live-network checks remain in progress. S12.15 remains IN PROGRESS and is not accepted."
         },
         {
           "id": "S12.16",
