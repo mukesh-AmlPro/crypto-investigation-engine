@@ -1606,7 +1606,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "Draft PR #444 follow-up exact head `dff235e075e5fd808819108b10226766536addee` updates watch-relative schedule estimates and full-cycle bookkeeping. The API exposes a next-check estimate, missed intervals, pending-current-cycle state, retry state, sanitized failure details, and measured source-timestamp-to-alert-insertion delay. Focused regressions cover stale global timestamps, positive missed intervals, a queued current cycle, manual-only mode, cross-owner access, measured delay, sanitized errors, and network-scoped runs preserving global scheduler state. Prior head `47f595eab61340d3148d3a19d7b89cb8c8593bfa` passed all six workflows, but does not verify these follow-ups. New exact-head CI is running; local tests have not been run.",
+          "evidence": "Draft PR #444 exact head `ee644e44d3f9507327e55275a74b93b49e68bf1a` includes watch-relative schedule estimates and full-cycle bookkeeping limited to global polls. Focused regressions cover stale timestamps, missed intervals, queued cycles, manual-only mode, owner isolation, alert delay, sanitized errors and network-scoped state. The prior head `dff235e075e5fd808819108b10226766536addee` had one Linux failure caused by a test expecting `scheduled` while asserting three missed intervals; the assertion was corrected to the implemented `overdue` state. Exact-head workflows are now running; prior results do not verify this head.",
           "next": "Verify exact-head Linux/Windows, security and live workflows; then review API behavior and integration.",
           "active_execution": {
             "agent_id": "/root/backend_s86",
@@ -1614,33 +1614,18 @@
             "branch": "feat/s6-8-per-watch-health",
             "base_branch": "main",
             "base_sha": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
-            "latest_commit": "dff235e075e5fd808819108b10226766536addee",
+            "latest_commit": "ee644e44d3f9507327e55275a74b93b49e68bf1a",
             "agent_active": false,
-            "activity": "Exact-head CI for scheduler lifecycle and network-scope regressions is running.",
+            "activity": "Exact-head CI is rerunning after correcting the overdue-state test expectation.",
             "stage": "CI running",
             "workflow_runs": [
-              {
-                "name": "AMLPro Browser Security Check",
-                "status": "in_progress",
-                "conclusion": null
-              },
-              {
-                "name": "AMLPro Security Checks",
-                "status": "in_progress",
-                "conclusion": null
-              },
-              {
-                "name": "AMLPro Commercial Entitlements Tests",
-                "status": "in_progress",
-                "conclusion": null
-              },
               {
                 "name": "AMLPro Frontend Syntax Checks",
                 "status": "completed",
                 "conclusion": "success"
               },
               {
-                "name": "AMLPro Trace Backend Tests",
+                "name": "AMLPro Browser Security Check",
                 "status": "in_progress",
                 "conclusion": null
               },
@@ -1648,9 +1633,24 @@
                 "name": "AMLPro Live Network Smoke Checks",
                 "status": "in_progress",
                 "conclusion": null
+              },
+              {
+                "name": "AMLPro Trace Backend Tests",
+                "status": "in_progress",
+                "conclusion": null
+              },
+              {
+                "name": "AMLPro Security Checks",
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "AMLPro Commercial Entitlements Tests",
+                "status": "in_progress",
+                "conclusion": null
               }
             ],
-            "verified_at": "2026-12-12 23:09:42 UTC",
+            "verified_at": "2026-12-12 23:16:57 UTC",
             "stale": false
           }
         },
