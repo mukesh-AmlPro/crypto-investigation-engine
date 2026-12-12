@@ -74,7 +74,7 @@
         (match.reason ? '<p><b>Why potential:</b> ' + e(match.reason) + '</p>' : '') +
         (programs ? '<p><b>Programs:</b> ' + e(programs) + '</p>' : '') +
         (removed ? '<p>' + e(removed) + '</p>' : '') +
-        (match.source || match.source_url ? '<p><b>Source:</b> ' + sourceLink(match.source || 'Open source', match.source_url) + '</p>' : '') +
+        (match.source || match.source_url ? '<p><b>Source:</b> ' + sourceLink(match.source || 'Open source', match.source_url) + '</p>' : '<p><b>Source:</b> unavailable</p>') +
         '</article>';
     }).join('');
     const review = records.some(record => record.kind === 'potential')
