@@ -106,11 +106,46 @@ async function openCase(id){
  }catch(e){msg($('caseMessage'),e.message,'error');}
 }
 function fmtBytes(n){return n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(1)+' MB';}
+function canDeleteEvidenceFile(file,user=signedInUser,now=Date.now()){
+ if(user?.role!=='super_admin'||!file?.available||file.deleted_at||file.legal_hold)return false;
+ const deadline=Date.parse(file.retention_until||'');
+ return Number.isFinite(deadline)&&deadline<=now;
+}
+function evidenceDeletionError(error){
+ if(error?.status===410)return 'This evidence file is already deleted.';
+ if(error?.status!==409)return error?.message||'Evidence deletion could not be completed.';
+ const detail=String(error.message||'');
+ if(/under legal hold/i.test(detail))return 'Deletion is blocked by the active legal hold.';
+ const retained=detail.match(/^Evidence is retained until (.+)$/i);
+ if(retained)return 'Deletion is blocked by the retention period until '+retained[1]+'.';
+ return 'Deletion is blocked by a server-side retention or legal-hold rule. Refresh the case and try again only if authorized.';
+}
 function renderEvidenceFiles(files){
  if(!files.length){$('evidenceFiles').textContent='No evidence files yet';return;}
- $('evidenceFiles').innerHTML=files.map(f=>'<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #33281a"><div><strong>'+escapeHtml(f.original_filename)+'</strong> · '+fmtBytes(f.size_bytes)+' · <span class="tag '+(f.scan_status==='clean'?'live':'plan')+'">'+escapeHtml((f.scan_status||'not_scanned').replace('_',' '))+'</span>'+(f.legal_hold?' · <span class="tag plan">LEGAL HOLD</span>':'')+'<br><span class="muted" style="font-size:11px">SHA-256 '+escapeHtml(f.sha256)+'<br>'+escapeHtml(f.uploaded_by)+' · '+escapeHtml(caseDate(f.uploaded_at))+' · last check: '+escapeHtml(f.last_verification_result||'—')+'</span></div><div class="formrow">'+(f.available?'<button class="btn secondary" type="button" data-dl="'+escapeHtml(f.id)+'" data-name="'+escapeHtml(f.original_filename)+'">Download</button><button class="btn secondary" type="button" data-verify="'+escapeHtml(f.id)+'">Verify</button>':'<span class="tag">Deleted</span>')+'</div></div>').join('');
+ const now=Date.now();
+ $('evidenceFiles').innerHTML=files.map(f=>{
+  const deadline=Date.parse(f.retention_until||'');
+  const retention=Number.isFinite(deadline)?'Retention deadline: '+escapeHtml(caseDate(f.retention_until)):'Retention deadline unavailable';
+  const deletionState=f.legal_hold?'Deletion blocked: legal hold is active.':
+   !Number.isFinite(deadline)?'Deletion unavailable: retention deadline is missing or invalid.':
+   deadline>now?'Retained until '+escapeHtml(caseDate(f.retention_until))+'.':
+   'Retention deadline elapsed; server authorization is still required.';
+  const deleteAction=canDeleteEvidenceFile(f)?'<button class="btn secondary" type="button" data-delete-evidence="'+escapeHtml(f.id)+'" aria-label="Permanently delete encrypted evidence file">Delete encrypted file</button>':'';
+  return '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #33281a"><div><strong>'+escapeHtml(f.original_filename)+'</strong> · '+fmtBytes(f.size_bytes)+' · <span class="tag '+(f.scan_status==='clean'?'live':'plan')+'">'+escapeHtml((f.scan_status||'not_scanned').replace('_',' '))+'</span>'+(f.legal_hold?' · <span class="tag plan">LEGAL HOLD</span>':'')+'<br><span class="muted" style="font-size:11px">'+retention+'<br>'+escapeHtml(f.uploaded_by)+' · '+escapeHtml(caseDate(f.uploaded_at))+' · last check: '+escapeHtml(f.last_verification_result||'—')+'</span><br><span role="status">'+deletionState+'</span></div><div class="formrow">'+(f.available?'<button class="btn secondary" type="button" data-dl="'+escapeHtml(f.id)+'" data-name="'+escapeHtml(f.original_filename)+'">Download</button><button class="btn secondary" type="button" data-verify="'+escapeHtml(f.id)+'">Verify</button>':'<span class="tag">Deleted</span>')+deleteAction+'</div></div>';
+ }).join('');
  $('evidenceFiles').querySelectorAll('[data-dl]').forEach(b=>b.addEventListener('click',()=>downloadEvidence(b.dataset.dl,b.dataset.name)));
  $('evidenceFiles').querySelectorAll('[data-verify]').forEach(b=>b.addEventListener('click',()=>verifyEvidence(b.dataset.verify)));
+ $('evidenceFiles').querySelectorAll('[data-delete-evidence]').forEach(b=>b.addEventListener('click',()=>deleteEvidenceFile(b.dataset.deleteEvidence)));
+}
+async function deleteEvidenceFile(fileId){
+ const caseId=selectedCaseId;
+ if(!caseId||signedInUser?.role!=='super_admin')return;
+ if(!confirm('Permanently delete this encrypted evidence file? The server retains its evidence metadata and integrity hash. This action cannot be undone.'))return;
+ try{
+  await api('/api/v1/cases/'+encodeURIComponent(caseId)+'/evidence/files/'+encodeURIComponent(fileId),{method:'DELETE'});
+  if(selectedCaseId===caseId)await openCase(caseId);
+  msg($('caseMessage'),'Encrypted evidence file deleted; its metadata and integrity hash remain in the case record.','success');
+ }catch(e){msg($('caseMessage'),evidenceDeletionError(e),'error');}
 }
 async function downloadEvidence(fileId,name){
  try{const r=await apiRaw('/api/v1/cases/'+encodeURIComponent(selectedCaseId)+'/evidence/files/'+encodeURIComponent(fileId)+'/download');
