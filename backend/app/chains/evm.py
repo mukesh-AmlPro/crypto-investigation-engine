@@ -53,7 +53,7 @@ def _decode_erc1155_batch(data, max_items=100):
     except (TypeError, ValueError):
         return []
 
-from app.chains.evm_config import EVM_CONFIG, EVM_EXPLORER_TX, EVM_FALLBACK_RPCS  # noqa: E402,F401
+from app.chains.evm_config import EVM_CONFIG, EVM_EXPLORER_TX, EVM_FALLBACK_RPCS, EVM_TRACE_RPCS  # noqa: E402,F401
 
 
 def _cursor_encode(params: dict | None) -> str | None:
@@ -177,6 +177,10 @@ class EVMChain(ChainAdapter):
             if extra not in {e["url"] for e in self.rpc_endpoints}:
                 self.rpc_endpoints.append({"name": f"{name} JSON-RPC ({httpx.URL(extra).host})", "url": extra,
                                            "params": None, "timeout": None, "kind": "public-fallback"})
+        trace = EVM_TRACE_RPCS.get(network_id)
+        self.trace_endpoints = ([{"name": f"{name} JSON-RPC ({httpx.URL(trace).host}, debug)", "url": trace, "params": None,
+                                  "timeout": None, "kind": "trace"}]
+                                if trace and not os.getenv("AMLPRO_EVM_TRACE_RPC", "on").lower() in ("0", "off", "false") else [])
         self.rpc_fallbacks: list[dict] = []
         self._proxy = None
         self.rpc_url = self.rpc_endpoints[0]["url"]  # endpoint that served the latest call (no credentials)
@@ -214,8 +218,11 @@ class EVMChain(ChainAdapter):
             return await self._proxy_rpc(method, params)
         body = {"jsonrpc": "2.0", "id": 1, "method": method, "params": params}
         last_exc = None
-        for i, ep in enumerate(self.rpc_endpoints):
-            final = i == len(self.rpc_endpoints) - 1
+        endpoints = self.rpc_endpoints
+        if method.startswith(("debug_", "trace_")) and getattr(self, "trace_endpoints", None):
+            endpoints = self.trace_endpoints + [e for e in self.rpc_endpoints if e["url"] != self.trace_endpoints[0]["url"]]
+        for i, ep in enumerate(endpoints):
+            final = i == len(endpoints) - 1
             try:
                 data = await self.request("POST", ep["url"], params=ep["params"], json=body, cache=cache, source=ep["name"],
                                           timeout=ep["timeout"], attempts=3 if final else 2)

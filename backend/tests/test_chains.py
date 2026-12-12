@@ -1259,3 +1259,21 @@ def test_etherscan_token_transfers_count_as_confirmed(mock, monkeypatch):
     hist = run(get_adapter("bnb-smart-chain").history(ETH))
     assert hist["items"][0]["status"] == "success" and hist["items"][0]["kind"] == "token"
     assert ac._confirmed(hist["items"][0])
+
+
+def test_debug_calls_try_the_trace_endpoint_first(mock):
+    """S4.4: debug_traceTransaction goes to the free dRPC endpoint first; ordinary calls keep the usual nodes."""
+    from app.chains.evm import EVMChain
+
+    router = mock([("POST", "eth.drpc.org", "debug_traceTransaction", {"jsonrpc": "2.0", "id": 1, "result": {"pre": {}, "post": {}}})])
+    adapter = EVMChain("ethereum")
+    assert adapter.trace_endpoints and adapter.trace_endpoints[0]["url"] == "https://eth.drpc.org"
+    assert run(adapter.rpc("debug_traceTransaction", ["0x" + "a" * 64, {"tracer": "prestateTracer"}], cache=False)) == {"pre": {}, "post": {}}
+    assert "eth.drpc.org" in str(router.calls[0]) and adapter.served_rpc.endswith("debug)")
+    assert all(e["url"] != "https://eth.drpc.org" for e in adapter.rpc_endpoints)  # never used for ordinary calls
+
+
+def test_trace_endpoint_can_be_turned_off(monkeypatch):
+    from app.chains.evm import EVMChain
+    monkeypatch.setenv("AMLPRO_EVM_TRACE_RPC", "off")
+    assert EVMChain("ethereum").trace_endpoints == []

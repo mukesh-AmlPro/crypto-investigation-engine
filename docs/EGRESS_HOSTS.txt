@@ -31,10 +31,13 @@ arb1.arbitrum.io
 arbiscan.io
 arbitrum-one-rpc.publicnode.com
 arbitrum.blockscout.com
+arbitrum.drpc.org
 archive.org
 avalanche-c-chain-rpc.publicnode.com
+avalanche.drpc.org
 base-rpc.publicnode.com
 base.blockscout.com
+base.drpc.org
 basescan.org
 blockbook.bch.zelcore.io
 blockchair.com
@@ -60,6 +63,7 @@ developers.google.com
 discord.com
 docs.chaingate.dev
 eth.blockscout.com
+eth.drpc.org
 eth.llamarpc.com
 ethereum-rpc.publicnode.com
 etherscan.io
@@ -96,6 +100,7 @@ nodely.io
 ofac.treasury.gov
 optimism-rpc.publicnode.com
 optimism.blockscout.com
+optimism.drpc.org
 optimistic.etherscan.io
 pacific-explorer.manta.network
 pacific-rpc.manta.network
@@ -105,6 +110,7 @@ polkadot.subscan.io
 polygon-bor-rpc.publicnode.com
 polygon-rpc.com
 polygon.blockscout.com
+polygon.drpc.org
 polygonscan.com
 public-node.rsk.co
 publicnode.com
