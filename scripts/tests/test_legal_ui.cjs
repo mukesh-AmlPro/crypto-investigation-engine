@@ -37,17 +37,17 @@ test('public research pages resolve and are linked from public and report surfac
   for (const page of pages) {
     assert.ok(fs.existsSync(path.join(__dirname, '../../frontend', page)), page);
     const html = read(page);
-    assert.match(html, /<main\\b/i, page);
+    assert.match(html, /<main\b/i, page);
     assert.match(html, /<meta name="viewport"/i, page);
-    assert.match(html, /methodology\\.css/, page);
-    assert.match(html, /<nav\\b[\\s\\S]*aria-label=/i, page);
-    assert.match(html, /<script src="\\/dashboard\\/sitefooter\\.js"/, page);
+    assert.match(html, /methodology\.css/, page);
+    assert.match(html, /<nav\b[\s\S]*aria-label=/i, page);
+    assert.match(html, /<script src="\/dashboard\/sitefooter\.js"/, page);
   }
   const main = fs.readFileSync(path.join(__dirname, '../../backend/app/main.py'), 'utf8');
-  assert.match(main, /app\\.mount\\(["']\\/dashboard["'], StaticFiles\\(directory=str\\(FRONTEND_DIR\\), html=True\\)/);
+  assert.match(main, /app\.mount\(["']\/dashboard["'], StaticFiles\(directory=str\(FRONTEND_DIR\), html=True\)/);
   const footer = read('sitefooter.js');
   for (const page of pages) assert.ok(footer.includes('/dashboard/' + page), page);
-  assert.match(read('casereport.js'), /\\/dashboard\\/methodology\\.html#how-to-read/);
+  assert.match(read('casereport.js'), /\/dashboard\/methodology\.html#how-to-read/);
   const methodology = read('methodology.html');
   for (const label of ['Verified blockchain facts', 'Source-reported intelligence', 'Heuristic indicators', 'Analyst hypotheses and conclusions']) {
     assert.ok(methodology.includes(label), label);
