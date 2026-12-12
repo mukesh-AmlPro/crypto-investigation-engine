@@ -544,7 +544,7 @@ async def _pending_alerts(watch, rules: dict) -> dict:
 
 
 async def run_monitoring(owner_user_id: str | None = None, network_id: str | None = None) -> dict:
-    full_cycle = owner_user_id is None
+    full_cycle = owner_user_id is None and network_id is None
     if full_cycle:
         STATE.update(run_in_progress=True, run_started_at=now_iso(), next_run_at=None)
     try:
