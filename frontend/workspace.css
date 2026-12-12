@@ -77,3 +77,9 @@ body{font-feature-settings:"cv11","ss01";text-rendering:optimizeLegibility}
 }
 .formrow .pw-wrap{flex:1 1 220px;min-width:0}
 .pw-wrap .field{width:100%;min-width:0;box-sizing:border-box}
+
+/* Wallet page: long explanations and addresses wrap inside their card instead of overflowing the page */
+#wRisk table,#wSanctions table,#wCounterparties table{table-layout:fixed;width:100%}
+#wRisk td,#wSanctions td,#wCounterparties td{overflow-wrap:anywhere;word-break:normal;vertical-align:top}
+#wRisk th:nth-child(1),#wRisk td:nth-child(1){width:24%}#wRisk th:nth-child(2),#wRisk td:nth-child(2),#wRisk th:nth-child(3),#wRisk td:nth-child(3){width:11%}
+.two>.card{min-width:0}
