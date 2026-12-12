@@ -1,5 +1,19 @@
 # AMLPro — master progress (persistent, resumable)
 
+## Current Expanded V2 checkpoint · 2026-12-12 17:41 UTC
+
+The Expanded V2 task register and current task-level activity are maintained in [ROADMAP.md](../ROADMAP.md) and [roadmap.json](roadmap/roadmap.json) on PR #401. The older milestone history and task notes below are preserved as historical evidence; they are not the current Expanded V2 queue.
+
+- Current register calculation: **38.89% overall**, **100.00% V1**, **11.37% Expanded V2**; S1 is **55.62%**. These are status-weight calculations from the 190 stable task IDs, not estimates.
+- Active task rows: **S1.13** (scoped API-token implementation; existing session revocation was found and retained, while passkeys remain open) and **S12.9** (homepage resource-card deduplication and eight-module tour).
+- S1.13: draft [PR #412](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/412), branch `feat/s1-13-scoped-api-tokens`, latest reported head `9071cef11c0294ee4fc503384fa84bda9374e61e`; exact-head CI has restarted and is pending. This increment does not complete S1.13.
+- S12.9: draft [PR #411](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/411), branch `feat/s12-9-homepage-consolidation`, head `768a9c365a810fd0fdd4fc1fea03b9387fd30312`. Frontend, security, browser-security and commercial checks passed. Linux backend reported 1,131 passed, 2 failed because existing tests still expected six tour scenes and duplicated marquee markup; focused test updates are in progress. No acceptance is claimed.
+- S1.10 remains IN PROGRESS: [PR #407](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/407) Linux and Windows each passed 1,141 tests with one warning, but Tier-1 Ethereum history/trace timed out and a transaction fixture was unavailable. [PR #409](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/409) UI, backend/Windows, security, browser and commercial checks passed; live Tier-1 had Ethereum trace timeout, TRON history HTTP 429 and an unavailable fixture. Both PRs remain unmerged.
+- S1.11 remains IN PROGRESS: [PR #410](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/410) Linux and Windows each passed 1,134 tests with one warning; focused export-audit, security, frontend, browser, commercial and all live-network jobs passed. Browser-generated downloads still lack authenticated audit events.
+- PR #401’s latest roadmap-generator CI is being verified on its current exact head. The generator synchronization test passed on an earlier head (1,135 passed, one warning); newer status/evidence changes require the current-head run before claiming consistency.
+- Owner gate: no merge to `main` and no production deployment without explicit owner approval. No merge or deployment has been performed.
+
+
 This file, together with the four files below, is the source of truth for project progress. Chat history is not.
 
 - `AMLPRO_FEATURE_MATRIX.md`
@@ -7,7 +21,7 @@ This file, together with the four files below, is the source of truth for projec
 - `AMLPRO_DEPLOYMENT_STATUS.md`
 - `AMLPRO_ARCHITECTURE.md`
 
-A task counts as **saved** only after it is committed and pushed to `amlpro/master-execution-status` (PR #147).
+Current Expanded V2 checkpoint authority is `ROADMAP.md` and `docs/roadmap/roadmap.json` on `docs/expanded-v2-crime-prevention-2029` (PR #401). Older references to `amlpro/master-execution-status` and PR #147 below are historical; use the current register and exact-head evidence.
 
 ## Resume procedure (every new session)
 
@@ -39,7 +53,7 @@ These directives define scope and limits for all work:
 - **Disabled networks.** Base, Polkadot and Monero are disabled by default and their code is kept. Sui is also disabled by default, for a technical reason (see below).
 - **Honest status.** Network states are LIVE, PARTIAL, DEGRADED, OFFLINE and DISABLED. A responding RPC alone is never LIVE.
 - **Sanctions scope.** Screening covers blockchain addresses and transactions only. AMLPro Academy is out of scope.
-- **Merges:** on 2026-12-06 the owner instructed "khud kro sab task" (do all tasks yourself). The agent may merge reviewed, CI-green PRs into `main`. It never pushes directly to `main`.
+- **Merges:** current owner instruction (2026-12-12): no protected-main merge and no production deployment without explicit owner approval. This supersedes earlier merge authorization recorded in historical checkpoints.
 - **Hard prohibitions:**
   - no production deploy by the agent (the owner deploys on Railway);
   - no change to production Railway variables or secrets;
