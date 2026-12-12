@@ -32,7 +32,7 @@ from app.auth import get_current_user
 from app.chains.base import ChainError, now_iso
 from app.chains.registry import get_adapter
 from app.db import connect
-from app.intel import flagged_inflow, sanctions
+from app.intel import finality, flagged_inflow, sanctions
 from app.intel.labels import labels_for
 from app.intel.risk import HIGH_RISK_CATEGORIES
 from app.intel.workspace import ensure_schema as ensure_workspace_schema
@@ -401,6 +401,21 @@ async def check_watch(watch_id: str) -> dict:
         known = {r[0] for r in db.execute("SELECT address FROM monitor_counterparties WHERE watch_id=?", (watch_id,))}
         seen = {r[0] for r in db.execute("SELECT tx_key FROM monitor_seen WHERE watch_id=?", (watch_id,))}
         baseline = not rules["baseline_done"]
+        confirmation_by_tx = {}
+        if not baseline and items:
+            monitor_adapter = get_adapter(watch["network"])
+            if finality.supports_height_depth(watch["network"], getattr(monitor_adapter, "family", None)):
+                latest_block = None
+                try:
+                    latest_block = (await monitor_adapter.status()).get("latest_block")
+                except Exception as exc:
+                    log.info("monitor confirmation head unavailable for %s: %s",
+                             watch["network"], type(exc).__name__)
+                confirmation_by_tx = {
+                    _tx_key(t): finality.confirmation_evidence(
+                        watch["network"], getattr(monitor_adapter, "family", None), t, latest_block
+                    ) for t in items
+                }
         cps = [t.get("to_address") if t["direction"] == "out" else t.get("from_address") for t in items]
         labels = labels_for(db, watch["network"], [c for c in cps if c], watch["tenant_id"])
         senders = [cp for t, cp in zip(items, cps) if cp and t["direction"] == "in"]
@@ -434,7 +449,10 @@ async def check_watch(watch_id: str) -> dict:
             if assets and (t.get("asset") or "").lower() not in assets and (t.get("contract") or "").lower() not in assets:
                 continue
             info = {"direction": t["direction"], "counterparty": cp, "asset": t.get("asset"), "amount": t.get("amount"),
-                    "timestamp": t.get("timestamp"), "source": t.get("source")}
+                    "timestamp": t.get("timestamp"), "source": t.get("source"), "block": t.get("block"),
+                    "confirmation": confirmation_by_tx.get(
+                        key, {"status": "not_checked", "confirmations": None,
+                              "note": "No confirmation-depth observation was recorded for this alert."})}
             if rules["alert_sanctions"] and cp:
                 s = sanctions.screen_address(db, watch["network"], cp)
                 if s["classification"] == "Confirmed sanctions address match":
