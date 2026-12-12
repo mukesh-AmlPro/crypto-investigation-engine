@@ -25,7 +25,7 @@ test('report preview renders returned report provenance and limitations', () => 
   for (const value of ['RPT-20261213-ABCD1234','analyst@example.test','f'.repeat(64),'0xdeadbeef',
     'Verified fact','receipt.json','snapshot SHA-256','finding_added','2026-12-12T00:00:00Z',
     'Built only from stored case records.']) assert.ok(html.includes(value), 'missing ' + value);
-  assert.match(html, /no live blockchain lookups/i);
+  assert.match(html, /does not perform live blockchain lookups/i);
   assert.match(html, /no editable executive-summary field/i);
 });
 
