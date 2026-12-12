@@ -6,6 +6,29 @@ let loading = null;
 const load = () => loading || (loading = import(SRC));
 
 const demo = document.getElementById('ff3d');
+if (demo) {
+  let defaultViewApplied = false;
+  const syncViewPressed = () => {
+    demo.querySelectorAll('[data-view]').forEach(button => {
+      button.setAttribute('aria-pressed', String(button.classList.contains('on')));
+    });
+  };
+  demo.querySelectorAll('[data-view]').forEach(button => {
+    button.addEventListener('click', () => requestAnimationFrame(syncViewPressed));
+  });
+  const applyInitialView = () => {
+    if (defaultViewApplied || !demo.classList.contains('ff-ready')) return;
+    defaultViewApplied = true;
+    const button = demo.querySelector('[data-view="2d"]');
+    if (button) button.click();
+    syncViewPressed();
+    viewObserver.disconnect();
+  };
+  const viewObserver = new MutationObserver(applyInitialView);
+  viewObserver.observe(demo, { attributes: true, attributeFilter: ['class'] });
+  applyInitialView();
+}
+
 if (demo && 'IntersectionObserver' in window) {
   new IntersectionObserver((es, io) => { if (es[0].isIntersecting) { load(); io.disconnect(); } }, { rootMargin: '900px' }).observe(demo);
 } else {
