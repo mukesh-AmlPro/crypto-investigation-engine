@@ -160,7 +160,8 @@ def _record_verification(db: sqlite3.Connection, row: sqlite3.Row, result: dict[
     db.execute("UPDATE evidence_files SET last_verified_at=?, last_verification_result=? WHERE id=?",
                (utc_now(), result["status"], row["id"]))
     verification_status = ("integrity_verified" if result["intact"] is True else
-                           "integrity_failed" if result["intact"] is False else "integrity_unavailable")
+                           "integrity_unavailable" if result["intact"] is None or result["status"] in {"missing", "deleted"}
+                           else "integrity_failed")
     db.execute("UPDATE case_evidence SET verification_status=? WHERE id=?",
                (verification_status, row["evidence_id"]))
     audit.record(db, action, actor=user, outcome="success" if result["intact"] is True else "failure",
