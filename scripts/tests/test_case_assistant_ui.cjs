@@ -108,7 +108,7 @@ test('unified case timeline sorts returned records by their actual timestamps ac
   }, {items:[{kind:'transaction',network:'ethereum',reference:TX,added_by:'analyst',added_at:'2026-12-01T10:50:00Z'}]},
   {items:[{id:'AR-1',status:'ok',created_by:'analyst',created_at:'2026-12-01T10:05:00Z',result_sha256:'a'.repeat(64),network:'ethereum',address:ETH,findings:[]}]}, []);
   const sortedTimes = items.filter(x=>x.epoch!==null).map(x=>x.at);
-  assert.deepEqual(sortedTimes, [...sortedTimes].sort((a,b)=>Date.parse(a)-Date.parse(b)));
+  assert.equal(sortedTimes.join('|'), [...sortedTimes].sort((a,b)=>Date.parse(a)-Date.parse(b)).join('|'));
   assert.ok(items.some(x=>x.title==='Analyst decision recorded'));
   assert.ok(items.some(x=>x.kind==='Finding' && x.title==='Finding · Verified fact'));
   assert.ok(items.some(x=>x.provenance==='Case assistant runs API · case_assistant_runs'));
