@@ -1005,6 +1005,62 @@
           "wave": "v2",
           "priority": "P2",
           "next": "Operator identity waits for business registration (S12.5)"
+        },
+        {
+          "id": "S12.13",
+          "title": "Simpler navigation with three entry paths: Investigate, Screen, Build a case",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P1",
+          "next": "Header with Platform, Solutions, Networks, Resources; three task buttons under the search"
+        }
+      ]
+    },
+    {
+      "id": "S13",
+      "name": "Knowledge and research programme",
+      "items": [
+        {
+          "id": "S13.1",
+          "title": "Financial-crime knowledge base: typologies, investigation guides and lessons, kept separate from case evidence",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P2",
+          "next": "Guides section in the app with versioned pages"
+        },
+        {
+          "id": "S13.2",
+          "title": "Public case-study walkthroughs from official sources (for example the FBI Bybit 2025 advisory)",
+          "status": "IN PROGRESS",
+          "wave": "v2",
+          "priority": "P1",
+          "evidence": "Bybit demo case and home-page screenshots from production 2026-12-12",
+          "next": "Step-by-step public walkthrough page"
+        },
+        {
+          "id": "S13.3",
+          "title": "Scenario builder: compare hypotheses with facts, plausible explanations and open questions kept apart",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P2",
+          "next": "Hypothesis board inside a case"
+        },
+        {
+          "id": "S13.4",
+          "title": "Advanced search and query builder across wallets, transactions, entities, dates and indicators",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P2",
+          "next": "Saved queries over the user's own cases and investigations"
+        },
+        {
+          "id": "S13.5",
+          "title": "Community contribution: verified scam reports and attribution references through quarantine and review",
+          "status": "IN PROGRESS",
+          "wave": "v2",
+          "priority": "P2",
+          "evidence": "Public scam reports are stored UNVERIFIED until Super Admin review",
+          "next": "Contributor credit, correction path and public statistics"
         }
       ]
     }
