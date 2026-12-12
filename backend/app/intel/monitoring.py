@@ -48,7 +48,7 @@ ALERT_TYPES = {
     "safe_pending_high_risk": "high", "safe_pending_transaction": "medium", "safe_executed": "low",
     "safe_execution_failed": "medium", "safe_config_changed": "high", "safe_sanctions_counterparty": "critical",
 }
-STATE = {"last_run_at": None, "last_run_summary": None}
+STATE = {"last_run_at": None, "last_run_summary": None, "next_run_at": None}
 # Raised when a check could not reach already-seen activity: transfers between checks may be missing.
 ALERT_TYPES["coverage_gap"] = "medium"
 # Opt-in: an unconfirmed transfer in the provider's mempool (Esplora networks). Not settled; may be replaced or dropped.
@@ -248,6 +248,10 @@ def ensure_schema(db):
         db.execute("ALTER TABLE monitor_rules ADD COLUMN last_attempt_at TEXT")
     if "last_success_at" not in rule_columns:
         db.execute("ALTER TABLE monitor_rules ADD COLUMN last_success_at TEXT")
+    if "last_alert_delay_seconds" not in rule_columns:
+        db.execute("ALTER TABLE monitor_rules ADD COLUMN last_alert_delay_seconds REAL")
+    if "last_alert_delay_measured_at" not in rule_columns:
+        db.execute("ALTER TABLE monitor_rules ADD COLUMN last_alert_delay_measured_at TEXT")
     if "alert_pending" not in rule_columns:
         db.execute("ALTER TABLE monitor_rules ADD COLUMN alert_pending INTEGER NOT NULL DEFAULT 0")
     if "alert_flagged_inflow" not in rule_columns:
@@ -281,7 +285,8 @@ def _rules(db, watch_id: str) -> dict:
         return dict(row)
     return {"watch_id": watch_id, "enabled": 1, "direction": "both", "large_threshold": None, "assets": "",
             "alert_activity": 0, "alert_new_counterparty": 1, "alert_high_risk": 1, "alert_sanctions": 1,
-            "alert_pending": 0, "alert_flagged_inflow": 1, "alert_flagged_hop": 0, "baseline_done": 0, "last_checked_at": None, "last_attempt_at": None, "last_success_at": None, "last_error": None}
+            "alert_pending": 0, "alert_flagged_inflow": 1, "alert_flagged_hop": 0, "baseline_done": 0, "last_checked_at": None, "last_attempt_at": None, "last_success_at": None, "last_error": None,
+            "last_alert_delay_seconds": None, "last_alert_delay_measured_at": None}
 
 
 def _save_rules(db, r: dict):
@@ -347,14 +352,29 @@ def _notify(db, owner_user_id: str, alert: dict):
 
 def _raise_alert(db, watch, alert_type: str, title: str, details: dict, tx_hash: str = "") -> bool:
     severity = ALERT_TYPES[alert_type]
+    created_at = now_iso()
+    details = dict(details)
+    source_stamp = _parse_time(details.get("timestamp"))
+    measured_delay = None
+    if source_stamp is not None:
+        measured_delay = (datetime.now(timezone.utc) - source_stamp).total_seconds()
+        if measured_delay < 0:
+            measured_delay = None
+        else:
+            details["alert_delay_seconds"] = round(measured_delay, 3)
+            details["alert_delay_basis"] = "observed transfer timestamp to AMLPro alert insertion"
     alert = {"id": str(uuid.uuid4()), "tenant_id": watch["tenant_id"], "owner_user_id": watch["owner_user_id"],
              "watch_id": watch["id"], "network": watch["network"], "address": watch["address"], "alert_type": alert_type,
              "severity": severity, "title": title, "details_json": json.dumps(details, default=str), "tx_hash": tx_hash or "",
-             "created_at": now_iso(), "updated_at": now_iso()}
+             "created_at": created_at, "updated_at": created_at}
     cur = db.execute("""INSERT OR IGNORE INTO monitor_alerts (id,tenant_id,owner_user_id,watch_id,network,address,alert_type,
                         severity,title,details_json,tx_hash,created_at,updated_at) VALUES (:id,:tenant_id,:owner_user_id,:watch_id,
                         :network,:address,:alert_type,:severity,:title,:details_json,:tx_hash,:created_at,:updated_at)""", alert)
     if cur.rowcount:
+        if measured_delay is not None:
+            db.execute("""UPDATE monitor_rules
+                          SET last_alert_delay_seconds=?, last_alert_delay_measured_at=?
+                          WHERE watch_id=?""", (round(measured_delay, 3), created_at, watch["id"]))
         audit.record(db, "monitoring.alert_raised", actor={"email": "system:monitoring"}, tenant_id=watch["tenant_id"],
                      target_type="alert", target_id=alert["id"],
                      details={"type": alert_type, "address": f"{watch['network']}:{watch['address']}", "tx": tx_hash})
@@ -561,7 +581,9 @@ async def background_loop():
     while True:
         minutes = interval_minutes()
         if minutes <= 0:
+            STATE["next_run_at"] = None
             return
+        STATE["next_run_at"] = (datetime.now(timezone.utc) + timedelta(minutes=minutes)).isoformat()
         await asyncio.sleep(minutes * 60)
         try:
             await run_monitoring()
@@ -689,7 +711,8 @@ def status(user=Depends(get_current_user)):
             "mode": "websocket_accelerated_polling" if subscription_enabled() else "polling",
             "event_subscription": subscription_status(),
             "event_subscriptions": [subscription_status(n) for n in EVENT_NETWORKS],
-            "missed_page_recovery": {"max_pages_per_check": catchup_pages(), "page_size": PAGE_SIZE}}
+            "missed_page_recovery": {"max_pages_per_check": catchup_pages(), "page_size": PAGE_SIZE},
+            "next_run_at": STATE["next_run_at"]}
 
 
 @router.get("/rules/{watch_id}")
@@ -698,6 +721,81 @@ def get_rules(watch_id: str, user=Depends(get_current_user)):
         ensure_schema(db)
         _own_watch(db, watch_id, user)
         return _rules(db, watch_id)
+
+
+@router.get("/health/{watch_id}")
+def watch_health(watch_id: str, user=Depends(get_current_user)):
+    """Return bounded operational health for one watch owned by the caller.
+
+    The next check is an estimate based on the configured global polling cycle. A
+    watch may run later in that cycle because checks are processed sequentially.
+    Raw provider exception text is deliberately not returned from this endpoint.
+    """
+    with connect() as db:
+        ensure_schema(db)
+        watch = _own_watch(db, watch_id, user)
+        rules = _rules(db, watch_id)
+
+    now = datetime.now(timezone.utc)
+    minutes = interval_minutes()
+    last_attempt = _parse_time(rules.get("last_attempt_at"))
+    if minutes > 0:
+        next_check = _parse_time(STATE.get("next_run_at"))
+        if next_check is None and last_attempt is not None:
+            next_check = last_attempt + timedelta(minutes=minutes)
+        # Before the first attempt, the global scheduler is the only available estimate.
+        if next_check is None and watch["created_at"]:
+            created = _parse_time(watch["created_at"])
+            next_check = created + timedelta(minutes=minutes) if created else None
+        if next_check is None:
+            next_check = now + timedelta(minutes=minutes)
+        if last_attempt is None:
+            missed_runs = None
+        else:
+            due_after_attempt = last_attempt + timedelta(minutes=minutes)
+            missed_runs = (max(0, int((now - due_after_attempt).total_seconds() // (minutes * 60)) + 1)
+                           if now >= due_after_attempt else 0)
+    else:
+        next_check, missed_runs = None, 0
+
+    has_error = bool(rules.get("last_error"))
+    if not minutes:
+        retry_state = "manual_retry_only" if has_error else "manual_checks_only"
+    elif missed_runs and missed_runs > 0:
+        retry_state = "retry_overdue" if has_error else "check_overdue"
+    elif has_error:
+        retry_state = "retry_on_next_poll"
+    else:
+        retry_state = "scheduled"
+
+    failure = None
+    if has_error:
+        lowered = str(rules["last_error"]).lower()
+        if "timeout" in lowered or "timed out" in lowered:
+            code, summary = "provider_timeout", "The data provider did not respond before the request timed out."
+        elif "429" in lowered or "rate limit" in lowered or "too many requests" in lowered:
+            code, summary = "provider_rate_limited", "The data provider temporarily limited requests."
+        elif any(term in lowered for term in ("connection", "unavailable", "network error", "connecterror")):
+            code, summary = "provider_unavailable", "The data provider could not be reached."
+        else:
+            code, summary = "provider_error", "The last monitoring check failed. Sensitive provider details are hidden."
+        failure = {"code": code, "summary": summary, "recorded_at": rules.get("last_attempt_at")}
+
+    return {
+        "watch_id": watch_id,
+        "last_check_at": rules.get("last_checked_at"),
+        "last_attempt_at": rules.get("last_attempt_at"),
+        "last_success_at": rules.get("last_success_at"),
+        "next_check_at": next_check.isoformat() if next_check else None,
+        "next_check_is_estimate": bool(minutes),
+        "missed_runs": missed_runs,
+        "retry_state": retry_state,
+        "retry_after": next_check.isoformat() if has_error and next_check else None,
+        "last_alert_delay_seconds": rules.get("last_alert_delay_seconds"),
+        "last_alert_delay_measured_at": rules.get("last_alert_delay_measured_at"),
+        "last_alert_delay_basis": "observed transfer timestamp to AMLPro alert insertion; provider indexing and source timestamp accuracy affect this measurement",
+        "failure": failure,
+    }
 
 
 @router.put("/rules/{watch_id}")
