@@ -42,3 +42,44 @@ test('public cards and investigator network centre both use the shared matrix he
   assert.match(publicHtml, /network-capabilities\.js[\s\S]*home\.js/);
   assert.match(appHtml, /network-capabilities\.js[\s\S]*intel\.js/);
 });
+
+test('synthetic adapter contract evidence stays separate from declarations and live checks', () => {
+  const network = {capabilities:['balance','history'],health:{checks:{balance:'ok',history:'failed: timeout'}}};
+  const contract = {
+    network:'synthetic',adapter_contract_status:'PARTIAL',declared_capabilities:['balance'],
+    capability_contracts:[{capability:'balance',status:'PASS',evidence_kind:'adapter_contract'}]
+  };
+  const rows = capabilities.rows(network,contract,'available');
+  assert.deepEqual(rows.find(row=>row.key==='balance'),{
+    key:'balance',label:'Native balance',declared:true,contractStatus:'PASS',
+    liveStatus:'Passed at latest live source check'
+  });
+  assert.equal(rows.find(row=>row.key==='history').contractStatus,'Not assessed');
+  assert.equal(rows.find(row=>row.key==='history').liveStatus,'failed: timeout');
+  assert.equal(rows.find(row=>row.key==='trace').contractStatus,'Not assessed');
+  const html=capabilities.matrixHtml(network,contract,'available');
+  assert.match(html,/Structural contract/);
+  assert.match(html,/runtime structural inspection/);
+  assert.match(html,/FAIL does not establish that a network is unsupported/);
+  assert.match(capabilities.cardContractSummary(contract,'available'),/PARTIAL \(structural only; not a live capability check\)/);
+});
+
+test('loading, unavailable, unknown and unverified contract states stay explicit', () => {
+  const network = {capabilities:['balance'],health:{checks:{balance:'ok'}}};
+  assert.equal(capabilities.rows(network,null,'loading').find(row=>row.key==='balance').contractStatus,'Loading');
+  assert.equal(capabilities.rows(network,null,'unavailable').find(row=>row.key==='balance').contractStatus,'Unavailable');
+  const unknown={adapter_contract_status:'UNVERIFIED',capability_contracts:[{capability:'balance',status:'UNVERIFIED'}]};
+  assert.equal(capabilities.rows(network,unknown,'available').find(row=>row.key==='balance').contractStatus,'UNVERIFIED');
+  assert.equal(capabilities.rows(network,{adapter_contract_status:'MYSTERY',capability_contracts:[{capability:'balance',status:'MYSTERY'}]},'available').find(row=>row.key==='balance').contractStatus,'Unknown');
+  assert.match(capabilities.cardContractSummary(null,'unavailable'),/Unavailable/);
+});
+
+test('authenticated network centre and public cards consume only the validated contract endpoint', () => {
+  const home = fs.readFileSync(path.join(__dirname, '../../frontend/home.js'), 'utf8');
+  const intel = fs.readFileSync(path.join(__dirname, '../../frontend/intel.js'), 'utf8');
+  assert.match(home,/fetch\('\/api\/v1\/chains\/capability-contracts', \{credentials: 'omit'\}\)/);
+  assert.match(home,/contractState = 'unavailable'/);
+  assert.match(intel,/api\('\/api\/v1\/chains\/capability-contracts'\)/);
+  assert.match(intel,/contractState === 'loading'/);
+  assert.match(intel,/contractState === 'unavailable'/);
+});
