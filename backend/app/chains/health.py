@@ -191,9 +191,11 @@ def load() -> dict:
     with connect() as db:
         ensure_health_schema(db)
         rows = db.execute("SELECT * FROM network_health").fetchall()
-        successful = {r["network"]: r["checked_at"] for r in db.execute(
+        successful = {}
+        for record in db.execute(
             """SELECT network, checked_at FROM network_health_history
-               WHERE status='LIVE' ORDER BY id DESC""").fetchall()}
+               WHERE status='LIVE' ORDER BY id DESC""").fetchall():
+            successful.setdefault(record["network"], record["checked_at"])
     # Normalize legacy status labels and expose coarse error/check categories only.
     # Old installations may not yet have a history row for their latest LIVE check.
     legacy = {"UNAVAILABLE": "OFFLINE", "RATE_LIMITED": "DEGRADED"}
@@ -228,12 +230,14 @@ def load_history(network: str | None = None, limit: int = 20) -> dict:
                                  WHERE network=? ORDER BY id DESC LIMIT ?""", (name, limit)).fetchall()
             if not rows:
                 continue
+            success = db.execute(
+                """SELECT checked_at FROM network_health_history
+                   WHERE network=? AND status='LIVE' ORDER BY id DESC LIMIT 1""", (name,)
+            ).fetchone()
+            last_success_at = success["checked_at"] if success else None
             events = []
-            last_success_at = None
             for row in rows:
                 checks = json.loads(row["checks_json"] or "{}")
-                if row["status"] == "LIVE" and last_success_at is None:
-                    last_success_at = row["checked_at"]
                 events.append({
                     "network": row["network"],
                     "status": row["status"],
