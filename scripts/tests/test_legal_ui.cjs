@@ -10,7 +10,7 @@ const read = f => fs.readFileSync(path.join(__dirname, '../../frontend', f), 'ut
 test('operator line never invents details', () => {
   const ctx = {document: {readyState: 'loading', addEventListener() {}}, fetch: () => Promise.reject(new Error('x'))};
   vm.runInNewContext(read('sitefooter.js'), ctx);
-  assert.match(ctx.siteFooterUx.operatorLine({}), /will be published before commercial launch/);
+  assert.equal(ctx.siteFooterUx.operatorLine({}), '');  // nothing invented and no placeholder text
   assert.equal(ctx.siteFooterUx.operatorLine({operator_name: 'A Ltd', operator_address: 'Jaipur', contact_email: 'a@b.in'}), 'A Ltd · Jaipur · a@b.in');
 });
 

@@ -49,3 +49,12 @@ html body .auth-visual li span{background:#ffffff10!important;border-color:#ffff
 html body.has-h3 header:not(.scrolled){background:transparent;border-bottom-color:transparent;backdrop-filter:none}
 html body.has-h3 header:not(.scrolled) .bar a:not(.btn),html body.has-h3 header:not(.scrolled) .bar nav a,html body.has-h3 header:not(.scrolled) .bar .brand,html body.has-h3 header:not(.scrolled) .bar b{color:#f4ecdf}
 html body.has-h3 header:not(.scrolled) .bar a.btn.ghost,html body.has-h3 header:not(.scrolled) .bar .btn:not(.primary):not(.sm:last-child){background:transparent;color:#f4ecdf;border-color:#ffffff33}
+
+/* 3D tilt cards: depth on hover with a soft light glare (pointer devices, no reduced motion) */
+.tilt3d{transform:perspective(900px) rotateX(var(--rx,0)) rotateY(var(--ry,0)) translateZ(0);transition:transform .25s ease,box-shadow .25s ease;transform-style:preserve-3d;will-change:transform;position:relative}
+.tilt3d:hover{box-shadow:0 22px 50px #c2410c22,0 2px 0 #f2b54433 inset}
+.tilt3d::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(420px circle at var(--gx,50%) var(--gy,50%),#ffffff55,transparent 45%)}
+.tilt3d:hover::after{opacity:.55}
+.tilt3d > *{transform:translateZ(18px)}
+
+.ctaband{padding-bottom:28px!important}

@@ -21,12 +21,15 @@
       requestAnimationFrame(step);
     });
   }
+  // Customer-facing status names (the API keeps its technical values).
+  const STATUS = {LIVE: 'Operational', PARTIAL: 'Limited', 'NOT CHECKED': 'Supported'};
+  const statusName = s => STATUS[s] || 'Maintenance';
   function renderNets(filter) {
-    const list = nets.filter(n => !filter || (filter === 'OTHER' ? !['LIVE', 'PARTIAL'].includes(n.live_status) : n.live_status === filter));
+    const fam = n => String(n.family || '').toUpperCase();
+    const list = nets.filter(n => !filter || (filter === 'NONEVM' ? !['EVM', 'UTXO'].includes(fam(n)) : fam(n) === filter));
     $('netGrid').innerHTML = list.length ? list.map(n => `<div class="panel net"><div class="top"><span class="chainico">${esc(chainCode(n))}</span>` +
       `<div class="nm"><h4>${esc(n.name)}</h4><span class="sym">${esc(n.symbol)} · ${esc(n.family || '')}</span></div>` +
-      `<span class="st ${stClass(n.live_status)}">${esc(n.live_status === 'NOT CHECKED' ? 'SUPPORTED' : n.live_status)}</span></div>` +
-      (n.implementation === 'PARTIAL' ? '<div class="meta">Limited by design</div>' : '') + '</div>').join('')
+      `<span class="st ${stClass(n.live_status)}">${esc(statusName(n.live_status))}</span></div>` + '</div>').join('')
       : '<div class="muted">No networks in this group right now.</div>';
   }
   fetch('/api/v1/public/networks', {credentials: 'omit'}).then(r => r.json()).then(d => {
@@ -34,6 +37,7 @@
     $('netStatement').textContent = d.statement || '';
     const live = nets.filter(n => n.live_status === 'LIVE').length, partial = nets.filter(n => n.live_status === 'PARTIAL').length;
     countTo('netTotal', nets.length); countTo('netLive', live); countTo('netPartial', partial); countTo('netOther', nets.length - live - partial);
+    countTo('netFamilies', new Set(nets.map(n => String(n.family || '').toUpperCase()).filter(Boolean)).size);
     renderNets('');
     const row = $('chainRow');
     if (row) {
@@ -63,4 +67,19 @@
     location.href = '/dashboard/#overview';
   });
 
+
+  // ---------------------------------------------------------------- 3D tilt cards (desktop pointers only)
+  if (!reduced && matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    document.querySelectorAll('.mod, .sols > *, .pillars > *, .fgrid > .card, .netgrid').forEach(el => {
+      if (el.classList.contains('netgrid')) return;
+      el.classList.add('tilt3d');
+      el.addEventListener('pointermove', e => {
+        const r = el.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+        el.style.setProperty('--rx', ((0.5 - y) * 9).toFixed(2) + 'deg');
+        el.style.setProperty('--ry', ((x - 0.5) * 11).toFixed(2) + 'deg');
+        el.style.setProperty('--gx', (x * 100).toFixed(1) + '%'); el.style.setProperty('--gy', (y * 100).toFixed(1) + '%');
+      });
+      el.addEventListener('pointerleave', () => { el.style.setProperty('--rx', '0deg'); el.style.setProperty('--ry', '0deg'); });
+    });
+  }
 })();

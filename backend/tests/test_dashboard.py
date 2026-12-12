@@ -19,7 +19,7 @@ def test_root_serves_public_website_without_api_or_pricing():
     response = client.get("/")
     assert response.status_code == 200 and response.headers["content-type"].startswith("text/html")
     html = response.text
-    for item in ("Home", "Investigate", "Features", "Networks", "Resources", "Docs", "Report Scam", "Login"):
+    for item in ("Home", "Investigate", "Platform", "Networks", "Guides", "Documentation", "Report a scam", "Sign in"):
         assert f">{item}<" in html
     lowered = html.lower()
     assert "pricing" not in lowered and "subscribe" not in lowered and ">api<" not in lowered and "/docs\"" not in lowered
