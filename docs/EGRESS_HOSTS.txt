@@ -59,10 +59,12 @@ cosmos-rest.publicnode.com
 crt.sh
 defillama.com
 dev.blockscout.com
+developers.circle.com
 developers.cloudflare.com
 developers.google.com
 discord.com
 docs.chaingate.dev
+docs.hyperlane.xyz
 eth.blockscout.com
 eth.drpc.org
 eth.llamarpc.com
@@ -152,6 +154,7 @@ stellar.expert
 stellar.org
 sui.io
 suiscan.xyz
+tether.to
 threatfox-api.abuse.ch
 toncenter.com
 tonviewer.com
