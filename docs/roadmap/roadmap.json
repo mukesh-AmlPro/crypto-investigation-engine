@@ -151,13 +151,56 @@
             "agent_id": "/root/backend_s28",
             "role": "Backend Engineering",
             "branch": "feat/s1-11-client-export-audit",
-            "latest_commit": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
-            "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/410",
+            "latest_commit": "08f5c52a5d7b172dfe0566d5de32b397110abe24",
+            "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/418",
             "agent_active": true,
-            "activity": "Audited all client export paths and open PRs. PR #410 covers server wallet CSV only; local CSV/JSON exports use a shared download helper and canvas PNG uses direct anchors. No overlapping active PR. Designing an authenticated CSRF-protected client-export event contract that records constrained kind/format, digest, size/count and idempotency without sending file content, addresses or filenames.",
-            "stage": "Branch created; defining implementation and test contract",
-            "workflow_runs": [],
-            "verified_at": "2026-12-12 18:42:00 UTC"
+            "activity": "PR #418 exact-head Linux backend passed 1,137 tests/1 warning, including four client-export audit cases. Frontend syntax/UI, security, browser-security and commercial checks passed. Windows backend and live-network checks remain in progress; no acceptance claimed.",
+            "stage": "Backend/Linux, UI, security and browser checks passed; Windows and live-network checks running",
+            "workflow_runs": [
+              {
+                "id": 49012115463,
+                "name": "AMLPro Trace Backend Tests",
+                "status": "in_progress",
+                "conclusion": null,
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49012115463"
+              },
+              {
+                "id": 49012115474,
+                "name": "AMLPro Live Network Smoke Checks",
+                "status": "in_progress",
+                "conclusion": null,
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49012115474"
+              },
+              {
+                "id": 49012115547,
+                "name": "AMLPro Frontend Syntax Checks",
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49012115547"
+              },
+              {
+                "id": 49012115462,
+                "name": "AMLPro Commercial Entitlements Tests",
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49012115462"
+              },
+              {
+                "id": 49012115469,
+                "name": "AMLPro Browser Security Check",
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49012115469"
+              },
+              {
+                "id": 49012115484,
+                "name": "AMLPro Security Checks",
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49012115484"
+              }
+            ],
+            "verified_at": "2026-12-12 18:51:08 UTC"
           },
           "evidence": "[PR #410](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/410), exact head `0255cc52d83b7541e45a7f70a726c7ff9a9802e5`: wallet transfer CSV export records actor/target/format/count/digest without copying transaction rows. Focused audit test passed; Linux and Windows backend each 1,134 passed/1 warning. Security, frontend, browser, commercial and all live-network checks passed. Recursive backend export-path audit found no other server-side gaps; browser-generated exports remain unlogged. S1.11 stays IN PROGRESS and is not accepted."
         },
@@ -1783,56 +1826,56 @@
             "agent_id": "/root/frontend_s68",
             "role": "Frontend Engineering",
             "branch": "feat/s12-15-bilingual-workspace-guide",
-            "latest_commit": "039d26b8dc3c40a425ca4ddd057f89734d1bb10e",
+            "latest_commit": "6429900db6072ea65623a080aec17e9f933ca57d",
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/417",
             "agent_active": true,
-            "stage": "Fixing failed navigation UI regression; other exact-head checks running",
-            "activity": "Draft PR #417 adds an expandable English/Hindi workspace guide in shell.js and navigation UI regression tests. Exact-head frontend workflow failed at `Run navigation icon regressions`; syntax and earlier UI steps passed. Security and commercial checks passed; backend, browser and live checks remain in progress. Agent is fixing the targeted regression; no acceptance claimed.",
+            "stage": "Frontend, security, browser and commercial checks passed; backend and live-network checks running",
+            "activity": "PR #417 exact-head frontend workflow passed, including the repaired navigation-icon regression (3 tests, 0 failures); security, browser-security and commercial checks passed. Linux/Windows backend and live-network checks remain in progress. No acceptance claimed.",
             "workflow_runs": [
               {
-                "id": 49011912030,
-                "name": "AMLPro Frontend Syntax Checks",
-                "status": "completed",
-                "conclusion": "failure",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49011912030"
-              },
-              {
-                "id": 49011912066,
-                "name": "AMLPro Security Checks",
-                "status": "completed",
-                "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49011912066"
-              },
-              {
-                "id": 49011912117,
-                "name": "AMLPro Commercial Entitlements Tests",
-                "status": "completed",
-                "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49011912117"
-              },
-              {
-                "id": 49011912033,
-                "name": "AMLPro Browser Security Check",
-                "status": "in_progress",
-                "conclusion": null,
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49011912033"
-              },
-              {
-                "id": 49011911960,
+                "id": 49012192721,
                 "name": "AMLPro Trace Backend Tests",
                 "status": "in_progress",
                 "conclusion": null,
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49011911960"
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49012192721"
               },
               {
-                "id": 49011911961,
+                "id": 49012192678,
+                "name": "AMLPro Security Checks",
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49012192678"
+              },
+              {
+                "id": 49012192681,
+                "name": "AMLPro Commercial Entitlements Tests",
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49012192681"
+              },
+              {
+                "id": 49012192714,
                 "name": "AMLPro Live Network Smoke Checks",
                 "status": "in_progress",
                 "conclusion": null,
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49011911961"
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49012192714"
+              },
+              {
+                "id": 49012192701,
+                "name": "AMLPro Frontend Syntax Checks",
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49012192701"
+              },
+              {
+                "id": 49012192693,
+                "name": "AMLPro Browser Security Check",
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49012192693"
               }
             ],
-            "verified_at": "2026-12-12 18:45:00 UTC"
+            "verified_at": "2026-12-12 18:51:08 UTC"
           },
           "evidence": "Draft [PR #417](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/417), exact head `039d26b8dc3c40a425ca4ddd057f89734d1bb10e`, adds expandable English/Hindi workspace guidance in `frontend/shell.js`, with keyboard, screen-reader, read-only and data-coverage reminders. Exact-head syntax checks passed, but the navigation-icon regression step failed; targeted fix and retest are active. Security/commercial checks passed; backend/browser/live checks remain in progress. S12.15 remains IN PROGRESS and is not accepted."
         },
