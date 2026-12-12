@@ -96,6 +96,6 @@ document.addEventListener('DOMContentLoaded', () => {
   $('fcCsv').addEventListener('click', async () => {
     if (!FC.seed) return;
     const digest = await fcEvidenceDigest(fc3dModel());
-    download(`amlpro-canvas-${FC.net}-transfers.csv`, fcTransfersCsv(digest), 'text/csv');
+    download(`amlpro-canvas-${FC.net}-transfers.csv`, fcTransfersCsv(digest), 'text/csv', 'fund_flow_transfers');
   });
 });
