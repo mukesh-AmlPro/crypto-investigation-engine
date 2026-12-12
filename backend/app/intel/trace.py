@@ -63,10 +63,13 @@ async def _collect_history_pages(adapter, address, *, page_budget, deadline):
                 adapter.history(address, HISTORY_PAGE_SIZE, cursor), timeout=remaining
             )
         except asyncio.TimeoutError:
-            errors.append({"error": "Trace time budget expired while fetching provider history",
-                           "code": "trace_time_budget_exhausted", "status_code": 504,
+            budget_expired = time.monotonic() >= deadline
+            code = "trace_time_budget_exhausted" if budget_expired else "provider_timeout"
+            message = ("Trace time budget expired while fetching provider history" if budget_expired
+                       else "Provider history request timed out")
+            errors.append({"error": message, "code": code, "status_code": 504,
                            "page": len(pages) + 1})
-            truncation_reasons.append("trace_time_budget_exhausted")
+            truncation_reasons.append("trace_time_budget_exhausted" if budget_expired else "provider_error")
             break
         except ChainError as exc:
             errors.append({"error": str(exc), "code": exc.code, "status_code": exc.status_code,
