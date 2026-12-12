@@ -1436,8 +1436,23 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P2",
-          "evidence": "DeFi decoder recognises flash-loan events",
-          "next": "Show the borrow-use-repay sequence and each route hop"
+          "evidence": "Active frontend work on `feat/s5-6-flash-loan-route-sequence`, based exactly on S5.5 PR #442 head `4fca514f018f79010a0b9032b89c796197f3e952`. Contract audit verified receipt-ordered events expose `log_index`, action/event/contract/fields and transaction-level hash, but no route object or explicit loan/use/repay links. UI work is coding an evidence-ordered timeline and labels route hops as candidates; token continuity and borrowing relationships remain unavailable and are not inferred. Tests and PR are pending.",
+          "next": "Add focused event-order, unavailable-data and non-inference tests; then open a dependent draft PR and verify exact-head checks.",
+          "active_execution": {
+            "agent_id": "/root/frontend_s55",
+            "role": "Frontend Engineering",
+            "branch": "feat/s5-6-flash-loan-route-sequence",
+            "base_branch": "feat/s5-5-defi-activity-narrative",
+            "base_sha": "4fca514f018f79010a0b9032b89c796197f3e952",
+            "latest_commit": null,
+            "pr_url": null,
+            "agent_active": true,
+            "activity": "Coding an event-ordered flash-loan timeline; candidate route hops remain explicitly unverified.",
+            "stage": "Coding",
+            "workflow_runs": [],
+            "verified_at": "2026-12-12 22:46:55 UTC",
+            "stale": false
+          }
         },
         {
           "id": "S5.7",
@@ -1543,8 +1558,23 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "Last run state and coverage-gap alerts exist",
-          "next": "One panel per watch with timings and failures"
+          "evidence": "Active backend work on `feat/s6-8-per-watch-health`, based on exact remote main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`. Duplicate-work audit found no per-watch health PR; existing #427 covers S2.8 network health. Contract audit found `/rules/{watch_id}` exposes last attempt/success/error but no per-watch health aggregate, next/missed run, retry state, or measured alert delay. API design is in progress; local workspace remains untouched.",
+          "next": "Define additive caller-authorized per-watch health response, add focused tests, and verify an exact-head draft PR against main.",
+          "active_execution": {
+            "agent_id": "/root/backend_s86",
+            "role": "Backend Engineering",
+            "branch": "feat/s6-8-per-watch-health",
+            "base_branch": "main",
+            "base_sha": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
+            "latest_commit": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
+            "pr_url": null,
+            "agent_active": true,
+            "activity": "Analysing current monitoring contract and defining an additive per-watch health API.",
+            "stage": "Analysing",
+            "workflow_runs": [],
+            "verified_at": "2026-12-12 22:46:55 UTC",
+            "stale": false
+          }
         },
         {
           "id": "S6.9",
