@@ -19,7 +19,7 @@ set /p VOICE="Install offline Hindi voice too (about 500 MB)? [y/N] "
 if /i "%VOICE%"=="y" ".venv-jarvis\Scripts\python.exe" -m pip install -r jarvis\requirements-voice.txt
 powershell -NoProfile -ExecutionPolicy Bypass -Command ^
   "$s=New-Object -ComObject WScript.Shell; $d=[Environment]::GetFolderPath('Desktop');" ^
-  "foreach($n in 'start','stop'){ $l=$s.CreateShortcut(\"$d\JARVIS $n.lnk\"); $l.TargetPath=(Resolve-Path 'jarvis\windows\'+$n+'.bat').Path; $l.WorkingDirectory=(Get-Location).Path; $l.Save() }"
+  "foreach($n in 'start','stop'){ $l=$s.CreateShortcut(\"$d\JARVIS $n.lnk\"); $l.TargetPath=(Resolve-Path ('jarvis\windows\'+$n+'.bat')).Path; $l.WorkingDirectory=(Get-Location).Path; $l.Save() }"
 echo.
 echo JARVIS is installed. Double-click "JARVIS start" on the desktop.
 popd
