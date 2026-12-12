@@ -1,5 +1,7 @@
 # Changelog
 
+- S2.12 implementation in progress: bound each in-flight trace history request by the remaining trace budget and return explicit partial coverage on timeout.
+
 ## 2026-12-04 — Cinematic public home page
 
 - New hero, "See Beyond Transactions. Uncover the Hidden Flow.", with a lightweight rotating 3D dotted globe (canvas, no library). It is labelled as an illustration and respects reduced motion.
