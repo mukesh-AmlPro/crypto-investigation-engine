@@ -226,8 +226,8 @@
             "branch": "feat/s1-13-passkey-stepup",
             "latest_commit": "167c5461549cdaa05a7fba2d3473d0b20743febe",
             "agent_active": false,
-            "activity": "PR #413 exact head 167c5461549cdaa05a7fba2d3473d0b20743febe: Linux backend passed 1,140 tests/1 warning including the two added session-binding tests; frontend syntax, security, browser and commercial passed. Windows regression and configured-source live check are running; all-registered and Tier-1 BTC/ETH/TRON live jobs passed. Superseded PR #415 is closed with its branch retained.",
-            "stage": "Linux backend passed; Windows and configured-source checks running",
+            "activity": "PR #413 exact head 167c5461549cdaa05a7fba2d3473d0b20743febe: Linux backend 1,140 passed/1 warning, including both session-binding tests; frontend, security, browser and commercial passed. Live all-registered, configured-public-source and Tier-1 BTC/ETH/TRON jobs all passed. Provider-key presence/keyed matrix steps were skipped because no keys are configured. Windows backend regression remains in progress.",
+            "stage": "Linux backend and all public-source checks passed; Windows regression running",
             "workflow_runs": [
               {
                 "id": 49009648067,
@@ -260,8 +260,8 @@
               {
                 "id": 49009648198,
                 "name": "AMLPro Live Network Smoke Checks",
-                "status": "in_progress",
-                "conclusion": null,
+                "status": "completed",
+                "conclusion": "success",
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49009648198"
               },
               {
@@ -272,7 +272,7 @@
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49009648024"
               }
             ],
-            "verified_at": "2026-12-12 18:25:30 UTC",
+            "verified_at": "2026-12-12 18:29:20 UTC",
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/413"
           },
           "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/413"
