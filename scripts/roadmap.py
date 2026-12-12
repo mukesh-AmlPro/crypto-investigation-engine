@@ -42,7 +42,7 @@ def is_active(item: dict) -> bool:
     if item.get("status") in {"ACCEPTED", "BLOCKED"}:
         return False
     activity = item.get("active_execution")
-    if not isinstance(activity, dict):
+    if not isinstance(activity, dict) or not activity.get("verified_at") or activity.get("stale") is True:
         return False
     if activity.get("agent_active") is True:
         return True
