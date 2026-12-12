@@ -9,7 +9,7 @@
 ## 2026-12-12 — Trace overlap identity (S2.12, partial)
 
 - Cross-page trace deduplication now includes available log, event and output indexes, preserving distinct indexed movements that share a transaction and transfer fields.
-- Added a regression for overlapping pages with two distinct outputs and one repeated output. Providers that omit stable indexes can still make identical-looking rows ambiguous.
+- Added regressions for overlapping pages with distinct indexed outputs and distinct token IDs, plus repeated outputs. Providers that omit stable identifiers can still make identical-looking rows ambiguous.
 
 
 - S2.12 implementation in progress: bound each in-flight trace history request by the remaining trace budget and return explicit partial coverage on timeout.
