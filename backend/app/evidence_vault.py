@@ -27,7 +27,7 @@ from pydantic import BaseModel
 from app import audit, malware, upload_safety
 from app.auth import get_current_user, require_recent_authentication, require_roles
 from app.roles import SUPER_ADMIN
-from app.case_management import connect, ensure_case, record_event, utc_now
+from app.case_management import connect, ensure_case, insert_case_evidence, record_event, utc_now
 from app.crypto_utils import data_dir, decrypt_bytes, encrypt_bytes
 
 router = APIRouter(prefix="/api/v1/cases", tags=["Evidence Vault"])
@@ -159,6 +159,10 @@ def _read_and_verify(row: sqlite3.Row) -> tuple[bytes | None, dict[str, Any]]:
 def _record_verification(db: sqlite3.Connection, row: sqlite3.Row, result: dict[str, Any], user: dict, action: str):
     db.execute("UPDATE evidence_files SET last_verified_at=?, last_verification_result=? WHERE id=?",
                (utc_now(), result["status"], row["id"]))
+    verification_status = ("integrity_verified" if result["intact"] is True else
+                           "integrity_failed" if result["intact"] is False else "integrity_unavailable")
+    db.execute("UPDATE case_evidence SET verification_status=? WHERE id=?",
+               (verification_status, row["evidence_id"]))
     audit.record(db, action, actor=user, outcome="success" if result["intact"] is True else "failure",
                  target_type="evidence_file", target_id=row["id"],
                  details={"case_id": row["case_id"], "status": result["status"], "sha256": row["sha256"]})
@@ -219,9 +223,11 @@ async def upload_evidence_file(case_id: str, file: UploadFile = File(...),
         with connect() as db:
             ensure_vault_schema(db)
             ensure_case(db, case_id, user)
-            db.execute("INSERT INTO case_evidence VALUES (?,?,?,?,?,?,?,?)",
-                       (evidence_id, case_id, "file", label or filename, f"sha256:{digest}",
-                        description, user["email"], now))
+            insert_case_evidence(
+                db, evidence_id=evidence_id, case_id=case_id, evidence_type="file",
+                label=label or filename, reference=f"sha256:{digest}", description=description,
+                created_by=user["email"], created_at=now, retrieved_at=now,
+                verification_status="integrity_verified_at_capture")
             db.execute("""INSERT INTO evidence_files (id,case_id,evidence_id,tenant_id,original_filename,
                           declared_content_type,size_bytes,sha256,storage_key,uploaded_by,uploaded_by_user_id,
                           uploaded_at,retention_until,legal_hold,last_verified_at,last_verification_result,
@@ -385,10 +391,13 @@ async def create_investigation_snapshot(case_id: str, request: Request,
             case = ensure_case(db, case_id, user)
             if case["status"] == "closed":
                 raise HTTPException(status_code=409, detail="Closed cases must be reopened before adding evidence")
-            db.execute("INSERT INTO case_evidence VALUES (?,?,?,?,?,?,?,?)",
-                       (evidence_id, case_id, "investigation_snapshot", "Investigation snapshot",
-                        f"sha256:{digest}", "Canonical graph snapshot (schema_version 1); download by evidence file id.",
-                        user["email"], now))
+            insert_case_evidence(
+                db, evidence_id=evidence_id, case_id=case_id, evidence_type="investigation_snapshot",
+                label="Investigation snapshot", reference=f"sha256:{digest}",
+                description="Canonical graph snapshot (schema_version 1); download by evidence file id.",
+                created_by=user["email"], created_at=now, source="AMLPro graph snapshot",
+                captured_at=now, retrieved_at=now, verification_status="integrity_verified_at_capture",
+                limitations="Preserves the submitted graph; does not establish ownership or wrongdoing.")
             db.execute("""INSERT INTO evidence_files (id,case_id,evidence_id,tenant_id,original_filename,
                           declared_content_type,size_bytes,sha256,storage_key,uploaded_by,uploaded_by_user_id,
                           uploaded_at,retention_until,legal_hold,last_verified_at,last_verification_result,
