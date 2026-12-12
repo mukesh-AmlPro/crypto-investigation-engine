@@ -256,9 +256,9 @@
         {
           "id": "S6.4",
           "title": "Email alerts",
-          "status": "TESTING",
-          "evidence": "PR #278; Production check 2026-12-12: email alerts on (min severity medium) for the owner; 9 real large-transfer alerts raised from a watched busy wallet and sent through the configured email provider; preference restored afterwards",
-          "next": "Owner confirms the \"AMLPro alert (medium)\" emails of 2026-12-12 reached the inbox"
+          "status": "ACCEPTED",
+          "evidence": "PR #278; Production check 2026-12-12: email alerts on (min severity medium) for the owner; 9 real large-transfer alerts raised from a watched busy wallet and sent through the configured email provider; preference restored afterwards; Production check 2026-12-12: owner confirmed receipt of a real alert email (Large outgoing transfer, Coinbase wallet, 13:42 IST) sent via Brevo; emails now carry a direct link that opens the alert with its case actions",
+          "next": ""
         },
         {
           "id": "S6.5",

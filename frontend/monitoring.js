@@ -26,8 +26,39 @@
     } catch (err) { $('monStatus').textContent = err.message; }
   }
 
+  function renderAlertRows(items) {
+    $('alTable').innerHTML = items.length ? table(['Raised', 'Severity', 'Alert', 'Address', 'Transaction', 'Status', 'Owner', 'Actions'], items.map(a => [
+        e(fmtTime(a.created_at)), `<span class="badge ${sevClass(a.severity)}">${e(a.severity)}</span>`,
+        `${e(a.title)}${flaggedSummary(a)}<details><summary class="hint">Details</summary><pre class="message" style="max-height:200px;overflow:auto">${e(JSON.stringify(a.details, null, 2))}</pre></details>` +
+          `<div class="al-comments hidden" data-alc="${e(a.id)}"></div>`,
+        addrLink(a.network, a.address), a.tx_hash && a.tx_hash !== 'self' ? txLink(a.network, a.tx_hash) : '—',
+        e(a.status) + (a.case_id ? `<br><span class="hint">case ${e(a.case_id)}</span>` : ''),
+        assigneeSelect(a),
+        `<div class="formrow">` +
+          (a.status === 'open' ? `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="acknowledged">Acknowledge</button>` : '') +
+          (a.status !== 'resolved' ? `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="resolved">Resolve</button>` :
+            `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="open">Reopen</button>`) +
+          `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="comments">Comments (${Number(a.comment_count || 0)})</button>` +
+          (a.case_id ? `<button class="btn secondary" type="button" data-open-alert-case="${e(a.case_id)}">Open case</button>` :
+            `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="case">Create case</button>`) + '</div>'])) : '<div class="empty">No alerts on this page</div>';
+  }
+  // A link in an alert email (?alert=<id>#watchlist) opens that one alert with its actions (acknowledge, assign,
+  // comment, create or open its case). "Show all alerts" returns to the normal list.
+  let focusAlert = /^[0-9a-f-]{36}$/i.test(new URLSearchParams(location.search).get('alert') || '') ? new URLSearchParams(location.search).get('alert') : null;
   async function loadAlerts(reset = false) {
     try {
+      if (focusAlert) {
+        let one;
+        try { one = await api('/api/v1/monitoring/alerts/' + encodeURIComponent(focusAlert)); } catch (err) { one = null; }
+        $('alPagination').innerHTML = '<span class="hint">' + (one ? 'Showing the alert from your email.' : 'That alert was not found or is not yours.') +
+          '</span> <button class="btn secondary" type="button" id="alShowAll">Show all alerts</button>';
+        $('alShowAll').addEventListener('click', () => {
+          focusAlert = null; history.replaceState(null, '', location.pathname + location.hash); loadAlerts(true);
+        });
+        if (one) { renderAlertRows([one]); const row = $('alTable'); if (row) row.scrollIntoView({block: 'start'}); }
+        else $('alTable').innerHTML = '<div class="empty">No alert to show</div>';
+        return;
+      }
       if (reset) { alertCursor = null; alertCursorStack = []; }
       const st = $('alStatus').value;
       const params = new URLSearchParams({limit: '50'});
@@ -42,21 +73,7 @@
         (alertCursorStack.length ? '' : 'disabled') + '>Previous</button><span class="hint">Page ' +
         (alertCursorStack.length + 1) + '</span><button class="btn secondary" type="button" id="alNext" ' +
         (alertHasMore ? '' : 'disabled') + '>Next</button>';
-      const me = signedInUser && signedInUser.email;
-      $('alTable').innerHTML = d.items.length ? table(['Raised', 'Severity', 'Alert', 'Address', 'Transaction', 'Status', 'Owner', 'Actions'], d.items.map(a => [
-        e(fmtTime(a.created_at)), `<span class="badge ${sevClass(a.severity)}">${e(a.severity)}</span>`,
-        `${e(a.title)}${flaggedSummary(a)}<details><summary class="hint">Details</summary><pre class="message" style="max-height:200px;overflow:auto">${e(JSON.stringify(a.details, null, 2))}</pre></details>` +
-          `<div class="al-comments hidden" data-alc="${e(a.id)}"></div>`,
-        addrLink(a.network, a.address), a.tx_hash && a.tx_hash !== 'self' ? txLink(a.network, a.tx_hash) : '—',
-        e(a.status) + (a.case_id ? `<br><span class="hint">case ${e(a.case_id)}</span>` : ''),
-        assigneeSelect(a),
-        `<div class="formrow">` +
-          (a.status === 'open' ? `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="acknowledged">Acknowledge</button>` : '') +
-          (a.status !== 'resolved' ? `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="resolved">Resolve</button>` :
-            `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="open">Reopen</button>`) +
-          `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="comments">Comments (${Number(a.comment_count || 0)})</button>` +
-          (a.case_id ? `<button class="btn secondary" type="button" data-open-alert-case="${e(a.case_id)}">Open case</button>` :
-            `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="case">Create case</button>`) + '</div>'])) : '<div class="empty">No alerts on this page</div>';
+      renderAlertRows(d.items);
       $('alPrev').addEventListener('click', () => {
         alertCursor = alertCursorStack.pop() || null;
         loadAlerts();
