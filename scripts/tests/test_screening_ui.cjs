@@ -225,7 +225,7 @@ test('transaction screening displays participant sync provenance and warning', a
   });
   await element('scTxForm').listeners.submit(submit);
   const html = element('scTxResult').innerHTML;
-  assert.match(html, /Sanctions source and freshness/);
+  assert.match(html, /Sanctions list source and freshness/);
   assert.match(html, /Synthetic source \(test fixture only\)/);
   assert.match(html, /2026-12-10/);
   assert.ok(html.includes('Age at screening:</b> 0.9 hours'));
