@@ -43,6 +43,9 @@ def ensure_health_schema(db) -> None:
     db.execute("""CREATE TABLE IF NOT EXISTS network_health (
         network TEXT PRIMARY KEY, status TEXT NOT NULL, latest_block TEXT, checked_at TEXT NOT NULL,
         latency_ms INTEGER, checks_json TEXT NOT NULL DEFAULT '{}', error TEXT)""")
+    columns = {row["name"] for row in db.execute("PRAGMA table_info(network_health)")}
+    if "last_success_at" not in columns:
+        db.execute("ALTER TABLE network_health ADD COLUMN last_success_at TEXT")
     db.execute("""CREATE TABLE IF NOT EXISTS network_health_history (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         network TEXT NOT NULL,
@@ -168,12 +171,18 @@ def store(results: list[dict]) -> None:
             error_code = _error_code(r)
             latest_block = str(r["latest_block"]) if r.get("latest_block") is not None else None
             checked_at = r["checked_at"]
-            db.execute("""INSERT INTO network_health (network,status,latest_block,checked_at,latency_ms,checks_json,error)
-                          VALUES (?,?,?,?,?,?,?) ON CONFLICT(network) DO UPDATE SET status=excluded.status,
+            previous = db.execute(
+                "SELECT last_success_at FROM network_health WHERE network=?", (r["network"],)
+            ).fetchone()
+            last_success_at = checked_at if r.get("status") == "LIVE" else (previous["last_success_at"] if previous else None)
+            db.execute("""INSERT INTO network_health
+                          (network,status,latest_block,checked_at,latency_ms,checks_json,error,last_success_at)
+                          VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(network) DO UPDATE SET status=excluded.status,
                           latest_block=excluded.latest_block, checked_at=excluded.checked_at, latency_ms=excluded.latency_ms,
-                          checks_json=excluded.checks_json, error=excluded.error""",
+                          checks_json=excluded.checks_json, error=excluded.error,
+                          last_success_at=excluded.last_success_at""",
                        (r["network"], r["status"], latest_block, checked_at, r.get("latency_ms"),
-                        json.dumps(safe_checks), error_code))
+                        json.dumps(safe_checks), error_code, last_success_at))
             db.execute("""INSERT INTO network_health_history
                           (network,status,checked_at,latest_block,latency_ms,error_code,checks_json)
                           VALUES (?,?,?,?,?,?,?)""",
@@ -192,10 +201,8 @@ def load() -> dict:
         ensure_health_schema(db)
         rows = db.execute("SELECT * FROM network_health").fetchall()
         successful = {}
-        for record in db.execute(
-            """SELECT network, checked_at FROM network_health_history
-               WHERE status='LIVE' ORDER BY id DESC""").fetchall():
-            successful.setdefault(record["network"], record["checked_at"])
+        for record in rows:
+            successful[record["network"]] = record["last_success_at"]
     # Normalize legacy status labels and expose coarse error/check categories only.
     # Old installations may not yet have a history row for their latest LIVE check.
     legacy = {"UNAVAILABLE": "OFFLINE", "RATE_LIMITED": "DEGRADED"}
@@ -230,11 +237,10 @@ def load_history(network: str | None = None, limit: int = 20) -> dict:
                                  WHERE network=? ORDER BY id DESC LIMIT ?""", (name, limit)).fetchall()
             if not rows:
                 continue
-            success = db.execute(
-                """SELECT checked_at FROM network_health_history
-                   WHERE network=? AND status='LIVE' ORDER BY id DESC LIMIT 1""", (name,)
+            current = db.execute(
+                "SELECT last_success_at FROM network_health WHERE network=?", (name,)
             ).fetchone()
-            last_success_at = success["checked_at"] if success else None
+            last_success_at = current["last_success_at"] if current else None
             events = []
             for row in rows:
                 checks = json.loads(row["checks_json"] or "{}")
