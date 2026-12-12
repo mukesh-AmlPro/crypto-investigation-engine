@@ -585,6 +585,29 @@ def test_trace_history_collector_drops_cross_page_repeats_but_keeps_same_page_tw
     assert collected["duplicates_removed"] == 1
 
 
+def test_trace_history_deduplicates_by_event_identity_and_keeps_distinct_outputs():
+    from app.chains.base import transfer
+
+    def movement(output_index):
+        row = transfer("bitcoin", "same-tx", from_address=SEED, to_address="bc1qdest",
+                       amount="1", asset="BTC", address=SEED)
+        row["output_index"] = output_index
+        return row
+
+    class IndexedBTC(FakeBTC):
+        async def history(self, address, limit=50, cursor=None):
+            if cursor is None:
+                return self.history_result(address, [movement(0), movement(1)],
+                                           next_cursor="page-2", complete=False)
+            return self.history_result(address, [movement(1), movement(2)],
+                                       next_cursor=None, complete=True)
+
+    collected = asyncio.run(trace._collect_history_pages(
+        IndexedBTC(), SEED, page_budget={"remaining": 10}, deadline=trace.time.monotonic() + 10))
+    assert [item["output_index"] for item in collected["items"]] == [0, 1, 2]
+    assert collected["duplicates_removed"] == 1
+
+
 def test_trace_history_collector_reports_provider_record_limit():
     class BoundedBTC(FakeBTC):
         async def history(self, address, limit=50, cursor=None):
