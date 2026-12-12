@@ -44,3 +44,20 @@ body.light .ov-item:hover{background:#0000000a}body.light .ov-chip{background:#f
 .ov-hot-tag{flex:none;font-size:11px;font-weight:700;letter-spacing:.3px;padding:2px 8px;border-radius:999px;white-space:nowrap}
 .ov-hot-tag.sanc{background:#ff4d6a22;color:#ff8096}.ov-hot-tag.rep{background:#f2c14e22;color:#f2c14e}
 .ov-hot-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+
+/* Polish (2026-12-12): a calm globe behind the search card, KPI cards with an icon and accent line, softer panels */
+.ov-hero{position:relative;overflow:hidden;isolation:isolate;background:radial-gradient(700px 360px at 85% 30%,#3a1f0c66,transparent 70%),var(--panel,#1a110b)}
+.ov-hero>*:not(.ov-globe){position:relative;z-index:1}
+.ov-globe{position:absolute!important;inset:-10% -4% -10% auto!important;width:42%;z-index:0;opacity:.7;pointer-events:none;
+  -webkit-mask-image:radial-gradient(closest-side,#000 70%,transparent 100%)!important;mask-image:radial-gradient(closest-side,#000 70%,transparent 100%)!important}
+@media(max-width:900px){.ov-globe{display:none}}
+.ov-kpis .card{position:relative;overflow:hidden;padding-left:66px}
+.ov-kpis .card::before{content:attr(data-ic);position:absolute;left:16px;top:50%;transform:translateY(-50%);width:36px;height:36px;border-radius:11px;display:grid;place-items:center;font-size:17px;background:linear-gradient(140deg,#f2b54426,#d9772f14);border:1px solid #f2b5443a}
+.ov-kpis .card .statvalue{font-size:30px;letter-spacing:-.6px}
+.ov-kpis .card .statlabel{letter-spacing:.8px;font-size:11px}
+.ov-kpis .card:hover{border-color:#f2b54470}
+.ov-kpis .card{background-image:linear-gradient(90deg,#f2b54455,transparent 60%);background-size:100% 2px;background-repeat:no-repeat}
+.ov-panel{border-radius:16px}
+body.light .ov-hero{background:radial-gradient(700px 360px at 85% 30%,#ffe3cc,transparent 70%),#fff}
+body.light .ov-globe{display:none}
+body.light .ov-kpis .card::before{background:#fff4ea;border-color:#fed7aa}
