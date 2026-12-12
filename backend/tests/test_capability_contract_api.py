@@ -1,7 +1,15 @@
+import pytest
 from fastapi.testclient import TestClient
 
 from app.chains import capability_contracts
 from app.main import app
+
+
+@pytest.fixture(autouse=True)
+def reset_contract_matrix_cache():
+    capability_contracts.public_contract_matrix.cache_clear()
+    yield
+    capability_contracts.public_contract_matrix.cache_clear()
 
 
 def test_public_contract_matrix_projects_safe_structural_fields(monkeypatch):
@@ -112,3 +120,25 @@ def test_public_contract_endpoint_covers_all_registered_adapters_without_provide
     assert "AMLPRO_" not in serialized
     assert "implementation" not in serialized
     assert "source_url" not in serialized
+
+
+
+def test_contract_matrix_is_cached_for_repeated_public_reads(monkeypatch):
+    calls = []
+
+    def build_once():
+        calls.append(1)
+        return {
+            "schema_version": 1,
+            "evidence_kind": "offline_adapter_declaration_contracts",
+            "registered_network_count": 0,
+            "status": "FAIL",
+            "networks": [],
+        }
+
+    monkeypatch.setattr(capability_contracts, "build_matrix", build_once)
+    first = capability_contracts.public_contract_matrix()
+    second = capability_contracts.public_contract_matrix()
+
+    assert first == second
+    assert calls == [1]
