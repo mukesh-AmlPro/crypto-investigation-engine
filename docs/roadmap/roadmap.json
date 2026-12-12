@@ -1086,7 +1086,21 @@
           "wave": "v2",
           "priority": "P0",
           "evidence": "Decoded and raw JSON views exist",
-          "next": "Add the plain-language summary built from decoded events"
+          "next": "Add the plain-language summary built from decoded events",
+          "active_execution": {
+            "agent_id": "/root/frontend_s68",
+            "role": "Frontend Engineering",
+            "branch": "feat/s4-6-transaction-views-summary",
+            "base_branch": "main",
+            "base_sha": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
+            "latest_commit": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
+            "agent_active": true,
+            "activity": "Auditing existing transaction response, decoded-event, and raw-response contracts before adding the fact-scoped plain-language summary.",
+            "stage": "Analysing",
+            "workflow_runs": [],
+            "verified_at": "2026-12-12 21:28:00 UTC",
+            "stale": false
+          }
         },
         {
           "id": "S4.7",
