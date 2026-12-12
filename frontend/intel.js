@@ -533,8 +533,9 @@ function executionReplayMarkup(data, network) {
     }
     return items.length ? '<ul>' + items.join('') + '</ul>' : '';
   };
-  const ordered = frames.slice().sort((a, b) =>
-    Number.isInteger(a && a.index) && Number.isInteger(b && b.index) ? a.index - b.index : 0);
+  const allIndexesAvailable = frames.every(frame => Number.isInteger(frame && frame.index));
+  const ordered = frames.slice();
+  if (allIndexesAvailable) ordered.sort((a, b) => a.index - b.index);
   const steps = ordered.map(frame => {
     const index = Number.isInteger(frame && frame.index) ? frame.index : 'unavailable';
     const depth = Number.isInteger(frame && frame.depth) ? Math.max(0, Math.min(8, frame.depth)) : 0;
@@ -558,7 +559,7 @@ function executionReplayMarkup(data, network) {
   const limited = payload.truncated === true ? '<p class="message">Provider trace was truncated; the view contains only returned frames and movements.</p>' : '';
   const excludedNote = excluded ? '<p class="hint">' + excluded + ' movement record(s) had no safe, non-reverted call-frame match and were excluded from the replay.</p>' : '';
   return '<section class="execution-replay" aria-label="Provider execution evidence replay"><h3 style="font-size:14px;margin-top:14px">Observed execution steps</h3>' +
-    '<p class="hint">Ordered by provider call-frame index. This is execution evidence, not a simulation. No intermediate balance/state snapshots are supplied; the state diff below is transaction-wide before/after only. Nested frames are not timestamps.</p>' +
+    '<p class="hint">' + (allIndexesAvailable ? 'Ordered by provider call-frame index. ' : 'Provider frame order shown; one or more frame indexes are unavailable. ') + 'This is execution evidence, not a simulation. No intermediate balance/state snapshots are supplied; the state diff below is transaction-wide before/after only. Nested frames are not timestamps.</p>' +
     limited + excludedNote + empty + '</section>';
 }
 
