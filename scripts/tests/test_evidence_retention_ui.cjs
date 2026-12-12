@@ -10,7 +10,7 @@ const vault = fs.readFileSync('backend/app/evidence_vault.py', 'utf8');
 function extractFunction(name) {
   const start = app.search(new RegExp('(?:async\\s+)?function\\s+' + name + '\\s*\\('));
   assert.notEqual(start, -1, name + ' should exist');
-  const next = app.slice(start + 1).search(/\\n(?:async\\s+)?function\\s+|\\n\\$\\(/);
+  const next = app.slice(start + 1).search(/\n(?:async\s+)?function\s+|\n\$\(/);
   return app.slice(start, next < 0 ? undefined : start + 1 + next).trim();
 }
 function context(extra = {}) {
@@ -90,7 +90,7 @@ test('known server conflict states are presented without raw error details', () 
 });
 
 test('backend endpoint retains role, recent-authentication, tenant and deletion guards', () => {
-  assert.match(vault, /@router\.delete\("\/\{case_id\}\/evidence\/files\/{file_id}"\)/);
+  assert.match(vault, /@router\.delete\("\/\{case_id\}\/evidence\/files\/\{file_id\}"\)/);
   assert.match(vault, /user=Depends\(require_roles\(SUPER_ADMIN\)\)/);
   assert.match(vault, /_step_up=Depends\(require_recent_authentication\)/);
   assert.match(vault, /ensure_case\(db, case_id, user\)/);
