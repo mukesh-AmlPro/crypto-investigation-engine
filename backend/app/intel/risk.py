@@ -129,6 +129,7 @@ def summarize_trace_exposure(trace_result: dict | None) -> dict | None:
         "findings": findings,
         "value_weighted_score": round(max(weighted_scores), 2) if weighted_scores else None,
         "successful_history_requests": coverage.get("successful_history_requests", 0),
+        "sources": coverage.get("unique_sources", []),
         "note": ("Observed paths to flagged counterparties in the retrieved trace sample. Value shares compare "
                  "terminal transfer amounts with sampled seed outflows per asset; they are not ownership, retained "
                  "balance, or fungible fund attribution. Incomplete provider history can omit paths."),
