@@ -313,7 +313,16 @@ def test_saved_investigation_integrity_and_search():
     upd = client.patch(f"/api/v1/workspace/investigations/{iid}", json={"notes": "updated", "graph": {"nodes": [1]}})
     assert upd.json()["notes"] == "updated" and upd.json()["graph"] == {"nodes": [1]}
     assert client.get("/api/v1/workspace/investigations?q=Wallet").json()["items"][0]["id"] == iid
-    assert client.delete(f"/api/v1/workspace/investigations/{iid}").status_code == 200
+    delete_url = f"/api/v1/workspace/investigations/{iid}"
+    assert client.delete(delete_url).status_code == 409  # within the configured retention period
+    with connect() as db:
+        db.execute("UPDATE investigations SET retention_until='2000-01-01T00:00:00+00:00' WHERE id=?", (iid,))
+    requested = client.delete(delete_url)
+    assert requested.status_code == 202
+    assert requested.json()["status"] == "deletion_requested"
+    assert requested.json()["physical_deletion"] is False
+    assert requested.json()["investigation"]["deletion_requested_at"]
+    assert client.get(f"/api/v1/workspace/investigations/{iid}").status_code == 200
 
 
 def test_pdf_report_and_csv(fake_chain):
