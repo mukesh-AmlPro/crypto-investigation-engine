@@ -219,17 +219,58 @@
           "wave": "v2",
           "priority": "P0",
           "next": "Test authentication recovery, session invalidation and scope denial",
-          "evidence": "Active S1.13 implementation audit found password/TOTP sessions and per-user session revocation already exist in `backend/app/auth.py`; no passkey/WebAuthn or scoped API-token endpoint/storage was found, and open-PR search found no overlap. Backend-only token work is being isolated on `feat/s1-13-scoped-api-tokens`, based on main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`. This slice does not satisfy the full task; passkeys and remaining acceptance tests remain open.",
+          "evidence": "[PR #412](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/412), exact head `9071cef11c0294ee4fc503384fa84bda9374e61e`: introduces owner-managed opaque bearer tokens with SHA-256-only storage, bounded expiry, immediate revocation, per-user cap, read-only `wallet:read`/`trace:read` scopes, re-authenticated create/revoke, endpoint guards and token-safe audit events. Existing session revocation is retained. Frontend and commercial checks passed; backend/browser are running and live checks are queued. S1.13 remains in progress; passkeys/WebAuthn and management UI remain open.",
           "active_execution": {
             "agent_id": "/root/backend_s28",
             "role": "Backend Engineering",
             "branch": "feat/s1-13-scoped-api-tokens",
-            "latest_commit": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
+            "latest_commit": "9071cef11c0294ee4fc503384fa84bda9374e61e",
             "agent_active": true,
-            "activity": "Audit complete; implementing an isolated scoped bearer-token increment with expiration, revocation, allowlisted scopes, authorization guards, audit events and negative tests. Existing session revocation is preserved; passkey work remains.",
-            "stage": "Analysing",
-            "workflow_runs": [],
-            "verified_at": "2026-12-12 17:32:00 UTC"
+            "activity": "Scoped API-token implementation committed. Frontend and commercial checks passed; security passed; backend/browser are running and live checks queued.",
+            "stage": "CI running",
+            "workflow_runs": [
+              {
+                "id": 49005240976,
+                "name": "AMLPro Trace Backend Tests",
+                "status": "in_progress",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49005240976"
+              },
+              {
+                "id": 49005240948,
+                "name": "AMLPro Security Checks",
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49005240948"
+              },
+              {
+                "id": 49005240981,
+                "name": "AMLPro Frontend Syntax Checks",
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49005240981"
+              },
+              {
+                "id": 49005241132,
+                "name": "AMLPro Browser Security Check",
+                "status": "in_progress",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49005241132"
+              },
+              {
+                "id": 49005240986,
+                "name": "AMLPro Commercial Entitlements Tests",
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49005240986"
+              },
+              {
+                "id": 49005241072,
+                "name": "AMLPro Live Network Smoke Checks",
+                "status": "queued",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49005241072"
+              }
+            ],
+            "verified_at": "2026-12-12 17:42:00 UTC",
+            "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/412"
           }
         },
         {
@@ -1614,58 +1655,58 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "[PR #411](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/411), exact head `768a9c365a810fd0fdd4fc1fea03b9387fd30312`: removes 12 inert duplicate resource copies, leaving one responsive four-card resources section; adds the two missing data-linked tour tabs/scenes so all 8 homepage modules are represented. The distinct trace and globe legends were retained. Only `frontend/home.html` and `scripts/tests/test_legal_ui.cjs` changed. Frontend and commercial checks passed; backend, security, browser and live checks are still running.",
+          "evidence": "[PR #411](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/411), exact head `082ad994c2206b05fbdd988af5ea45e8afaba524`: removes 12 inert duplicate resources, keeps one responsive four-card section, and provides 8 unique data-linked module tabs/scenes. Distinct trace and globe legends remain. Only `frontend/home.html` and the focused homepage UI tests changed. Frontend and commercial checks passed; Linux backend is being rerun after two stale assertions were updated; security, browser and live checks are in progress/queued.",
           "next": "Merge remaining repeated blocks; 8-module tour",
           "active_execution": {
             "agent_id": "/root/frontend_s68",
             "role": "Frontend Engineering",
             "branch": "feat/s12-9-homepage-consolidation",
-            "latest_commit": "768a9c365a810fd0fdd4fc1fea03b9387fd30312",
+            "latest_commit": "082ad994c2206b05fbdd988af5ea45e8afaba524",
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/411",
             "agent_active": true,
-            "activity": "S12.9 implementation committed; validating exact-head frontend, backend, security, browser, commercial and live CI.",
+            "activity": "Updated focused homepage tests to require 8 unique module IDs and one four-card resources section. Exact-head frontend and commercial checks passed; backend, security, browser and live checks are running.",
             "stage": "CI running",
             "workflow_runs": [
               {
-                "id": 49004811846,
+                "id": 49005266663,
+                "name": "AMLPro Trace Backend Tests",
+                "status": "in_progress",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49005266663"
+              },
+              {
+                "id": 49005266670,
+                "name": "AMLPro Security Checks",
+                "status": "in_progress",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49005266670"
+              },
+              {
+                "id": 49005266647,
                 "name": "AMLPro Frontend Syntax Checks",
                 "status": "completed",
                 "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49004811846"
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49005266647"
               },
               {
-                "id": 49004811694,
-                "name": "AMLPro Trace Backend Tests",
-                "status": "in_progress",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49004811694"
-              },
-              {
-                "id": 49004811724,
-                "name": "AMLPro Security Checks",
-                "status": "in_progress",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49004811724"
-              },
-              {
-                "id": 49004811688,
+                "id": 49005266606,
                 "name": "AMLPro Browser Security Check",
                 "status": "in_progress",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49004811688"
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49005266606"
               },
               {
-                "id": 49004811692,
+                "id": 49005266621,
                 "name": "AMLPro Commercial Entitlements Tests",
                 "status": "completed",
                 "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49004811692"
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49005266621"
               },
               {
-                "id": 49004811714,
+                "id": 49005266642,
                 "name": "AMLPro Live Network Smoke Checks",
-                "status": "in_progress",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49004811714"
+                "status": "queued",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49005266642"
               }
             ],
-            "verified_at": "2026-12-12 17:38:00 UTC"
+            "verified_at": "2026-12-12 17:42:00 UTC"
           }
         },
         {
