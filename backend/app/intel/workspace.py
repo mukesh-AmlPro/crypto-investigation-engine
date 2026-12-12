@@ -108,7 +108,7 @@ def list_watchlist(user=Depends(get_current_user)):
     with connect() as db:
         ensure_schema(db)
         rows = db.execute("SELECT * FROM watchlist WHERE owner_user_id=? ORDER BY alert DESC, created_at DESC", (user["id"],)).fetchall()
-    return {"items": [{**dict(r), "legal_hold": bool(r["legal_hold"])} for r in rows]}
+    return {"items": [dict(r) for r in rows]}
 
 
 @router.post("/watchlist", status_code=201)
@@ -163,7 +163,7 @@ def list_investigations(q: str | None = Query(default=None, max_length=100), use
             sql += " AND (title LIKE ? OR address LIKE ? OR notes LIKE ?)"
             params += [f"%{q}%"] * 3
         rows = db.execute(sql + " ORDER BY updated_at DESC LIMIT 200", params).fetchall()
-    return {"items": [dict(r) for r in rows]}
+    return {"items": [{**dict(r), "legal_hold": bool(r["legal_hold"])} for r in rows]}
 
 
 @router.post("/investigations", status_code=201)
