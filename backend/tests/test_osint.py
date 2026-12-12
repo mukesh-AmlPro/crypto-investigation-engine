@@ -116,7 +116,7 @@ def test_abusech_sources_need_a_key_and_report_listings(monkeypatch):
     out = asyncio.run(osint.lookup("scam-shop.com", client))
     assert out["urlhaus"]["data"]["listed"] and out["urlhaus"]["data"]["urls"] == 3 and out["urlhaus"]["data"]["online_now"] == 1
     assert out["threatfox"]["data"]["malware"] == ["Lumma Stealer"]
-    assert any("URLhaus lists 3" in f for f in out["flags"]) and any("Lumma Stealer" in f for f in out["flags"])
+    assert any("URLhaus lists 3" in f and "Legitimate sites" in f for f in out["flags"]) and any("Lumma Stealer" in f for f in out["flags"])
     assert all(k == "test-key-not-real" for _, k, _ in seen) and b"host=scam-shop.com" in seen[0][2]
     assert "test-key-not-real" not in str(out)  # the key never appears in the result
 
