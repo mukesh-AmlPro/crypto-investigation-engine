@@ -1590,8 +1590,8 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "Draft PR #444 exact head `47f595eab61340d3148d3a19d7b89cb8c8593bfa`, based on main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`, adds caller-owned `GET /api/v1/monitoring/health/{watch_id}` with last/next check estimates, missed count, retry state, sanitized failure details, and source-to-alert insertion delay basis. Duplicate audit found #427 covers network health, not per-watch health. Exact-head Linux backend passed 1,136 tests/1 warning in 141.99s; frontend, security, browser, commercial, and live-network workflows passed. The Windows regression is still running; local tests were not run.",
-          "next": "Verify Windows exact-head regression; then add per-watch UI only against the accepted API contract.",
+          "evidence": "Draft PR #444 exact head `47f595eab61340d3148d3a19d7b89cb8c8593bfa`, based on main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`, adds caller-owned `GET /api/v1/monitoring/health/{watch_id}` with last/next check estimates, missed count, retry state, sanitized failure details, and source-to-alert insertion delay basis. Duplicate audit found #427 covers network health, not per-watch health. Exact-head Linux and Windows backend suites each passed 1,136 tests/1 warning (Linux 141.99s; Windows 642.57s); frontend, security, browser, commercial and live-network workflows all passed. The three new focused API tests passed in both full suites. PR remains open/draft; S6.8 is IN PROGRESS pending review/integration.",
+          "next": "After review/integration, build the per-watch health UI against this verified API; production scheduler/alert-latency evidence remains open.",
           "active_execution": {
             "agent_id": "/root/backend_s86",
             "role": "Backend Engineering",
@@ -1599,20 +1599,11 @@
             "base_branch": "main",
             "base_sha": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
             "latest_commit": "47f595eab61340d3148d3a19d7b89cb8c8593bfa",
+            "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/444",
             "agent_active": false,
-            "activity": "Exact-head Linux, security, browser, frontend, commercial, and live-network checks passed; Windows regression remains in progress.",
-            "stage": "CI running",
+            "activity": "Exact-head implementation and six workflows verified; awaiting review/integration.",
+            "stage": "Awaiting review/integration",
             "workflow_runs": [
-              {
-                "name": "AMLPro Live Network Smoke Checks",
-                "status": "completed",
-                "conclusion": "success"
-              },
-              {
-                "name": "AMLPro Trace Backend Tests",
-                "status": "in_progress",
-                "conclusion": null
-              },
               {
                 "name": "AMLPro Browser Security Check",
                 "status": "completed",
@@ -1632,9 +1623,19 @@
                 "name": "AMLPro Frontend Syntax Checks",
                 "status": "completed",
                 "conclusion": "success"
+              },
+              {
+                "name": "AMLPro Live Network Smoke Checks",
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "AMLPro Trace Backend Tests",
+                "status": "completed",
+                "conclusion": "success"
               }
             ],
-            "verified_at": "2026-12-12 22:56:59 UTC",
+            "verified_at": "2026-12-12 23:02:15 UTC",
             "stale": false
           }
         },
