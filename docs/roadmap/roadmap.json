@@ -81,7 +81,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "[PR #407](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/407), exact head `20a249f5231c4dd5ad1cfd20edaded1d345ad922`: six-file backend slice adds UTC retention deadlines and legal-hold/deletion-request metadata to cases and saved investigations using the existing retention setting, with legacy-row backfill and audited pending-only requests. No content or files are physically purged. Exact-head CI is running; no local test result is claimed.",
+          "evidence": "[PR #407](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/407), exact head `e8a456ca1980cb5366e3984208b0f91d3fd4a277`: backend adds UTC retention deadlines and legal-hold/pending-deletion metadata with legacy backfill; physical deletion is not performed. RBAC and sharing regression expectations were aligned to the restricted pending-deletion contract. Exact-head CI restarted and is still running; no acceptance claimed.",
           "next": "Extend policy-based retention and deletion to cases, reports and saved investigations",
           "active_execution": {
             "agent_id": "/root/backend_s28",
