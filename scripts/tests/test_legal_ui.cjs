@@ -38,11 +38,15 @@ test('public research pages resolve and are linked from public and report surfac
     assert.ok(fs.existsSync(path.join(__dirname, '../../frontend', page)), page);
     const html = read(page);
     assert.match(html, /<main\b/i, page);
+    assert.match(html, /<a class="skip" href="#main">/, page);
     assert.match(html, /<meta name="viewport"/i, page);
     assert.match(html, /methodology\.css/, page);
     assert.match(html, /<nav\b[\s\S]*aria-label=/i, page);
     assert.match(html, /<script src="\/dashboard\/sitefooter\.js"/, page);
   }
+  const css = read('methodology.css');
+  assert.match(css, /:focus-visible/, 'keyboard focus indicator');
+  assert.match(css, /@media\(max-width:\d+px\)/, 'small-screen layout');
   const main = fs.readFileSync(path.join(__dirname, '../../backend/app/main.py'), 'utf8');
   assert.match(main, /app\.mount\(["']\/dashboard["'], StaticFiles\(directory=str\(FRONTEND_DIR\), html=True\)/);
   const footer = read('sitefooter.js');
