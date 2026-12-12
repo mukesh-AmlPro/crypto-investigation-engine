@@ -402,10 +402,19 @@ def classify(network: str, c: dict) -> str:
         return "OFFLINE"
     if any(v.startswith("failed") for v in values):
         return "DEGRADED"
-    core = [c.get(k, "") for k in ("balance", "history", "transaction")]
-    if all(str(v).startswith("ok") for v in core):
-        return "LIVE"
-    return "PARTIAL"
+
+    # A successful API response alone does not prove usable, attributable history.
+    # Require provenance-backed balance/history/transaction checks and an actual
+    # transfer sample with transaction identifiers before reporting LIVE.
+    core = [str(c.get(k, "")) for k in ("balance", "history", "transaction")]
+    if not all(value.startswith("ok") and "(no provenance!)" not in value for value in core):
+        return "PARTIAL"
+    if c.get("history_sample") != "ok":
+        return "PARTIAL"
+    pagination = str(c.get("pagination", ""))
+    if pagination.startswith(("partial:", "unverified:")):
+        return "PARTIAL"
+    return "LIVE"
 
 
 async def main() -> None:
