@@ -6,11 +6,11 @@ Mission: Detect Early. Investigate Deeply. Verify Everything. Prevent Financial 
 
 Expanded V2 strategy and acceptance gates: [V2 mission](docs/roadmap/V2_MISSION.md).
 
-## Overall: 39.11% ▓▓▓▓░░░░░░
+## Overall: 39.26% ▓▓▓▓░░░░░░
 
 Monochrome progress bars and percentages; status labels indicate verification stage.
 
-ACCEPTED: 60 · TESTING: 4 · CODE COMPLETE: 0 · IN PROGRESS: 37 · BLOCKED: 0 · NOT STARTED: 89 · total items: 190
+ACCEPTED: 60 · TESTING: 4 · CODE COMPLETE: 0 · IN PROGRESS: 38 · BLOCKED: 0 · NOT STARTED: 88 · total items: 190
 
 Percentages are calculated from status weights, not estimated: NOT STARTED = 0.00%, IN PROGRESS = 30.00%, BLOCKED = 0.00%, CODE COMPLETE = 60.00%, TESTING = 80.00%, ACCEPTED = 100.00%. Code being complete is not the same as being accepted: ACCEPTED needs CI tests plus a production check with real data.
 
@@ -19,7 +19,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | Wave | Meaning | Items | Progress | Stage |
 |---|---|---|---|---|
 | v1 | Original roadmap: built and accepted in production. | 59 | 100.00% ▓▓▓▓▓▓▓▓▓▓ | Done (accepted in production) |
-| v2 | Expanded V2: global crypto crime prevention and forensic intelligence, 2027–2029; eight tools, no additional standalone products. Existing acceptance evidence retained. | 131 | 11.68% ▓░░░░░░░░░ | Started |
+| v2 | Expanded V2: global crypto crime prevention and forensic intelligence, 2027–2029; eight tools, no additional standalone products. Existing acceptance evidence retained. | 131 | 11.91% ▓░░░░░░░░░ | Started |
 
 ## Sections
 
@@ -28,7 +28,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | [S1 Platform, security and access](#s1) | 57.50% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 15.00% ▓▓░░░░░░░░ | Started | 8 | 0 | 0 | 4 | 0 | 4 |
 | [S2 Data engine and networks](#s2) | 45.33% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 18.00% ▓▓░░░░░░░░ | Started | 5 | 0 | 0 | 6 | 0 | 4 |
 | [S3 AMLPro Trace](#s3) | 41.90% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 18.67% ▓▓░░░░░░░░ | Started | 6 | 2 | 0 | 4 | 0 | 9 |
-| [S4 AMLPro Explorer](#s4) | 40.00% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 6.67% ▓░░░░░░░░░ | Started | 5 | 0 | 0 | 2 | 0 | 7 |
+| [S4 AMLPro Explorer](#s4) | 42.14% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 10.00% ▓░░░░░░░░░ | Started | 5 | 0 | 0 | 3 | 0 | 6 |
 | [S5 AMLPro DeFi](#s5) | 35.45% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 11.25% ▓░░░░░░░░░ | Started | 3 | 0 | 0 | 3 | 0 | 5 |
 | [S6 AMLPro Monitor](#s6) | 39.44% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 9.17% ▓░░░░░░░░░ | Started | 6 | 1 | 0 | 1 | 0 | 10 |
 | [S7 AMLPro Risk](#s7) | 38.00% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 4.62% ░░░░░░░░░░ | Started | 7 | 0 | 0 | 2 | 0 | 11 |
@@ -129,7 +129,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S3.21 | v2 | P0 | Independent trace verification | **NOT STARTED** | — | Cross-check approved sources and measure at least 95% correctness on supported held-out paths |
 
 <a id="s4"></a>
-## S4 AMLPro Explorer: 40.00% · v1 100.00% · v2 6.67% (Started)
+## S4 AMLPro Explorer: 42.14% · v1 100.00% · v2 10.00% (Started)
 
 | ID | Wave | Priority | Item | Status | Evidence | Next step |
 |---|---|---|---|---|---|---|
@@ -140,7 +140,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S4.5 | v1 | — | Famous incident example transactions | **ACCEPTED** | Production 2026-12-12: all four example transactions open with complete details after #336 |  |
 | S4.6 | v2 | P0 | Three views per transaction: plain-language summary, decoded technical view, raw provider response | **IN PROGRESS** | Draft PR #437 exact head `b2ad52b66a76b824acb53030f2db26bd72cbcdd1` on main `c87ea5a2de791a212dc84a23b30e1ea34c21c407` adds a fact-scoped plain-language summary while retaining decoded technical fields and raw JSON. Summary uses observed normalized status/transfers/parties and labels optional decoded EVM receipt context; it does not infer unsupported facts. Isolated Windows checks passed: `node --check frontend/intel.js`; `node --check scripts/tests/test_tx_views_ui.cjs`; `node --test scripts/tests/test_tx_views_ui.cjs` (5 passed/0 failed). Hosted exact-head checks are running; task remains IN PROGRESS. Exact-head GitHub Actions all passed on `b2ad52b66a76b824acb53030f2db26bd72cbcdd1`: Linux backend 1,133 passed/1 warning (41.96s), Windows 1,133/1 warning (344.72s); frontend, security, browser/XSS, commercial, dependency audit, Tier-1 BTC/ETH/TRON, configured-source and all-registered checks passed. PR #437 remains open/unmerged; S4.6 remains IN PROGRESS pending review/integration. | Finish exact-head CI and verify no unsupported inference in summary, empty/degraded responses, and existing transaction panels. |
 | S4.7 | v2 | P1 | Contract inspection: proxy implementation, owner/admin roles, verification status, creation transaction | **🟢 ACTIVE · IN PROGRESS** | Frontend S4.7 slice is committed on `feat/s4-7-contract-evidence-ui`, exact head `c428059306044db0455b96835795c905a89a65b4`, based on main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`. `frontend/index.html` adds an accessible contract-evidence panel; `frontend/intel.js` consumes the existing EVM contract endpoint and renders provider verification, proxy/implementation metadata, ABI entries and provenance using textContent. Missing owner/admin, EIP-1967 slot, creator and creation-transaction fields are explicitly unavailable because the current API does not provide them. Focused isolated Windows tests passed 4/4. Exact-head Linux backend passed 1,133/1 warning/82.26s; frontend syntax, security, browser/XSS and commercial workflows passed. Tier-1 and all-registered network jobs passed; Windows regression remains active; all live Tier-1, configured-source and all-registered network checks passed. PR #439 is draft/open; S4.7 remains IN PROGRESS. Exact-head Linux/Windows backend suites each passed 1,133 tests/1 warning (82.26s/690.57s); frontend syntax, security, browser/XSS, commercial, dependency and all live-network workflows passed. PR #439 remains open/draft and S4.7 remains IN PROGRESS because the API does not supply EIP-1967 slot reads, owner/admin calls, creator or creation-transaction evidence. | Coordinate backend API support for missing contract evidence, then verify integration and production behavior. |
-| S4.8 | v2 | P2 | NFT transfers (ERC-721/1155) in transaction and wallet views | **🟢 ACTIVE · NOT STARTED** | S4.8 audit found existing EVM transaction and wallet-history adapters return ERC-721/ERC-1155 `token_standard` and `token_id`, but the wallet transfer table omits them and transaction transfers show only amount/type. Existing backend decoder (`backend/app/chains/evm.py`) and balance-change records (`backend/app/intel/balance_changes.py`) supply the fields; no backend decoder duplication or NFT attribution is needed. | Decode TransferSingle/TransferBatch and ERC-721 Transfer |
+| S4.8 | v2 | P2 | NFT transfers (ERC-721/1155) in transaction and wallet views | **🟢 ACTIVE · IN PROGRESS** | S4.8 audit found existing EVM transaction and wallet-history adapters return ERC-721/ERC-1155 `token_standard` and `token_id`, but the wallet transfer table omits them and transaction transfers show only amount/type. Existing backend decoder (`backend/app/chains/evm.py`) and balance-change records (`backend/app/intel/balance_changes.py`) supply the fields; no backend decoder duplication or NFT attribution is needed. | Decode TransferSingle/TransferBatch and ERC-721 Transfer |
 | S4.9 | v2 | P1 | Transaction digital twin expansion | **NOT STARTED** | — | Historical replay, before/after state, asset flow and contract dependencies; extend S4.3–S4.4 |
 | S4.10 | v2 | P1 | Advanced transaction search and comparison | **NOT STARTED** | — | Fingerprint by partial details, time, asset, amount and fees |
 | S4.11 | v2 | P1 | Token and NFT intelligence | **NOT STARTED** | — | Creator, holders, concentration, supply, ownership, wash indicators and impersonation |
