@@ -1850,7 +1850,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "Official sources for this public walkthrough: [FBI advisory](https://www.fbi.gov/investigate/cyber/alerts/2025/north-korea-responsible-for-1-5-billion-bybit-hack) and [Bybit incident timeline](https://www.bybit.com/en/learn/this-week-in-bybit/bybit-security-incident-timeline). The page attributes each source's claims, separates reporting from chain evidence, and avoids unverified transaction hashes/address attribution. Draft [PR #416](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/416), exact head `5872b5bc770f076211c3b47964903c5b4f8a618e`, adds a static responsive case-study walkthrough, public products-page link, and four focused route/content/source-boundary tests. Exact-head CI is queued/running; no test result or acceptance claimed.",
+          "evidence": "Official sources for this public walkthrough: [FBI advisory](https://www.fbi.gov/investigate/cyber/alerts/2025/north-korea-responsible-for-1-5-billion-bybit-hack) and [Bybit incident timeline](https://www.bybit.com/en/learn/this-week-in-bybit/bybit-security-incident-timeline). The page attributes each source's claims, separates reporting from chain evidence, and avoids unverified transaction hashes/address attribution. Draft [PR #416](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/416), exact head `5872b5bc770f076211c3b47964903c5b4f8a618e`, adds a static responsive case-study walkthrough, public products-page link, and four focused route/content/source-boundary tests. Frontend syntax, security, browser-security and commercial checks passed; backend and live checks are running. No test result or acceptance is claimed.",
           "next": "Step-by-step public walkthrough page",
           "active_execution": {
             "agent_id": "/root/frontend_s68",
@@ -1858,47 +1858,53 @@
             "branch": "feat/s13-2-bybit-case-study-walkthrough",
             "latest_commit": "5872b5bc770f076211c3b47964903c5b4f8a618e",
             "agent_active": true,
-            "activity": "Draft PR #416 is open at exact head 5872b5bc770f076211c3b47964903c5b4f8a618e. Static public walkthrough and products-page link are implemented with four focused route/content/source-boundary tests. The walkthrough attributes claims to FBI/Bybit, includes no unverified transaction hash/address linkage, and states chain limitations. Initial CI shows browser-security in progress; remaining workflows queued. No tests or acceptance claimed yet.",
-            "stage": "Draft PR created; exact-head CI queued/running",
+            "activity": "PR #416 exact head 5872b5bc770f076211c3b47964903c5b4f8a618e: frontend syntax, security, browser-security and commercial passed; backend and live-network checks are running. Focused tests exist but no suite result yet. No hash/address linkage or acceptance is claimed.",
+            "stage": "Frontend, security, browser and commercial checks passed; backend/live checks running",
             "workflow_runs": [
               {
+                "id": 49010225001,
                 "name": "AMLPro Security Checks",
-                "status": "queued",
-                "conclusion": null,
-                "url": ""
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49010225001"
               },
               {
-                "name": "AMLPro Frontend Syntax Checks",
-                "status": "queued",
-                "conclusion": null,
-                "url": ""
-              },
-              {
-                "name": "AMLPro Live Network Smoke Checks",
-                "status": "queued",
-                "conclusion": null,
-                "url": ""
-              },
-              {
+                "id": 49010224924,
                 "name": "AMLPro Commercial Entitlements Tests",
-                "status": "queued",
-                "conclusion": null,
-                "url": ""
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49010224924"
               },
               {
-                "name": "AMLPro Trace Backend Tests",
-                "status": "queued",
-                "conclusion": null,
-                "url": ""
-              },
-              {
+                "id": 49010224934,
                 "name": "AMLPro Browser Security Check",
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49010224934"
+              },
+              {
+                "id": 49010225008,
+                "name": "AMLPro Frontend Syntax Checks",
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49010225008"
+              },
+              {
+                "id": 49010224932,
+                "name": "AMLPro Live Network Smoke Checks",
                 "status": "in_progress",
                 "conclusion": null,
-                "url": ""
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49010224932"
+              },
+              {
+                "id": 49010224948,
+                "name": "AMLPro Trace Backend Tests",
+                "status": "in_progress",
+                "conclusion": null,
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49010224948"
               }
             ],
-            "verified_at": "2026-12-12 18:31:00 UTC",
+            "verified_at": "2026-12-12 18:30:41 UTC",
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/416"
           },
           "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/416"
