@@ -94,8 +94,9 @@
   function sanctionsSyncStatus(status) {
     const s = status || {};
     const hasStatus = Boolean(status && typeof status === 'object');
-    const age = s.age_hours !== null && s.age_hours !== undefined && Number.isFinite(Number(s.age_hours))
-      ? Math.max(0, Math.floor(Number(s.age_hours))) + ' hours'
+    const ageValue = Number(s.age_hours);
+    const age = s.age_hours !== null && s.age_hours !== undefined && Number.isFinite(ageValue)
+      ? Math.max(0, ageValue) + (Math.max(0, ageValue) === 1 ? ' hour' : ' hours')
       : 'unavailable';
     const warning = s.warning
       ? '<p class="notice" role="note"><b>Freshness warning:</b> ' + e(s.warning) + '</p>'
