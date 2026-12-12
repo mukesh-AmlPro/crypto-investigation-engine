@@ -964,7 +964,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "Draft PR #438 current exact head `38974033f60c11cfe8048d8b8cf793e0a75ddfb1` adds sanitized handling for lone-surrogate Unicode input plus a regression test after review found the prior canonical UTF-8 serializer could raise UnicodeEncodeError. Exact-head Linux backend passed 1,137 tests/2 warnings/42.42s; logs confirm the surrogate regression and three snapshot endpoint tests passed. Frontend syntax, security, browser/XSS, and commercial checks passed; Tier-1 BTC/ETH/TRON and all-registered network checks passed. Windows regression and configured-source verification remain active. Earlier-head green results do not verify this fix.",
+          "evidence": "Draft PR #438 current exact head `38974033f60c11cfe8048d8b8cf793e0a75ddfb1` adds sanitized handling for lone-surrogate Unicode input plus a regression test after review found the prior canonical UTF-8 serializer could raise UnicodeEncodeError. Exact-head Linux backend passed 1,137 tests/2 warnings/42.42s; logs confirm the surrogate regression and three snapshot endpoint tests passed. Frontend syntax, security, browser/XSS, and commercial checks passed; Tier-1 BTC/ETH/TRON and all-registered network checks passed. All live Tier-1, configured-source and all-registered checks passed. Windows regression remains active. Earlier-head green results do not verify this fix.",
           "next": "Verify the lone-surrogate 422 regression on the exact new head across Linux and Windows, then review digest, authorization, retention and audit behavior.",
           "active_execution": {
             "agent_id": "/root/backend_s28",
@@ -974,8 +974,8 @@
             "base_sha": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
             "latest_commit": "38974033f60c11cfe8048d8b8cf793e0a75ddfb1",
             "agent_active": true,
-            "activity": "Linux exact-head backend 1,137 passed/2 warnings; lone-surrogate and snapshot tests passed. Frontend/security/browser/commercial, Tier-1 and all-registered checks passed. Windows regression and configured-source remain active.",
-            "stage": "Linux and browser/live subset passed; Windows and configured-source checks running",
+            "activity": "Linux exact-head backend 1,137 passed/2 warnings; lone-surrogate and snapshot tests passed. Frontend/security/browser/commercial and all live checks passed. Only Windows backend regression remains active.",
+            "stage": "Linux and all live/browser checks passed; Windows regression running",
             "workflow_runs": [
               {
                 "id": 49031001076,
@@ -1008,8 +1008,8 @@
               {
                 "id": 49031001069,
                 "name": "AMLPro Live Network Smoke Checks",
-                "status": "in_progress",
-                "conclusion": null,
+                "status": "completed",
+                "conclusion": "success",
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49031001069"
               },
               {
@@ -1020,7 +1020,7 @@
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49031001054"
               }
             ],
-            "verified_at": "2026-12-12 21:57:39 UTC",
+            "verified_at": "2026-12-12 21:58:00 UTC",
             "stale": false,
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/438"
           }
