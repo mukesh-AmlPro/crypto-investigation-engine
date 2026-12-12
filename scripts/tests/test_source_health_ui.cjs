@@ -56,7 +56,7 @@ test('health history displays bounded checks, freshness age, measured duration a
   assert.match(html, /456/);
   assert.match(html, /925 ms/);
   assert.match(html, /unknown attribution/);
-  assert.match(html, /background job execution status/i);
+  assert.match(html, /Health-check job history is unavailable in this response/);
   assert.match(html, /reference block height/);
   assert.match(html, /total measured balance\/history check/);
   assert.doesNotMatch(html, /https?:\/\//);
@@ -167,6 +167,7 @@ test('job history escapes values and never emits provider URLs or secrets', () =
   assert.match(html, /Unrecognized check type/);
   assert.match(html, /&lt;script&gt;/);
   assert.match(html, /Unavailable/);
+  assert.match(html, /Safe error code/);
   assert.doesNotMatch(html, /https?:\/\//);
 });
 
