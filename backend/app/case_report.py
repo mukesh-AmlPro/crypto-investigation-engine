@@ -394,9 +394,9 @@ def str_facts(r: dict) -> str:
     out += ["", "## 3. Transactions", ""]
     out += [f"- {_md(t['network'])} `{_md(t['tx_hash'])}`" + (f" — {_md(t['note'])}" if t.get("note") else "") for t in r["transactions"]] or ["- None linked to the case"]
     dest = [row for inv in r["investigations"] if not inv.get("missing") for row in inv.get("destinations", [])]
-    if dest:
-        out += ["", "## 4. Where the funds went (from saved traces)", ""]
-        out += [f"- {_md(x['category'])}: {_md(x['entity'])} received {_md(x['received'])} ({_md(x['addresses'])})" for x in dest[:30]]
+    out += ["", "## 4. Where the funds went (from saved traces)", ""]
+    out += [f"- {_md(x['category'])}: {_md(x['entity'])} received {_md(x['received'])} ({_md(x['addresses'])})" for x in dest[:30]] or \
+           ["- No saved trace linked to the case. Save a fund-flow trace to the case to list labelled destinations here."]
     out += ["", "## 5. Grounds for suspicion (from the case findings)", ""]
     grounds = [(k, n) for k in ("Verified fact", "Investigator conclusion", "Automated finding", "Source-backed but unverified")
                for n in f.get(k, [])]

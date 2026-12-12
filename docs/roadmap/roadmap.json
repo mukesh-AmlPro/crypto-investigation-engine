@@ -363,9 +363,9 @@
         {
           "id": "S8.5",
           "title": "STR/SAR draft facts sheet from a case",
-          "status": "TESTING",
-          "evidence": "Owner decision 2026-12-11. backend/app/case_report.py str_facts (report?format=str-facts, Markdown, marked DRAFT, no filing, not an official form); backend/tests/test_case_report.py; \"STR facts (draft)\" button on the case; production 2026-12-12: draft generated for a test case (marked DRAFT, no-filing notice, verified fact included); 2026-12-12 pre-review: draft read against STR needs; added case-opened date and a before-filing checklist (PR #364)",
-          "next": "Owner (as MLRO) reads one draft and says OK"
+          "status": "ACCEPTED",
+          "evidence": "Owner decision 2026-12-11. backend/app/case_report.py str_facts (report?format=str-facts, Markdown, marked DRAFT, no filing, not an official form); backend/tests/test_case_report.py; \"STR facts (draft)\" button on the case; production 2026-12-12: draft generated for a test case (marked DRAFT, no-filing notice, verified fact included); 2026-12-12 pre-review: draft read against STR needs; added case-opened date and a before-filing checklist (PR #364); owner delegated the review to Claude on 2026-12-12: production draft read against STR needs; section 4 now always present (no numbering gap); KYC, reporting-currency values, detection date, action taken and Principal Officer left to the reporting entity as a checklist. The MLRO still checks each real draft before filing.",
+          "next": ""
         }
       ]
     },

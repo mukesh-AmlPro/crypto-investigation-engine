@@ -4,7 +4,7 @@ Generated from `docs/roadmap/roadmap.json` by `scripts/roadmap.py` · last updat
 
 ## Overall: 93% █████████░
 
-ACCEPTED: 49 · TESTING: 18 · CODE COMPLETE: 3 · IN PROGRESS: 0 · BLOCKED: 0 · NOT STARTED: 0 · total items: 70
+ACCEPTED: 50 · TESTING: 17 · CODE COMPLETE: 3 · IN PROGRESS: 0 · BLOCKED: 0 · NOT STARTED: 0 · total items: 70
 
 Percentages are calculated from status weights, not estimated: NOT STARTED = 0%, IN PROGRESS = 30%, BLOCKED = 0%, CODE COMPLETE = 60%, TESTING = 80%, ACCEPTED = 100%. Code being complete is not the same as being accepted: ACCEPTED needs CI tests plus a production check with real data.
 
@@ -19,7 +19,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0%,
 | [S5 AMLPro DeFi](#s5) | 100% ██████████ | 3 | 0 | 0 | 0 | 0 | 0 |
 | [S6 AMLPro Monitor](#s6) | 87% █████████░ | 3 | 2 | 1 | 0 | 0 | 0 |
 | [S7 AMLPro Risk](#s7) | 100% ██████████ | 7 | 0 | 0 | 0 | 0 | 0 |
-| [S8 AMLPro Cases and workspace](#s8) | 96% ██████████ | 4 | 1 | 0 | 0 | 0 | 0 |
+| [S8 AMLPro Cases and workspace](#s8) | 100% ██████████ | 5 | 0 | 0 | 0 | 0 | 0 |
 | [S9 AMLPro Assistant and LLM engine](#s9) | 85% ████████░░ | 1 | 3 | 0 | 0 | 0 | 0 |
 | [S10 OSINT engine](#s10) | 100% ██████████ | 2 | 0 | 0 | 0 | 0 | 0 |
 | [S11 Admin control centre](#s11) | 100% ██████████ | 4 | 0 | 0 | 0 | 0 | 0 |
@@ -128,7 +128,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0%,
 | S7.7 | Compliance hotspots | **ACCEPTED** | PR #289; production 2026-12-11 First pack: backend/app/intel/label_packs/exchange_por_binance.json (39 Binance wallets on Ethereum, BNB Smart Chain, TRON and Bitcoin from Binance's own proof-of-reserves post; every address checksum-validated); backend/tests/test_labels_packs_exchange.py; production 2026-12-12: Binance 14 (Ethereum) and a TRON reserve wallet show the exchange label; second pack: Bitfinex public wallet list (46 wallets on 19 networks, commit-pinned) |  |
 
 <a id="s8"></a>
-## S8 AMLPro Cases and workspace: 96%
+## S8 AMLPro Cases and workspace: 100%
 
 | ID | Item | Status | Evidence | Next step |
 |---|---|---|---|---|
@@ -136,7 +136,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0%,
 | S8.2 | Saved investigations and shared read-only links | **ACCEPTED** | tests/test_sharing*.py; Production check 2026-12-12: saved investigation shared as a 1-hour link; public view 200 with notes hidden; after revoke 404; test data deleted |  |
 | S8.3 | Analytics page | **ACCEPTED** | PR #290; production 2026-12-11 | — |
 | S8.4 | Customer profiles (group addresses, screen together) | **ACCEPTED** | Production 2026-12-12: test customer with an Ethereum and a TRON address screened together, then deleted |  |
-| S8.5 | STR/SAR draft facts sheet from a case | **TESTING** | Owner decision 2026-12-11. backend/app/case_report.py str_facts (report?format=str-facts, Markdown, marked DRAFT, no filing, not an official form); backend/tests/test_case_report.py; "STR facts (draft)" button on the case; production 2026-12-12: draft generated for a test case (marked DRAFT, no-filing notice, verified fact included); 2026-12-12 pre-review: draft read against STR needs; added case-opened date and a before-filing checklist (PR #364) | Owner (as MLRO) reads one draft and says OK |
+| S8.5 | STR/SAR draft facts sheet from a case | **ACCEPTED** | Owner decision 2026-12-11. backend/app/case_report.py str_facts (report?format=str-facts, Markdown, marked DRAFT, no filing, not an official form); backend/tests/test_case_report.py; "STR facts (draft)" button on the case; production 2026-12-12: draft generated for a test case (marked DRAFT, no-filing notice, verified fact included); 2026-12-12 pre-review: draft read against STR needs; added case-opened date and a before-filing checklist (PR #364); owner delegated the review to Claude on 2026-12-12: production draft read against STR needs; section 4 now always present (no numbering gap); KYC, reporting-currency values, detection date, action taken and Principal Officer left to the reporting entity as a checklist. The MLRO still checks each real draft before filing. |  |
 
 <a id="s9"></a>
 ## S9 AMLPro Assistant and LLM engine: 85%
