@@ -394,6 +394,47 @@ async function addToWatch(network, address, kind) {
 
 // ------------------------------------------------------------------ transaction investigation
 let TX = null;
+// Plain-language summary uses only returned transaction fields and an optional receipt decoder result.
+function transactionSummary(tx, decoded = null) {
+  const clean = (value, max = 120) => String(value == null || value === '' ? 'unavailable' : value).replace(/\s+/g, ' ').slice(0, max);
+  const transfers = Array.isArray(tx && tx.transfers) ? tx.transfers : [];
+  const parts = [];
+  parts.push('Provider-reported status: ' + clean(tx && tx.status) + '.');
+  if (transfers.length) {
+    const shown = transfers.slice(0, 5).map(t =>
+      clean(t.from_address, 48) + ' → ' + clean(t.to_address, 48) + ': ' +
+      clean(t.amount, 48) + ' ' + clean(t.asset, 32) + ' (' + clean(t.kind, 32) + ')');
+    parts.push('Normalized transfer records (' + transfers.length + '): ' + shown.join('; ') +
+      (transfers.length > shown.length ? '; ' + (transfers.length - shown.length) + ' more not listed.' : '.'));
+  } else {
+    parts.push('No transfer records were returned; this does not establish that no value moved.');
+  }
+  if (decoded && typeof decoded === 'object') {
+    const events = Array.isArray(decoded.events) ? decoded.events : [];
+    const count = Number.isFinite(Number(decoded.decoded_count)) ? Number(decoded.decoded_count) : events.length;
+    const logs = Number.isFinite(Number(decoded.log_count)) ? Number(decoded.log_count) : null;
+    parts.push('Receipt decoder result: ' + count + ' catalogued event(s)' +
+      (logs == null ? '.' : ' from ' + logs + ' log(s).'));
+    if (events.length) {
+      parts.push('Decoded event details: ' + events.slice(0, 5).map(e =>
+        clean(e.action, 48) + ' (' + clean(e.event, 80) + '; attribution ' +
+        clean(e.attribution && e.attribution.level, 40) + ')').join('; ') +
+        (events.length > 5 ? '; ' + (events.length - 5) + ' more not listed.' : '.'));
+    } else {
+      parts.push('No catalogued DeFi event was decoded; this does not mean no DeFi interaction occurred.');
+    }
+    if (decoded.truncated) parts.push('The decoder reports truncated results.');
+  } else {
+    parts.push('Receipt event decoding has not been requested or is unavailable; no event detail is inferred.');
+  }
+  parts.push('Generated from observed response fields. This summary does not establish intent, ownership, or complete activity.');
+  return parts.join(' ');
+}
+function renderTxSummary(tx, decoded = null) {
+  const target = $('txSummary');
+  if (target) target.textContent = transactionSummary(tx, decoded);
+}
+
 $('txForm').addEventListener('submit', e => { e.preventDefault(); investigateTx($('txNetwork').value, $('txHash').value.trim()); });
 async function investigateTx(network, hash) {
   location.hash = '#transaction'; $('txNetwork').value = network; $('txHash').value = hash;
@@ -422,6 +463,7 @@ async function investigateTx(network, hash) {
     $('txParties').innerHTML = table(['Address', 'Sanctions', 'Labels'], t.parties.map(p => [addrLink(network, p.address, p.address), `<span class="${sancClass(p.sanctions)}">${esc(p.sanctions)}</span>`, esc(p.labels.map(l => l.label).join(', ') || '—')]));
     $('txParties').insertAdjacentHTML('beforeend', '<h3 style="font-size:12px;margin-top:12px">Reviewed incident reports</h3>' + incidentTable(network, t.incident_matches, 'No accepted incident reports match this transaction or its parties.'));
     $('txRiskText').textContent = (t.risk.explanation || '') + ' ' + (t.risk.disclaimer || '');
+    renderTxSummary(t);
     $('txRaw').textContent = JSON.stringify(t, null, 2); $('txRaw').classList.add('hidden');
   } catch (err) { msg($('txMessage'), err.message, 'error'); $('txResult').classList.add('hidden'); }
   finally { $('txLookup').disabled = false; }
@@ -486,6 +528,7 @@ $('txDefiBtn').addEventListener('click', async () => {
   button.disabled = true; button.textContent = 'Decoding…';
   try {
     const d = await api(`/api/v1/intel/defi/${encodeURIComponent(TX.network)}/tx/${encodeURIComponent(TX.tx_hash)}`);
+    renderTxSummary(TX, d);
     const acts = Object.entries(d.actions).map(([k, v]) => `${esc(k.replace('_', ' '))} × ${v}`).join(' · ') || 'none';
     panel.innerHTML = `<p><b>${d.decoded_count}</b> DeFi event(s) of ${d.log_count} log(s) · ${acts}${d.protocols.length ? ' · Protocols: <b>' + d.protocols.map(esc).join(', ') + '</b>' : ''}${d.truncated ? ' · <b>Truncated by safety limits</b>' : ''}</p>` +
       (d.mixer_interaction && d.mixer_interaction.detected ? `<div class="message ${d.mixer_interaction.attributed ? 'error' : ''}"><b>Mixer interaction${d.mixer_interaction.attributed ? ' (official mixer contract)' : ' (mixer-style event, contract not attributed)'}.</b> ${esc(d.mixer_interaction.note)}</div>` : '') +
