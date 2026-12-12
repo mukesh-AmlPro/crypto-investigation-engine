@@ -12,4 +12,4 @@ The matrix separates two kinds of evidence:
 
 ## Live verifier classification safeguards (S2.7, partial)
 
-The live network verifier reports LIVE only when balance, history and transaction lookups return with source provenance, the history sample contains transfers with transaction identifiers and provenance, and any tested second page has no detected overlap or cursor failure. Empty or unattributable history, missing provenance, and incomplete pagination remain PARTIAL. This is a bounded sample check, not a claim of complete chain history or support for every capability in the UI matrix.
+The live network verifier reports LIVE only when balance, history and transaction lookups return with source provenance, the history sample contains transfers with transaction identifiers and provenance, and both pages of any tested pagination sample have source provenance with no detected overlap or cursor failure. Empty or unattributable history, missing provenance, and incomplete pagination remain PARTIAL. This is a bounded sample check, not a claim of complete chain history or support for every capability in the UI matrix.
