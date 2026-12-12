@@ -964,7 +964,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "Draft PR #438 exact head `6f4883337ec0157f4a2a4d62be411ef33489f5cc` adds POST `/api/v1/cases/{case_id}/evidence/snapshots`, accepting schema-versioned node/edge graph JSON, canonicalizing and bounding the payload, storing through the encrypted evidence vault, linking its digest to the evidence ledger, and emitting metadata-only event/audit records. Regression tests were added for round-trip/digest/ledger, invalid or oversized payload, closed cases, and unauthorized analyst access. Exact-head Linux/Windows backend suites and live checks are running; no test results are complete yet. PR remains open/draft; no merge or deployment.",
+          "evidence": "Draft PR #438 exact head `6f4883337ec0157f4a2a4d62be411ef33489f5cc` adds POST `/api/v1/cases/{case_id}/evidence/snapshots`, accepting schema-versioned node/edge graph JSON, canonicalizing and bounding the payload, storing through the encrypted evidence vault, linking its digest to the evidence ledger, and emitting metadata-only event/audit records. Regression tests were added for round-trip/digest/ledger, invalid or oversized payload, closed cases, and unauthorized analyst access. Exact-head frontend syntax, security, commercial and browser workflows passed; Linux/Windows backend and live-network checks are still running. No backend test result is complete yet. PR remains open/draft; no merge or deployment.",
           "next": "Run focused evidence-vault snapshot tests and verify exact-head CI; review digest, authorization, retention and audit behavior.",
           "active_execution": {
             "agent_id": "/root/backend_s28",
@@ -974,8 +974,8 @@
             "base_sha": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
             "latest_commit": "6f4883337ec0157f4a2a4d62be411ef33489f5cc",
             "agent_active": true,
-            "activity": "Implementation committed; Linux/Windows backend and live checks running; frontend/security/commercial pass. Browser check in progress. No exact-head tests are complete.",
-            "stage": "Exact-head CI running",
+            "activity": "Implementation committed. Frontend syntax, security, browser, and commercial checks passed; backend Linux/Windows and live workflows continue.",
+            "stage": "Backend and live checks running; frontend/security/browser/commercial passed",
             "workflow_runs": [
               {
                 "id": 49029862577,
@@ -987,8 +987,8 @@
               {
                 "id": 49029862531,
                 "name": "AMLPro Browser Security Check",
-                "status": "in_progress",
-                "conclusion": null,
+                "status": "completed",
+                "conclusion": "success",
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49029862531"
               },
               {
@@ -1020,7 +1020,7 @@
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49029862511"
               }
             ],
-            "verified_at": "2026-12-12 21:54:00 UTC",
+            "verified_at": "2026-12-12 21:56:00 UTC",
             "stale": false,
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/438"
           }
