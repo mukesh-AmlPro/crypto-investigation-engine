@@ -1809,10 +1809,22 @@
         {
           "id": "S12.14",
           "title": "Public safety portal using existing eight tools",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Wallet, transaction, token, website, approvals, preview, scam report, trace and watch entry points"
+          "next": "Wallet, transaction, token, website, approvals, preview, scam report, trace and watch entry points",
+          "active_execution": {
+            "agent_id": "/root/frontend_s68",
+            "role": "Frontend Engineering",
+            "branch": "feat/s12-14-public-safety-portal",
+            "latest_commit": "745d3b5b022d3e48aedf2a8e86de53b5a257cdd9",
+            "agent_active": true,
+            "activity": "Public safety portal implementation is active. Branch commit adds the portal page and links it from product navigation; route, destination and safety-claim tests are in progress.",
+            "stage": "Coding and adding focused route/content tests",
+            "workflow_runs": [],
+            "verified_at": "2026-12-12 18:59:00 UTC"
+          },
+          "evidence": "Active branch `feat/s12-14-public-safety-portal`, verified commit [`745d3b5b022d3e48aedf2a8e86de53b5a257cdd9`](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/745d3b5b022d3e48aedf2a8e86de53b5a257cdd9): adds `frontend/public-safety.html` and a discoverable link in `frontend/products.js`. Route, destination and safety-claim tests are in progress. Not complete or accepted."
         },
         {
           "id": "S12.15",
