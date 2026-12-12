@@ -149,3 +149,69 @@ def test_closed_case_rejects_new_evidence(client_case):
     client.patch(f"/api/v1/cases/{case_id}", json={"status": "closed"})
     assert _upload(client, case_id).status_code == 409
 
+
+
+def test_graph_snapshot_is_canonical_encrypted_evidence_with_atomic_ledger_event(client_case):
+    import json
+
+    client, case_id = client_case
+    graph = {"edges": [{"id": "e1", "tx_hash": "tx-observed", "source": "a", "target": "b"}],
+             "nodes": [{"id": "b"}, {"id": "a"}]}
+    response = client.post(f"/api/v1/cases/{case_id}/evidence/snapshots",
+                           json={"schema_version": 1, "graph": graph})
+    assert response.status_code == 201, response.text
+    result = response.json()
+    canonical = json.dumps({"schema_version": 1, "graph": graph}, sort_keys=True,
+                           separators=(",", ":"), ensure_ascii=False, allow_nan=False).encode("utf-8")
+    assert result["sha256"] == hashlib.sha256(canonical).hexdigest()
+    assert result["size_bytes"] == len(canonical)
+    assert result["file"]["sha256"] == result["sha256"]
+    assert result["file"]["scan_status"] == "not_required"
+    assert "storage_key" not in result["file"]
+
+    downloaded = client.get(
+        f"/api/v1/cases/{case_id}/evidence/files/{result['snapshot_id']}/download")
+    assert downloaded.status_code == 200 and downloaded.content == canonical
+    verified = client.get(
+        f"/api/v1/cases/{case_id}/evidence/files/{result['snapshot_id']}/verify")
+    assert verified.status_code == 200 and verified.json()["intact"] is True
+
+    detail = client.get(f"/api/v1/cases/{case_id}").json()
+    entry = next(item for item in detail["evidence"] if item["id"] == result["evidence_id"])
+    assert entry["evidence_type"] == "investigation_snapshot"
+    assert entry["reference"] == "sha256:" + result["sha256"]
+    assert "investigation_snapshot_frozen" in [event["event_type"] for event in detail["events"]]
+    frozen_event = next(event for event in detail["events"]
+                        if event["event_type"] == "investigation_snapshot_frozen")
+    assert "graph" not in frozen_event["details_json"]
+
+
+def test_snapshot_rejects_invalid_shape_closed_case_and_oversize(client_case, monkeypatch):
+    client, case_id = client_case
+    url = f"/api/v1/cases/{case_id}/evidence/snapshots"
+    assert client.post(url, json={"schema_version": 1, "graph": {"nodes": []}}).status_code == 422
+    assert client.post(url, json={"schema_version": 2, "graph": {"nodes": [], "edges": []}}).status_code == 422
+
+    monkeypatch.setenv("AMLPRO_EVIDENCE_MAX_BYTES", "80")
+    oversized = client.post(url, json={"schema_version": 1,
+                                      "graph": {"nodes": [{"id": "x" * 100}], "edges": []}})
+    assert oversized.status_code == 413
+    monkeypatch.delenv("AMLPRO_EVIDENCE_MAX_BYTES", raising=False)
+
+    client.patch(f"/api/v1/cases/{case_id}", json={"status": "closed"})
+    assert client.post(url, json={"schema_version": 1, "graph": {"nodes": [], "edges": []}}).status_code == 409
+    assert list(vault_root().rglob("*.enc")) == []
+
+
+def test_snapshot_requires_case_edit_permission(client_case):
+    client, case_id = client_case
+    app.dependency_overrides[get_current_user] = lambda: {
+        "id": "another-investigator", "email": "other@example.test", "role": "investigator",
+        "tenant_id": "default", "is_active": True}
+    try:
+        response = client.post(f"/api/v1/cases/{case_id}/evidence/snapshots",
+                               json={"schema_version": 1, "graph": {"nodes": [], "edges": []}})
+        assert response.status_code == 404
+        assert list(vault_root().rglob("*.enc")) == []
+    finally:
+        app.dependency_overrides.pop(get_current_user, None)
