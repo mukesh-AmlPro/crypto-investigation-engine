@@ -1,8 +1,26 @@
+def test_health_schema_migration_backfills_existing_live_result():
+    with connect() as db:
+        db.execute("DROP TABLE IF EXISTS network_health_history")
+        db.execute("DROP TABLE IF EXISTS network_health")
+        db.execute("""CREATE TABLE network_health (
+            network TEXT PRIMARY KEY, status TEXT NOT NULL, latest_block TEXT, checked_at TEXT NOT NULL,
+            latency_ms INTEGER, checks_json TEXT NOT NULL DEFAULT '{}', error TEXT)""")
+        db.execute("""INSERT INTO network_health
+                      (network,status,latest_block,checked_at,latency_ms,checks_json,error)
+                      VALUES (?,?,?,?,?,?,?)""",
+                   ("ethereum", "LIVE", "100", "2026-12-11T00:00:00+00:00", 100, '{"status":"ok"}', None))
+        health.ensure_health_schema(db)
+        migrated = db.execute("SELECT last_success_at FROM network_health WHERE network='ethereum'").fetchone()
+    assert migrated["last_success_at"] == "2026-12-11T00:00:00+00:00"
+
+
 from datetime import datetime, timedelta, timezone
 
 from fastapi.testclient import TestClient
 
+from app.auth import get_current_user
 from app.chains import health
+from app.db import connect
 from app.main import app
 
 
@@ -64,3 +82,14 @@ def test_authenticated_health_history_endpoint_returns_bounded_summary():
     assert payload["last_success_at"] is None
     assert len(payload["events"]) == 1
     assert payload["events"][0]["checks"]["history"] == "partial: limited coverage"
+
+
+
+def test_health_history_endpoint_requires_authentication():
+    saved = app.dependency_overrides.pop(get_current_user, None)
+    try:
+        response = TestClient(app).get("/api/v1/chains/health/history")
+    finally:
+        if saved is not None:
+            app.dependency_overrides[get_current_user] = saved
+    assert response.status_code == 401
