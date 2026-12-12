@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-12 — Cross-platform trace timeout classification (S2.12, partial)
+
+- Use the history request task's cancellation state to distinguish trace-budget expiry from a provider-raised timeout across operating systems.
+- Add a regression for provider-originated timeout classification after Windows CI exposed an event-loop timing race.
+
+
 ## 2026-12-12 — Trace overlap identity (S2.12, partial)
 
 - Cross-page trace deduplication now includes available log, event and output indexes, preserving distinct indexed movements that share a transaction and transfer fields.
