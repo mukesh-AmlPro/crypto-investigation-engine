@@ -6,11 +6,11 @@ Mission: Detect Early. Investigate Deeply. Verify Everything. Prevent Financial 
 
 Expanded V2 strategy and acceptance gates: [V2 mission](docs/roadmap/V2_MISSION.md).
 
-## Overall: 39.26% ▓▓▓▓░░░░░░
+## Overall: 39.42% ▓▓▓▓░░░░░░
 
 Monochrome progress bars and percentages; status labels indicate verification stage.
 
-ACCEPTED: 60 · TESTING: 4 · CODE COMPLETE: 0 · IN PROGRESS: 38 · BLOCKED: 1 · NOT STARTED: 87 · total items: 190
+ACCEPTED: 60 · TESTING: 4 · CODE COMPLETE: 0 · IN PROGRESS: 39 · BLOCKED: 1 · NOT STARTED: 86 · total items: 190
 
 Percentages are calculated from status weights, not estimated: NOT STARTED = 0.00%, IN PROGRESS = 30.00%, BLOCKED = 0.00%, CODE COMPLETE = 60.00%, TESTING = 80.00%, ACCEPTED = 100.00%. Code being complete is not the same as being accepted: ACCEPTED needs CI tests plus a production check with real data.
 
@@ -19,7 +19,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | Wave | Meaning | Items | Progress | Stage |
 |---|---|---|---|---|
 | v1 | Original roadmap: built and accepted in production. | 59 | 100.00% ▓▓▓▓▓▓▓▓▓▓ | Done (accepted in production) |
-| v2 | Expanded V2: global crypto crime prevention and forensic intelligence, 2027–2029; eight tools, no additional standalone products. Existing acceptance evidence retained. | 131 | 11.91% ▓░░░░░░░░░ | Started |
+| v2 | Expanded V2: global crypto crime prevention and forensic intelligence, 2027–2029; eight tools, no additional standalone products. Existing acceptance evidence retained. | 131 | 12.14% ▓░░░░░░░░░ | Started |
 
 ## Sections
 
@@ -28,7 +28,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | [S1 Platform, security and access](#s1) | 57.50% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 15.00% ▓▓░░░░░░░░ | Started | 8 | 0 | 0 | 4 | 0 | 4 |
 | [S2 Data engine and networks](#s2) | 45.33% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 18.00% ▓▓░░░░░░░░ | Started | 5 | 0 | 0 | 6 | 0 | 4 |
 | [S3 AMLPro Trace](#s3) | 41.90% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 18.67% ▓▓░░░░░░░░ | Started | 6 | 2 | 0 | 4 | 0 | 9 |
-| [S4 AMLPro Explorer](#s4) | 42.14% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 10.00% ▓░░░░░░░░░ | Started | 5 | 0 | 0 | 3 | 0 | 6 |
+| [S4 AMLPro Explorer](#s4) | 44.29% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 13.00% ▓░░░░░░░░░ | Started | 5 | 0 | 0 | 4 | 0 | 5 |
 | [S5 AMLPro DeFi](#s5) | 38.18% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 15.00% ▓▓░░░░░░░░ | Started | 3 | 0 | 0 | 4 | 0 | 4 |
 | [S6 AMLPro Monitor](#s6) | 39.44% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 9.17% ▓░░░░░░░░░ | Started | 6 | 1 | 0 | 1 | 0 | 10 |
 | [S7 AMLPro Risk](#s7) | 38.00% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 4.62% ░░░░░░░░░░ | Started | 7 | 0 | 0 | 2 | 0 | 11 |
@@ -129,7 +129,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S3.21 | v2 | P0 | Independent trace verification | **NOT STARTED** | — | Cross-check approved sources and measure at least 95% correctness on supported held-out paths |
 
 <a id="s4"></a>
-## S4 AMLPro Explorer: 42.14% · v1 100.00% · v2 10.00% (Started)
+## S4 AMLPro Explorer: 44.29% · v1 100.00% · v2 13.00% (Started)
 
 | ID | Wave | Priority | Item | Status | Evidence | Next step |
 |---|---|---|---|---|---|---|
@@ -141,7 +141,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S4.6 | v2 | P0 | Three views per transaction: plain-language summary, decoded technical view, raw provider response | **IN PROGRESS** | Draft PR #437 exact head `b2ad52b66a76b824acb53030f2db26bd72cbcdd1` adds a fact-scoped plain-language summary while preserving decoded fields and raw provider JSON; it uses only normalized observed facts and labels optional receipt context. `node --check frontend/intel.js` and five focused transaction-view UI tests passed. Exact-head Linux/Windows backend, frontend, security, browser/XSS, commercial, dependency and live-network workflows passed. PR remains open/unmerged pending review/integration; no unsupported inference is claimed. | Finish exact-head CI and verify no unsupported inference in summary, empty/degraded responses, and existing transaction panels. |
 | S4.7 | v2 | P1 | Contract inspection: proxy implementation, owner/admin roles, verification status, creation transaction | **IN PROGRESS** | Frontend S4.7 slice is committed on `feat/s4-7-contract-evidence-ui`, exact head `c428059306044db0455b96835795c905a89a65b4`, based on main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`. `frontend/index.html` adds an accessible contract-evidence panel; `frontend/intel.js` consumes the existing EVM contract endpoint and renders provider verification, proxy/implementation metadata, ABI entries and provenance using textContent. Missing owner/admin, EIP-1967 slot, creator and creation-transaction fields are explicitly unavailable because the current API does not provide them. Focused isolated Windows tests passed 4/4. Exact-head Linux backend passed 1,133/1 warning/82.26s; frontend syntax, security, browser/XSS and commercial workflows passed. Tier-1 and all-registered network jobs passed; Windows regression remains active; all live Tier-1, configured-source and all-registered network checks passed. PR #439 is draft/open; S4.7 remains IN PROGRESS. Exact-head Linux/Windows backend suites each passed 1,133 tests/1 warning (82.26s/690.57s); frontend syntax, security, browser/XSS, commercial, dependency and all live-network workflows passed. PR #439 remains open/draft and S4.7 remains IN PROGRESS because the API does not supply EIP-1967 slot reads, owner/admin calls, creator or creation-transaction evidence. | Coordinate backend API support for missing contract evidence, then verify integration and production behavior. |
 | S4.8 | v2 | P2 | NFT transfers (ERC-721/1155) in transaction and wallet views | **IN PROGRESS** | Draft PR #440 exact head `7cf2b68b2f0cca2527201d5d027afbf607e529f3` adds existing provider-backed ERC-721/ERC-1155 `token_standard` and `token_id` to transaction and wallet views, with missing-identifier labels and no ownership attribution. `node --check frontend/intel.js` and four focused Windows UI tests passed. Exact-head Linux/Windows backend, frontend, security, browser/XSS, commercial, dependency and live-network workflows passed. PR remains open/unmerged pending review/integration and production evidence. | Integrate the existing provider-backed identifier fields after review; verify NFT display against supported real transfer evidence without ownership attribution. |
-| S4.9 | v2 | P1 | Transaction digital twin expansion | **NOT STARTED** | — | Historical replay, before/after state, asset flow and contract dependencies; extend S4.3–S4.4 |
+| S4.9 | v2 | P1 | Transaction digital twin expansion | **🟢 ACTIVE · IN PROGRESS** | Active frontend work on `feat/s4-9-execution-replay-ui`, created from exact main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`. Audit found provider-backed call frames and token/native movements plus a separate transaction-wide prestate diff, but no intermediate state snapshots or joined step view. PRs #437/#439/#440/#443 do not cover joined call-frame replay. Implementing a read-only execution evidence view linked by existing call indexes, with explicit reverted/unsupported/truncated states and no causal or intermediate-state claims. Focused tests and PR are pending. | Join existing execution-frame and movement evidence with explicit unsupported/partial states; add focused regressions and verify exact-head CI. |
 | S4.10 | v2 | P1 | Advanced transaction search and comparison | **NOT STARTED** | — | Fingerprint by partial details, time, asset, amount and fees |
 | S4.11 | v2 | P1 | Token and NFT intelligence | **NOT STARTED** | — | Creator, holders, concentration, supply, ownership, wash indicators and impersonation |
 | S4.12 | v2 | P1 | Pre-signing safety preview | **NOT STARTED** | — | Unsigned transaction, recipient, network mismatch, poisoning, approvals and expected effects; no signing or custody |
@@ -177,7 +177,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S6.5 | v1 | — | Real-time subscriptions beyond BNB Smart Chain | **ACCEPTED** | Production 2026-12-12: with an Ethereum watch, event_subscriptions showed ethereum active, connected and subscribed (block 0x1960efb) |  |
 | S6.6 | v1 | — | Inflow alert when flagged funds reach a watched address | **ACCEPTED** | backend/app/intel/flagged_inflow.py; backend/tests/test_flagged_inflow.py; alert explanation in frontend/monitoring.js; Production check 2026-12-12 without moving funds: a busy Coinbase wallet blacklisted temporarily and a wallet it pays put on watch; 5 real 'Incoming funds from a flagged address' alerts (high), e.g. 2,256.97 USDC; test entries removed. Found and fixed: a later poll could alert on transfers from before the watch existed |  |
 | S6.7 | v2 | P0 | In-app notification bell for every user (open alerts; sign-up requests for admins) | **TESTING** | tests/test_notifications_ui.py; deployed 2026-12-12 | Owner check in production with the test account |
-| S6.8 | v2 | P0 | Monitoring health centre: last and next check, missed runs, retries, measured alert delay | **🟢 ACTIVE · IN PROGRESS** | Draft PR #444 exact head `47f595eab61340d3148d3a19d7b89cb8c8593bfa`, based on main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`, adds caller-owned `GET /api/v1/monitoring/health/{watch_id}` with last/next check estimates, missed count, retry state, sanitized failure details, and source-to-alert insertion delay basis. Duplicate audit found #427 covers network health, not per-watch health. Exact-head frontend, commercial and security workflows passed; backend, browser-security and live-network workflows are running. Local regression tests were not run; do not mark accepted until exact-head backend CI and integration are verified. | Review exact-head Linux/Windows regression and security results; add per-watch UI only against this verified API contract. |
+| S6.8 | v2 | P0 | Monitoring health centre: last and next check, missed runs, retries, measured alert delay | **🟢 ACTIVE · IN PROGRESS** | Draft PR #444 exact head `47f595eab61340d3148d3a19d7b89cb8c8593bfa`, based on main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`, adds caller-owned `GET /api/v1/monitoring/health/{watch_id}` with last/next check estimates, missed count, retry state, sanitized failure details, and source-to-alert insertion delay basis. Duplicate audit found #427 covers network health, not per-watch health. Exact-head Linux backend passed 1,136 tests/1 warning in 141.99s; frontend, security, browser, commercial, and live-network workflows passed. The Windows regression is still running; local tests were not run. | Verify Windows exact-head regression; then add per-watch UI only against the accepted API contract. |
 | S6.9 | v2 | P1 | Alert grouping and prioritisation (severity, evidence strength, exposure, freshness) with analyst override | **NOT STARTED** | — | Group repeats per watch and rule; priority score with audit of overrides |
 | S6.10 | v2 | P1 | Sanctions-change alert: a new designation matches a watched or previously screened address | **NOT STARTED** | — | Diff each OFAC refresh and raise alerts |
 | S6.11 | v2 | P1 | Risk-change alert when new evidence moves a watched wallet to a higher band | **NOT STARTED** | — | Re-score watched wallets after label or list updates |
