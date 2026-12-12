@@ -26,8 +26,10 @@ def parse_requirements(contents: str) -> dict[str, str]:
     found: dict[str, str] = {}
     for line_number, line in enumerate(contents.splitlines(), 1):
         declaration = line.split("#", 1)[0].strip()
-        if not declaration or declaration.startswith("-"):
+        if not declaration:
             continue
+        if declaration.startswith("-"):
+            raise ValueError(f"unsupported requirements option at line {line_number}")
         match = re.match(r"^([A-Za-z0-9][A-Za-z0-9._-]*)", declaration)
         if not match:
             raise ValueError(f"unsupported requirement syntax at line {line_number}")
@@ -136,8 +138,11 @@ def validate(root: Path, manifest: dict[str, Any]) -> tuple[list[str], list[str]
             evidence_path = _safe_repo_path(root, license_file)
             if evidence_path is None or not evidence_path.is_file():
                 errors.append(f"license_file missing or unsafe for {asset_path}: {license_file}")
-        if license_header and license_header not in file_path.read_text(encoding="utf-8", errors="replace"):
-            errors.append(f"declared license_header is absent from {asset_path}")
+        if license_header is not None:
+            if not isinstance(license_header, str) or not license_header.strip():
+                errors.append(f"license_header must be nonempty text for {asset_path}")
+            elif license_header not in file_path.read_text(encoding="utf-8", errors="replace"):
+                errors.append(f"declared license_header is absent from {asset_path}")
         if record.get("review_status") == "REVIEWED" and not (license_file or license_header):
             errors.append(f"reviewed asset lacks in-repository licence evidence: {asset_path}")
         if record.get("review_status") == "PARTIAL" and not (license_file or license_header):
@@ -200,8 +205,11 @@ def _validate_evidence_record(record: dict[str, Any], label: str, root: Path, er
     ):
         errors.append(f"{label}: evidence/source URL must use HTTPS")
     version_status = record.get("version_status")
-    if version_status not in {"RECORDED", "UNKNOWN", "NOT_PINNED", "PINNED"}:
+    allowed_versions = {"RECORDED", "UNKNOWN", "NOT_PINNED", "PINNED"}
+    if not isinstance(version_status, str) or version_status not in allowed_versions:
         errors.append(f"{label}: invalid version_status")
+    elif version_status == "RECORDED" and not record.get("version"):
+        errors.append(f"{label}: RECORDED version_status requires a version value")
 
 
 def main() -> int:
