@@ -10,6 +10,7 @@
     ['loginForm', 'codeForm', 'forgotForm', 'resetForm', 'mfaForm', 'enrollPanel', ...forms].forEach(f => byId(f) && byId(f).classList.add('hidden'));
     byId(id).classList.remove('hidden');
     byId('authLinks').classList.add('hidden');
+    if (byId('signupBtnWrap')) byId('signupBtnWrap').classList.add('hidden');
     byId('authTitle').textContent = id === 'signupForm' ? 'Create account' : 'Verify your email';
     byId('authSubtitle').textContent = id === 'signupForm' ? 'Request access to AMLPro Crypto Investigator.' : 'One step left before the Super Admin reviews your request.';
   }
@@ -61,6 +62,8 @@
     fetch('/api/v1/auth/options', { credentials: 'same-origin' }).then(r => r.json()).then(o => {
       const on = !!(o && o.signup);
       byId('signupLinkWrap').classList.toggle('hidden', !on);
+      if (byId('signupBtnWrap')) byId('signupBtnWrap').classList.toggle('hidden', !on);
+      if (on && location.hash === '#signup') byId('signupLink').click();  // home page "Get Started" opens the form
       byId('noSignupHint').classList.toggle('hidden', on);
     }).catch(() => byId('noSignupHint').classList.remove('hidden'));
 
@@ -75,6 +78,7 @@
 
     rules(byId('suPassword'), byId('suPassword2'), byId('suRules'), byId('suSubmit'));
     byId('signupLink').addEventListener('click', e => { e.preventDefault(); byId('loginMessage').classList.add('hidden'); showOnly('signupForm'); byId('suName').focus(); });
+    if (byId('signupBtn')) byId('signupBtn').addEventListener('click', () => byId('signupLink').click());
     byId('suBack').addEventListener('click', () => showAuth('login'));
     byId('vfBack').addEventListener('click', () => showAuth('login'));
     byId('suHaveCode').addEventListener('click', () => openVerify(byId('suEmail').value.trim().toLowerCase()));

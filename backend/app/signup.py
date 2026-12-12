@@ -111,7 +111,7 @@ class SignupIn(BaseModel):
     email: str = Field(min_length=3, max_length=254)
     organization: str = Field(default="", max_length=120)
     password: str = Field(min_length=12, max_length=256)
-    accept_terms: bool = False  # "I am 18 or older and accept the Terms and Privacy Policy" (required)
+    accept_terms: bool = False  # "I agree to the Terms and Privacy Policy" (required)
 
 
 class VerifyIn(BaseModel):
@@ -144,7 +144,7 @@ def signup(payload: SignupIn, request: Request):
     if any(not ch.isprintable() for ch in name + org):
         raise HTTPException(status_code=422, detail="Name and organisation must be plain text")
     if payload.accept_terms is not True:
-        raise HTTPException(status_code=422, detail="Please confirm you are 18 or older and accept the Terms and Privacy Policy")
+        raise HTTPException(status_code=422, detail="Please accept the Terms and Privacy Policy")
     validate_new_password(payload.password)
     with db_connect() as db:
         ensure_schema(db)
