@@ -372,7 +372,7 @@
           "status": "TESTING",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "Draft [PR #420](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/420), branch `feat/s2-9-screening-sync-freshness`, exact head `85b1f226f81ae717ada0fbb3c170b74a3b7861e1` from main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`: exposes sanctions sync freshness/warning metadata in wallet and transaction screening results without raw error text or provider URLs; tests cover fresh, failed latest sync, >48-hour stale, no dataset and transaction participant propagation. Linux passed 1,135 tests/1 warning; frontend syntax, security, browser and commercial checks passed. Windows and live checks remain in progress; S2.9 remains TESTING pending completion and required production verification.",
+          "evidence": "Backend draft [PR #420](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/420), exact head `85b1f226f81ae717ada0fbb3c170b74a3b7861e1`, exposes sanctions freshness/warning data without raw errors or provider URLs. Linux passed 1,135 tests/1 warning; frontend syntax, security, browser, commercial and live-network checks passed; Windows is running. A complementary frontend branch `feat/s2-9-screening-sync-ui-stacked` is based on green PR #406 head `31991fa5cff2b2b346606bceae52c3c1c1b792c0` to avoid overlapping edits; implementation/tests are underway. S2.9 remains TESTING pending both slices, CI and required production verification.",
           "next": "Production check after deploy",
           "active_execution": {
             "agent_id": "/root/backend_s28",
@@ -381,8 +381,8 @@
             "latest_commit": "85b1f226f81ae717ada0fbb3c170b74a3b7861e1",
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/420",
             "agent_active": true,
-            "activity": "PR #420 exact head 85b1f226f81ae717ada0fbb3c170b74a3b7861e1: Linux backend passed 1,135 tests/1 warning; frontend syntax, security, browser and commercial checks passed. Windows backend and live-network checks remain in progress. Provider-key-only checks are not claimed; S2.9 remains TESTING pending remaining checks and production verification.",
-            "stage": "Linux backend/frontend/security/browser/commercial passed; Windows backend and live checks running",
+            "activity": "Backend PR #420 adds sanctions freshness metadata to wallet/transaction results; Linux passed 1,135 tests/1 warning, frontend/security/browser/commercial/live checks passed, Windows remains running. Frontend agent is implementing the sync-status display on a separate stacked branch based on the green PR #406 head; no merge or acceptance claimed.",
+            "stage": "Backend PR #420 Windows regression running; complementary frontend implementation underway",
             "workflow_runs": [
               {
                 "id": 49013690375,
@@ -427,7 +427,18 @@
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49013690510"
               }
             ],
-            "verified_at": "2026-12-12 19:06:43 UTC"
+            "verified_at": "2026-12-12 19:12:00 UTC",
+            "parallel_agents": [
+              {
+                "agent_id": "/root/frontend_s68",
+                "role": "Frontend Engineering",
+                "branch": "feat/s2-9-screening-sync-ui-stacked",
+                "base_branch": "feat/s7-8-sanctions-match-evidence-ui",
+                "base_sha": "31991fa5cff2b2b346606bceae52c3c1c1b792c0",
+                "agent_active": true,
+                "activity": "Adding sync source/time/publication/warning display to existing address and transaction screening results against PR #420 contract; stacked PR avoids conflicts with #406."
+              }
+            ]
           }
         },
         {
@@ -1873,9 +1884,9 @@
             "role": "Frontend Engineering",
             "branch": "feat/s12-14-public-safety-portal",
             "latest_commit": "f4d904d1ec7b26b236efbbf2b6e75e6680ed1ed3",
-            "agent_active": true,
-            "activity": "PR #419 exact head f4d904d1ec7b26b236efbbf2b6e75e6680ed1ed3: Linux backend passed 1,137 tests/1 warning; frontend, security, browser and commercial checks passed. Windows backend and live-network workflows remain in progress after a test-only assertion fix. No acceptance claimed.",
-            "stage": "Linux backend/frontend/security/browser/commercial passed; Windows backend and live checks running",
+            "agent_active": false,
+            "activity": "PR #419 exact head f4d904d1ec7b26b236efbbf2b6e75e6680ed1ed3: Linux and Windows each passed 1,137 tests/1 warning (66.07s and 358.42s); frontend, security, browser, commercial and all live-network workflows passed. PR remains open; S12.14 is IN PROGRESS pending review and authorized integration/production acceptance.",
+            "stage": "All exact-head automated and live checks passed; awaiting review and acceptance",
             "workflow_runs": [
               {
                 "id": 49013606898,
@@ -1901,8 +1912,8 @@
               {
                 "id": 49013605854,
                 "name": "AMLPro Trace Backend Tests",
-                "status": "in_progress",
-                "conclusion": null,
+                "status": "completed",
+                "conclusion": "success",
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49013605854"
               },
               {
@@ -1915,15 +1926,15 @@
               {
                 "id": 49013605775,
                 "name": "AMLPro Live Network Smoke Checks",
-                "status": "in_progress",
-                "conclusion": null,
+                "status": "completed",
+                "conclusion": "success",
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49013605775"
               }
             ],
-            "verified_at": "2026-12-12 19:06:43 UTC",
+            "verified_at": "2026-12-12 19:12:00 UTC",
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/419"
           },
-          "evidence": "Draft [PR #419](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/419), branch `feat/s12-14-public-safety-portal`, current head `f4d904d1ec7b26b236efbbf2b6e75e6680ed1ed3`: adds `frontend/public-safety.html`, discoverable product navigation and focused route/content tests. Linux backend passed 1,137 tests/1 warning; frontend, security, browser and commercial checks passed. Windows backend and live-network checks remain in progress. Not complete or accepted."
+          "evidence": "Draft [PR #419](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/419), branch `feat/s12-14-public-safety-portal`, exact head `f4d904d1ec7b26b236efbbf2b6e75e6680ed1ed3`: adds `frontend/public-safety.html`, discoverable product navigation and focused route/content tests. Linux and Windows each passed 1,137 tests/1 warning; frontend, security, browser, commercial and all live-network workflows passed. S12.14 remains IN PROGRESS and is not accepted; review and authorized integration/production acceptance remain."
         },
         {
           "id": "S12.15",
