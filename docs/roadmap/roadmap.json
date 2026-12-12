@@ -1210,8 +1210,8 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "Frontend S4.7 slice is committed on `feat/s4-7-contract-evidence-ui`, exact head `c428059306044db0455b96835795c905a89a65b4`, based on main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`. `frontend/index.html` adds an accessible contract-evidence panel; `frontend/intel.js` consumes the existing EVM contract endpoint and renders provider verification, proxy/implementation metadata, ABI entries and provenance using textContent. Missing owner/admin, EIP-1967 slot, creator and creation-transaction fields are explicitly unavailable because the current API does not provide them. Focused isolated Windows tests passed 4/4. Exact-head Linux backend passed 1,133/1 warning/82.26s; frontend syntax, security, browser/XSS and commercial workflows passed. Tier-1 and all-registered network jobs passed; Windows regression remains active; all live Tier-1, configured-source and all-registered network checks passed. PR #439 is draft/open; S4.7 remains IN PROGRESS.",
-          "next": "Verify exact-head Windows and configured-source results; backend API work remains necessary to complete missing contract evidence.",
+          "evidence": "Frontend S4.7 slice is committed on `feat/s4-7-contract-evidence-ui`, exact head `c428059306044db0455b96835795c905a89a65b4`, based on main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`. `frontend/index.html` adds an accessible contract-evidence panel; `frontend/intel.js` consumes the existing EVM contract endpoint and renders provider verification, proxy/implementation metadata, ABI entries and provenance using textContent. Missing owner/admin, EIP-1967 slot, creator and creation-transaction fields are explicitly unavailable because the current API does not provide them. Focused isolated Windows tests passed 4/4. Exact-head Linux backend passed 1,133/1 warning/82.26s; frontend syntax, security, browser/XSS and commercial workflows passed. Tier-1 and all-registered network jobs passed; Windows regression remains active; all live Tier-1, configured-source and all-registered network checks passed. PR #439 is draft/open; S4.7 remains IN PROGRESS. Exact-head Linux/Windows backend suites each passed 1,133 tests/1 warning (82.26s/690.57s); frontend syntax, security, browser/XSS, commercial, dependency and all live-network workflows passed. PR #439 remains open/draft and S4.7 remains IN PROGRESS because the API does not supply EIP-1967 slot reads, owner/admin calls, creator or creation-transaction evidence.",
+          "next": "Coordinate backend API support for missing contract evidence, then verify integration and production behavior.",
           "active_execution": {
             "agent_id": "/root/frontend_s68",
             "role": "Frontend Engineering",
@@ -1219,9 +1219,9 @@
             "base_branch": "main",
             "base_sha": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
             "latest_commit": "c428059306044db0455b96835795c905a89a65b4",
-            "agent_active": true,
-            "activity": "Linux backend 1,133 passed/1 warning; frontend/security/browser/commercial, Tier-1/configured-source/all-registered passed. Windows regression remains active.",
-            "stage": "Linux backend and all live checks passed; Windows regression remains running",
+            "agent_active": false,
+            "activity": "PR #439 exact-head all six workflows passed. Draft PR remains open/unmerged; frontend agent moved to S4.8 audit. API fields remain incomplete.",
+            "stage": "Exact-head CI passed; integration/API coverage pending",
             "workflow_runs": [
               {
                 "id": 49030359875,
@@ -1266,7 +1266,7 @@
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49030359974"
               }
             ],
-            "verified_at": "2026-12-12 22:16:00 UTC",
+            "verified_at": "2026-12-12 21:57:00 UTC",
             "stale": false,
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/439"
           }
@@ -1277,7 +1277,17 @@
           "status": "NOT STARTED",
           "wave": "v2",
           "priority": "P2",
-          "next": "Decode TransferSingle/TransferBatch and ERC-721 Transfer"
+          "next": "Decode TransferSingle/TransferBatch and ERC-721 Transfer",
+          "active_execution": {
+            "agent_id": "/root/frontend_s68",
+            "role": "Frontend Engineering",
+            "activity": "Auditing NFT transfer decoding and existing wallet/transaction UI coverage before deciding the smallest non-duplicative implementation.",
+            "stage": "Analysing",
+            "agent_active": true,
+            "workflow_runs": [],
+            "verified_at": "2026-12-12 21:57:00 UTC",
+            "stale": false
+          }
         },
         {
           "id": "S4.9",
