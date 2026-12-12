@@ -61,7 +61,7 @@
     if (!byId('signupForm')) return;
     fetch('/api/v1/auth/options', { credentials: 'same-origin' }).then(r => r.json()).then(o => {
       const on = !!(o && o.signup);
-      byId('signupLinkWrap').classList.toggle('hidden', !on);
+      byId('signupLinkWrap').classList.add('hidden');  // the full-width button below is the one visible entry point
       if (byId('signupBtnWrap')) byId('signupBtnWrap').classList.toggle('hidden', !on);
       if (on && location.hash === '#signup') byId('signupLink').click();  // home page "Get Started" opens the form
       byId('noSignupHint').classList.toggle('hidden', on);

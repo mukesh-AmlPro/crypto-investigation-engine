@@ -29,7 +29,8 @@ def test_cinematic_hero_has_headline_badge_3d_scene_and_safe_fallbacks():
 
 def test_interactive_fund_flow_canvas_is_wired_labelled_and_licensed():
     html = (FRONTEND / "home.html").read_text(encoding="utf-8")
-    assert '<script type="module" src="/dashboard/fundflow3d.bundle.js"></script>' in html
+    assert '<script type="module" src="/dashboard/ffloader.js"></script>' in html  # loads the bundle on demand
+    assert "/dashboard/fundflow3d.bundle.js" in (FRONTEND / "ffloader.js").read_text(encoding="utf-8")
     for marker in ('id="ff3d"', 'class="ff-drawer"', 'class="ff-timeline"', "Illustrative visualisation · not live data",
                    "Read-only · never holds funds or keys", 'id="searchForm"', "data-demo-trace"):
         assert marker in html
