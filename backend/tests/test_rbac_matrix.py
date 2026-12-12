@@ -20,6 +20,8 @@ SUPER_ADMIN_ONLY = {
     "GET /api/v1/auth/users", "POST /api/v1/auth/users", "PATCH /api/v1/auth/users/{user_id}",
     "POST /api/v1/auth/users/{user_id}/mfa/reset", "POST /api/v1/auth/users/{user_id}/password/reset", "POST /api/v1/auth/email/test", "GET /api/v1/auth/signups", "POST /api/v1/auth/signups/{user_id}/approve", "POST /api/v1/auth/signups/{user_id}/reject", "POST /api/v1/auth/users/{user_id}/sessions/revoke",
     "DELETE /api/v1/cases/{case_id}/evidence/files/{file_id}",
+    "PATCH /api/v1/cases/{case_id}/legal-hold", "POST /api/v1/cases/{case_id}/deletion-request",
+    "PATCH /api/v1/workspace/investigations/{iid}/legal-hold",
     "PATCH /api/v1/cases/{case_id}/evidence/files/{file_id}/legal-hold",
     "POST /api/v1/chains/health/check", "POST /api/v1/intel/sanctions/update",
     "POST /api/v1/labels/import", "GET /api/v1/labels/review-queue", "POST /api/v1/labels/records/{label_id}/review",
