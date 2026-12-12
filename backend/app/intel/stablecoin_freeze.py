@@ -28,13 +28,15 @@ _FREEZE_METHODS = {
     ("ethereum", "USDC"): "isBlacklisted(address)",
     ("tron", "USDT"): "isBlackListed(address)",
 }
+_ASSETS_BY_NETWORK_AND_SYMBOL = {
+    (asset["network"], asset["symbol"]): asset for asset in issuer_asset_records()
+}
 CONTRACTS = {}
-for _asset in issuer_asset_records():
-    _key = (_asset["network"], _asset["symbol"])
-    _method = _FREEZE_METHODS.get(_key)
-    if _method:
-        CONTRACTS.setdefault(_asset["network"], []).append({
-            "token": _asset["symbol"],
+for (_network, _symbol), _method in _FREEZE_METHODS.items():
+    _asset = _ASSETS_BY_NETWORK_AND_SYMBOL.get((_network, _symbol))
+    if _asset:
+        CONTRACTS.setdefault(_network, []).append({
+            "token": _symbol,
             "issuer": _asset["issuer"],
             "contract": _asset["identifier"],
             "function": _method,
