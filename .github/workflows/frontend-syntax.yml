@@ -59,6 +59,9 @@ jobs:
       - name: Run incident examples UI regressions
         run: node --test scripts/tests/test_examples_ui.cjs
 
+      - name: Run module map UI regressions
+        run: node --test scripts/tests/test_modulesmap_ui.cjs
+
       - name: Run case AI UI regressions
         run: node --test scripts/tests/test_caseai_ui.cjs
 

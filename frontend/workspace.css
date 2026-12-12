@@ -77,3 +77,7 @@ body{font-feature-settings:"cv11","ss01";text-rendering:optimizeLegibility}
 }
 .formrow .pw-wrap{flex:1 1 220px;min-width:0}
 .pw-wrap .field{width:100%;min-width:0;box-sizing:border-box}
+/* Overview: where each module lives */
+.modmap{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.modtile{border:1px solid var(--line,#e4e7ec);border-radius:12px;padding:10px 12px}
+.modlinks{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:6px;font-size:13px}
