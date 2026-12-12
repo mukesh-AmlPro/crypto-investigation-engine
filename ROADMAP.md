@@ -36,7 +36,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | [S9 AMLPro Assistant and LLM engine](#s9) | 35.38% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 6.67% ▓░░░░░░░░░ | Started | 4 | 0 | 0 | 2 | 0 | 7 |
 | [S10 OSINT engine](#s10) | 23.08% ▓▓░░░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 9.09% ▓░░░░░░░░░ | Started | 3 | 0 | 0 | 0 | 0 | 10 |
 | [S11 Admin control centre](#s11) | 53.75% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 7.50% ▓░░░░░░░░░ | Started | 4 | 0 | 0 | 1 | 0 | 3 |
-| [S12 Website, design and legal](#s12) | 45.00% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 23.00% ▓▓░░░░░░░░ | Started | 4 | 1 | 0 | 5 | 0 | 4 |
+| [S12 Website, design and legal](#s12) | 45.00% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 23.00% ▓▓░░░░░░░░ | Started | 4 | 1 | 0 | 5 | 0 | 4 |
 | [S13 Knowledge and research programme](#s13) | 6.67% ▓░░░░░░░░░ | — | 6.67% ▓░░░░░░░░░ | Started | 0 | 0 | 0 | 2 | 0 | 7 |
 
 ## Deferred by the owner (not counted in the percentages)
