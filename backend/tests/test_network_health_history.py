@@ -8,10 +8,17 @@ def test_health_schema_migration_backfills_existing_live_result():
         db.execute("""INSERT INTO network_health
                       (network,status,latest_block,checked_at,latency_ms,checks_json,error)
                       VALUES (?,?,?,?,?,?,?)""",
-                   ("ethereum", "LIVE", "100", "2026-12-11T00:00:00+00:00", 100, '{"status":"ok"}', None))
+                   ("ethereum", "LIVE", "100", "2026-12-11T00:00:00+00:00", 100,
+                    '{"status":"failed: https://rpc.example/?token=PRIVATE_SENTINEL'}',
+                    "https://rpc.example/?token=PRIVATE_SENTINEL"))
         health.ensure_health_schema(db)
-        migrated = db.execute("SELECT last_success_at FROM network_health WHERE network='ethereum'").fetchone()
+        migrated = db.execute(
+            "SELECT last_success_at, checks_json, error FROM network_health WHERE network='ethereum'"
+        ).fetchone()
     assert migrated["last_success_at"] == "2026-12-11T00:00:00+00:00"
+    assert "PRIVATE_SENTINEL" not in migrated["checks_json"]
+    assert "PRIVATE_SENTINEL" not in migrated["error"]
+    assert migrated["error"] == "provider_error"
 
 
 from datetime import datetime, timedelta, timezone
