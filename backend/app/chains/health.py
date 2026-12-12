@@ -472,6 +472,8 @@ def load_history(network: str | None = None, limit: int = 20) -> dict:
                     "source_id": source["source_id"], "source_name": source["source_name"],
                     "attribution": source["attribution"], "status": source["status"],
                     "checked_at": source["checked_at"], "last_success_at": source["last_success_at"],
+                    "check_age_seconds": _age_seconds(source["checked_at"], observed_at),
+                    "last_success_age_seconds": _age_seconds(source["last_success_at"], observed_at),
                     "latency_ms": source["latency_ms"], "error_code": source["error_code"],
                     "events": [dict(event) for event in source_events],
                 })
