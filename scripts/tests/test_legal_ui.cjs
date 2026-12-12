@@ -38,3 +38,24 @@ test('no third-party scripts, embeds or tracking on public pages', () => {
     assert.doesNotMatch(read(f), /google-analytics|googletagmanager|facebook\.net|hotjar|clarity\.ms/i, f);
   }
 });
+
+test('homepage has one resources collection and an eight-module tour', () => {
+  const html = read('home.html');
+  assert.equal((html.match(/id="resources"/g) || []).length, 1);
+  const resources = html.slice(html.indexOf('<section id="resources"'), html.indexOf('<section id="docs"'));
+  assert.equal((resources.match(/class="card"/g) || []).length, 4);
+  for (const heading of ['Investigation guides', 'Scam and phishing awareness', 'Official sources', 'How to read results']) {
+    assert.equal((resources.match(new RegExp('<h3>' + heading.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '</h3>', 'g')) || []).length, 1, heading);
+  }
+  assert.doesNotMatch(resources, /aria-hidden="true" inert/);
+
+  const modules = ['trace', 'explorer', 'defi', 'monitor', 'risk', 'cases', 'assistant', 'utilities'];
+  const tabModules = [...html.matchAll(/<button class="ttab"[^>]*data-module="([^"]+)"/g)].map(match => match[1]);
+  const sceneModules = [...html.matchAll(/<div class="scene [^"]+" data-module="([^"]+)"/g)].map(match => match[1]);
+  assert.deepEqual(tabModules, modules);
+  assert.deepEqual(sceneModules, modules);
+  assert.match(html, /Illustrative demo data · not live/);
+  assert.match(html, /@media\(max-width:1000px\)\{\.resources-grid/);
+  assert.match(html, /@media\(max-width:620px\)\{\.resources-grid/);
+});
+
