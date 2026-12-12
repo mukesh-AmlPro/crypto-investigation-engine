@@ -78,7 +78,7 @@ def stage(items: list[dict], weights: dict) -> str:
 
 
 def pct_cell(items: list[dict], weights: dict) -> str:
-    return f"{percent(items, weights):.2f}% {bar(percent(items, weights))}" if items else "—"
+    return f"{percent(items, weights):.2f}% {bar(round(percent(items, weights)))}" if items else "—"
 
 
 def bar(p: int) -> str:
@@ -101,7 +101,7 @@ def render(data: dict) -> str:
         "",
         "Expanded V2 strategy and acceptance gates: [V2 mission](docs/roadmap/V2_MISSION.md).",
         "",
-        f"## Overall: {overall:.2f}% {bar(overall)}",
+        f"## Overall: {overall:.2f}% {bar(round(overall))}",
         "",
         "Monochrome progress bars and percentages; status labels indicate verification stage.",
         "",
@@ -130,7 +130,7 @@ def render(data: dict) -> str:
         c = Counter(i["status"] for i in s["items"])
         p = percent(s["items"], w)
         s2 = wave(s["items"], "v2")
-        out.append(f"| [{s['id']} {s['name']}](#{s['id'].lower()}) | {p:.2f}% {bar(p)} | "
+        out.append(f"| [{s['id']} {s['name']}](#{s['id'].lower()}) | {p:.2f}% {bar(round(p))} | "
                    f"{pct_cell(wave(s['items'], 'v1'), w)} | {pct_cell(s2, w)} | {stage(s2, w)} | "
                    + " | ".join(str(c.get(k, 0)) for k in ORDER) + " |")
     deferred = data.get("deferred", [])
