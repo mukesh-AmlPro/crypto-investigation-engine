@@ -13,6 +13,7 @@ import re
 import json
 import sys
 import time
+from datetime import datetime, timezone
 
 from app.chains.base import ChainError, NotConfigured, NotSupported, now_iso
 from app.chains.registry import ORDER, get_adapter
@@ -94,6 +95,39 @@ def ensure_health_schema(db) -> None:
     )""")
     db.execute("""CREATE INDEX IF NOT EXISTS idx_network_health_history_latest
                   ON network_health_history(network, id DESC)""")
+    db.execute("""CREATE TABLE IF NOT EXISTS network_health_job_history (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        kind TEXT NOT NULL,
+        status TEXT NOT NULL,
+        started_at TEXT NOT NULL,
+        finished_at TEXT NOT NULL,
+        duration_ms INTEGER NOT NULL,
+        network_count INTEGER NOT NULL,
+        live_count INTEGER NOT NULL DEFAULT 0,
+        partial_count INTEGER NOT NULL DEFAULT 0,
+        degraded_count INTEGER NOT NULL DEFAULT 0,
+        offline_count INTEGER NOT NULL DEFAULT 0,
+        other_count INTEGER NOT NULL DEFAULT 0,
+        error_code TEXT
+    )""")
+    db.execute("""CREATE INDEX IF NOT EXISTS idx_network_health_jobs_latest
+                  ON network_health_job_history(id DESC)""")
+
+
+def _age_seconds(timestamp: str | None, now: datetime | None = None) -> int | None:
+    """Age of a recorded health observation, not blockchain-head lag."""
+    if not isinstance(timestamp, str) or not timestamp:
+        return None
+    try:
+        parsed = datetime.fromisoformat(timestamp.replace("Z", "+00:00"))
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=timezone.utc)
+        moment = now or datetime.now(timezone.utc)
+        if moment.tzinfo is None:
+            moment = moment.replace(tzinfo=timezone.utc)
+        return max(0, int((moment - parsed).total_seconds()))
+    except (OverflowError, TypeError, ValueError):
+        return None
 
 
 def _safe_check_state(value) -> str:
@@ -383,6 +417,10 @@ def load() -> dict:
         if item["last_success_at"] is None and item["status"] == "LIVE":
             item["last_success_at"] = item["checked_at"]
         items[item["network"]] = item
+    observed_at = datetime.now(timezone.utc)
+    for item in items.values():
+        item["check_age_seconds"] = _age_seconds(item.get("checked_at"), observed_at)
+        item["last_success_age_seconds"] = _age_seconds(item.get("last_success_at"), observed_at)
     return items
 
 
@@ -404,9 +442,10 @@ def load_history(network: str | None = None, limit: int = 20) -> dict:
             if not rows:
                 continue
             current = db.execute(
-                "SELECT last_success_at FROM network_health WHERE network=?", (name,)
+                "SELECT last_success_at, checked_at FROM network_health WHERE network=?", (name,)
             ).fetchone()
             last_success_at = current["last_success_at"] if current else None
+            observed_at = datetime.now(timezone.utc)
             events = []
             for row in rows:
                 checks = json.loads(row["checks_json"] or "{}")
@@ -436,8 +475,81 @@ def load_history(network: str | None = None, limit: int = 20) -> dict:
                     "latency_ms": source["latency_ms"], "error_code": source["error_code"],
                     "events": [dict(event) for event in source_events],
                 })
-            result[name] = {"last_success_at": last_success_at, "events": events, "sources": sources}
+            result[name] = {
+                "last_success_at": last_success_at,
+                "last_success_age_seconds": _age_seconds(last_success_at, observed_at),
+                "checked_at": current["checked_at"] if current else None,
+                "check_age_seconds": _age_seconds(current["checked_at"], observed_at) if current else None,
+                "events": events, "sources": sources,
+            }
     return result
+
+
+def record_job_run(*, kind: str, status: str, started_at: str, finished_at: str, duration_ms: int,
+                   results: list[dict] | None = None, target_count: int = 0, error_code: str | None = None) -> None:
+    """Persist a bounded summary of one background or admin-triggered health check."""
+    kinds = {"scheduled_full", "scheduled_offline_recheck", "admin_manual"}
+    statuses = {"completed", "failed", "cancelled"}
+    safe_error_codes = {"provider_error", "internal_error"}
+    if kind not in kinds or status not in statuses:
+        raise ValueError("Invalid health job kind or status")
+    if type(duration_ms) is not int or duration_ms < 0:
+        raise ValueError("Invalid health job duration")
+    if type(target_count) is not int or target_count < 0:
+        raise ValueError("Invalid health job target count")
+    if error_code not in safe_error_codes:
+        error_code = None
+    counts = {"LIVE": 0, "PARTIAL": 0, "DEGRADED": 0, "OFFLINE": 0}
+    for result in results or []:
+        result_status = result.get("status")
+        if result_status in counts:
+            counts[result_status] += 1
+    network_count = len(results) if results is not None else target_count
+    other_count = max(0, network_count - sum(counts.values()))
+    with connect() as db:
+        ensure_health_schema(db)
+        db.execute("""INSERT INTO network_health_job_history
+                      (kind,status,started_at,finished_at,duration_ms,network_count,live_count,partial_count,
+                       degraded_count,offline_count,other_count,error_code)
+                      VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
+                   (kind, status, started_at, finished_at, duration_ms, network_count,
+                    counts["LIVE"], counts["PARTIAL"], counts["DEGRADED"], counts["OFFLINE"],
+                    other_count, error_code))
+        db.execute("""DELETE FROM network_health_job_history
+                      WHERE id NOT IN (SELECT id FROM network_health_job_history ORDER BY id DESC LIMIT 100)""")
+
+
+def load_job_history(limit: int = 20) -> list[dict]:
+    """Return a bounded newest-first job summary with only fixed, coarse fields."""
+    limit = max(1, min(int(limit), 50))
+    with connect() as db:
+        ensure_health_schema(db)
+        rows = db.execute("""SELECT kind,status,started_at,finished_at,duration_ms,network_count,
+                                    live_count,partial_count,degraded_count,offline_count,other_count,error_code
+                             FROM network_health_job_history ORDER BY id DESC LIMIT ?""", (limit,)).fetchall()
+    return [dict(row) for row in rows]
+
+
+async def run_check_job(kind: str, networks: list[str] | None = None, *, retry_offline: bool = False,
+                        retry_delay: float = 30) -> list[dict]:
+    """Run and record one health-check job, preserving exceptions for manual callers."""
+    started_at = now_iso()
+    started = time.monotonic()
+    target_count = len(networks) if networks is not None else len(ORDER)
+    try:
+        results = await check_all(networks, retry_offline=retry_offline, retry_delay=retry_delay)
+    except asyncio.CancelledError:
+        record_job_run(kind=kind, status="cancelled", started_at=started_at, finished_at=now_iso(),
+                       duration_ms=max(0, int((time.monotonic() - started) * 1000)), target_count=target_count)
+        raise
+    except Exception as exc:
+        record_job_run(kind=kind, status="failed", started_at=started_at, finished_at=now_iso(),
+                       duration_ms=max(0, int((time.monotonic() - started) * 1000)), target_count=target_count,
+                       error_code="provider_error" if isinstance(exc, ChainError) else "internal_error")
+        raise
+    record_job_run(kind=kind, status="completed", started_at=started_at, finished_at=now_iso(),
+                   duration_ms=max(0, int((time.monotonic() - started) * 1000)), results=results)
+    return results
 
 
 async def check_all(networks: list[str] | None = None, deep: bool = True, retry_offline: bool = False,
@@ -517,9 +629,9 @@ async def background_loop(first_delay: float = 90) -> None:
         age = _latest_check_age_hours()
         try:
             if age is None or age >= hours:
-                await check_all(retry_offline=True)
+                await run_check_job("scheduled_full", retry_offline=True)
             elif (due := _offline_due()):
-                await check_all(due)
+                await run_check_job("scheduled_offline_recheck", due)
         except Exception as exc:  # keep the loop alive; the next run tries again
             log.warning("scheduled network check failed: %s", type(exc).__name__)
         await asyncio.sleep(tick)
