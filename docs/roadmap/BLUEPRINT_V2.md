@@ -2,9 +2,9 @@
 
 Source: the owner's AMLPro improvement proposal, shared on 2026-12-12. It contained a website audit, an eight-product feature blueprint, OSINT ideas and an engineering plan. Every suggestion was checked against the current code. Each one then went into one of three groups.
 
-## 1. Added to the roadmap (61 items, wave "v2")
+## 1. Added to the roadmap (67 items, wave "v2")
 
-Each item sits in the section of the product it improves (S1–S12) and carries a priority (P0–P3). Its starting status reflects what already exists in code. Partly built work is IN PROGRESS, with the existing evidence named; new work is NOT STARTED. `ROADMAP.md` shows v1 and v2 progress, and the stage, for every section.
+Each item sits in the section of the product it improves (S1–S12; research and knowledge work in the new S13) and carries a priority (P0–P3). Its starting status reflects what already exists in code. Partly built work is IN PROGRESS, with the existing evidence named; new work is NOT STARTED. `ROADMAP.md` shows v1 and v2 progress, and the stage, for every section.
 
 The P0 items, which make the biggest difference for compliance officers, should be built first:
 
@@ -16,6 +16,32 @@ The P0 items, which make the biggest difference for compliance officers, should 
 - S8.6 evidence ledger · S8.8 decision log
 - S9.6 evidence-cited explanations
 - S12.7 public claim accuracy · S12.8 methodology and data-source pages
+
+## How much better will AMLPro be?
+
+There is no honest "x times better" figure without real users, so AMLPro uses a measurable proxy: how much of the
+full roadmap (v1 + v2 + deferred items) is delivered, weighted by how much a compliance officer or crypto analyst
+depends on each capability (P0 = 3, P1 = 2, P2/P3 = 1, v1 and deferred items = 2). Each item counts at its status
+weight (IN PROGRESS = 30%). Recompute with the snippet below whenever statuses change.
+
+| Point in time | Weighted coverage |
+|---|---|
+| Today (2026-12-12) | about **58%** |
+| After the v2 P0 items | about **71%** |
+| After all v2 items | about **96%** (the rest is deferred legal work) |
+
+So v2 adds about **38 points, roughly 1.7 times today's coverage**. The largest gains are in trust (evidence
+ledger, dispositions, correction centre, capability matrix) and analyst speed (exposure split, three
+transaction views, cited explanations). This is a planning estimate; S11.6 will replace it with measured
+usefulness metrics once investigators use the product.
+
+```python
+import json
+d = json.load(open("docs/roadmap/roadmap.json")); w = d["status_weights"]; W = {"P0": 3, "P1": 2, "P2": 1, "P3": 1}
+items = [i for s in d["sections"] for i in s["items"]]; wt = lambda i: W.get(i.get("priority"), 2)
+total = sum(map(wt, items)) + 2 * len(d["deferred"])
+print(round(100 * sum(wt(i) * w[i["status"]] / 100 for i in items) / total), "% delivered")
+```
 
 ## 2. Already done before v2 (no new item needed)
 
