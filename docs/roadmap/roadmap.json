@@ -1885,8 +1885,23 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "Vault stores hash, source and analyst",
-          "next": "Add the missing fields and a ledger table in the case"
+          "evidence": "Backend S8.6 is active on `feat/s8-6-evidence-ledger-fields`, stacked on frozen S3.12 PR #438 exact head `38974033f60c11cfe8048d8b8cf793e0a75ddfb1`. Planned additive ledger metadata covers source/safe URL, capture/retrieval/publication times, integrity-only verification status, limitations, and bounded linked finding IDs; migration preserves legacy rows and all inserts move to explicit column lists/helper. Validate linked findings within the same case. Implementation and tests are in progress; no result is claimed.",
+          "next": "Add backward-compatible migration and metadata API; test legacy rows, source URL secret rejection, UTC timestamps, bounded same-case links, and all evidence insertion paths.",
+          "active_execution": {
+            "agent_id": "/root/backend_s28",
+            "role": "Backend Engineering",
+            "branch": "feat/s8-6-evidence-ledger-fields",
+            "base_branch": "feat/s3-12-case-investigation-snapshot",
+            "base_sha": "38974033f60c11cfe8048d8b8cf793e0a75ddfb1",
+            "latest_commit": "38974033f60c11cfe8048d8b8cf793e0a75ddfb1",
+            "pr_url": null,
+            "agent_active": true,
+            "activity": "Implementing additive provenance/integrity metadata migration and API on isolated stacked branch; validating same-case linked-finding references and positional insert coverage.",
+            "stage": "Coding",
+            "workflow_runs": [],
+            "verified_at": "2026-12-12 22:13:00 UTC",
+            "stale": false
+          }
         },
         {
           "id": "S8.7",
