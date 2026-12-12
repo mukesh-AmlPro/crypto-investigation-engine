@@ -81,8 +81,20 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "Evidence vault retention_until and legal hold exist",
-          "next": "Extend policy-based retention and deletion to cases, reports and saved investigations"
+          "evidence": "Evidence vault retention and legal hold exist. Backend scope audit found case and saved-investigation retention policy gaps; isolated implementation branch `feat/s1-10-policy-case-retention` is based on verified main `c87ea5a2de791a212dc84a23b30e1ea34c21c407` and has no implementation commit at this checkpoint.",
+          "next": "Extend policy-based retention and deletion to cases, reports and saved investigations",
+          "active_execution": {
+            "agent_id": "/root/backend_s28",
+            "role": "Backend Engineering",
+            "branch": "feat/s1-10-policy-case-retention",
+            "latest_commit": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
+            "pr_url": null,
+            "agent_active": true,
+            "activity": "Analyzing case and saved-investigation retention policy, deletion request paths, and legal-hold inheritance before implementation.",
+            "stage": "Analysing",
+            "workflow_runs": [],
+            "verified_at": "2026-12-12 16:45:55 UTC"
+          }
         },
         {
           "id": "S1.11",
@@ -185,7 +197,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "docs/NETWORK_STATUS.md exists in the repo",
+          "evidence": "[PR #395](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/395), exact head `c4c31e0ad49368559af74bd8db399055c95e179b`: Linux backend 1,139 passed/1 warning; Windows, frontend, security, browser, commercial, Tier-1 and configured-source checks passed. The stricter 40-network verifier reported 14 LIVE, 24 PARTIAL, 2 RATE_LIMITED. This is bounded balance/history/transaction evidence; complete test-derived feature coverage and its Network Centre presentation remain open.",
           "next": "Generate the matrix from test results and show it in the Network centre and on network cards"
         },
         {
@@ -194,8 +206,8 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "Health checks every 6 h exist",
-          "next": "One page with per-source freshness and error history"
+          "evidence": "[PR #404](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/404), exact head `5f9284bb73c819bf974c87193d78d00e9d878949`: Linux and Windows each 1,139 passed/2 warnings; frontend, security, browser and commercial passed. All-registered-network, extra EVM and configured-source checks passed (owner-key checks skipped). Tier-1 failed on public-source availability: BTC balance/history/transaction/trace passed; ETH balance passed but history and trace timed out at 60 s; TRON balance and trace passed but history returned HTTP 429. Lag, job history and UI integration remain open.",
+          "next": "Add provider/job lag history and consume the bounded per-source history in the Network Centre; repeat provider-sensitive Tier-1 verification."
         },
         {
           "id": "S2.9",
@@ -212,7 +224,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "EVM and TRON indexers handle reorgs",
+          "evidence": "[PR #399](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/399), exact head `c1ae2ae65ebcf1c83793f29d7644a0fdd6196830`: Linux backend 1,137 passed/1 warning; Windows, frontend, security, browser and commercial checks passed. All-registered and configured-source checks passed; Tier-1 failed only on the provider-sensitive Ethereum one-hop trace timeout at 60 s. The PR adds evidence-qualified observed confirmation depth; broader network finality/reorg verification remains.",
           "next": "Confirmation depth per network in monitoring; reorg test fixtures"
         },
         {
@@ -221,7 +233,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "Risk golden cases G1-G19 exist",
+          "evidence": "[PR #398](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/398), exact head `702ab07319b44888ff001a617dac6dc76c297872`: seven synthetic trace/clustering scenarios; Linux backend 1,140 passed/1 warning, Windows and frontend/security/browser/commercial passed. All-network/configured-source checks passed; Tier-1 failed only on Ethereum one-hop trace timeout at 60 s. Synthetic cases are regression fixtures, not a statistical or real-world accuracy score.",
           "next": "Add trace and clustering golden cases with expected hops; publish the pass rate"
         },
         {
@@ -230,8 +242,8 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "next": "Verify exact-head Windows and configured-source CI; continue provider failover, deduplication and permitted caching.",
-          "evidence": "PR #403: in-flight trace history requests are bounded by the remaining trace budget; Linux 1,134 passed, 1 warning; BTC/ETH/TRON Tier-1 and 40-network smoke checks passed on exact head 229d48c56cf56372d03211552b9d3ccf9468e7fc. Windows and configured-source checks pending."
+          "next": "Continue provider failover and permitted caching; isolate live provider latency from transaction and trace verification.",
+          "evidence": "[PR #403](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/403), exact head `6833bec7fc8f8eadb87c3e46afbbea4f1f83900d`: Linux and Windows each 1,137 passed/1 warning; frontend, security, browser, commercial, all-registered-network and configured-source checks passed. Tier-1 failed because Ethereum history timed out at 60,001 ms and the dependent transaction lookup had no hash; Ethereum trace passed in 45,003 ms, and BTC/TRON checks passed. Provider failover and permitted caching remain open."
         },
         {
           "id": "S2.13",
@@ -848,8 +860,59 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "Separate sanctions card exists; exact address match",
-          "next": "Add match basis, list date and potential-vs-confirmed review state"
+          "evidence": "[PR #406](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/406), exact head `bc40bae3fe6c8903f974641284fc38171d37d1cb`: synthetic UI fixtures cover exact, normalized, potential cross-network and historical match evidence, source/snapshot dates, missing snapshots and absence of analyst disposition. Frontend syntax/UI passed; backend, security, browser, commercial and live checks are running on this exact head. No production or real-address claim.",
+          "next": "Add match basis, list date and potential-vs-confirmed review state",
+          "active_execution": {
+            "agent_id": "/root/frontend_s68",
+            "role": "Frontend Engineering",
+            "branch": "feat/s7-8-sanctions-match-evidence-ui",
+            "latest_commit": "bc40bae3fe6c8903f974641284fc38171d37d1cb",
+            "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/406",
+            "agent_active": true,
+            "activity": "Verifying sanctions match evidence UI and awaiting exact-head regression/security/live workflows.",
+            "stage": "CI running",
+            "workflow_runs": [
+              {
+                "id": 48999309925,
+                "name": "AMLPro Frontend Syntax Checks",
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48999309925"
+              },
+              {
+                "id": 48999309926,
+                "name": "AMLPro Trace Backend Tests",
+                "status": "in_progress",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48999309926"
+              },
+              {
+                "id": 48999309929,
+                "name": "AMLPro Security Checks",
+                "status": "in_progress",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48999309929"
+              },
+              {
+                "id": 48999309918,
+                "name": "AMLPro Browser Security Check",
+                "status": "in_progress",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48999309918"
+              },
+              {
+                "id": 48999309934,
+                "name": "AMLPro Commercial Entitlements Tests",
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48999309934"
+              },
+              {
+                "id": 48999310076,
+                "name": "AMLPro Live Network Smoke Checks",
+                "status": "in_progress",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48999310076"
+              }
+            ],
+            "verified_at": "2026-12-12 16:45:55 UTC"
+          }
         },
         {
           "id": "S7.9",
@@ -1426,7 +1489,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "docs/RISK_METHODOLOGY.md and docs/DATA_SOURCES.md exist in the repo",
+          "evidence": "[PR #405](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/405), exact head `bf4ce811567287071c5e842d035392f8999ccc37`: public methodology, data-source and limitation pages and a tested report link were added. Frontend, Linux/Windows backend, security, browser and commercial checks passed; all-registered and configured-source checks passed. Tier-1 failed only on Ethereum one-hop trace timeout at 60 s. Production rendering/accessibility verification remains unauthorized pending deployment; task is not accepted.",
           "next": "Publish them as website pages linked from home and reports"
         },
         {
