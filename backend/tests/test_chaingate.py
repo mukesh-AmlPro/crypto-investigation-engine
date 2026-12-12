@@ -188,6 +188,7 @@ def test_json_rpc_error_is_an_answer_and_is_not_retried_elsewhere(with_key, no_c
         raise AssertionError("must not fall back on a JSON-RPC error")
 
     transport(monkeypatch, handler)
+    monkeypatch.setenv("AMLPRO_EVM_TRACE_RPC", "off")  # the dedicated debug endpoint is tested in test_chains.py
     with pytest.raises(SourceUnavailable, match="method not found"):
         asyncio.run(EVMChain("polygon").rpc("debug_traceTransaction", ["0x" + "a" * 64]))
 

@@ -31,6 +31,18 @@ EVM_CONFIG = {
 
 # Extra keyless public RPC endpoints tried in order when the primary one fails, is rate
 # limited or refuses the request. All are free and need no account.
+# Free keyless dRPC endpoints that serve debug_traceTransaction (callTracer and prestateTracer diffMode), tried first
+# for debug_*/trace_* calls only. Live check 2026-12-12: an archive Ethereum tx and the latest tx on Arbitrum,
+# Polygon, Optimism, Base and Avalanche all answered; the usual public nodes refuse these methods.
+EVM_TRACE_RPCS = {
+    "ethereum": "https://eth.drpc.org",
+    "arbitrum-one": "https://arbitrum.drpc.org",
+    "polygon": "https://polygon.drpc.org",
+    "optimism": "https://optimism.drpc.org",
+    "base": "https://base.drpc.org",
+    "avalanche-c": "https://avalanche.drpc.org",
+}
+
 EVM_FALLBACK_RPCS = {
     "ethereum": ["https://eth.llamarpc.com", "https://rpc.mevblocker.io"],  # rpc.ankr.com/eth now requires a key (live probe 2026-12-07)
     "bnb-smart-chain": [
