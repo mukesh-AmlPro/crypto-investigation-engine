@@ -81,15 +81,86 @@
     } catch (e) { box.innerHTML = ''; }
   }
 
+  function isCaseIdQuery(value) {
+    return /^AML-\d{8}-[A-F0-9]{8}$/i.test(String(value || '').trim());
+  }
+  function isDomainQuery(value) {
+    const raw = String(value || '').trim();
+    const host = raw.replace(/^https?:\/\//i, '').split(/[/?#]/, 1)[0].replace(/:\d+$/, '');
+    return /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i.test(host) &&
+      !/^\d+(?:\.\d+){3}$/.test(host);
+  }
+  function tasksForUser(items, user) {
+    const email = String(user && user.email || '').trim().toLowerCase();
+    if (!email) return [];
+    return (items || []).filter(c => c && c.status !== 'closed' &&
+      [c.assigned_to, c.reviewer_email].some(value => String(value || '').trim().toLowerCase() === email));
+  }
+  function myTaskRows(items, user) {
+    const rows = tasksForUser(items, user);
+    if (!rows.length) return empty('No open cases assigned to you or awaiting your review.', '#cases', 'Open cases');
+    return '<p class="hint">' + rows.length + ' assigned or review case(s) in the returned page.</p>' +
+      rows.slice(0, 5).map(c => '<a class="ov-item" href="#cases" data-ov-case="' + esc(c.id) + '">' +
+        '<span class="ov-dot p-' + esc(c.priority || 'medium') + '"></span><span class="ov-main"><strong>' + esc(c.title || c.id) +
+        '</strong><small>' + esc(c.id) + ' · ' + esc(c.status) + ' · ' + esc(c.reviewer_email && String(c.reviewer_email).toLowerCase() === String(user.email).toLowerCase() ? 'Reviewer' : 'Assignee') +
+        '</small></span><span class="ov-time">' + esc(ago(c.updated_at)) + '</span></a>').join('');
+  }
+  function ensureMyTasksCard() {
+    const panels = byId('ovPanels');
+    if (!panels || byId('ovMyTasks')) return;
+    const card = document.createElement('div');
+    card.className = 'card ov-panel'; card.id = 'ovMyTasksCard';
+    card.innerHTML = '<div class="ov-panel-head"><h3>My assigned cases and reviews</h3><a href="#cases">All cases →</a></div><div id="ovMyTasks" class="ov-list"><div class="ov-skel"></div></div>';
+    panels.prepend(card);
+  }
+  function routeCommandSearch(page) {
+    const form = byId('quickForm');
+    if (!form || page.dataset.ovCommandSearch) return;
+    page.dataset.ovCommandSearch = '1';
+    const small = page.querySelector('.ov-hero .sectionhead small');
+    if (small) small.textContent = 'Search a wallet, transaction hash, AML case ID, or domain';
+    const input = byId('quickInput');
+    if (input) input.placeholder = 'Wallet, transaction hash, AML case ID, or domain';
+    page.addEventListener('submit', async event => {
+      if (event.target !== form) return;
+      const query = String(input && input.value || '').trim();
+      const caseQuery = isCaseIdQuery(query), domainQuery = !caseQuery && isDomainQuery(query);
+      if (!caseQuery && !domainQuery) return;
+      event.preventDefault(); event.stopPropagation(); event.stopImmediatePropagation();
+      const message = byId('quickMessage');
+      if (message) { message.className = 'message'; message.textContent = caseQuery ? 'Checking case access…' : 'Opening domain intelligence…'; }
+      if (domainQuery) {
+        location.hash = '#osint';
+        setTimeout(() => {
+          const osQuery = byId('osQuery'), osForm = byId('osForm');
+          if (!osQuery || !osForm) { if (message) message.textContent = 'Domain intelligence is unavailable in this session.'; return; }
+          osQuery.value = query; osForm.requestSubmit();
+        }, 300);
+        return;
+      }
+      try {
+        const c = await api('/api/v1/cases/' + encodeURIComponent(query.toUpperCase()));
+        if (!c || !c.id) throw new Error('not found');
+        location.hash = '#cases';
+        setTimeout(() => { if (typeof openCase === 'function') openCase(c.id); }, 300);
+        if (message) { message.className = 'message success'; message.textContent = 'Accessible case opened.'; }
+      } catch (_) {
+        if (message) { message.className = 'message error'; message.textContent = 'Case not found or unavailable to this account.'; }
+      }
+    }, true);
+  }
+
   async function load() {
     greeting();
+    ensureMyTasksCard();
     sanctionedExample();
     hotspots();
     const get = p => api(p).catch(() => null);
-    const [cases, alerts, inv] = await Promise.all([get('/api/v1/cases?limit=5'), get('/api/v1/monitoring/alerts?status=open&limit=5'), get('/api/v1/workspace/investigations')]);
+    const [cases, alerts, inv, tasks] = await Promise.all([get('/api/v1/cases?limit=5'), get('/api/v1/monitoring/alerts?status=open&limit=5'), get('/api/v1/workspace/investigations'), get('/api/v1/cases?limit=50')]);
     byId('ovCases').innerHTML = cases ? caseRows(cases.items || []) : empty('Cases could not be loaded.');
     byId('ovAlerts').innerHTML = alerts ? alertRows(alerts.items || []) : empty('Alerts could not be loaded.');
     byId('ovInv').innerHTML = inv ? invRows(inv.items || []) : empty('Investigations could not be loaded.');
+    byId('ovMyTasks').innerHTML = tasks ? myTaskRows(tasks.items || [], typeof signedInUser !== 'undefined' ? signedInUser : null) + (tasks.total > (tasks.items || []).length ? '<p class="hint">Only the most recent 50 accessible cases are checked for assignment.</p>' : '') : empty('Assigned cases could not be loaded.');
     const isAdmin = typeof signedInUser !== 'undefined' && signedInUser && signedInUser.role === 'super_admin';
     byId('ovHealthCard').classList.toggle('hidden', !isAdmin);
     if (isAdmin) {
@@ -108,11 +179,12 @@
     if (sc && byId('statSanctionsNote')) sc.classList.toggle('ov-warn', /Not loaded|STALE/.test(byId('statSanctions').textContent + byId('statSanctionsNote').textContent));
   }
 
-  globalThis.overviewUx = { caseRows, alertRows, invRows, healthRows, ago, hotspotHtml };
+  globalThis.overviewUx = { caseRows, alertRows, invRows, healthRows, ago, hotspotHtml, isCaseIdQuery, isDomainQuery, tasksForUser, myTaskRows };
 
   document.addEventListener('DOMContentLoaded', () => {
     const page = document.querySelector('section.page[data-page="overview"]');
     if (!page || !byId('ovPanels')) return;
+    routeCommandSearch(page);
     let busy = false;
     const maybe = () => {
       const shell = byId('appShell');
