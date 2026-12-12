@@ -153,14 +153,15 @@
             "branch": "feat/s1-11-export-audit",
             "latest_commit": "0255cc52d83b7541e45a7f70a726c7ff9a9802e5",
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/410",
-            "agent_active": true,
-            "activity": "Exact PR #410 head: focused test passed; Linux backend 1,134 passed/1 warning; security, frontend, browser, commercial and all live-network checks passed. Windows regression is the remaining active CI job.",
-            "stage": "Windows regression",
+            "agent_active": false,
+            "activity": "PR #410 exact-head checks are terminal green, with 1,134 Linux and Windows backend tests passing (1 warning each). No S1.11 workflow remains active; browser-generated exports are still uncovered.",
+            "stage": "CI passed; acceptance gap remains",
             "workflow_runs": [
               {
                 "id": 49002773682,
                 "name": "AMLPro Trace Backend Tests",
-                "status": "in_progress",
+                "status": "completed",
+                "conclusion": "success",
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49002773682"
               },
               {
@@ -199,9 +200,9 @@
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49002773598"
               }
             ],
-            "verified_at": "2026-12-12 17:30:30 UTC"
+            "verified_at": "2026-12-12 17:32:00 UTC"
           },
-          "evidence": "[PR #410](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/410), exact head `0255cc52d83b7541e45a7f70a726c7ff9a9802e5`: wallet transfer CSV export now records an actor/target/format/count/digest audit event without copying transaction rows. Focused audit test passed; Linux backend 1,134 passed/1 warning. Security, frontend, browser, commercial and all three live-network jobs passed. Windows regression is still running. Client-side export auditing remains a documented gap; S1.11 is not accepted."
+          "evidence": "[PR #410](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/410), exact head `0255cc52d83b7541e45a7f70a726c7ff9a9802e5`: wallet transfer CSV export records actor/target/format/count/digest without copying transaction rows. Focused audit test passed; Linux and Windows backend each 1,134 passed/1 warning. Security, frontend, browser, commercial and all live-network checks passed. Recursive backend export-path audit found no other server-side gaps; browser-generated exports remain unlogged. S1.11 stays IN PROGRESS and is not accepted."
         },
         {
           "id": "S1.12",
@@ -214,10 +215,22 @@
         {
           "id": "S1.13",
           "title": "Passkeys, session revocation and scoped API tokens",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "next": "Test authentication recovery, session invalidation and scope denial"
+          "next": "Test authentication recovery, session invalidation and scope denial",
+          "evidence": "Active S1.13 implementation audit found password/TOTP sessions and per-user session revocation already exist in `backend/app/auth.py`; no passkey/WebAuthn or scoped API-token endpoint/storage was found, and open-PR search found no overlap. Backend-only token work is being isolated on `feat/s1-13-scoped-api-tokens`, based on main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`. This slice does not satisfy the full task; passkeys and remaining acceptance tests remain open.",
+          "active_execution": {
+            "agent_id": "/root/backend_s28",
+            "role": "Backend Engineering",
+            "branch": "feat/s1-13-scoped-api-tokens",
+            "latest_commit": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
+            "agent_active": true,
+            "activity": "Audit complete; implementing an isolated scoped bearer-token increment with expiration, revocation, allowlisted scopes, authorization guards, audit events and negative tests. Existing session revocation is preserved; passkey work remains.",
+            "stage": "Analysing",
+            "workflow_runs": [],
+            "verified_at": "2026-12-12 17:32:00 UTC"
+          }
         },
         {
           "id": "S1.14",
