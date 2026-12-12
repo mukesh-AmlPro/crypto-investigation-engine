@@ -45,6 +45,7 @@ def test_endpoint_uses_the_transaction_time(monkeypatch):
     d = TestClient(app).get("/api/v1/intel/usd/tx/ethereum/0xabcdef12").json()
     assert seen["when"] == 1678697459 and "coingecko:ethereum" in seen["keys"]
     assert d["total_usd"] == "3200.00" and d["source"]["name"] == "DefiLlama coins API" and "Estimated" in d["note"]
+    assert d["source"]["terms"] == "https://enterprise.defillama.com/terms"
 
 
 def test_price_outage_is_reported_not_hidden(monkeypatch):
@@ -113,3 +114,14 @@ def test_invalid_quote_is_unpriced_without_raising(quote):
     assert out["priced"] == 0 and out["total_usd"] is None
     assert out["rows"][0]["usd_value"] is None
     assert out["rows"][0]["price_unavailable_reason"] == "invalid_price_quote"
+
+
+
+def test_invalid_provider_confidence_is_not_exposed():
+    tx = {"timestamp": "2023-03-13T08:50:59Z", "transfers": [
+        {"asset": "ETH", "amount": "1", "kind": None}
+    ]}
+    quote = {"price": 1, "timestamp": 1678697459, "confidence": "NaN"}
+    out = usd_value.apply_prices("ethereum", tx, {"coingecko:ethereum": quote}, "ETH")
+    assert out["priced"] == 1
+    assert out["rows"][0]["confidence"] is None
