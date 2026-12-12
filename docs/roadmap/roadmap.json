@@ -161,7 +161,7 @@
           "id": "S3.6",
           "title": "Account-model (EVM) wallet clustering",
           "status": "TESTING",
-          "evidence": "Common EOA funder (low) + shared exchange deposit address (medium) in backend/app/intel/account_clustering.py; backend/tests/test_account_clustering.py",
+          "evidence": "Common EOA funder (low) + shared exchange deposit address (medium) in backend/app/intel/account_clustering.py; backend/tests/test_account_clustering.py; 2026-12-12: production check found token transfers had no status, so USDT deposits were ignored by the deposit heuristic; fixed (token transfer rows are marked success)",
           "next": "Production check on a wallet that paid an exchange deposit address (needs exchange labels)"
         }
       ]
@@ -311,9 +311,9 @@
         {
           "id": "S7.5",
           "title": "Custom risk rules",
-          "status": "TESTING",
-          "evidence": "PR #298; tests/test_risk_rules.py",
-          "next": "Needs exchange/scam labels on counterparties to fire in production (see S7.7); create a rule on a category that has labels"
+          "status": "ACCEPTED",
+          "evidence": "Production check 2026-12-12: a test rule \"exchange, sent to, low\" raised a real Ethereum sender to \"Suspicious / Under Review\" with the hit on the labelled Binance hot wallet (counterparty, amount, asset, transactions listed); test rule deleted afterwards.",
+          "next": ""
         },
         {
           "id": "S7.6",

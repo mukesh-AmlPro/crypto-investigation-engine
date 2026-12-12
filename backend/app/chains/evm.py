@@ -683,7 +683,7 @@ class EVMChain(ChainAdapter):
                     raw = int(l.get("data") or "0x0", 16) if (l.get("data") or "0x") != "0x" else 0
                     items.append(transfer(self.id, l["transactionHash"], from_address="0x" + l["topics"][1][-40:],
                                           to_address="0x" + l["topics"][2][-40:], amount=scaled(raw, dec) if dec is not None else str(raw),
-                                          asset=sym or "TOKEN", contract=contract, kind="token", timestamp=blocks.get(bn), block=bn,
+                                          asset=sym or "TOKEN", contract=contract, kind="token", status="success", timestamp=blocks.get(bn), block=bn,
                                           source=f"{self.name} JSON-RPC (logs)", address=a))
         note = (f"Partial history: explorer API unavailable ({'; '.join(explorer_errors)[:300]}). Showing ERC-20, ERC-721 and ERC-1155 token transfers "
                 f"read from the public RPC for blocks {scanned_from}–{scanned_to} only. "
@@ -726,7 +726,7 @@ class EVMChain(ChainAdapter):
                                       amount=scaled(total.get("value"), int(total.get("decimals") or tok.get("decimals") or 0)),
                                       asset=tok.get("symbol") or "TOKEN",
                                       contract=(tok.get("address") or tok.get("address_hash") or "").lower() or None,
-                                      kind="token", timestamp=ts_iso(t.get("timestamp")),
+                                      kind="token", status="success", timestamp=ts_iso(t.get("timestamp")),
                                       block=t.get("block_number"), source=src, address=a))
             nxt["tok"] = d.get("next_page_params") or False
         items.sort(key=lambda x: x["timestamp"] or "", reverse=True)
@@ -771,7 +771,7 @@ class EVMChain(ChainAdapter):
                     items.append(transfer(self.id, t["hash"], from_address=t.get("from"), to_address=t.get("to"),
                                           amount=scaled(t.get("value"), int(t.get("tokenDecimal") or 0)),
                                           asset=t.get("tokenSymbol") or "TOKEN", contract=(t.get("contractAddress") or "").lower(),
-                                          kind="token", timestamp=ts_iso(t.get("timeStamp")),
+                                          kind="token", status="success", timestamp=ts_iso(t.get("timeStamp")),
                                           block=int(t.get("blockNumber") or 0), source=src, address=a))
         items.sort(key=lambda x: x["timestamp"] or "", reverse=True)
         # Etherscan-compatible APIs answer at most 10,000 records per query (page x offset). Beyond that the history
