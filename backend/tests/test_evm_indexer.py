@@ -264,3 +264,36 @@ async def test_index_next_recovers_persisted_start_after_reorg_removes_anchor(mo
     assert result["requested_to_block"] == 11
     assert result["status"]["last_indexed_block"] == 11
     assert result["status"]["chain_contiguous"] is True
+
+
+
+def test_reorg_replaces_orphaned_native_activity_with_canonical_transfer(tmp_path):
+    store = EVMIndexStore(str(tmp_path / "index.sqlite3"))
+    wallet = "0x" + "a" * 40
+    sender = "0x" + "b" * 40
+
+    def native(tx_hash, block_hash, number):
+        return {
+            "tx_hash": tx_hash,
+            "transaction_index": 0,
+            "from_address": sender,
+            "to_address": wallet,
+            "raw_amount_wei": str(number * 100),
+        }
+
+    store.apply_block("ethereum", make_block(10, "0xold10", "0xparent", []), [],
+                      native_transfers=[native("0x" + "1" * 64, "0xold10", 10)])
+    store.apply_block("ethereum", make_block(11, "0xold11", "0xold10", []), [],
+                      native_transfers=[native("0x" + "2" * 64, "0xold11", 11)])
+
+    result = store.apply_block(
+        "ethereum", make_block(10, "0xnew10", "0xparent", []), [],
+        native_transfers=[native("0x" + "3" * 64, "0xnew10", 12)],
+    )
+
+    activity = store.address_activity("ethereum", wallet, 10, 0)
+    assert result["reorg_detected"] is True
+    assert activity["total"] == 1
+    assert [item["tx_hash"] for item in activity["transfers"]] == ["0x" + "3" * 64]
+    assert activity["transfers"][0]["block_hash"] == "0xnew10"
+    assert activity["transfers"][0]["block_number"] == 10
