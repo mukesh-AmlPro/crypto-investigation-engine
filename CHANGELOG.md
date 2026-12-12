@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-13 — Reorg orphan-activity regression fixtures (S2.10, partial)
+
+- Add deterministic EVM and TRON indexer tests showing that orphaned transfer/activity rows are removed after a block-hash replacement and canonical replacement activity remains.
+- This verifies index-store rollback behavior, not protocol finality or production-chain reorg frequency.
+
+
 ## 2026-12-12 — Monitoring confirmation depth (S2.10, partial)
 
 - Monitoring alerts now include evidence-qualified observed confirmation depth for EVM, UTXO and TRON transfers when provider data supplies confirmed status and numeric heights. The value is explicitly not a finality guarantee; unsupported or mismatched heights remain unknown.
