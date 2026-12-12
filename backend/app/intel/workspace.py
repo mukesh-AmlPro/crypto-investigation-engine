@@ -201,6 +201,7 @@ def get_investigation(iid: str, user=Depends(get_current_user)):
     with connect() as db:
         row = _load(db, iid, user)
     item = dict(row)
+    item["legal_hold"] = bool(item.get("legal_hold"))
     item["snapshot"] = json.loads(item.pop("snapshot_json"))
     item["graph"] = json.loads(item.pop("graph_json"))
     item["snapshot_integrity"] = "intact" if _snapshot_hash(item["snapshot"]) == item["snapshot_sha256"] else "modified"
@@ -239,7 +240,7 @@ def _linked_case_policy(db, row, user) -> tuple[str | None, bool]:
                       (case_id,)).fetchone()
     if case is None or case["tenant_id"] != user.get("tenant_id", "default"):
         raise HTTPException(status_code=404, detail="Linked case not found")
-    return case["retention_until"], bool(case["legal_hold"])
+    return case["retention_until"], bool(case["legal_hold"]), case["status"]
 
 
 @router.patch("/investigations/{iid}/legal-hold")
@@ -262,9 +263,11 @@ def delete_investigation(iid: str, user=Depends(get_current_user)):
             raise HTTPException(status_code=409, detail="Investigation is under legal hold")
         if not row["retention_until"] or not retention_expired(row["retention_until"]):
             raise HTTPException(status_code=409, detail="Investigation is still within its retention period")
-        linked_deadline, linked_hold = _linked_case_policy(db, row, user)
+        linked_deadline, linked_hold, linked_status = _linked_case_policy(db, row, user)
         if linked_hold:
             raise HTTPException(status_code=409, detail="Linked case is under legal hold")
+        if linked_status and linked_status != "closed":
+            raise HTTPException(status_code=409, detail="Linked case must be closed before deletion can be requested")
         if linked_deadline and not retention_expired(linked_deadline):
             raise HTTPException(status_code=409, detail="Linked case is still within its retention period")
         if row["deletion_requested_at"]:
