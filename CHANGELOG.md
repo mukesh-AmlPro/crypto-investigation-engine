@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-12 — Network capability matrix (S2.7, partial)
+
+- Public network cards now show the adapter-declared capability summary.
+- The authenticated Network centre separates adapter declarations from the latest live balance/history check results. Undeclared or unchecked capabilities are not described as unsupported.
+- The matrix remains incomplete until CI-derived coverage is generated for every listed capability and network.
+
+
 ## 2026-12-04 — Cinematic public home page
 
 - New hero, "See Beyond Transactions. Uncover the Hidden Flow.", with a lightweight rotating 3D dotted globe (canvas, no library). It is labelled as an illustration and respects reduced motion.
