@@ -464,7 +464,10 @@ function defiActivityNarrative(d) {
     const attributionText = verifiedName
       ? `Attribution: ${esc(level)} — ${esc(attribution.protocol)}${attribution.contract_label ? ' (' + esc(attribution.contract_label) + ')' : ''}.`
       : `Attribution: ${esc(level)}; no protocol attribution is stated.`;
-    return `<li><b>Log ${esc(log)}:</b> decoded ${event} event (action ${action}) was emitted by ${contract}. Transaction evidence: ${txReference}.<br><span class="hint">${attributionText}</span><br><span class="hint">Decoded amounts: ${defiAmounts(item)}</span>${defiParties(item) ? '<br><span class="hint">Decoded parties: ' + defiParties(item) + '</span>' : ''}</li>`;
+    const hasFields = item.fields && typeof item.fields === 'object';
+    const amounts = hasFields ? defiAmounts(item) : 'unavailable';
+    const parties = hasFields ? defiParties(item) : '';
+    return `<li><b>Log ${esc(log)}:</b> decoded ${event} event (action ${action}) was emitted by ${contract}. Transaction evidence: ${txReference}.<br><span class="hint">${attributionText}</span><br><span class="hint">Decoded amounts: ${amounts}</span>${parties ? '<br><span class="hint">Decoded parties: ' + parties + '</span>' : ''}</li>`;
   }).join('');
   return '<section class="defi-narrative" aria-label="Decoded DeFi activity narrative"><h3 style="font-size:14px;margin-top:12px">Observed activity narrative</h3><p class="hint">This summarizes decoded receipt logs. It is not a complete economic reconstruction, and event signatures alone do not identify a protocol.</p><ol>' + entries + '</ol></section>';
 }
