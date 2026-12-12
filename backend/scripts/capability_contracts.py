@@ -24,7 +24,9 @@ def main() -> int:
         f"{matrix['registered_network_count']} registered networks; "
         f"{len(matrix['failed_networks'])} failed"
     )
-    # PARTIAL means some declarations have no structural method mapping;\n    # only a mapped contract or registry-integrity failure makes the check fail.\n    return 1 if matrix["status"] == "FAIL" else 0
+    # PARTIAL means some declarations have no structural method mapping;
+    # only a mapped contract or registry-integrity failure makes the check fail.
+    return 1 if matrix["status"] == "FAIL" else 0
 
 
 if __name__ == "__main__":
