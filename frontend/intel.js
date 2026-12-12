@@ -841,6 +841,13 @@ $('snScreenForm').addEventListener('submit', async e => { e.preventDefault();
 
 // ------------------------------------------------------------------ data transparency
 async function loadDataSources() {
+  $('dsHealth').innerHTML = '<p class="notice">Loading latest recorded network checks…</p>';
+  try {
+    const health = await api('/api/v1/chains/health');
+    $('dsHealth').innerHTML = window.AMLProSourceHealth.render(health.items);
+  } catch (_error) {
+    $('dsHealth').innerHTML = '<p class="notice">Network source health is unavailable right now.</p>';
+  }
   const d = await api('/api/v1/intel/data-sources');
   $('dsTable').innerHTML = table(['Source', 'Category', 'Network', 'Type', 'Terms / licence', 'Coverage', 'Update frequency', 'Last update', 'Status'], d.items.map(s => [s.url ? `<a class="link" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a>` : esc(s.name), esc(s.category), esc(s.network), esc(s.type),
     s.terms && /^https?:/.test(s.terms) ? `<a class="link" href="${esc(s.terms)}" target="_blank" rel="noopener">terms</a>` : esc(s.terms || '—'), esc(s.coverage || s.notes || '—'), esc(s.update_frequency), esc(fmtTime(s.last_update)), esc(s.status)]));
