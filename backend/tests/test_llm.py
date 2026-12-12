@@ -90,3 +90,17 @@ def test_routes_off_by_default_and_draft_only(monkeypatch):
     assert r["sentences_kept"] == 1 and r["evidence"][0]["id"] == "E1"
     notes = client.get(f"/api/v1/cases/{case}").json().get("notes", [])
     assert not any("The case is open" in n.get("body", "") for n in notes)  # nothing saved without the analyst
+
+
+def test_control_centre_values_turn_on_an_openai_compatible_provider(monkeypatch):
+    """S9.2: base URL, model and key saved in Control centre are enough; nothing else to configure."""
+    from app.intel import llm
+    from app.provider_config import SETTINGS
+    assert {"AMLPRO_LLM_BASE_URL", "AMLPRO_LLM_MODEL", "AMLPRO_LLM_API_KEY"} <= set(SETTINGS)
+    monkeypatch.delenv("AMLPRO_LLM_PROVIDER", raising=False)
+    monkeypatch.setenv("AMLPRO_LLM_BASE_URL", "https://api.groq.com/openai/v1")
+    monkeypatch.setenv("AMLPRO_LLM_MODEL", "llama-3.3-70b-versatile")
+    monkeypatch.delenv("AMLPRO_LLM_API_KEY", raising=False)
+    assert llm.config()["provider"] == "off"
+    monkeypatch.setenv("AMLPRO_LLM_API_KEY", "gsk_test_value")
+    assert llm.config()["provider"] == "openai-compatible" and llm.enabled()

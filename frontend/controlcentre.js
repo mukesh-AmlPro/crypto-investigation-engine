@@ -105,7 +105,7 @@
       $('pvTable').innerHTML = table(['Setting', 'Used for', 'Current', 'Set new value', ''], d.items.map(p => [
         `<span class="mono">${e(p.key)}</span>`, e(p.description),
         p.is_set ? `<span class="tag live">set</span> ${e(p.hint || '')}<br><span class="hint">${e(p.source)}${p.updated_by ? ' · ' + e(p.updated_by) + ' ' + e(fmtTime(p.updated_at)) : ''}</span>` : '<span class="tag">not set</span>',
-        `<input class="field" type="${p.kind === 'url' ? 'url' : 'password'}" data-pvval="${e(p.key)}" placeholder="${p.kind === 'url' ? 'https://…' : 'Paste key'}" autocomplete="off" style="min-width:200px">`,
+        `<input class="field" type="${p.kind === 'url' ? 'url' : p.kind === 'text' ? 'text' : 'password'}" data-pvval="${e(p.key)}" placeholder="${p.kind === 'url' ? 'https://…' : p.kind === 'text' ? 'Value' : 'Paste key'}" autocomplete="off" style="min-width:200px">`,
         `<div class="formrow"><button class="btn secondary" type="button" data-pvset="${e(p.key)}">Save</button>` +
           (p.source === 'dashboard' ? `<button class="btn secondary" type="button" data-pvdel="${e(p.key)}">Remove</button>` : '') + '</div>']));
     } catch (err) { $('pvTable').innerHTML = `<div class="message error">${e(err.message)}</div>`; }

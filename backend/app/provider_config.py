@@ -47,9 +47,14 @@ SETTINGS = {
     "AMLPRO_BLOCKCYPHER_TOKEN": ("secret", "BlockCypher token: Dogecoin rate limits"),
     "AMLPRO_SOURCE_NEAR_RPC_URL": ("url", "NEAR RPC endpoint"),
     "AMLPRO_SOURCE_POLKADOT_RPC_URL": ("url", "Polkadot RPC endpoint"),
+    "AMLPRO_LLM_BASE_URL": ("url", "AI summaries (optional): OpenAI-compatible base URL, e.g. https://api.groq.com/openai/v1 "
+                                   "or https://generativelanguage.googleapis.com/v1beta/openai"),
+    "AMLPRO_LLM_MODEL": ("text", "AI summaries: model name, e.g. llama-3.3-70b-versatile (Groq) or gemini-2.5-flash (Gemini)"),
+    "AMLPRO_LLM_API_KEY": ("secret", "AI summaries: API key for that provider (free tiers: Groq, Google AI Studio)"),
     **{f"{p}_RPC_URL": ("url", f"{name} JSON-RPC endpoint (balances, transactions, approval checks)") for p, name in _EVM.items()},
 }
 SECRET_RE = re.compile(r"^[A-Za-z0-9_\-.:=+/]{4,300}$")
+TEXT_RE = re.compile(r"^[A-Za-z0-9_\-.:/@]{2,100}$")
 _ENV_ORIGINAL: dict[str, str | None] = {}
 
 
@@ -99,6 +104,8 @@ def _mask(kind: str, value: str | None) -> str | None:
     if kind == "url":
         u = urlparse(value)
         return f"{u.scheme}://{u.hostname}/…" if u.hostname else "set"
+    if kind == "text":
+        return value
     return "••••" + value[-4:] if len(value) > 8 else "••••"
 
 
@@ -167,6 +174,9 @@ def set_provider(key: str, payload: ProviderValue, user=Depends(require_roles(SU
                                                          "metadata addresses are refused; an operator can allow a "
                                                          "self-hosted node with AMLPRO_ALLOW_PRIVATE_PROVIDER_URLS=1."))
         value = value.rstrip("/")
+    elif kind == "text":
+        if not TEXT_RE.match(value):
+            raise HTTPException(status_code=422, detail="Use letters, digits and - _ . : / @ only")
     elif not SECRET_RE.match(value):
         raise HTTPException(status_code=422, detail="The key contains characters that API keys do not use")
     with connect() as db:
