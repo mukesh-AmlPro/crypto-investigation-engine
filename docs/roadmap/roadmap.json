@@ -1543,21 +1543,51 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "Active backend work on `feat/s6-8-per-watch-health`, based on exact remote main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`. Duplicate-work audit found no per-watch health PR; existing #427 covers S2.8 network health. Contract audit found `/rules/{watch_id}` exposes last attempt/success/error but no per-watch health aggregate, next/missed run, retry state, or measured alert delay. API design is in progress; local workspace remains untouched.",
-          "next": "Define additive caller-authorized per-watch health response, add focused tests, and verify an exact-head draft PR against main.",
+          "evidence": "Draft PR #444 exact head `47f595eab61340d3148d3a19d7b89cb8c8593bfa`, based on main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`, adds caller-owned `GET /api/v1/monitoring/health/{watch_id}` with last/next check estimates, missed count, retry state, sanitized failure details, and source-to-alert insertion delay basis. Duplicate audit found #427 covers network health, not per-watch health. Exact-head frontend, commercial and security workflows passed; backend, browser-security and live-network workflows are running. Local regression tests were not run; do not mark accepted until exact-head backend CI and integration are verified.",
+          "next": "Review exact-head Linux/Windows regression and security results; add per-watch UI only against this verified API contract.",
           "active_execution": {
             "agent_id": "/root/backend_s86",
             "role": "Backend Engineering",
             "branch": "feat/s6-8-per-watch-health",
             "base_branch": "main",
             "base_sha": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
-            "latest_commit": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
-            "pr_url": null,
-            "agent_active": true,
-            "activity": "Retrying publication of the additive per-watch health API and focused tests with the authorized file-update route.",
-            "stage": "Coding",
-            "workflow_runs": [],
-            "verified_at": "2026-12-12 22:49:23 UTC",
+            "latest_commit": "47f595eab61340d3148d3a19d7b89cb8c8593bfa",
+            "agent_active": false,
+            "activity": "Exact-head CI underway; three required workflows remain in progress.",
+            "stage": "CI running",
+            "workflow_runs": [
+              {
+                "name": "AMLPro Trace Backend Tests",
+                "status": "in_progress",
+                "conclusion": null
+              },
+              {
+                "name": "AMLPro Live Network Smoke Checks",
+                "status": "in_progress",
+                "conclusion": null
+              },
+              {
+                "name": "AMLPro Commercial Entitlements Tests",
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "AMLPro Security Checks",
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "AMLPro Frontend Syntax Checks",
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "AMLPro Browser Security Check",
+                "status": "completed",
+                "conclusion": "success"
+              }
+            ],
+            "verified_at": "2026-12-12 22:51:00 UTC",
             "stale": false
           }
         },
