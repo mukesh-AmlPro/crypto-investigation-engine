@@ -37,6 +37,30 @@ def percent(items: list[dict], weights: dict) -> int:
     return round(sum(weights[i["status"]] for i in items) / len(items)) if items else 0
 
 
+def wave(items: list[dict], name: str) -> list[dict]:
+    return [i for i in items if i.get("wave", "v1") == name]
+
+
+def stage(items: list[dict], weights: dict) -> str:
+    """Plain-language stage of a group of items, from its statuses."""
+    if not items:
+        return "—"
+    p = percent(items, weights)
+    if p == 100:
+        return "Done (accepted in production)"
+    if all(i["status"] == "NOT STARTED" for i in items):
+        return "Planned (not started)"
+    if p >= 80:
+        return "Testing"
+    if p >= 30:
+        return "Building"
+    return "Started"
+
+
+def pct_cell(items: list[dict], weights: dict) -> str:
+    return f"{percent(items, weights)}% {bar(percent(items, weights))}" if items else "—"
+
+
 def bar(p: int) -> str:
     filled = round(p / 10)
     return "█" * filled + "░" * (10 - filled)
@@ -61,15 +85,27 @@ def render(data: dict) -> str:
         + ", ".join(f"{k} = {v}%" for k, v in w.items()) + ". "
         "Code being complete is not the same as being accepted: ACCEPTED needs CI tests plus a production check with real data.",
         "",
+    ]
+    v1, v2 = wave(all_items, "v1"), wave(all_items, "v2")
+    if v2:
+        out += ["## Two waves", "",
+                "| Wave | Meaning | Items | Progress | Stage |", "|---|---|---|---|---|"]
+        for name, items in (("v1", v1), ("v2", v2)):
+            out.append(f"| {name} | {data.get('wave_meaning', {}).get(name, '')} | {len(items)} | "
+                       f"{pct_cell(items, w)} | {stage(items, w)} |")
+        out.append("")
+    out += [
         "## Sections",
         "",
-        "| Section | Progress | Accepted | Testing | Code complete | In progress | Blocked | Not started |",
-        "|---|---|---|---|---|---|---|---|",
+        "| Section | Overall | v1 built | v2 blueprint | v2 stage | Accepted | Testing | Code complete | In progress | Blocked | Not started |",
+        "|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     for s in data["sections"]:
         c = Counter(i["status"] for i in s["items"])
         p = percent(s["items"], w)
+        s2 = wave(s["items"], "v2")
         out.append(f"| [{s['id']} {s['name']}](#{s['id'].lower()}) | {p}% {bar(p)} | "
+                   f"{pct_cell(wave(s['items'], 'v1'), w)} | {pct_cell(s2, w)} | {stage(s2, w)} | "
                    + " | ".join(str(c.get(k, 0)) for k in ORDER) + " |")
     deferred = data.get("deferred", [])
     if deferred:
@@ -80,10 +116,13 @@ def render(data: dict) -> str:
     out += [f"- **{k}**: {v}" for k, v in data["status_meaning"].items()]
     for s in data["sections"]:
         p = percent(s["items"], w)
-        out += ["", f'<a id="{s["id"].lower()}"></a>', f"## {s['id']} {s['name']}: {p}%", "",
-                "| ID | Item | Status | Evidence | Next step |", "|---|---|---|---|---|"]
+        s2 = wave(s["items"], "v2")
+        sub = f" · v1 {percent(wave(s['items'], 'v1'), w)}% · v2 {percent(s2, w)}% ({stage(s2, w)})" if s2 else ""
+        out += ["", f'<a id="{s["id"].lower()}"></a>', f"## {s['id']} {s['name']}: {p}%{sub}", "",
+                "| ID | Wave | Priority | Item | Status | Evidence | Next step |", "|---|---|---|---|---|---|---|"]
         for i in s["items"]:
-            cells = [i["id"], i["title"], f"**{i['status']}**", i.get("evidence", "—"), i.get("next", "—")]
+            cells = [i["id"], i.get("wave", "v1"), i.get("priority", "—"), i["title"], f"**{i['status']}**",
+                     i.get("evidence", "—"), i.get("next", "—")]
             out.append("| " + " | ".join(str(x).replace("|", "/") for x in cells) + " |")
     blocked = [i for i in all_items if i["status"] == "BLOCKED"]
     if blocked:
