@@ -92,3 +92,83 @@ test('load lists subject and linked wallets once and disables run without wallet
   await second.context.caseAssistant.load('AML-1');
   assert.equal(second.element('caRun').disabled, true);
 });
+
+
+test('unified case timeline sorts returned records by their actual timestamps across sources', () => {
+  const { context } = workspace();
+  const items = context.caseAssistant.caseTimelineItems({
+    events:[
+      {event_type:'case_created',actor:'analyst',created_at:'2026-12-01T10:00:00Z',details:{}},
+      {event_type:'decision_recorded',actor:'reviewer',created_at:'2026-12-01T12:00:00Z',details:{decision:'Monitor'}},
+      {event_type:'note_added',actor:'analyst',created_at:'2026-12-01T10:10:00Z',details:{}},
+    ],
+    notes:[{kind:'fact',author:'analyst',created_at:'2026-12-01T11:00:00Z',body:'Observed fact'}],
+    evidence:[{evidence_type:'url',label:'Public source',created_by:'analyst',created_at:'2026-12-01T10:30:00Z'}],
+    evidence_files:[{original_filename:'report.txt',uploaded_by:'analyst',uploaded_at:'2026-12-01T10:40:00Z',sha256:'f'.repeat(64)}],
+  }, {items:[{kind:'transaction',network:'ethereum',reference:TX,added_by:'analyst',added_at:'2026-12-01T10:50:00Z'}]},
+  {items:[{id:'AR-1',status:'ok',created_by:'analyst',created_at:'2026-12-01T10:05:00Z',result_sha256:'a'.repeat(64),network:'ethereum',address:ETH,findings:[]}]}, []);
+  const sortedTimes = items.filter(x=>x.epoch!==null).map(x=>x.at);
+  assert.deepEqual(sortedTimes, [...sortedTimes].sort((a,b)=>Date.parse(a)-Date.parse(b)));
+  assert.ok(items.some(x=>x.title==='Analyst decision recorded'));
+  assert.ok(items.some(x=>x.kind==='Finding' && x.title==='Finding · Verified fact'));
+  assert.ok(items.some(x=>x.provenance==='Case assistant runs API · case_assistant_runs'));
+});
+
+test('linked alerts contribute only returned alert and provider transfer timestamps', () => {
+  const { context } = workspace();
+  const items = context.caseAssistant.caseTimelineItems({
+    events:[{event_type:'case_created',actor:'analyst',created_at:'2026-12-01T10:00:00Z',details:{from_alert:'AL-1'}}]
+  }, {items:[]}, {items:[]}, [{id:'AL-1',alert:{id:'AL-1',title:'Incoming transfer',severity:'high',network:'ethereum',
+    tx_hash:TX,created_at:'2026-12-01T10:20:00Z',details:{timestamp:'2026-12-01T10:15:00Z',source:'public provider'}}}]);
+  assert.ok(items.some(x=>x.title==='Alert raised · high · Incoming transfer' && x.at==='2026-12-01T10:20:00Z'));
+  assert.ok(items.some(x=>x.title==='Provider-reported transfer timestamp linked by alert' && x.at==='2026-12-01T10:15:00Z'));
+  assert.ok(items.some(x=>x.provenance.includes('public provider')));
+});
+
+test('transaction and external references use attachment time and disclose missing source time', () => {
+  const { context } = workspace();
+  const items = context.caseAssistant.caseTimelineItems({
+    evidence:[{evidence_type:'osint_url',label:'Domain record',created_by:'analyst',created_at:'2026-12-01T10:00:00Z'}]
+  }, {items:[{kind:'transaction',network:'ethereum',reference:TX,added_by:'analyst',added_at:'2026-12-01T10:10:00Z'}]}, {items:[]}, []);
+  const tx = items.find(x=>x.kind==='Chain reference');
+  assert.equal(tx.at,'2026-12-01T10:10:00Z');
+  assert.match(tx.detail,/chain occurrence time is unavailable/);
+  assert.ok(items.some(x=>x.title.includes('External/OSINT reference attached')));
+  const html=context.caseAssistant.caseTimelineHtml(items);
+  assert.match(html,/OSINT lookup results are not persisted/);
+  assert.match(html,/Transaction references use the case-link timestamp/);
+});
+
+test('records without valid timestamps remain explicitly unordered after dated events', () => {
+  const { context } = workspace();
+  const items = context.caseAssistant.caseTimelineItems({
+    notes:[{kind:'note',author:'analyst',body:'No time on this record'}],
+    events:[{event_type:'case_created',actor:'analyst',created_at:'2026-12-01T10:00:00Z',details:{}}],
+  }, {items:[]}, {items:[]}, []);
+  assert.equal(items.at(-1).epoch,null);
+  const html=context.caseAssistant.caseTimelineHtml(items);
+  assert.match(html,/Timestamp unavailable · ordering unknown/);
+  assert.match(html,/Records without a valid timestamp are listed after dated records/);
+});
+
+test('analyst decision, finding text, and source metadata are escaped in timeline markup', () => {
+  const { context } = workspace();
+  const items = context.caseAssistant.caseTimelineItems({
+    events:[{event_type:'decision_recorded',actor:'reviewer <script>',created_at:'2026-12-01T10:00:00Z',details:{decision:'<b>Monitor</b>'}}],
+    notes:[{kind:'conclusion',author:'analyst',created_at:'2026-12-01T10:05:00Z',body:'<img src=x onerror=alert(1)>'}],
+  }, {items:[]}, {items:[]}, []);
+  const html=context.caseAssistant.caseTimelineHtml(items);
+  assert.match(html,/&lt;script&gt;/);
+  assert.match(html,/&lt;b&gt;Monitor&lt;\/b&gt;/);
+  assert.match(html,/&lt;img src=x onerror=alert\(1\)&gt;/);
+  assert.doesNotMatch(html,/<script>|<img src=x/);
+});
+
+test('partial source failures and empty timelines are visible without fabricating records', () => {
+  const { context } = workspace();
+  const html=context.caseAssistant.caseTimelineHtml([], {linksUnavailable:true,runsUnavailable:true,alertsUnavailable:true});
+  assert.match(html,/No case-linked timeline records were returned/);
+  assert.match(html,/Case links are temporarily unavailable/);
+  assert.match(html,/Assistant run history is temporarily unavailable/);
+  assert.match(html,/One or more linked alert records could not be retrieved/);
+});
