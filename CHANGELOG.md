@@ -1,5 +1,7 @@
 # Changelog
 
+- S2.11 in progress: extend deterministic synthetic goldens to cover clustering evidence, ambiguity, missing history and excluded transfers.
+
 ## 2026-12-12 — Trace accuracy goldens (S2.11, partial)
 
 - Add three synthetic golden cases for a known path, incomplete history, and ambiguous shortest paths. These fixtures are not real investigations and do not establish statistical or provider accuracy.
