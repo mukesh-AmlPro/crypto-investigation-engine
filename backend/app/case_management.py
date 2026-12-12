@@ -152,9 +152,15 @@ class EvidenceCreate(BaseModel):
     limitations: str = Field(default="", max_length=3000)
     linked_findings: list[str] = Field(default_factory=list, max_length=50)
 
+    @field_validator("source", "limitations")
+    @classmethod
+    def normalize_provenance_text(cls, value: str) -> str:
+        return " ".join("".join(ch if ch.isprintable() else " " for ch in value).split())
+
     @field_validator("source_url")
     @classmethod
     def safe_source_url(cls, value: str) -> str:
+        value = value.strip()
         if not value:
             return value
         try:
