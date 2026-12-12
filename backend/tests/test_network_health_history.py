@@ -1,12 +1,73 @@
+import asyncio
 import json
 from datetime import datetime, timedelta, timezone
 
 from fastapi.testclient import TestClient
+import pytest
 
 from app.auth import get_current_user
 from app.chains import health
 from app.db import connect
 from app.main import app
+
+
+def test_observation_age_is_utc_clamped_and_reports_unknown_timestamps():
+    observed = datetime(2026, 12, 12, 0, 0, 30, tzinfo=timezone.utc)
+    assert health._age_seconds("2026-12-12T00:00:00Z", observed) == 30
+    assert health._age_seconds("2026-12-12T00:00:00", observed) == 30
+    assert health._age_seconds("2026-12-12T00:01:00+00:00", observed) == 0
+    assert health._age_seconds("not-a-timestamp", observed) is None
+    assert health._age_seconds(None, observed) is None
+
+
+def test_health_job_history_is_bounded_and_contains_only_coarse_summary():
+    results = [{"status": state} for state in ("LIVE", "PARTIAL", "DEGRADED", "OFFLINE")]
+    health.record_job_run(
+        kind="scheduled_full", status="completed",
+        started_at="2026-12-12T00:00:00+00:00", finished_at="2026-12-12T00:00:01+00:00",
+        duration_ms=1000, results=results,
+    )
+    first = health.load_job_history(1)[0]
+    assert first["network_count"] == 4
+    assert (first["live_count"], first["partial_count"], first["degraded_count"], first["offline_count"]) == (1, 1, 1, 1)
+    assert "network_names" not in first and "raw_error" not in first
+
+    for index in range(101):
+        health.record_job_run(
+            kind="scheduled_offline_recheck", status="failed",
+            started_at=f"2026-12-12T00:{index // 60:02d}:{index % 60:02d}+00:00",
+            finished_at=f"2026-12-12T00:{index // 60:02d}:{index % 60:02d}+00:00",
+            duration_ms=25, target_count=1, error_code="https://rpc.invalid/?token=PRIVATE_SENTINEL",
+        )
+    with connect() as db:
+        count = db.execute("SELECT COUNT(*) FROM network_health_job_history").fetchone()[0]
+    rows = health.load_job_history(50)
+    assert count == 100 and len(rows) == 50
+    assert rows[0]["error_code"] is None
+    assert "PRIVATE_SENTINEL" not in repr(rows) and "rpc.invalid" not in repr(rows)
+
+
+def test_run_check_job_records_completed_and_failed_attempts_without_raw_errors(monkeypatch):
+    async def succeeds(*args, **kwargs):
+        return [{"network": "bitcoin", "status": "LIVE"}, {"network": "ethereum", "status": "DEGRADED"}]
+
+    monkeypatch.setattr(health, "check_all", succeeds)
+    result = asyncio.run(health.run_check_job("scheduled_full"))
+    assert len(result) == 2
+    job = health.load_job_history(1)[0]
+    assert job["status"] == "completed" and job["network_count"] == 2
+    assert (job["live_count"], job["degraded_count"]) == (1, 1)
+
+    async def fails(*args, **kwargs):
+        raise RuntimeError("https://rpc.invalid/?token=PRIVATE_SENTINEL")
+
+    monkeypatch.setattr(health, "check_all", fails)
+    with pytest.raises(RuntimeError):
+        asyncio.run(health.run_check_job("scheduled_offline_recheck", ["bitcoin"]))
+    job = health.load_job_history(1)[0]
+    assert job["status"] == "failed" and job["error_code"] == "internal_error"
+    assert job["network_count"] == 1
+    assert "PRIVATE_SENTINEL" not in repr(job) and "rpc.invalid" not in repr(job)
 
 
 def test_health_schema_migration_backfills_and_redacts_legacy_live_result():
@@ -92,10 +153,19 @@ def test_authenticated_health_history_endpoint_returns_bounded_summary():
     client = TestClient(app)
     response = client.get("/api/v1/chains/health/history?network=bitcoin&limit=1")
     assert response.status_code == 200
+    health.record_job_run(
+        kind="admin_manual", status="completed",
+        started_at="2026-12-12T00:00:00+00:00", finished_at="2026-12-12T00:00:01+00:00",
+        duration_ms=1000, results=[{"network": "bitcoin", "status": "PARTIAL"}],
+    )
     payload = response.json()["items"]["bitcoin"]
     assert payload["last_success_at"] is None
+    assert payload["check_age_seconds"] is not None
+    assert payload["last_success_age_seconds"] is None
     assert len(payload["events"]) == 1
     assert payload["events"][0]["checks"]["history"] == "partial: limited coverage"
+    assert response.json()["jobs"][0]["kind"] == "admin_manual"
+    assert response.json()["jobs"][0]["status"] == "completed"
     assert client.get("/api/v1/chains/health/history?network=not-a-network").status_code == 404
     # Registered networks remain queryable even when switched off by default.
     assert client.get("/api/v1/chains/health/history?network=monero").status_code == 200
