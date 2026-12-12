@@ -1,5 +1,14 @@
 # Test Results
 
+## S2.5 public Coverage link — 2026-12-11
+
+- Added `scripts/tests/test_public_coverage_link.cjs`; frontend CI now executes it. It verifies the Networks section link target, visible text and `target=_blank`/safe rel attributes.
+- No local Node run is claimed yet. Exact-head Actions are pending.
+- Existing all-registered provider matrix evidence remains [run 48810871409](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48810871409) at head `1876cfdec9641427dbd02ff286d0f84a773615e7`; that run succeeded but predates this link change and does not establish production behavior.
+- S2.5 remains TESTING pending exact-head CI, owner review/merge and authorized production verification.
+
+# Test Results
+
 ## Strict 23-network capability matrix — 2026-12-06 (CI, default public sources, no keys)
 LIVE 16 · PARTIAL 7 · DEGRADED 0 · RATE_LIMITED 0 · OFFLINE 0. These counts come from Actions run 47588010543, step "Verify the 23-network capability matrix" (`backend/scripts/network_matrix.py`).
 - LIVE (balance, history and real-hash transaction lookup all verified): Bitcoin, Ethereum, Tron, Optimism, Avalanche C-Chain, Solana, Litecoin, Bitcoin Cash, Dogecoin, XRP Ledger, Cardano, TON, Cosmos, NEAR, Stellar and Algorand.

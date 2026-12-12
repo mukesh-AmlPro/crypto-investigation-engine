@@ -1,3 +1,8 @@
+## 2026-12-11 — Public network capability link
+
+- Add a link from the public Networks/Coverage section to the generated per-network capability and data-source register.
+- Add a Node regression that checks the link target, visible text and safe new-tab attributes; exact-head CI is pending.
+
 # Changelog
 
 ## 2026-12-04 — Cinematic public home page

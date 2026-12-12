@@ -112,3 +112,6 @@ jobs:
 
       - name: Run read-only simulation UI regressions
         run: node --test scripts/tests/test_simulate_ui.cjs
+
+      - name: Run public network coverage link regression
+        run: node --test scripts/tests/test_public_coverage_link.cjs
