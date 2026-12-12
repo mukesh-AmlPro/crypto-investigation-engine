@@ -6,11 +6,11 @@ Mission: Detect Early. Investigate Deeply. Verify Everything. Prevent Financial 
 
 Expanded V2 strategy and acceptance gates: [V2 mission](docs/roadmap/V2_MISSION.md).
 
-## Overall: 38.58% ▓▓▓▓░░░░░░
+## Overall: 38.74% ▓▓▓▓░░░░░░
 
 Monochrome progress bars and percentages; status labels indicate verification stage.
 
-ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 0 · IN PROGRESS: 31 · BLOCKED: 0 · NOT STARTED: 94 · total items: 190
+ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 0 · IN PROGRESS: 32 · BLOCKED: 0 · NOT STARTED: 93 · total items: 190
 
 Percentages are calculated from status weights, not estimated: NOT STARTED = 0%, IN PROGRESS = 30%, BLOCKED = 0%, CODE COMPLETE = 60%, TESTING = 80%, ACCEPTED = 100%. Code being complete is not the same as being accepted: ACCEPTED needs CI tests plus a production check with real data.
 
@@ -19,13 +19,13 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0%,
 | Wave | Meaning | Items | Progress | Stage |
 |---|---|---|---|---|
 | v1 | Original roadmap: built and accepted in production. | 59 | 100.00% ▓▓▓▓▓▓▓▓▓▓ | Done (accepted in production) |
-| v2 | Expanded V2: global crypto crime prevention and forensic intelligence, 2027–2029; eight tools, no additional standalone products. Existing acceptance evidence retained. | 131 | 10.92% ▓░░░░░░░░░ | Started |
+| v2 | Expanded V2: global crypto crime prevention and forensic intelligence, 2027–2029; eight tools, no additional standalone products. Existing acceptance evidence retained. | 131 | 11.15% ▓░░░░░░░░░ | Started |
 
 ## Sections
 
 | Section | Overall | v1 built | v2 blueprint | v2 stage | Accepted | Testing | Code complete | In progress | Blocked | Not started |
 |---|---|---|---|---|---|---|---|---|---|---|
-| [S1 Platform, security and access](#s1) | 51.88% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 3.75% ░░░░░░░░░░ | Started | 8 | 0 | 0 | 1 | 0 | 7 |
+| [S1 Platform, security and access](#s1) | 53.75% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 7.50% ▓░░░░░░░░░ | Started | 8 | 0 | 0 | 2 | 0 | 6 |
 | [S2 Data engine and networks](#s2) | 48.67% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 23.00% ▓▓░░░░░░░░ | Started | 5 | 1 | 0 | 5 | 0 | 4 |
 | [S3 AMLPro Trace](#s3) | 41.90% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 18.67% ▓▓░░░░░░░░ | Started | 6 | 2 | 0 | 4 | 0 | 9 |
 | [S4 AMLPro Explorer](#s4) | 40.00% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 6.67% ▓░░░░░░░░░ | Started | 5 | 0 | 0 | 2 | 0 | 7 |
@@ -59,7 +59,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0%,
 - **ACCEPTED**: Automated tests pass in CI and the feature was verified on production with real data (date in evidence).
 
 <a id="s1"></a>
-## S1 Platform, security and access: 51.88% · v1 100.00% · v2 3.75% (Started)
+## S1 Platform, security and access: 53.75% · v1 100.00% · v2 7.50% (Started)
 
 | ID | Wave | Priority | Item | Status | Evidence | Next step |
 |---|---|---|---|---|---|---|
