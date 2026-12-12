@@ -1590,7 +1590,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "Draft PR #444 follow-up exact head `eeedfb8b71f88d416de2d47f3974b0fb5aef0a0d` updates the per-watch schedule estimate: estimates now anchor to each watch’s latest attempt, expose an active cycle, label queued watches pending instead of overdue, and avoid stale/past next-run timestamps. Four deterministic regressions cover stale global timestamps, positive missed intervals, queued watches and manual-only retry mode. The previous head `47f595eab61340d3148d3a19d7b89cb8c8593bfa` passed Linux/Windows (1,136 each/1 warning) and all six workflows; those results do not verify this follow-up. New exact-head CI is running; no local test result is claimed.",
+          "evidence": "Draft PR #444 follow-up exact head `dff235e075e5fd808819108b10226766536addee` updates watch-relative schedule estimates and full-cycle bookkeeping. The API exposes a next-check estimate, missed intervals, pending-current-cycle state, retry state, sanitized failure details, and measured source-timestamp-to-alert-insertion delay. Focused regressions cover stale global timestamps, positive missed intervals, a queued current cycle, manual-only mode, cross-owner access, measured delay, sanitized errors, and network-scoped runs preserving global scheduler state. Prior head `47f595eab61340d3148d3a19d7b89cb8c8593bfa` passed all six workflows, but does not verify these follow-ups. New exact-head CI is running; local tests have not been run.",
           "next": "Verify exact-head Linux/Windows, security and live workflows; then review API behavior and integration.",
           "active_execution": {
             "agent_id": "/root/backend_s86",
@@ -1598,23 +1598,23 @@
             "branch": "feat/s6-8-per-watch-health",
             "base_branch": "main",
             "base_sha": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
-            "latest_commit": "eeedfb8b71f88d416de2d47f3974b0fb5aef0a0d",
+            "latest_commit": "dff235e075e5fd808819108b10226766536addee",
             "agent_active": false,
-            "activity": "Exact-head CI for scheduling lifecycle regressions is running.",
+            "activity": "Exact-head CI for scheduler lifecycle and network-scope regressions is running.",
             "stage": "CI running",
             "workflow_runs": [
-              {
-                "name": "AMLPro Security Checks",
-                "status": "in_progress",
-                "conclusion": null
-              },
               {
                 "name": "AMLPro Browser Security Check",
                 "status": "in_progress",
                 "conclusion": null
               },
               {
-                "name": "AMLPro Trace Backend Tests",
+                "name": "AMLPro Security Checks",
+                "status": "in_progress",
+                "conclusion": null
+              },
+              {
+                "name": "AMLPro Commercial Entitlements Tests",
                 "status": "in_progress",
                 "conclusion": null
               },
@@ -1624,17 +1624,17 @@
                 "conclusion": "success"
               },
               {
-                "name": "AMLPro Live Network Smoke Checks",
-                "status": "queued",
+                "name": "AMLPro Trace Backend Tests",
+                "status": "in_progress",
                 "conclusion": null
               },
               {
-                "name": "AMLPro Commercial Entitlements Tests",
+                "name": "AMLPro Live Network Smoke Checks",
                 "status": "in_progress",
                 "conclusion": null
               }
             ],
-            "verified_at": "2026-12-12 23:07:48 UTC",
+            "verified_at": "2026-12-12 23:09:42 UTC",
             "stale": false
           }
         },
