@@ -4,7 +4,7 @@ Generated from `docs/roadmap/roadmap.json` by `scripts/roadmap.py` · last updat
 
 ## Overall: 100% ██████████
 
-ACCEPTED: 58 · TESTING: 1 · CODE COMPLETE: 0 · IN PROGRESS: 0 · BLOCKED: 0 · NOT STARTED: 0 · total items: 59
+ACCEPTED: 59 · TESTING: 0 · CODE COMPLETE: 0 · IN PROGRESS: 0 · BLOCKED: 0 · NOT STARTED: 0 · total items: 59
 
 Percentages are calculated from status weights, not estimated: NOT STARTED = 0%, IN PROGRESS = 30%, BLOCKED = 0%, CODE COMPLETE = 60%, TESTING = 80%, ACCEPTED = 100%. Code being complete is not the same as being accepted: ACCEPTED needs CI tests plus a production check with real data.
 
@@ -12,7 +12,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0%,
 
 | Section | Progress | Accepted | Testing | Code complete | In progress | Blocked | Not started |
 |---|---|---|---|---|---|---|---|
-| [S1 Platform, security and access](#s1) | 98% ██████████ | 7 | 1 | 0 | 0 | 0 | 0 |
+| [S1 Platform, security and access](#s1) | 100% ██████████ | 8 | 0 | 0 | 0 | 0 | 0 |
 | [S2 Data engine and networks](#s2) | 100% ██████████ | 5 | 0 | 0 | 0 | 0 | 0 |
 | [S3 AMLPro Trace](#s3) | 100% ██████████ | 6 | 0 | 0 | 0 | 0 | 0 |
 | [S4 AMLPro Explorer](#s4) | 100% ██████████ | 5 | 0 | 0 | 0 | 0 | 0 |
@@ -45,12 +45,12 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0%,
 - **ACCEPTED**: Automated tests pass in CI and the feature was verified on production with real data (date in evidence).
 
 <a id="s1"></a>
-## S1 Platform, security and access: 98%
+## S1 Platform, security and access: 100%
 
 | ID | Item | Status | Evidence | Next step |
 |---|---|---|---|---|
 | S1.1 | Sign-in: password, email code, reset link, TOTP MFA (required for Super Admin) | **ACCEPTED** | tests/test_auth*.py; owner signed in with email code on production 2026-12-10 | — |
-| S1.2 | Self sign-up with email verification and Super Admin approval | **TESTING** | tests/test_signup.py | Owner end-to-end test with a +test address |
+| S1.2 | Self sign-up with email verification and Super Admin approval | **ACCEPTED** | Production 2026-12-12 (owner): sign-up requested, email code verified, Super Admin approved, new investigator signed in; audit trail shows each step and admin-only APIs denied for the new role | — |
 | S1.3 | Email delivery through Brevo HTTPS | **ACCEPTED** | tests/test_email_https_provider.py; production email test 2026-12-10 | — |
 | S1.4 | RBAC, tenant isolation, CSRF, rate limits, tamper-evident audit log | **ACCEPTED** | tests/test_rbac_matrix.py, test_security_*.py, Stored XSS check (Chromium); Production check 2026-12-12: POST without CSRF token refused (403); anonymous API call refused (401); audit chain verify valid; headers CSP, X-Frame-Options DENY, nosniff, HSTS, no-referrer |  |
 | S1.5 | Secrets kept out of code and logs; egress host review | **ACCEPTED** | tests/test_security_boundaries.py, docs/EGRESS_HOSTS.txt; Production check 2026-12-12: provider settings list (24 providers) returns no key material; keys entered only by the owner in Control centre |  |

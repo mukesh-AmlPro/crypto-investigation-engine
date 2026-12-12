@@ -31,9 +31,8 @@
         {
           "id": "S1.2",
           "title": "Self sign-up with email verification and Super Admin approval",
-          "status": "TESTING",
-          "evidence": "tests/test_signup.py",
-          "next": "Owner end-to-end test with a +test address"
+          "status": "ACCEPTED",
+          "evidence": "Production 2026-12-12 (owner): sign-up requested, email code verified, Super Admin approved, new investigator signed in; audit trail shows each step and admin-only APIs denied for the new role"
         },
         {
           "id": "S1.3",
