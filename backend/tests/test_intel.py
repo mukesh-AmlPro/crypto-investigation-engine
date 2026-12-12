@@ -517,6 +517,18 @@ def test_trace_history_collector_cancels_inflight_request_when_budget_expires():
     assert result["complete_history"] is None
 
 
+def test_trace_history_collector_preserves_provider_timeout_classification():
+    class TimedOutBTC(FakeBTC):
+        async def history(self, address, limit=50, cursor=None):
+            raise asyncio.TimeoutError("provider request timeout")
+
+    result = asyncio.run(trace._collect_history_pages(
+        TimedOutBTC(), SEED, page_budget={"remaining": 10}, deadline=trace.time.monotonic() + 10
+    ))
+    assert result["errors"][0]["code"] == "provider_timeout"
+    assert result["truncation_reasons"] == ["provider_error"]
+
+
 def test_trace_history_collector_honors_expired_time_budget_without_request():
     class NeverCalledBTC(FakeBTC):
         async def history(self, address, limit=50, cursor=None):
