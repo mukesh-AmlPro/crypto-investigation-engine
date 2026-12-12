@@ -133,3 +133,34 @@ def test_only_allowlisted_unique_scopes_are_accepted():
     })
     assert unsupported.status_code == 422
     assert duplicate.status_code == 422
+
+
+def test_trace_read_scope_uses_existing_trace_service_and_audits_resource(monkeypatch):
+    observed = {}
+
+    async def trace_funds(payload, user):
+        observed["seed"] = payload.seed
+        observed["scope"] = user["api_token_scopes"]
+        return {"kind": "trace", "evidence": "TEST FIXTURE"}
+
+    monkeypatch.setattr(intel_routes, "trace_funds", trace_funds)
+    client = TestClient(app)
+    created = _new_token(client, ("trace:read",))
+    response = client.post(
+        "/api/v1/tokens/trace",
+        json={"network": "bitcoin", "seed": "tb1-trace-fixture", "max_hops": 1},
+        headers={"Authorization": f"Bearer {created['token']}"},
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["kind"] == "trace"
+    assert observed == {"seed": "tb1-trace-fixture", "scope": ["trace:read"]}
+
+    with connect() as db:
+        event = db.execute(
+            """SELECT target_type,target_id,details_json FROM audit_log
+               WHERE action='auth.api_token_trace_read'"""
+        ).fetchone()
+    assert (event["target_type"], event["target_id"]) == ("address", "bitcoin:tb1-trace-fixture")
+    details = json.loads(event["details_json"])
+    assert details["scope"] == "trace:read" and details["api_token_id"] == created["id"]
+    assert created["token"] not in event["details_json"]
