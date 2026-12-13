@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const vm = require('node:vm');
 const source = readFileSync(require('node:path').join(__dirname, '../../frontend/overview-source-history.js'), 'utf8');
-const sandbox = { globalThis: {}, document: undefined };
+const sandbox = { globalThis: { api: async () => ({ items: {} }) }, document: undefined };
 vm.runInNewContext(source, sandbox);
 const view = sandbox.globalThis.overviewSourceHistory;
 
@@ -16,6 +16,17 @@ function node(tag) {
   };
 }
 const documentRef = { createElement: node };
+function loadHarness() {
+  const status = node('status'), output = node('output'), button = node('button');
+  const card = { querySelector(selector) {
+    return {
+      '#ovSourceHistoryStatus': status,
+      '#ovSourceHistoryOutput': output,
+      '#ovSourceHistoryRefresh': button
+    }[selector];
+  } };
+  return { status, output, button, card };
+}
 
 test('normalizes the authenticated health-history response and bounds each event list', () => {
   const normalized = view.normalizeHistory({ items: { ethereum: {
@@ -64,4 +75,36 @@ test('shows an explicit empty state when the server returns no recorded history'
   const container = node('div');
   view.renderHistory(container, [], documentRef);
   assert.match(container.children[0].textContent, /No stored network check history/);
+});
+
+
+test('shows loading before awaiting the authenticated history response', async () => {
+  let finish;
+  sandbox.globalThis.api = () => new Promise(resolve => { finish = resolve; });
+  const h = loadHarness();
+  const pending = view.load(h.card, documentRef);
+  assert.equal(h.button.disabled, true);
+  assert.match(h.status.textContent, /Loading stored health history/);
+  finish({ items: {} });
+  await pending;
+  assert.equal(h.button.disabled, false);
+  assert.match(h.status.textContent, /bounded stored checks/);
+});
+
+test('handles authorization failures without exposing server error text', async () => {
+  sandbox.globalThis.api = async () => { const error = new Error('private response body'); error.status = 403; throw error; };
+  const h = loadHarness();
+  await view.load(h.card, documentRef);
+  assert.match(h.status.textContent, /unavailable for this account/);
+  assert.doesNotMatch(h.status.textContent, /private response/);
+  assert.equal(h.button.disabled, false);
+  assert.equal(h.output.children.length, 0);
+});
+
+test('reports a generic retryable error for failed history requests', async () => {
+  sandbox.globalThis.api = async () => { throw new Error('provider URL with secret'); };
+  const h = loadHarness();
+  await view.load(h.card, documentRef);
+  assert.match(h.status.textContent, /could not be loaded/);
+  assert.doesNotMatch(h.status.textContent, /secret|provider URL/);
 });
