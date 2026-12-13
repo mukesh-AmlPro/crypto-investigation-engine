@@ -16,7 +16,7 @@ function extract(name) {
 }
 function load(names) {
   const context = vm.createContext({ URL, encodeURIComponent, String, Array, Number, Object });
-  vm.runInContext(names.map(extract).join('\n') + '\nthis.result = {divergenceEscape, divergenceSafeUrl, divergenceRequestPath, renderSourceDivergence};', context);
+  vm.runInContext(names.map(extract).join('\n') + '\nthis.result = {divergenceEscape, divergenceSafeUrl, divergenceRequestPath, sourceDivergenceErrorMessage, renderSourceDivergence};', context);
   return context.result;
 }
 
