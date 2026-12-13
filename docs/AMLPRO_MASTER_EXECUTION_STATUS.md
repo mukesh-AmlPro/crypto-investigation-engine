@@ -2,7 +2,7 @@
 
 ## Expanded V2 checkpoint 2026-12-13
 
-#144 / tracker PR #401 on docs/expanded-v2-crime-prevention-2029, previous tracker 04924185, main c87ea5a2. Scope stays at 75fda4ee (209 items and 245 subtasks). All 454 IDs remain present. Concurrent tracker changes outside this baseline are excluded from execution. Open PRs require owner review and integration. Run JS suites with node scripts/tests/test_<suite>.cjs and Python suites from backend with python -m pytest -q tests/test_<suite>.py.
+#144 / tracker PR #401 on docs/expanded-v2-crime-prevention-2029, previous tracker 7d6d478e, main c87ea5a2. Scope stays at 75fda4ee (209 items and 245 subtasks). All 454 IDs remain present. Concurrent tracker changes outside this baseline are excluded from execution. Open PRs require owner review and integration. Run JS suites with node scripts/tests/test_<suite>.cjs and Python suites from backend with python -m pytest -q tests/test_<suite>.py.
 
 | Item | PR | Head | Suite | Passed | Hosted CI |
 |---|---|---|---|---|---|
@@ -21,14 +21,21 @@
 | S7.10 | #463 | 1c980882 | screening_dispositions and launch_scope_guard (Python) | 12 | 6/6 passed |
 | S9.7 | #460 | 262cb0d0 | assistant, assistant_evidence, assistant_next_steps (Python) | 25 | 6/6 passed |
 | S7.11 | #466 | ff7f9259 | risk_history (Python) | 4 | 6/6 passed |
-| S4.6 | #437 | 263db80f | tx_views_ui | 7 | Pending |
-| S7.8 | #406 | a8fb3209 | screening_ui | 5 | Pending |
+| S4.6 | #437 | 263db80f | tx_views_ui | 7 | 6/6 passed |
+| S7.8 | #406 | f14fc627 | screening_ui | 6 | 6/6 passed |
+| S7.13 | #464 | e8554d3e | label_disputes and rbac_matrix (Python) | 6 | 6/6 passed |
+| S12.8 | #405 | 05f85233 | legal_ui | 6 | 6/6 passed |
+| S7.12 | #453 | 363495df | typology_library_ui | 6 | 6/6 passed |
+| S12.9 | #411 | 2795590f | legal_ui, home_tour (Python), browser_home_tour.cjs | 6 + 12 + Chrome | Pending |
+| S12.10 | #414 | 3eaddb8d | home_demo (Python), browser_demo_loader.cjs | 2 + Chrome fixture | Pending |
+
+Tracker 7d6d478e passed all six workflows. S12.16.01 now supports python scripts/roadmap.py --release-readiness. Keep release evidence separate from owner deferrals.
 
 S12.16.02 on #401 adds python scripts/roadmap.py --acceptance-matrix. The output keeps the original 454 IDs separate from concurrent additions. Regeneration corrected the subtask ordering that failed the sync test on 04924185. Eight local roadmap tests passed.
 
 Tracker 75fda4ee passed scripts/roadmap.py --check and all six local roadmap tests. Hosted smoke was cancelled. On #461, [live smoke](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49117317087) at 13:47 UTC received TronGrid HTTP 429 for history and lacked a transaction fixture. Wait for provider recovery before retrying that job only.
 
-Next independent task is S7.13 #464. Verify correction history and review transitions, including role and tenant boundaries. Avoid concurrent S9.6 transaction/path staging. S3.7 and S3.10 need live production cases, S6.7 needs the owner test account, S12.7 awaits deployment. No production acceptance claimed.
+Next independent task is S2.16 #478. Check partial provider history and cursor consistency on the wallet UI. Avoid concurrent S9.6 transaction/path staging. S3.7 and S3.10 need live production cases, S6.7 needs the owner test account, S12.7 awaits deployment. No production acceptance claimed.
 
 Persistent resume checkpoint for the master completion & deployment mission.
 Every status below is backed by code, test or CI evidence recorded in this file.

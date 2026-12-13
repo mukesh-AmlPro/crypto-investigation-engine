@@ -122,3 +122,30 @@ def test_tracker_rejects_duplicate_child_ids_and_unknown_statuses(tmp_path):
     path.write_text(json.dumps(data), encoding="utf-8")
     with pytest.raises(ValueError, match="duplicate id"):
         roadmap.load(path)
+
+
+def test_release_register_distinguishes_evidence_gaps_from_owner_deferrals():
+    data = roadmap.load()
+    items = {item["id"]: item for section in data["sections"] for item in section["items"]}
+    items["S12.7"]["status"] = "TESTING"
+    items["S12.3"].update(status="ACCEPTED", evidence="Synthetic acceptance record")
+    original = json.dumps(data)
+    report = roadmap.release_readiness(data)
+    assert json.dumps(data) == original
+    recorded = {row["id"] for row in report["records"]}
+    assert len(recorded) == len(report["records"])
+    assert {"S12.16", "S12.7", "S1.18.05", "S11.7.02", "S13.7.01"} <= recorded
+    assert report["owner_deferrals"] == data["deferred"]
+    assert not recorded.intersection(item["id"] for item in report["owner_deferrals"])
+    assert "S12.7" in report["outstanding_evidence"]
+    assert "S12.3" not in report["outstanding_evidence"]
+    assert "cannot authorize" in report["scope"]
+
+
+def test_release_register_requires_both_accepted_status_and_evidence():
+    data = roadmap.load()
+    item = next(i for s in data["sections"] for i in s["items"] if i["id"] == "S12.3")
+    item.update(status="ACCEPTED", evidence="\u2014")
+    assert item["id"] in roadmap.release_readiness(data)["outstanding_evidence"]
+    item.update(status="TESTING", evidence="Synthetic test fixture")
+    assert item["id"] in roadmap.release_readiness(data)["outstanding_evidence"]

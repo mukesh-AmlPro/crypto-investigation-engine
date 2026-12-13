@@ -4,6 +4,7 @@
 Percentages are calculated, never typed: each item's status has a fixed weight (status_weights in the JSON),
 a section's percentage is the mean of its items, and the overall percentage is the mean of all items.
 Usage:  python scripts/roadmap.py          # rewrite ROADMAP.md
+        python scripts/roadmap.py --release-readiness  # list release evidence gaps and owner deferrals as JSON
         python scripts/roadmap.py --acceptance-matrix  # print current evidence for the original 454 IDs as JSON
         python scripts/roadmap.py --check  # exit 1 if ROADMAP.md is out of date (used by CI)
 """
@@ -62,6 +63,29 @@ def acceptance_matrix(data: dict) -> dict:
             "item_count": sum(row["parent"] is None for row in rows),
             "subtask_count": sum(row["parent"] is not None for row in rows),
             "status_counts": dict(Counter(row["status"] for row in rows)), "entries": rows}
+
+
+def release_readiness(data: dict) -> dict:
+    """S12.16 evidence register. Owner deferrals never count toward tracked progress."""
+    matrix = acceptance_matrix(data)
+    entries = {entry["id"]: entry for entry in matrix["entries"]}
+    topics = {
+        "Public claims and correction": ("S12.7", "S12.8", "S12.11", "S7.13"),
+        "Legal text, privacy and data rights": ("S12.3", "S1.14", "S13.7.01"),
+        "Free period, fair use and capacity": ("S12.16", "S11.6.02", "S11.7.01", "S11.7.02"),
+        "Membership and usage limits": ("S1.18", "S1.18.05", "S12.19.01"),
+    }
+    records = []
+    for topic, keys in topics.items():
+        for key in keys:
+            entry = entries[key]
+            recorded = entry["status"] == "ACCEPTED" and bool(entry["evidence"])
+            records.append({"topic": topic, **entry, "acceptance_recorded": recorded})
+    gaps = [record["id"] for record in records if not record["acceptance_recorded"]]
+    return {"updated": matrix["updated"], "source_commit": matrix["source_commit"],
+            "scope": "S12.16 evidence review only. This register cannot authorize release or spending.",
+            "records": records, "outstanding_evidence": gaps,
+            "owner_deferrals": data["deferred"]}
 
 
 def percent(items: list[dict], weights: dict) -> float:
@@ -207,6 +231,9 @@ def render(data: dict) -> str:
 
 def main(argv: list[str]) -> int:
     data = load()
+    if "--release-readiness" in argv:
+        print(json.dumps(release_readiness(data), indent=2))
+        return 0
     if "--acceptance-matrix" in argv:
         print(json.dumps(acceptance_matrix(data), indent=2))
         return 0

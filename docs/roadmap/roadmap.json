@@ -3251,7 +3251,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "[PR #406](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/406), exact head `31991fa5cff2b2b346606bceae52c3c1c1b792c0`: sanctions match evidence UI distinguishes exact, normalized, possible and historical matches, shows source/snapshot metadata when available, and explicitly leaves analyst disposition to human review. Frontend/UI, Linux and Windows backend, security, browser, commercial, and live-network checks all passed. PR remains open; S7.8 is IN PROGRESS, not accepted. #406 a8fb3209 requires complete current match groups for the empty-state message. Five local tests passed.",
+          "evidence": "[PR #406](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/406), exact head `31991fa5cff2b2b346606bceae52c3c1c1b792c0`: sanctions match evidence UI distinguishes exact, normalized, possible and historical matches, shows source/snapshot metadata when available, and explicitly leaves analyst disposition to human review. Frontend/UI, Linux and Windows backend, security, browser, commercial, and live-network checks all passed. PR remains open; S7.8 is IN PROGRESS, not accepted. #406 a8fb3209 requires complete current match groups for the empty-state message. Five local tests passed. #406 f14fc627 distinguishes unknown screening results from explicit non-matches. Six local tests and six hosted checks passed.",
           "next": "Add match basis, list date and potential-vs-confirmed review state",
           "active_execution": {
             "agent_id": "/root/frontend_s68",
@@ -3352,7 +3352,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "Playbooks and behaviour rules exist",
+          "evidence": "Playbooks and behaviour rules exist #453 363495df isolates typologies from delayed workflow responses and binds saves to the selected case. Six local tests and six hosted checks passed.",
           "next": "One page per typology with rule, examples and limits"
         },
         {
@@ -3362,14 +3362,14 @@
           "wave": "v2",
           "priority": "P0",
           "next": "Dispute table, review UI, label history; never overwrite silently",
-          "evidence": "Backend dispute intake/review support is present. [PR #464](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/464), exact head `3b6bdc5d0a367af9e6c589000926db75f1d75a27`; six of six exact-head workflows passed ([checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/3b6bdc5d0a367af9e6c589000926db75f1d75a27/checks)). UI, consumer notifications, immutable label versions and dependent rescoring remain open; IN PROGRESS. #472 0893fb25 preserves disabled review decisions on failure and ignores stale refreshes. Ten local tests passed. No hosted runs on the dependent branch.",
+          "evidence": "Backend dispute intake/review support is present. [PR #464](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/464), exact head `3b6bdc5d0a367af9e6c589000926db75f1d75a27`; six of six exact-head workflows passed ([checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/3b6bdc5d0a367af9e6c589000926db75f1d75a27/checks)). UI, consumer notifications, immutable label versions and dependent rescoring remain open; IN PROGRESS. #472 0893fb25 preserves disabled review decisions on failure and ignores stale refreshes. Ten local tests passed. No hosted runs on the dependent branch. #464 e8554d3e rejects duplicate review starts, preserves the first rationale and orders tied events. Six local dispute and RBAC tests and six hosted checks passed.",
           "subtasks": [
             {
               "id": "S7.13.01",
               "title": "Entity attribution dispute and appeal tracking",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "IN PROGRESS",
+              "evidence": "#464 e8554d3e retains an ordered correction history. Appeals and dependent re-evaluation still need review.",
+              "next": "Verify appeal handling and case impact after review of the correction workflow."
             }
           ]
         },
@@ -3684,11 +3684,11 @@
         {
           "id": "S7.21",
           "title": "Unified transaction and wallet KYT investigation workspace",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
           "next": "Wallet, transaction, deposit and withdrawal screening with explainable factors, source/use categories, screening history, unknown-vs-low, case evidence, disposition and API quotas.",
-          "evidence": "—",
+          "evidence": "#406 f14fc627 covers the unknown-result presentation for wallet and transaction screening. Broader KYT integration remains open.",
           "subtasks": [
             {
               "id": "S7.21.01",
@@ -3721,9 +3721,9 @@
             {
               "id": "S7.21.05",
               "title": "Unknown versus low risk",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "IN PROGRESS",
+              "evidence": "#406 f14fc627 renders unrecognized, absent and insufficient statuses as warnings in both views. Six local tests passed.",
+              "next": "Check unknown and insufficient coverage in case and export surfaces."
             },
             {
               "id": "S7.21.06",
@@ -5169,7 +5169,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "[PR #405](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/405), exact head `bf4ce811567287071c5e842d035392f8999ccc37`: public methodology, data-source and limitation pages and a tested report link were added. Frontend, Linux/Windows backend, security, browser and commercial checks passed; all-registered and configured-source checks passed. Tier-1 failed only on Ethereum one-hop trace timeout at 60 s. Production rendering/accessibility verification remains unauthorized pending deployment; task is not accepted.",
+          "evidence": "[PR #405](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/405), exact head `bf4ce811567287071c5e842d035392f8999ccc37`: public methodology, data-source and limitation pages and a tested report link were added. Frontend, Linux/Windows backend, security, browser and commercial checks passed; all-registered and configured-source checks passed. Tier-1 failed only on Ethereum one-hop trace timeout at 60 s. Production rendering/accessibility verification remains unauthorized pending deployment; task is not accepted. #405 05f85233 makes public methodology links available while operator metadata is pending. Six local tests and six hosted checks passed.",
           "next": "Publish them as website pages linked from home and reports"
         },
         {
@@ -5178,7 +5178,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "[PR #411](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/411), exact head `082ad994c2206b05fbdd988af5ea45e8afaba524`: removes 12 inert duplicate resources, keeps one responsive four-card section, and provides 8 unique data-linked tour modules. Linux and Windows backend each 1,134 passed/1 warning; frontend, security, browser and commercial checks passed. Configured-source and all-registered checks passed; Tier-1 failed on Ethereum history/trace timeouts and missing transaction fixture (BTC/TRON passed). S12.9 remains IN PROGRESS, not accepted.",
+          "evidence": "[PR #411](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/411), exact head `082ad994c2206b05fbdd988af5ea45e8afaba524`: removes 12 inert duplicate resources, keeps one responsive four-card section, and provides 8 unique data-linked tour modules. Linux and Windows backend each 1,134 passed/1 warning; frontend, security, browser and commercial checks passed. Configured-source and all-registered checks passed; Tier-1 failed on Ethereum history/trace timeouts and missing transaction fixture (BTC/TRON passed). S12.9 remains IN PROGRESS, not accepted. #411 2795590f implements keyboard tour navigation and tab-panel relationships. Six JS and 12 Python checks passed. Local Chrome exercised eight panels at three widths.",
           "next": "Merge remaining repeated blocks; 8-module tour",
           "active_execution": {
             "agent_id": "/root/frontend_s68",
@@ -5233,7 +5233,8 @@
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49005266642"
               }
             ],
-            "verified_at": "2026-12-12 17:52:00 UTC"
+            "verified_at": "2026-12-12 17:52:00 UTC",
+            "stale": true
           },
           "acceptance_expansion_2026_12_13": "Premium coherent public IA: value proposition, eight tools, KYT/entity subfeatures, solutions, network support and trust."
         },
@@ -5243,7 +5244,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "S12.10 is implemented on `feat/s12-10-demo-clarity`, draft [PR #414](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/414), exact head `7af2f93eaf1edf16e4b3b5dbdc013beba122b737`. It selects 2D after the existing bundle mounts, labels the existing timeline mode “Timeline replay,” synchronizes `aria-pressed`, improves graph instructions, and preserves node/edge inspection and the illustrative-data notice. It reuses committed bundle behavior; no npm install or bundle/source drift was introduced. Added static backend UI regressions cover controls, accessibility state and inspector wiring. Frontend syntax, security, browser-security and commercial checks passed; focused `test_home_demo.py` (2 tests) and the full Linux backend suite (1,135 passed/1 warning), frontend syntax/UI, security, browser-security and commercial checks passed. Windows backend remains in progress. All-registered and configured-source live jobs passed; Tier-1 smoke passed BTC, ETH balance/history/transaction/trace, and TRON balance/trace, but failed TRON history with HTTP 429 and an unavailable configured transaction fixture. This external provider/quota and fixture limitation is unrelated to S12.10. No local test result or acceptance is claimed.",
+          "evidence": "S12.10 is implemented on `feat/s12-10-demo-clarity`, draft [PR #414](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/414), exact head `7af2f93eaf1edf16e4b3b5dbdc013beba122b737`. It selects 2D after the existing bundle mounts, labels the existing timeline mode “Timeline replay,” synchronizes `aria-pressed`, improves graph instructions, and preserves node/edge inspection and the illustrative-data notice. It reuses committed bundle behavior; no npm install or bundle/source drift was introduced. Added static backend UI regressions cover controls, accessibility state and inspector wiring. Frontend syntax, security, browser-security and commercial checks passed; focused `test_home_demo.py` (2 tests) and the full Linux backend suite (1,135 passed/1 warning), frontend syntax/UI, security, browser-security and commercial checks passed. Windows backend remains in progress. All-registered and configured-source live jobs passed; Tier-1 smoke passed BTC, ETH balance/history/transaction/trace, and TRON balance/trace, but failed TRON history with HTTP 429 and an unavailable configured transaction fixture. This external provider/quota and fixture limitation is unrelated to S12.10. No local test result or acceptance is claimed. #414 3eaddb8d prevents duplicate lazy replay and handles bundle failure. Two local Python tests passed. Chrome checked a simulated renderer and a blocked bundle.",
           "next": "Rename 4D; detail panel in demo",
           "active_execution": {
             "agent_id": "/root/frontend_s68",
@@ -5298,7 +5299,8 @@
               }
             ],
             "verified_at": "2026-12-12 18:20:15 UTC",
-            "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/414"
+            "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/414",
+            "stale": true
           },
           "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/414",
           "acceptance_expansion_2026_12_13": "2D default with optional lightweight 3D, accessible graph interaction, reduced motion and illustrative demo labelling.",
@@ -5523,9 +5525,9 @@
             {
               "id": "S12.16.01",
               "title": "Release readiness register",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "IN PROGRESS",
+              "evidence": "#401 adds python scripts/roadmap.py --release-readiness for current gaps across 14 existing entries and a separate owner deferral list. No deployment authorization.",
+              "next": "Review incomplete evidence with the owner and preserve existing registration and legal deferrals."
             },
             {
               "id": "S12.16.02",
@@ -5685,25 +5687,25 @@
         {
           "id": "S12.20",
           "title": "Cross-tool accessibility, performance and browser-quality gates",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
           "next": "Playwright investigation-to-case flow, tablet/mobile/desktop, keyboard and contrast tests, reduced-motion fallback, real-vs-demo labelling, graph scalability and web-vitals budgets.",
-          "evidence": "—",
+          "evidence": "#411 2795590f adds local and CI browser coverage for keyboard navigation in the public product tour. Authenticated cross-tool flows remain open.",
           "subtasks": [
             {
               "id": "S12.20.01",
               "title": "Mobile",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "IN PROGRESS",
+              "evidence": "#411 2795590f local Chrome verified all eight tour tabs, focus and panel visibility at 360 px.",
+              "next": "Extend browser coverage to authenticated investigation and case workflows."
             },
             {
               "id": "S12.20.02",
               "title": "Tablet",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "IN PROGRESS",
+              "evidence": "#411 2795590f local Chrome verified all eight tour tabs, focus and panel visibility at 768 px.",
+              "next": "Extend browser coverage to authenticated investigation and case workflows."
             },
             {
               "id": "S12.20.03",
@@ -5722,9 +5724,9 @@
             {
               "id": "S12.20.05",
               "title": "Reduced motion",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "IN PROGRESS",
+              "evidence": "#411 2795590f checked reduced motion preference changes in Chrome and animation scheduling with a JS fixture.",
+              "next": "Extend browser coverage to authenticated investigation and case workflows."
             },
             {
               "id": "S12.20.06",
