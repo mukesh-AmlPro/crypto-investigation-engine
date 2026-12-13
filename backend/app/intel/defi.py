@@ -158,7 +158,7 @@ SIGNED = {"amount0", "amount1", "tick", "sold_id", "bought_id", "tick_spacing", 
 ADDRESS_FIELDS = {"sender", "to", "recipient", "token_in", "token_out", "reserve", "on_behalf_of", "user",
                   "repayer", "collateral_asset", "debt_asset", "liquidator", "target", "asset", "initiator",
                   "token", "owner", "receiver", "buyer", "dst", "src", "relayer", "from", "absorber", "borrower",
-                  "currency0", "currency1", "hooks", "factory", "unused_factory", "delegate"}
+                  "currency0", "currency1", "hooks", "factory", "unused_factory", "delegate", "paymaster"}
 HEX_FIELDS = {"pool_id", "commitment", "nullifier_hash", "salt", "user_op_hash"}
 BOOL_FIELDS = {"use_atokens", "receive_atoken", "success"}
 NON_PROTOCOL_FAMILIES = {"ERC-4337 UserOperation"}
