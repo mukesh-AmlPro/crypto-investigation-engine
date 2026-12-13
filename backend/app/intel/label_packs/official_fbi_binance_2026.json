@@ -9,7 +9,7 @@
   "confidence": "high",
   "category": "hack",
   "description": "Selective, non-exhaustive sample of Ethereum addresses explicitly listed by the FBI as holding or having held assets from the October 2026 Binance theft and operated by or closely connected to TraderTraitor actors.",
-  "analyst_notes": "Source-reported attribution only: this pack records the FBI's published statement and is not an independent attribution, a finding about any natural person, or a sanctions designation. The sample is intentionally selective and non-exhaustive; absence from this pack does not indicate safety. The source describes listed addresses as holding or having held assets from the theft and as operated by or closely connected to TraderTraitor actors. No later-hop, ownership, or control inference is made.",
+  "analyst_notes": "Source-reported attribution only: this pack records the FBI's published statement and is not an independent attribution, a finding about any natural person, and is not a sanctions designation. The sample is intentionally selective and non-exhaustive; absence from this pack does not indicate safety. The source describes listed addresses as holding or having held assets from the theft and as operated by or closely connected to TraderTraitor actors. No later-hop, ownership, or control inference is made.",
   "entries": [
     {
       "network": "ethereum",
