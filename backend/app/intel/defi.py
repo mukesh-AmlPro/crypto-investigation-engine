@@ -140,14 +140,28 @@ EVENTS = [
      ["commitment"], ["leaf_index", "timestamp"]),
     ("Withdrawal(address,bytes32,address,uint256)", "Tornado Cash-style mixer pool", "mixer_withdrawal",
      ["relayer"], ["to", "nullifier_hash", "fee"]),
+    # ERC-4337 EntryPoint receipt observations. These signatures do not verify the emitting contract or prove
+    # that a paymaster's service was free; attribution remains signature-only.
+    ("UserOperationEvent(bytes32,address,address,uint256,bool,uint256,uint256)", "ERC-4337 UserOperation", "user_operation",
+     ["user_op_hash", "sender", "paymaster"], ["nonce", "success", "actual_gas_cost", "actual_gas_used"]),
+    ("AccountDeployed(bytes32,address,address,address)", "ERC-4337 UserOperation", "account_deployed",
+     ["user_op_hash", "sender"], ["factory", "paymaster"]),
+    ("IgnoredInitCode(bytes32,address,address)", "ERC-4337 UserOperation", "ignored_init_code",
+     ["user_op_hash", "sender"], ["unused_factory"]),
+    ("EIP7702AccountInitialized(bytes32,address,address)", "ERC-4337 UserOperation", "eip7702_initialized",
+     ["user_op_hash", "sender", "delegate"], []),
+    ("UserOperationPrefundTooLow(bytes32,address,uint256)", "ERC-4337 UserOperation", "prefund_too_low",
+     ["user_op_hash", "sender"], ["nonce"]),
 ]
 SIGNED = {"amount0", "amount1", "tick", "sold_id", "bought_id", "tick_spacing", "tick_lower", "tick_upper",
           "liquidity_delta"}
 ADDRESS_FIELDS = {"sender", "to", "recipient", "token_in", "token_out", "reserve", "on_behalf_of", "user",
                   "repayer", "collateral_asset", "debt_asset", "liquidator", "target", "asset", "initiator",
                   "token", "owner", "receiver", "buyer", "dst", "src", "relayer", "from", "absorber", "borrower",
-                  "currency0", "currency1", "hooks"}
-HEX_FIELDS = {"pool_id", "commitment", "nullifier_hash", "salt"}
+                  "currency0", "currency1", "hooks", "factory", "unused_factory", "delegate"}
+HEX_FIELDS = {"pool_id", "commitment", "nullifier_hash", "salt", "user_op_hash"}
+BOOL_FIELDS = {"use_atokens", "receive_atoken", "success"}
+NON_PROTOCOL_FAMILIES = {"ERC-4337 UserOperation"}
 ATTRIBUTED_CATEGORIES = {"defi", "mixer"}
 BY_TOPIC: dict[tuple[str, int], tuple] = {}
 for _sig, _family, _action, _indexed, _data in EVENTS:
@@ -164,8 +178,11 @@ def _value(name: str, word: str):
         return "0x" + word[-40:]
     if name in HEX_FIELDS:
         return "0x" + word
-    if name in {"use_atokens", "receive_atoken"}:
-        return int(word, 16) != 0
+    if name in BOOL_FIELDS:
+        value = int(word, 16)
+        if value not in (0, 1):
+            raise ValueError("Invalid ABI boolean")
+        return value == 1
     n = int(word, 16)
     if name in SIGNED and n >= 1 << 255:
         n -= 1 << 256
@@ -216,6 +233,30 @@ def _decode_balance_changed(log: dict, topics: list[str]) -> dict | None:
 DYNAMIC_EVENTS = {topic(BALANCER_BALANCE_CHANGED): _decode_balance_changed}
 
 
+def _normalized_observation(family: str, action: str, fields: dict) -> dict | None:
+    """Expose a stable, evidence-limited interpretation for supported account-abstraction receipt logs."""
+    if family != "ERC-4337 UserOperation":
+        return None
+    common = {"user_operation_hash": fields.get("user_op_hash"), "sender": fields.get("sender"),
+              "observed_from_receipt_log": True, "contract_attribution_verified": False}
+    if action == "user_operation":
+        paymaster = fields.get("paymaster")
+        return {**common, "observation": "user_operation_result", "paymaster": paymaster,
+                "paymaster_indicated": bool(paymaster and int(paymaster, 16) != 0),
+                "nonce": fields["nonce"], "success": fields["success"],
+                "actual_gas_cost": fields["actual_gas_cost"], "actual_gas_used": fields["actual_gas_used"],
+                "gas_payment_note": "Receipt reports actual gas cost paid by account or paymaster; sponsorship is not necessarily free."}
+    if action == "account_deployed":
+        return {**common, "observation": action, "factory": fields["factory"], "paymaster": fields["paymaster"]}
+    if action == "ignored_init_code":
+        return {**common, "observation": action, "unused_factory": fields["unused_factory"]}
+    if action == "eip7702_initialized":
+        return {**common, "observation": action, "delegate": fields["delegate"]}
+    if action == "prefund_too_low":
+        return {**common, "observation": action, "nonce": fields["nonce"]}
+    return None
+
+
 def decode_log(log: dict) -> dict | None:
     """Decode one receipt log against the catalogue. Returns None for anything that does not match exactly
     (wrong topic count or short data), so a lookalike event is never half-decoded."""
@@ -243,9 +284,13 @@ def decode_log(log: dict) -> dict | None:
     except (TypeError, ValueError):
         return None
     fields.pop("referral_code", None)
-    return {"log_index": int(log["logIndex"], 16) if isinstance(log.get("logIndex"), str) else log.get("logIndex"),
-            "contract": str(log.get("address") or "").lower(), "event": sig.split("(")[0], "signature": sig,
-            "family": family, "action": action, "fields": fields}
+    event = {"log_index": int(log["logIndex"], 16) if isinstance(log.get("logIndex"), str) else log.get("logIndex"),
+             "contract": str(log.get("address") or "").lower(), "event": sig.split("(")[0], "signature": sig,
+             "family": family, "action": action, "fields": fields}
+    normalized = _normalized_observation(family, action, fields)
+    if normalized is not None:
+        event["normalized"] = normalized
+    return event
 
 
 async def _call(adapter: EVMChain, to: str, data: str, block: str = "latest") -> str | None:
@@ -330,7 +375,10 @@ async def decode_receipt(network: str, receipt: dict, adapter: EVMChain | None =
 
     for e in events:
         f, c = e["fields"], e["contract"]
-        if c in labels:
+        if e["family"] in NON_PROTOCOL_FAMILIES:
+            e["attribution"] = {"level": "SIGNATURE ONLY", "protocol": None,
+                                "note": "ERC-4337 receipt signature observed; emitter identity and EntryPoint deployment are not verified"}
+        elif c in labels:
             e["attribution"] = {"level": "OFFICIAL CONTRACT", "protocol": labels[c]["entity"] or labels[c]["label"],
                                 "category": labels[c]["category"],
                                 "contract_label": labels[c]["label"], "source": labels[c]["source"],
@@ -372,6 +420,8 @@ async def decode_receipt(network: str, receipt: dict, adapter: EVMChain | None =
             "limitations": [
                 "Only the standard events listed in the catalogue are decoded; other protocol activity is not shown.",
                 "SIGNATURE ONLY events can come from forks or lookalike contracts and are not attributed to a protocol.",
+                "ERC-4337 observations decode selected EntryPoint receipt signatures only; they do not verify EntryPoint deployments, decode dynamic revert reasons, or establish that paymaster gas service was free.",
+                "No generic ERC-7683 settlement event is inferred; settlement evidence requires protocol-specific verified event definitions.",
                 "Amounts are raw on-chain integers; scaled values appear only where the token's decimals() answered "
                 "(read at the transaction's block when the provider serves that state, otherwise at the latest block).",
                 "A reverted transaction emits no events, so nothing is decoded for it.",
