@@ -165,6 +165,10 @@ def test_decision_log_appends_and_designated_reviewer_signs_once():
         )
 
     route = f"/api/v1/cases/{cid}"
+    assert client.post(
+        f"{route}/decisions",
+        json={"decision": "Monitor", "rationale": "     "},
+    ).status_code == 422
     first = client.post(
         f"{route}/decisions",
         json={"decision": "Monitor", "rationale": "Continue observing verified flows"},
@@ -194,6 +198,10 @@ def test_decision_log_appends_and_designated_reviewer_signs_once():
         json={"outcome": "approved", "rationale": "Old decision is not current"},
     ).status_code == 409
 
+    assert client.post(
+        f"{route}/decisions/{second_id}/review",
+        json={"outcome": "approved", "rationale": "     "},
+    ).status_code == 422
     approved = client.post(
         f"{route}/decisions/{second_id}/review",
         json={"outcome": "approved", "rationale": "Evidence and rationale reviewed"},
