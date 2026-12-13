@@ -46,3 +46,41 @@ test('entry paths remain visible and usable on narrow screens', () => {
   assert.match(home, /@media\(max-width:700px\)\{\.entry-paths\{grid-template-columns:1fr\}/);
   assert.match(home, /\.entry-path:hover,\.entry-path:focus-visible/);
 });
+
+test('public search survives sign-in and submits once without putting the query in the URL', () => {
+  const vm = require('node:vm');
+  const read = file => fs.readFileSync(path.join(root, 'frontend', file), 'utf8');
+  const submit = read('home.js').match(/\$\('searchForm'\)\.addEventListener\('submit',[\s\S]*?\n  \}\);/)[0];
+  const consume = read('intel.js').match(/let pending = null;[^\n]+\n  if \(pending\)[^\n]+/)[0];
+  const saved = new Map();
+  const searches = [];
+  let handler;
+  const fields = {
+    searchForm: {addEventListener: (_, fn) => { handler = fn; }},
+    q: {value: '   '},
+    quickInput: {},
+    quickForm: {requestSubmit: () => searches.push(fields.quickInput.value)}
+  };
+  const context = {
+    $: id => fields[id], location: {},
+    sessionStorage: {
+      setItem: (key, value) => saved.set(key, value),
+      getItem: key => saved.get(key) ?? null,
+      removeItem: key => saved.delete(key)
+    }
+  };
+  vm.runInNewContext(submit, context);
+  handler({preventDefault() {}});
+  assert.equal(saved.size, 0);
+  assert.equal(context.location.href, undefined);
+  fields.q.value = '  synthetic-wallet  ';
+  handler({preventDefault() {}});
+  assert.equal(context.location.href, '/dashboard/#overview');
+  vm.runInNewContext('{' + consume + '}', context);
+  assert.equal(context.location.hash, '#overview');
+  assert.equal(saved.size, 0);
+  context.location.hash = '#cases';
+  vm.runInNewContext('{' + consume + '}', context);
+  assert.deepEqual(searches, ['synthetic-wallet']);
+  assert.equal(context.location.hash, '#cases');
+});
