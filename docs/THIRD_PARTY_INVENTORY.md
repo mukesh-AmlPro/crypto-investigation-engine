@@ -33,8 +33,6 @@ From the repository root:
 
 ```powershell
 python scripts/third_party_inventory.py --check
-python -m pip inspect --local > pip-inspect.json
-python scripts/runtime_dependency_snapshot.py --inspect pip-inspect.json
 python -m pytest backend/tests/test_third_party_inventory.py -q
 ```
 
