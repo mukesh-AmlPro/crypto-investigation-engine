@@ -52,3 +52,18 @@ def test_invalid_transaction_hash_releases_quota_without_consuming(monkeypatch):
             "SELECT metric,status FROM search_usage WHERE user_id='admin-1'"
         )]
     assert rows == [("transaction_searches", "released")]
+
+
+
+def test_network_qualified_block_lookups_consume_transaction_quota():
+    assert metric_for_path("/api/v1/chains/ethereum/block/19000000", "GET") == "transaction_searches"
+    assert metric_for_path("/api/v1/chains/bitcoin/block/800000", "GET") == "transaction_searches"
+    assert metric_for_path("/api/v1/chains/ethereum/block/19000000", "POST") is None
+
+
+def test_unrelated_or_unclassified_provider_routes_keep_existing_mapping():
+    assert metric_for_path("/api/v1/chains/ethereum/health", "GET") is None
+    # Network verification and admin fan-out do not represent a wallet or transaction
+    # search in the two existing buckets; they remain explicit S1.16 gaps.
+    assert metric_for_path("/api/v1/evm/1/verify", "GET") is None
+    assert metric_for_path("/api/v1/chains/health/check", "POST") is None
