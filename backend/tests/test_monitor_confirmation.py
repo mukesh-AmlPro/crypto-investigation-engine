@@ -34,6 +34,7 @@ def test_unverified_network_height_models_are_explicitly_unavailable():
     assert result["confirmations"] is None
 
 def test_height_support_requires_registered_network_and_matching_family():
+    from app.chains.evm import EVM_CONFIG
     from app.chains.registry import ALL_NETWORKS, get_adapter
 
     supported = set(EVM_CONFIG) | set(UTXO_HEIGHT_NETWORKS) | {"tron"}
