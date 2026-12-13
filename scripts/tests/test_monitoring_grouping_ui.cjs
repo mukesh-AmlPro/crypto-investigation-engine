@@ -78,3 +78,18 @@ test('missing group keys stay isolated and supplied labels are escaped', async (
   assert.match(html, /&lt;script&gt;/);
   assert.doesNotMatch(html, /<img>|<script>/);
 });
+
+test('confirmation evidence is clearly labelled as observed depth and never protocol finality', async () => {
+  const tableNode = await render([
+    {id:'observed', watch_id:'watch-1', alert_type:'large_transaction', severity:'high', title:'Observed transfer', status:'open',
+      details:{confirmation:{status:'observed', confirmations:12, inclusion_block:100, latest_block:111, note:'Observed confirmation depth only.'}}},
+    {id:'unchecked', watch_id:'watch-2', alert_type:'large_transaction', severity:'low', title:'Unverified transfer', status:'open',
+      details:{confirmation:{status:'not_checked', confirmations:null, note:'<script>do not inject</script>'}}}
+  ]);
+  const html = tableNode.innerHTML;
+  assert.match(html, /Observed confirmation depth · 12 confirmations · inclusion block 100 · observed head 111/);
+  assert.match(html, /Observed depth does not establish protocol finality/);
+  assert.match(html, /Not checked/);
+  assert.match(html, /&lt;script&gt;do not inject&lt;\/script&gt;/);
+  assert.doesNotMatch(html, /<script>do not inject/);
+});
