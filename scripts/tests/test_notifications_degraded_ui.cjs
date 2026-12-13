@@ -11,7 +11,10 @@ assert.notEqual(start, -1);
 assert.notEqual(end, -1);
 const escapeHtml = value => String(value).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const item = value => '<a>' + escapeHtml(value.title) + '</a>';
-const notificationListContent = new Function('item', 'escapeHtml', source.slice(start, end) + '\nreturn notificationListContent;')(item, escapeHtml);
+const helpers = new Function('item', 'escapeHtml',
+  source.slice(source.indexOf('function notificationBadgeState'), end) +
+  '\nreturn {notificationBadgeState, notificationListContent};')(item, escapeHtml);
+const {notificationListContent, notificationBadgeState} = helpers;
 
 test('successful empty result says caught up only when every requested feed loaded', () => {
   const html = notificationListContent([], [], {alerts:false, signups:false});
@@ -41,4 +44,25 @@ test('failure notices are text-escaped and the live region announces updates', (
   assert.match(source, /unavailable\.alerts = true/);
   assert.match(source, /unavailable\.signups = true/);
   assert.doesNotMatch(html, /<script/i);
+});
+
+test('failed zero-count feeds keep an unavailable badge and bell panel action reachable', () => {
+  const badge = notificationBadgeState(0, {alerts:true, signups:false});
+  assert.deepEqual(badge, {
+    text:'?', hidden:false,
+    label:'Notifications: one or more sources are unavailable; results may be incomplete'
+  });
+  assert.match(source, /byId\\('notifBell'\\)\\.addEventListener\\('click',[^]*toggle\\(!open\\)/);
+  assert.match(source, /c\\.classList\\.toggle\\('hidden', badge\\.hidden\\)/);
+  const html = notificationListContent([], [], {alerts:true, signups:true});
+  assert.match(html, /role="status"/);
+  assert.match(html, /Open alert notifications could not be loaded/);
+  assert.match(html, /Pending sign-up requests could not be loaded/);
+});
+
+test('live status notices are separate from interactive notification links', () => {
+  const html = notificationListContent([{title:'Open alert'}], [], {alerts:false, signups:true});
+  assert.match(html, /<a>Open alert<\\/a>/);
+  assert.match(html, /<div class="notif-sum" role="status">/);
+  assert.doesNotMatch(html, /<div[^>]*role="status"[^>]*>[\\s\\S]*<a>/);
 });
