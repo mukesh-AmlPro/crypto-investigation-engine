@@ -25,8 +25,6 @@
       '<div class="notif-panel hidden" id="notifPanel" role="dialog" aria-label="Notifications"><div class="notif-head"><b>Notifications</b>' +
       '<a href="#watchlist" id="notifAll">Open alert hub</a></div><div id="notifList" class="notif-list"><div class="notif-empty">Loading…</div></div></div>';
     tools.insertBefore(wrap, tools.firstChild);
-    byId('notifList').setAttribute('role', 'status');
-    byId('notifList').setAttribute('aria-live', 'polite');
     const toast = document.createElement('div');
     toast.className = 'notif-toast hidden'; toast.id = 'notifToast'; toast.setAttribute('role', 'status'); toast.setAttribute('aria-live', 'polite');
     document.body.appendChild(toast);
@@ -76,15 +74,23 @@
     return { out, total: alertsOpen + signups, alertsOpen, signups, unavailable };
   }
 
+  function notificationBadgeState(total, unavailable) {
+    const failed = !!(unavailable && (unavailable.alerts || unavailable.signups));
+    const count = Number.isSafeInteger(total) && total > 0 ? total : 0;
+    if (failed) return {text: '?', hidden: false, label: 'Notifications: one or more sources are unavailable; results may be incomplete'};
+    return {text: count > 99 ? '99+' : String(count), hidden: count === 0,
+      label: count ? 'Notifications: ' + count + ' need attention' : 'Notifications'};
+  }
+
   function notificationListContent(out, parts, unavailable) {
     const failures = [];
     if (unavailable && unavailable.alerts) failures.push('Open alert notifications could not be loaded.');
     if (unavailable && unavailable.signups) failures.push('Pending sign-up requests could not be loaded.');
     if (out.length) return parts.join('') + out.map(item).join('') +
-      (failures.length ? '<div class="notif-sum">' + failures.map(escapeHtml).join(' ') + '</div>' : '');
-    if (failures.length) return '<div class="notif-empty">' + failures.map(escapeHtml).join(' ') +
+      (failures.length ? '<div class="notif-sum" role="status">' + failures.map(escapeHtml).join(' ') + '</div>' : '');
+    if (failures.length) return '<div class="notif-empty" role="status">' + failures.map(escapeHtml).join(' ') +
       ' The notification list may be incomplete. Try again shortly.</div>';
-    return '<div class="notif-empty">You are all caught up. New alerts appear here and, if enabled, by email.</div>';
+    return '<div class="notif-empty" role="status">You are all caught up. New alerts appear here and, if enabled, by email.</div>';
   }
 
   function showToast(text, href) {
@@ -99,9 +105,10 @@
     mount();
     const { out, total, alertsOpen, signups, unavailable } = await collect();
     const c = byId('notifCount');
-    c.textContent = total > 99 ? '99+' : String(total);
-    c.classList.toggle('hidden', !total);
-    byId('notifBell').setAttribute('aria-label', total ? `Notifications: ${total} need attention` : 'Notifications');
+    const badge = notificationBadgeState(total, unavailable);
+    c.textContent = badge.text;
+    c.classList.toggle('hidden', badge.hidden);
+    byId('notifBell').setAttribute('aria-label', badge.label);
     const parts = [];
     if (alertsOpen) parts.push(`<div class="notif-sum">${alertsOpen} open alert${alertsOpen === 1 ? '' : 's'}${alertsOpen > 8 ? ' · latest 8 shown' : ''}</div>`);
     if (signups) parts.push(`<div class="notif-sum">${signups} sign-up request${signups === 1 ? '' : 's'} waiting</div>`);
