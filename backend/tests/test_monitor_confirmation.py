@@ -33,6 +33,21 @@ def test_unverified_network_height_models_are_explicitly_unavailable():
     assert result["status"] == "not_available"
     assert result["confirmations"] is None
 
+def test_height_support_requires_registered_network_and_matching_family():
+    from app.chains.registry import ALL_NETWORKS, get_adapter
+
+    supported = set(EVM_CONFIG) | set(UTXO_HEIGHT_NETWORKS) | {"tron"}
+    assert all(
+        supports_height_depth(network, get_adapter(network, include_disabled=True).family)
+        == (network in supported)
+        for network in ALL_NETWORKS
+    )
+    assert not supports_height_depth("solana", "EVM")
+    assert not supports_height_depth("ethereum", "UTXO")
+    assert not supports_height_depth("bitcoin", "EVM")
+    assert not supports_height_depth("tron", "UTXO")
+    assert not supports_height_depth("unregistered-network", "EVM")
+
 
 @pytest.mark.parametrize(
     ("inclusion", "head"),
