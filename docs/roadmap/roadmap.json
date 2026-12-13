@@ -239,6 +239,13 @@
               "status": "NOT STARTED",
               "evidence": "—",
               "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S1.12.05",
+              "title": "External report release permissions",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             }
           ]
         },
@@ -442,6 +449,13 @@
               "status": "NOT STARTED",
               "evidence": "—",
               "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S1.18.06",
+              "title": "Per-case investigation quotas",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             }
           ]
         }
@@ -665,7 +679,16 @@
                 "verified_at": "2026-12-12 19:58:00 UTC"
               }
             ]
-          }
+          },
+          "subtasks": [
+            {
+              "id": "S2.8.01",
+              "title": "Evidence freshness indicator",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+            }
+          ]
         },
         {
           "id": "S2.9",
@@ -887,7 +910,16 @@
           "wave": "v2",
           "priority": "P0",
           "next": "Continue provider failover and permitted caching; isolate live provider latency from transaction and trace verification.",
-          "evidence": "[PR #403](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/403), exact head `6833bec7fc8f8eadb87c3e46afbbea4f1f83900d`: Linux and Windows each 1,137 passed/1 warning; frontend, security, browser, commercial, all-registered-network and configured-source checks passed. Tier-1 failed because Ethereum history timed out at 60,001 ms and the dependent transaction lookup had no hash; Ethereum trace passed in 45,003 ms, and BTC/TRON checks passed. Provider failover and permitted caching remain open."
+          "evidence": "[PR #403](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/403), exact head `6833bec7fc8f8eadb87c3e46afbbea4f1f83900d`: Linux and Windows each 1,137 passed/1 warning; frontend, security, browser, commercial, all-registered-network and configured-source checks passed. Tier-1 failed because Ethereum history timed out at 60,001 ms and the dependent transaction lookup had no hash; Ethereum trace passed in 45,003 ms, and BTC/TRON checks passed. Provider failover and permitted caching remain open.",
+          "subtasks": [
+            {
+              "id": "S2.12.01",
+              "title": "Incremental transaction synchronisation",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+            }
+          ]
         },
         {
           "id": "S2.13",
@@ -1044,6 +1076,20 @@
               "status": "NOT STARTED",
               "evidence": "—",
               "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S2.15.03",
+              "title": "Historical valuation source comparison",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+            },
+            {
+              "id": "S2.15.04",
+              "title": "Consolidated wallet balance and volume snapshots",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             }
           ]
         },
@@ -1437,6 +1483,13 @@
               "status": "NOT STARTED",
               "evidence": "—",
               "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S3.15.04",
+              "title": "Exposure-to-fund-path drill-down",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             }
           ]
         },
@@ -1532,6 +1585,13 @@
               "status": "NOT STARTED",
               "evidence": "—",
               "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S3.19.05",
+              "title": "Transaction split-view investigation",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             }
           ]
         },
@@ -1541,7 +1601,16 @@
           "status": "NOT STARTED",
           "wave": "v2",
           "priority": "P1",
-          "next": "Link victim cases, monitored destinations and authorised reporting evidence"
+          "next": "Link victim cases, monitored destinations and authorised reporting evidence",
+          "subtasks": [
+            {
+              "id": "S3.20.01",
+              "title": "Case-linked Live Pursuit",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+            }
+          ]
         },
         {
           "id": "S3.21",
@@ -1601,6 +1670,13 @@
               "status": "NOT STARTED",
               "evidence": "—",
               "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S3.22.07",
+              "title": "Destination investigation priority",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             }
           ]
         }
@@ -1933,6 +2009,20 @@
               "status": "NOT STARTED",
               "evidence": "—",
               "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S4.10.02",
+              "title": "Transaction evidence comparison report",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+            },
+            {
+              "id": "S4.10.03",
+              "title": "Transaction preview without full screening",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             }
           ]
         },
@@ -1950,6 +2040,34 @@
               "status": "NOT STARTED",
               "evidence": "—",
               "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S4.11.02",
+              "title": "NFT collection risk profile",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+            },
+            {
+              "id": "S4.11.03",
+              "title": "NFT buyer/seller transaction patterns",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+            },
+            {
+              "id": "S4.11.04",
+              "title": "NFT ownership and transfer timeline",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+            },
+            {
+              "id": "S4.11.05",
+              "title": "NFT wash-trading indicators",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             }
           ]
         },
@@ -2304,6 +2422,20 @@
               "status": "NOT STARTED",
               "evidence": "—",
               "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S5.8.03",
+              "title": "NFT collection contract security checklist",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+            },
+            {
+              "id": "S5.8.04",
+              "title": "Protocol counterparty risk dashboard",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             }
           ]
         },
@@ -2359,6 +2491,20 @@
               "status": "NOT STARTED",
               "evidence": "—",
               "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S5.10.05",
+              "title": "NFT mint and privileged-control monitoring",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+            },
+            {
+              "id": "S5.10.06",
+              "title": "Collection holder concentration analysis",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             }
           ]
         },
@@ -2457,6 +2603,13 @@
               "status": "NOT STARTED",
               "evidence": "—",
               "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S5.12.08",
+              "title": "DAO treasury reconciliation report",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             }
           ]
         }
@@ -2715,6 +2868,13 @@
               "status": "NOT STARTED",
               "evidence": "—",
               "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S6.9.04",
+              "title": "Alert suppression and exception expiry",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             }
           ]
         },
@@ -2770,6 +2930,13 @@
               "status": "NOT STARTED",
               "evidence": "—",
               "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S6.13.04",
+              "title": "Shared team watchlists",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             }
           ]
         },
@@ -2837,6 +3004,34 @@
               "status": "NOT STARTED",
               "evidence": "—",
               "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S6.14.09",
+              "title": "Rolling transaction-window analysis",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+            },
+            {
+              "id": "S6.14.10",
+              "title": "Transaction structuring indicators",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+            },
+            {
+              "id": "S6.14.11",
+              "title": "Rapid pass-through indicators",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+            },
+            {
+              "id": "S6.14.12",
+              "title": "Circular fund-flow detection",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             }
           ]
         },
@@ -2864,7 +3059,30 @@
           "status": "NOT STARTED",
           "wave": "v2",
           "priority": "P1",
-          "next": "Historical replay, alert volume simulation and reviewed effectiveness"
+          "next": "Historical replay, alert volume simulation and reviewed effectiveness",
+          "subtasks": [
+            {
+              "id": "S6.16.01",
+              "title": "Configurable behavioural rule builder",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+            },
+            {
+              "id": "S6.16.02",
+              "title": "AND/OR rule combinations",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+            },
+            {
+              "id": "S6.16.03",
+              "title": "Customer-specific monitoring thresholds",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+            }
+          ]
         },
         {
           "id": "S6.17",
@@ -2911,6 +3129,27 @@
               "status": "NOT STARTED",
               "evidence": "—",
               "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S6.18.02",
+              "title": "Case-specific alert escalation",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+            },
+            {
+              "id": "S6.18.03",
+              "title": "Microsoft Teams integration",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+            },
+            {
+              "id": "S6.18.04",
+              "title": "Monitoring evidence delivery history",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             }
           ]
         },
@@ -2943,6 +3182,13 @@
               "status": "NOT STARTED",
               "evidence": "—",
               "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S6.19.04",
+              "title": "Opt-in monitoring after screening",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             }
           ]
         }
@@ -3231,7 +3477,7 @@
               "title": "Data completeness",
               "status": "NOT STARTED",
               "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. Benchmark extension (Chain Trace Labs): Risk evidence completeness score."
             },
             {
               "id": "S7.15.05",
@@ -3260,6 +3506,13 @@
               "status": "NOT STARTED",
               "evidence": "—",
               "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S7.15.09",
+              "title": "Behavioural baseline profiling",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             }
           ]
         },
@@ -3292,6 +3545,27 @@
               "status": "NOT STARTED",
               "evidence": "—",
               "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S7.16.04",
+              "title": "Custom risk-tier address lists",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+            },
+            {
+              "id": "S7.16.05",
+              "title": "Custom-list counterparty exposure alerts",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+            },
+            {
+              "id": "S7.16.06",
+              "title": "Incoming versus outgoing risk comparison",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             }
           ]
         },
@@ -3301,7 +3575,16 @@
           "status": "NOT STARTED",
           "wave": "v2",
           "priority": "P1",
-          "next": "Scam, mule, poisoning, drainer, ransomware, mixer, CoinJoin, wash, rug-pull and stablecoin indicators; not proof of crime"
+          "next": "Scam, mule, poisoning, drainer, ransomware, mixer, CoinJoin, wash, rug-pull and stablecoin indicators; not proof of crime",
+          "subtasks": [
+            {
+              "id": "S7.17.01",
+              "title": "Configurable jurisdiction policy templates",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+            }
+          ]
         },
         {
           "id": "S7.18",
@@ -3324,6 +3607,20 @@
               "status": "NOT STARTED",
               "evidence": "—",
               "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S7.18.03",
+              "title": "Behaviour deviation score",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+            },
+            {
+              "id": "S7.18.04",
+              "title": "Risk policy impact simulator",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             }
           ]
         },
@@ -3341,7 +3638,7 @@
               "title": "Repeat screening comparison",
               "status": "NOT STARTED",
               "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. Benchmark extension (Chain Trace Labs): KYT assessment version comparison."
             },
             {
               "id": "S7.19.02",
@@ -3447,6 +3744,41 @@
               "status": "NOT STARTED",
               "evidence": "—",
               "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S7.21.09",
+              "title": "Analyst-approved risk decision record",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+            },
+            {
+              "id": "S7.21.10",
+              "title": "Customer-specific risk policies",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+            },
+            {
+              "id": "S7.21.11",
+              "title": "Customer-level consolidated risk",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+            },
+            {
+              "id": "S7.21.12",
+              "title": "Bulk screening from CSV and authorised documents",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+            },
+            {
+              "id": "S7.21.13",
+              "title": "Risk-ranked screening queue",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             }
           ]
         },
@@ -3493,6 +3825,20 @@
               "status": "NOT STARTED",
               "evidence": "—",
               "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S7.22.06",
+              "title": "Counterparty investigation dossier",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+            },
+            {
+              "id": "S7.22.07",
+              "title": "Granular sub-entity exposure",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             }
           ]
         }
@@ -3583,7 +3929,16 @@
             "workflow_runs": [],
             "verified_at": "2026-12-12 23:19:12 UTC",
             "stale": false
-          }
+          },
+          "subtasks": [
+            {
+              "id": "S8.7.01",
+              "title": "Customer monitoring case timeline",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+            }
+          ]
         },
         {
           "id": "S8.8",
@@ -3592,7 +3947,23 @@
           "wave": "v2",
           "priority": "P0",
           "evidence": "Case status pending_review and reviewer exist",
-          "next": "Record each decision with reason; show in report"
+          "next": "Record each decision with reason; show in report",
+          "subtasks": [
+            {
+              "id": "S8.8.01",
+              "title": "Mandatory human review gate",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+            },
+            {
+              "id": "S8.8.02",
+              "title": "Bulk alert assignment and disposition",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+            }
+          ]
         },
         {
           "id": "S8.9",
@@ -3602,7 +3973,23 @@
           "priority": "P1",
           "evidence": "PDF/JSON report and STR facts exist",
           "next": "Section templates and investigator-editable summary",
-          "acceptance_expansion_2026_12_13": "Client-facing report templates, historical valuation, exhibits, version history, review sign-off and accurate hash-verification."
+          "acceptance_expansion_2026_12_13": "Client-facing report templates, historical valuation, exhibits, version history, review sign-off and accurate hash-verification.",
+          "subtasks": [
+            {
+              "id": "S8.9.01",
+              "title": "Interactive forensic report",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+            },
+            {
+              "id": "S8.9.02",
+              "title": "Risk policy breach report",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+            }
+          ]
         },
         {
           "id": "S8.10",
@@ -3627,6 +4014,13 @@
               "status": "NOT STARTED",
               "evidence": "—",
               "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S8.11.02",
+              "title": "Alert-to-case automatic grouping",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             }
           ]
         },
@@ -3688,6 +4082,13 @@
               "status": "NOT STARTED",
               "evidence": "—",
               "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S8.15.02",
+              "title": "Recovery outcome ledger",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             }
           ]
         },
@@ -3751,6 +4152,34 @@
               "status": "NOT STARTED",
               "evidence": "—",
               "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S8.17.06",
+              "title": "Investigation Kanban board",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+            },
+            {
+              "id": "S8.17.07",
+              "title": "Legal deadline calendar",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+            },
+            {
+              "id": "S8.17.08",
+              "title": "Client billing and invoice records",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+            },
+            {
+              "id": "S8.17.09",
+              "title": "Client investigation progress portal",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             }
           ]
         },
@@ -3861,6 +4290,27 @@
               "status": "NOT STARTED",
               "evidence": "—",
               "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S8.19.14",
+              "title": "Public report authenticity checker",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+            },
+            {
+              "id": "S8.19.15",
+              "title": "Exchange preservation priority queue",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+            },
+            {
+              "id": "S8.19.16",
+              "title": "Counsel referral tracker",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             }
           ]
         },
@@ -3900,6 +4350,20 @@
               "status": "NOT STARTED",
               "evidence": "—",
               "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S8.20.05",
+              "title": "Message evidence revision history",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+            },
+            {
+              "id": "S8.20.06",
+              "title": "Message-level evidence fingerprinting",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             }
           ]
         }
@@ -3950,6 +4414,13 @@
               "status": "NOT STARTED",
               "evidence": "—",
               "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S9.5.02",
+              "title": "Natural-language rule drafting",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             }
           ]
         },
@@ -3968,6 +4439,13 @@
               "status": "NOT STARTED",
               "evidence": "—",
               "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S9.6.02",
+              "title": "Behavioural alert explanation",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             }
           ]
         },
@@ -4003,7 +4481,16 @@
           "status": "NOT STARTED",
           "wave": "v2",
           "priority": "P2",
-          "next": "Generated from case timeline and decision log"
+          "next": "Generated from case timeline and decision log",
+          "subtasks": [
+            {
+              "id": "S9.9.01",
+              "title": "Investigation handover checklist",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+            }
+          ]
         },
         {
           "id": "S9.10",
@@ -4121,7 +4608,7 @@
               "title": "Report quality review",
               "status": "NOT STARTED",
               "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. Benchmark extension (Chain Trace Labs): Pre-release report quality checker."
             },
             {
               "id": "S9.14.04",
@@ -4143,6 +4630,13 @@
               "status": "NOT STARTED",
               "evidence": "—",
               "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S9.14.07",
+              "title": "Counterparty due-diligence assistant",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             }
           ]
         }
@@ -4189,7 +4683,30 @@
           "status": "NOT STARTED",
           "wave": "v2",
           "priority": "P2",
-          "next": "Choose lawful sources; separate allegation, charge, conviction"
+          "next": "Choose lawful sources; separate allegation, charge, conviction",
+          "subtasks": [
+            {
+              "id": "S10.6.01",
+              "title": "Public company due-diligence dossier",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+            },
+            {
+              "id": "S10.6.02",
+              "title": "Crypto business licence evidence register",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+            },
+            {
+              "id": "S10.6.03",
+              "title": "Counterparty compliance-policy dossier",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+            }
+          ]
         },
         {
           "id": "S10.7",
@@ -4222,7 +4739,16 @@
           "status": "NOT STARTED",
           "wave": "v2",
           "priority": "P3",
-          "next": "Reuse the monitor job engine"
+          "next": "Reuse the monitor job engine",
+          "subtasks": [
+            {
+              "id": "S10.9.01",
+              "title": "Authorised public-channel monitoring",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+            }
+          ]
         },
         {
           "id": "S10.10",
@@ -4336,6 +4862,13 @@
               "status": "NOT STARTED",
               "evidence": "—",
               "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S10.14.04",
+              "title": "Public intelligence source change history",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             }
           ]
         },
@@ -4389,6 +4922,20 @@
               "status": "NOT STARTED",
               "evidence": "—",
               "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S10.15.07",
+              "title": "Authorised message-to-wallet graph",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+            },
+            {
+              "id": "S10.15.08",
+              "title": "Business counterparty risk comparison",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             }
           ]
         }
@@ -4453,6 +5000,13 @@
               "status": "NOT STARTED",
               "evidence": "—",
               "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S11.5.02",
+              "title": "Organisation risk-policy management",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             }
           ]
         },
@@ -4477,6 +5031,13 @@
               "status": "NOT STARTED",
               "evidence": "—",
               "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S11.6.03",
+              "title": "Rule effectiveness dashboard",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             }
           ]
         },
@@ -4494,7 +5055,7 @@
               "title": "Provider quota exhaustion alerts",
               "status": "NOT STARTED",
               "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. Benchmark extension (Chain Trace Labs): Configurable quota warnings."
             },
             {
               "id": "S11.7.02",
@@ -4542,6 +5103,20 @@
               "status": "NOT STARTED",
               "evidence": "—",
               "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S11.9.04",
+              "title": "Monthly customer value statement",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+            },
+            {
+              "id": "S11.9.05",
+              "title": "Agency productivity analytics",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             }
           ]
         }
@@ -4725,7 +5300,16 @@
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/414"
           },
           "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/414",
-          "acceptance_expansion_2026_12_13": "2D default with optional lightweight 3D, accessible graph interaction, reduced motion and illustrative demo labelling."
+          "acceptance_expansion_2026_12_13": "2D default with optional lightweight 3D, accessible graph interaction, reduced motion and illustrative demo labelling.",
+          "subtasks": [
+            {
+              "id": "S12.10.01",
+              "title": "Interactive synthetic investigation demo",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+            }
+          ]
         },
         {
           "id": "S12.11",
@@ -4774,6 +5358,13 @@
               "status": "NOT STARTED",
               "evidence": "—",
               "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S12.13.02",
+              "title": "Unified screening, monitoring and case workspace",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             }
           ],
           "evidence": "PR #473 at a6ed5529. One-time sign-in search handoff. Local 4/4 passed. CI 6/6 passed."
@@ -4985,7 +5576,7 @@
               "title": "Customer solution pages",
               "status": "NOT STARTED",
               "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. Benchmark extension (Chain Trace Labs): Customer-specific investigation workflow pages."
             },
             {
               "id": "S12.17.06",
@@ -5077,7 +5668,7 @@
               "title": "Membership comparison",
               "status": "NOT STARTED",
               "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. Benchmark extension (Chain Trace Labs): Detailed membership comparison matrix."
             },
             {
               "id": "S12.19.02",
@@ -5316,6 +5907,20 @@
               "status": "NOT STARTED",
               "evidence": "—",
               "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S13.8.04",
+              "title": "Automated public benchmark regression",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+            },
+            {
+              "id": "S13.8.05",
+              "title": "Behavioural detection benchmark",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             }
           ]
         },
@@ -5347,6 +5952,13 @@
               "status": "NOT STARTED",
               "evidence": "—",
               "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S13.9.04",
+              "title": "Regulatory and behavioural rule register",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             }
           ]
         },
