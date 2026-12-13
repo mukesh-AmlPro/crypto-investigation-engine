@@ -69,6 +69,14 @@ def _finding(id_, title, category, why, rule, txs, evidence, confidence, basis, 
             "data_gaps": gaps}
 
 
+def _history_complete(coverage: dict) -> bool | None:
+    """A continuation or retrieval failure overrides a provider completeness flag."""
+    if coverage.get("more_available") or coverage.get("next_cursor") or coverage.get("history_error"):
+        return False
+    value = coverage.get("complete_history")
+    return value if isinstance(value, bool) else None
+
+
 def analyse(transfers: list[dict], address: str, network: str, counterparty_labels: dict | None = None,
             coverage: dict | None = None, behaviour: dict | None = None, retrieved_at: str | None = None) -> dict:
     labels = counterparty_labels or {}
@@ -76,7 +84,7 @@ def analyse(transfers: list[dict], address: str, network: str, counterparty_labe
     rows = [t for t in transfers if t.get("direction") in ("in", "out", "self")
             and (t.get("network") or network) == network and t.get("tx_hash")]
     gaps = []
-    if coverage.get("more_available") or coverage.get("complete_history") is False:
+    if _history_complete(coverage) is False and rows:
         gaps.append("Only part of the wallet's history was retrieved; earlier or later activity may change this finding.")
     if coverage.get("history_error"):
         gaps.append("History retrieval reported an error: " + str(coverage["history_error"]))
@@ -287,7 +295,8 @@ def _evidence_gap_guidance(coverage: dict, transfer_count: int) -> tuple[list[di
             "Retry the history request or select another already configured provider; preserve the source and retrieval time for any returned records.",
         )
 
-    if coverage.get("complete_history") is False or coverage.get("more_available") or coverage.get("next_cursor"):
+    if (coverage.get("more_available") or coverage.get("next_cursor")
+            or (coverage.get("complete_history") is False and not coverage.get("history_error"))):
         add(
             "history_coverage_incomplete",
             "Remaining address-history pages or independent evidence that the chosen time window is complete.",
@@ -345,7 +354,7 @@ def attach_evidence(result: dict, rows: list[dict], network: str, coverage: dict
         register.append({"id": by_tx[h], "network": t.get("network") or network, "tx_hash": h,
                          "block": t.get("block"), "timestamp": t.get("timestamp"),
                          "source": t.get("source") or "unknown source", "retrieved_at": when})
-    cov = {"transfers_analysed": len(rows), "complete_history": coverage.get("complete_history"),
+    cov = {"transfers_analysed": len(rows), "complete_history": _history_complete(coverage),
            "more_available": bool(coverage.get("more_available") or coverage.get("next_cursor")),
            "history_error": coverage.get("history_error"), "sources": coverage.get("sources") or
            sorted({e["source"] for e in register})}

@@ -73,3 +73,28 @@ def test_complete_history_with_sufficient_sample_needs_no_extra_steps():
 
     assert result["evidence_gaps"] == []
     assert result["next_steps"] == []
+
+
+def test_cursor_overrides_complete_flag_without_changing_provider_input():
+    coverage = {"complete_history": True, "next_cursor": "opaque-synthetic-page"}
+    result = assistant.analyse([tx("page-1", FRIEND, ME, "1")], ME, "ethereum", coverage=coverage)
+    assert coverage["complete_history"] is True
+    assert result["coverage"]["complete_history"] is False
+    assert result["coverage"]["more_available"] is True
+    assert "retrieve_remaining_history" in _by_id(result["next_steps"])
+    assert "opaque-synthetic-page" not in str(result)
+
+
+def test_provider_error_overrides_full_history_without_inventing_another_page():
+    result = assistant.analyse([], ME, "ethereum",
+                               coverage={"complete_history": True, "history_error": "Source unavailable"})
+    assert result["coverage"]["complete_history"] is False
+    assert set(_by_id(result["evidence_gaps"])) == {"history_retrieval_error"}
+    assert set(_by_id(result["next_steps"])) == {"retry_history_with_configured_source"}
+
+
+def test_non_boolean_history_flags_require_boundary_verification():
+    for value in ("true", "false", 1, 0, []):
+        result = assistant.analyse([], ME, "ethereum", coverage={"complete_history": value})
+        assert result["coverage"]["complete_history"] is None
+        assert "verify_history_boundary" in _by_id(result["next_steps"])
