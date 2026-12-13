@@ -101,6 +101,8 @@ def render(data: dict) -> str:
         "",
         "Expanded V2 strategy and acceptance gates: [V2 mission](docs/roadmap/V2_MISSION.md).",
         "",
+        "100 researched future-crypto-crime features mapped to existing granular tracker IDs: [feature coverage crosswalk](docs/roadmap/FUTURE_THREAT_FEATURE_COVERAGE.md).",
+        "",
         f"## Overall: {overall:.2f}% {bar(round(overall))}",
         "",
         "Monochrome progress bars and percentages; status labels indicate verification stage.",
