@@ -1,4 +1,5 @@
 """Source and schema checks for the versioned asset and bridge registry."""
+import pytest
 from fastapi.testclient import TestClient
 
 from app.auth import get_current_user
