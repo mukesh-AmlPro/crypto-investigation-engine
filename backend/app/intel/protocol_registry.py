@@ -136,21 +136,23 @@ def coverage_summary(registry: dict) -> dict:
         raise RegistryValidationError("Existing DeFi source pack is malformed") from exc
     registered = {_canonical_identity(entry["network"], entry["address"]) for entry in registry["entries"]}
     pack_identities = set()
+    unparseable_records = 0
     for row in source_entries:
         if not isinstance(row, dict) or not isinstance(row.get("network"), str) or not isinstance(row.get("address"), str):
+            unparseable_records += 1
             continue
         try:
             pack_identities.add(_canonical_identity(row["network"], row["address"]))
         except RegistryValidationError:
-            # Invalid source rows remain outside the normalized address comparison and are visible
-            # in the raw source-pack count below; this registry does not assert their validity.
-            continue
+            unparseable_records += 1
+    not_registered = len(pack_identities - registered) + unparseable_records
     return {
         "source_pack": pack.get("pack", "unknown"),
         "source_pack_version": pack.get("version"),
         "source_pack_record_count": len(source_entries),
         "curated_registry_record_count": len(registry["entries"]),
-        "source_pack_records_not_in_curated_registry": len(pack_identities - registered),
+        "source_pack_unparseable_record_count": unparseable_records,
+        "source_pack_records_not_in_curated_registry": not_registered,
     }
 
 
