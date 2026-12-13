@@ -33,7 +33,7 @@
 
   function renderHealth(data) {
     if (!data || typeof data !== 'object' || Array.isArray(data)) {
-      return '<div class="message error">Monitoring health is unavailable because the API returned no health record.</div>';
+      return '<div class="message error" role="alert">Monitoring health is unavailable because the API returned no health record.</div>';
     }
     const estimate = data.next_check_is_estimate === true;
     const rows = [
@@ -68,6 +68,13 @@
       '<p class="notice">The next check is a polling-cycle estimate; watches are processed sequentially and may run later. Alert delay is source-reported transfer time to AMLPro alert insertion; provider indexing delay and source timestamp quality affect it. This panel does not claim a pure detection-latency measurement or real-time streaming.</p>';
   }
 
+  function renderHealthState(state, data) {
+    if (state === 'loading') return '<p class="hint" role="status">Loading per-watch health…</p>';
+    if (state === 'error') return '<div class="message error" role="alert">Health details could not be loaded for this watch. Retry when the monitoring API is available.</div>';
+    if (state === 'success') return '<p class="hint" role="status">Health response received for this watch.</p>' + renderHealth(data);
+    return '<div class="message error" role="alert">Health state is unavailable.</div>';
+  }
+
   function install() {
     const table = document.getElementById('wlTable');
     if (!table) return;
@@ -100,12 +107,12 @@
           loading = true;
           refresh.disabled = true;
           refresh.hidden = false;
-          content.innerHTML = '<p class="hint" role="status">Loading per-watch health…</p>';
+          content.innerHTML = renderHealthState('loading');
           try {
             const result = await api(healthUrl(id));
-            content.innerHTML = renderHealth(result);
+            content.innerHTML = renderHealthState('success', result);
           } catch (error) {
-            content.innerHTML = '<div class="message error">Health details could not be loaded for this watch. Retry when the monitoring API is available.</div>';
+            content.innerHTML = renderHealthState('error');
           } finally {
             loading = false;
             refresh.disabled = false;
@@ -125,7 +132,7 @@
     addPanels();
   }
 
-  globalThis.monitoringHealthUi = {healthUrl, renderHealth, install};
+  globalThis.monitoringHealthUi = {healthUrl, renderHealth, renderHealthState, install};
   if (typeof document !== 'undefined') {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install, {once: true});
     else install();
