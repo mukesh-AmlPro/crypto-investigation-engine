@@ -24,7 +24,8 @@ test('shows an explicit partial page state and only human-readable evidence basi
   assert.match(html, /Provider returned a continuation cursor/);
   assert.match(html, /Provider reported complete_history as false/);
   assert.match(html, /does not establish complete address or blockchain history/);
-  assert.doesNotMatch(html, /confidence\s*:\s*\d/i);\n  assert.match(html, /No numeric confidence score is produced/);
+  assert.doesNotMatch(html, /confidence\s*:\s*\d/i);
+  assert.match(html, /No numeric confidence score is produced/);
 });
 
 test('keeps provider-reported completeness distinct from independently verified completeness', () => {
