@@ -15,6 +15,7 @@ from fastapi import APIRouter, HTTPException, Query
 
 from app.chains.registry import UnknownNetwork, get_adapter
 from app.chains.validation import InvalidAddress
+from app.intel.labels import norm
 
 router = APIRouter(prefix="/intel/defi", tags=["DeFi intelligence"])
 REGISTRY_PATH = Path(__file__).with_name("protocol_registry.json")
@@ -33,6 +34,18 @@ _REQUIRED = (
 
 class RegistryValidationError(ValueError):
     """Raised when protocol registry metadata is malformed or unsupported."""
+
+
+def _canonical_identity(network: str, address: str) -> tuple[str, str]:
+    """Use the same chain-aware canonical form as the existing label store."""
+    try:
+        adapter = get_adapter(network, include_disabled=True)
+        validated_address = adapter.validate(address)
+    except UnknownNetwork as exc:
+        raise RegistryValidationError("network is not registered") from exc
+    except InvalidAddress as exc:
+        raise RegistryValidationError("address is invalid for its network") from exc
+    return network, norm(network, validated_address)
 
 
 def validate_registry_document(document: dict, *, as_of: date | None = None) -> dict:
@@ -78,20 +91,16 @@ def validate_registry_document(document: dict, *, as_of: date | None = None) -> 
             raise RegistryValidationError(f"entries[{index}].last_reviewed is not a real date") from exc
         if last_reviewed > today:
             raise RegistryValidationError(f"entries[{index}].last_reviewed cannot be in the future")
-        identity = (entry["network"], entry["address"].lower())
+        try:
+            identity = _canonical_identity(entry["network"], entry["address"])
+        except RegistryValidationError as exc:
+            raise RegistryValidationError(f"entries[{index}].{exc}") from exc
         if identity in seen:
             raise RegistryValidationError(f"entries[{index}] duplicates a network/address identity")
         seen.add(identity)
-        try:
-            adapter = get_adapter(entry["network"], include_disabled=True)
-            normalized_address = adapter.validate(entry["address"])
-        except UnknownNetwork as exc:
-            raise RegistryValidationError(f"entries[{index}].network is not registered") from exc
-        except InvalidAddress as exc:
-            raise RegistryValidationError(f"entries[{index}].address is invalid for its network") from exc
 
         item = dict(entry)
-        item["address"] = normalized_address
+        item["address"] = identity[1]
         age_days = (today - last_reviewed).days
         item["review_age_days"] = age_days
         item["review_state"] = "stale" if age_days > stale_after_days else "current"
@@ -125,12 +134,17 @@ def coverage_summary(registry: dict) -> dict:
             raise TypeError("entries is not an array")
     except (OSError, json.JSONDecodeError, KeyError, TypeError) as exc:
         raise RegistryValidationError("Existing DeFi source pack is malformed") from exc
-    registered = {(entry["network"], entry["address"].lower()) for entry in registry["entries"]}
-    pack_identities = {
-        (row["network"], row["address"].lower())
-        for row in source_entries
-        if isinstance(row, dict) and isinstance(row.get("network"), str) and isinstance(row.get("address"), str)
-    }
+    registered = {_canonical_identity(entry["network"], entry["address"]) for entry in registry["entries"]}
+    pack_identities = set()
+    for row in source_entries:
+        if not isinstance(row, dict) or not isinstance(row.get("network"), str) or not isinstance(row.get("address"), str):
+            continue
+        try:
+            pack_identities.add(_canonical_identity(row["network"], row["address"]))
+        except RegistryValidationError:
+            # Invalid source rows remain outside the normalized address comparison and are visible
+            # in the raw source-pack count below; this registry does not assert their validity.
+            continue
     return {
         "source_pack": pack.get("pack", "unknown"),
         "source_pack_version": pack.get("version"),
