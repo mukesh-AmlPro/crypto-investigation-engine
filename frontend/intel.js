@@ -314,7 +314,7 @@ $('wMore').addEventListener('click', async () => {
   if (!W.cursor) return; $('wMore').disabled = true;
   try {
     const d = await api(`/api/v1/chains/${W.profile.network}/address/${encodeURIComponent(W.profile.address)}/history?limit=50&cursor=${encodeURIComponent(W.cursor)}`);
-    if (window.AMLProHistoryCoverage) window.AMLProHistoryCoverage.attach($('wCoverage'), d.coverage_confidence);
+    if (window.AMLProHistoryCoverage) window.AMLProHistoryCoverage.attachPage($('wCoverage'), d);
     W.rows = W.rows.concat(d.items); W.cursor = d.next_cursor; renderTxRows(); notify(`Loaded ${d.items.length} more transfers`, 'success');
   } catch (e) { notify(e.message, 'error'); } finally { $('wMore').disabled = !W.cursor; }
 });
