@@ -96,6 +96,14 @@
   function divergenceRequestPath(network, address) {
     return '/api/v1/labels/source-divergence/' + encodeURIComponent(String(network).trim()) + '/' + encodeURIComponent(String(address).trim());
   }
+  function sourceDivergenceErrorMessage(error) {
+    const code = error && Number(error.status);
+    if (code === 401 || code === 403) return 'You are not authorized to view this source comparison.';
+    if (code === 422) return 'The address is invalid for the selected network.';
+    if (code === 404) return 'This network is unsupported or this server does not provide the comparison endpoint.';
+    return 'Stored source comparison could not be loaded. Try again later.';
+  }
+
   function renderSourceDivergence(data) {
     if (!data || typeof data !== 'object' || !Array.isArray(data.source_reports) ||
         !Number.isInteger(data.source_count) || !Number.isInteger(data.unverified_source_metadata_count)) {
@@ -176,12 +184,7 @@
           ? 'Comparison returned; analyst review is required for differing category sets.'
           : 'Comparison returned. Review the source records and limitations below.';
       } catch (error) {
-        const code = error && Number(error.status);
-        status.textContent = code === 401 || code === 403
-          ? 'You are not authorized to view this source comparison.'
-          : code === 422 ? 'The address is invalid for the selected network.'
-          : code === 404 ? 'This network is unsupported or this server does not provide the comparison endpoint.'
-          : 'Stored source comparison could not be loaded. Try again later.';
+        status.textContent = sourceDivergenceErrorMessage(error);
       } finally { button.disabled = false; }
     });
   }
