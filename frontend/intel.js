@@ -298,7 +298,7 @@ function filteredRows() {
 function nftIdentityLabel(transfer) {
   const item = transfer && typeof transfer === 'object' ? transfer : {};
   const rawId = item.token_id;
-  const hasId = rawId !== null && rawId !== undefined && String(rawId) !== '';
+  const hasId = typeof rawId === 'string' ? rawId.trim() !== '' : Number.isSafeInteger(rawId) && rawId >= 0;
   const standard = item.token_standard === 'ERC-721' || item.token_standard === 'ERC-1155' ? item.token_standard : null;
   const kind = item.kind === 'nft' ? 'NFT' : item.kind === 'multi_token' ? 'Multi-token' : null;
   if (!hasId) return kind ? kind + ' token ID unavailable' : '—';
