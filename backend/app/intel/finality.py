@@ -17,7 +17,7 @@ def _height(value):
     if isinstance(value, bool):
         return None
     if isinstance(value, int):
-        return value if value >= 0 else None
+        return value if 0 <= value and value.bit_length() <= 256 else None
     if not isinstance(value, str):
         return None
     # Bound conversion work before regex matching or int(), even for hostile
@@ -28,7 +28,8 @@ def _height(value):
     if value.startswith("0x") and len(value) > 66:
         return None
     if re.fullmatch(r"(?:0|[1-9][0-9]*)", value):
-        return int(value, 10)
+        parsed = int(value, 10)
+        return parsed if parsed.bit_length() <= 256 else None
     if re.fullmatch(r"0x(?:0|[1-9a-fA-F][0-9a-fA-F]*)", value):
         return int(value[2:], 16)
     return None
