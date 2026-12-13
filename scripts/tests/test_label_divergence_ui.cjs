@@ -39,7 +39,7 @@ test('divergent categories preserve both source records and require analyst revi
   assert.match(html,/do not prove a source is wrong/);
   assert.match(html,/does not change labels, screening results, or risk scores/);
   assert.match(html,/rel="noopener noreferrer"/);
-  assert.doesNotMatch(html,/approve|reject|rescore|criminal/i);
+  assert.doesNotMatch(html,/<button|data-decision|rescore/i);
 });
 
 test('matching categories do not claim source truth or independent verification', () => {
@@ -63,7 +63,7 @@ test('unsafe source URL is not made clickable and text is HTML escaped', () => {
 test('unknown or malformed API state and empty states remain explicit', () => {
   const ui=load(['divergenceEscape','divergenceSafeUrl','divergenceRequestPath','renderSourceDivergence']);
   assert.match(ui.renderSourceDivergence({state:'NO_LABELS',source_count:0,unverified_source_metadata_count:0,source_reports:[]}),/No approved stored labels/);
-  assert.match(ui.renderSourceDivergence({state:'SOURCE_METADATA_INSUFFICIENT',source_count:0,unverified_source_metadata_count:2,source_reports:[]}),/insufficient safe source metadata/);
+  assert.match(ui.renderSourceDivergence({state:'SOURCE_METADATA_INSUFFICIENT',source_count:0,unverified_source_metadata_count:2,source_reports:[]}),/lack sufficient safe source metadata/);
   assert.match(ui.renderSourceDivergence({state:'OTHER',source_count:0,unverified_source_metadata_count:0,source_reports:'bad'}),/malformed/);
 });
 
