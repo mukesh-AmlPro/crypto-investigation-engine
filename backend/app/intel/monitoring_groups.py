@@ -26,9 +26,6 @@ GROUP_KEY_RE = r"^[0-9a-f]{64}$"
 ALERT_TYPES = {
     "low": 10, "medium": 20, "high": 30, "critical": 40,
 }
-OVERRIDE_LEVELS = {"low", "medium", "high", "critical"}
-
-
 class PriorityOverrideIn(BaseModel):
     model_config = {"extra": "forbid"}
     priority: str = Field(pattern=r"^(low|medium|high|critical)$")
