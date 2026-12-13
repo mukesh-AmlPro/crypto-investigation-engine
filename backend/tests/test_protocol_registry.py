@@ -30,6 +30,13 @@ def test_registry_seed_is_pinned_source_backed_and_reports_scope():
     assert coverage["source_pack_records_not_in_curated_registry"] >= 0
 
 
+def test_registry_identity_uses_network_specific_address_normalization():
+    bitcoin = "1BoatSLRHtKNngkdXEeobR76b53LETtpyT"
+    assert registry._canonical_identity("bitcoin", bitcoin) == ("bitcoin", bitcoin)
+    evm = "0x794a61358D6845594F94dc1DB02A252b5b4814aD"
+    assert registry._canonical_identity("arbitrum-one", evm)[1] == evm.lower()
+
+
 def test_review_age_boundary_and_staleness():
     doc = document()
     doc["entries"][0]["last_reviewed"] = "2026-06-16"
