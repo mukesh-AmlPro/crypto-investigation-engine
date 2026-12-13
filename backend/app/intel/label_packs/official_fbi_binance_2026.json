@@ -1,0 +1,51 @@
+{
+  "pack": "official-fbi-tradertraitor-binance-2026-sample",
+  "version": "2026-12-13",
+  "source": "FBI Cyber Alert: North Korea Responsible for $6 Billion+ Binance Attack",
+  "source_url": "https://www.fbi.gov/investigate/cyber/alerts/2026/north-korea-responsible-for-6-billion-binance-attack",
+  "publication_date": "2026-10-31",
+  "last_verified": "2026-12-13",
+  "classification": "OFFICIALLY CONFIRMED",
+  "confidence": "high",
+  "category": "hack",
+  "description": "Selective, non-exhaustive sample of Ethereum addresses explicitly listed by the FBI as holding or having held assets from the October 2026 Binance theft and operated by or closely connected to TraderTraitor actors.",
+  "analyst_notes": "Source-reported attribution only: this pack records the FBI's published statement and is not an independent attribution, a finding about any natural person, or a sanctions designation. The sample is intentionally selective and non-exhaustive; absence from this pack does not indicate safety. The source describes listed addresses as holding or having held assets from the theft and as operated by or closely connected to TraderTraitor actors. No later-hop, ownership, or control inference is made.",
+  "entries": [
+    {
+      "network": "ethereum",
+      "address": "0x8532FA14ACAf483729C449b8458aedDb900543D4",
+      "label": "Binance theft 2026 - TraderTraitor (FBI reported)",
+      "category": "hack",
+      "entity": "TraderTraitor (FBI-reported attribution)",
+      "source": "FBI Cyber Alert, 31 October 2026",
+      "source_url": "https://www.fbi.gov/investigate/cyber/alerts/2026/north-korea-responsible-for-6-billion-binance-attack",
+      "publication_date": "2026-10-31",
+      "last_verified": "2026-12-13",
+      "evidence_reference": "ETH address list item 1; FBI states listed addresses held or have held assets from the theft and were operated by or closely connected to TraderTraitor actors"
+    },
+    {
+      "network": "ethereum",
+      "address": "0xc887aF690E0301CD4edBbCe8F8d31b4EC65B286A",
+      "label": "Binance theft 2026 - TraderTraitor (FBI reported)",
+      "category": "hack",
+      "entity": "TraderTraitor (FBI-reported attribution)",
+      "source": "FBI Cyber Alert, 31 October 2026",
+      "source_url": "https://www.fbi.gov/investigate/cyber/alerts/2026/north-korea-responsible-for-6-billion-binance-attack",
+      "publication_date": "2026-10-31",
+      "last_verified": "2026-12-13",
+      "evidence_reference": "ETH address list item 2; FBI states listed addresses held or have held assets from the theft and were operated by or closely connected to TraderTraitor actors"
+    },
+    {
+      "network": "ethereum",
+      "address": "0x897C80d1a9729E94460e2Bd93178bD5215158DF3",
+      "label": "Binance theft 2026 - TraderTraitor (FBI reported)",
+      "category": "hack",
+      "entity": "TraderTraitor (FBI-reported attribution)",
+      "source": "FBI Cyber Alert, 31 October 2026",
+      "source_url": "https://www.fbi.gov/investigate/cyber/alerts/2026/north-korea-responsible-for-6-billion-binance-attack",
+      "publication_date": "2026-10-31",
+      "last_verified": "2026-12-13",
+      "evidence_reference": "ETH address list item 3; FBI states listed addresses held or have held assets from the theft and were operated by or closely connected to TraderTraitor actors"
+    }
+  ]
+}
