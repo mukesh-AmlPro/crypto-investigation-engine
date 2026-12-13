@@ -2,7 +2,7 @@
 
 ## Expanded V2 checkpoint 2026-12-13
 
-#144 / tracker PR #401 on docs/expanded-v2-crime-prevention-2029, previous tracker df60b27d, main c87ea5a2. Keep 209 items and 245 subtasks. Open PRs require owner review and integration. Run each focused suite with node scripts/tests/test_<suite>.cjs.
+#144 / tracker PR #401 on docs/expanded-v2-crime-prevention-2029, previous tracker 1348de99, main c87ea5a2. Scope stays at 75fda4ee (209 items and 245 subtasks). All 454 IDs remain present. Concurrent tracker changes outside this baseline are excluded from execution. Open PRs require owner review and integration. Run JS suites with node scripts/tests/test_<suite>.cjs and Python suites from backend with python -m pytest -q tests/test_<suite>.py.
 
 | Item | PR | Head | Suite | Passed | Hosted CI |
 |---|---|---|---|---|---|
@@ -10,11 +10,19 @@
 | S7.14 | #481 | 802c6a91 | label_divergence_ui | 8 | No runs, depends on #480 |
 | S9.6 | #462 | 117fd2ff | assistant_evidence_citations_ui | 8 | 6/6 passed |
 | S4.9 | #445 | 16a10ef0 | execution_replay_ui | 7 | 6/6 passed |
-| S12.15 | #417 | 8a80df16 | navicons_ui | 3 | Pending |
+| S12.15 | #417 | 8a80df16 | navicons_ui | 3 | 6/6 passed |
 | S7.11 | #471 | 3ca9bc6f | risk_history_ui | 8 | No runs, depends on #466 |
-| S4.8 | #440 | a9a34865 | nft_transfer_ui | 5 | Pending |
+| S4.8 | #440 | a9a34865 | nft_transfer_ui | 5 | 6/6 passed |
+| S7.13 | #472 | 0893fb25 | label_disputes_ui | 10 | No runs, depends on #464 |
+| S4.7 | #439 | 0e61cfbc | contract_evidence_ui | 6 | 5 passed, backend running |
+| S7.10 | #465 | 0d1614a3 | screening_dispositions_ui | 9 | 5 passed, backend running |
+| S9.7 | #461 | bc98827e | assistant_evidence_gaps_ui | 7 | 4 passed, backend running, smoke blocked |
+| S12.14 | #419 | 62191a3e | public_safety_portal (Python) | 5 | Pending |
+| S7.10 | #463 | 1c980882 | screening_dispositions and launch_scope_guard (Python) | 12 | Pending |
 
-Next independent task: S7.13 #472, check correction form request state and regression coverage. Avoid concurrent S9.6 transaction/path staging. S3.7 and S3.10 need live production cases, S6.7 needs the owner test account, S12.7 awaits deployment. No production acceptance claimed.
+Tracker 75fda4ee passed scripts/roadmap.py --check and all six local roadmap tests. Hosted smoke was cancelled. On #461, [live smoke](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49117317087) at 13:47 UTC received TronGrid HTTP 429 for history and lacked a transaction fixture. Wait for provider recovery before retrying that job only.
+
+Next independent task is S9.7 #460. Verify the backend guidance contract with partial and unknown history coverage. Avoid concurrent S9.6 transaction/path staging. S3.7 and S3.10 need live production cases, S6.7 needs the owner test account, S12.7 awaits deployment. No production acceptance claimed.
 
 Persistent resume checkpoint for the master completion & deployment mission.
 Every status below is backed by code, test or CI evidence recorded in this file.
