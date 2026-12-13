@@ -107,7 +107,10 @@ test('unified case timeline sorts returned records by their actual timestamps ac
     evidence_files:[{original_filename:'report.txt',uploaded_by:'analyst',uploaded_at:'2026-12-01T10:40:00Z',sha256:'f'.repeat(64)}],
   }, {items:[{kind:'transaction',network:'ethereum',reference:TX,added_by:'analyst',added_at:'2026-12-01T10:50:00Z'}]},
   {items:[{id:'AR-1',status:'ok',created_by:'analyst',created_at:'2026-12-01T10:05:00Z',result_sha256:'a'.repeat(64),network:'ethereum',address:ETH,findings:[]}]}, []);
-  const sortedTimes = items.filter(x=>x.epoch!==null).map(x=>x.at);
+  const dated = items.filter(x=>x.epoch !== null);
+  assert.equal(dated.length, 7, 'all seven records with valid ISO timestamps must be classified as dated');
+  assert.ok(dated.every(x => Number.isFinite(x.epoch) && x.epoch === Date.parse(x.at)));
+  const sortedTimes = dated.map(x=>x.at);
   assert.equal(sortedTimes.join('|'), [...sortedTimes].sort((a,b)=>Date.parse(a)-Date.parse(b)).join('|'));
   assert.ok(items.some(x=>x.title==='Analyst decision recorded'));
   assert.ok(items.some(x=>x.kind==='Finding' && x.title==='Finding · Verified fact'));
@@ -145,7 +148,8 @@ test('records without valid timestamps remain explicitly unordered after dated e
     notes:[{kind:'note',author:'analyst',body:'No time on this record'}],
     events:[{event_type:'case_created',actor:'analyst',created_at:'2026-12-01T10:00:00Z',details:{}}],
   }, {items:[]}, {items:[]}, []);
-  assert.equal(items.at(-1).epoch,null);
+  assert.equal(items[0].epoch, Date.parse('2026-12-01T10:00:00Z'), 'the valid event timestamp must parse');
+  assert.equal(items.at(-1).epoch,null, 'the missing timestamp must remain explicitly unordered');
   const html=context.caseAssistant.caseTimelineHtml(items);
   assert.match(html,/Timestamp unavailable · ordering unknown/);
   assert.match(html,/Records without a valid timestamp are listed after dated records/);
