@@ -106,7 +106,8 @@
 
   function renderSourceDivergence(data) {
     if (!data || typeof data !== 'object' || !Array.isArray(data.source_reports) ||
-        !Number.isInteger(data.source_count) || !Number.isInteger(data.unverified_source_metadata_count)) {
+        !Number.isInteger(data.source_count) || !Number.isInteger(data.unverified_source_metadata_count) ||
+        data.unverified_source_metadata_count < 0 || data.source_count !== data.source_reports.length) {
       return '<p class="message error" role="status">The source comparison response is unavailable or malformed.</p>';
     }
     const state = String(data.state || '');
@@ -118,7 +119,7 @@
       SOURCE_METADATA_INSUFFICIENT: 'Stored labels lack sufficient safe source metadata for comparison.',
       NO_LABELS: 'No approved stored labels from usable sources were returned.'
     };
-    const heading = messages[state] || 'The server returned an unrecognized comparison state.';
+    const heading = Object.hasOwn(messages, state) ? messages[state] : 'The server returned an unrecognized comparison state.';
     let html = '<section class="card mt" aria-label="Stored label source comparison"><h3>Stored label source comparison</h3>' +
       '<p role="status" class="message ' + (divergence ? 'warning' : '') + '">' + divergenceEscape(heading) + '</p>' +
       '<p class="hint">Sources and categories below are reported as stored. Divergent categories may describe coexisting roles; they do not prove a source is wrong, establish address ownership, or imply criminal conduct. This read-only view does not change labels, screening results, or risk scores.</p>' +

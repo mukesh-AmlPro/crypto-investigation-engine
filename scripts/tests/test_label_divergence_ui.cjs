@@ -91,3 +91,10 @@ test('authorization, invalid-address, unsupported-network, and retryable errors 
   assert.match(mount,/role="status" aria-live="polite"/);
   assert.match(mount,/button.disabled = false/);
 });
+
+test('incomplete comparisons cannot claim corroboration', () => {
+  const ui = load(['divergenceEscape','divergenceSafeUrl','divergenceRequestPath','sourceDivergenceErrorMessage','renderSourceDivergence']);
+  const data = {state:'CORROBORATING_CATEGORIES', source_count:2, source_reports:[], unverified_source_metadata_count:0};
+  assert.match(ui.renderSourceDivergence(data), /malformed/);
+  assert.match(ui.renderSourceDivergence({...data, source_count:0, state:'constructor'}), /unrecognized/);
+});
