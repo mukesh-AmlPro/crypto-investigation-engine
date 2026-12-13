@@ -65,6 +65,15 @@
             ' · latency ' + displayValue(source.latency_ms) + ' ms' +
             (source.error_code ? ' · error code ' + displayValue(source.error_code) : '');
           section.appendChild(row);
+          (Array.isArray(source.events) ? source.events.slice(0, 5) : []).forEach(event => {
+            if (!event || typeof event !== 'object') return;
+            const eventRow = documentRef.createElement('p');
+            eventRow.textContent = capability + ' source check ' + displayValue(event.status) +
+              ' · ' + displayValue(event.checked_at) +
+              ' · latency ' + displayValue(event.latency_ms) + ' ms' +
+              (event.error_code ? ' · error code ' + displayValue(event.error_code) : '');
+            section.appendChild(eventRow);
+          });
         });
       });
       container.appendChild(section);
