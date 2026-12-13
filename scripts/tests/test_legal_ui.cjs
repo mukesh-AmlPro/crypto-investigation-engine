@@ -69,3 +69,26 @@ test('no third-party scripts, embeds or tracking on public pages', () => {
     assert.doesNotMatch(read(f), /google-analytics|googletagmanager|facebook\.net|hotjar|clarity\.ms/i, f);
   }
 });
+
+test('research links remain usable before operator details arrive or if unavailable', async () => {
+  for (const info of [null, {operator_name:'Synthetic operator'}]) {
+    const children = [];
+    const footer = {querySelector: () => null, appendChild(node) { this.box = node; }};
+    const document = {
+      readyState:'complete', querySelectorAll: () => [footer],
+      createTextNode: textContent => ({textContent}),
+      createElement: tag => ({tag, style:{}, appendChild: node => children.push(node),
+        prepend: (...nodes) => children.unshift(...nodes)})
+    };
+    let finish;
+    const fetch = () => new Promise(resolve => { finish = resolve; });
+    vm.runInNewContext(read('sitefooter.js'), {document, fetch, localStorage:{getItem:() => '1'}});
+    const links = () => children.filter(node => node.href).map(node => node.href);
+    const initial = links();
+    assert.deepEqual(initial.slice(0, 3), ['/dashboard/methodology.html', '/dashboard/data-sources.html', '/dashboard/limitations.html']);
+    finish({ok:true, json: async () => info});
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(links(), initial);
+    assert.equal(children[0].textContent, info ? info.operator_name : 'Methodology');
+  }
+});
