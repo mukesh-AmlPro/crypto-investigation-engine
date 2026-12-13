@@ -3,6 +3,7 @@
 (function () {
   const e = s => escapeHtml(s);
   let rulesFor = null, alertCursor = null, alertCursorStack = [], alertHasMore = false, assignees = null;
+  let groupAlerts = false, currentAlertItems = [];
   // Plain-language reason for "flagged funds arrived" alerts (S6.6), shown above the raw details.
   function flaggedSummary(a) {
     const d = a.details || {};
@@ -26,21 +27,56 @@
     } catch (err) { $('monStatus').textContent = err.message; }
   }
 
+  function alertRow(a) {
+    return [
+      e(fmtTime(a.created_at)), `<span class="badge ${sevClass(a.severity)}">${e(a.severity)}</span>`,
+      `${e(a.title)}${flaggedSummary(a)}<details><summary class="hint">Details</summary><pre class="message" style="max-height:200px;overflow:auto">${e(JSON.stringify(a.details, null, 2))}</pre></details>` +
+        `<div class="al-comments hidden" data-alc="${e(a.id)}"></div>`,
+      addrLink(a.network, a.address), a.tx_hash && a.tx_hash !== 'self' ? txLink(a.network, a.tx_hash) : '—',
+      e(a.status) + (a.case_id ? `<br><span class="hint">case ${e(a.case_id)}</span>` : ''),
+      assigneeSelect(a),
+      `<div class="formrow">` +
+        (a.status === 'open' ? `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="acknowledged">Acknowledge</button>` : '') +
+        (a.status !== 'resolved' ? `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="resolved">Resolve</button>` :
+          `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="open">Reopen</button>`) +
+        `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="comments">Comments (${Number(a.comment_count || 0)})</button>` +
+        (a.case_id ? `<button class="btn secondary" type="button" data-open-alert-case="${e(a.case_id)}">Open case</button>` :
+          `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="case">Create case</button>`) + '</div>'
+    ];
+  }
+
+  function alertGroups(items) {
+    const severityRank = {low: 1, medium: 2, high: 3, critical: 4};
+    const groups = new Map();
+    items.forEach((alert, index) => {
+      const watch = typeof alert.watch_id === 'string' && alert.watch_id ? alert.watch_id : `unavailable:${alert.id || index}`;
+      const rule = typeof alert.alert_type === 'string' && alert.alert_type ? alert.alert_type : `unavailable:${alert.id || index}`;
+      const key = `${watch}\u0000${rule}`;
+      if (!groups.has(key)) groups.set(key, {watch, rule, items: [], severity: 0, newest: 0});
+      const group = groups.get(key);
+      group.items.push(alert);
+      group.severity = Math.max(group.severity, severityRank[alert.severity] || 0);
+      const parsed = Date.parse(alert.created_at || '');
+      if (Number.isFinite(parsed)) group.newest = Math.max(group.newest, parsed);
+    });
+    return [...groups.values()].sort((a, b) => b.severity - a.severity || b.newest - a.newest);
+  }
+
   function renderAlertRows(items) {
-    $('alTable').innerHTML = items.length ? table(['Raised', 'Severity', 'Alert', 'Address', 'Transaction', 'Status', 'Owner', 'Actions'], items.map(a => [
-        e(fmtTime(a.created_at)), `<span class="badge ${sevClass(a.severity)}">${e(a.severity)}</span>`,
-        `${e(a.title)}${flaggedSummary(a)}<details><summary class="hint">Details</summary><pre class="message" style="max-height:200px;overflow:auto">${e(JSON.stringify(a.details, null, 2))}</pre></details>` +
-          `<div class="al-comments hidden" data-alc="${e(a.id)}"></div>`,
-        addrLink(a.network, a.address), a.tx_hash && a.tx_hash !== 'self' ? txLink(a.network, a.tx_hash) : '—',
-        e(a.status) + (a.case_id ? `<br><span class="hint">case ${e(a.case_id)}</span>` : ''),
-        assigneeSelect(a),
-        `<div class="formrow">` +
-          (a.status === 'open' ? `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="acknowledged">Acknowledge</button>` : '') +
-          (a.status !== 'resolved' ? `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="resolved">Resolve</button>` :
-            `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="open">Reopen</button>`) +
-          `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="comments">Comments (${Number(a.comment_count || 0)})</button>` +
-          (a.case_id ? `<button class="btn secondary" type="button" data-open-alert-case="${e(a.case_id)}">Open case</button>` :
-            `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="case">Create case</button>`) + '</div>'])) : '<div class="empty">No alerts on this page</div>';
+    currentAlertItems = Array.isArray(items) ? items : [];
+    const groups = groupAlerts ? alertGroups(currentAlertItems) : currentAlertItems.map((item, index) => ({
+      watch: '', rule: '', items: [item], severity: 0, newest: 0, index
+    }));
+    const rows = [];
+    groups.forEach(group => {
+      if (groupAlerts) rows.push([
+        `<strong>${group.items.length} alert${group.items.length === 1 ? '' : 's'}</strong> · watch ${e(group.watch)} · rule ${e(group.rule)} · highest server severity ${e(group.items.reduce((best, item) => ( {low:1,medium:2,high:3,critical:4}[item.severity] || 0) > ({low:1,medium:2,high:3,critical:4}[best] || 0) ? item.severity : best, 'low'))}`,
+        '', '', '', '', '', '', ''
+      ]);
+      group.items.forEach(alert => rows.push(alertRow(alert)));
+    });
+    const toggle = `<div class="formrow" style="margin-bottom:8px"><button class="btn secondary" type="button" data-group-alerts aria-pressed="${groupAlerts ? 'true' : 'false'}">${groupAlerts ? 'Show individual alerts' : 'Group current page by watch and rule'}</button><span class="hint">Grouping covers only this loaded page. Severity is supplied by the alert API; no additional priority score is calculated.</span></div>`;
+    $('alTable').innerHTML = toggle + (rows.length ? table(['Raised', 'Severity', 'Alert', 'Address', 'Transaction', 'Status', 'Owner', 'Actions'], rows) : '<div class="empty">No alerts on this page</div>');
   }
   // A link in an alert email (?alert=<id>#watchlist) opens that one alert with its actions (acknowledge, assign,
   // comment, create or open its case). "Show all alerts" returns to the normal list.
@@ -206,6 +242,8 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     $('alTable').addEventListener('click', ev => {
+      const groupToggle = ev.target.closest('[data-group-alerts]');
+      if (groupToggle) { groupAlerts = !groupAlerts; renderAlertRows(currentAlertItems); return; }
       const linked = ev.target.closest('[data-open-alert-case]');
       if (linked) {
         location.hash = '#cases';
