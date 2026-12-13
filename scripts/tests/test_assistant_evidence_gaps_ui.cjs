@@ -1,9 +1,9 @@
-const index = fs.readFileSync(path.join(__dirname, '../../frontend/index.html'), 'utf8');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const index = fs.readFileSync(path.join(__dirname, '../../frontend/index.html'), 'utf8');
 
 const source = fs.readFileSync(path.join(__dirname, '../../frontend/assistant-evidence-gaps.js'), 'utf8');
 const escapeHtml = value => String(value).replace(/[&<>"']/g, ch => ({
