@@ -71,3 +71,51 @@ test('wallet form waits for authenticated profile data and watches label renderi
   assert.match(source, /new MutationObserver\(addWalletForm\)/);
   assert.match(source, /typeof signedInUser !== 'undefined' && signedInUser\?\.role === 'super_admin'/);
 });
+
+test('only the latest refresh can update the report list or unlock its button', async () => {
+  const refresh = {}, status = {setAttribute() {}};
+  const list = {replaceChildren() { this.row = null; }, append(row) { this.row = row; }};
+  const board = {querySelector(selector) {
+    return selector.includes('refresh') ? refresh : selector.includes('status') ? status : list;
+  }};
+  const requests = [];
+  const context = {board, api: () => new Promise((resolve, reject) => requests.push({resolve, reject}))};
+  vm.runInNewContext(source.replace('let board;', 'let board = globalThis.board;'), context);
+  context.document = {createElement: () => ({})};
+  const load = context.labelDisputeUi.refreshDisputes;
+  const stale = load(), failed = load(), current = load();
+  requests[1].reject(new Error('old failure'));
+  await failed;
+  assert.equal(refresh.disabled, true);
+  assert.equal(status.className, 'message');
+  requests[2].resolve({items:[]});
+  await current;
+  const row = list.row;
+  assert.match(row.textContent, /No correction reports/);
+  assert.equal(refresh.disabled, false);
+  requests[0].resolve({items:[]});
+  await stale;
+  assert.equal(list.row, row);
+});
+
+test('a failed review restores only decisions enabled before submission', async () => {
+  const context = {api: async () => { throw new Error('Save failed'); }};
+  vm.runInNewContext(source.replace('globalThis.labelDisputeUi = {', 'globalThis.labelDisputeUi = {reviewControls,'), context);
+  const controls = [];
+  let click;
+  context.document = {createElement(tag) {
+    const node = {
+      dataset:{}, style:{}, setAttribute() {}, append() {},
+      addEventListener(name, fn) { if (name === 'click') click = fn; },
+      querySelectorAll(selector) { return controls.filter(x => selector === 'button' || !x.disabled); }
+    };
+    if (tag === 'button') controls.push(node);
+    if (tag === 'textarea') node.value = 'Synthetic review rationale';
+    return node;
+  }};
+  context.labelDisputeUi.reviewControls({id:'sample', status:'in_review'}, () => {});
+  click({target:{closest:() => controls[1]}, preventDefault() {}});
+  assert.ok(controls.every(x => x.disabled));
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(controls.map(x => x.disabled), [true, false, false]);
+});

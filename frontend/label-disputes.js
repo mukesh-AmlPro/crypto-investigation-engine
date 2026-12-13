@@ -210,13 +210,14 @@
     form.append(fieldLabel('Review rationale (10–2,000 characters)', rationale), buttons, message);
     form.addEventListener('click', event => {
       const button = event.target.closest('[data-review-decision]');
-      if (!button) return;
+      if (!button || button.disabled) return;
       event.preventDefault();
       (async () => {
         let payload;
         try { payload = buildReviewPayload(button.dataset.reviewDecision, rationale.value); }
         catch (error) { message.className = 'message error'; statusText(message, error.message, 'alert'); return; }
-        buttons.querySelectorAll('button').forEach(x => { x.disabled = true; });
+        const enabled = buttons.querySelectorAll('button:enabled');
+        enabled.forEach(x => { x.disabled = true; });
         message.className = 'message'; statusText(message, 'Saving review decision…', 'status');
         try {
           const result = await api(reviewUrl(dispute.id), {method:'POST', body: JSON.stringify(payload)});
@@ -226,7 +227,7 @@
         } catch (error) {
           message.className = 'message error';
           statusText(message, error && error.message ? error.message : 'Review decision could not be saved.', 'alert');
-          buttons.querySelectorAll('button').forEach(x => { x.disabled = false; });
+          enabled.forEach(x => { x.disabled = false; });
         }
       })();
     });
@@ -235,17 +236,20 @@
   }
 
   let board;
+  let refreshVersion = 0;
   async function refreshDisputes() {
     if (!board) return;
     const refresh = board.querySelector('[data-dispute-refresh]');
     const status = board.querySelector('[data-dispute-status]');
     const list = board.querySelector('[data-dispute-list]');
     if (!list) return;
+    const version = ++refreshVersion;
     if (refresh) refresh.disabled = true;
     status.className = 'message';
     statusText(status, 'Loading correction reports…', 'status');
     try {
       const payload = await api(disputesUrl());
+      if (version !== refreshVersion) return;
       const items = visibleDisputes(payload);
       if (!items) throw new Error('The correction report list is unavailable.');
       list.replaceChildren();
@@ -254,10 +258,11 @@
       status.className = 'message success';
       statusText(status, 'Loaded ' + items.length + ' server-visible correction report(s).', 'status');
     } catch (error) {
+      if (version !== refreshVersion) return;
       list.replaceChildren();
       status.className = 'message error';
       statusText(status, error && error.message ? error.message : 'Correction reports could not be loaded.', 'alert');
-    } finally { if (refresh) refresh.disabled = false; }
+    } finally { if (refresh && version === refreshVersion) refresh.disabled = false; }
   }
 
   function install() {
