@@ -380,11 +380,9 @@ def _disposition_subject(db, payload, user):
         if alert["network"] != payload.network:
             raise HTTPException(status_code=422, detail="Alert network does not match")
         return alert["case_id"] or payload.case_id, subject_id
-    if payload.network not in ORDER:
-        raise HTTPException(status_code=404, detail="Unsupported network")
     if payload.subject_type == "address":
         try:
-            subject_id = get_adapter(payload.network).validate(subject_id)
+            subject_id = get_adapter(payload.network, include_disabled=True).validate(subject_id)
         except (InvalidAddress, ValueError):
             raise HTTPException(status_code=422, detail="Invalid address for the selected network")
         return payload.case_id, subject_id
