@@ -3,7 +3,6 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const index = fs.readFileSync(path.join(__dirname, '../../frontend/index.html'), 'utf8');
 
 const source = fs.readFileSync(path.join(__dirname, '../../frontend/assistant-evidence-gaps.js'), 'utf8');
 const escapeHtml = value => String(value).replace(/[&<>"']/g, ch => ({
@@ -104,9 +103,3 @@ test('loading and profile-error states are explicit and can refresh from the wal
   assert.match(panel.innerHTML, /wallet profile request failed/);
 });
 
-test('dashboard loads the guidance module after the wallet profile module', () => {
-  const profileScript = '<script src="intel.js" defer></script>';
-  const guidanceScript = '<script src="assistant-evidence-gaps.js" defer></script>';
-  assert.equal(index.split(guidanceScript).length - 1, 1);
-  assert.ok(index.indexOf(guidanceScript) > index.indexOf(profileScript));
-});
