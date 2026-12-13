@@ -98,8 +98,11 @@
     if (!panel) return;
 
     const refresh = () => {
-      const assistant = profileAssistant();
-      panel.innerHTML = renderGuidance(assistant);
+      let profile = null;
+      try {
+        profile = typeof W !== 'undefined' && W && W.profile ? W.profile : null;
+      } catch (_) { profile = null; }
+      panel.innerHTML = profile ? renderGuidance(profile.assistant) : renderState('loading');
     };
     const setLoading = () => { panel.innerHTML = renderState('loading'); };
     const message = document.getElementById('walletMessage');
