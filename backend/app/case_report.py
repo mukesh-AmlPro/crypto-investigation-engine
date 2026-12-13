@@ -134,7 +134,7 @@ def ensure_schema(db):
         WHERE final_decision IS NOT NULL AND trim(final_decision) <> ''
           AND NOT EXISTS (
               SELECT 1 FROM case_decisions d
-              WHERE d.case_id = cases.id AND d.origin = 'legacy_snapshot'
+              WHERE d.case_id = cases.id
           )
     """).fetchall()
     for legacy in legacy_cases:
