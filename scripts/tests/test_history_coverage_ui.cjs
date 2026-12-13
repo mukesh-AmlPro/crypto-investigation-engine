@@ -1,0 +1,79 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+require('../../frontend/history-coverage-ui.js');
+const ui = globalThis.AMLProHistoryCoverage;
+
+function fixture(overrides = {}) {
+  return {
+    schema_version: 1,
+    status: 'PARTIAL',
+    provider_complete_history: false,
+    next_cursor_present: true,
+    next_cursor_state: 'present',
+    evidence_basis: ['next_cursor_present', 'provider_complete_history_false'],
+    warnings: [],
+    note: 'Page-level provider evidence only; this does not establish complete blockchain history.',
+    ...overrides
+  };
+}
+
+test('shows an explicit partial page state and only human-readable evidence basis', () => {
+  const html = ui.render(fixture());
+  assert.match(html, /Most recently fetched address-history page:<\/b> Partial page/);
+  assert.match(html, /Provider returned a continuation cursor/);
+  assert.match(html, /Provider reported complete_history as false/);
+  assert.match(html, /does not establish complete address or blockchain history/);
+  assert.doesNotMatch(html, /numeric confidence|confidence score/);
+});
+
+test('keeps provider-reported completeness distinct from independently verified completeness', () => {
+  const html = ui.render(fixture({
+    status: 'PROVIDER_REPORTED_COMPLETE',
+    provider_complete_history: true,
+    next_cursor_present: false,
+    next_cursor_state: 'absent',
+    evidence_basis: ['provider_complete_history_true']
+  }));
+  assert.match(html, /Provider-reported complete page/);
+  assert.match(html, /Provider complete_history flag: true/);
+  assert.match(html, /Continuation cursor returned: no/);
+  assert.match(html, /page-level provider evidence only/);
+});
+
+test('distinguishes unverified and conflicting provider metadata', () => {
+  const unverified = ui.render(fixture({ status: 'UNVERIFIED', provider_complete_history: null, next_cursor_present: false }));
+  const conflict = ui.render(fixture({ status: 'CONFLICTING_METADATA', provider_complete_history: true, next_cursor_present: true }));
+  assert.match(unverified, /Page completeness unverified/);
+  assert.match(unverified, /Provider complete_history flag: unavailable/);
+  assert.match(conflict, /Conflicting provider metadata/);
+});
+
+test('reports absent response metadata without treating it as an empty or complete history', () => {
+  const html = ui.render(null);
+  assert.match(html, /did not include page-level coverage metadata/);
+  assert.match(html, /completeness is unknown/);
+  assert.doesNotMatch(html, /complete page|complete blockchain history established/i);
+});
+
+test('escapes response text and never displays a raw continuation cursor', () => {
+  const html = ui.render(fixture({
+    status: '<script>alert(1)</script>',
+    next_cursor: 'OPAQUE_PRIVATE_CURSOR',
+    next_cursor_state: 'malformed',
+    evidence_basis: ['untrusted <tag>'],
+    warnings: ['provider <img src=x> warning'],
+    note: '<svg onload=alert(1)>'
+  }));
+  assert.doesNotMatch(html, /<script>|<img |<svg /i);
+  assert.match(html, /&lt;script&gt;/);
+  assert.match(html, /&lt;img src=x&gt;/);
+  assert.match(html, /&lt;svg onload=alert\(1\)&gt;/);
+  assert.doesNotMatch(html, /OPAQUE_PRIVATE_CURSOR/);
+});
+
+test('unknown schema and status are labelled without assigning a known meaning', () => {
+  const html = ui.render(fixture({ schema_version: 2, status: 'FUTURE_STATE' }));
+  assert.match(html, /Unsupported or unavailable coverage schema/);
+  assert.match(html, /does not establish complete address or blockchain history/);
+});
