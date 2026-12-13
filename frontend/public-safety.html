@@ -11,18 +11,22 @@
 <style>
 :root{color-scheme:dark;--bg:#08090d;--panel:#11141c;--line:#29303d;--text:#eef2f8;--muted:#aab4c4;--accent:#e5a748}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
-a{color:#f4c267}a:focus-visible{outline:3px solid #f4c267;outline-offset:3px}.wrap{width:min(1080px,calc(100% - 32px));margin:auto}
+a{color:#f4c267}a:focus-visible{outline:3px solid currentColor;outline-offset:3px}.wrap{width:min(1080px,calc(100% - 32px));margin:auto}
 header{border-bottom:1px solid var(--line);padding:16px 0}.bar{display:flex;align-items:center;gap:20px}.brand{font-weight:800;color:var(--text);text-decoration:none}.links{margin-left:auto;display:flex;gap:16px}
 main{padding:34px 0 70px}h1{font-size:clamp(2rem,6vw,3.4rem);line-height:1.08;letter-spacing:-.04em;margin:.35em 0}h2{font-size:1.35rem;margin:0 0 .5rem}p{margin:.45rem 0 1rem}.muted{color:var(--muted)}.kicker{text-transform:uppercase;letter-spacing:.14em;color:var(--accent);font-size:.78rem;font-weight:750}
 .notice{border:1px solid #8b682f;background:#2b2112;padding:16px;border-radius:12px;margin:22px 0}.grid{display:grid;gap:14px;margin:18px 0}.cards{grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr))}.card{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}.card p{color:var(--muted);font-size:.95rem}.card a{font-weight:700;margin-top:auto}.tag{display:inline-block;width:max-content;border:1px solid var(--line);border-radius:999px;padding:2px 9px;font-size:.8rem;color:var(--muted);margin-bottom:8px}
 ol,ul{padding-left:1.25rem}.card li{margin:.5rem 0}.actions{display:flex;gap:12px;flex-wrap:wrap;margin:22px 0}.btn{display:inline-flex;align-items:center;justify-content:center;padding:10px 15px;border-radius:9px;border:1px solid #866738;background:#2b2112;font-weight:750;text-decoration:none}
 footer{border-top:1px solid var(--line);padding:20px 0 30px;color:var(--muted);font-size:.9rem}
 @media(max-width:600px){.bar{align-items:flex-start;flex-wrap:wrap}.links{width:100%;margin:0;flex-wrap:wrap}.grid.two{grid-template-columns:1fr}}
+.skip{position:absolute;left:1rem;top:1rem;transform:translateY(calc(-100% - 2rem));background:var(--panel);padding:.75rem 1rem;z-index:1}
+.skip:focus{transform:none}
+main:focus-visible{outline:2px solid currentColor;outline-offset:4px}
 </style>
 </head>
 <body>
+<a class="skip" href="#safetyContent">Skip to safety guidance</a>
 <header><div class="wrap bar"><a class="brand" href="/">AMLPro</a><nav class="links" aria-label="Public navigation"><a href="/products/trace">Products</a><a href="/dashboard/">Sign in</a></nav></div></header>
-<main class="wrap">
+<main class="wrap" id="safetyContent" tabindex="-1">
 <p class="kicker">Public safety portal · read-only investigation tools</p>
 <h1>Check the evidence. Choose a safe next step.</h1>
 <p class="muted">Start with a wallet, transaction, token, website, approval, or monitoring question. The portal links to existing AMLPro tools; it does not run a lookup or display simulated intelligence on this public page.</p>

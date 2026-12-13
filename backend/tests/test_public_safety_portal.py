@@ -55,3 +55,15 @@ def test_public_safety_portal_does_not_embed_example_wallets_or_transaction_hash
     assert not re.search(r"0x[a-fA-F0-9]{40}", page)
     assert not re.search(r"0x[a-fA-F0-9]{64}", page)
     assert "<script" not in page
+
+
+def test_keyboard_skip_link_reaches_safety_guidance_before_tool_choices():
+    page = (FRONTEND / "public-safety.html").read_text(encoding="utf-8")
+    first_link = re.search(r'<a\b[^>]*href="#([^"]+)"', page)
+    assert first_link and first_link.start() == page.index("<a ")
+    target = f'id="{first_link[1]}"'
+    assert page.count(target) == 1
+    assert re.search(rf'<main\b[^>]*{target}[^>]*tabindex="-1"', page)
+    assert page.index(target) < page.index('aria-label="Safety and limitations"') < page.index('id="quickStart"')
+    assert ".skip:focus{transform:none}" in page
+    assert "a:focus-visible{outline:3px solid currentColor" in page
