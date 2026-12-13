@@ -29,10 +29,34 @@
     } catch (err) { $('monStatus').textContent = err.message; }
   }
 
+  function confirmationSummary(details) {
+    const observation = details && typeof details === 'object' ? details.confirmation : null;
+    if (!observation || typeof observation !== 'object') return '';
+    const labels = {
+      observed: 'Observed confirmation depth',
+      pending: 'Provider reports unconfirmed',
+      unknown: 'Unknown',
+      height_mismatch: 'Height mismatch',
+      not_available: 'Not available for this network',
+      not_checked: 'Not checked'
+    };
+    const status = labels[observation.status] || 'Unknown';
+    const confirmations = Number.isSafeInteger(observation.confirmations) && observation.confirmations >= 0
+      ? ' · ' + observation.confirmations + ' confirmations' : '';
+    const inclusion = Number.isSafeInteger(observation.inclusion_block) && observation.inclusion_block >= 0
+      ? ' · inclusion block ' + observation.inclusion_block : '';
+    const latest = Number.isSafeInteger(observation.latest_block) && observation.latest_block >= 0
+      ? ' · observed head ' + observation.latest_block : '';
+    const note = typeof observation.note === 'string' ? observation.note : '';
+    return '<div class="hint" data-confirmation-observation><strong>Confirmation evidence:</strong> ' +
+      e(status + confirmations + inclusion + latest) + (note ? '<br>' + e(note) : '') +
+      '<br><span>Observed depth does not establish protocol finality.</span></div>';
+  }
+
   function alertRow(a) {
     return [
       e(fmtTime(a.created_at)), `<span class="badge ${sevClass(a.severity)}">${e(a.severity)}</span>`,
-      `${e(a.title)}${flaggedSummary(a)}<details><summary class="hint">Details</summary><pre class="message" style="max-height:200px;overflow:auto">${e(JSON.stringify(a.details, null, 2))}</pre></details>` +
+      `${e(a.title)}${flaggedSummary(a)}${confirmationSummary(a.details)}<details><summary class="hint">Details</summary><pre class="message" style="max-height:200px;overflow:auto">${e(JSON.stringify(a.details, null, 2))}</pre></details>` +
         `<div class="al-comments hidden" data-alc="${e(a.id)}"></div>`,
       addrLink(a.network, a.address), a.tx_hash && a.tx_hash !== 'self' ? txLink(a.network, a.tx_hash) : '—',
       e(a.status) + (a.case_id ? `<br><span class="hint">case ${e(a.case_id)}</span>` : ''),
