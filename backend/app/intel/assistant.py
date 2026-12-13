@@ -322,3 +322,107 @@ def attach_evidence(result: dict, rows: list[dict], network: str, coverage: dict
                   status_note=status_note, coverage=cov, retrieved_at=when, retrieved_at_basis=basis,
                   evidence=[e for e in register if e["id"] in used])
     return result
+
+
+def explain_transaction(transaction: dict) -> dict:
+    """Describe only provider-returned transaction facts and link statements to evidence."""
+    if not isinstance(transaction, dict):
+        return {"methodology_version": METHODOLOGY, "status": "unavailable", "observations": [], "evidence": [],
+                "warnings": ["Transaction response is unavailable or malformed."],
+                "limitations": ["No transaction fact was inferred."]}
+    network, tx_hash = transaction.get("network"), transaction.get("tx_hash")
+    if not isinstance(network, str) or not network or not isinstance(tx_hash, str) or not tx_hash:
+        return {"methodology_version": METHODOLOGY, "status": "unavailable", "observations": [], "evidence": [],
+                "warnings": ["Network or transaction hash was not returned by the provider."],
+                "limitations": ["No transaction fact was inferred."]}
+    source = transaction.get("source") if isinstance(transaction.get("source"), str) else "unknown source"
+    retrieved_at = transaction.get("retrieved_at")
+    evidence = [{"id": "E1", "type": "transaction", "network": network, "tx_hash": tx_hash,
+                 "block": transaction.get("block"), "timestamp": transaction.get("timestamp"),
+                 "status": transaction.get("status"), "source": source,
+                 "retrieved_at": retrieved_at}]
+    observations = [{"id": "T1", "title": "Transaction record returned",
+                     "statement": f"A transaction record for {network} was returned by {source}.",
+                     "evidence_ids": ["E1"]}]
+    warnings = []
+    transfers = transaction.get("transfers")
+    if not isinstance(transfers, list):
+        warnings.append("The provider response did not include transfers in a supported list shape.")
+        transfers = []
+    for index, item in enumerate(transfers):
+        if not isinstance(item, dict):
+            warnings.append(f"Transfer item {index + 1} was omitted because its record was malformed.")
+            continue
+        evidence_id = f"E{len(evidence) + 1}"
+        item_source = item.get("source") if isinstance(item.get("source"), str) else source
+        record = {"id": evidence_id, "type": "transfer", "network": network, "tx_hash": tx_hash,
+                  "transfer_index": index, "from_address": item.get("from_address"), "to_address": item.get("to_address"),
+                  "amount": item.get("amount"), "asset": item.get("asset"), "kind": item.get("kind"),
+                  "contract": item.get("contract"), "block": item.get("block", transaction.get("block")),
+                  "timestamp": item.get("timestamp", transaction.get("timestamp")), "source": item_source,
+                  
+                  "retrieved_at": item.get("retrieved_at", retrieved_at)}
+        evidence.append(record)
+        parts = []
+        if record["amount"] not in (None, "") and record["asset"]:
+            parts.append(f"{record['amount']} {record['asset']}")
+        if record["from_address"] and record["to_address"]:
+            parts.append(f"from {record['from_address']} to {record['to_address']}")
+        statement = "Provider returned a transfer record" + (": " + ", ".join(parts) if parts else ".")
+        if parts:
+            statement += "."
+        observations.append({"id": f"T{len(observations) + 1}", "title": "Observed transfer",
+                             "statement": statement, "evidence_ids": [evidence_id]})
+    return {"methodology_version": METHODOLOGY, "status": "ok", "notice": NOTICE,
+            "observations": observations, "evidence": evidence, "warnings": warnings,
+            "limitations": ["This summarizes provider-returned transaction data; it does not establish identity, ownership, intent, or criminal conduct."]}
+
+
+def explain_trace_path(trace_result: dict) -> dict:
+    """Explain only returned target-path edges and their provider provenance."""
+    unavailable = {"methodology_version": METHODOLOGY, "status": "unavailable", "notice": NOTICE,
+                   "observations": [], "evidence": [], "warnings": [],
+                   "limitations": ["No selected path was returned by the trace; no path explanation was generated."]}
+    if not isinstance(trace_result, dict):
+        unavailable["warnings"] = ["Trace response is unavailable or malformed."]
+        return unavailable
+    path, edges = trace_result.get("path_to_target"), trace_result.get("edges")
+    if not isinstance(path, list) or len(path) < 2 or not isinstance(edges, list):
+        return unavailable
+    evidence, observations, gaps = [], [], []
+    for index, (left, right) in enumerate(zip(path, path[1:]), start=1):
+        if not isinstance(left, str) or not isinstance(right, str):
+            gaps.append(f"Path segment {index} contains an invalid address.")
+            continue
+        matching = [edge for edge in edges if isinstance(edge, dict) and edge.get("tx_hash") and
+                    ((edge.get("from") == left and edge.get("to") == right) or
+                     (edge.get("from") == right and edge.get("to") == left))]
+        if not matching:
+            gaps.append(f"Provider-backed transfer evidence was not returned for path segment {index}.")
+            continue
+        for edge in matching:
+            evidence_id = f"E{len(evidence) + 1}"
+            forward = edge.get("from") == left and edge.get("to") == right
+            source = edge.get("source") if isinstance(edge.get("source"), str) else "unknown source"
+            evidence.append({"id": evidence_id, "type": "path_transfer", "network": trace_result.get("network"),
+                             "tx_hash": edge.get("tx_hash"), "from_address": edge.get("from"),
+                             "to_address": edge.get("to"), "path_from": left, "path_to": right,
+                             "path_direction": "forward" if forward else "backward", "amount": edge.get("amount"),
+                             "asset": edge.get("asset"), "kind": edge.get("kind"), "block": edge.get("block"),
+                             "timestamp": edge.get("timestamp"), "source": source,
+                             "retrieved_at": edge.get("retrieved_at")})
+            direction_note = "matches" if forward else "is traversed backward relative to the observed transfer"
+            amount = f" for {edge['amount']} {edge['asset']}" if edge.get("amount") not in (None, "") and edge.get("asset") else ""
+            observations.append({"id": f"P{len(observations) + 1}", "title": "Observed path transfer",
+                                 "statement": f"Trace segment {left} → {right} {direction_note}{amount}; source: {source}.",
+                                 "evidence_ids": [evidence_id]})
+    if not evidence:
+        unavailable["warnings"] = gaps or ["No provider-backed edges matched the returned target path."]
+        return unavailable
+    coverage_data = trace_result.get("data_coverage")
+    coverage_status = coverage_data.get("status", "unknown") if isinstance(coverage_data, dict) else "unknown"
+    return {"methodology_version": METHODOLOGY, "status": "partial" if gaps else "ok", "notice": NOTICE,
+            "observations": observations, "evidence": evidence, "warnings": gaps,
+            "coverage": coverage_status,
+            "limitations": ["The path reflects provider-returned transfers within the trace budget; missing history may hide other paths.",
+                            "A path shows value movement and does not establish common ownership, control, intent, or criminal conduct."]}
