@@ -52,6 +52,13 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
+      - name: Record installed Python environment snapshot (not a lockfile or SBOM)
+        run: |
+          python -m pip inspect --local > "$RUNNER_TEMP/amlpro-pip-inspect.json"
+          python scripts/runtime_dependency_snapshot.py \
+            --inspect "$RUNNER_TEMP/amlpro-pip-inspect.json" \
+            --summary "$GITHUB_STEP_SUMMARY"
+
       - name: Scan tracked files for committed secrets
         run: python backend/scripts/secret_scan.py
 
