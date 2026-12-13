@@ -94,6 +94,8 @@ def ensure_schema(db):
         );
         CREATE UNIQUE INDEX IF NOT EXISTS idx_case_decisions_legacy_once
             ON case_decisions(case_id) WHERE origin = 'legacy_snapshot';
+        CREATE INDEX IF NOT EXISTS idx_case_decisions_case
+            ON case_decisions(case_id);
         CREATE TABLE IF NOT EXISTS case_decision_reviews (
             id TEXT PRIMARY KEY,
             decision_id TEXT NOT NULL UNIQUE REFERENCES case_decisions(id),
