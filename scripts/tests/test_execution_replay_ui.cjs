@@ -85,3 +85,14 @@ test('provider-controlled strings are escaped before rendering', () => {
   assert.match(html, /&lt;script&gt;/);
   assert.doesNotMatch(html, /<img src=x>|<script>/);
 });
+
+test('ambiguous and negative indexes cannot attach movements to a frame', () => {
+  const html = render({
+    calls:[7,7,7,-1,8].map(index => ({index, type:'CALL', reverted:false})),
+    internal_transfers:[7,-1,8].map(call_index => ({call_index, amount:String(100 + call_index)})),
+    token_transfers:[{call_index:7, contract:'ambiguous-token', raw_amount:'20'}],
+  });
+  assert.doesNotMatch(html, /107 native|99 native|ambiguous-token/);
+  assert.match(html, /108 native/);
+  assert.match(html, /3 movement record/);
+});

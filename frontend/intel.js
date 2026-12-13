@@ -505,7 +505,11 @@ function executionReplayMarkup(data, network) {
   const native = Array.isArray(payload.internal_transfers) ? payload.internal_transfers : [];
   const tokens = Array.isArray(payload.token_transfers) ? payload.token_transfers : [];
   const frameByIndex = new Map();
-  for (const frame of frames) if (frame && Number.isInteger(frame.index) && !frameByIndex.has(frame.index)) frameByIndex.set(frame.index, frame);
+  for (const frame of frames) {
+    if (!frame || !Number.isSafeInteger(frame.index) || frame.index < 0) continue;
+    // Keep repeated indexes ambiguous even if a later frame looks valid.
+    frameByIndex.set(frame.index, frameByIndex.has(frame.index) ? null : frame);
+  }
   const nativeByIndex = new Map(), tokenByIndex = new Map();
   let excluded = 0;
   function attach(source, target) {
