@@ -357,7 +357,7 @@
     });
     $('alTable').addEventListener('submit', ev => {
       const override = ev.target.closest && ev.target.closest('[data-priority-override-form]');
-      if (override) { ev.preventDefault(); submitPriorityOverride(override); return; }
+      if (override && override.dataset && typeof override.dataset.priorityOverrideForm === 'string') { ev.preventDefault(); submitPriorityOverride(override); return; }
       const form = ev.target.closest && ev.target.closest('[data-alc-form]');
       if (form) { ev.preventDefault(); addComment(form); }
     });
