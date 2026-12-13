@@ -21,3 +21,12 @@ Railway's free plan cannot run a local model; Ollama suits a self-hosted AMLPro 
 - Temperature 0; the system prompt treats evidence as data, not instructions (prompt-injection resistance).
 - Uncited or wrongly cited sentences removed; risk-score claims removed; unknown numbers flagged.
 - The API key is never returned or logged; each draft is audited (counts only, no text).
+
+
+## Permission and prompt-injection boundary
+
+The provider request contains a system instruction and a separate user message containing numbered case evidence. It does not expose tool/function calls. A generated summary is returned as a draft; the endpoint does not change case status, findings, evidence or risk. An analyst must verify citations and explicitly save any finding.
+
+Case descriptions, analyst notes and other evidence are untrusted content and may contain instructions aimed at the model. The system prompt asks the model to treat that text as data, but prompt-injection resistance is not guaranteed. Citation and number checks are mechanical and do not prove that a claim is true or fairly attributed. Do not treat generated text as a decision or proof of wrongdoing.
+
+A hosted endpoint receives the evidence pack. Before enabling one, the operator must review its current terms, privacy, retention and jurisdiction, and ensure the account is on an authorized zero-cost tier. AMLPro does not verify a provider's billing plan or enforce free-tier credits; there is no paid fallback. Disable the hosted provider when its permitted free quota or data permissions are unclear.
