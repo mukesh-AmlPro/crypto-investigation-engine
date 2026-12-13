@@ -26,6 +26,8 @@ GROUP_KEY_RE = r"^[0-9a-f]{64}$"
 ALERT_TYPES = {
     "low": 10, "medium": 20, "high": 30, "critical": 40,
 }
+
+
 class PriorityOverrideIn(BaseModel):
     model_config = {"extra": "forbid"}
     priority: str = Field(pattern=r"^(low|medium|high|critical)$")
@@ -117,7 +119,7 @@ def priority_for_group(row: dict, *, now: datetime | None = None) -> dict:
     }
 
 
-def _group_rows(db, user: dict, *, limit: int) -> tuple[list[dict], bool, int]:
+def _group_rows(db, user: dict, *, limit: int, offset: int = 0) -> tuple[list[dict], bool, int]:
     where, params = monitoring._alert_scope(user)
     sql = f"""
         WITH scoped AS (
@@ -138,9 +140,9 @@ def _group_rows(db, user: dict, *, limit: int) -> tuple[list[dict], bool, int]:
             FROM scoped
         )
         SELECT * FROM ranked WHERE row_number=1
-        ORDER BY created_at DESC, watch_id, alert_type LIMIT ?
+        ORDER BY created_at DESC, watch_id, alert_type LIMIT ? OFFSET ?
     """
-    rows = [dict(row) for row in db.execute(sql, (*params, limit + 1)).fetchall()]
+    rows = [dict(row) for row in db.execute(sql, (*params, limit + 1, offset)).fetchall()]
     has_more = len(rows) > limit
     page = rows[:limit]
     total = db.execute(f"SELECT COUNT(*) FROM (SELECT 1 FROM monitor_alerts WHERE {where} GROUP BY watch_id,alert_type)",
@@ -217,12 +219,13 @@ def _decorate_group(row: dict, tenant_id: str) -> dict:
 
 @router.get("")
 def list_alert_groups(limit: int = Query(default=100, ge=1, le=MAX_GROUPS),
+                      offset: int = Query(default=0, ge=0, le=100000),
                       user=Depends(get_current_user)):
     """Group visible alerts by watch and alert type (the monitoring rule key)."""
     tenant_id = str(user.get("tenant_id") or "default")
     with connect() as db:
         monitoring.ensure_schema(db)
-        rows, has_more, total = _group_rows(db, user, limit=limit)
+        rows, has_more, total = _group_rows(db, user, limit=limit, offset=offset)
         groups = [_decorate_group(row, tenant_id) for row in rows]
         overrides = _current_overrides(db, tenant_id, groups)
     for group in groups:
@@ -233,6 +236,8 @@ def list_alert_groups(limit: int = Query(default=100, ge=1, le=MAX_GROUPS),
         "has_more": has_more,
         "group_count": total,
         "limit": limit,
+        "offset": offset,
+        "next_offset": offset + limit if has_more else None,
         "method": "grouped_by_watch_and_alert_type",
         "coverage_note": "Priority is a deterministic triage heuristic from stored alert fields; not a risk score.",
     }
