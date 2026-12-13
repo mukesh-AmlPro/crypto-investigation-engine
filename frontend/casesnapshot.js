@@ -29,6 +29,15 @@ function buildCaseGraphSnapshot(canvas) {
   };
 }
 
+async function postCaseGraphSnapshot(apiCall, caseId, canvas) {
+  const id = typeof caseId === 'string' ? caseId.trim() : '';
+  if (!id || id.length > 200) throw new Error('Enter a valid existing case ID (1–200 characters).');
+  const snapshot = buildCaseGraphSnapshot(canvas);
+  return apiCall('/api/v1/cases/' + encodeURIComponent(id) + '/evidence/snapshots', {
+    method: 'POST', body: JSON.stringify(snapshot)
+  });
+}
+
 (function initCaseGraphSnapshot() {
   const save = document.getElementById('fcSave');
   if (!save || document.getElementById('fcFreezeSnapshot')) return;
@@ -57,14 +66,12 @@ function buildCaseGraphSnapshot(canvas) {
       if (!id || id.length > 200) throw new Error('Enter a valid existing case ID (1–200 characters).');
       current = buildCaseGraphSnapshot(fcExportObject());
       if (!window.confirm('Freeze ' + current.graph.nodes.length + ' graph node(s) and ' + current.graph.edges.length +
-          ' observed transfer(s) as immutable case evidence? Analyst links and memos remain separately labelled. Review the current graph before continuing.')) return;
+          ' observed transfer(s) as case evidence? Analyst links and memos remain separately labelled. Review the current graph before continuing.')) return;
       button.disabled = true;
       button.textContent = 'Freezing snapshot…';
       status.className = 'message';
       status.textContent = 'Saving the current graph snapshot to the case evidence vault…';
-      const result = await api('/api/v1/cases/' + encodeURIComponent(id) + '/evidence/snapshots', {
-        method: 'POST', body: JSON.stringify(current)
-      });
+      const result = await postCaseGraphSnapshot(api, id, fcExportObject());
       const digest = typeof result.sha256 === 'string' && /^[a-f0-9]{64}$/i.test(result.sha256) ? result.sha256 : 'Digest unavailable in response';
       const snapshotId = typeof result.snapshot_id === 'string' ? result.snapshot_id : 'Snapshot ID unavailable in response';
       status.className = 'message success';
