@@ -36,7 +36,7 @@ test('evidence references must be credential-free HTTP(S) URLs of at most 500 ch
 });
 
 test('admin decisions require a supported decision and a 10 to 2,000 character rationale', () => {
-  assert.deepEqual(JSON.parse(JSON.stringify(ui.buildReviewPayload('dismiss', ' Reviewed against the cited source. ')),
+  assert.deepEqual(JSON.parse(JSON.stringify(ui.buildReviewPayload('dismiss', ' Reviewed against the cited source. '))),
     {decision:'dismiss', rationale:'Reviewed against the cited source.'});
   assert.throws(() => ui.buildReviewPayload('edit_label', 'A sufficiently long rationale.'), /review decision/);
   assert.throws(() => ui.buildReviewPayload('start_review', 'too short'), /10 and 2,000/);
