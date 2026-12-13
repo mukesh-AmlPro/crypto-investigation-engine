@@ -97,3 +97,61 @@ def test_registry_api_is_mounted_and_readable_for_investigator():
 def test_registry_api_rejects_anonymous_access():
     response = TestClient(app).get("/api/v1/assets/registry")
     assert response.status_code == 401
+
+
+
+def test_registry_loaders_reject_malformed_roots_rows_and_metadata(monkeypatch, tmp_path):
+    assets_path = tmp_path / "assets.json"
+    bridges_path = tmp_path / "bridges.json"
+    monkeypatch.setattr(asset_registry, "_ASSETS_PATH", assets_path)
+    monkeypatch.setattr(asset_registry, "_BRIDGES_PATH", bridges_path)
+
+    assets_path.write_text("[]", encoding="utf-8")
+    with pytest.raises(ValueError, match="schema"):
+        asset_registry._load_assets()
+
+    valid_assets = json.loads(
+        asset_registry.Path(__file__).parents[1].joinpath("app/intel/asset_registry.json").read_text(encoding="utf-8")
+    )
+    valid_assets["assets"] = [None]
+    assets_path.write_text(json.dumps(valid_assets), encoding="utf-8")
+    with pytest.raises(ValueError, match="row"):
+        asset_registry._load_assets()
+
+    valid_assets["assets"] = [{
+        "symbol": "USDC", "name": 7, "issuer": "Circle", "network": "ethereum",
+        "identifier": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48", "standard": "ERC-20",
+        "source_url": "https://developers.circle.com/stablecoins/usdc-contract-addresses",
+        "last_reviewed": "2026-12-13",
+    }]
+    assets_path.write_text(json.dumps(valid_assets), encoding="utf-8")
+    with pytest.raises(ValueError, match="text metadata"):
+        asset_registry._load_assets()
+
+    bridges_path.write_text("[]", encoding="utf-8")
+    with pytest.raises(ValueError, match="pack"):
+        asset_registry._load_bridges()
+    bridges_path.write_text(json.dumps({"pack": "official", "version": "2026-12-13", "entries": [None]}), encoding="utf-8")
+    with pytest.raises(ValueError, match="row"):
+        asset_registry._load_bridges()
+
+
+def test_malformed_registry_endpoint_fails_closed_with_sanitized_error(monkeypatch, tmp_path):
+    from app.auth import get_current_user
+
+    assets_path = tmp_path / "assets.json"
+    assets_path.write_text("[]", encoding="utf-8")
+    monkeypatch.setattr(asset_registry, "_ASSETS_PATH", assets_path)
+    user = {"id": "registry-error-user", "email": "error@example.test", "role": "investigator",
+            "tenant_id": "default", "is_active": True}
+    previous = app.dependency_overrides.get(get_current_user)
+    app.dependency_overrides[get_current_user] = lambda: user
+    try:
+        response = TestClient(app).get("/api/v1/assets/registry")
+    finally:
+        if previous is None:
+            app.dependency_overrides.pop(get_current_user, None)
+        else:
+            app.dependency_overrides[get_current_user] = previous
+    assert response.status_code == 503
+    assert response.json() == {"detail": "Asset registry metadata is unavailable"}
