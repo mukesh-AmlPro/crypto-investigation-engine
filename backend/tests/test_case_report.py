@@ -397,3 +397,60 @@ def test_case_purge_cascade_removes_decision_and_review_rows():
             "SELECT COUNT(*) FROM case_decision_reviews WHERE decision_id=?",
             (decision["id"],),
         ).fetchone()[0] == 0
+
+
+def test_decision_writes_hold_one_transaction_from_case_check_through_audit(monkeypatch):
+    from app import case_report
+    from app.db import connect
+
+    setup()
+    as_user(INV)
+    client = TestClient(app)
+    cid = make_case(client)
+    with connect() as db:
+        db.execute("UPDATE cases SET reviewer_user_id=?, reviewer_email=? WHERE id=?",
+                   (OTHER["id"], OTHER["email"], cid))
+
+    checked = []
+    original = case_report.ensure_case
+
+    def check_transaction(db, case_id, *args, **kwargs):
+        checked.append(db.in_transaction)
+        return original(db, case_id, *args, **kwargs)
+
+    monkeypatch.setattr(case_report, "ensure_case", check_transaction)
+    base = f"/api/v1/cases/{cid}"
+    decision = {"decision": "Monitor", "rationale": "Synthetic follow-up review."}
+    assert client.post(base + "/decision", json=decision).status_code == 200
+    current = client.post(base + "/decisions", json=decision)
+    assert current.status_code == 201
+    as_user(OTHER)
+    review = client.post(base + "/decisions/" + current.json()["id"] + "/review",
+                         json={"outcome": "approved", "rationale": "Supporting records reviewed."})
+    assert review.status_code == 201
+    assert len(checked) >= 3 and all(checked)
+
+
+def test_failed_audit_rolls_back_both_decision_and_current_case_snapshot(monkeypatch):
+    from app import case_report
+    from app.db import connect
+
+    setup()
+    as_user(INV)
+    client = TestClient(app, raise_server_exceptions=False)
+    cid = make_case(client)
+    base = f"/api/v1/cases/{cid}/decisions"
+    first = client.post(base, json={"decision": "Monitor", "rationale": "Original fixture rationale."})
+    assert first.status_code == 201
+
+    def fail_event(*args, **kwargs):
+        raise RuntimeError("Synthetic audit failure")
+
+    monkeypatch.setattr(case_report, "record_event", fail_event)
+    failed = client.post(base, json={"decision": "Monitor", "rationale": "This change must roll back."})
+    assert failed.status_code == 500
+    history = client.get(base).json()
+    assert [item["id"] for item in history["items"]] == [first.json()["id"]]
+    with connect() as db:
+        row = db.execute("SELECT decision_rationale FROM cases WHERE id=?", (cid,)).fetchone()
+        assert row["decision_rationale"] == "Original fixture rationale."

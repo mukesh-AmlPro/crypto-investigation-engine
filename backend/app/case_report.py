@@ -68,7 +68,7 @@ def destination_rows(d) -> list[dict]:
                                                 for a in (e.get("addresses") or [])[:3])})
     return rows
 
-def ensure_schema(db):
+def ensure_schema(db, *, decision_write=False):
     cols = {r[1] for r in db.execute("PRAGMA table_info(case_notes)")}
     if "kind" not in cols:
         db.execute("ALTER TABLE case_notes ADD COLUMN kind TEXT NOT NULL DEFAULT 'note'")
@@ -126,6 +126,10 @@ def ensure_schema(db):
             SELECT RAISE(ABORT, 'case decision review history is append-only outside case purge');
         END;
     """)
+    # executescript above ends any prior transaction. Lock before reading case
+    # permissions and the current decision so they stay valid through the audit write.
+    if decision_write:
+        db.execute("BEGIN IMMEDIATE")
     # Preserve pre-ledger materialized values explicitly. A missing legacy
     # timestamp or actor identifier stays missing; no reviewer sign-off is inferred.
     legacy_cases = db.execute("""
@@ -322,7 +326,7 @@ def append_decision(case_id: str, payload: DecisionIn, user=Depends(get_current_
     if payload.decision not in DECISIONS:
         raise HTTPException(status_code=422, detail=f"Decision must be one of: {', '.join(DECISIONS)}")
     with connect() as db:
-        ensure_schema(db)
+        ensure_schema(db, decision_write=True)
         _open_case(db, case_id, user)
         return _append_decision(db, case_id, payload, user)
 
@@ -340,7 +344,7 @@ def list_decisions(case_id: str, user=Depends(get_current_user)):
 def review_decision(case_id: str, decision_id: str, payload: DecisionReviewIn,
                     user=Depends(get_current_user)):
     with connect() as db:
-        ensure_schema(db)
+        ensure_schema(db, decision_write=True)
         case = ensure_case(db, case_id, user, allow_reviewer=True)
         if user["id"] != case["reviewer_user_id"]:
             raise HTTPException(status_code=403, detail="Only the designated case reviewer can sign off")
@@ -382,7 +386,7 @@ def set_decision(case_id: str, payload: DecisionIn, user=Depends(get_current_use
     if payload.decision not in DECISIONS:
         raise HTTPException(status_code=422, detail=f"Decision must be one of: {', '.join(DECISIONS)}")
     with connect() as db:
-        ensure_schema(db)
+        ensure_schema(db, decision_write=True)
         _open_case(db, case_id, user)
         _append_decision(db, case_id, payload, user)
         return dict(ensure_case(db, case_id, user))
