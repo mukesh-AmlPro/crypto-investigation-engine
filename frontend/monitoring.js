@@ -187,7 +187,7 @@
       ]);
       group.items.forEach(alert => rows.push(alertRow(alert)));
     });
-    const toggle = `<div class="formrow" style="margin-bottom:8px"><button class="btn secondary" type="button" data-group-alerts aria-pressed="${groupAlerts ? 'true' : 'false'}">${groupAlerts ? 'Show individual alerts' : 'Group current page by watch and rule'}</button><span class="hint">Current-page grouping is a display aid. Server triage groups use persisted alerts and explain their inputs.</span><button class="btn secondary" type="button" data-server-priority-groups aria-pressed="${serverGroupsOpen ? 'true' : 'false'}">${serverGroupsOpen ? 'Hide server priority groups' : 'Load server priority groups'}</button></div>`;
+    const toggle = `<div class="formrow" style="margin-bottom:8px"><button class="btn secondary" type="button" data-group-alerts aria-pressed="${groupAlerts ? 'true' : 'false'}">${groupAlerts ? 'Show individual alerts' : 'Group current page by watch and rule'}</button><span class="hint">Grouping covers only this loaded page and is a display aid; no additional priority score is calculated. Server triage groups use persisted alerts and explain their inputs.</span><button class="btn secondary" type="button" data-server-priority-groups aria-pressed="${serverGroupsOpen ? 'true' : 'false'}">${serverGroupsOpen ? 'Hide server priority groups' : 'Load server priority groups'}</button></div>`;
     const serverPanel = serverGroupsOpen ? renderServerPriorityGroups() : '';
     $('alTable').innerHTML = toggle + serverPanel + (rows.length ? table(['Raised', 'Severity', 'Alert', 'Address', 'Transaction', 'Status', 'Owner', 'Actions'], rows) : '<div class="empty">No alerts on this page</div>');
   }
