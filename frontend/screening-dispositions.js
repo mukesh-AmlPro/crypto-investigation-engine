@@ -13,6 +13,9 @@
         !hasText(form && form.rationale)) {
       throw new Error('Network, subject, decision, and rationale are required.');
     }
+    if (form.rationale.trim().length > 2000) {
+      throw new Error('Rationale must be 2,000 characters or fewer.');
+    }
     const payload = {
       network: subject.network,
       subject_type: subject.subject_type,
@@ -55,7 +58,7 @@
       '<form data-disposition-form class="grid" style="gap:8px">' +
       '<label class="hint">Decision <select class="field" name="decision" required>' +
       '<option value="">Select…</option><option value="confirm">Confirm</option><option value="reject">Reject</option><option value="escalate">Escalate</option></select></label>' +
-      '<label class="hint">Rationale (required) <textarea class="field" name="rationale" maxlength="4000" required></textarea></label>' +
+      '<label class="hint">Rationale (required) <textarea class="field" name="rationale" maxlength="2000" required></textarea></label>' +
       caseControl +
       '<div class="formrow"><button class="btn secondary" type="submit">Save disposition</button>' +
       '<button class="btn secondary" type="button" data-disposition-history>View history</button></div>' +
