@@ -139,7 +139,7 @@ def ensure_schema(db):
     """).fetchall()
     for legacy in legacy_cases:
         db.execute("""
-            INSERT INTO case_decisions
+            INSERT OR IGNORE INTO case_decisions
                 (id, case_id, decision, rationale, actor_user_id, actor_email, created_at, origin)
             VALUES (?, ?, ?, ?, NULL, ?, ?, 'legacy_snapshot')
         """, (str(uuid.uuid4()), legacy["id"], legacy["final_decision"],
