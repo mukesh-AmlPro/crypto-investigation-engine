@@ -126,3 +126,45 @@ def test_disposition_validates_address_hash_and_required_rationale():
         "decision": "confirm", "rationale": "Reviewed with a recorded reason."
     })
     assert unsupported.status_code == 404
+
+
+def test_transaction_disposition_uses_established_hash_shape_without_provider_lookup():
+    tx_hash = "0x" + "a" * 64
+    response = client.post("/api/v1/intel/screen/dispositions", json={
+        "network": "ethereum", "subject_type": "transaction", "subject_id": tx_hash,
+        "decision": "escalate", "rationale": "Review is required; no blockchain fetch is performed."
+    })
+    assert response.status_code == 201, response.text
+    assert response.json()["subject_id"] == tx_hash
+    history = client.get("/api/v1/intel/screen/dispositions", params={
+        "network": "ethereum", "subject_type": "transaction", "subject_id": tx_hash})
+    assert history.status_code == 200
+    assert history.json()["items"][0]["decision"] == "escalate"
+
+
+def test_disposition_history_is_scoped_to_the_callers_tenant(make_user):
+    from app.auth import get_current_user
+    from app.db import connect
+
+    subject = "0x0000000000000000000000000000000000000002"
+    body = {"network": "ethereum", "subject_type": "address", "subject_id": subject,
+            "decision": "reject", "rationale": "Recorded only in the analyst tenant."}
+    own = client.post("/api/v1/intel/screen/dispositions", json=body)
+    assert own.status_code == 201, own.text
+
+    other = make_user("analyst-other", "other@example.test", "A-Strong-Password-2026", tenant_id="tenant-other")
+    app.dependency_overrides[get_current_user] = lambda: other
+    try:
+        hidden = client.get("/api/v1/intel/screen/dispositions", params={
+            "network": "ethereum", "subject_type": "address", "subject_id": subject})
+        assert hidden.status_code == 200
+        assert hidden.json()["items"] == []
+        create = client.post("/api/v1/intel/screen/dispositions", json=body)
+        assert create.status_code == 201, create.text
+    finally:
+        app.dependency_overrides.pop(get_current_user, None)
+
+    with connect() as db:
+        rows = db.execute("SELECT tenant_id, COUNT(*) AS n FROM screening_dispositions "
+                          "WHERE subject_id=? GROUP BY tenant_id ORDER BY tenant_id", (subject,)).fetchall()
+    assert {row["tenant_id"]: row["n"] for row in rows} == {"default": 1, "tenant-other": 1}
