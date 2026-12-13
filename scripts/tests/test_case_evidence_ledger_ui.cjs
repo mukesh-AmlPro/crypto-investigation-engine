@@ -63,6 +63,15 @@ test('read-only reviewer retains download but cannot be offered file verificatio
   assert.doesNotMatch(html, /Verify integrity/);
 });
 
+test('unknown case edit permission does not expose a verification action', () => {
+  const html = ui.renderLedger({
+    evidence: [{id:'E-P', evidence_type:'file', label:'Attachment', created_by:'analyst'}],
+    evidence_files: [{id:'FILE-P', evidence_id:'E-P', original_filename:'report.pdf', sha256:'c'.repeat(64), available:true}]
+  });
+  assert.match(html, /Download raw file/);
+  assert.doesNotMatch(html, /Verify integrity/);
+});
+
 test('legacy rows remain visible with explicit unavailable provenance and no fabricated hash', () => {
   const html = ui.renderLedger({
     evidence: [{id:'E-OLD', evidence_type:'note', label:'Legacy note', reference:'old reference',
