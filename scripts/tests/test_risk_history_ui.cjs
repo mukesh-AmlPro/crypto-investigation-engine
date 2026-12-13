@@ -30,7 +30,7 @@ test('view model preserves saved score, methodology, factors and explicit change
   assert.equal(model.note,'Saved wallet profile history only.');
   assert.equal(model.entries[0].score,'42.5');
   assert.equal(model.entries[0].methodology,'risk-v3');
-  assert.equal(model.entries[0].change,'score changed from 20 to 42.5 Recorded factor changes: exposure Recorded overrides changed.');
+  assert.equal(model.entries[0].change,'score changed from 20 to 42.5 Recorded factor changes: exposure (score changed from 5 to 12) Recorded overrides changed.');
   assert.equal(model.entries[0].factors[0].evidence,'tx:abc');
   assert.deepEqual(model.entries[0].overrides,['Analyst floor']);
   assert.deepEqual(model.entries[0].floors,[{band:'Medium'}]);
