@@ -517,6 +517,8 @@ def review_label_dispute(dispute_id: str, payload: LabelDisputeReviewIn,
             raise HTTPException(status_code=404, detail="Correction report not found")
         if row["status"] in ("dismissed", "correction_required"):
             raise HTTPException(status_code=409, detail="Correction report is already resolved")
+        if payload.decision == "start_review" and row["status"] != "new":
+            raise HTTPException(status_code=409, detail="Correction report is already under review")
         new_status = {"start_review": "in_review", "dismiss": "dismissed",
                       "correction_required": "correction_required"}[payload.decision]
         reviewed_at = now()
@@ -548,7 +550,7 @@ def label_dispute_history(dispute_id: str, user=Depends(get_current_user)):
         if row is None:
             raise HTTPException(status_code=404, detail="Correction report not found")
         events = db.execute("""SELECT action,rationale,actor_email,created_at FROM label_dispute_events
-                               WHERE dispute_id=? AND tenant_id=? ORDER BY created_at,id""",
+                               WHERE dispute_id=? AND tenant_id=? ORDER BY created_at,rowid""",
                             (dispute_id, tenant_id)).fetchall()
     return {"dispute": dict(row), "events": [dict(event) for event in events],
             "label_changed": False}
