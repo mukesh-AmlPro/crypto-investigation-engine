@@ -53,7 +53,7 @@ async function checkTraceReport() {
     }, id);
 
     assert.equal(await page.evaluate(() => selectedCaseId), id, 'The browser fixture must have an active case before saving the finding');
-    await page.getByText('Browser fixture lead', {exact: true}).click();
+    await page.locator('#wAssistant details.ind > summary').filter({hasText: 'Browser fixture lead'}).click();
     const addFinding = page.getByRole('button', {name: 'Add finding to case'});
     assert.equal(await addFinding.isEnabled(), true, 'The evidence-backed finding action must be enabled');
     const posted = page.waitForResponse(response => response.request().method() === 'POST' &&
