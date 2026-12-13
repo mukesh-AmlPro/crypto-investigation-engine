@@ -104,6 +104,7 @@
       const li = document.createElement('li');
       li.className = 'card mt';
       li.appendChild(textNode('h4', entry.createdAt + ' · ' + entry.band + ' · score ' + entry.score));
+      li.appendChild(textNode('p', 'Assessment ID: ' + entry.id, 'hint'));
       li.appendChild(textNode('p', 'Methodology: ' + entry.methodology, 'hint'));
       li.appendChild(textNode('p', entry.change, 'hint'));
       if (entry.factors.length) {
