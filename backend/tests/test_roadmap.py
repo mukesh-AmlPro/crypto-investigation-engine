@@ -1,8 +1,11 @@
 """ROADMAP.md must be generated from docs/roadmap/roadmap.json, and evidence paths must exist."""
 import glob
+import json
 import importlib.util
 import re
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location("roadmap", ROOT / "scripts" / "roadmap.py")
@@ -82,3 +85,40 @@ def test_only_verified_active_task_rows_receive_green_marker():
         "workflow_runs": [{"status": "in_progress"}],
     }}
     assert roadmap.is_active(running_workflow) is True
+
+
+def test_execution_matrix_preserves_scope_and_independent_subtask_evidence():
+    data = roadmap.load()
+    items = {i["id"]: i for section in data["sections"] for i in section["items"]}
+    parent = items["S12.16"]
+    parent["status"] = "ACCEPTED"
+    parent["evidence"] = "Synthetic parent evidence"
+    child = next(c for c in parent["subtasks"] if c["id"] == "S12.16.02")
+    child.update(status="IN PROGRESS", evidence="Synthetic child fixture")
+    matrix = roadmap.acceptance_matrix(data)
+    rows = {row["id"]: row for row in matrix["entries"]}
+    assert (matrix["item_count"], matrix["subtask_count"]) == (209, 245)
+    assert len(rows) == sum(matrix["status_counts"].values()) == 454
+    assert rows["S12.16.02"]["parent"] == "S12.16"
+    assert rows["S12.16.02"]["status"] == "IN PROGRESS"
+    assert rows["S12.16.02"]["evidence"] == "Synthetic child fixture"
+    assert rows["S12.16"]["evidence"] == "Synthetic parent evidence"
+    assert rows["S12.16"]["parent"] is None
+    parent["subtasks"].remove(child)
+    with pytest.raises(ValueError, match="Missing execution entry S12.16.02"):
+        roadmap.acceptance_matrix(data)
+
+
+def test_tracker_rejects_duplicate_child_ids_and_unknown_statuses(tmp_path):
+    data = roadmap.load()
+    parent = next(i for s in data["sections"] for i in s["items"] if i.get("subtasks"))
+    child = parent["subtasks"][0]
+    path = tmp_path / "roadmap.json"
+    child["status"] = "UNVERIFIED"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(ValueError, match="unknown status"):
+        roadmap.load(path)
+    child.update(id=parent["id"], status="TESTING")
+    path.write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(ValueError, match="duplicate id"):
+        roadmap.load(path)

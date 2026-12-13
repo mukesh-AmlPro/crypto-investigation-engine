@@ -4,6 +4,7 @@
 Percentages are calculated, never typed: each item's status has a fixed weight (status_weights in the JSON),
 a section's percentage is the mean of its items, and the overall percentage is the mean of all items.
 Usage:  python scripts/roadmap.py          # rewrite ROADMAP.md
+        python scripts/roadmap.py --acceptance-matrix  # print current evidence for the original 454 IDs as JSON
         python scripts/roadmap.py --check  # exit 1 if ROADMAP.md is out of date (used by CI)
 """
 from __future__ import annotations
@@ -25,12 +26,42 @@ def load(path: Path = SOURCE) -> dict:
     seen = set()
     for section in data["sections"]:
         for item in section["items"]:
-            if item["status"] not in weights:
-                raise ValueError(f"{item['id']}: unknown status {item['status']!r}")
-            if item["id"] in seen:
-                raise ValueError(f"duplicate id {item['id']}")
-            seen.add(item["id"])
+            for entry in (item, *item.get("subtasks", [])):
+                if entry["status"] not in weights:
+                    raise ValueError(f"{entry['id']}: unknown status {entry['status']!r}")
+                if entry["id"] in seen:
+                    raise ValueError(f"duplicate id {entry['id']}")
+                seen.add(entry["id"])
     return data
+
+
+def acceptance_matrix(data: dict) -> dict:
+    """Read the original execution scope against current evidence without changing tracker state."""
+    scope = json.loads(SOURCE.with_name("execution_scope.json").read_text(encoding="utf-8"))
+    entries = {}
+    for section in data["sections"]:
+        for item in section["items"]:
+            for entry in (item, *item.get("subtasks", [])):
+                parent = None if entry is item else item["id"]
+                entries[entry["id"]] = (section["id"], parent, entry)
+    rows = []
+    for section, ids in scope["sections"].items():
+        for key in ids:
+            if key not in entries:
+                raise ValueError(f"Missing execution entry {key}")
+            actual, parent, entry = entries[key]
+            if actual != section or (parent or section) != key.rsplit(".", 1)[0]:
+                raise ValueError(f"Unexpected parent for {key}")
+            evidence = entry.get("evidence", "").strip()
+            rows.append({"id": key, "section": section, "parent": parent, "title": entry["title"],
+                         "status": entry["status"], "evidence": evidence if evidence and evidence != "—" else None,
+                         "next": entry.get("next")})
+    if len(rows) != 454 or len({row["id"] for row in rows}) != 454:
+        raise ValueError("Expected 454 distinct execution entries")
+    return {"source_commit": scope["source_commit"], "updated": data["updated"],
+            "item_count": sum(row["parent"] is None for row in rows),
+            "subtask_count": sum(row["parent"] is not None for row in rows),
+            "status_counts": dict(Counter(row["status"] for row in rows)), "entries": rows}
 
 
 def percent(items: list[dict], weights: dict) -> float:
@@ -175,7 +206,11 @@ def render(data: dict) -> str:
 
 
 def main(argv: list[str]) -> int:
-    text = render(load())
+    data = load()
+    if "--acceptance-matrix" in argv:
+        print(json.dumps(acceptance_matrix(data), indent=2))
+        return 0
+    text = render(data)
     if "--check" in argv:
         if not TARGET.exists() or TARGET.read_text(encoding="utf-8") != text:
             print("ROADMAP.md is out of date: run python scripts/roadmap.py", file=sys.stderr)
