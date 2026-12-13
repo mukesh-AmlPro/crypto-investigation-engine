@@ -1,6 +1,6 @@
 import pytest
 
-from app.intel.finality import confirmation_evidence, supports_height_depth
+from app.intel.finality import UTXO_HEIGHT_NETWORKS, confirmation_evidence, supports_height_depth
 
 
 def test_height_confirmation_depth_is_observed_not_finality():
@@ -21,7 +21,7 @@ def test_hex_evm_heights_are_parsed_without_accepting_bad_values():
 def test_pending_is_zero_and_reorg_or_lag_mismatch_is_not_claimed_as_final():
     pending = confirmation_evidence("bitcoin", "UTXO", {"status": "pending"}, 900)
     assert pending["status"] == "pending" and pending["confirmations"] == 0
-    mismatch = confirmation_evidence("tron", "ACCOUNT", {"status": "confirmed", "block": 900}, 899)
+    mismatch = confirmation_evidence("tron", "Account", {"status": "confirmed", "block": 900}, 899)
     assert mismatch["status"] == "height_mismatch"
     assert mismatch["confirmations"] is None
     assert "may explain" in mismatch["note"]
