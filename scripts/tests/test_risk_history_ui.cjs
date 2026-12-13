@@ -95,3 +95,10 @@ test('history rendering uses text nodes and separates unavailable data from retu
   assert.match(source,/\.textContent\s*=/);
   delete global.document;
 });
+
+test('malformed change flags cannot imply an assessment changed', () => {
+  for (const changed of [undefined, null, 'false', 1]) {
+    const model = ui.historyViewModel({}, {items:[{changes_from_previous:{changed}}]});
+    assert.equal(model.entries[0].change, 'Change comparison is unavailable.');
+  }
+});

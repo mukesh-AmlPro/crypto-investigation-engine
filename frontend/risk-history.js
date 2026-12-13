@@ -13,7 +13,7 @@
 
   function changeSummary(changes) {
     if (changes === null || changes === undefined) return 'No previous saved assessment was returned for comparison.';
-    if (typeof changes !== 'object' || Array.isArray(changes)) return 'Change comparison is unavailable.';
+    if (typeof changes !== 'object' || Array.isArray(changes) || typeof changes.changed !== 'boolean') return 'Change comparison is unavailable.';
     if (changes.changed === false) return 'No recorded differences from the previous saved assessment.';
     const parts = [];
     const scalar = changes.score_changes;
