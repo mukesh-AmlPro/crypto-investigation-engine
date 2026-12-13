@@ -61,5 +61,9 @@
     container.insertAdjacentHTML('beforeend', render(coverage));
   }
 
-  root.AMLProHistoryCoverage = { render, attach };
+  function attachPage(container, response) {
+    attach(container, response && response.coverage_confidence);
+  }
+
+  root.AMLProHistoryCoverage = { render, attach, attachPage };
 })(globalThis);
