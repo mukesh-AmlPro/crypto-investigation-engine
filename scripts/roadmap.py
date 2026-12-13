@@ -152,15 +152,21 @@ def render(data: dict) -> str:
             cells = [i["id"], i.get("wave", "v1"), i.get("priority", "—"), i["title"], f"**{status_text(i)}**",
                      i.get("evidence", "—"), i.get("next", "—"), i.get("acceptance_expansion_2026_12_13", "—")]
             out.append("| " + " | ".join(str(x).replace("|", "/") for x in cells) + " |")
+            # V2 granular requirements appear directly below their parent in S1–S13.
+            for c in i.get("subtasks", []):
+                child_cells = [c["id"], i.get("wave", "v1"), c.get("priority", i.get("priority", "—")),
+                               "↳ " + c["title"], f"**{status_text(c)}**",
+                               c.get("evidence", "—"), c.get("next", "—"), "—"]
+                out.append("| " + " | ".join(str(x).replace("|", "/") for x in child_cells) + " |")
     children = [(i, c) for i in all_items for c in i.get("subtasks", [])]
     if children:
         out += ["", "## Individual feature tracker", "", data["subtask_policy"], "",
                 f"Tracked subfeatures: {len(children)} · verification progress: {percent([c for _, c in children], w):.2f}%", "",
-                "| Feature ID | Parent | Feature | Status | Progress | Evidence | Next step |",
-                "|---|---|---|---|---|---|---|"]
-        for parent, c in children:
-            cells = [c["id"], parent["id"], c["title"], status_text(c), f"{w[c['status']]:.2f}%", c.get("evidence", "—"), c.get("next", "—")]
-            out.append("| " + " | ".join(str(x).replace("|", "/") for x in cells) + " |")
+                "Every granular task is listed **inline beneath its V2 parent task** in the corresponding S1–S13 section above; the index below links to each section.", "",
+                "| V2 section | Tracked granular features |", "|---|---:|"]
+        for s in data["sections"]:
+            count = sum(len(i.get("subtasks", [])) for i in s["items"])
+            out.append(f"| [{s['id']} {s['name']}](#{s['id'].lower()}) | {count} |")
     blocked = [i for i in all_items if i["status"] == "BLOCKED"]
     if blocked:
         out += ["", "## Waiting on the owner", ""]
