@@ -36,6 +36,12 @@ jobs:
         run: |
           python -m pytest tests/ -v
 
+      - name: Render roadmap for synchronization verification
+        if: always()
+        run: |
+          python scripts/roadmap.py
+          python -c "import base64, pathlib; print('AMLPRO_ROADMAP_B64_BEGIN'); print(base64.b64encode(pathlib.Path('ROADMAP.md').read_bytes()).decode('ascii')); print('AMLPRO_ROADMAP_B64_END')"
+
   windows-regression:
     runs-on: windows-latest
 
