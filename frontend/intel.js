@@ -271,7 +271,9 @@ function renderWallet(p) {
   if ($('wApprovalsOut')) $('wApprovalsOut').textContent = 'Press Check approvals (EVM networks only).';
   if ($('wClusterOut')) $('wClusterOut').textContent = 'Press Find related wallets (UTXO and EVM networks).';
   // Labels & coverage
-  $('wLabels').innerHTML = p.labels.length ? table(['Label', 'Classification', 'Source', 'Confidence'], p.labels.map(l => [esc(l.label), esc(l.classification), l.source_url ? `<a class="link" href="${esc(l.source_url)}" target="_blank" rel="noopener">${esc(l.source)}</a>` : esc(l.source), esc(l.confidence)])) : '<p class="hint">No labels. Absence of a label is not evidence of low risk.</p>';
+  $('wLabels').innerHTML = window.AMLProLabelEvidence
+    ? window.AMLProLabelEvidence.render(p.labels)
+    : (p.labels.length ? table(['Label', 'Classification', 'Source', 'Confidence'], p.labels.map(l => [esc(l.label), esc(l.classification), l.source_url ? `<a class="link" href="${esc(l.source_url)}" target="_blank" rel="noopener">${esc(l.source)}</a>` : esc(l.source), esc(l.confidence)])) : '<p class="hint">No labels. Absence of a label is not evidence of low risk.</p>');
   const freshness = p.data_freshness || {};
   const retrievalRows = (freshness.source_retrievals || []).map(x => [
     esc(x.data_kind || '—'),
