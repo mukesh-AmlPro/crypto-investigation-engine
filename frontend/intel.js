@@ -397,9 +397,14 @@ let TX = null;
 // Plain-language summary uses only returned transaction fields and an optional receipt decoder result.
 function transactionSummary(tx, decoded = null) {
   const clean = (value, max = 120) => String(value == null || value === '' ? 'unavailable' : value).replace(/\s+/g, ' ').slice(0, max);
-  const transfers = Array.isArray(tx && tx.transfers) ? tx.transfers : [];
+  const records = values => Array.isArray(values)
+    ? values.filter(item => item && typeof item === 'object' && !Array.isArray(item)) : [];
+  const transfers = records(tx?.transfers);
   const parts = [];
   parts.push('Provider-reported status: ' + clean(tx && tx.status) + '.');
+  if (Array.isArray(tx?.transfers) && transfers.length !== tx.transfers.length) {
+    parts.push('Malformed transfer entries were omitted.');
+  }
   if (transfers.length) {
     const shown = transfers.slice(0, 5).map(t =>
       clean(t.from_address, 48) + ' → ' + clean(t.to_address, 48) + ': ' +
@@ -410,18 +415,28 @@ function transactionSummary(tx, decoded = null) {
     parts.push('No transfer records were returned; this does not establish that no value moved.');
   }
   if (decoded && typeof decoded === 'object') {
-    const events = Array.isArray(decoded.events) ? decoded.events : [];
-    const count = Number.isFinite(Number(decoded.decoded_count)) ? Number(decoded.decoded_count) : events.length;
-    const logs = Number.isFinite(Number(decoded.log_count)) ? Number(decoded.log_count) : null;
-    parts.push('Receipt decoder result: ' + count + ' catalogued event(s)' +
-      (logs == null ? '.' : ' from ' + logs + ' log(s).'));
+    const events = records(decoded.events);
+    const validCount = n => Number.isSafeInteger(n) && n >= 0;
+    const count = validCount(decoded.decoded_count) ? decoded.decoded_count : null;
+    const logs = validCount(decoded.log_count) ? decoded.log_count : null;
+    if (count == null || count < events.length) {
+      parts.push('Receipt decoder count unavailable or inconsistent.');
+    } else {
+      parts.push('Receipt decoder result: ' + count + ' catalogued event(s)' +
+        (logs == null ? '.' : ' from ' + logs + ' log(s).'));
+    }
+    if (Array.isArray(decoded.events) && events.length !== decoded.events.length) {
+      parts.push('Malformed event entries were omitted.');
+    }
     if (events.length) {
       parts.push('Decoded event details: ' + events.slice(0, 5).map(e =>
         clean(e.action, 48) + ' (' + clean(e.event, 80) + '; attribution ' +
         clean(e.attribution && e.attribution.level, 40) + ')').join('; ') +
         (events.length > 5 ? '; ' + (events.length - 5) + ' more not listed.' : '.'));
-    } else {
+    } else if (count === 0 && !decoded.truncated && decoded.events?.length === 0 && Array.isArray(decoded.events)) {
       parts.push('No catalogued DeFi event was decoded; this does not mean no DeFi interaction occurred.');
+    } else {
+      parts.push('Decoded event details are unavailable.');
     }
     if (decoded.truncated) parts.push('The decoder reports truncated results.');
   } else {
@@ -442,6 +457,8 @@ async function investigateTx(network, hash) {
   try {
     const t = await api(`/api/v1/intel/tx/${encodeURIComponent(network)}/${encodeURIComponent(hash)}`); TX = t;
     $('txExecutionBtn').classList.toggle('hidden', NET_BY[network]?.family !== 'EVM');
+    $('txDefiBtn').disabled = false;
+    $('txDefiBtn').textContent = 'Decode DeFi events';
     $('txDefiBtn').classList.toggle('hidden', NET_BY[network]?.family !== 'EVM');
     $('txBalBtn').classList.toggle('hidden', NET_BY[network]?.family !== 'EVM');
     $('txMevBtn').classList.toggle('hidden', NET_BY[network]?.family !== 'EVM');
@@ -524,10 +541,12 @@ $('txMevBtn').addEventListener('click', async () => {
 });
 $('txDefiBtn').addEventListener('click', async () => {
   if (!TX) return;
+  const transaction = TX;
   const button = $('txDefiBtn'), panel = $('txDefi');
   button.disabled = true; button.textContent = 'Decoding…';
   try {
     const d = await api(`/api/v1/intel/defi/${encodeURIComponent(TX.network)}/tx/${encodeURIComponent(TX.tx_hash)}`);
+    if (transaction !== TX) return;
     renderTxSummary(TX, d);
     const acts = Object.entries(d.actions).map(([k, v]) => `${esc(k.replace('_', ' '))} × ${v}`).join(' · ') || 'none';
     panel.innerHTML = `<p><b>${d.decoded_count}</b> DeFi event(s) of ${d.log_count} log(s) · ${acts}${d.protocols.length ? ' · Protocols: <b>' + d.protocols.map(esc).join(', ') + '</b>' : ''}${d.truncated ? ' · <b>Truncated by safety limits</b>' : ''}</p>` +
@@ -539,8 +558,14 @@ $('txDefiBtn').addEventListener('click', async () => {
         defiParties(e), defiAmounts(e)])) + '</div>' : '<p class="hint">No catalogued DeFi event in this receipt. This does not mean no DeFi contract was called.</p>') +
       `<p class="hint">Source: ${esc(d.source)} · Retrieved: ${esc(fmtTime(d.retrieved_at))}</p>` + d.limitations.map(x => `<p class="hint">• ${esc(x)}</p>`).join('');
   } catch (err) {
+    if (transaction !== TX) return;
     panel.innerHTML = `<div class="message error">${esc(err.message)}</div>`;
-  } finally { button.disabled = false; button.textContent = 'Decode DeFi events'; }
+  } finally {
+    if (transaction === TX) {
+      button.disabled = false;
+      button.textContent = 'Decode DeFi events';
+    }
+  }
 });
 $('txExecutionBtn').addEventListener('click', async () => {
   if (!TX) return;

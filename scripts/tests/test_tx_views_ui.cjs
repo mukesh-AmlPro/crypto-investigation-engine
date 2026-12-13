@@ -57,3 +57,40 @@ test('summary is connected to transaction and decoder UI while technical and raw
   assert.match(source, /JSON\.stringify\(t, null, 2\)/);
   assert.match(html, /id="txDefi"/);
 });
+
+test('missing counts, malformed rows and truncated decoder output cannot imply no events', () => {
+  for (const decoded of [
+    {decoded_count: null, log_count: null, events: []},
+    {decoded_count: 3, events: []}, {decoded_count: 0, events: [null]},
+    {decoded_count: 0, truncated: true, events: []}, {decoded_count: 0}
+  ]) {
+    const result = transactionSummary({transfers:[null]}, decoded);
+    assert.match(result, /Malformed transfer entries/);
+    assert.match(result, /Decoded event details are unavailable/);
+    assert.doesNotMatch(result, /No catalogued DeFi event|from 0 log/);
+  }
+});
+
+test('a previous transaction cannot overwrite the active decoder view', async () => {
+  const listener = source.match(/\$\('txDefiBtn'\)\.addEventListener[\s\S]*?\n\}\);/)[0];
+  for (const fail of [false, true]) {
+    let click, finish;
+    const button = {addEventListener: (_, fn) => { click = fn; }};
+    const panel = {innerHTML:'current'};
+    const summaries = [];
+    const context = {
+      TX:{network:'ethereum', tx_hash:'old'},
+      $: id => id === 'txDefiBtn' ? button : panel,
+      api: () => new Promise((resolve, reject) => { finish = fail ? reject : resolve; }),
+      renderTxSummary: tx => summaries.push(tx), esc: String
+    };
+    runInNewContext(listener, context);
+    const previous = click();
+    context.TX = {network:'ethereum', tx_hash:'current'};
+    finish(new Error('stale'));
+    await previous;
+    assert.deepEqual(summaries, []);
+    assert.equal(panel.innerHTML, 'current');
+    assert.equal(button.disabled, true);
+  }
+});
