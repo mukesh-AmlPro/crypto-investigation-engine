@@ -48,6 +48,8 @@ def test_unverified_network_height_models_are_explicitly_unavailable():
         (" 10 ", "20"),
         ("10", -1),
         ("10", "1.5"),
+        ("9" * 79, 100),
+        ("0x" + "f" * 65, "0x" + "f" * 65),
     ],
 )
 def test_noncanonical_or_negative_heights_remain_unknown(inclusion, head):
