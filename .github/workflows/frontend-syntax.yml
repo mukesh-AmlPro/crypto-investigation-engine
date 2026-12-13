@@ -112,3 +112,6 @@ jobs:
 
       - name: Run read-only simulation UI regressions
         run: node --test scripts/tests/test_simulate_ui.cjs
+
+      - name: Run history coverage UI regressions
+        run: node --test scripts/tests/test_history_coverage_ui.cjs
