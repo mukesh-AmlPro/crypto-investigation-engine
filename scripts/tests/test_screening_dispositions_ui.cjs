@@ -77,3 +77,40 @@ test('rendered control requires rationale and explains records do not change scr
   const alertHtml = ui.formMarkup({network: 'bitcoin', subject_type: 'alert', subject_id: 'id'}, 'CASE-1');
   assert.match(alertHtml, /Linked case: <b>CASE-1<\/b>/);
 });
+
+test('malformed disposition rows do not look like empty or valid history', () => {
+  for (const row of [null, false, [], 'invalid']) {
+    assert.match(ui.renderHistory([row]), /invalid response/);
+  }
+});
+
+test('saving once invalidates older history even when requests finish out of order', async () => {
+  const source = require('node:fs').readFileSync(require.resolve('../../frontend/screening-dispositions.js'), 'utf8');
+  const requests = [], events = {}, submit = {}, history = {}, status = {};
+  const historyButton = {addEventListener: (name, fn) => { events[name] = fn; }};
+  const form = {
+    elements:{namedItem: name => ({value:{decision:'confirm', rationale:'Synthetic rationale'}[name] || ''})},
+    querySelector: key => key.includes('submit') ? submit : historyButton,
+    addEventListener(name, fn) { events[name] = fn; }, reset() {}
+  };
+  const panel = {querySelector: key => key.includes('form') ? form : key.includes('status') ? status : history};
+  const host = {querySelector() { return this.panel; }, insertAdjacentHTML() { this.panel = panel; }};
+  const context = {URLSearchParams, api: () => new Promise(resolve => requests.push(resolve))};
+  require('node:vm').runInNewContext(source.replace('const publicApi = {', 'const publicApi = {mount,'), context);
+  context.screeningDispositions.mount(host, {network:'ethereum', subject_type:'address', subject_id:'0xabc'});
+  const old = events.click();
+  const saving = events.submit({preventDefault() {}});
+  await events.submit({preventDefault() {}});
+  assert.equal(requests.length, 2);
+  requests[1]({});
+  await saving;
+  assert.match(history.innerHTML, /Reload history/);
+  const current = events.click();
+  requests[0]({items:[]});
+  await old;
+  assert.equal(historyButton.disabled, true);
+  requests[2]({items:[{decision:'confirm'}]});
+  await current;
+  assert.match(history.innerHTML, /confirm/);
+  assert.equal(historyButton.disabled, false);
+});

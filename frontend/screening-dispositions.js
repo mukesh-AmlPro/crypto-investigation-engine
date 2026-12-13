@@ -39,7 +39,7 @@
   }
 
   function renderHistory(items) {
-    if (!Array.isArray(items)) return '<p class="message error">Disposition history is unavailable because the API returned an invalid response.</p>';
+    if (!Array.isArray(items) || items.some(item => !item || typeof item !== 'object' || Array.isArray(item))) return '<p class="message error">Disposition history is unavailable because the API returned an invalid response.</p>';
     if (!items.length) return '<p class="hint">No analyst dispositions were returned.</p>';
     return '<div class="tablewrap"><table><thead><tr><th>Recorded</th><th>Decision</th><th>Rationale</th><th>Analyst</th><th>Case</th></tr></thead><tbody>' +
       items.map(item => '<tr><td>' + esc(item.created_at || 'Time unavailable') + '</td><td>' +
@@ -78,9 +78,11 @@
     const setStatus = (message, error) => {
       status.innerHTML = message ? '<p class="' + (error ? 'message error' : 'hint') + '">' + esc(message) + '</p>' : '';
     };
+    let historyVersion = 0;
     form.addEventListener('submit', async event => {
       event.preventDefault();
       const submit = form.querySelector('[type="submit"]');
+      if (submit.disabled) return;
       submit.disabled = true;
       setStatus('Saving audited disposition…', false);
       try {
@@ -91,6 +93,9 @@
         });
         await api('/api/v1/intel/screen/dispositions', {method: 'POST', body: JSON.stringify(payload)});
         setStatus('Disposition recorded. Screening and risk results were not changed.', false);
+        historyVersion++;
+        historyButton.disabled = false;
+        history.innerHTML = '<p class="hint">Reload history to see the recorded disposition.</p>';
         form.reset();
       } catch (error) {
         setStatus(error.message || 'Could not save disposition.', true);
@@ -100,15 +105,18 @@
     });
     const historyButton = form.querySelector('[data-disposition-history]');
     historyButton.addEventListener('click', async () => {
+      const version = ++historyVersion;
       historyButton.disabled = true;
       history.innerHTML = '<p class="hint">Loading disposition history…</p>';
       try {
         const result = await api(historyUrl(subject));
+        if (version !== historyVersion) return;
         history.innerHTML = '<h4>Analyst disposition history</h4>' + renderHistory(result && result.items);
       } catch (error) {
+        if (version !== historyVersion) return;
         history.innerHTML = '<p class="message error">' + esc(error.message || 'Could not load disposition history.') + '</p>';
       } finally {
-        historyButton.disabled = false;
+        if (version === historyVersion) historyButton.disabled = false;
       }
     });
     return panel;
