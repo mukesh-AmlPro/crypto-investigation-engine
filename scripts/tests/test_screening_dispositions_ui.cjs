@@ -70,7 +70,7 @@ test('history rendering escapes server-controlled fields and handles empty resul
 
 test('rendered control requires rationale and explains records do not change screening results', () => {
   const html = ui.formMarkup({network: 'bitcoin', subject_type: 'address', subject_id: 'a'}, '');
-  assert.match(html, /name="rationale" maxlength="4000" required/);
+  assert.match(html, /name="rationale" maxlength="2000" required/);
   assert.match(html, /append-only, subject-level review record/);
   assert.match(html, /does not alter sanctions facts, labels, alerts, or risk calculations/);
   assert.match(html, /Optional authorized case ID/);
