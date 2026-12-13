@@ -10,6 +10,7 @@ from app.main import app
 ADDR = "bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq"
 INV = {"id": "inv-1", "email": "inv@example.test", "role": "investigator", "tenant_id": "default", "is_active": True}
 OTHER = {"id": "inv-2", "email": "inv2@example.test", "role": "investigator", "tenant_id": "default", "is_active": True}
+SUPER = {"id": "admin-1", "email": "admin@example.test", "role": "super_admin", "tenant_id": "default", "is_active": True}
 
 
 def setup():
@@ -290,6 +291,7 @@ def test_legacy_materialized_decision_is_explicitly_unreviewed_snapshot():
     assert history.status_code == 200
     legacy = history.json()["items"]
     assert len(legacy) == 1
+    assert history.json()["current_decision_id"] == legacy[0]["id"]
     assert legacy[0]["origin"] == "legacy_snapshot"
     assert legacy[0]["review_status"] == "not_recorded"
     assert legacy[0]["review"] is None
@@ -311,3 +313,37 @@ def test_legacy_materialized_decision_is_explicitly_unreviewed_snapshot():
     assert appended.status_code == 201
     items = client.get(f"{route}/decisions").json()["items"]
     assert [item["origin"] for item in items] == ["legacy_snapshot", "analyst"]
+
+
+def test_super_admin_can_edit_but_cannot_replace_designated_reviewer_signoff():
+    setup()
+    as_user(INV)
+    client = TestClient(app)
+    cid = make_case(client)
+    from app.db import connect
+
+    with connect() as db:
+        db.execute(
+            "UPDATE cases SET reviewer_user_id=?, reviewer_email=? WHERE id=?",
+            (OTHER["id"], OTHER["email"], cid),
+        )
+    route = f"/api/v1/cases/{cid}"
+
+    as_user(SUPER)
+    assert client.get(f"{route}/decisions").status_code == 200
+    decision = client.post(
+        f"{route}/decisions",
+        json={"decision": "Monitor", "rationale": "Admin recorded a same-tenant review decision"},
+    )
+    assert decision.status_code == 201
+    assert client.post(
+        f"{route}/decisions/{decision.json()['id']}/review",
+        json={"outcome": "approved", "rationale": "Admin is not the designated reviewer"},
+    ).status_code == 403
+
+    as_user(OTHER)
+    approved = client.post(
+        f"{route}/decisions/{decision.json()['id']}/review",
+        json={"outcome": "approved", "rationale": "Designated reviewer approved"},
+    )
+    assert approved.status_code == 201
