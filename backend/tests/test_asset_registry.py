@@ -1,4 +1,6 @@
 """Source and schema checks for the versioned asset and bridge registry."""
+import json
+
 import pytest
 from fastapi.testclient import TestClient
 
