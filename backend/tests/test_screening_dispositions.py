@@ -184,3 +184,36 @@ def test_default_disabled_registered_networks_remain_eligible_for_subject_dispos
         })
         assert response.status_code == 201, f"{item['network']}: {response.text}"
         assert response.json()["network"] == item["network"]
+
+
+def test_history_hides_same_tenant_alert_and_case_outside_caller_visibility(make_user):
+    from app.auth import get_current_user
+
+    case_id = _case()
+    _alert("unassigned-private-alert")
+    alert_decision = client.post("/api/v1/intel/screen/dispositions", json={
+        "network": "bitcoin", "subject_type": "alert", "subject_id": "unassigned-private-alert",
+        "decision": "escalate", "rationale": "Private alert subject review."
+    })
+    assert alert_decision.status_code == 201, alert_decision.text
+
+    address = "0x0000000000000000000000000000000000000003"
+    case_decision = client.post("/api/v1/intel/screen/dispositions", json={
+        "network": "ethereum", "subject_type": "address", "subject_id": address,
+        "decision": "reject", "rationale": "Case-linked review must honor case access.",
+        "case_id": case_id
+    })
+    assert case_decision.status_code == 201, case_decision.text
+
+    analyst = make_user("same-tenant-analyst", "same-tenant@example.test",
+                        "A-Strong-Password-2026", tenant_id="default")
+    app.dependency_overrides[get_current_user] = lambda: analyst
+    try:
+        alert_history = client.get("/api/v1/intel/screen/dispositions", params={
+            "network": "bitcoin", "subject_type": "alert", "subject_id": "unassigned-private-alert"})
+        case_history = client.get("/api/v1/intel/screen/dispositions", params={
+            "network": "ethereum", "subject_type": "address", "subject_id": address})
+        assert alert_history.status_code == 200 and alert_history.json()["items"] == []
+        assert case_history.status_code == 200 and case_history.json()["items"] == []
+    finally:
+        app.dependency_overrides.pop(get_current_user, None)
