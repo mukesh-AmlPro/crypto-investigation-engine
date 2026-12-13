@@ -282,6 +282,13 @@ def decode_log(log: dict) -> dict | None:
     if not spec:
         return None
     sig, family, action, indexed, data_fields = spec
+    if action == "intent_fill":
+        # Reject malformed ABI words instead of truncating/padding lookalike values into plausible fields.
+        if any(re.fullmatch(r"0x[0-9a-f]{64}", value) is None for value in topics):
+            return None
+        raw_data = str(log.get("data") or "").lower()
+        if re.fullmatch(r"0x[0-9a-f]{64}", raw_data) is None:
+            return None
     data = str(log.get("data") or "0x")[2:]
     if len(data) < 64 * len(data_fields):
         return None
