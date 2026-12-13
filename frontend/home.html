@@ -238,7 +238,7 @@ body{background:var(--bg)}h1,h2,h3,.brand{font-family:"Space Grotesk",Inter,ui-s
 .mod:hover{transform:translateY(-4px);border-color:var(--acc);box-shadow:0 18px 40px #0007}
 .mod b{display:block;font-size:16px;margin-bottom:6px}.mod span{color:var(--muted);font-size:13.5px}
 .mod:after{content:"Learn more →";display:block;margin-top:12px;color:var(--acc);font-size:13px;font-weight:600}
-@media(max-width:1060px){.mods{grid-template-columns:1fr 1fr}.tour{grid-template-columns:1fr}.ttabs{flex-direction:row;overflow-x:auto;padding-bottom:4px}.ttab{flex:0 0 180px}.screen{transform:none}}
+@media(max-width:1060px){.mods{grid-template-columns:1fr 1fr}.tour{grid-template-columns:minmax(0,1fr)}.ttabs{flex-direction:row;overflow-x:auto;padding:4px;scroll-padding:4px}.ttab{flex:0 0 180px}.screen{transform:none}}
 @media(max-width:700px){.mods{grid-template-columns:1fr}.riskrow{grid-template-columns:1fr}.gauge{max-width:180px;margin:0 auto}.ev{grid-template-columns:1fr}.call.l1{margin-left:12px}.call.l2{margin-left:24px}.scene{padding:16px 14px 54px}.screen{min-height:0}}
 @media(prefers-reduced-motion:reduce){.n,.amts text,.call,.ev,.al,.factors li,.rl,.hash{opacity:1}.e{stroke-dashoffset:0}.gval{stroke-dashoffset:44}.report .rbar i{width:100%}}
 @media(max-width:900px){nav.main{display:none;position:absolute;top:100%;left:0;right:0;flex-direction:column;background:#050505f2;border-bottom:1px solid #ffffff14;padding:10px 20px 18px}nav.main.open{display:flex}nav.main a{padding:12px 4px;border-bottom:1px solid #ffffff0b}.navbtn{display:block;margin-left:auto}.acts .ghost{display:none}header{background:#050505d9;backdrop-filter:blur(14px)}}
@@ -385,7 +385,7 @@ body{background:radial-gradient(1200px 600px at 50% -120px,rgba(242,181,68,.16),
 <button class="ttab" role="tab" type="button" data-module="assistant"><b>07 · Assistant</b><span>Evidence-based leads and playbooks</span><i></i></button>
 <button class="ttab" role="tab" type="button" data-module="utilities"><b>08 · Utilities</b><span>Decoding, approval review and contract inspection</span><i></i></button>
 </div>
-<div class="screen" role="tabpanel" aria-live="off">
+<div class="screen" aria-live="off">
 <div class="chrome"><i></i><i></i><i></i><span>amlpro · investigator workspace</span><button class="tpause" id="tourPause" type="button" aria-pressed="false">❚❚ Pause</button></div>
 
 <div class="scene sc-trace" data-module="trace"><div class="shead"><b>Fund flow · backward + forward trace</b><span class="chip">Ethereum → Arbitrum</span></div>

@@ -76,6 +76,7 @@
     event.preventDefault();
     show(next);
     tabs[idx].focus();
+    tabs[idx].scrollIntoView?.({block:'nearest', inline:'nearest', behavior:'instant'});
   });
   btn.addEventListener('click', () => {
     paused = !paused;
