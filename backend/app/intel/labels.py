@@ -372,7 +372,7 @@ async def import_labels(file: UploadFile = File(...), user=Depends(require_roles
 # Attribution correction reports are separate case records. They never silently
 # overwrite the source label or change risk/screening output.
 from typing import Literal as _DisputeLiteral
-from datetime import timedelta as _DisputeTimedelta
+from datetime import datetime as _DisputeDateTime, timezone as _DisputeTimezone, timedelta as _DisputeTimedelta
 
 
 class LabelDisputeIn(BaseModel):
