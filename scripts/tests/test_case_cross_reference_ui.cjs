@@ -66,6 +66,7 @@ test('empty and list-error states are explicit', () => {
   const ux = api();
   assert.match(ux.html({records: [], total: 0, offset: 0, failures: 0}), /No cases are visible to your account/);
   assert.match(ux.html({records: [], total: 0, offset: 0, error: 'Access check failed'}), /Access check failed/);
+  assert.match(ux.html({records: [{case:{id:'c1',title:'Visible'},wallets:[{network:'ethereum',address:'0x1',reference_type:'case subject'}]}], total:2, offset:1, failures:0, error:'<script>blocked</script>'}), /&lt;script&gt;blocked&lt;\/script&gt;/);
   assert.match(ux.html({records: [], total: 8, offset: 0, failures: 1}), /wallet links could not be read for 1 visible case/i);
   assert.match(ux.html({records: [], total: 8, offset: 0, failures: 0}), /only loaded pages/);
 });
