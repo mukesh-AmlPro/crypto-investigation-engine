@@ -107,7 +107,10 @@ function crossCaseGroups(records) {
 }
 
 function crossCaseHtml(state) {
-  if (state.error) return '<div class="message error">' + escapeHtml(state.error) + '</div>';
+  if (state.error) {
+    const error = '<div class="message error">' + escapeHtml(state.error) + '</div>';
+    return (state.records || []).length ? error + crossCaseHtml(Object.assign({}, state, {error: ''})) : error;
+  }
   const records = state.records || [];
   const groups = crossCaseGroups(records);
   const loaded = records.length;
