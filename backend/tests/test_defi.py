@@ -583,10 +583,11 @@ def test_erc4337_deployment_and_eip7702_events_normalize_only_reported_fields():
     initialized = defi.decode_log(aa_log("EIP7702AccountInitialized(bytes32,address,address)",
         ["0x" + "ab" * 32, addr_topic(USER), addr_topic(TOKEN1)]))
     assert initialized["normalized"]["delegate"] == TOKEN1
-    prefund = defi.decode_log(aa_log("UserOperationPrefundTooLow(bytes32,address,uint256)",
-        ["0x" + "ab" * 32, addr_topic(USER)], [8]))
+    prefund_log = aa_log("UserOperationPrefundTooLow(bytes32,address,uint256)",
+        ["0x" + "ab" * 32, addr_topic(USER)], [8])
+    prefund = defi.decode_log(prefund_log)
     assert prefund["normalized"]["nonce"] == "8"
-    assert defi.decode_log({**prefund, "topics": prefund["topics"][:-1]}) is None
+    assert defi.decode_log({**prefund_log, "topics": prefund_log["topics"][:-1]}) is None
 
 
 @pytest.mark.parametrize("invalid", [2, 255, 1 << 255])
