@@ -51,7 +51,7 @@ async function checkTraceReport() {
       renderWallet(profile);
     }, id);
 
-    await page.getByText('Browser fixture lead', {exact: false}).click();
+    await page.getByText('Browser fixture lead', {exact: true}).click();
     const posted = page.waitForResponse(response => response.request().method() === 'POST' &&
       new URL(response.url()).pathname === '/api/v1/cases/' + id + '/findings');
     await page.getByRole('button', {name: 'Add finding to case'}).click();
