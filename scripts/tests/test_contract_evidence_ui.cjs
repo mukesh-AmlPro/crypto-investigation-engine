@@ -54,3 +54,42 @@ test('inspector is reachable from Explorer and output uses textContent with unsu
   assert.match(source, /output\.textContent = contractInspectionText\(data\)/);
   assert.match(source, /No verification, proxy, owner, creator, or creation-transaction conclusion is available/);
 });
+
+test('absence or invalid ABI counts cannot become zero entries', () => {
+  for (const abi_entries of [null, false, '', -1, 1.5, []]) {
+    assert.match(format({abi_entries}), /ABI: unavailable entries/);
+  }
+  assert.match(format({abi_entries:0}), /ABI: 0 entries/);
+});
+
+test('late provider responses cannot overwrite the next transaction or unlock its lookup', async () => {
+  const listener = source.match(/\$\('txContractBtn'\)\.addEventListener[\s\S]*?\n\}\);/)[0];
+  const reset = source.match(/TX = t;\s+\$\('txContractOutput'\)[^;]+;\s+\$\('txContractBtn'\)[^;]+;/)[0];
+  for (const fail of [true, false]) {
+    let click;
+    const output = {}, button = {addEventListener: (_, fn) => { click = fn; }};
+    const requests = [];
+    const context = {
+      TX:{network:'eth', to:'first'}, t:{network:'eth', to:'second'},
+      NET_BY:{eth:{family:'EVM'}}, contractInspectionText:format,
+      $: id => id === 'txContractBtn' ? button : output,
+      api: () => new Promise((resolve, reject) => requests.push({resolve, reject}))
+    };
+    runInNewContext(listener, context);
+    const first = click();
+    runInNewContext(reset, context);
+    assert.equal(output.textContent, '');
+    assert.equal(button.disabled, false);
+    const second = click();
+    const loading = output.textContent;
+    if (fail) requests[0].reject(new Error('stale'));
+    else requests[0].resolve({contract_name:'old contract'});
+    await first;
+    assert.equal(output.textContent, loading);
+    assert.equal(button.disabled, true);
+    requests[1].resolve({contract_name:'current contract'});
+    await second;
+    assert.match(output.textContent, /current contract/);
+    assert.equal(button.disabled, false);
+  }
+});

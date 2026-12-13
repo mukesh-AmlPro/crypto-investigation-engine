@@ -400,6 +400,8 @@ async function investigateTx(network, hash) {
   $('txLookup').disabled = true; msg($('txMessage'), `Retrieving transaction from ${netName(network)}…`, '');
   try {
     const t = await api(`/api/v1/intel/tx/${encodeURIComponent(network)}/${encodeURIComponent(hash)}`); TX = t;
+    $('txContractOutput').textContent = '';
+    $('txContractBtn').disabled = false;
     $('txExecutionBtn').classList.toggle('hidden', NET_BY[network]?.family !== 'EVM');
     $('txDefiBtn').classList.toggle('hidden', NET_BY[network]?.family !== 'EVM');
     $('txBalBtn').classList.toggle('hidden', NET_BY[network]?.family !== 'EVM');
@@ -861,7 +863,7 @@ function contractInspectionText(data) {
     ? data.abi.filter(x => x && x.type === 'function').slice(0, 8)
       .map(x => clean(x.signature || x.name, 120)).join('; ') || 'no function entries returned'
     : 'ABI unavailable';
-  const entries = Number.isFinite(Number(data.abi_entries)) ? Number(data.abi_entries) : 'unavailable';
+  const entries = Number.isSafeInteger(data.abi_entries) && data.abi_entries >= 0 ? data.abi_entries : 'unavailable';
   return [
     'Provider verification: ' + verified + '.',
     'Contract name: ' + clean(data.contract_name) + '. Compiler: ' + clean(data.compiler_version) + '.',
@@ -874,7 +876,8 @@ function contractInspectionText(data) {
 }
 $('txContractBtn').addEventListener('click', async () => {
   const output = $('txContractOutput'), button = $('txContractBtn');
-  if (!TX) return;
+  if (!TX || button.disabled) return;
+  const transaction = TX;
   if (NET_BY[TX.network]?.family !== 'EVM') {
     output.textContent = 'Contract ABI inspection is currently available only for EVM networks with a configured Blockscout source.';
     return;
@@ -887,10 +890,11 @@ $('txContractBtn').addEventListener('click', async () => {
   output.textContent = 'Loading provider contract metadata…';
   try {
     const data = await api('/api/v1/intel/contract/' + encodeURIComponent(TX.network) + '/' + encodeURIComponent(TX.to));
-    output.textContent = contractInspectionText(data);
+    if (TX === transaction) output.textContent = contractInspectionText(data);
   } catch {
+    if (TX !== transaction) return;
     output.textContent = 'Provider contract metadata is unavailable for this request. No verification, proxy, owner, creator, or creation-transaction conclusion is available.';
   } finally {
-    button.disabled = false;
+    if (TX === transaction) button.disabled = false;
   }
 });
