@@ -74,3 +74,7 @@ Benchmark the 17 small/specialist/open-source tools MetaSleuth, MistTrack, Bread
 **P2:** specialist DAO, advanced message evidence and extended breadth only after correctness, permissions and zero-spend limits hold.
 
 No main merge or production deploy without owner approval. No feature is marked complete for the roadmap alone. Avoid adding duplicate work packages when acceptance can be tracked under an existing ID.
+
+## Research crosswalk and per-feature tracking
+
+[100 researched future-crime enhancements → canonical feature IDs](FUTURE_THREAT_FEATURE_COVERAGE.md). The 60 future-threat and 40 additional forensic/engineering proposals are already tracked as granular subtasks under the existing 209 V1/V2 parent work packages; they are not 100 new parent modules. The crosswalk includes five integrated concepts and mappings for research, quality, capacity, licence and release registers. All implementations remain subject to source permissions, zero-spend capacity, measured evidence and owner release approval.
