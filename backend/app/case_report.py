@@ -10,6 +10,7 @@
 """
 import io
 import json
+import sqlite3
 import uuid
 from datetime import datetime, timezone
 
@@ -79,6 +80,67 @@ def ensure_schema(db):
         id TEXT PRIMARY KEY, case_id TEXT NOT NULL REFERENCES cases(id), kind TEXT NOT NULL
         CHECK(kind IN ('wallet','transaction','investigation')), network TEXT NOT NULL DEFAULT '', reference TEXT NOT NULL,
         note TEXT NOT NULL DEFAULT '', added_by TEXT NOT NULL, added_at TEXT NOT NULL, UNIQUE(case_id, kind, network, reference))""")
+    db.executescript("""
+        CREATE TABLE IF NOT EXISTS case_decisions (
+            id TEXT PRIMARY KEY,
+            case_id TEXT NOT NULL REFERENCES cases(id),
+            decision TEXT NOT NULL,
+            rationale TEXT NOT NULL,
+            actor_user_id TEXT,
+            actor_email TEXT NOT NULL DEFAULT '',
+            created_at TEXT,
+            origin TEXT NOT NULL DEFAULT 'analyst'
+                CHECK(origin IN ('analyst', 'legacy_snapshot'))
+        );
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_case_decisions_legacy_once
+            ON case_decisions(case_id) WHERE origin = 'legacy_snapshot';
+        CREATE INDEX IF NOT EXISTS idx_case_decisions_case_order
+            ON case_decisions(case_id, rowid);
+        CREATE TABLE IF NOT EXISTS case_decision_reviews (
+            id TEXT PRIMARY KEY,
+            decision_id TEXT NOT NULL UNIQUE REFERENCES case_decisions(id),
+            reviewer_user_id TEXT NOT NULL,
+            reviewer_email TEXT NOT NULL,
+            outcome TEXT NOT NULL CHECK(outcome IN ('approved', 'returned')),
+            rationale TEXT NOT NULL,
+            reviewed_at TEXT NOT NULL
+        );
+        CREATE TRIGGER IF NOT EXISTS case_decisions_no_update
+        BEFORE UPDATE ON case_decisions BEGIN
+            SELECT RAISE(ABORT, 'case decision history is append-only');
+        END;
+        CREATE TRIGGER IF NOT EXISTS case_decisions_no_delete
+        BEFORE DELETE ON case_decisions BEGIN
+            SELECT RAISE(ABORT, 'case decision history is append-only');
+        END;
+        CREATE TRIGGER IF NOT EXISTS case_decision_reviews_no_update
+        BEFORE UPDATE ON case_decision_reviews BEGIN
+            SELECT RAISE(ABORT, 'case decision review history is append-only');
+        END;
+        CREATE TRIGGER IF NOT EXISTS case_decision_reviews_no_delete
+        BEFORE DELETE ON case_decision_reviews BEGIN
+            SELECT RAISE(ABORT, 'case decision review history is append-only');
+        END;
+    """)
+    # Preserve pre-ledger materialized values explicitly. A missing legacy
+    # timestamp or actor identifier stays missing; no reviewer sign-off is inferred.
+    legacy_cases = db.execute("""
+        SELECT id, final_decision, decision_rationale, decision_by, decision_at
+        FROM cases
+        WHERE final_decision IS NOT NULL AND trim(final_decision) <> ''
+          AND NOT EXISTS (
+              SELECT 1 FROM case_decisions d
+              WHERE d.case_id = cases.id AND d.origin = 'legacy_snapshot'
+          )
+    """).fetchall()
+    for legacy in legacy_cases:
+        db.execute("""
+            INSERT INTO case_decisions
+                (id, case_id, decision, rationale, actor_user_id, actor_email, created_at, origin)
+            VALUES (?, ?, ?, ?, NULL, ?, ?, 'legacy_snapshot')
+        """, (str(uuid.uuid4()), legacy["id"], legacy["final_decision"],
+              legacy["decision_rationale"] or "", legacy["decision_by"] or "",
+              legacy["decision_at"]))
 
 
 class LinkIn(BaseModel):
@@ -99,6 +161,66 @@ class DecisionIn(BaseModel):
     model_config = {"extra": "forbid"}
     decision: str
     rationale: str = Field(min_length=5, max_length=5000)
+
+
+class DecisionReviewIn(BaseModel):
+    model_config = {"extra": "forbid"}
+    outcome: str = Field(pattern="^(approved|returned)$")
+    rationale: str = Field(min_length=5, max_length=5000)
+
+
+def _decision_rows(db, case_id: str) -> list[dict]:
+    rows = db.execute("""
+        SELECT d.id, d.case_id, d.decision, d.rationale, d.actor_user_id,
+               d.actor_email, d.created_at, d.origin,
+               r.id AS review_id, r.reviewer_user_id, r.reviewer_email,
+               r.outcome AS review_outcome, r.rationale AS review_rationale,
+               r.reviewed_at
+        FROM case_decisions d
+        LEFT JOIN case_decision_reviews r ON r.decision_id = d.id
+        WHERE d.case_id = ?
+        ORDER BY d.rowid ASC
+    """, (case_id,)).fetchall()
+    items = []
+    for row in rows:
+        item = {key: row[key] for key in (
+            "id", "case_id", "decision", "rationale", "actor_user_id",
+            "actor_email", "created_at", "origin"
+        )}
+        item["review_status"] = (
+            "not_recorded" if row["origin"] == "legacy_snapshot"
+            else row["review_outcome"] or "pending"
+        )
+        item["review"] = None
+        if row["review_id"]:
+            item["review"] = {
+                "id": row["review_id"],
+                "reviewer_user_id": row["reviewer_user_id"],
+                "reviewer_email": row["reviewer_email"],
+                "outcome": row["review_outcome"],
+                "rationale": row["review_rationale"],
+                "reviewed_at": row["reviewed_at"],
+            }
+        items.append(item)
+    return items
+
+
+def _append_decision(db, case_id: str, payload: DecisionIn, user: dict) -> dict:
+    decision_id, now = str(uuid.uuid4()), utc_now()
+    db.execute("""
+        INSERT INTO case_decisions
+            (id, case_id, decision, rationale, actor_user_id, actor_email, created_at, origin)
+        VALUES (?, ?, ?, ?, ?, ?, ?, 'analyst')
+    """, (decision_id, case_id, payload.decision, payload.rationale,
+          user["id"], user["email"], now))
+    db.execute("""
+        UPDATE cases
+        SET final_decision=?, decision_rationale=?, decision_by=?, decision_at=?, updated_at=?
+        WHERE id=?
+    """, (payload.decision, payload.rationale, user["email"], now, now, case_id))
+    record_event(db, case_id, "decision_recorded", user["email"],
+                 {"decision_id": decision_id, "decision": payload.decision}, user=user)
+    return next(item for item in _decision_rows(db, case_id) if item["id"] == decision_id)
 
 
 def _open_case(db, case_id, user):
@@ -177,6 +299,68 @@ def add_finding(case_id: str, payload: FindingIn, user=Depends(get_current_user)
         return dict(db.execute("SELECT * FROM case_notes WHERE id=?", (note_id,)).fetchone())
 
 
+@router.post("/{case_id}/decisions", status_code=201)
+def append_decision(case_id: str, payload: DecisionIn, user=Depends(get_current_user)):
+    if payload.decision not in DECISIONS:
+        raise HTTPException(status_code=422, detail=f"Decision must be one of: {', '.join(DECISIONS)}")
+    with connect() as db:
+        ensure_schema(db)
+        _open_case(db, case_id, user)
+        return _append_decision(db, case_id, payload, user)
+
+
+@router.get("/{case_id}/decisions")
+def list_decisions(case_id: str, user=Depends(get_current_user)):
+    with connect() as db:
+        ensure_schema(db)
+        ensure_case(db, case_id, user, allow_reviewer=True)
+        items = _decision_rows(db, case_id)
+    return {"items": items, "current_decision_id": next(
+        (item["id"] for item in reversed(items) if item["origin"] == "analyst"), None
+    )}
+
+
+@router.post("/{case_id}/decisions/{decision_id}/review", status_code=201)
+def review_decision(case_id: str, decision_id: str, payload: DecisionReviewIn,
+                    user=Depends(get_current_user)):
+    with connect() as db:
+        ensure_schema(db)
+        case = ensure_case(db, case_id, user, allow_reviewer=True)
+        if user["id"] != case["reviewer_user_id"]:
+            raise HTTPException(status_code=403, detail="Only the designated case reviewer can sign off")
+        decision = db.execute(
+            "SELECT * FROM case_decisions WHERE id=? AND case_id=?",
+            (decision_id, case_id),
+        ).fetchone()
+        if decision is None:
+            raise HTTPException(status_code=404, detail="Decision not found")
+        if decision["origin"] != "analyst" or decision["actor_user_id"] is None:
+            raise HTTPException(status_code=409, detail="Legacy decision attribution is insufficient for reviewer sign-off")
+        if decision["actor_user_id"] == user["id"]:
+            raise HTTPException(status_code=403, detail="Decision authors cannot review their own decision")
+        latest = db.execute("""
+            SELECT id FROM case_decisions
+            WHERE case_id=? AND origin='analyst'
+            ORDER BY rowid DESC LIMIT 1
+        """, (case_id,)).fetchone()
+        if latest is None or latest["id"] != decision_id:
+            raise HTTPException(status_code=409, detail="Only the current decision can be reviewed")
+        review_id, now = str(uuid.uuid4()), utc_now()
+        try:
+            db.execute("""
+                INSERT INTO case_decision_reviews
+                    (id, decision_id, reviewer_user_id, reviewer_email, outcome, rationale, reviewed_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+            """, (review_id, decision_id, user["id"], user["email"],
+                  payload.outcome, payload.rationale, now))
+        except sqlite3.IntegrityError:
+            raise HTTPException(status_code=409, detail="This decision already has a reviewer sign-off")
+        db.execute("UPDATE cases SET updated_at=? WHERE id=?", (now, case_id))
+        record_event(db, case_id, "decision_reviewed", user["email"],
+                     {"decision_id": decision_id, "outcome": payload.outcome}, user=user)
+        return next(item for item in _decision_rows(db, case_id) if item["id"] == decision_id)
+
+
 @router.post("/{case_id}/decision")
 def set_decision(case_id: str, payload: DecisionIn, user=Depends(get_current_user)):
     if payload.decision not in DECISIONS:
@@ -184,9 +368,7 @@ def set_decision(case_id: str, payload: DecisionIn, user=Depends(get_current_use
     with connect() as db:
         ensure_schema(db)
         _open_case(db, case_id, user)
-        db.execute("UPDATE cases SET final_decision=?, decision_rationale=?, decision_by=?, decision_at=?, updated_at=? WHERE id=?",
-                   (payload.decision, payload.rationale, user["email"], utc_now(), utc_now(), case_id))
-        record_event(db, case_id, "decision_recorded", user["email"], {"decision": payload.decision}, user=user)
+        _append_decision(db, case_id, payload, user)
         return dict(ensure_case(db, case_id, user))
 
 
@@ -239,6 +421,7 @@ def build_report(db, case_id: str, user: dict) -> dict:
                                                     "tx_hash": e.get("tx_hash"), "asset": e.get("asset"), "amount": e.get("amount")}
                                                    for e in (graph.get("edges") or graph.get("transfers") or [])][:300]}})
     findings = {k: [n for n in notes if (n.get("kind") or "note") == k] for k in NOTE_KINDS}
+    decisions = _decision_rows(db, case_id)
     report = {
         "report_id": "RPT-" + datetime.now(timezone.utc).strftime("%Y%m%d") + "-" + uuid.uuid4().hex[:8].upper(),
         "generated_at": utc_now(), "generated_by": user["email"],
@@ -247,6 +430,7 @@ def build_report(db, case_id: str, user: dict) -> dict:
         "investigator": case.get("assigned_to") or user["email"],
         "final_decision": {"decision": case.get("final_decision"), "rationale": case.get("decision_rationale"),
                            "by": case.get("decision_by"), "at": case.get("decision_at")},
+        "decision_history": decisions,
         "wallets": screening,
         "sanctions_list": sanctions_list,
         "transactions": [{"network": l["network"], "tx_hash": l["reference"], "note": l["note"]} for l in links if l["kind"] == "transaction"],
@@ -366,10 +550,22 @@ def report_pdf(r: dict) -> bytes:
     fd = r["final_decision"]
     s.append(_table([["Decision", "Rationale", "By / when"], [fd["decision"] or "Not recorded", fd["rationale"] or "—",
                                                                f"{fd['by'] or '—'} · {(fd['at'] or '')[:16]}"]], [45 * mm, W - 90 * mm, 45 * mm], styles))
-    s.append(_p("7. Case timeline", h2))
+    s.append(_p("7. Decision history and reviewer sign-off", h2))
+    decision_rows = [["Decision", "Rationale", "Analyst / time", "Review / reviewer"]]
+    for item in r.get("decision_history", []):
+        analyst = f"{item['actor_email'] or 'Unknown'} · {(item['created_at'] or 'time not recorded')[:16]}"
+        review = item.get("review") or {}
+        reviewer = (
+            f"{review.get('outcome', item['review_status'])} · "
+            f"{review.get('reviewer_email', 'not recorded')}"
+            + (f" · {review.get('reviewed_at', '')[:16]}" if review.get("reviewed_at") else "")
+        )
+        decision_rows.append([item["decision"], item["rationale"], analyst, reviewer])
+    s.append(_table(decision_rows, [35 * mm, W - 100 * mm, 35 * mm, 30 * mm], styles))
+    s.append(_p("8. Case timeline", h2))
     s.append(_table([["When", "Event", "By"]] + [[e["created_at"][:19], e["event_type"], e["actor"]] for e in r["timeline"][-80:]],
                     [40 * mm, 60 * mm, W - 100 * mm], styles))
-    s.append(_p("8. Confidence and limitations", h2))
+    s.append(_p("9. Confidence and limitations", h2))
     for l in r["limitations"]:
         s.append(_p("• " + l, body))
     doc.build(s)
