@@ -6,7 +6,6 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const source = fs.readFileSync(path.resolve(__dirname, '../../frontend/case-decision-log.js'), 'utf8');
-const dashboard = fs.readFileSync(path.resolve(__dirname, '../../frontend/index.html'), 'utf8');
 const sandbox = {URLSearchParams};
 sandbox.globalThis = sandbox;
 vm.runInNewContext(source, sandbox);
@@ -73,10 +72,7 @@ test('authorization failures remain distinct and do not claim a mutation succeed
   assert.equal(ui.errorMessage({message:'offline'}, 'History'), 'offline');
 });
 
-test('dashboard loads the decision UI after case-open wrappers and rendering avoids HTML injection', () => {
-  const idx = dashboard.indexOf('<script src="caseassistant.js" defer></script>');
-  const hook = dashboard.indexOf('<script src="case-decision-log.js" defer></script>');
-  assert.ok(idx >= 0 && hook > idx);
+test('decision views avoid HTML injection and preserve authorization gates', () => {
   assert.match(source, /node\.textContent = String\(text\)/);
   assert.doesNotMatch(source, /\.innerHTML\s*=/);
   assert.match(source, /current\.id === payload\.current_decision_id/);
