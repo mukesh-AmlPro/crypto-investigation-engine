@@ -1,3 +1,5 @@
+import pytest
+
 from app.intel.finality import confirmation_evidence, supports_height_depth
 
 
@@ -30,3 +32,49 @@ def test_unverified_network_height_models_are_explicitly_unavailable():
     result = confirmation_evidence("solana", "ACCOUNT", {"status": "confirmed", "block": 20}, 25)
     assert result["status"] == "not_available"
     assert result["confirmations"] is None
+
+
+@pytest.mark.parametrize(
+    ("inclusion", "head"),
+    [
+        (True, 20),
+        (False, 20),
+        (1.5, 20),
+        (-1, 20),
+        ("-1", 20),
+        ("01", 20),
+        ("0x", 20),
+        ("0X10", "0x14"),
+        (" 10 ", "20"),
+        ("10", -1),
+        ("10", "1.5"),
+    ],
+)
+def test_noncanonical_or_negative_heights_remain_unknown(inclusion, head):
+    result = confirmation_evidence(
+        "ethereum", "EVM", {"status": "confirmed", "block": inclusion}, head
+    )
+    assert result["status"] == "unknown"
+    assert result["confirmations"] is None
+
+
+def test_large_nonnegative_integer_heights_are_exact():
+    inclusion = 2**80 + 17
+    latest = inclusion + 9
+    result = confirmation_evidence(
+        "ethereum", "EVM",
+        {"status": "confirmed", "block": str(inclusion)},
+        str(latest),
+    )
+    assert result["status"] == "observed"
+    assert result["inclusion_block"] == inclusion
+    assert result["latest_block"] == latest
+    assert result["confirmations"] == 10
+
+
+def test_canonical_zero_and_hex_uppercase_digits_are_supported():
+    zero = confirmation_evidence(
+        "ethereum", "EVM", {"status": "confirmed", "block": "0"}, "0xA"
+    )
+    assert zero["status"] == "observed"
+    assert zero["confirmations"] == 11
