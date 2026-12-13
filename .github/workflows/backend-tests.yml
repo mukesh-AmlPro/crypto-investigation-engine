@@ -31,12 +31,6 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Generate roadmap in CI Python environment
-        working-directory: .
-        run: |
-          python scripts/roadmap.py
-          python -c "import base64, pathlib; print('AMLPRO_ROADMAP_B64_BEGIN'); print(base64.b64encode(pathlib.Path('ROADMAP.md').read_bytes()).decode('ascii')); print('AMLPRO_ROADMAP_B64_END')"
-
       - name: Run backend tests
         working-directory: backend
         run: |
