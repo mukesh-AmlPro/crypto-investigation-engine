@@ -125,7 +125,7 @@ def risk_assessment_history(network: str, address: str,
         rows = db.execute("""SELECT id,network,address,methodology_version,score,band,assessment_json,created_at
                              FROM wallet_risk_assessments
                              WHERE tenant_id=? AND network=? AND address_key=?
-                             ORDER BY created_at DESC,id DESC LIMIT ?""",
+                             ORDER BY created_at DESC,rowid DESC LIMIT ?""",
                           (tenant_id, network, address_key, limit + 1)).fetchall()
     has_more = len(rows) > limit
     selected = rows[:limit]

@@ -116,3 +116,22 @@ def test_recorded_history_keeps_missing_scores_and_explanation_data_explicit():
     assert item["score"] is None
     assert item["band"] == "Insufficient data"
     assert item["overrides"] == ["Unavailable sanctions snapshot"]
+
+
+def test_equal_timestamps_compare_in_save_order_across_the_page_boundary(monkeypatch):
+    from types import SimpleNamespace
+
+    # Deliberately reverse lexical ID order relative to insertion order.
+    ids = iter(["z-first", "m-second", "a-last"])
+    monkeypatch.setattr(risk_history, "uuid", SimpleNamespace(uuid4=lambda: next(ids)))
+    monkeypatch.setattr(risk_history, "now_iso", lambda: "2026-12-13T00:00:00+00:00")
+    for score in (20, 35, 25):
+        risk_history.record_assessment("ethereum", ADDRESS, "default", assessment(score, "Medium", score))
+
+    response = client.get(f"/api/v1/risk-rules/history/ethereum/{ADDRESS}?limit=2")
+    assert response.status_code == 200
+    history = response.json()
+    assert history["has_more"] is True
+    assert [item["id"] for item in history["items"]] == ["a-last", "m-second"]
+    changes = [item["changes_from_previous"]["score_changes"]["score"] for item in history["items"]]
+    assert changes == [{"from": 35, "to": 25}, {"from": 20, "to": 35}]
