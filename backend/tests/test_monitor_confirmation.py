@@ -50,6 +50,8 @@ def test_unverified_network_height_models_are_explicitly_unavailable():
         ("10", "1.5"),
         ("9" * 79, 100),
         ("0x" + "f" * 65, "0x" + "f" * 65),
+        (1 << 256, (1 << 256) - 1),
+        (str(1 << 256), str((1 << 256) - 1)),
     ],
 )
 def test_noncanonical_or_negative_heights_remain_unknown(inclusion, head):
@@ -80,3 +82,12 @@ def test_canonical_zero_and_hex_uppercase_digits_are_supported():
     )
     assert zero["status"] == "observed"
     assert zero["confirmations"] == 11
+
+
+def test_uint256_maximum_height_is_supported():
+    maximum = (1 << 256) - 1
+    result = confirmation_evidence(
+        "ethereum", "EVM", {"status": "confirmed", "block": maximum - 1}, maximum
+    )
+    assert result["status"] == "observed"
+    assert result["confirmations"] == 2
