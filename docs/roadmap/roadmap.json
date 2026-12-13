@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated": "2026-12-12",
+  "updated": "2026-12-13",
   "status_weights": {
     "NOT STARTED": 0,
     "IN PROGRESS": 30,
@@ -307,26 +307,29 @@
         {
           "id": "S1.15",
           "title": "SBOM, dependency licence and data permission gates",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "next": "Pin versions and review commercial SaaS, cache, redistribution and AI terms"
+          "next": "Pin versions and review commercial SaaS, cache, redistribution and AI terms",
+          "evidence": "Partial direct-dependency and vendored-asset inventory. [PR #452](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/452), exact head `74d5979208211df304f5361d032d39009970ef4a`; six of six exact-head workflows passed ([checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/74d5979208211df304f5361d032d39009970ef4a/checks)). Full transitive SBOM and complete SaaS/data/redistribution terms review remain open; IN PROGRESS."
         },
         {
           "id": "S1.16",
           "title": "Hard zero-spend quotas and abuse prevention",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "next": "Test quota exhaustion, no paid fallback, scraping and upload limits"
+          "next": "Test quota exhaustion, no paid fallback, scraping and upload limits",
+          "evidence": "Bounded direct block-lookup quota implemented. [PR #454](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/454), exact head `6040dbe196380ea7bd7748dba0f82df6df9cb712`; six of six exact-head workflows passed ([checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/6040dbe196380ea7bd7748dba0f82df6df9cb712/checks)). Zero-spend behavior across remaining provider/admin surfaces and exhaustion, scraping, and upload abuse acceptance remain unverified; IN PROGRESS."
         },
         {
           "id": "S1.17",
           "title": "Security disclosure and AI permission boundaries",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Test untrusted input and read-only access"
+          "next": "Test untrusted input and read-only access",
+          "evidence": "Mocked prompt-injection and read-only access controls/tests are present. [PR #455](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/455), exact head `d4cfb58f0ef0d99668595bad68ddf0464c1998aa`; six of six exact-head workflows passed ([checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/d4cfb58f0ef0d99668595bad68ddf0464c1998aa/checks)). Live model/provider behavior is not verified; IN PROGRESS."
         }
       ]
     },
@@ -798,18 +801,20 @@
         {
           "id": "S2.15",
           "title": "Historical prices and balance reconstruction",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Verify timestamped licensed sources and missing data"
+          "next": "Verify timestamped licensed sources and missing data",
+          "evidence": "Historical USD quote validation work is present. [PR #448](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/448), exact head `c96c34b577a44fec056e5de1d317b3c7f93e64ed`; six of six exact-head workflows passed ([checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/c96c34b577a44fec056e5de1d317b3c7f93e64ed/checks)). It does not reconstruct balances; source licensing/terms and timestamp/missing-data acceptance remain open; IN PROGRESS."
         },
         {
           "id": "S2.16",
           "title": "Provider schema regression and partial coverage confidence",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "next": "Test schema drift and publish per-network capabilities"
+          "next": "Test schema drift and publish per-network capabilities",
+          "evidence": "Normalized provider-history contract tests are present. [PR #457](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/457), exact head `709f72ecdfbc46382f8debc091fdc0499d6adec0`; six of six exact-head workflows passed ([checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/709f72ecdfbc46382f8debc091fdc0499d6adec0/checks)). Genuine raw provider fixtures/schema-drift verification and per-network capability publication remain open; IN PROGRESS."
         }
       ]
     },
@@ -1044,10 +1049,11 @@
         {
           "id": "S3.13",
           "title": "Compare several wallets or alternative paths side by side",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P2",
-          "next": "Batch compare view with shared counterparties and confidence"
+          "next": "Batch compare view with shared counterparties and confidence",
+          "evidence": "Loaded-graph direct-neighbor comparison is present. [PR #449](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/449), exact head `9059c4d62a4ff5557d73ddc7b5cdc77d2696fd5a`; five of six exact-head workflows passed and live-network smoke failed ([checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/9059c4d62a4ff5557d73ddc7b5cdc77d2696fd5a/checks)). It covers only currently loaded direct neighbors and infers no ownership; acceptance and live verification remain open; IN PROGRESS."
         },
         {
           "id": "S3.14",
@@ -1361,7 +1367,7 @@
           "wave": "v2",
           "priority": "P1",
           "next": "Review and integrate; verify provider-backed transaction evidence and retain explicit no-intermediate-state limitations.",
-          "evidence": "Draft PR #445 exact head `b387383a5290a941d393be1e1c4bccf18afd975b`, based on main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`, joins provider-ordered call frames and internal native/token transfer evidence by `call_index`; reverted/unmatched records are excluded. It makes no intermediate-state or simulation claims and infers no causality. Focused exact-branch checks passed: `node --check frontend/intel.js`; `node --test scripts/tests/test_execution_replay_ui.cjs` (6 passed). Exact-head Linux and Windows each passed 1,133 backend tests/1 warning (67.39s/597.57s); all six workflows passed (frontend, backend, security, browser, commercial, live): AMLPro Live Network Smoke Checks: [passed](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49037466945); AMLPro Trace Backend Tests: [passed](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49037466950); AMLPro Frontend Syntax Checks: [passed](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49037467007); AMLPro Commercial Entitlements Tests: [passed](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49037467045); AMLPro Security Checks: [passed](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49037466958); AMLPro Browser Security Check: [passed](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49037466959). PR remains open/draft; S4.9 remains IN PROGRESS pending review, integration and provider-backed verification.",
+          "evidence": "Draft PR #445 exact head `b387383a5290a941d393be1e1c4bccf18afd975b`, based on main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`, joins provider-ordered call frames and internal native/token transfer evidence by `call_index`; reverted/unmatched records are excluded. It makes no intermediate-state or simulation claims and infers no causality. Focused exact-branch checks on PR #445 passed: JavaScript syntax and replay UI tests (6 passed). Test source is on the PR branch, not this roadmap branch. Exact-head Linux and Windows each passed 1,133 backend tests/1 warning; all six workflows passed (frontend, backend, security, browser, commercial, live): AMLPro Live Network Smoke Checks: [passed](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49037466945); AMLPro Trace Backend Tests: [passed](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49037466950); AMLPro Frontend Syntax Checks: [passed](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49037467007); AMLPro Commercial Entitlements Tests: [passed](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49037467045); AMLPro Security Checks: [passed](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49037466958); AMLPro Browser Security Check: [passed](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49037466959). PR remains open/draft; S4.9 remains IN PROGRESS pending review, integration and provider-backed verification.",
           "active_execution": {
             "agent_id": "/root/frontend_s55",
             "role": "Frontend Engineering",
@@ -1657,10 +1663,11 @@
         {
           "id": "S6.9",
           "title": "Alert grouping and prioritisation (severity, evidence strength, exposure, freshness) with analyst override",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Group repeats per watch and rule; priority score with audit of overrides"
+          "next": "Group repeats per watch and rule; priority score with audit of overrides",
+          "evidence": "Current-page repeat-alert grouping is present. [PR #456](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/456), exact head `1a0e1af2f6d6e4fd8e8cee9ff14ccacd1bbc26f7`; six of six exact-head workflows passed ([checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/1a0e1af2f6d6e4fd8e8cee9ff14ccacd1bbc26f7/checks)). Full priority scoring and audited analyst overrides remain open; IN PROGRESS."
         },
         {
           "id": "S6.10",
@@ -1862,18 +1869,20 @@
         {
           "id": "S7.10",
           "title": "False-positive and disposition workflow: confirm, reject, escalate with reason (audited)",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "next": "Disposition on screening results and alerts; feeds case decision log"
+          "next": "Disposition on screening results and alerts; feeds case decision log",
+          "evidence": "Backend disposition support is present in [PR #463](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/463), exact head `13a2e48c12f621b27b529c7dd177ffa3a07d1a0d` (six of six workflows passed), with UI validation correction in [PR #465](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/465), exact head `f69f8a5d604ad45d4da5041a7a3d8be7d77699ce` (five of six passed; live-network smoke failed). [Backend checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/13a2e48c12f621b27b529c7dd177ffa3a07d1a0d/checks) · [UI checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/f69f8a5d604ad45d4da5041a7a3d8be7d77699ce/checks). Case decision-log integration and live verification remain open; dependent PRs are unmerged; IN PROGRESS."
         },
         {
           "id": "S7.11",
           "title": "Risk-change history: why and when a score changed",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Store each assessment with methodology version; diff view"
+          "next": "Store each assessment with methodology version; diff view",
+          "evidence": "Backend wallet-profile assessment history slice is present. [PR #466](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/466), exact head `23758da586df19843ae024592ef7c3d5d8176d0f`; six of six workflows passed, including Linux/Windows backend suites ([checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/23758da586df19843ae024592ef7c3d5d8176d0f/checks)). UI, retention, full transaction and case-assessment coverage remain open; IN PROGRESS."
         },
         {
           "id": "S7.12",
@@ -1887,10 +1896,11 @@
         {
           "id": "S7.13",
           "title": "Attribution correction centre: report a wrong label, review queue, versioned labels, notify users who relied on it",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "next": "Dispute table, review UI, label history; never overwrite silently"
+          "next": "Dispute table, review UI, label history; never overwrite silently",
+          "evidence": "Backend dispute intake/review support is present. [PR #464](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/464), exact head `3b6bdc5d0a367af9e6c589000926db75f1d75a27`; six of six exact-head workflows passed ([checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/3b6bdc5d0a367af9e6c589000926db75f1d75a27/checks)). UI, consumer notifications, immutable label versions and dependent rescoring remain open; IN PROGRESS."
         },
         {
           "id": "S7.14",
@@ -2066,10 +2076,11 @@
         {
           "id": "S8.11",
           "title": "Cross-case intelligence: shared wallets and destinations across cases the user may see",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Index case addresses; show \"seen in N other cases\" with access checks"
+          "next": "Index case addresses; show \"seen in N other cases\" with access checks",
+          "evidence": "Case-address overlap is limited to currently loaded visible cases. [PR #458](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/458), exact head `4dc1375cc5d6bfce1bd8f5569cf1b613fa6b173d`; six of six exact-head workflows passed ([checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/4dc1375cc5d6bfce1bd8f5569cf1b613fa6b173d/checks)). Cross-case ownership/identity inference is not made; access-controlled indexing acceptance remains open; IN PROGRESS."
         },
         {
           "id": "S8.12",
