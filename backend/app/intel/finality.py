@@ -4,7 +4,6 @@ Depth is an observed block-height delta, not a network finality guarantee or
 risk threshold. Unknown/non-monotonic height models remain explicitly unknown.
 """
 
-
 import re
 
 
@@ -21,11 +20,19 @@ def _height(value):
         return value if value >= 0 else None
     if not isinstance(value, str):
         return None
+    # Bound conversion work before regex matching or int(), even for hostile
+    # provider metadata. 78 decimal digits cover uint256; 64 hex nibbles cover
+    # its canonical quantity representation.
+    if len(value) > 78 and not value.startswith("0x"):
+        return None
+    if value.startswith("0x") and len(value) > 66:
+        return None
     if re.fullmatch(r"(?:0|[1-9][0-9]*)", value):
         return int(value, 10)
     if re.fullmatch(r"0x(?:0|[1-9a-fA-F][0-9a-fA-F]*)", value):
         return int(value[2:], 16)
     return None
+
 
 def supports_height_depth(network: str, family: str | None) -> bool:
     """Networks with a verified monotonic block-height comparison in current adapters."""
