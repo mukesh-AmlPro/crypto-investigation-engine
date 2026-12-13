@@ -80,7 +80,7 @@
       return '<tr><td class="mono">' + esc(item.id || 'ID unavailable') + '</td>' +
         '<td>' + esc(item.evidence_type || 'Type unavailable') + '</td>' +
         '<td><b>' + esc(item.label || 'Label unavailable') + '</b><br>' + source + '</td>' +
-        '<td>' + times + '</td><td>' + rawEvidenceCell({...item, can_verify: record.can_edit !== false}, file) + '</td>' +
+        '<td>' + times + '</td><td>' + rawEvidenceCell({...item, can_verify: record.can_edit === true}, file) + '</td>' +
         '<td>' + esc(analyst) + '<br><b>Verification status:</b> ' + esc(item.verification_status || 'Unverified / not returned') +
         '<br><b>Limitations:</b> ' + esc(limitations) + '</td><td>' + findings + '</td></tr>';
     }).join('');
