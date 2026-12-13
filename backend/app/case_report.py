@@ -327,9 +327,7 @@ def list_decisions(case_id: str, user=Depends(get_current_user)):
         ensure_schema(db)
         ensure_case(db, case_id, user, allow_reviewer=True)
         items = _decision_rows(db, case_id)
-    return {"items": items, "current_decision_id": next(
-        (item["id"] for item in reversed(items) if item["origin"] == "analyst"), None
-    )}
+    return {"items": items, "current_decision_id": items[-1]["id"] if items else None}
 
 
 @router.post("/{case_id}/decisions/{decision_id}/review", status_code=201)
