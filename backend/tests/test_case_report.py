@@ -76,7 +76,11 @@ def test_authorization_and_closed_cases():
     assert client.post(f"/api/v1/cases/{cid}/links", json={"kind": "investigation", "reference": other_inv}).status_code == 404
     client.patch(f"/api/v1/cases/{cid}", json={"status": "closed"})
     assert client.post(f"/api/v1/cases/{cid}/findings", json={"kind": "fact", "body": "late"}).status_code == 409
-    assert client.get(f"/api/v1/cases/{cid}/report?format=json").status_code == 200  # reports still available for closed cases
+    empty_report = client.get(f"/api/v1/cases/{cid}/report?format=json")
+    assert empty_report.status_code == 200  # reports still available for closed cases
+    assert empty_report.json()["decision_history"] == []
+    empty_pdf = client.get(f"/api/v1/cases/{cid}/report")
+    assert empty_pdf.status_code == 200 and empty_pdf.content.startswith(b"%PDF")
 
 
 def test_trace_assistant_finding_context_survives_report_exports(monkeypatch):
@@ -297,6 +301,10 @@ def test_legacy_materialized_decision_is_explicitly_unreviewed_snapshot():
     assert legacy[0]["review"] is None
     assert legacy[0]["actor_user_id"] is None
     assert legacy[0]["created_at"] is None
+    legacy_report = client.get(f"{route}/report?format=json").json()
+    assert legacy_report["decision_history"][0]["review_status"] == "not_recorded"
+    legacy_pdf = client.get(f"{route}/report")
+    assert legacy_pdf.status_code == 200 and legacy_pdf.content.startswith(b"%PDF")
 
     as_user(OTHER)
     blocked = client.post(
@@ -347,3 +355,38 @@ def test_super_admin_can_edit_but_cannot_replace_designated_reviewer_signoff():
         json={"outcome": "approved", "rationale": "Designated reviewer approved"},
     )
     assert approved.status_code == 201
+
+
+def test_case_purge_cascade_removes_decision_and_review_rows():
+    setup()
+    as_user(INV)
+    client = TestClient(app)
+    cid = make_case(client)
+    from app.db import connect
+
+    with connect() as db:
+        db.execute(
+            "UPDATE cases SET reviewer_user_id=?, reviewer_email=? WHERE id=?",
+            (OTHER["id"], OTHER["email"], cid),
+        )
+    route = f"/api/v1/cases/{cid}"
+    decision = client.post(
+        f"{route}/decisions",
+        json={"decision": "Monitor", "rationale": "Stored before an authorized retention purge"},
+    ).json()
+    as_user(OTHER)
+    assert client.post(
+        f"{route}/decisions/{decision['id']}/review",
+        json={"outcome": "returned", "rationale": "The record is returned for further review"},
+    ).status_code == 201
+
+    # Database-level cascade supports a future authorized purge transaction;
+    # this fixture simulates only the storage deletion, not purge authorization.
+    with connect() as db:
+        db.execute("DELETE FROM cases WHERE id=?", (cid,))
+    with connect() as db:
+        assert db.execute("SELECT COUNT(*) FROM case_decisions WHERE case_id=?", (cid,)).fetchone()[0] == 0
+        assert db.execute(
+            "SELECT COUNT(*) FROM case_decision_reviews WHERE decision_id=?",
+            (decision["id"],),
+        ).fetchone()[0] == 0
