@@ -19,7 +19,7 @@ def test_partial_history_next_step_links_to_the_specific_coverage_gap():
     steps = _by_id(result["next_steps"])
     assert "history_coverage_incomplete" in gaps
     assert steps["retrieve_remaining_history"]["evidence_gap_ids"] == ["history_coverage_incomplete"]
-    assert "remaining history pages" in gaps["history_coverage_incomplete"]["missing"].lower()
+    assert "remaining address-history pages" in gaps["history_coverage_incomplete"]["missing"].lower()
     assert "secret-cursor" not in str(result["next_steps"])
 
 
