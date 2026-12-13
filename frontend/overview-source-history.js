@@ -3,7 +3,9 @@
 (function (root) {
   function normalizeHistory(payload) {
     if (!payload || typeof payload !== 'object' || !payload.items || typeof payload.items !== 'object' || Array.isArray(payload.items)) return null;
-    return Object.entries(payload.items).filter(([, item]) => item && typeof item === 'object' && !Array.isArray(item)).map(([network, item]) => ({
+    const entries = Object.entries(payload.items);
+    if (entries.some(([, item]) => !item || typeof item !== 'object' || Array.isArray(item))) return null;
+    return entries.map(([network, item]) => ({
       network,
       lastSuccess: typeof item.last_success_at === 'string' && item.last_success_at ? item.last_success_at : null,
       events: Array.isArray(item.events) ? item.events.slice(0, 5) : [],
@@ -151,13 +153,14 @@
     root.document.addEventListener('DOMContentLoaded', () => {
       const page = root.document.querySelector('section.page[data-page="overview"]');
       if (!page) return;
-      let mounted = false;
       const maybeMount = () => {
         const shell = root.document.getElementById('appShell');
-        if (!mounted && page.classList.contains('active') && !(shell && shell.classList.contains('hidden'))) {
-          mount(root.document);
-          mounted = !!root.document.getElementById('ovSourceHistoryCard');
+        if (!shell || shell.classList.contains('hidden')) {
+          // A later sign-in must not reuse the previous account's stored history.
+          root.document.getElementById('ovSourceHistoryCard')?.remove();
+          return;
         }
+        if (page.classList.contains('active')) mount(root.document);
       };
       new root.MutationObserver(maybeMount).observe(page, { attributes: true, attributeFilter: ['class'] });
       const shell = root.document.getElementById('appShell');

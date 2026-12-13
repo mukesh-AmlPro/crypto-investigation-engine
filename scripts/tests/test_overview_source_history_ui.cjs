@@ -109,3 +109,58 @@ test('reports a generic retryable error for failed history requests', async () =
   assert.match(h.status.textContent, /could not be loaded/);
   assert.doesNotMatch(h.status.textContent, /secret|provider URL/);
 });
+
+test('malformed network records cannot become an apparent empty history', () => {
+  assert.equal(view.normalizeHistory({items:{ethereum:null}}), null);
+  assert.equal(view.normalizeHistory({items:{ethereum:{events:[]}, bitcoin:[]}}), null);
+});
+
+test('sign-out discards the old history card even with its request pending', async () => {
+  const requests = [];
+  let hidden = false, initialize, observe, mounted;
+  const shell = {classList:{contains:() => hidden}};
+  const page = {classList:{contains:() => true}};
+  const panels = {appendChild(card) { mounted = card; }};
+  const document = {
+    addEventListener(_, fn) { initialize = fn; },
+    querySelector:() => page,
+    getElementById: id => ({appShell:shell, ovPanels:panels, ovSourceHistoryCard:mounted})[id],
+    createElement(tag) {
+      return Object.assign(node(tag), {
+        setAttribute() {}, addEventListener() {},
+        append(...children) { children.forEach(child => this.appendChild(child)); },
+        querySelector(selector) {
+          if ('#' + this.id === selector) return this;
+          for (const child of this.children) {
+            const found = child.querySelector(selector);
+            if (found) return found;
+          }
+          return null;
+        },
+        remove() { if (mounted === this) mounted = null; }
+      });
+    }
+  };
+  class Observer {
+    constructor(fn) { observe = fn; }
+    observe() {}
+  }
+  vm.runInNewContext(source, {document, MutationObserver:Observer,
+    api: () => new Promise(resolve => requests.push(resolve))});
+  initialize();
+  const first = mounted;
+  assert.equal(requests.length, 1);
+  hidden = true;
+  observe();
+  assert.equal(mounted, null);
+  hidden = false;
+  observe();
+  observe();
+  assert.equal(requests.length, 2);
+  assert.notEqual(first, mounted);
+  requests[1]({items:{}});
+  requests[0]({items:{ethereum:{events:[]}}});
+  await new Promise(resolve => setImmediate(resolve));
+  const output = mounted.querySelector('#ovSourceHistoryOutput');
+  assert.match(output.firstChild.textContent, /No stored network check history/);
+});
