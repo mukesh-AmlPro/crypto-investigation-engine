@@ -98,6 +98,9 @@ jobs:
       - name: Run alert channels UI regressions
         run: node --test scripts/tests/test_alert_channels_ui.cjs
 
+      - name: Run notification degradation UI regressions
+        run: node --test scripts/tests/test_notifications_degraded_ui.cjs
+
       - name: Run stablecoin freeze UI regressions
         run: node --test scripts/tests/test_stablecoin_freeze_ui.cjs
 
