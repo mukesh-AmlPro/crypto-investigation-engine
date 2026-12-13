@@ -76,7 +76,7 @@ test('decision views avoid HTML injection and preserve authorization gates', () 
   assert.match(source, /node\.textContent = String\(text\)/);
   assert.doesNotMatch(source, /\.innerHTML\s*=/);
   assert.match(source, /current\.id === payload\.current_decision_id/);
-  assert.match(source, /current\.actor_user_id !== reviewer/);
+  assert.match(source, /item\.actor_user_id !== reviewer/);
   assert.match(source, /Legacy snapshots cannot receive reviewer sign-off/);
   assert.match(source, /Only the distinct reviewer currently designated on this case/);
 });
