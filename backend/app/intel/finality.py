@@ -5,14 +5,27 @@ risk threshold. Unknown/non-monotonic height models remain explicitly unknown.
 """
 
 
-def _height(value):
-    if isinstance(value, bool) or value is None:
-        return None
-    try:
-        return int(value, 0) if isinstance(value, str) and value.lower().startswith("0x") else int(value)
-    except (TypeError, ValueError, OverflowError):
-        return None
+import re
 
+
+def _height(value):
+    """Parse only exact, nonnegative integer height forms emitted by supported adapters.
+
+    Accepted forms are nonnegative Python integers, canonical decimal strings,
+    and canonical 0x-prefixed hexadecimal quantity strings. Booleans and floats
+    are rejected rather than being coerced into a block number.
+    """
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value if value >= 0 else None
+    if not isinstance(value, str):
+        return None
+    if re.fullmatch(r"(?:0|[1-9][0-9]*)", value):
+        return int(value, 10)
+    if re.fullmatch(r"0x(?:0|[1-9a-fA-F][0-9a-fA-F]*)", value):
+        return int(value[2:], 16)
+    return None
 
 def supports_height_depth(network: str, family: str | None) -> bool:
     """Networks with a verified monotonic block-height comparison in current adapters."""
