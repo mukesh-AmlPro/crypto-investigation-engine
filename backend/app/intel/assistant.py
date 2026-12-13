@@ -267,6 +267,63 @@ def analyse(transfers: list[dict], address: str, network: str, counterparty_labe
                             "checked": checked, "finding_count": len(findings)}, rows, network, coverage, retrieved_at)
 
 
+def _evidence_gap_guidance(coverage: dict, transfer_count: int) -> tuple[list[dict], list[dict]]:
+    """Return deterministic follow-up actions, each linked to a concrete evidence gap.
+
+    Provider error text and opaque cursors are deliberately not copied into this public response.
+    """
+    gaps, steps = [], []
+
+    def add(gap_id: str, missing: str, observed: str, step_id: str, action: str):
+        gaps.append({"id": gap_id, "missing": missing, "observed": observed})
+        steps.append({"id": step_id, "action": action, "evidence_gap_ids": [gap_id]})
+
+    if coverage.get("history_error"):
+        add(
+            "history_retrieval_error",
+            "A successful, source-attributed address-history response.",
+            "The provider reported a history retrieval error.",
+            "retry_history_with_configured_source",
+            "Retry the history request or select another already configured provider; preserve the source and retrieval time for any returned records.",
+        )
+
+    if coverage.get("complete_history") is False or coverage.get("more_available") or coverage.get("next_cursor"):
+        add(
+            "history_coverage_incomplete",
+            "Remaining address-history pages or independent evidence that the chosen time window is complete.",
+            "The provider marked history incomplete or indicated additional pages.",
+            "retrieve_remaining_history",
+            "Retrieve the remaining history pages with the provider cursor and retain their source and retrieval provenance.",
+        )
+    elif coverage.get("complete_history") is None and not coverage.get("history_error"):
+        add(
+            "history_coverage_unverified",
+            "Provider evidence describing the history boundary or an independently verified time window.",
+            "The response did not verify whether the retrieved history is complete.",
+            "verify_history_boundary",
+            "Check the provider's history boundary or define and record a bounded time window before drawing completeness conclusions.",
+        )
+
+    if transfer_count == 0 and not coverage.get("history_error"):
+        add(
+            "no_transfer_records",
+            "A provider-verified query for the selected network, address, and investigation time window.",
+            "No transfer records were returned; this alone does not establish that the address had no activity.",
+            "verify_empty_history_scope",
+            "Verify the network and address, then repeat the provider-backed history query for the intended time window.",
+        )
+    elif 0 < transfer_count < 10:
+        add(
+            "limited_transfer_sample",
+            "A broader, investigation-relevant transfer sample for temporal or repeated-pattern assessment.",
+            f"Only {transfer_count} transfer record(s) were analyzed.",
+            "broaden_transfer_sample",
+            "Retrieve a broader relevant history sample before interpreting the prevalence or persistence of observed patterns.",
+        )
+
+    return gaps, steps
+
+
 def attach_evidence(result: dict, rows: list[dict], network: str, coverage: dict, retrieved_at: str | None) -> dict:
     """Map every statement to evidence records (ID, chain, transaction, provider/source, retrieval time, coverage).
 
@@ -318,7 +375,9 @@ def attach_evidence(result: dict, rows: list[dict], network: str, coverage: dict
     else:
         status, status_note = "ok", ""
     used = {i for f in supported for i in f["evidence_ids"]}
+    evidence_gaps, next_steps = _evidence_gap_guidance(cov, len(rows))
     result.update(findings=supported, finding_count=len(supported), withheld=withheld, status=status,
                   status_note=status_note, coverage=cov, retrieved_at=when, retrieved_at_basis=basis,
-                  evidence=[e for e in register if e["id"] in used])
+                  evidence=[e for e in register if e["id"] in used], evidence_gaps=evidence_gaps,
+                  next_steps=next_steps)
     return result
