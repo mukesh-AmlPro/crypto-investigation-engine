@@ -68,9 +68,11 @@
     panel = el('section', undefined, 'card mt');
     panel.id = 'caseDecisionLog';
     panel.setAttribute('aria-labelledby', 'caseDecisionLogTitle');
+    panel.style.gridColumn = '1 / -1';
     const heading = el('div', undefined, 'sectionhead');
     const titleWrap = el('div');
-    titleWrap.append(el('h3', 'Case decision history'));
+    const title = el('h3', 'Case decision history'); title.id = 'caseDecisionLogTitle';
+    titleWrap.append(title);
     titleWrap.append(el('small', 'Append-only decisions and reviewer sign-off returned by the case API.'));
     heading.append(titleWrap);
     const refresh = el('button', 'Refresh history', 'btn secondary');
@@ -99,6 +101,10 @@
     host.replaceChildren();
     if (!editable) {
       host.append(el('p', 'Decision entry is unavailable for this case state or current account; server permissions remain authoritative.', 'hint'));
+      return;
+    }
+    if (!Array.isArray(choices) || !choices.length) {
+      host.append(el('p', 'Decision options are unavailable from the case API; no decision was submitted.', 'hint'));
       return;
     }
     const form = el('form', undefined, 'grid mt');
