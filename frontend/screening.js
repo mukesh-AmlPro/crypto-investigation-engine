@@ -37,7 +37,7 @@
     if (kind === 'potential') return 'Possible cross-network EVM address match';
     if (kind === 'historical') return 'Historical address match; removed from the active snapshot';
     const shown = String(address || ''), listed = String(match.address || '');
-    if (shown === listed) return 'Exact address match for this network';
+    if (shown && shown === listed) return 'Exact address match for this network';
     if (shown && listed && shown.toLowerCase() === listed.toLowerCase()) {
       return 'Case-normalized address-key match for this network';
     }
@@ -48,13 +48,25 @@
     const s = sanctions || {};
     const version = s.dataset_version || {};
     const groups = [
-      ['Address listed for this network', s.confirmed || [], 'confirmed'],
-      ['Potential match', s.potential || [], 'potential'],
-      ['Historical match', s.historical || [], 'historical'],
+      ['Address listed for this network', s.confirmed, 'confirmed'],
+      ['Potential match', s.potential, 'potential'],
+      ['Historical match', s.historical, 'historical'],
     ];
-    const records = groups.flatMap(([label, matches, kind]) => matches.map(match => ({label, match, kind})));
+    const records = [];
+    let incomplete = false;
+    for (const [label, matches, kind] of groups) {
+      if (!Array.isArray(matches)) { incomplete = true; continue; }
+      for (const match of matches) {
+        if (!match || typeof match.address !== 'string' || !match.address.trim()) {
+          incomplete = true;
+          continue;
+        }
+        records.push({label, match, kind});
+      }
+    }
     const listedDate = version.publish_date || version.publication_date;
-    const hasSnapshot = Boolean(version.id || s.dataset_available);
+    const hasSnapshot = Boolean(version.id) && s.dataset_available !== false;
+    const canReportEmpty = hasSnapshot && s.dataset_stale === false && s.classification === 'No match found';
     const snapshot = [
       version.source,
       listedDate ? 'published ' + listedDate : '',
@@ -85,9 +97,12 @@
       '<p><b>Match classification:</b> ' + e(s.classification || 'Unavailable') + '</p>' +
       '<p><b>Analyst disposition:</b> ' + e(review) + '</p>' +
       (snapshot ? '<p><b>List snapshot:</b> ' + snapshot + '</p>' : '<p><b>List snapshot:</b> unavailable</p>') +
-      (details || (hasSnapshot
-        ? '<p>No exact, potential or historical address match was returned in this list snapshot. No match does not establish safety.</p>'
-        : '<p>A sanctions-list match could not be assessed because no verified snapshot is available.</p>')) +
+      details +
+      (incomplete ? '<p class="message error">Some sanctions match records are missing or malformed. Review the source before relying on this result.</p>' : '') +
+      (!hasSnapshot ? '<p>A sanctions-list match could not be assessed because no verified snapshot is available.</p>'
+        : details || incomplete ? ''
+        : canReportEmpty ? '<p>No exact, potential or historical address match was returned in this list snapshot. No match does not establish safety.</p>'
+        : '<p>A current no-match determination is unavailable. Check list freshness and match details.</p>') +
       '</section>';
   }
 

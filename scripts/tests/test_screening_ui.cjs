@@ -177,3 +177,25 @@ test('failed address screening invalidates the previous export', async () => {
   element('scCsv').listeners.click();
   assert.equal(downloads.length, 1);
 });
+
+test('empty sanctions evidence needs a current snapshot and complete match groups', async () => {
+  const { element, replies } = dashboard();
+  const snapshot = {classification:'No match found', confirmed:[], potential:[], historical:[],
+    dataset_version:{id:'fixture'}, dataset_available:true, dataset_stale:false};
+  async function screen(overrides) {
+    replies.push({network:'bitcoin', counts:{}, invalid:[],
+      results:[{...row, sanctions:{...snapshot, ...overrides}}], note:'Synthetic', methodology_version:'fixture'});
+    await element('scForm').listeners.submit(submit);
+    return element('scResult').innerHTML;
+  }
+  const empty = /No exact, potential or historical address match was returned/;
+  assert.match(await screen({}), empty);
+  for (const data of [{dataset_stale:true}, {dataset_stale:null}, {dataset_available:false},
+    {dataset_version:{}}, {classification:'Potential match'}, {historical:null}, {confirmed:[null]}]) {
+    assert.doesNotMatch(await screen(data), empty);
+  }
+  const mixed = await screen({classification:'Potential match', confirmed:'invalid',
+    potential:[null, {address:'synthetic-address'}]});
+  assert.match(mixed, /missing or malformed/);
+  assert.match(mixed, /synthetic-address/);
+});
