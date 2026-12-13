@@ -16,7 +16,7 @@ from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import Response
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from app import audit
 from app.auth import get_current_user
@@ -160,11 +160,25 @@ class DecisionIn(BaseModel):
     decision: str
     rationale: str = Field(min_length=5, max_length=5000)
 
+    @field_validator("rationale")
+    @classmethod
+    def rationale_must_contain_text(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("Rationale must contain non-whitespace text")
+        return value.strip()
+
 
 class DecisionReviewIn(BaseModel):
     model_config = {"extra": "forbid"}
     outcome: str = Field(pattern="^(approved|returned)$")
     rationale: str = Field(min_length=5, max_length=5000)
+
+    @field_validator("rationale")
+    @classmethod
+    def rationale_must_contain_text(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("Rationale must contain non-whitespace text")
+        return value.strip()
 
 
 def _decision_rows(db, case_id: str) -> list[dict]:
