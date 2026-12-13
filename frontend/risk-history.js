@@ -25,7 +25,14 @@
     }
     if (Array.isArray(changes.factor_changes) && changes.factor_changes.length) {
       const factors = changes.factor_changes.filter(x => x && typeof x === 'object' && typeof x.factor === 'string')
-        .map(x => x.factor);
+        .map(x => {
+          const detail = x.changes && typeof x.changes === 'object' && !Array.isArray(x.changes)
+            ? Object.entries(x.changes).map(([field, value]) => value && typeof value === 'object'
+              ? field + ' changed from ' + valueText(value.from) + ' to ' + valueText(value.to)
+              : field + ' changed').join('; ')
+            : '';
+          return detail ? x.factor + ' (' + detail + ')' : x.factor + ' (factor entry added, removed, or changed)';
+        });
       if (factors.length) parts.push('Recorded factor changes: ' + factors.join(', '));
     }
     if (changes.overrides_changed === true) parts.push('Recorded overrides changed.');
