@@ -67,7 +67,8 @@ test('renders response values as text and preserves unknown source attribution',
   assert.equal(container.children[0].children[0].textContent, '<img src=x>');
   assert.match(container.children[0].children[1].textContent, /Not recorded/);
   assert.match(container.children[0].children[3].textContent, /Source attribution unknown/);
-  assert.match(container.children[0].children[3].textContent, /provider_error/);\n  assert.match(container.children[0].children[4].textContent, /source check failed.*earlier.*15 ms/);
+  assert.match(container.children[0].children[3].textContent, /provider_error/);
+  assert.match(container.children[0].children[4].textContent, /source check failed.*earlier.*15 ms/);
   assert.equal('innerHTML' in container.children[0].children[0], false);
 });
 
