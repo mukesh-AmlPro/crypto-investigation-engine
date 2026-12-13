@@ -111,3 +111,16 @@ test('loading and failed-profile states are visible and react to wallet response
   callbacks[1].callback();
   assert.match(panel.innerHTML, /wallet profile request failed/);
 });
+
+test('duplicate evidence IDs stay unresolved while unique records remain visible', () => {
+  const html = api().renderEvidenceExplanation({
+    findings: [{title:'Synthetic', evidence_ids:['E1', 'E2']}],
+    evidence: [
+      {id:'E1', tx_hash:'first-hash'}, {id:'E1', tx_hash:'second-hash'},
+      {id:'E1', tx_hash:'third-hash'}, {id:'E2', tx_hash:'unique-hash'}
+    ]
+  });
+  assert.match(html, /Duplicate evidence ID omitted: E1/);
+  assert.doesNotMatch(html, /first-hash|second-hash|third-hash/);
+  assert.match(html, /unique-hash/);
+});

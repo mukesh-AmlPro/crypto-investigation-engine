@@ -32,7 +32,12 @@
           warnings.push('An evidence record was omitted because its stable ID was unavailable.');
           continue;
         }
-        if (!register.has(record.id)) register.set(record.id, record);
+        if (register.has(record.id)) {
+          if (register.get(record.id)) warnings.push('Duplicate evidence ID omitted: ' + record.id);
+          register.set(record.id, null);
+        } else {
+          register.set(record.id, record);
+        }
       }
     }
 
@@ -53,7 +58,7 @@
         const ids = [...new Set(finding.evidence_ids.filter(id => typeof id === 'string' && id.trim()))];
         const records = ids.map(id => [id, register.get(id)]);
         const linked = records.filter(([, record]) => record);
-        const missing = records.filter(([, record]) => !record).map(([id]) => id);
+        const missing = records.filter(([, record]) => record === undefined).map(([id]) => id);
         const rows = linked.map(([id, record]) =>
           '<tr><td><b>' + e(id) + '</b></td><td>' + e(record.network || 'unavailable') + '</td>' +
           '<td class="mono">' + e(record.tx_hash || 'unavailable') + '</td><td>' + e(record.block ?? 'unavailable') + '</td>' +
