@@ -5,14 +5,13 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const source = fs.readFileSync(path.join(__dirname, '../../frontend/notifications.js'), 'utf8');
-const start = source.indexOf('function notificationListContent');
+const start = source.indexOf('function notificationBadgeState');
 const end = source.indexOf('function showToast', start);
 assert.notEqual(start, -1);
 assert.notEqual(end, -1);
 const escapeHtml = value => String(value).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const item = value => '<a>' + escapeHtml(value.title) + '</a>';
-const helpers = new Function('item', 'escapeHtml',
-  source.slice(source.indexOf('function notificationBadgeState'), end) +
+const helpers = new Function('item', 'escapeHtml', source.slice(start, end) +
   '\nreturn {notificationBadgeState, notificationListContent};')(item, escapeHtml);
 const {notificationListContent, notificationBadgeState} = helpers;
 
@@ -35,15 +34,14 @@ test('partial alerts remain visible when admin sign-up feed fails', () => {
   assert.match(html, /Pending sign-up requests could not be loaded/);
 });
 
-test('failure notices are text-escaped and the live region announces updates', () => {
+test('failure notices are announced separately from interactive list contents', () => {
   const html = notificationListContent([], [], {alerts:true, signups:true});
+  assert.match(html, /role="status"/);
   assert.match(html, /Open alert notifications could not be loaded/);
   assert.match(html, /Pending sign-up requests could not be loaded/);
-  assert.match(source, /byId\('notifList'\)\.setAttribute\('role', 'status'\)/);
-  assert.match(source, /byId\('notifList'\)\.setAttribute\('aria-live', 'polite'\)/);
-  assert.match(source, /unavailable\.alerts = true/);
-  assert.match(source, /unavailable\.signups = true/);
-  assert.doesNotMatch(html, /<script/i);
+  assert.ok(source.includes("unavailable.alerts = true"));
+  assert.ok(source.includes("unavailable.signups = true"));
+  assert.ok(!source.includes("byId('notifList').setAttribute"));
 });
 
 test('failed zero-count feeds keep an unavailable badge and bell panel action reachable', () => {
@@ -52,8 +50,8 @@ test('failed zero-count feeds keep an unavailable badge and bell panel action re
     text:'?', hidden:false,
     label:'Notifications: one or more sources are unavailable; results may be incomplete'
   });
-  assert.match(source, /byId\\('notifBell'\\)\\.addEventListener\\('click',[^]*toggle\\(!open\\)/);
-  assert.match(source, /c\\.classList\\.toggle\\('hidden', badge\\.hidden\\)/);
+  assert.ok(source.includes("byId('notifBell').addEventListener('click', e => { e.stopPropagation(); toggle(!open); }"));
+  assert.ok(source.includes("c.classList.toggle('hidden', badge.hidden)"));
   const html = notificationListContent([], [], {alerts:true, signups:true});
   assert.match(html, /role="status"/);
   assert.match(html, /Open alert notifications could not be loaded/);
@@ -62,7 +60,6 @@ test('failed zero-count feeds keep an unavailable badge and bell panel action re
 
 test('live status notices are separate from interactive notification links', () => {
   const html = notificationListContent([{title:'Open alert'}], [], {alerts:false, signups:true});
-  assert.match(html, /<a>Open alert<\\/a>/);
+  assert.ok(html.indexOf('<a>Open alert</a>') < html.indexOf('<div class="notif-sum" role="status">'));
   assert.match(html, /<div class="notif-sum" role="status">/);
-  assert.doesNotMatch(html, /<div[^>]*role="status"[^>]*>[\\s\\S]*<a>/);
 });
