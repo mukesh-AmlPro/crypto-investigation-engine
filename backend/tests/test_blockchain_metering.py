@@ -59,6 +59,8 @@ def test_network_qualified_block_lookups_consume_transaction_quota():
     assert metric_for_path("/api/v1/chains/ethereum/block/19000000", "GET") == "transaction_searches"
     assert metric_for_path("/api/v1/chains/bitcoin/block/800000", "GET") == "transaction_searches"
     assert metric_for_path("/api/v1/chains/ethereum/block/19000000", "POST") is None
+    assert metric_for_path("/api/v1/chains/ethereum/block/19000000/extra", "GET") is None
+    assert metric_for_path("/api/v1/unrelated/block/19000000", "GET") is None
 
 
 def test_unrelated_or_unclassified_provider_routes_keep_existing_mapping():
