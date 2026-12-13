@@ -68,7 +68,9 @@
     const state = serverGroupsState;
     if (state.status === 'loading') return '<section class="card" aria-live="polite"><p class="hint">Loading server-side alert groups…</p></section>';
     if (state.status === 'error') return '<section class="card" role="alert"><p class="message error">Server-side alert groups are unavailable or could not be loaded. Check access and retry.</p><button class="btn secondary" type="button" data-reload-server-groups>Retry</button></section>';
-    if (state.status === 'empty') return '<section class="card"><p class="empty">No server-side alert groups are available for the current account.</p></section>';
+    if (state.status === 'empty') return state.offset > 0 && state.groupCount > state.offset
+      ? '<section class="card"><p class="empty">No groups on this page. Try the previous page.</p></section>'
+      : '<section class="card"><p class="empty">No server-side alert groups are available for the current account.</p></section>';
     if (state.status !== 'loaded') return '<section class="card"><p class="hint">Server groups use persisted, caller-visible alerts and the backend triage method.</p><button class="btn secondary" type="button" data-reload-server-groups>Load server groups</button></section>';
     const cards = state.items.map(group => {
       const id = typeof group.group_id === 'string' && /^[0-9a-f]{64}$/.test(group.group_id) ? group.group_id : '';
