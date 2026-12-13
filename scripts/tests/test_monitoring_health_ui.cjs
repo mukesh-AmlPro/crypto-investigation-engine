@@ -61,3 +61,13 @@ test('unknown future check and retry states are shown explicitly without invente
   assert.match(html, /future_state/);
   assert.match(html, /new_retry_state/);
 });
+
+test('loading, success, and failure updates use accessible status semantics', () => {
+  assert.match(ui.renderHealthState('loading'), /role="status"[^>]*>Loading per-watch health/);
+  const success = ui.renderHealthState('success', {last_check_at:'2026-12-13T01:00:00Z'});
+  assert.match(success, /role="status"[^>]*>Health response received for this watch/);
+  assert.match(success, /Last check/);
+  assert.match(ui.renderHealthState('error'), /role="alert"[^>]*>Health details could not be loaded/);
+  assert.match(ui.renderHealthState('success', null), /role="alert"[^>]*API returned no health record/);
+  assert.match(ui.renderHealthState('unknown'), /role="alert"/);
+});
