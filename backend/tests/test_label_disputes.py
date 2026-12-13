@@ -3,6 +3,7 @@ import sqlite3
 
 from fastapi.testclient import TestClient
 
+from app import audit
 from app.auth import get_current_user
 from app.db import connect
 from app.intel.labels import add_label
@@ -52,6 +53,7 @@ def test_dispute_is_audited_and_reviewer_state_keeps_label_unchanged():
     ]
     with connect() as db:
         current_label = db.execute("SELECT * FROM address_labels WHERE id=?", (label_id,)).fetchone()
+        assert audit.verify_chain(db)["valid"] is True
         assert current_label["classification"] == "USER-ADDED NOTE"
         assert current_label["active"] == 1
         assert current_label["review_status"] == "approved"
@@ -61,6 +63,12 @@ def test_dispute_is_audited_and_reviewer_state_keeps_label_unchanged():
             assert "append-only" in str(exc)
         else:
             raise AssertionError("dispute event update was not rejected")
+        try:
+            db.execute("DELETE FROM label_dispute_events WHERE dispute_id=?", (dispute_id,))
+        except sqlite3.IntegrityError as exc:
+            assert "append-only" in str(exc)
+        else:
+            raise AssertionError("dispute event deletion was not rejected")
 
 
 def test_investigator_can_report_and_see_only_their_disputes(make_user):
