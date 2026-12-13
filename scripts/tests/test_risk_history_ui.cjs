@@ -52,6 +52,15 @@ test('missing and malformed API payloads produce unavailable states, not empty h
   }
 });
 
+test('malformed individual history entries remain unavailable instead of breaking the timeline', () => {
+  const model = ui.historyViewModel({}, {items:[null],has_more:false,note:'History records only.'});
+  assert.equal(model.status,'loaded');
+  assert.equal(model.entries.length,1);
+  assert.equal(model.entries[0].score,'Unavailable (not returned)');
+  assert.equal(model.entries[0].band,'Unavailable (not returned)');
+  assert.match(model.entries[0].change,/No previous saved assessment/);
+});
+
 test('empty history has explicit scope and no prior-assessment inference', () => {
   const model = ui.historyViewModel({risk_history:{status:'unknown'}},
     {items:[],has_more:false,note:'Saved wallet profile history only.'});
