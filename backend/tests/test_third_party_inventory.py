@@ -151,7 +151,7 @@ def test_runtime_snapshot_rejects_unknown_schema_duplicate_names_and_bad_flags()
 
 def test_runtime_snapshot_rejects_unsafe_environment_and_malformed_dependencies():
     data = _pip_inspect_fixture()
-    data["environment"]["python_version"] = "bad\\nvalue"
+    data["environment"]["python_version"] = "bad\nvalue"
     with pytest.raises(ValueError, match="non-text or oversized"):
         runtime_snapshot.build_snapshot(data)
 
