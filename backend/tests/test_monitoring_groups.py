@@ -35,9 +35,11 @@ def client():
 
 
 def insert_alert(owner_id, *, watch_id="watch-a", alert_type="large_transaction",
-                 severity="high", status="open", tx_hash="0x" + "1" * 64,
+                 severity="high", status="open", tx_hash=None,
                  details=None, created_at=None, tenant_id="default"):
     now = created_at or datetime.now(timezone.utc).isoformat()
+    if tx_hash is None:
+        tx_hash = "0x" + uuid.uuid4().hex * 2
     with connect() as db:
         monitoring.ensure_schema(db)
         db.execute(
