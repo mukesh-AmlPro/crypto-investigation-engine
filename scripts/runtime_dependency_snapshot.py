@@ -109,7 +109,7 @@ def build_snapshot(report: Any) -> dict[str, Any]:
         license_classifiers = sorted({
             item for item in classifiers
             if isinstance(item, str)
-            and re.fullmatch(r"License :: [A-Za-z0-9][A-Za-z0-9 ._+-]{0,200}", item)
+            and re.fullmatch(r"License :: [A-Za-z0-9][A-Za-z0-9 ._:+-]{0,200}", item)
         })
 
         license_expression = _safe_short_text(metadata.get("license_expression"), 256)
