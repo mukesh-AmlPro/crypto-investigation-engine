@@ -20,7 +20,7 @@ test('decision and review endpoints encode case and decision identifiers', () =>
 });
 
 test('decision payload accepts only a server-returned choice and substantive bounded rationale', () => {
-  assert.deepEqual(JSON.parse(JSON.stringify(ui.decisionPayload('Monitor', '  Review the activity again.  ', choices)),
+  assert.deepEqual(JSON.parse(JSON.stringify(ui.decisionPayload('Monitor', '  Review the activity again.  ', choices))),
     {decision:'Monitor', rationale:'Review the activity again.'});
   assert.throws(() => ui.decisionPayload('Invented decision', 'A valid rationale.', choices), /returned by the server/);
   assert.throws(() => ui.decisionPayload('Monitor', 'four', choices), /5–5,000/);
@@ -29,9 +29,9 @@ test('decision payload accepts only a server-returned choice and substantive bou
 });
 
 test('review payload is limited to approved or returned with a required bounded rationale', () => {
-  assert.deepEqual(JSON.parse(JSON.stringify(ui.reviewPayload('approved', '  Evidence and rationale reviewed.  ')),
+  assert.deepEqual(JSON.parse(JSON.stringify(ui.reviewPayload('approved', '  Evidence and rationale reviewed.  '))),
     {outcome:'approved', rationale:'Evidence and rationale reviewed.'});
-  assert.deepEqual(JSON.parse(JSON.stringify(ui.reviewPayload('returned', 'Please clarify the cited evidence.')),
+  assert.deepEqual(JSON.parse(JSON.stringify(ui.reviewPayload('returned', 'Please clarify the cited evidence.'))),
     {outcome:'returned', rationale:'Please clarify the cited evidence.'});
   assert.throws(() => ui.reviewPayload('dismissed', 'A sufficiently long reason.'), /approved or returned/);
   assert.throws(() => ui.reviewPayload('approved', '  '), /5–5,000/);
