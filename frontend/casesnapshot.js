@@ -29,6 +29,20 @@ function buildCaseGraphSnapshot(canvas) {
   };
 }
 
+function setCaseSnapshotUiState(button, status, state, message) {
+  const states = {
+    loading: {button: 'Freezing snapshot…', status: 'message', disabled: true},
+    success: {button: 'Freeze graph to case evidence', status: 'message success', disabled: false},
+    error: {button: 'Freeze graph to case evidence', status: 'message error', disabled: false}
+  };
+  const config = states[state];
+  if (!config) throw new Error('Unknown snapshot UI state.');
+  button.disabled = config.disabled;
+  button.textContent = config.button;
+  status.className = config.status;
+  status.textContent = String(message || '');
+}
+
 async function postCaseGraphSnapshot(apiCall, caseId, canvas) {
   const id = typeof caseId === 'string' ? caseId.trim() : '';
   if (!id || id.length > 200) throw new Error('Enter a valid existing case ID (1–200 characters).');
@@ -67,20 +81,15 @@ async function postCaseGraphSnapshot(apiCall, caseId, canvas) {
       current = buildCaseGraphSnapshot(fcExportObject());
       if (!window.confirm('Freeze ' + current.graph.nodes.length + ' graph node(s) and ' + current.graph.edges.length +
           ' observed transfer(s) as case evidence? Analyst links and memos remain separately labelled. Review the current graph before continuing.')) return;
-      button.disabled = true;
-      button.textContent = 'Freezing snapshot…';
-      status.className = 'message';
-      status.textContent = 'Saving the current graph snapshot to the case evidence vault…';
+      setCaseSnapshotUiState(button, status, 'loading', 'Saving the current graph snapshot to the case evidence vault…');
       const result = await postCaseGraphSnapshot(api, id, fcExportObject());
       const digest = typeof result.sha256 === 'string' && /^[a-f0-9]{64}$/i.test(result.sha256) ? result.sha256 : 'Digest unavailable in response';
       const snapshotId = typeof result.snapshot_id === 'string' ? result.snapshot_id : 'Snapshot ID unavailable in response';
-      status.className = 'message success';
-      status.textContent = 'Snapshot saved as case evidence. ID: ' + snapshotId + ' · SHA-256: ' + digest +
+      setCaseSnapshotUiState(button, status, 'success', 'Snapshot saved as case evidence. ID: ' + snapshotId + ' · SHA-256: ' + digest +
         ' · ' + (Number.isSafeInteger(result.size_bytes) ? result.size_bytes + ' bytes' : 'size unavailable') +
-        '. This records the submitted graph; it does not establish ownership, control, or wrongdoing.';
+        '. This records the submitted graph; it does not establish ownership, control, or wrongdoing.');
     } catch (error) {
-      status.className = 'message error';
-      status.textContent = error && error.message ? error.message : 'Snapshot could not be saved. The graph remains unchanged.';
+      setCaseSnapshotUiState(button, status, 'error', error && error.message ? error.message : 'Snapshot could not be saved. The graph remains unchanged.');
     } finally {
       button.disabled = false;
       button.textContent = 'Freeze graph to case evidence';
