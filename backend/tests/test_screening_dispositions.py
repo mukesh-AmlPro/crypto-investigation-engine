@@ -217,3 +217,28 @@ def test_history_hides_same_tenant_alert_and_case_outside_caller_visibility(make
         assert case_history.status_code == 200 and case_history.json()["items"] == []
     finally:
         app.dependency_overrides.pop(get_current_user, None)
+
+def test_private_case_rows_do_not_use_up_the_visible_history_limit(make_user):
+    from app.auth import get_current_user
+
+    case_id = _case()
+    endpoint = "/api/v1/intel/screen/dispositions"
+    subject = {"network": "ethereum", "subject_type": "address",
+               "subject_id": "0x0000000000000000000000000000000000000004"}
+    body = {**subject, "decision": "confirm", "rationale": "Visible tenant review."}
+    visible = client.post(endpoint, json=body)
+    hidden = client.post(endpoint, json={**body, "case_id": case_id, "rationale": "Private review."})
+    assert visible.status_code == hidden.status_code == 201
+    assert client.get(endpoint, params={**subject, "limit": 1}).json()["items"][0]["id"] == hidden.json()["id"]
+
+    analyst = make_user("limited-history", "limited@example.test",
+                        "A-Strong-Password-2026", tenant_id="default")
+    app.dependency_overrides[get_current_user] = lambda: analyst
+    try:
+        response = client.get(endpoint, params={**subject, "limit": 1})
+        assert response.status_code == 200
+        assert [item["id"] for item in response.json()["items"]] == [visible.json()["id"]]
+        assert "Private review" not in response.text
+        assert "owner_user_id" not in response.text
+    finally:
+        app.dependency_overrides.pop(get_current_user, None)

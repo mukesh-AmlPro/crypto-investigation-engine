@@ -445,26 +445,37 @@ def list_screening_dispositions(network: str = _DispositionQuery(min_length=2, m
     tenant_id = str(user.get("tenant_id") or "default")
     with connect() as db:
         _ensure_disposition_schema(db)
+        from app.case_management import can_edit_case
+        meaning = "Analyst review history only; it does not change sanctions facts or risk scores."
+        if subject_type == "alert":
+            from app.intel import monitoring
+            monitoring.ensure_schema(db)
+            try:
+                monitoring._get_alert(db, subject_id, user)
+            except HTTPException as exc:
+                if exc.status_code != 404:
+                    raise
+                return {"items": [], "meaning": meaning}
+
+        # Stream the scoped history so inaccessible cases cannot consume the caller's limit.
         rows = db.execute("""SELECT id,network,subject_type,subject_id,decision,rationale,case_id,
                                     analyst_user_id,analyst_email,created_at
                              FROM screening_dispositions
                              WHERE tenant_id=? AND network=? AND subject_type=? AND subject_id=?
-                             ORDER BY created_at DESC,id DESC LIMIT ?""",
-                          (tenant_id, network, subject_type, subject_id, limit)).fetchall()
+                             ORDER BY created_at DESC,id DESC""",
+                          (tenant_id, network, subject_type, subject_id))
         visible = []
+        case_access = {}
         for row in rows:
-            if row["subject_type"] == "alert":
-                from app.intel import monitoring
-                try:
-                    monitoring.ensure_schema(db)
-                    monitoring._get_alert(db, row["subject_id"], user)
-                except HTTPException:
-                    continue
-            if row["case_id"]:
-                from app.case_management import can_edit_case
-                case = db.execute("SELECT * FROM cases WHERE id=?", (row["case_id"],)).fetchone()
-                if (case is None or case["tenant_id"] != tenant_id or not can_edit_case(case, user)):
+            case_id = row["case_id"]
+            if case_id:
+                if case_id not in case_access:
+                    case = db.execute("SELECT * FROM cases WHERE id=? AND tenant_id=?",
+                                      (case_id, tenant_id)).fetchone()
+                    case_access[case_id] = case is not None and can_edit_case(case, user)
+                if not case_access[case_id]:
                     continue
             visible.append(dict(row))
-    return {"items": visible,
-            "meaning": "Analyst review history only; it does not change sanctions facts or risk scores."}
+            if len(visible) == limit:
+                break
+    return {"items": visible, "meaning": meaning}
