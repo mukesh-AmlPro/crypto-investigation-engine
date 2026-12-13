@@ -49,7 +49,8 @@
     if (!response || typeof response !== 'object' || Array.isArray(response) || !Array.isArray(response.items)) {
       return {currentStatus, status: 'unavailable', message: 'Risk assessment history is unavailable because the API did not return a history list.', entries: []};
     }
-    const entries = response.items.map(item => {
+    const entries = response.items.map(raw => {
+      const item = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
       const score = typeof item.score === 'number' && Number.isFinite(item.score) ? String(item.score) : unavailable;
       const factors = Array.isArray(item.factors) ? item.factors.filter(x => x && typeof x === 'object').map(f => ({
         name: valueText(f.factor),
