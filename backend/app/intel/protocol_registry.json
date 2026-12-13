@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "registry_version": "1.0.0",
+  "stale_after_days": 180,
+  "coverage": "CURATED_INITIAL_SUBSET",
+  "entries": [
+    {
+      "network": "arbitrum-one",
+      "address": "0x794a61358D6845594F94dc1DB02A252b5b4814aD",
+      "protocol": "Aave V3",
+      "type": "lending pool",
+      "deployment_source": "Aave DAO address book, AaveV3Arbitrum.sol",
+      "source_url": "https://github.com/aave-dao/aave-address-book/blob/d4e2ddba640c6d9d37ca91731bfc105c54db9656/src/AaveV3Arbitrum.sol",
+      "source_commit": "d4e2ddba640c6d9d37ca91731bfc105c54db9656",
+      "source_license": "MIT",
+      "verification_method": "Matched the exact POOL constant declared as IPool in the pinned source file; no RPC or deployed-bytecode check was performed.",
+      "last_reviewed": "2026-12-13",
+      "confidence": "source_confirmed",
+      "confidence_basis": "The address and protocol type are present in the source-pinned official address-book file; this does not establish current on-chain liveness or ownership.",
+      "limitations": "Curated source-backed entry only. Registry coverage is incomplete; source listing is not an on-chain liveness check."
+    }
+  ]
+}
