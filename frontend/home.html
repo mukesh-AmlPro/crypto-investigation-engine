@@ -39,6 +39,7 @@ h1 .l2{background:linear-gradient(100deg,#ffe2a3,#f0a860 55%,#a98bff);-webkit-ba
 h2{font-size:clamp(28px,3.2vw,44px);letter-spacing:-1.1px;line-height:1.1;margin:0 0 14px;font-weight:800}h3{margin:0 0 8px;font-size:18px;letter-spacing:-.2px}
 .lead{color:#a6b5cb;font-size:18.5px;max-width:560px;margin:0}.muted{color:var(--muted)}.center{text-align:center}.center .lead,.center .sub{margin-left:auto;margin-right:auto}.sub{color:var(--muted);max-width:720px;font-size:17px}
 .ctas{display:flex;gap:12px;flex-wrap:wrap;margin-top:32px}
+.entry-paths{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:18px;max-width:760px}.entry-path{display:grid;gap:3px;align-content:start;min-width:0;padding:12px 14px;border:1px solid #ffffff24;border-radius:9px;background:#ffffff08;color:var(--text);text-decoration:none;transition:border-color .2s,background .2s}.entry-path:hover,.entry-path:focus-visible{border-color:#f2b54488;background:#f2b5440d}.entry-path b{font-size:14px}.entry-path span{font-size:12px;line-height:1.4;color:var(--muted)}
 .facts{display:grid;grid-template-columns:repeat(3,auto);justify-content:start;gap:40px;margin-top:44px;padding-top:24px;border-top:1px solid #ffffff12;flex-wrap:wrap}.facts b{display:block;white-space:nowrap;font-size:28px;letter-spacing:-.8px;font-variant-numeric:tabular-nums}.facts span{color:var(--muted);font-size:13px}
 .globewrap{position:relative;aspect-ratio:1/1;width:100%;max-width:680px;justify-self:end}
 #globe{width:100%;height:100%;display:block;opacity:0;transition:opacity 1.2s}#globe.ready{opacity:1}
@@ -239,7 +240,7 @@ body{background:var(--bg)}h1,h2,h3,.brand{font-family:"Space Grotesk",Inter,ui-s
 .mod b{display:block;font-size:16px;margin-bottom:6px}.mod span{color:var(--muted);font-size:13.5px}
 .mod:after{content:"Learn more →";display:block;margin-top:12px;color:var(--acc);font-size:13px;font-weight:600}
 @media(max-width:1060px){.mods{grid-template-columns:1fr 1fr}.tour{grid-template-columns:1fr}.ttabs{flex-direction:row;overflow-x:auto;padding-bottom:4px}.ttab{flex:0 0 180px}.screen{transform:none}}
-@media(max-width:700px){.mods{grid-template-columns:1fr}.riskrow{grid-template-columns:1fr}.gauge{max-width:180px;margin:0 auto}.ev{grid-template-columns:1fr}.call.l1{margin-left:12px}.call.l2{margin-left:24px}.scene{padding:16px 14px 54px}.screen{min-height:0}}
+@media(max-width:700px){.entry-paths{grid-template-columns:1fr}.mods{grid-template-columns:1fr}.riskrow{grid-template-columns:1fr}.gauge{max-width:180px;margin:0 auto}.ev{grid-template-columns:1fr}.call.l1{margin-left:12px}.call.l2{margin-left:24px}.scene{padding:16px 14px 54px}.screen{min-height:0}}
 @media(prefers-reduced-motion:reduce){.n,.amts text,.call,.ev,.al,.factors li,.rl,.hash{opacity:1}.e{stroke-dashoffset:0}.gval{stroke-dashoffset:44}.report .rbar i{width:100%}}
 @media(max-width:900px){nav.main{display:none;position:absolute;top:100%;left:0;right:0;flex-direction:column;background:#050505f2;border-bottom:1px solid #ffffff14;padding:10px 20px 18px}nav.main.open{display:flex}nav.main a{padding:12px 4px;border-bottom:1px solid #ffffff0b}.navbtn{display:block;margin-left:auto}.acts .ghost{display:none}header{background:#050505d9;backdrop-filter:blur(14px)}}
 @media(max-width:700px){.pillars,.sols,.g2,.fgrid,.flowfoot{grid-template-columns:1fr}.flowfoot div{border-right:0;border-bottom:1px solid var(--line)}h1{letter-spacing:-1.2px}.facts{gap:18px;grid-template-columns:repeat(2,auto)}.hero{padding-top:96px}.legend{display:none}.wrap,.bar{padding-left:18px;padding-right:18px}}
@@ -325,7 +326,7 @@ body{background:radial-gradient(1200px 600px at 50% -120px,rgba(242,181,68,.16),
 </head>
 <body>
 <header id="top"><div class="bar"><a class="brand" href="#home"><div class="mark">A</div>AMLPro</a>
-<nav class="main" id="mainNav" aria-label="Main"><a href="#tour-section">Product tour</a><a href="#modules">Modules</a><a href="#platform">Platform</a><a href="#solutions">Solutions</a><a href="#networks">Networks</a><a href="#resources">Resources</a></nav>
+<nav class="main" id="mainNav" aria-label="Main"><a href="#platform">Platform</a><a href="#solutions">Solutions</a><a href="#networks">Networks</a><a href="#resources">Resources</a></nav>
 <div class="acts"><a class="btn ghost sm" href="/dashboard/">Sign In</a><a class="btn sm" href="/dashboard/#signup">Get Started</a></div>
 <button class="navbtn" id="navBtn" type="button" aria-expanded="false" aria-controls="mainNav" aria-label="Open menu">☰</button></div></header>
 <main>
@@ -336,6 +337,7 @@ body{background:radial-gradient(1200px 600px at 50% -120px,rgba(242,181,68,.16),
 <p class="lead in d2">AMLPro gives investigators, compliance officers and incident responders one evidence-first workspace: multi-hop fund tracing, sanctions and risk screening, DeFi decoding and tamper-evident case reports. Every result links back to its public source.</p>
 <form id="searchForm" class="omni in d3" autocomplete="off" role="search"><span class="omni-ic" aria-hidden="true">⌕</span><input class="field" id="q" placeholder="Paste a wallet address or transaction hash" maxlength="160" aria-label="Wallet address or transaction hash" aria-describedby="omniPills"><button class="btn" type="submit">Investigate</button></form>
 <div class="omni-row in d3"><div id="omniPills" class="omni-pills" aria-live="polite"></div><div class="omni-chips"><button class="chip" type="button" data-demo-trace>▶ Try demo trace</button><a class="chip" href="#tour-section">Product tour</a></div></div>
+<nav class="entry-paths in d3" aria-label="Choose how to start"><a class="entry-path" href="/dashboard/#wallet"><b>Investigate</b><span>Explore a wallet or transaction</span></a><a class="entry-path" href="/dashboard/#screen"><b>Screen</b><span>Review an address or transaction</span></a><a class="entry-path" href="/dashboard/#cases"><b>Build a case</b><span>Organise findings and evidence</span></a></nav>
 <p class="muted omni-hint" id="searchHint">AMLPro recognises the network as you type. Sign in to run the full investigation.</p>
 <div class="h3ctas in d3"><a class="btn primary" href="/dashboard/#signup">Request free access</a><a class="btn ghost" href="#demo3d">See a live 3D trace ↓</a></div>
 <div class="h3trust in d4"><div><b data-count="netTotal">37</b><span>blockchains supported</span></div><div><b>OFAC</b><span>sanctions list, refreshed automatically each day</span></div><div><b>Read-only</b><span>never holds funds or keys</span></div></div>
