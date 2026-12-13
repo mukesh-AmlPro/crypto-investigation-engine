@@ -227,6 +227,8 @@
         reviewHost.replaceChildren();
         if (current && current.origin === 'legacy_snapshot')
           reviewHost.append(el('p', 'Legacy snapshots cannot receive reviewer sign-off because actor attribution was not recorded.', 'hint'));
+        else if (current && current.id === payload.current_decision_id && current.review_status === 'pending')
+          reviewHost.append(el('p', 'Reviewer sign-off is pending. Only the distinct reviewer currently designated on this case may approve or return this decision.', 'hint'));
       }
       status.className = 'message hidden';
       status.textContent = items.length ? 'Loaded ' + items.length + ' decision record(s) in server order.' : 'No decision history yet.';
