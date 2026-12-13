@@ -13,6 +13,9 @@ def metric_for_path(path: str, method: str) -> str | None:
         action in path for action in ("/blocks", "/native-transfers", "/next")
     ):
         return "transaction_searches"
+    if method.upper() == "GET" and "/block/" in path:
+        # A direct block fetch is transaction-context evidence, like the metered
+        # block-indexing routes above, and must consume the same transaction quota.
     if method.upper() == "POST" and "/fund-flow" in path:
         return "wallet_searches"
     if method.upper() == "GET" and (
