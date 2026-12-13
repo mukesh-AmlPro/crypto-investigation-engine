@@ -31,7 +31,7 @@ test('published thresholds stay tied to the backend behaviour and scam methodolo
   const scamRule = helpers.TYPOLOGY_LIBRARY.find(x => x.id === 'scam-network').rule;
   assert.ok(behaviour.includes('Incoming transfer followed by an outgoing transfer of >=90% of the same asset within 60 minutes; triggered at >=2 occurrences.'));
   assert.ok(behaviour.includes('A transaction with >=5 distinct recipients, or >=5 distinct recipients within 60 minutes after an incoming transfer.'));
-  assert.ok(behaviour.includes('Both rapid_movement and splitting indicators triggered in the same sample.'));
+  assert.ok(behaviour.includes('Both rapid movement and splitting indicators triggered in the same sample.'));
   assert.match(layering, /90%.*60 minutes/i);
   assert.match(layering, /both rapid_movement and splitting/i);
   assert.match(splitting, /five distinct recipients/i);
@@ -47,7 +47,7 @@ test('typology detail exposes rules, illustrative example, limitations and sourc
   assert.match(html, /Synthetic \/ illustrative only/i);
   assert.match(html, /Known limitations/);
   assert.match(html, /Method and source/);
-  assert.match(html, /does not establish identity, ownership, intent or guilt/i);
+  assert.match(html, /do not establish identity, ownership, intent or guilt/i);
   const hostile = helpers.typologyHtml({...item,title:'<img src=x onerror=alert(1)>',sourceUrl:'javascript:alert(1)',sourceLabel:'<script>bad</script>'});
   assert.ok(!hostile.includes('<img'));
   assert.ok(!hostile.includes('<script>'));
