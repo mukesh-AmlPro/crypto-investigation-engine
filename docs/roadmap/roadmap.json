@@ -210,7 +210,30 @@
           "status": "NOT STARTED",
           "wave": "v2",
           "priority": "P2",
-          "next": "Case members table; server-side checks on every case route"
+          "next": "Case members table; server-side checks on every case route",
+          "subtasks": [
+            {
+              "id": "S1.12.01",
+              "title": "Named case permissions",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S1.12.02",
+              "title": "Client workspace access",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S1.12.03",
+              "title": "Expiring evidence submission links",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            }
+          ]
         },
         {
           "id": "S1.13",
@@ -340,7 +363,44 @@
           "wave": "v2",
           "priority": "P1",
           "next": "Free/trial/per-case/investigator/agency plans with hard quotas, usage display, cancellation, organisation seats, auditable permissions and commercial-source gates; no actual charges or provider setup without approval.",
-          "evidence": "—"
+          "evidence": "—",
+          "subtasks": [
+            {
+              "id": "S1.18.01",
+              "title": "Plan entitlements",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S1.18.02",
+              "title": "Organisation seats",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S1.18.03",
+              "title": "Cancellation and export",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S1.18.04",
+              "title": "Upgrade downgrade lifecycle",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S1.18.05",
+              "title": "Usage limits",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            }
+          ]
         }
       ]
     },
@@ -917,7 +977,23 @@
           "priority": "P1",
           "next": "Verify timestamped licensed sources and missing data",
           "evidence": "Historical USD quote validation work is present. [PR #448](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/448), exact head `c96c34b577a44fec056e5de1d317b3c7f93e64ed`; six of six exact-head workflows passed ([checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/c96c34b577a44fec056e5de1d317b3c7f93e64ed/checks)). It does not reconstruct balances; source licensing/terms and timestamp/missing-data acceptance remain open; IN PROGRESS.",
-          "acceptance_expansion_2026_12_13": "Historical USD pricing at event time, source confidence and reproducible loss schedules; unknown values explicitly displayed."
+          "acceptance_expansion_2026_12_13": "Historical USD pricing at event time, source confidence and reproducible loss schedules; unknown values explicitly displayed.",
+          "subtasks": [
+            {
+              "id": "S2.15.01",
+              "title": "Historical price confidence",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S2.15.02",
+              "title": "Historical versus current valuation toggle",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            }
+          ]
         },
         {
           "id": "S2.16",
@@ -949,7 +1025,30 @@
           "wave": "v2",
           "priority": "P0",
           "next": "Trace supported asset history inputs; known/unknown amounts, missing pages, double-counted hops, historical valuation source and reproducible tests; no invented completeness.",
-          "evidence": "—"
+          "evidence": "—",
+          "subtasks": [
+            {
+              "id": "S2.17.01",
+              "title": "Missing transaction reconciliation",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S2.17.02",
+              "title": "Duplicate fund accounting",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S2.17.03",
+              "title": "Source provenance",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            }
+          ]
         }
       ]
     },
@@ -1113,7 +1212,16 @@
             "stale": false,
             "workflow_runs": []
           },
-          "acceptance_expansion_2026_12_13": "Observed, inferred and unverified edge states; clickable hash, source, time and evidence gap; accessible semantics."
+          "acceptance_expansion_2026_12_13": "Observed, inferred and unverified edge states; clickable hash, source, time and evidence gap; accessible semantics.",
+          "subtasks": [
+            {
+              "id": "S3.11.01",
+              "title": "Observed inferred unverified edge evidence",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            }
+          ]
         },
         {
           "id": "S3.12",
@@ -1240,7 +1348,30 @@
           "wave": "v2",
           "priority": "P2",
           "next": "Compression, layouts, annotations, filters, GraphML and reproducible replay; extend existing canvas",
-          "acceptance_expansion_2026_12_13": "Analyst tags, saved graph views, accessible 2D default, optional 3D, large-graph performance, replay and exports."
+          "acceptance_expansion_2026_12_13": "Analyst tags, saved graph views, accessible 2D default, optional 3D, large-graph performance, replay and exports.",
+          "subtasks": [
+            {
+              "id": "S3.19.01",
+              "title": "Bounded intelligent graph expansion",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S3.19.02",
+              "title": "Saved views",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S3.19.03",
+              "title": "Replay and export",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            }
+          ]
         },
         {
           "id": "S3.20",
@@ -1265,7 +1396,51 @@
           "wave": "v2",
           "priority": "P1",
           "next": "First-funder card, risk category inflow/outflow, exchange endpoint confidence, private tags and graph templates; reuse S3.15/S7.16 and attach graph evidence.",
-          "evidence": "—"
+          "evidence": "—",
+          "subtasks": [
+            {
+              "id": "S3.22.01",
+              "title": "First funder",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S3.22.02",
+              "title": "Source of funds",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S3.22.03",
+              "title": "Use of funds",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S3.22.04",
+              "title": "Exchange endpoint confidence",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S3.22.05",
+              "title": "Private wallet tags",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S3.22.06",
+              "title": "Graph templates",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            }
+          ]
         }
       ]
     },
@@ -1440,7 +1615,16 @@
             "stale": false,
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/439"
           },
-          "acceptance_expansion_2026_12_13": "Verified ABI and contract privilege inventory: proxy upgrades, role changes, owner controls, deployer funding, limitations."
+          "acceptance_expansion_2026_12_13": "Verified ABI and contract privilege inventory: proxy upgrades, role changes, owner controls, deployer funding, limitations.",
+          "subtasks": [
+            {
+              "id": "S4.7.01",
+              "title": "Contract source confidence",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            }
+          ]
         },
         {
           "id": "S4.8",
@@ -1578,7 +1762,16 @@
           "status": "NOT STARTED",
           "wave": "v2",
           "priority": "P1",
-          "next": "Creator, holders, concentration, supply, ownership, wash indicators and impersonation"
+          "next": "Creator, holders, concentration, supply, ownership, wash indicators and impersonation",
+          "subtasks": [
+            {
+              "id": "S4.11.01",
+              "title": "Honeypot indicators with false-positive safeguards",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            }
+          ]
         },
         {
           "id": "S4.12",
@@ -1611,7 +1804,51 @@
           "wave": "v2",
           "priority": "P1",
           "next": "Source-backed ABI export, proxy upgrade and owner history, privileged pause/mint/blacklist roles, deployer funding, supported chains and false-positive safeguards.",
-          "evidence": "—"
+          "evidence": "—",
+          "subtasks": [
+            {
+              "id": "S4.15.01",
+              "title": "ABI export",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S4.15.02",
+              "title": "Proxy upgrade timeline",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S4.15.03",
+              "title": "Privileged functions",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S4.15.04",
+              "title": "Mint pause blacklist controls",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S4.15.05",
+              "title": "Deployer funding",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S4.15.06",
+              "title": "Ownership history",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            }
+          ]
         }
       ]
     },
@@ -1804,7 +2041,16 @@
           "status": "NOT STARTED",
           "wave": "v2",
           "priority": "P1",
-          "next": "Public incident reconstruction, oracle, MEV, rug-pull and liquidity indicators; link S5.7"
+          "next": "Public incident reconstruction, oracle, MEV, rug-pull and liquidity indicators; link S5.7",
+          "subtasks": [
+            {
+              "id": "S5.9.01",
+              "title": "Suspicious liquidity withdrawal evidence",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            }
+          ]
         },
         {
           "id": "S5.10",
@@ -1829,7 +2075,51 @@
           "wave": "v2",
           "priority": "P2",
           "next": "Public governance proposal/voting, multisig signer/threshold, timelock, treasury movements, privileged contract changes; DeFi subsection, not a ninth tool.",
-          "evidence": "—"
+          "evidence": "—",
+          "subtasks": [
+            {
+              "id": "S5.12.01",
+              "title": "DAO proposals",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S5.12.02",
+              "title": "Treasury flows",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S5.12.03",
+              "title": "Multisig signer history",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S5.12.04",
+              "title": "Timelock execution",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S5.12.05",
+              "title": "Voting concentration",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S5.12.06",
+              "title": "Control alerts",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            }
+          ]
         }
       ]
     },
@@ -2055,7 +2345,30 @@
               }
             ]
           },
-          "acceptance_expansion_2026_12_13": "Auditable dust and address-poisoning suppression, grouping, evidence strength and analyst override."
+          "acceptance_expansion_2026_12_13": "Auditable dust and address-poisoning suppression, grouping, evidence strength and analyst override.",
+          "subtasks": [
+            {
+              "id": "S6.9.01",
+              "title": "Dust suppression",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S6.9.02",
+              "title": "Poisoning suppression",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S6.9.03",
+              "title": "Analyst override",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            }
+          ]
         },
         {
           "id": "S6.10",
@@ -2096,7 +2409,51 @@
           "wave": "v2",
           "priority": "P1",
           "next": "Baseline, velocity, aggregation, dormant activation, new counterparties and correlated alerts",
-          "acceptance_expansion_2026_12_13": "Dormant wallet, velocity, exchange deposit, risky new counterparty, bridge and privileged-role behavioural alerts."
+          "acceptance_expansion_2026_12_13": "Dormant wallet, velocity, exchange deposit, risky new counterparty, bridge and privileged-role behavioural alerts.",
+          "subtasks": [
+            {
+              "id": "S6.14.01",
+              "title": "Exchange endpoint alerts",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S6.14.02",
+              "title": "Dormant wallet reactivation",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S6.14.03",
+              "title": "Risky new counterparty",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S6.14.04",
+              "title": "Velocity",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S6.14.05",
+              "title": "Bridge alerts",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S6.14.06",
+              "title": "Privileged role alerts",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            }
+          ]
         },
         {
           "id": "S6.15",
@@ -2138,7 +2495,30 @@
           "wave": "v2",
           "priority": "P0",
           "next": "Wallet and transaction re-screening, poisoning/dust safeguards, missed-transfer replay, new risk/bridge/exchange signals, analyst disposition and measured latency.",
-          "evidence": "—"
+          "evidence": "—",
+          "subtasks": [
+            {
+              "id": "S6.19.01",
+              "title": "KYT rescreening",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S6.19.02",
+              "title": "Missed transfer reconciliation",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S6.19.03",
+              "title": "Daily wallet digest",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            }
+          ]
         }
       ]
     },
@@ -2379,7 +2759,37 @@
           "wave": "v2",
           "priority": "P1",
           "next": "Temporal, peer-group, graph, asset preference, velocity and concentration features; explain uncertainty",
-          "acceptance_expansion_2026_12_13": "Explainable risk anatomy with first-funder, category-weighted counterparties, cross-case permission, and data-coverage gaps."
+          "acceptance_expansion_2026_12_13": "Explainable risk anatomy with first-funder, category-weighted counterparties, cross-case permission, and data-coverage gaps.",
+          "subtasks": [
+            {
+              "id": "S7.15.01",
+              "title": "Risk factor evidence",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S7.15.02",
+              "title": "First funder risk",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S7.15.03",
+              "title": "Authorised cross-case indicators",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S7.15.04",
+              "title": "Data completeness",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            }
+          ]
         },
         {
           "id": "S7.16",
@@ -2388,7 +2798,30 @@
           "wave": "v2",
           "priority": "P1",
           "next": "Directional, time, unknown and cross-chain exposure; extend S3.8 without double counting",
-          "acceptance_expansion_2026_12_13": "Auditable source/use exposure percentages with time/direction/known-vs-unknown denominators and no double-counting."
+          "acceptance_expansion_2026_12_13": "Auditable source/use exposure percentages with time/direction/known-vs-unknown denominators and no double-counting.",
+          "subtasks": [
+            {
+              "id": "S7.16.01",
+              "title": "Counterparty exposure categories",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S7.16.02",
+              "title": "Risk percentages",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S7.16.03",
+              "title": "Exchange context never automatically reduces risk",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            }
+          ]
         },
         {
           "id": "S7.17",
@@ -2413,7 +2846,16 @@
           "wave": "v2",
           "priority": "P1",
           "next": "Version sources and methodology; integrate correction and conflict workflows",
-          "acceptance_expansion_2026_12_13": "Versioned labels, scoring methodology, historical risk differences and scheduled repeat-screening evidence."
+          "acceptance_expansion_2026_12_13": "Versioned labels, scoring methodology, historical risk differences and scheduled repeat-screening evidence.",
+          "subtasks": [
+            {
+              "id": "S7.19.01",
+              "title": "Repeat screening comparison",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            }
+          ]
         },
         {
           "id": "S7.20",
@@ -2430,7 +2872,65 @@
           "wave": "v2",
           "priority": "P0",
           "next": "Wallet, transaction, deposit and withdrawal screening with explainable factors, source/use categories, screening history, unknown-vs-low, case evidence, disposition and API quotas.",
-          "evidence": "—"
+          "evidence": "—",
+          "subtasks": [
+            {
+              "id": "S7.21.01",
+              "title": "Wallet KYT",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S7.21.02",
+              "title": "Transaction KYT",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S7.21.03",
+              "title": "Deposit screening",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S7.21.04",
+              "title": "Withdrawal screening",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S7.21.05",
+              "title": "Unknown versus low risk",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S7.21.06",
+              "title": "Case integration",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S7.21.07",
+              "title": "KYT report export",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S7.21.08",
+              "title": "Disposition",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            }
+          ]
         },
         {
           "id": "S7.22",
@@ -2439,7 +2939,44 @@
           "wave": "v2",
           "priority": "P1",
           "next": "Versioned public and investigator-private entity tags, counterparty profiles, correction, source conflicts, time-scoped evidence and confidence; not unrestricted KYC or personal identity.",
-          "evidence": "—"
+          "evidence": "—",
+          "subtasks": [
+            {
+              "id": "S7.22.01",
+              "title": "Entity dashboard",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S7.22.02",
+              "title": "Exchange protocol directory",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S7.22.03",
+              "title": "Private entity groups",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S7.22.04",
+              "title": "Confidence history",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S7.22.05",
+              "title": "Dated public regulatory references",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            }
+          ]
         }
       ]
     },
@@ -2615,7 +3152,37 @@
           "wave": "v2",
           "priority": "P1",
           "next": "Assignment, comments, finding review, closure checklist and handover; respect S1.12",
-          "acceptance_expansion_2026_12_13": "Case task assignments, reviewer sign-off, client update drafts, expiring controlled access and evidence collection."
+          "acceptance_expansion_2026_12_13": "Case task assignments, reviewer sign-off, client update drafts, expiring controlled access and evidence collection.",
+          "subtasks": [
+            {
+              "id": "S8.17.01",
+              "title": "Secure evidence requests",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S8.17.02",
+              "title": "Client updates",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S8.17.03",
+              "title": "Tasks and deadlines",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S8.17.04",
+              "title": "Analyst time records",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            }
+          ]
         },
         {
           "id": "S8.18",
@@ -2632,7 +3199,79 @@
           "wave": "v2",
           "priority": "P0",
           "next": "Authorised case intake, TX-hash and receipt checks, historical-loss schedule, exhibits, exchange-preservation templates, legal/authority referral guidance, report revision and hash verification; no automatic freeze or filing.",
-          "evidence": "—"
+          "evidence": "—",
+          "subtasks": [
+            {
+              "id": "S8.19.01",
+              "title": "Client intake",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S8.19.02",
+              "title": "Case triage",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S8.19.03",
+              "title": "Receipt extraction",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S8.19.04",
+              "title": "On-chain verification",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S8.19.05",
+              "title": "Loss calculation",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S8.19.06",
+              "title": "Exhibit register",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S8.19.07",
+              "title": "Exchange preservation packet",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S8.19.08",
+              "title": "Police referral documentation",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S8.19.09",
+              "title": "Authority response tracking",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S8.19.10",
+              "title": "Report revisions",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            }
+          ]
         },
         {
           "id": "S8.20",
@@ -2641,7 +3280,23 @@
           "wave": "v2",
           "priority": "P2",
           "next": "User-provided evidence only, timestamps/source/hash, wallet/transaction/domain candidates verified on chain with human review; no private-message scraping or identity profiling.",
-          "evidence": "—"
+          "evidence": "—",
+          "subtasks": [
+            {
+              "id": "S8.20.01",
+              "title": "Authorised message importer",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S8.20.02",
+              "title": "Screenshot extraction",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            }
+          ]
         }
       ]
     },
@@ -2691,7 +3346,16 @@
           "wave": "v2",
           "priority": "P0",
           "evidence": "Evidence-grounded case summary exists (S9.3)",
-          "next": "Same guardrails for wallet, tx and path explanations"
+          "next": "Same guardrails for wallet, tx and path explanations",
+          "subtasks": [
+            {
+              "id": "S9.6.01",
+              "title": "KYT factor explanation",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            }
+          ]
         },
         {
           "id": "S9.7",
@@ -2700,7 +3364,16 @@
           "wave": "v2",
           "priority": "P1",
           "evidence": "Rule-based playbooks exist",
-          "next": "Link suggestions to the specific missing evidence"
+          "next": "Link suggestions to the specific missing evidence",
+          "subtasks": [
+            {
+              "id": "S9.7.01",
+              "title": "Missing path detection",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            }
+          ]
         },
         {
           "id": "S9.8",
@@ -2758,7 +3431,37 @@
           "wave": "v2",
           "priority": "P1",
           "next": "Evidence gap checklist, cross-tool next actions, contradiction/hypothesis review, analyst-approved case summary and deterministic low-cost fallback; read-only.",
-          "evidence": "—"
+          "evidence": "—",
+          "subtasks": [
+            {
+              "id": "S9.14.01",
+              "title": "Investigation checklist",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S9.14.02",
+              "title": "Alternative hypotheses",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S9.14.03",
+              "title": "Report quality review",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S9.14.04",
+              "title": "Client-friendly explanation",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            }
+          ]
         }
       ]
     },
@@ -2819,7 +3522,16 @@
           "status": "NOT STARTED",
           "wave": "v2",
           "priority": "P2",
-          "next": "Separate evidence class from blockchain attribution"
+          "next": "Separate evidence class from blockchain attribution",
+          "subtasks": [
+            {
+              "id": "S10.8.01",
+              "title": "Public advisory wallet matching",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            }
+          ]
         },
         {
           "id": "S10.9",
@@ -2836,7 +3548,16 @@
           "wave": "v2",
           "priority": "P1",
           "next": "Versioned legally sourced wallet, incident, contract and domain intelligence; confidence and expiry",
-          "acceptance_expansion_2026_12_13": "Dated public/private attribution packs, evidence confidence, expiry and link reconciliation; no automatic person identity claims."
+          "acceptance_expansion_2026_12_13": "Dated public/private attribution packs, evidence confidence, expiry and link reconciliation; no automatic person identity claims.",
+          "subtasks": [
+            {
+              "id": "S10.10.01",
+              "title": "Indicator expiry",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            }
+          ]
         },
         {
           "id": "S10.11",
@@ -2844,7 +3565,16 @@
           "status": "NOT STARTED",
           "wave": "v2",
           "priority": "P1",
-          "next": "Multi-source corroboration, conflicts, temporal links and public incident timelines"
+          "next": "Multi-source corroboration, conflicts, temporal links and public incident timelines",
+          "subtasks": [
+            {
+              "id": "S10.11.01",
+              "title": "Scam infrastructure graph",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            }
+          ]
         },
         {
           "id": "S10.12",
@@ -2861,7 +3591,16 @@
           "wave": "v2",
           "priority": "P2",
           "next": "Approved STIX import/export, source permissions and aggregate crime trends",
-          "acceptance_expansion_2026_12_13": "Permission-checked STIX/CSV sharing and case redaction before any export."
+          "acceptance_expansion_2026_12_13": "Permission-checked STIX/CSV sharing and case redaction before any export.",
+          "subtasks": [
+            {
+              "id": "S10.13.01",
+              "title": "Approved sharing groups",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            }
+          ]
         },
         {
           "id": "S10.14",
@@ -2878,7 +3617,30 @@
           "wave": "v2",
           "priority": "P1",
           "next": "Versioned legally sourced public labels, authorised private tags, lawful STIX/CSV export, official scam advisories, domain changes, IOC links and human correction; no person identifiers.",
-          "evidence": "—"
+          "evidence": "—",
+          "subtasks": [
+            {
+              "id": "S10.15.01",
+              "title": "Versioned attribution packs",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S10.15.02",
+              "title": "Domain change timeline",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S10.15.03",
+              "title": "Recovery scam intelligence",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            }
+          ]
         }
       ]
     },
@@ -2933,7 +3695,16 @@
             "verified_at": "2026-12-13 07:43:23 UTC",
             "stale": false
           },
-          "acceptance_expansion_2026_12_13": "Investigator dashboard for cases, alerts, source health, global search, saved work and quick investigation handoffs."
+          "acceptance_expansion_2026_12_13": "Investigator dashboard for cases, alerts, source health, global search, saved work and quick investigation handoffs.",
+          "subtasks": [
+            {
+              "id": "S11.5.01",
+              "title": "Investigator workload",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            }
+          ]
         },
         {
           "id": "S11.6",
@@ -2950,7 +3721,16 @@
           "wave": "v2",
           "priority": "P0",
           "next": "Hard limits, provider permissions, security, backups and feature release gates",
-          "acceptance_expansion_2026_12_13": "User quotas, provider/data licences, support capacity, pricing/entitlement readiness and zero-spend monitoring."
+          "acceptance_expansion_2026_12_13": "User quotas, provider/data licences, support capacity, pricing/entitlement readiness and zero-spend monitoring.",
+          "subtasks": [
+            {
+              "id": "S11.7.01",
+              "title": "Provider quota exhaustion alerts",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            }
+          ]
         },
         {
           "id": "S11.8",
@@ -2967,7 +3747,30 @@
           "wave": "v2",
           "priority": "P1",
           "next": "Cases, saved search, alerts, recent work, quality/coverage, entitled quota meters, support issues, provider licensing and infrastructure cost monitoring; no fabricated impact claims.",
-          "evidence": "—"
+          "evidence": "—",
+          "subtasks": [
+            {
+              "id": "S11.9.01",
+              "title": "Membership consumption",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S11.9.02",
+              "title": "Support tracking",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S11.9.03",
+              "title": "Saved investigations",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            }
+          ]
         }
       ]
     },
@@ -3174,7 +3977,16 @@
           "wave": "v2",
           "priority": "P1",
           "next": "Header with Platform, Solutions, Networks, Resources; three task buttons under the search",
-          "acceptance_expansion_2026_12_13": "Three paths Investigate/Screen/Build a Case with global search and shared context between all tools."
+          "acceptance_expansion_2026_12_13": "Three paths Investigate/Screen/Build a Case with global search and shared context between all tools.",
+          "subtasks": [
+            {
+              "id": "S12.13.01",
+              "title": "Explorer Trace Risk Cases handoff",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            }
+          ]
         },
         {
           "id": "S12.14",
@@ -3304,7 +4116,16 @@
             "verified_at": "2026-12-12 18:57:24 UTC"
           },
           "evidence": "Draft [PR #417](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/417), exact head `6429900db6072ea65623a080aec17e9f933ca57d`, adds expandable English/Hindi workspace guidance in `frontend/shell.js`. Exact-head Linux and Windows backend suites each passed 1,133 tests/1 warning (Windows 508.47s); frontend/navigation regression passed 3/3, security, browser-security, commercial and all live-network checks passed. S12.15 remains IN PROGRESS and is not accepted: full workspace localization/accessibility coverage and review/integration remain.",
-          "acceptance_expansion_2026_12_13": "Modern dark/light design system, responsive desktop-first charts, keyboard accessibility, skeleton/empty/error/degraded states and mobile layouts."
+          "acceptance_expansion_2026_12_13": "Modern dark/light design system, responsive desktop-first charts, keyboard accessibility, skeleton/empty/error/degraded states and mobile layouts.",
+          "subtasks": [
+            {
+              "id": "S12.15.01",
+              "title": "Loading skeleton states",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            }
+          ]
         },
         {
           "id": "S12.16",
@@ -3322,7 +4143,58 @@
           "wave": "v2",
           "priority": "P1",
           "next": "Responsive professional landing, honest interactive graph demo, eight-tool tour, KYT/entity subsections, supported-network matrix, customer solution pages, sample verified reports, methodology/trust/help and accessible motion.",
-          "evidence": "—"
+          "evidence": "—",
+          "subtasks": [
+            {
+              "id": "S12.17.01",
+              "title": "Premium landing",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S12.17.02",
+              "title": "Interactive blockchain background",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S12.17.03",
+              "title": "KYT page",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S12.17.04",
+              "title": "Entity subsection",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S12.17.05",
+              "title": "Customer solution pages",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S12.17.06",
+              "title": "Sample report library",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S12.17.07",
+              "title": "Trust centre",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            }
+          ]
         },
         {
           "id": "S12.18",
@@ -3331,7 +4203,58 @@
           "wave": "v2",
           "priority": "P0",
           "next": "Unified accessible dark/light tokens, typography, responsive dashboard, keyboard navigation, contextual panels, case hand-offs, 2D default/optional 3D fallback, loading/degraded/empty states and graph performance.",
-          "evidence": "—"
+          "evidence": "—",
+          "subtasks": [
+            {
+              "id": "S12.18.01",
+              "title": "Dark light themes",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S12.18.02",
+              "title": "Automatic system theme",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S12.18.03",
+              "title": "Typography",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S12.18.04",
+              "title": "Colour system",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S12.18.05",
+              "title": "2D optional 3D",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S12.18.06",
+              "title": "Empty error states",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S12.18.07",
+              "title": "Keyboard shortcuts",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            }
+          ]
         },
         {
           "id": "S12.19",
@@ -3340,7 +4263,23 @@
           "wave": "v2",
           "priority": "P1",
           "next": "Task-specific first-run onboarding, free/trial/paid capability comparison, demo and reports, usage meters, billing/cancellation terms when approved, no premature paid launch and four-month free plan.",
-          "evidence": "—"
+          "evidence": "—",
+          "subtasks": [
+            {
+              "id": "S12.19.01",
+              "title": "Membership comparison",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S12.19.02",
+              "title": "Onboarding",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            }
+          ]
         },
         {
           "id": "S12.20",
@@ -3349,7 +4288,58 @@
           "wave": "v2",
           "priority": "P0",
           "next": "Playwright investigation-to-case flow, tablet/mobile/desktop, keyboard and contrast tests, reduced-motion fallback, real-vs-demo labelling, graph scalability and web-vitals budgets.",
-          "evidence": "—"
+          "evidence": "—",
+          "subtasks": [
+            {
+              "id": "S12.20.01",
+              "title": "Mobile",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S12.20.02",
+              "title": "Tablet",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S12.20.03",
+              "title": "WCAG 2.2 AA target",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S12.20.04",
+              "title": "Graph performance",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S12.20.05",
+              "title": "Reduced motion",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S12.20.06",
+              "title": "Visual regression",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S12.20.07",
+              "title": "Eight-tool UI acceptance tests",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            }
+          ]
         }
       ]
     },
@@ -3428,7 +4418,16 @@
             "verified_at": "2026-12-12 18:40:00 UTC",
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/416"
           },
-          "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/416"
+          "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/416",
+          "subtasks": [
+            {
+              "id": "S13.2.01",
+              "title": "Public scam pattern reports",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            }
+          ]
         },
         {
           "id": "S13.3",
@@ -3479,7 +4478,23 @@
           "wave": "v2",
           "priority": "P1",
           "next": "Held-out traces, exact sanctions fixtures, false positives, AI grounding, reproducibility and security",
-          "acceptance_expansion_2026_12_13": "Measure task time, accuracy, attribution, false positives, report reproducibility, monitoring delay and UX against held-out cases."
+          "acceptance_expansion_2026_12_13": "Measure task time, accuracy, attribution, false positives, report reproducibility, monitoring delay and UX against held-out cases.",
+          "subtasks": [
+            {
+              "id": "S13.8.01",
+              "title": "Reproducible test library",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S13.8.02",
+              "title": "False positive dataset",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            }
+          ]
         },
         {
           "id": "S13.9",
@@ -3496,7 +4511,23 @@
           "wave": "v2",
           "priority": "P1",
           "next": "17 specialised competitors, sourced feature matrix, gap-to-existing-ID map, OSS/data licences and dated verification; no copying proprietary code or unverified superiority claims.",
-          "evidence": "—"
+          "evidence": "—",
+          "subtasks": [
+            {
+              "id": "S13.10.01",
+              "title": "Independent competitor comparison",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S13.10.02",
+              "title": "Membership pricing comparison",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            }
+          ]
         },
         {
           "id": "S13.11",
@@ -3505,7 +4536,16 @@
           "wave": "v2",
           "priority": "P1",
           "next": "Consented investigative workflow trials, sample report accuracy, time-to-first finding, repeat use and willingness-to-pay; report sample sizes and measured results, not hypothetical uplift.",
-          "evidence": "—"
+          "evidence": "—",
+          "subtasks": [
+            {
+              "id": "S13.11.01",
+              "title": "Investigator productivity benchmark",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            }
+          ]
         }
       ]
     }
@@ -3558,5 +4598,6 @@
   "wave_meaning": {
     "v1": "Original roadmap: built and accepted in production.",
     "v2": "Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained."
-  }
+  },
+  "subtask_policy": "Separate acceptance tracking; no double counting in parent weighted scores. NOT STARTED means granular verification not recorded, not proof of absent code. Preserve parent evidence and require applicable child acceptance before parent acceptance."
 }
