@@ -93,6 +93,19 @@ def test_groups_are_scoped_by_watch_and_rule_and_have_separate_priority(client):
     assert "risk score" in group["priority_limitations"].lower()
 
 
+def test_group_list_uses_bounded_offset_pagination(client):
+    client, actor = client
+    insert_alert(actor["id"], watch_id="watch-a", alert_type="large_transaction")
+    insert_alert(actor["id"], watch_id="watch-b", alert_type="new_counterparty")
+
+    first = client.get("/api/v1/monitoring/alert-groups?limit=1&offset=0").json()
+    second = client.get("/api/v1/monitoring/alert-groups?limit=1&offset=1").json()
+    assert first["group_count"] == second["group_count"] == 2
+    assert first["has_more"] is True and first["next_offset"] == 1
+    assert second["has_more"] is False and second["next_offset"] is None
+    assert first["items"][0]["group_id"] != second["items"][0]["group_id"]
+
+
 def test_analyst_priority_override_is_rationale_required_and_append_only(client):
     client, actor = client
     insert_alert(actor["id"], watch_id="watch-a", alert_type="new_counterparty",
