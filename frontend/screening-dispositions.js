@@ -8,7 +8,7 @@
   const hasText = value => typeof value === 'string' && value.trim().length > 0;
 
   function buildPayload(subject, form) {
-    if (!subject || !hasText(subject.network) || !hasText(subject.subject_type) ||
+    if (!subject || !hasText(subject.network) || !['address', 'transaction', 'alert'].includes(subject.subject_type) ||
         !hasText(subject.subject_id) || !validDecision(form && form.decision) ||
         !hasText(form && form.rationale)) {
       throw new Error('Network, subject, decision, and rationale are required.');
@@ -146,6 +146,7 @@
       button.closest('td').appendChild(host);
       mount(host, {network: alert.network, subject_type: 'alert', subject_id: alert.id, case_id: alert.case_id || ''}, alert.case_id || '');
     } catch (error) {
+      delete button.dataset.dispositionLoaded;
       button.insertAdjacentHTML('afterend', '<span class="message error">' + esc(error.message || 'Could not load this alert.') + '</span>');
     } finally {
       button.disabled = false;
