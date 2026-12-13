@@ -26,9 +26,22 @@ def test_history_coverage_contract_distinguishes_provider_evidence(
     assert result["status"] == expected_status
     assert result["evidence_basis"] == expected_basis
     assert result["provider_complete_history"] is complete_history
-    assert result["next_cursor_present"] is (cursor is not None)
+    cursor_present = isinstance(cursor, str) and bool(cursor.strip())
+    assert result["next_cursor_present"] is cursor_present
+    assert result["next_cursor_state"] == ("present" if cursor_present else "absent")
     assert "does not establish complete blockchain history" in result["note"]
     assert "opaque-cursor" not in str(result)
+
+
+@pytest.mark.parametrize("malformed_cursor", ["", "   ", 7, [], {}])
+def test_malformed_provider_cursor_cannot_support_complete_history_claim(malformed_cursor):
+    result = history_coverage_confidence(True, malformed_cursor)
+
+    assert result["status"] == "UNVERIFIED"
+    assert result["next_cursor_present"] is False
+    assert result["next_cursor_state"] == "malformed"
+    assert result["evidence_basis"] == ["next_cursor_malformed", "provider_complete_history_true"]
+    assert result["warnings"] == ["next_cursor is not a nonempty string"]
 
 
 @pytest.mark.parametrize("malformed", ["true", 1, [], {}])
