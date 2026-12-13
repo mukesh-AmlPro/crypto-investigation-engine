@@ -78,10 +78,10 @@ test('history rendering uses text nodes and separates unavailable data from retu
   ui.renderModel(container,model);
   function collect(node){return [node.textContent,...node.children.flatMap(collect)].join(' ');}
   const rendered=collect(container);
-  assert.match(rendered,/<script>x<\\/script>/);
-  assert.match(rendered,/<img>/);
-  assert.match(rendered,/<svg onload=alert\(1\)>/);
-  assert.match(rendered,/<iframe>/);
+  assert.ok(rendered.includes('<script>x</script>'));
+  assert.ok(rendered.includes('<img>'));
+  assert.ok(rendered.includes('<svg onload=alert(1)>'));
+  assert.ok(rendered.includes('<iframe>'));
   assert.doesNotMatch(source,/\.innerHTML\s*=/);
   assert.match(source,/\.textContent\s*=/);
   delete global.document;
