@@ -19,9 +19,9 @@ from app.chains.validation import InvalidAddress
 router = APIRouter(prefix="/intel/defi", tags=["DeFi intelligence"])
 REGISTRY_PATH = Path(__file__).with_name("protocol_registry.json")
 SOURCE_PACK_PATH = Path(__file__).with_name("label_packs") / "official_defi.json"
-_DATE = re.compile(r"^\\d{4}-\\d{2}-\\d{2}$")
+_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _COMMIT = re.compile(r"^[0-9a-f]{40}$")
-_VERSION = re.compile(r"^\\d+\\.\\d+\\.\\d+$")
+_VERSION = re.compile(r"^\d+\.\d+\.\d+$")
 _CONFIDENCE = {"source_confirmed", "source_reported", "unverified"}
 _LICENSES = {"MIT", "Apache-2.0", "BSD-3-Clause", "ISC"}
 _REQUIRED = (
