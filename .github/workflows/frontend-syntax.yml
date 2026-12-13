@@ -33,6 +33,8 @@ jobs:
         run: node --test scripts/tests/test_monitor_case_ui.cjs
       - name: Run server alert priority group UI regressions
         run: node --test scripts/tests/test_monitoring_priority_groups_ui.cjs
+      - name: Run transaction confirmation evidence UI regressions
+        run: node --test scripts/tests/test_monitoring_grouping_ui.cjs
 
       - name: Run screening UI regressions
         run: node --test scripts/tests/test_screening_ui.cjs
