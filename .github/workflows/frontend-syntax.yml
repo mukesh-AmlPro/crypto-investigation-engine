@@ -76,6 +76,8 @@ jobs:
 
       - name: Run risk rules UI regressions
         run: node --test scripts/tests/test_risk_rules_ui.cjs
+      - name: Run label dispute UI regressions
+        run: node --test scripts/tests/test_label_disputes_ui.cjs
 
       - name: Run theme regressions
         run: node --test scripts/tests/test_theme_ui.cjs
