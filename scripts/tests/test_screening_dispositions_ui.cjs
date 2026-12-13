@@ -43,6 +43,12 @@ test('required rationale rejects blank input and preserves no empty case link', 
   ), 'case_id'), false);
 });
 
+test('rationale length matches the API boundary at 2,000 characters', () => {
+  const base = {network: 'ethereum', subject_type: 'address', subject_id: '0xabc'};
+  assert.equal(ui.buildPayload(base, {decision: 'confirm', rationale: 'x'.repeat(2000)}).rationale.length, 2000);
+  assert.throws(() => ui.buildPayload(base, {decision: 'confirm', rationale: 'x'.repeat(2001)}), /2,000 characters or fewer/);
+});
+
 test('history query uses exact server subject identity and explicit bounded page size', () => {
   assert.equal(ui.historyUrl({
     network: 'ethereum', subject_type: 'transaction', subject_id: '0x1&x'
