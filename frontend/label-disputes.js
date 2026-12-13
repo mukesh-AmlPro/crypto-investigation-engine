@@ -242,6 +242,7 @@
     const list = board.querySelector('[data-dispute-list]');
     if (!list) return;
     if (refresh) refresh.disabled = true;
+    status.className = 'message';
     statusText(status, 'Loading correction reports…', 'status');
     try {
       const payload = await api(disputesUrl());
@@ -250,9 +251,11 @@
       list.replaceChildren();
       if (!items.length) list.append(el('p', 'No correction reports were returned for this account or tenant.', 'empty'));
       else items.forEach(item => list.append(renderDispute(item, typeof signedInUser !== 'undefined' && signedInUser?.role === 'super_admin')));
+      status.className = 'message success';
       statusText(status, 'Loaded ' + items.length + ' server-visible correction report(s).', 'status');
     } catch (error) {
       list.replaceChildren();
+      status.className = 'message error';
       statusText(status, error && error.message ? error.message : 'Correction reports could not be loaded.', 'alert');
     } finally { if (refresh) refresh.disabled = false; }
   }
@@ -276,7 +279,7 @@
       page.append(board);
     } else if (page) board = page.querySelector('[data-label-dispute-board]');
     const labels = document.getElementById('wLabels');
-    if (labels && typeof W !== 'undefined' && W?.profile) {
+    if (labels) {
       if (typeof MutationObserver === 'function' && !labels.dataset.disputeObserver) {
         labels.dataset.disputeObserver = 'true';
         new MutationObserver(addWalletForm).observe(labels, {childList:true});
