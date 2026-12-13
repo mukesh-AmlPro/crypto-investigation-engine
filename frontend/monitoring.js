@@ -4,6 +4,8 @@
   const e = s => escapeHtml(s);
   let rulesFor = null, alertCursor = null, alertCursorStack = [], alertHasMore = false, assignees = null;
   let groupAlerts = false, currentAlertItems = [];
+  let serverGroupsOpen = false;
+  let serverGroupsState = {status: 'idle', items: [], hasMore: false, nextOffset: null, offset: 0, groupCount: 0};
   // Plain-language reason for "flagged funds arrived" alerts (S6.6), shown above the raw details.
   function flaggedSummary(a) {
     const d = a.details || {};
@@ -62,6 +64,90 @@
     return [...groups.values()].sort((a, b) => b.severity - a.severity || b.newest - a.newest);
   }
 
+  function renderServerPriorityGroups() {
+    const state = serverGroupsState;
+    if (state.status === 'loading') return '<section class="card" aria-live="polite"><p class="hint">Loading server-side alert groups…</p></section>';
+    if (state.status === 'error') return '<section class="card" role="alert"><p class="message error">Server-side alert groups are unavailable or could not be loaded. Check access and retry.</p><button class="btn secondary" type="button" data-reload-server-groups>Retry</button></section>';
+    if (state.status === 'empty') return '<section class="card"><p class="empty">No server-side alert groups are available for the current account.</p></section>';
+    if (state.status !== 'loaded') return '<section class="card"><p class="hint">Server groups use persisted, caller-visible alerts and the backend triage method.</p><button class="btn secondary" type="button" data-reload-server-groups>Load server groups</button></section>';
+    const cards = state.items.map(group => {
+      const id = typeof group.group_id === 'string' && /^[0-9a-f]{64}$/.test(group.group_id) ? group.group_id : '';
+      const components = group.priority_components && typeof group.priority_components === 'object'
+        ? Object.entries(group.priority_components).map(([name, value]) => {
+            const points = Number(value && value.points);
+            return '<li>' + e(name) + ': ' + (Number.isFinite(points) ? points : 0) + ' points</li>';
+          }).join('') : '';
+      const counts = group.status_counts && typeof group.status_counts === 'object'
+        ? ['open', 'acknowledged', 'resolved'].map(key => e(key) + ': ' + Math.max(0, Number(group.status_counts[key] || 0))).join(' · ') : 'Status counts unavailable';
+      const overridden = group.analyst_override && typeof group.analyst_override.priority === 'string';
+      const effective = typeof group.effective_priority === 'string' ? group.effective_priority : group.suggested_priority;
+      const latest = typeof group.latest_alert_id === 'string' && /^[0-9a-f-]{36}$/i.test(group.latest_alert_id)
+        ? '<button class="btn secondary" type="button" data-focus-group-alert="' + e(group.latest_alert_id) + '">Open latest alert</button>' : '';
+      const overrideForm = id ? '<form class="formrow" data-priority-override-form="' + e(id) + '">' +
+        '<label class="hint">Analyst priority override <select class="field" name="priority" aria-label="Override priority">' +
+        ['low', 'medium', 'high', 'critical'].map(priority => '<option value="' + priority + '"' + (priority === effective ? ' selected' : '') + '>' + priority + '</option>').join('') +
+        '</select></label><textarea class="field" name="rationale" maxlength="2000" required aria-label="Override rationale" placeholder="Explain why the suggested priority should change"></textarea>' +
+        '<button class="btn secondary" type="submit">Append override to audit log</button></form>' : '<p class="hint">Override unavailable: group identifier is invalid.</p>';
+      return '<article class="card" data-alert-group="' + e(id) + '">' +
+        '<h3>Watch ' + e(group.watch_id || 'unavailable') + ' · rule ' + e(group.rule || 'unavailable') + '</h3>' +
+        '<p><strong>Triage score: ' + Math.max(0, Math.min(100, Number(group.priority_score || 0))) + '/100</strong> · suggested ' +
+        e(group.suggested_priority || 'unknown') + ' · ' + (overridden ? 'analyst override: ' : 'effective: ') + e(effective || 'unknown') + '</p>' +
+        '<p class="hint">Observed severity: ' + e(group.highest_severity || 'unknown') + ' · alerts: ' +
+        Math.max(0, Number(group.alert_count || 0)) + ' · ' + counts + '</p>' +
+        (components ? '<details><summary>Explain score components</summary><ul>' + components + '</ul></details>' : '') +
+        '<p class="hint">' + e(group.priority_limitations || 'Triage heuristic only; not a risk score or attribution.') + '</p>' +
+        latest + overrideForm + '</article>';
+    }).join('');
+    const pagination = '<div class="formrow">' +
+      '<button class="btn secondary" type="button" data-group-page-offset="' + Math.max(0, state.offset - 50) + '"' +
+      (state.offset <= 0 ? ' disabled' : '') + '>Previous groups</button>' +
+      '<span class="hint">Showing ' + state.items.length + ' of ' + Math.max(0, Number(state.groupCount || 0)) + ' visible groups</span>' +
+      '<button class="btn secondary" type="button" data-group-page-offset="' + e(state.nextOffset) + '"' +
+      (!state.hasMore || !Number.isInteger(state.nextOffset) ? ' disabled' : '') + '>Next groups</button></div>';
+    return '<section class="card" aria-label="Server-side monitoring priority groups"><p class="hint">Server-grouped persisted alerts. Scores are explainable triage heuristics, not risk scores or attribution. Amounts are not valued across assets.</p>' +
+      (cards || '<p class="empty">No groups on this page.</p>') + pagination + '</section>';
+  }
+
+  async function loadServerPriorityGroups(offset = 0) {
+    serverGroupsState = {...serverGroupsState, status: 'loading', offset, items: [], hasMore: false, nextOffset: null};
+    renderAlertRows(currentAlertItems);
+    try {
+      const params = new URLSearchParams({limit: '50', offset: String(Math.max(0, Number(offset) || 0))});
+      const result = await api('/api/v1/monitoring/alert-groups?' + params.toString());
+      if (!result || !Array.isArray(result.items)) throw new Error('invalid response');
+      serverGroupsState = {
+        status: result.items.length ? 'loaded' : 'empty',
+        items: result.items,
+        hasMore: result.has_more === true,
+        nextOffset: Number.isInteger(result.next_offset) ? result.next_offset : null,
+        offset: Number.isInteger(result.offset) ? result.offset : Math.max(0, Number(offset) || 0),
+        groupCount: Number.isFinite(Number(result.group_count)) ? Number(result.group_count) : result.items.length
+      };
+    } catch (_) {
+      serverGroupsState = {...serverGroupsState, status: 'error', items: [], hasMore: false, nextOffset: null};
+    }
+    renderAlertRows(currentAlertItems);
+  }
+
+  async function submitPriorityOverride(form) {
+    const groupId = form.dataset.priorityOverrideForm || '';
+    const priority = (form.elements.priority && form.elements.priority.value || '').trim();
+    const rationale = (form.elements.rationale && form.elements.rationale.value || '').trim();
+    if (!/^[0-9a-f]{64}$/.test(groupId) || !['low', 'medium', 'high', 'critical'].includes(priority) || !rationale) {
+      notify('Choose a priority and enter an analyst rationale.', 'error');
+      return;
+    }
+    try {
+      await api('/api/v1/monitoring/alert-groups/' + encodeURIComponent(groupId) + '/priority-override', {
+        method: 'POST', body: JSON.stringify({priority, rationale})
+      });
+      notify('Analyst priority override recorded.', 'success');
+      await loadServerPriorityGroups(serverGroupsState.offset);
+    } catch (_) {
+      notify('The override could not be recorded. Check group visibility and try again.', 'error');
+    }
+  }
+
   function renderAlertRows(items) {
     currentAlertItems = Array.isArray(items) ? items : [];
     const groups = groupAlerts ? alertGroups(currentAlertItems) : currentAlertItems.map((item, index) => ({
@@ -75,8 +161,9 @@
       ]);
       group.items.forEach(alert => rows.push(alertRow(alert)));
     });
-    const toggle = `<div class="formrow" style="margin-bottom:8px"><button class="btn secondary" type="button" data-group-alerts aria-pressed="${groupAlerts ? 'true' : 'false'}">${groupAlerts ? 'Show individual alerts' : 'Group current page by watch and rule'}</button><span class="hint">Grouping covers only this loaded page. Severity is supplied by the alert API; no additional priority score is calculated.</span></div>`;
-    $('alTable').innerHTML = toggle + (rows.length ? table(['Raised', 'Severity', 'Alert', 'Address', 'Transaction', 'Status', 'Owner', 'Actions'], rows) : '<div class="empty">No alerts on this page</div>');
+    const toggle = \`<div class="formrow" style="margin-bottom:8px"><button class="btn secondary" type="button" data-group-alerts aria-pressed="\${groupAlerts ? 'true' : 'false'}">\${groupAlerts ? 'Show individual alerts' : 'Group current page by watch and rule'}</button><span class="hint">Current-page grouping is a display aid. Server triage groups use persisted alerts and explain their inputs.</span><button class="btn secondary" type="button" data-server-priority-groups aria-pressed="\${serverGroupsOpen ? 'true' : 'false'}">\${serverGroupsOpen ? 'Hide server priority groups' : 'Load server priority groups'}</button></div>\`;
+    const serverPanel = serverGroupsOpen ? renderServerPriorityGroups() : '';
+    $('alTable').innerHTML = toggle + serverPanel + (rows.length ? table(['Raised', 'Severity', 'Alert', 'Address', 'Transaction', 'Status', 'Owner', 'Actions'], rows) : '<div class="empty">No alerts on this page</div>');
   }
   // A link in an alert email (?alert=<id>#watchlist) opens that one alert with its actions (acknowledge, assign,
   // comment, create or open its case). "Show all alerts" returns to the normal list.
@@ -244,6 +331,14 @@
     $('alTable').addEventListener('click', ev => {
       const groupToggle = ev.target.closest('[data-group-alerts]');
       if (groupToggle) { groupAlerts = !groupAlerts; renderAlertRows(currentAlertItems); return; }
+      const serverToggle = ev.target.closest('[data-server-priority-groups]');
+      if (serverToggle) { serverGroupsOpen = !serverGroupsOpen; if (serverGroupsOpen) loadServerPriorityGroups(0); else renderAlertRows(currentAlertItems); return; }
+      const reloadGroups = ev.target.closest('[data-reload-server-groups]');
+      if (reloadGroups) { loadServerPriorityGroups(serverGroupsState.offset); return; }
+      const groupPage = ev.target.closest('[data-group-page-offset]');
+      if (groupPage && !groupPage.disabled) { loadServerPriorityGroups(Number(groupPage.dataset.groupPageOffset)); return; }
+      const groupAlert = ev.target.closest('[data-focus-group-alert]');
+      if (groupAlert && /^[0-9a-f-]{36}$/i.test(groupAlert.dataset.focusGroupAlert || '')) { focusAlert = groupAlert.dataset.focusGroupAlert; loadAlerts(true); return; }
       const linked = ev.target.closest('[data-open-alert-case]');
       if (linked) {
         location.hash = '#cases';
@@ -259,6 +354,8 @@
       if (sel) assignAlert(sel.dataset.assign, sel.value);
     });
     $('alTable').addEventListener('submit', ev => {
+      const override = ev.target.closest && ev.target.closest('[data-priority-override-form]');
+      if (override) { ev.preventDefault(); submitPriorityOverride(override); return; }
       const form = ev.target.closest && ev.target.closest('[data-alc-form]');
       if (form) { ev.preventDefault(); addComment(form); }
     });
