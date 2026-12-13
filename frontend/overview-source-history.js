@@ -156,5 +156,5 @@
       maybeMount();
     });
   }
-  root.overviewSourceHistory = { normalizeHistory, displayValue, renderHistory };
+  root.overviewSourceHistory = { normalizeHistory, displayValue, renderHistory, load };
 })(globalThis);
