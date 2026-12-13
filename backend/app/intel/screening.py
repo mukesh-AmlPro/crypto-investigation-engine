@@ -367,7 +367,7 @@ def _ensure_disposition_schema(db):
 
 def _disposition_subject(db, payload, user):
     import re
-    from app.chains.registry import ALL_NETWORKS, EVM_CONFIG, get_adapter
+    from app.chains.registry import ALL_NETWORKS, get_adapter
     if payload.network not in ALL_NETWORKS:
         raise HTTPException(status_code=404, detail="Unsupported network")
     subject_id = payload.subject_id.strip()
