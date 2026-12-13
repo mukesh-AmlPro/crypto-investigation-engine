@@ -366,17 +366,54 @@ def _ensure_disposition_schema(db):
 
 
 def _disposition_subject(db, payload, user):
-    from app.chains.registry import ALL_NETWORKS
+    import re
+    from app.chains.registry import ALL_NETWORKS, EVM_CONFIG, get_adapter
     if payload.network not in ALL_NETWORKS:
         raise HTTPException(status_code=404, detail="Unsupported network")
+    subject_id = payload.subject_id.strip()
+    if not subject_id:
+        raise HTTPException(status_code=422, detail="A non-empty subject ID is required")
     if payload.subject_type == "alert":
         from app.intel import monitoring
         monitoring.ensure_schema(db)
-        alert = monitoring._get_alert(db, payload.subject_id, user)
+        alert = monitoring._get_alert(db, subject_id, user)
         if alert["network"] != payload.network:
             raise HTTPException(status_code=422, detail="Alert network does not match")
-        return alert["case_id"] or payload.case_id
-    return payload.case_id
+        return alert["case_id"] or payload.case_id, subject_id
+    if payload.network not in ORDER:
+        raise HTTPException(status_code=404, detail="Unsupported network")
+    if payload.subject_type == "address":
+        try:
+            subject_id = get_adapter(payload.network).validate(subject_id)
+        except (InvalidAddress, ValueError):
+            raise HTTPException(status_code=422, detail="Invalid address for the selected network")
+        return payload.case_id, subject_id
+
+    # Offline shape validation only. No transaction provider is called here.
+    if payload.network in EVM_CONFIG:
+        valid = bool(re.fullmatch(r"0x[0-9a-fA-F]{64}", subject_id))
+    elif payload.network in {"bitcoin", "litecoin", "dogecoin", "bitcoin-cash", "cardano",
+                             "tron", "xrp-ledger", "polkadot", "cosmos", "stellar", "monero"}:
+        valid = bool(re.fullmatch(r"[0-9a-fA-F]{64}", subject_id))
+    elif payload.network in {"near", "solana", "sui"}:
+        from app.chains.validation import b58decode
+        try:
+            decoded = b58decode(subject_id)
+            expected_length = 64 if payload.network == "solana" else 32
+            valid = len(decoded) == expected_length
+        except (InvalidAddress, ValueError):
+            valid = False
+    elif payload.network == "algorand":
+        valid = bool(re.fullmatch(r"[A-Z2-7]{52}", subject_id))
+    elif payload.network == "ton":
+        valid = bool(re.fullmatch(r"(?:[0-9a-fA-F]{64}|[A-Za-z0-9_-]{43,44})", subject_id))
+    elif payload.network == "aptos":
+        valid = bool(re.fullmatch(r"0x[0-9a-fA-F]{64}", subject_id))
+    else:
+        valid = False
+    if not valid:
+        raise HTTPException(status_code=422, detail="Invalid or unsupported transaction hash format for this network")
+    return payload.case_id, subject_id
 
 
 @router.post("/dispositions", status_code=201)
@@ -392,7 +429,7 @@ def create_screening_disposition(payload: ScreeningDispositionIn, user=Depends(g
     created_at = _DispositionDateTime.now(_DispositionTimezone.utc).isoformat()
     with connect() as db:
         _ensure_disposition_schema(db)
-        case_id = _disposition_subject(db, payload, user)
+        case_id, subject_id = _disposition_subject(db, payload, user)
         if case_id:
             from app.case_management import ensure_case
             ensure_case(db, case_id, user)
