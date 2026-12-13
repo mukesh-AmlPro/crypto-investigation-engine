@@ -685,7 +685,6 @@ Tracked subfeatures: 329 · verification progress: 0.00%
 | S13.10.03 | S13.10 | Competitor matrix | NOT STARTED | 0.00% | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. |
 | S13.11.01 | S13.11 | Investigator productivity benchmark | NOT STARTED | 0.00% | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. |
 
-
 ## Waiting on the owner
 
 - **S8.6** Evidence ledger: ID, type, source, capture/retrieval/publication time, raw snapshot, hash, analyst, verification status, limitations, linked findings: Run focused backend and regression tests from a clean isolated checkout, verify exact-head CI, then reassess integration.
