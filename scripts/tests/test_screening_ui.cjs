@@ -199,3 +199,23 @@ test('empty sanctions evidence needs a current snapshot and complete match group
   assert.match(mixed, /missing or malformed/);
   assert.match(mixed, /synthetic-address/);
 });
+
+test('address and transaction screening never style unknown results as a direct non-match', async () => {
+  for (const transaction of [false, true]) {
+    const { element, replies } = dashboard();
+    const statuses = ['No Direct Match Found', 'Insufficient Data', 'Official Sanctions Match',
+      'constructor', '<new classification>', null];
+    replies.push({network:'bitcoin', invalid:[], invalid_addresses:[], tx_hash:'fixture',
+      counts:{'constructor':1, 'No Direct Match Found':1}, transaction:{source:'fixture'},
+      results:statuses.map(status => ({...row, status}))});
+    await element(transaction ? 'scTxForm' : 'scForm').listeners.submit(submit);
+    const html = element(transaction ? 'scTxResult' : 'scResult').innerHTML;
+    assert.equal((html.match(/class="badge b-ok"/g) || []).length, 2);
+    assert.match(html, /b-ok">No Direct Match Found</);
+    assert.match(html, /b-bad">Official Sanctions Match</);
+    assert.match(html, /b-warn">Insufficient Data</);
+    assert.match(html, /b-warn">Unrecognized result: constructor: 1</);
+    assert.match(html, /b-warn">Unrecognized result: &lt;new classification&gt;</);
+    assert.match(html, /b-warn">Result unavailable</);
+  }
+});

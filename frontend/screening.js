@@ -3,8 +3,22 @@
 (function () {
   const e = s => escapeHtml(s);
   let last = null, lastTx = null;
-  const cls = s => ({'Official Sanctions Match': 'b-bad', 'Verified Illicit Attribution': 'b-bad', 'High-Risk Exposure': 'b-bad',
-                     'Suspicious / Under Review': 'b-warn', 'Insufficient Data': 'b-warn'}[s] || 'b-ok');
+  const screeningStyles = new Map([
+    ['Official Sanctions Match', 'b-bad'],
+    ['Verified Illicit Attribution', 'b-bad'],
+    ['High-Risk Exposure', 'b-bad'],
+    ['Suspicious / Under Review', 'b-warn'],
+    ['Insufficient Data', 'b-warn'],
+    ['No Direct Match Found', 'b-ok']
+  ]);
+
+  function screeningBadge(status, count) {
+    const style = screeningStyles.get(status) || 'b-warn';
+    const label = screeningStyles.has(status) ? status :
+      (typeof status === 'string' && status.trim() ? 'Unrecognized result: ' + status : 'Result unavailable');
+    const suffix = count === undefined ? '' : ': ' + e(String(count));
+    return '<span class="badge ' + style + '">' + e(label) + suffix + '</span>';
+  }
 
   function sourceLink(label, url) {
     if (url) {
@@ -108,10 +122,10 @@
 
   function render(d) {
     const net = d.network;
-    const counts = Object.entries(d.counts).filter(([, n]) => n).map(([k, n]) => `<span class="badge ${cls(k)}">${e(k)}: ${n}</span>`).join(' ');
+    const counts = Object.entries(d.counts).filter(([, n]) => n).map(([k, n]) => screeningBadge(k, n)).join(' ');
     $('scResult').innerHTML = `<p>${counts || 'No valid addresses.'}</p>` +
       (d.invalid.length ? `<div class="message error">${d.invalid.map(i => `${e(i.address)}: ${e(i.reason)}`).join('<br>')}</div>` : '') +
-      d.results.map(r => `<details class="ind ${r.status_rank <= 3 ? 'on' : ''}"><summary>${addrLink(net, r.address, r.address)} <span class="badge ${cls(r.status)}">${e(r.status)}</span></summary>` +
+      d.results.map(r => `<details class="ind ${r.status_rank <= 3 ? 'on' : ''}"><summary>${addrLink(net, r.address, r.address)} ${screeningBadge(r.status)}</summary>` +
         `<p><b>Why:</b> ${e(r.reasons.join(' '))}</p>` +
         sanctionsEvidence(r.address, r.sanctions) +
         (r.labels.length ? '<p><b>Labels (with source reliability):</b></p>' + table(['Label', 'Category', 'Classification', 'Source', 'Reviewed'], r.labels.map(l => [e(l.label), e(l.category), e(l.classification),
@@ -159,7 +173,7 @@
       });
       lastTx = d; $('scTxCsv').classList.remove('hidden');
       const counts = Object.entries(d.counts).filter(([, n]) => n)
-        .map(([k, n]) => '<span class="badge ' + cls(k) + '">' + e(k) + ': ' + n + '</span>').join(' ');
+        .map(([k, n]) => screeningBadge(k, n)).join(' ');
       const txMeta = [d.transaction.status, d.transaction.block != null ? 'Block ' + d.transaction.block : '',
         d.transaction.timestamp ? fmtTime(d.transaction.timestamp) : '',
         d.transaction.fee != null ? 'Fee ' + d.transaction.fee + ' ' + (d.transaction.fee_asset || '') : ''].filter(Boolean).join(' · ');
@@ -170,7 +184,7 @@
         '<p class="hint">' + e(txMeta) + ' · ' + txSource + '</p>' +
         '<p>' + (counts || 'No screening results') + '</p>' +
         (d.results.length ? table(['Address', 'Screening result', 'Reason'], d.results.map(r => [
-          addrLink(network, r.address, r.address), '<span class="badge ' + cls(r.status) + '">' + e(r.status) + '</span>',
+          addrLink(network, r.address, r.address), screeningBadge(r.status),
           e(r.reasons.concat(r.data_gaps || []).join(' '))
         ])) : '') +
         (d.invalid_addresses.length ? '<p class="hint">Skipped invalid participant addresses: ' +
