@@ -59,3 +59,49 @@ test('homepage has one resources collection and an eight-module tour', () => {
   assert.match(html, /@media\(max-width:620px\)\{\.resources-grid/);
 });
 
+
+test('tour links tabs to panels and stops scheduling frames during keyboard use and reduced motion', () => {
+  const field = () => ({
+    classList:{toggle() {}, add() {}, remove() {}},
+    style:{setProperty(k, v) { this[k] = v; }, getPropertyValue(k) { return this[k]; }},
+    setAttribute(k, v) { this[k] = v; }, addEventListener(k, fn) { this[k] = fn; },
+    focus() { this.focused = true; }
+  });
+  const tabs = Array.from({length:8}, field), scenes = Array.from({length:8}, field);
+  const root = field(), pause = field(), motion = field(), document = field();
+  root.querySelectorAll = selector => selector === '.ttab' ? tabs : scenes;
+  document.getElementById = id => id === 'tour' ? root : pause;
+  const matchMedia = query => query.includes('reduced-motion') ? motion : {matches:false};
+  const frames = new Set();
+  let next = 0;
+  vm.runInNewContext(read('tour.js'), {
+    document, window:{matchMedia}, matchMedia, performance:{now:() => 0},
+    requestAnimationFrame() { frames.add(++next); return next; },
+    cancelAnimationFrame(id) { frames.delete(id); }
+  });
+  assert.equal(frames.size, 1);
+  root.focusin({target:tabs[0]});
+  assert.equal(frames.size, 0);
+  root.keydown({target:tabs[0], key:'End', preventDefault() {}});
+  assert.equal(tabs[7].focused, true);
+  assert.equal(tabs[7]['aria-controls'], scenes[7].id);
+  assert.equal(scenes[7]['aria-labelledby'], tabs[7].id);
+  assert.equal(scenes[7].role, 'tabpanel');
+  assert.deepEqual(tabs.filter(t => t.tabIndex === 0), [tabs[7]]);
+  root.keydown({target:pause, key:'Home', preventDefault() { assert.fail('caught non-tab key'); }});
+  root.focusout({relatedTarget:null});
+  assert.equal(frames.size, 1);
+  motion.matches = true;
+  motion.change();
+  assert.equal(frames.size, 0);
+  assert.equal(pause.hidden, true);
+  motion.matches = false;
+  motion.change();
+  pause.click();
+  assert.equal(frames.size, 0);
+  pause.click();
+  assert.equal(frames.size, 1);
+  document.hidden = true;
+  document.visibilitychange();
+  assert.equal(frames.size, 0);
+});

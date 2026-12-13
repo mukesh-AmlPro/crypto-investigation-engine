@@ -4,13 +4,24 @@
   const root = document.getElementById('tour');
   if (!root) return;
   const tabs = [...root.querySelectorAll('.ttab')], scenes = [...root.querySelectorAll('.scene')];
-  const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const motion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+  const btn = document.getElementById('tourPause');
+  if (!btn || !tabs.length || tabs.length !== scenes.length) return;
   const DUR = 7000;
   let idx = 0, timer = null, started = 0, paused = false, visible = false;
 
+  tabs.forEach((tab, i) => {
+    tab.id = 'tour-tab-' + i;
+    const scene = scenes[i];
+    scene.id = 'tour-panel-' + i;
+    scene.setAttribute('role', 'tabpanel');
+    scene.setAttribute('aria-labelledby', tab.id);
+    tab.setAttribute('aria-controls', scene.id);
+  });
+
   function show(i) {
     idx = (i + scenes.length) % scenes.length;
-    tabs.forEach((t, k) => { t.classList.toggle('on', k === idx); t.setAttribute('aria-selected', String(k === idx)); t.style.setProperty('--p', '0'); });
+    tabs.forEach((t, k) => { t.tabIndex = k === idx ? 0 : -1; t.classList.toggle('on', k === idx); t.setAttribute('aria-selected', String(k === idx)); t.style.setProperty('--p', '0'); });
     scenes.forEach((s, k) => {
       s.classList.remove('play');
       s.hidden = k !== idx;
@@ -20,34 +31,68 @@
     scenes[idx].classList.add('play');
     started = performance.now();
   }
+  let focused = false;
   function tick(now) {
-    if (!paused && visible && !reduced) {
-      const p = Math.min(1, (now - started) / DUR);
-      tabs[idx].style.setProperty('--p', String(p));
-      if (p >= 1) show(idx + 1);
-    } else {
-      started = now - (parseFloat(tabs[idx].style.getPropertyValue('--p')) || 0) * DUR;
-    }
+    const progress = Math.min(1, Math.max(0, (now - started) / DUR));
+    tabs[idx].style.setProperty('--p', String(progress));
+    if (progress >= 1) show(idx + 1);
     timer = requestAnimationFrame(tick);
   }
-  tabs.forEach((t, k) => t.addEventListener('click', () => show(k)));
-  root.addEventListener('keydown', e => {
-    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); show(idx + 1); tabs[idx].focus(); }
-    if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); show(idx - 1); tabs[idx].focus(); }
+
+  function syncPlayback() {
+    btn.hidden = !!motion?.matches;
+    const running = visible && !document.hidden && !paused && !focused && !btn.hidden;
+    // A keyboard-selected scene must still be able to reveal its content.
+    root.classList.toggle('paused', paused || !visible || document.hidden);
+    if (running && timer === null) {
+      started = performance.now() - (parseFloat(tabs[idx].style.getPropertyValue('--p')) || 0) * DUR;
+      timer = requestAnimationFrame(tick);
+    } else if (!running && timer !== null) {
+      cancelAnimationFrame(timer);
+      timer = null;
+    }
+  }
+
+  tabs.forEach((tab, k) => tab.addEventListener('click', () => show(k)));
+  root.addEventListener('focusin', event => {
+    focused = tabs.includes(event.target);
+    syncPlayback();
   });
-  const btn = document.getElementById('tourPause');
+  root.addEventListener('focusout', event => {
+    focused = tabs.includes(event.relatedTarget);
+    syncPlayback();
+  });
+  root.addEventListener('keydown', event => {
+    const index = tabs.indexOf(event.target);
+    if (index < 0) return;
+    let next;
+    switch (event.key) {
+      case 'Home': next = 0; break;
+      case 'End': next = tabs.length - 1; break;
+      case 'ArrowRight': case 'ArrowDown': next = index + 1; break;
+      case 'ArrowLeft': case 'ArrowUp': next = index - 1; break;
+      default: return;
+    }
+    event.preventDefault();
+    show(next);
+    tabs[idx].focus();
+  });
   btn.addEventListener('click', () => {
     paused = !paused;
     btn.textContent = paused ? '▶ Play' : '❚❚ Pause';
     btn.setAttribute('aria-pressed', String(paused));
-    root.classList.toggle('paused', paused);
+    syncPlayback();
   });
-  if (reduced) { btn.hidden = true; }
-  if ('IntersectionObserver' in window) {
-    new IntersectionObserver(es => es.forEach(e => { visible = e.isIntersecting; })).observe(root);
-  } else visible = true;
   show(0);
-  timer = requestAnimationFrame(tick);
+  motion?.addEventListener?.('change', syncPlayback);
+  document.addEventListener('visibilitychange', syncPlayback);
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(entries => {
+      visible = entries[entries.length - 1].isIntersecting;
+      syncPlayback();
+    }).observe(root);
+  } else visible = true;
+  syncPlayback();
 })();
 
 // 3D tilt + spotlight border on module and solution cards (pointer devices only; respects reduced motion).
