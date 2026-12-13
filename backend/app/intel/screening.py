@@ -321,3 +321,120 @@ async def screen_transaction(payload: ScreenTransactionIn, user=Depends(get_curr
         raise
     finish_search(reservation, True)
     return result
+
+
+# Analyst dispositions are separate review records. They never modify sanctions,
+# intelligence labels, alerts, or risk calculations.
+from typing import Literal as _DispositionLiteral
+import uuid as _disposition_uuid
+from datetime import datetime as _DispositionDateTime, timezone as _DispositionTimezone
+from fastapi import Query as _DispositionQuery
+
+
+class ScreeningDispositionIn(BaseModel):
+    model_config = {"extra": "forbid"}
+    network: str = Field(pattern=r"^[a-z0-9-]{2,40}$")
+    subject_type: _DispositionLiteral["address", "transaction", "alert"]
+    subject_id: str = Field(min_length=1, max_length=256)
+    decision: _DispositionLiteral["confirm", "reject", "escalate"]
+    rationale: str = Field(min_length=1, max_length=2000)
+    case_id: str | None = Field(default=None, min_length=1, max_length=80)
+
+
+def _ensure_disposition_schema(db):
+    db.execute("""CREATE TABLE IF NOT EXISTS screening_dispositions (
+        id TEXT PRIMARY KEY,
+        tenant_id TEXT NOT NULL,
+        network TEXT NOT NULL,
+        subject_type TEXT NOT NULL CHECK(subject_type IN ('address','transaction','alert')),
+        subject_id TEXT NOT NULL,
+        decision TEXT NOT NULL CHECK(decision IN ('confirm','reject','escalate')),
+        rationale TEXT NOT NULL,
+        case_id TEXT,
+        analyst_user_id TEXT NOT NULL,
+        analyst_email TEXT NOT NULL,
+        created_at TEXT NOT NULL
+    )""")
+    db.execute("""CREATE INDEX IF NOT EXISTS idx_screening_disposition_subject
+                  ON screening_dispositions(tenant_id,network,subject_type,subject_id,created_at)""")
+    db.execute("""CREATE TRIGGER IF NOT EXISTS screening_dispositions_no_update
+                  BEFORE UPDATE ON screening_dispositions
+                  BEGIN SELECT RAISE(ABORT, 'screening dispositions are append-only'); END""")
+    db.execute("""CREATE TRIGGER IF NOT EXISTS screening_dispositions_no_delete
+                  BEFORE DELETE ON screening_dispositions
+                  BEGIN SELECT RAISE(ABORT, 'screening dispositions are append-only'); END""")
+
+
+def _disposition_subject(db, payload, user):
+    from app.chains.registry import ALL_NETWORKS
+    if payload.network not in ALL_NETWORKS:
+        raise HTTPException(status_code=404, detail="Unsupported network")
+    if payload.subject_type == "alert":
+        from app.intel import monitoring
+        monitoring.ensure_schema(db)
+        alert = monitoring._get_alert(db, payload.subject_id, user)
+        if alert["network"] != payload.network:
+            raise HTTPException(status_code=422, detail="Alert network does not match")
+        return alert["case_id"] or payload.case_id
+    return payload.case_id
+
+
+@router.post("/dispositions", status_code=201)
+def create_screening_disposition(payload: ScreeningDispositionIn, user=Depends(get_current_user)):
+    rationale = payload.rationale.strip()
+    subject_id = payload.subject_id.strip()
+    if not rationale:
+        raise HTTPException(status_code=422, detail="A non-empty rationale is required")
+    if not subject_id:
+        raise HTTPException(status_code=422, detail="A non-empty subject ID is required")
+    tenant_id = str(user.get("tenant_id") or "default")
+    disposition_id = str(_disposition_uuid.uuid4())
+    created_at = _DispositionDateTime.now(_DispositionTimezone.utc).isoformat()
+    with connect() as db:
+        _ensure_disposition_schema(db)
+        case_id = _disposition_subject(db, payload, user)
+        if case_id:
+            from app.case_management import ensure_case
+            ensure_case(db, case_id, user)
+        db.execute("BEGIN IMMEDIATE")
+        db.execute("""INSERT INTO screening_dispositions
+                      (id,tenant_id,network,subject_type,subject_id,decision,rationale,case_id,
+                       analyst_user_id,analyst_email,created_at)
+                      VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
+                   (disposition_id, tenant_id, payload.network, payload.subject_type, subject_id,
+                    payload.decision, rationale, case_id, str(user.get("id") or ""),
+                    str(user.get("email") or ""), created_at))
+        details = {"disposition_id": disposition_id, "network": payload.network,
+                   "subject_type": payload.subject_type, "subject_id": subject_id,
+                   "decision": payload.decision, "rationale": rationale, "case_id": case_id}
+        audit.record(db, "screening.disposition_recorded", actor=user,
+                     target_type="screening_disposition", target_id=disposition_id,
+                     tenant_id=tenant_id, details=details)
+        if case_id:
+            from app.case_management import record_event
+            record_event(db, case_id, "screening_disposition_recorded", user.get("email", ""),
+                         details, user=user)
+    return {"id": disposition_id, "network": payload.network, "subject_type": payload.subject_type,
+            "subject_id": subject_id, "decision": payload.decision, "rationale": rationale,
+            "case_id": case_id, "analyst_user_id": str(user.get("id") or ""),
+            "analyst_email": str(user.get("email") or ""), "created_at": created_at,
+            "meaning": "Analyst review only; this record does not change sanctions facts or risk scores."}
+
+
+@router.get("/dispositions")
+def list_screening_dispositions(network: str = _DispositionQuery(min_length=2, max_length=40),
+                                 subject_type: _DispositionLiteral["address", "transaction", "alert"] = "address",
+                                 subject_id: str = _DispositionQuery(min_length=1, max_length=256),
+                                 limit: int = _DispositionQuery(default=100, ge=1, le=500),
+                                 user=Depends(get_current_user)):
+    tenant_id = str(user.get("tenant_id") or "default")
+    with connect() as db:
+        _ensure_disposition_schema(db)
+        rows = db.execute("""SELECT id,network,subject_type,subject_id,decision,rationale,case_id,
+                                    analyst_user_id,analyst_email,created_at
+                             FROM screening_dispositions
+                             WHERE tenant_id=? AND network=? AND subject_type=? AND subject_id=?
+                             ORDER BY created_at DESC,id DESC LIMIT ?""",
+                          (tenant_id, network, subject_type, subject_id, limit)).fetchall()
+    return {"items": [dict(row) for row in rows],
+            "meaning": "Analyst review history only; it does not change sanctions facts or risk scores."}
