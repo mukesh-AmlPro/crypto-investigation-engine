@@ -6,6 +6,8 @@ Mission: Detect Early. Investigate Deeply. Verify Everything. Prevent Financial 
 
 Expanded V2 strategy and acceptance gates: [V2 mission](docs/roadmap/V2_MISSION.md).
 
+100 researched future-crypto-crime features mapped to existing granular tracker IDs: [feature coverage crosswalk](docs/roadmap/FUTURE_THREAT_FEATURE_COVERAGE.md).
+
 ## Overall: 37.85% ▓▓▓▓░░░░░░
 
 Monochrome progress bars and percentages; status labels indicate verification stage.
