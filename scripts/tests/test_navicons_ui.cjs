@@ -31,7 +31,7 @@ test('workspace guide is bilingual, expandable and keyboard-accessible', () => {
   assert.match(shell, /<section lang="en" aria-labelledby="guideEnglish">/);
   assert.match(shell, /<section lang="hi" aria-labelledby="guideHindi">/);
   assert.match(shell, /Press \/ to focus global search/);
-  assert.match(shell, /Escape to close an open transaction drawer/);
+  assert.match(shell, /<span lang="en">Workspace guide<\/span> \/ <span lang="hi">[^<]+<\/span><\/summary>/);
   assert.match(shell, /Press Escape to close an open transaction drawer/);
   assert.match(shell, /tab to move between controls and Enter or Space to activate them/i);
   assert.match(shell, /button to switch between light and dark themes/i);
