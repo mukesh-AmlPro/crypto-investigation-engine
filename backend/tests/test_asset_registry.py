@@ -26,6 +26,37 @@ def test_asset_identifiers_are_chain_specific_and_source_attributed():
     assert usdc_eth["asset_id"] != usdc_base["asset_id"]
     assert not any("linked_asset" in item or "bridge_counterpart" in item for item in records)
 
+    expected = {
+        ("USDC", "ethereum", "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+         "https://developers.circle.com/stablecoins/usdc-contract-addresses"),
+        ("USDC", "arbitrum-one", "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+         "https://developers.circle.com/stablecoins/usdc-contract-addresses"),
+        ("USDC", "avalanche-c", "0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E",
+         "https://developers.circle.com/stablecoins/usdc-contract-addresses"),
+        ("USDC", "base", "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+         "https://developers.circle.com/stablecoins/usdc-contract-addresses"),
+        ("USDC", "optimism", "0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85",
+         "https://developers.circle.com/stablecoins/usdc-contract-addresses"),
+        ("USDC", "polygon", "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
+         "https://developers.circle.com/stablecoins/usdc-contract-addresses"),
+        ("USDC", "solana", "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+         "https://developers.circle.com/stablecoins/usdc-contract-addresses"),
+        ("USDT", "ethereum", "0xdac17f958d2ee523a2206206994597c13d831ec7",
+         "https://tether.to/en/supported-protocols/"),
+        ("USDT", "avalanche-c", "0x9702230a8ea53601f5cd2dc00fdbc13d4df4a8c7",
+         "https://tether.to/en/supported-protocols/"),
+        ("USDT", "celo", "0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e",
+         "https://tether.to/en/supported-protocols/"),
+        ("USDT", "tron", "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t",
+         "https://tether.to/en/supported-protocols/"),
+        ("USDT", "solana", "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+         "https://tether.to/en/supported-protocols/"),
+    }
+    assert {
+        (item["symbol"], item["network"], item["identifier"], item["source_url"])
+        for item in records
+    } == expected
+
 
 def test_bridge_registry_projects_official_pack_with_uncertainty():
     snapshot = asset_registry.registry_snapshot()
@@ -61,3 +92,8 @@ def test_registry_api_is_mounted_and_readable_for_investigator():
         app.dependency_overrides.pop(get_current_user, None)
     assert response.status_code == 200
     assert response.json()["asset_count"] >= 10
+
+
+def test_registry_api_rejects_anonymous_access():
+    response = TestClient(app).get("/api/v1/assets/registry")
+    assert response.status_code == 401
