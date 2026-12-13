@@ -103,3 +103,17 @@ test('loading and profile-error states are explicit and can refresh from the wal
   assert.match(panel.innerHTML, /wallet profile request failed/);
 });
 
+
+test('duplicate gap and step IDs never resolve by response order', () => {
+  const gap = {id:'<gap>', missing:'ambiguous detail', observed:'synthetic'};
+  const step = {id:'duplicate', action:'ambiguous action', evidence_gap_ids:['<gap>']};
+  const html = guidanceApi().renderGuidance({
+    evidence_gaps:[gap, gap, gap, {...gap,id:'unique',missing:'known detail'}],
+    next_steps:[step, step, {id:'valid',action:'Check source',evidence_gap_ids:['<gap>', 'unique', 'unique', null, ' ']}]
+  });
+  assert.match(html, /Duplicate evidence gap ID omitted: &lt;gap&gt;/);
+  assert.match(html, /Duplicate next step ID omitted: duplicate/);
+  assert.match(html, /Invalid evidence-gap links omitted for step: valid/);
+  assert.match(html, /Addresses evidence gap\(s\): unique<\/p>/);
+  assert.doesNotMatch(html, /<gap>|ambiguous detail|ambiguous action|not present in evidence_gaps/);
+});

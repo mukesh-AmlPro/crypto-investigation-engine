@@ -20,18 +20,32 @@
     const gapList = Array.isArray(assistant.evidence_gaps) ? assistant.evidence_gaps : null;
     const stepList = Array.isArray(assistant.next_steps) ? assistant.next_steps : null;
     const gaps = new Map();
+    const returnedIds = new Set(gapList?.map(gap => gap?.id));
     const warnings = [];
+
+    function uniqueRecords(records, label) {
+      const seen = new Set(), duplicates = new Set();
+      for (const record of records) {
+        const id = record?.id;
+        if (typeof id !== 'string' || !id.trim()) continue;
+        if (seen.has(id)) duplicates.add(id);
+        seen.add(id);
+      }
+      for (const id of duplicates) warnings.push('Duplicate ' + label + ' ID omitted: ' + id);
+      return records.filter(record => !duplicates.has(record?.id));
+    }
 
     if (!hasGaps) warnings.push('The API response did not include evidence_gaps; this backend response does not expose gap guidance.');
     else if (!gapList) warnings.push('The API returned evidence_gaps in an unsupported shape.');
     else {
-      for (const gap of gapList) {
+      for (const gap of uniqueRecords(gapList, 'evidence gap')) {
         if (!gap || typeof gap !== 'object' || typeof gap.id !== 'string' || !gap.id.trim() ||
-            typeof gap.missing !== 'string' || typeof gap.observed !== 'string') {
+            typeof gap.missing !== 'string' || !gap.missing.trim() ||
+            typeof gap.observed !== 'string' || !gap.observed.trim()) {
           warnings.push('An evidence gap was omitted because its stable ID or evidence description was unavailable.');
           continue;
         }
-        if (!gaps.has(gap.id)) gaps.set(gap.id, gap);
+        gaps.set(gap.id, gap);
       }
     }
 
@@ -46,21 +60,24 @@
         '<li><b>' + e(gap.id) + '</b> · Missing: ' + e(gap.missing) + ' · Observed: ' + e(gap.observed) + '</li>'
       ).join('') + '</ul>');
     } else if (gapList && gapList.length > 0) {
-      gapHtml.push('<p class="hint">Evidence-gap details are unavailable because the returned entries lacked required fields.</p>');
+      gapHtml.push('<p class="hint">Evidence-gap details are unavailable because no unambiguous entries with required fields were returned.</p>');
     }
 
     const stepHtml = [];
     if (stepList && stepList.length === 0) {
       stepHtml.push('<p class="hint">No deterministic next steps were returned by this assistant response.</p>');
     } else if (stepList) {
-      for (const step of stepList) {
+      for (const step of uniqueRecords(stepList, 'next step')) {
         if (!step || typeof step !== 'object' || typeof step.id !== 'string' || !step.id.trim() ||
-            typeof step.action !== 'string' || !Array.isArray(step.evidence_gap_ids)) {
+            typeof step.action !== 'string' || !step.action.trim() || !Array.isArray(step.evidence_gap_ids)) {
           warnings.push('A next step was omitted because its stable ID, action, or evidence-gap links were unavailable.');
           continue;
         }
-        const known = [...new Set(step.evidence_gap_ids.filter(id => typeof id === 'string' && gaps.has(id)))];
-        const unknown = [...new Set(step.evidence_gap_ids.filter(id => typeof id === 'string' && !gaps.has(id)))];
+        const ids = new Set(step.evidence_gap_ids);
+        const valid = [...ids].filter(id => typeof id === 'string' && id.trim());
+        if (valid.length !== ids.size) warnings.push('Invalid evidence-gap links omitted for step: ' + step.id);
+        const known = valid.filter(id => gaps.has(id));
+        const unknown = valid.filter(id => !gaps.has(id) && !returnedIds.has(id));
         const links = known.length
           ? '<p class="hint">Addresses evidence gap(s): ' + known.map(e).join(', ') + '</p>'
           : '<p class="hint">No linked evidence gap was returned for this step.</p>';
