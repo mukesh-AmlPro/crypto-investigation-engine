@@ -451,5 +451,20 @@ def list_screening_dispositions(network: str = _DispositionQuery(min_length=2, m
                              WHERE tenant_id=? AND network=? AND subject_type=? AND subject_id=?
                              ORDER BY created_at DESC,id DESC LIMIT ?""",
                           (tenant_id, network, subject_type, subject_id, limit)).fetchall()
-    return {"items": [dict(row) for row in rows],
+        visible = []
+        for row in rows:
+            if row["subject_type"] == "alert":
+                from app.intel import monitoring
+                try:
+                    monitoring.ensure_schema(db)
+                    monitoring._get_alert(db, row["subject_id"], user)
+                except HTTPException:
+                    continue
+            if row["case_id"]:
+                from app.case_management import can_edit_case
+                case = db.execute("SELECT * FROM cases WHERE id=?", (row["case_id"],)).fetchone()
+                if (case is None or case["tenant_id"] != tenant_id or not can_edit_case(case, user)):
+                    continue
+            visible.append(dict(row))
+    return {"items": visible,
             "meaning": "Analyst review history only; it does not change sanctions facts or risk scores."}
