@@ -25,6 +25,25 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Render roadmap candidate with Python (temporary)
+        shell: bash
+        run: |
+          set -euo pipefail
+          render_root="$RUNNER_TEMP/amlpro-roadmap-render"
+          mkdir -p "$render_root/scripts" "$render_root/docs/roadmap"
+          cp scripts/roadmap.py "$render_root/scripts/roadmap.py"
+          cp docs/roadmap/roadmap-render-candidate.json "$render_root/docs/roadmap/roadmap.json"
+          python "$render_root/scripts/roadmap.py"
+          python - <<'PY'
+          import base64
+          from pathlib import Path
+          text = base64.b64encode(Path("$RUNNER_TEMP/amlpro-roadmap-render/ROADMAP.md").read_bytes()).decode("ascii")
+          print("AMLPRO_ROADMAP_MD_BASE64_BEGIN")
+          for offset in range(0, len(text), 7000):
+              print(text[offset:offset + 7000])
+          print("AMLPRO_ROADMAP_MD_BASE64_END")
+          PY
+
       - name: Install dependencies
         working-directory: backend
         run: |
