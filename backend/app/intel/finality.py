@@ -6,6 +6,10 @@ risk threshold. Unknown/non-monotonic height models remain explicitly unknown.
 
 import re
 
+from app.chains.evm import EVM_CONFIG
+
+UTXO_HEIGHT_NETWORKS = frozenset({"bitcoin", "litecoin", "dogecoin", "bitcoin-cash", "cardano"})
+
 
 def _height(value):
     """Parse only exact, nonnegative integer height forms emitted by supported adapters.
@@ -36,8 +40,12 @@ def _height(value):
 
 
 def supports_height_depth(network: str, family: str | None) -> bool:
-    """Networks with a verified monotonic block-height comparison in current adapters."""
-    return family in {"EVM", "UTXO"} or network == "tron"
+    """Only registered network/family pairs with a numeric monotonic height are supported."""
+    if network in EVM_CONFIG:
+        return family == "EVM"
+    if network in UTXO_HEIGHT_NETWORKS:
+        return family == "UTXO"
+    return network == "tron" and family == "Account"
 
 
 def confirmation_evidence(network: str, family: str | None, transfer: dict, latest_block=None) -> dict:
