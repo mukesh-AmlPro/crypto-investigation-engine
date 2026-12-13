@@ -81,14 +81,6 @@
       '<p class="hint">Deterministic suggestions only. They are not findings, attribution, risk scores, or proof that activity occurred.</p></section>';
   }
 
-  function profileAssistant() {
-    try {
-      return typeof W !== 'undefined' && W && W.profile ? W.profile.assistant : undefined;
-    } catch (_) {
-      return undefined;
-    }
-  }
-
   function install() {
     const target = document.getElementById('wAssistant');
     if (!target) return;
