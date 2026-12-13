@@ -1,0 +1,62 @@
+'use strict';
+const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const { join } = require('node:path');
+const { test } = require('node:test');
+
+const src = readFileSync(join(__dirname, '../../frontend/playbooks.js'), 'utf8');
+const start = src.indexOf('  const TYPOLOGY_LIBRARY');
+const end = src.indexOf('  function ensureModeControls', start);
+assert.ok(start >= 0 && end > start, 'typology library renderer exists');
+const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const helpers = new Function('escapeHtml', 'const e = s => escapeHtml(s);' + src.slice(start, end) + '; return {TYPOLOGY_LIBRARY,typologyHtml};')(escapeHtml);
+
+test('typology library covers scam, ransomware workflow, layering and recipient-splitting patterns', () => {
+  assert.deepEqual(helpers.TYPOLOGY_LIBRARY.map(item => item.id), ['scam-network','ransomware','possible-layering','recipient-splitting']);
+  for (const item of helpers.TYPOLOGY_LIBRARY) {
+    assert.match(item.example, /synthetic \/ illustrative only/i);
+    assert.ok(item.rule.length > 20);
+    assert.ok(item.limitations.length >= 3);
+    assert.ok(item.sourceUrl.startsWith('https://github.com/mukesh-AmlPro/crypto-investigation-engine/blob/main/'));
+  }
+  assert.match(helpers.TYPOLOGY_LIBRARY.find(x => x.id === 'ransomware').scope, /no dedicated ransomware detector/i);
+  assert.match(helpers.TYPOLOGY_LIBRARY.find(x => x.id === 'recipient-splitting').scope, /not a legal or regulatory structuring classification/i);
+});
+
+test('published thresholds stay tied to the backend behaviour and scam methodology sources', () => {
+  const behaviour = readFileSync(join(__dirname, '../../backend/app/intel/behaviour.py'), 'utf8');
+  const scam = readFileSync(join(__dirname, '../../docs/SCAM_NETWORK.md'), 'utf8');
+  const layering = helpers.TYPOLOGY_LIBRARY.find(x => x.id === 'possible-layering').rule;
+  const splitting = helpers.TYPOLOGY_LIBRARY.find(x => x.id === 'recipient-splitting').rule;
+  const scamRule = helpers.TYPOLOGY_LIBRARY.find(x => x.id === 'scam-network').rule;
+  assert.ok(behaviour.includes('Incoming transfer followed by an outgoing transfer of >=90% of the same asset within 60 minutes; triggered at >=2 occurrences.'));
+  assert.ok(behaviour.includes('A transaction with >=5 distinct recipients, or >=5 distinct recipients within 60 minutes after an incoming transfer.'));
+  assert.ok(behaviour.includes('Both rapid_movement and splitting indicators triggered in the same sample.'));
+  assert.match(layering, /90%.*60 minutes/i);
+  assert.match(layering, /both rapid_movement and splitting/i);
+  assert.match(splitting, /five distinct recipients/i);
+  assert.ok(scam.includes('two or more victims'));
+  assert.match(scamRule, /two or more victims/i);
+  assert.match(scamRule, /Medium only/i);
+});
+
+test('typology detail exposes rules, illustrative example, limitations and source safely', () => {
+  const item = helpers.TYPOLOGY_LIBRARY.find(x => x.id === 'possible-layering');
+  const html = helpers.typologyHtml(item);
+  assert.match(html, /Rule or workflow/);
+  assert.match(html, /Synthetic \/ illustrative only/i);
+  assert.match(html, /Known limitations/);
+  assert.match(html, /Method and source/);
+  assert.match(html, /does not establish identity, ownership, intent or guilt/i);
+  const hostile = helpers.typologyHtml({...item,title:'<img src=x onerror=alert(1)>',sourceUrl:'javascript:alert(1)',sourceLabel:'<script>bad</script>'});
+  assert.ok(!hostile.includes('<img'));
+  assert.ok(!hostile.includes('<script>'));
+  assert.ok(!hostile.includes('href="javascript:'));
+});
+
+test('typology and workflow mode controls are accessible and do not add typologies to cases', () => {
+  assert.match(src, /aria-pressed/);
+  assert.match(src, /Typology library/);
+  assert.ok(src.includes(" $('pbCaseRow').classList.add('hidden')") || src.includes("$('pbCaseRow').classList.add('hidden')"));
+  assert.match(src, /No live wallet is analysed here/);
+});
