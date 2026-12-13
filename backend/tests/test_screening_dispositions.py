@@ -168,3 +168,19 @@ def test_disposition_history_is_scoped_to_the_callers_tenant(make_user):
         rows = db.execute("SELECT tenant_id, COUNT(*) AS n FROM screening_dispositions "
                           "WHERE subject_id=? GROUP BY tenant_id ORDER BY tenant_id", (subject,)).fetchall()
     assert {row["tenant_id"]: row["n"] for row in rows} == {"default": 1, "tenant-other": 1}
+
+
+def test_default_disabled_registered_networks_remain_eligible_for_subject_disposition():
+    examples = [
+        {"network": "base", "subject_type": "address",
+         "subject_id": "0x0000000000000000000000000000000000000001"},
+        {"network": "polkadot", "subject_type": "transaction", "subject_id": "polkadot_tx_123"},
+        {"network": "monero", "subject_type": "transaction", "subject_id": "monero_tx_123"},
+    ]
+    for item in examples:
+        response = client.post("/api/v1/intel/screen/dispositions", json={
+            **item, "decision": "escalate",
+            "rationale": "Registered network retained; this subject needs manual review."
+        })
+        assert response.status_code == 201, f"{item['network']}: {response.text}"
+        assert response.json()["network"] == item["network"]
