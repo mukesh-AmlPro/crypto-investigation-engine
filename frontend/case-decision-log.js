@@ -28,9 +28,9 @@
     if (!payload || typeof payload !== 'object' || !Array.isArray(payload.items)) return null;
     return payload.items.filter(item => item && typeof item === 'object' && !Array.isArray(item));
   }
-  function decisionPayload(decision, rationale) {
+  function decisionPayload(decision, rationale, choices) {
     const reason = typeof rationale === 'string' ? rationale.trim() : '';
-    if (typeof decision !== 'string' || !decision.trim()) throw new Error('Choose a decision returned by the server.');
+    if (typeof decision !== 'string' || !decision.trim() || !Array.isArray(choices) || !choices.includes(decision)) throw new Error('Choose a decision returned by the server.');
     if (reason.length < 5 || reason.length > 5000) throw new Error('Decision rationale must be 5–5,000 characters.');
     return {decision:decision.trim(), rationale:reason};
   }
@@ -119,7 +119,7 @@
     form.addEventListener('submit', async event => {
       event.preventDefault();
       let body;
-      try { body = decisionPayload(select.value, rationale.value); }
+      try { body = decisionPayload(select.value, rationale.value, choices); }
       catch (error) { feedback.textContent = error.message; feedback.setAttribute('role', 'alert'); return; }
       button.disabled = true; feedback.textContent = 'Appending decision…'; feedback.setAttribute('role', 'status');
       try {
