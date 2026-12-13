@@ -6,4 +6,8 @@ Implemented controls: password + TOTP MFA (mandatory for admins), RBAC, tenant a
 
 Details: `docs/ENTERPRISE_SECURITY_ARCHITECTURE.md`, `docs/SECURITY_OPERATIONS.md`, `docs/AUTHENTICATION_RBAC.md`.
 
-Reporting a vulnerability: contact the repository owner privately (do not open a public issue). No independent penetration test has been performed yet.
+## Reporting a vulnerability
+
+Contact the repository owner privately through GitHub. If GitHub's private vulnerability reporting is enabled for this repository, use its Security tab to submit a report; otherwise use the owner's private GitHub contact channel. Do not open a public issue with exploitable details before coordinated disclosure. Include a concise impact description and reproducible steps; do not send production credentials, access tokens, private case evidence, or other sensitive user data. No bounty or response-time guarantee is offered.
+
+No independent penetration test has been performed yet.
