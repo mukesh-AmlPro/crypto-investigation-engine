@@ -1,0 +1,118 @@
+"""Wallet risk history stores immutable, tenant-scoped explainable assessments."""
+import asyncio
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app import audit
+from app.auth import get_current_user
+from app.db import connect
+from app.intel import profile, risk_history
+from app.main import app
+
+client = TestClient(app)
+ADDRESS = "0x00000000000000000000000000000000000000a1"
+
+
+def assessment(score, band, factor_score, version="risk-test-1"):
+    return {"score": score, "band": band, "methodology_version": version,
+            "factors": [{"factor": "source_reliability", "score": factor_score, "weight": 10,
+                         "contribution": factor_score / 10, "available": True,
+                         "explanation": "Synthetic regression factor.", "evidence": []}],
+            "overrides": [], "floors": []}
+
+
+def test_profile_build_persists_history_and_factor_level_diff(monkeypatch):
+    class FixtureAdapter:
+        name = "Ethereum fixture"
+        family = "EVM"
+        sources = [{"name": "test fixture"}]
+        async def balance(self, address):
+            return {"balance": "0", "source": "TEST FIXTURE", "retrieved_at": "2026-12-13T00:00:00+00:00"}
+        def validate(self, address):
+            return address
+
+    async def empty_history(adapter, address, pages):
+        return [], {"pages_fetched": 1, "complete_history": True, "more_available": False,
+                    "coverage_note": "TEST FIXTURE", "source_retrievals": []}
+
+    monkeypatch.setattr(profile, "get_adapter", lambda _network: FixtureAdapter())
+    monkeypatch.setattr(profile, "collect_history", empty_history)
+    monkeypatch.setattr(profile, "summarise", lambda _items, _address: {
+        "counterparties": [], "last_seen_in_sample": None, "total_received": "0",
+        "total_sent": "0", "transaction_count": 0})
+    monkeypatch.setattr(profile, "labels_for", lambda *_args, **_kwargs: {})
+    monkeypatch.setattr(profile.sanctions, "dataset_available", lambda _db: False)
+    monkeypatch.setattr(profile.sanctions, "screen_address", lambda *_args, **_kwargs: {
+        "classification": "No direct match", "confirmed": [], "potential": []})
+    monkeypatch.setattr(profile.sanctions, "list_info", lambda _db: {})
+    monkeypatch.setattr(profile.incidents, "accepted_for_address", lambda *_args, **_kwargs: [])
+    monkeypatch.setattr(profile.incidents, "accepted_for_addresses", lambda *_args, **_kwargs: [])
+    monkeypatch.setattr(profile.behaviour, "analyse", lambda *_args, **_kwargs: {})
+    monkeypatch.setattr(profile.assistant, "analyse", lambda *_args, **_kwargs: [])
+    monkeypatch.setattr(profile, "defi_exposure", lambda _counterparties: {"protocols": []})
+    outputs = iter([assessment(20, "Low", 10), assessment(65, "High", 80, "risk-test-2")])
+    monkeypatch.setattr(profile.risk, "wallet_risk", lambda **_kwargs: next(outputs))
+
+    async def run_two():
+        await profile.build_profile("ethereum", ADDRESS, pages=1, tenant_id="default")
+        await profile.build_profile("ethereum", ADDRESS, pages=1, tenant_id="default")
+    asyncio.run(run_two())
+
+    response = client.get(f"/api/v1/risk-rules/history/ethereum/{ADDRESS}?limit=1")
+    assert response.status_code == 200, response.text
+    data = response.json()
+    assert data["has_more"] is True
+    latest = data["items"][0]
+    assert latest["score"] == 65
+    assert latest["methodology_version"] == "risk-test-2"
+    changes = latest["changes_from_previous"]
+    assert changes["score_changes"] == {"score": {"from": 20.0, "to": 65.0},
+                                        "band": {"from": "Low", "to": "High"},
+                                        "methodology_version": {"from": "risk-test-1", "to": "risk-test-2"}}
+    assert changes["factor_changes"][0]["factor"] == "source_reliability"
+    assert changes["factor_changes"][0]["changes"]["score"] == {"from": 10, "to": 80}
+
+    with connect() as db:
+        assert audit.verify_chain(db)["valid"] is True
+        try:
+            db.execute("UPDATE wallet_risk_assessments SET band='Critical'")
+        except Exception as exc:
+            assert "append-only" in str(exc)
+        else:
+            raise AssertionError("risk assessment update was not rejected")
+        try:
+            db.execute("DELETE FROM wallet_risk_assessments")
+        except Exception as exc:
+            assert "append-only" in str(exc)
+        else:
+            raise AssertionError("risk assessment deletion was not rejected")
+
+
+def test_history_is_tenant_scoped_and_invalid_addresses_are_rejected(make_user):
+    risk_history.record_assessment("ethereum", ADDRESS, "default", assessment(30, "Medium", 40))
+    analyst = make_user("risk-history-other", "risk-history@example.test",
+                        "A-Strong-Password-2026", tenant_id="tenant-other")
+    app.dependency_overrides[get_current_user] = lambda: analyst
+    try:
+        hidden = client.get(f"/api/v1/risk-rules/history/ethereum/{ADDRESS}")
+        invalid = client.get("/api/v1/risk-rules/history/ethereum/not-an-address")
+        unsupported = client.get(f"/api/v1/risk-rules/history/unknown-chain/{ADDRESS}")
+        assert hidden.status_code == 200 and hidden.json()["items"] == []
+        assert invalid.status_code == 422
+        assert unsupported.status_code == 404
+    finally:
+        app.dependency_overrides.pop(get_current_user, None)
+
+
+def test_recorded_history_keeps_missing_scores_and_explanation_data_explicit():
+    risk_history.record_assessment("ethereum", ADDRESS, "default",
+                                   {"score": None, "band": "Insufficient data",
+                                    "methodology_version": "risk-test-1", "factors": [],
+                                    "overrides": ["Unavailable sanctions snapshot"], "floors": []})
+    response = client.get(f"/api/v1/risk-rules/history/ethereum/{ADDRESS}")
+    assert response.status_code == 200
+    item = response.json()["items"][0]
+    assert item["score"] is None
+    assert item["band"] == "Insufficient data"
+    assert item["overrides"] == ["Unavailable sanctions snapshot"]
