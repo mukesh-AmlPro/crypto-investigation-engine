@@ -38,10 +38,11 @@ _MESSAGE_UNCERTAINTY = (
 
 
 def _review_date(value: object) -> bool:
+    if not isinstance(value, str):
+        return False
     try:
-        date.fromisoformat(value)
-        return True
-    except (TypeError, ValueError):
+        return date.fromisoformat(value).isoformat() == value
+    except ValueError:
         return False
 
 
@@ -67,11 +68,20 @@ def _chain_identifier(network: str) -> tuple[str, int | None]:
 
 def _load_assets() -> dict:
     data = json.loads(_ASSETS_PATH.read_text(encoding="utf-8"))
-    if data.get("schema_version") != 1 or not isinstance(data.get("assets"), list):
+    if (not isinstance(data, dict) or data.get("schema_version") != 1
+            or not _review_date(data.get("registry_version")) or not isinstance(data.get("assets"), list)):
         raise ValueError("Unsupported asset registry schema")
+    disclaimers = data.get("disclaimers")
+    if not isinstance(disclaimers, list) or any(not isinstance(note, str) or not note.strip() for note in disclaimers):
+        raise ValueError("Asset registry disclaimers are malformed")
     records, seen = [], set()
     for row in data["assets"]:
-        network, identifier, standard = row.get("network"), row.get("identifier"), row.get("standard")
+        if not isinstance(row, dict):
+            raise ValueError("Asset registry row must be an object")
+        if any(not isinstance(row.get(field), str) or not row[field].strip()
+               for field in ("symbol", "name", "issuer", "network", "identifier", "standard")):
+            raise ValueError("Asset registry row is missing required text metadata")
+        network, identifier, standard = row["network"], row["identifier"], row["standard"]
         if network not in ALL_NETWORKS or not isinstance(identifier, str):
             raise ValueError("Asset registry contains an unsupported network or identifier")
         if not _https_source(row.get("source_url")) or not _review_date(row.get("last_reviewed")):
@@ -117,13 +127,23 @@ def _load_assets() -> dict:
 
 def _load_bridges() -> tuple[str, list[dict]]:
     pack = json.loads(_BRIDGES_PATH.read_text(encoding="utf-8"))
+    if not isinstance(pack, dict):
+        raise ValueError("Official bridge source pack is malformed")
     version = pack.get("version")
     entries = pack.get("entries")
-    if not _review_date(version) or not isinstance(entries, list):
+    if (not _review_date(version) or not isinstance(entries, list)
+            or not isinstance(pack.get("pack"), str) or not pack["pack"].strip()):
         raise ValueError("Official bridge source pack is malformed")
     records = []
     for row in entries:
-        network, address = row.get("network"), row.get("address")
+        if not isinstance(row, dict):
+            raise ValueError("Official bridge source row must be an object")
+        if any(not isinstance(row.get(field), str) or not row[field].strip()
+               for field in ("network", "address", "label", "source")):
+            raise ValueError("Official bridge source row is missing required text metadata")
+        if row.get("entity") is not None and not isinstance(row.get("entity"), str):
+            raise ValueError("Official bridge source row has invalid entity metadata")
+        network, address = row["network"], row["address"]
         if network not in EVM_CONFIG or not isinstance(address, str) or not _EVM_ADDRESS.fullmatch(address):
             raise ValueError("Official bridge source pack contains an invalid chain identifier")
         if not _https_source(row.get("source_url")):
