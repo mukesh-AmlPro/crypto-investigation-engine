@@ -25,9 +25,13 @@
     }
     const supportedSchema = coverage.schema_version === 1;
     const rawStatus = typeof coverage.status === 'string' ? coverage.status : '';
+    const conflicting = rawStatus === 'PROVIDER_REPORTED_COMPLETE' &&
+      (coverage.provider_complete_history !== true || coverage.next_cursor_present !== false ||
+       coverage.next_cursor_state !== 'absent');
     const statusText = !supportedSchema
       ? 'Unsupported or unavailable coverage schema'
-      : statuses[rawStatus] || (rawStatus ? 'Unrecognized status: ' + rawStatus : 'Status unavailable');
+      : conflicting ? statuses.CONFLICTING_METADATA
+      : Object.hasOwn(statuses, rawStatus) ? statuses[rawStatus] : (rawStatus ? 'Unrecognized status: ' + rawStatus : 'Status unavailable');
     const completeText = typeof coverage.provider_complete_history === 'boolean'
       ? 'Provider complete_history flag: ' + String(coverage.provider_complete_history)
       : 'Provider complete_history flag: unavailable';
@@ -38,7 +42,7 @@
       ? coverage.next_cursor_state : 'not returned';
     const basis = Array.isArray(coverage.evidence_basis)
       ? coverage.evidence_basis.filter(item => typeof item === 'string').map(item =>
-        '<li>' + escape(evidence[item] || ('Unrecognized evidence basis: ' + item)) + '</li>').join('')
+        '<li>' + escape(Object.hasOwn(evidence, item) ? evidence[item] : ('Unrecognized evidence basis: ' + item)) + '</li>').join('')
       : '';
     const warnings = Array.isArray(coverage.warnings)
       ? coverage.warnings.filter(item => typeof item === 'string' && item).map(item => '<li>' + escape(item) + '</li>').join('')

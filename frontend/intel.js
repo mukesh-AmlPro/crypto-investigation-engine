@@ -278,7 +278,10 @@ function renderWallet(p) {
     x.source_url ? `<a class="link" href="${esc(x.source_url)}" target="_blank" rel="noopener">${esc(x.source || x.source_url)}</a>` : esc(x.source || '—'),
     esc(fmtTime(x.retrieved_at))
   ]);
-  $('wCoverage').innerHTML = `<p><b>History:</b> ${cov.complete_history ? 'complete' : 'partial'} · ${cov.pages_fetched} page(s) · ${cov.transfers} transfers${cov.more_available ? ' · more available' : ''}</p>` +
+  const historyState = cov.history_error ? 'retrieval error'
+    : cov.more_available || cov.next_cursor || cov.complete_history === false ? 'partial'
+    : cov.complete_history === true ? 'provider-reported complete' : 'completeness unknown';
+  $('wCoverage').innerHTML = `<p><b>Initial history:</b> ${historyState} · ${cov.pages_fetched} page(s) · ${cov.transfers} transfers${cov.more_available ? ' · more available' : ''}</p>` +
     (cov.history_error ? `<div class="message error">${esc(cov.history_error)}</div>` : '') + `<p class="hint">${esc(cov.coverage_note)}</p>` +
     `<p><b>Report assembled:</b> ${esc(fmtTime(freshness.assembled_at || p.generated_at))}</p>` +
     `<p><b>Latest provider retrieval:</b> ${esc(fmtTime(freshness.retrieved_at))} · Cache TTL: ${esc(freshness.cache_ttl_seconds ?? '—')}s</p>` +
@@ -311,12 +314,29 @@ $('wPrev').addEventListener('click', () => { W.page = Math.max(0, W.page - 1); r
 $('wNext').addEventListener('click', () => { W.page += 1; renderTxRows(); });
 $('wTxRows').addEventListener('click', e => { const b = e.target.closest('[data-addtx]'); if (b) addReferenceToCase('transaction_hash', W.profile.network + ' transaction', b.dataset.addtx, 'From wallet investigation of ' + W.profile.address); });
 $('wMore').addEventListener('click', async () => {
-  if (!W.cursor) return; $('wMore').disabled = true;
+  const wallet = W, cursor = wallet.cursor, button = $('wMore');
+  if (!cursor || button.disabled) return;
+  button.disabled = true;
   try {
-    const d = await api(`/api/v1/chains/${W.profile.network}/address/${encodeURIComponent(W.profile.address)}/history?limit=50&cursor=${encodeURIComponent(W.cursor)}`);
+    const d = await api(`/api/v1/chains/${wallet.profile.network}/address/${encodeURIComponent(wallet.profile.address)}/history?limit=50&cursor=${encodeURIComponent(cursor)}`);
+    if (wallet !== W || wallet.cursor !== cursor) return;
+    if (!Array.isArray(d?.items) || d.items.some(item => !item || typeof item !== 'object' || Array.isArray(item))) {
+      notify('Invalid history page. The previous transfers were retained.', 'error');
+      return;
+    }
+    const next = d.next_cursor;
+    const invalid = next != null && (typeof next !== 'string' || !next.trim() || next === cursor);
     if (window.AMLProHistoryCoverage) window.AMLProHistoryCoverage.attachPage($('wCoverage'), d);
-    W.rows = W.rows.concat(d.items); W.cursor = d.next_cursor; renderTxRows(); notify(`Loaded ${d.items.length} more transfers`, 'success');
-  } catch (e) { notify(e.message, 'error'); } finally { $('wMore').disabled = !W.cursor; }
+    wallet.rows = wallet.rows.concat(d.items);
+    wallet.cursor = invalid ? null : next;
+    renderTxRows();
+    if (invalid) notify('History pagination stopped because the continuation cursor was invalid or repeated. Coverage remains uncertain.', 'error');
+    else notify(`Loaded ${d.items.length} more transfers`, 'success');
+  } catch (e) {
+    if (wallet === W) notify(e.message, 'error');
+  } finally {
+    if (wallet === W) button.disabled = !wallet.cursor;
+  }
 });
 $('wWatch').addEventListener('click', () => addToWatch(W.profile.network, W.profile.address, 'watch'));
 $('wBookmark').addEventListener('click', () => addToWatch(W.profile.network, W.profile.address, 'bookmark'));

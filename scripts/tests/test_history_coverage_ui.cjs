@@ -103,3 +103,59 @@ test('passes the page response coverage object through the UI adapter', () => {
   assert.match(inserted, /Partial page/);
   assert.match(inserted, /Page-level provider evidence only/);
 });
+
+test('a completion label cannot override contradictory continuation evidence', () => {
+  const html = ui.render(fixture({status:'PROVIDER_REPORTED_COMPLETE', provider_complete_history:true}));
+  assert.match(html, /Conflicting provider metadata/);
+  assert.doesNotMatch(html, /Provider-reported complete page/);
+  assert.match(ui.render(fixture({status:'constructor'})), /Unrecognized status: constructor/);
+});
+
+function pageFixture() {
+  const source = require('node:fs').readFileSync(require.resolve('../../frontend/intel.js'), 'utf8');
+  const handler = source.match(/\$\('wMore'\)\.addEventListener[\s\S]*?\n\}\);/)[0];
+  const button = {addEventListener: (_, fn) => { button.click = fn; }};
+  const pages = [], messages = [], requests = [];
+  const context = {
+    W:{profile:{address:'sample', network:'ethereum'}, cursor:'first', rows:[]},
+    $: () => button, window:{AMLProHistoryCoverage:{attachPage: (_, data) => pages.push(data)}},
+    api: () => new Promise((resolve, reject) => requests.push({resolve, reject})),
+    notify: message => messages.push(message), renderTxRows() {}
+  };
+  require('node:vm').runInNewContext(handler, context);
+  return {context, button, requests, pages, messages};
+}
+
+test('an earlier wallet page cannot affect a later investigation', async () => {
+  for (const fail of [true, false]) {
+    const {context, button, requests, pages, messages} = pageFixture();
+    const pending = button.click();
+    context.W = {profile:{address:'other'}, rows:[], cursor:'second'};
+    if (fail) requests[0].reject(new Error('old wallet error'));
+    else requests[0].resolve({items:[{tx_hash:'old'}]});
+    await pending;
+    assert.deepEqual(context.W.rows, []);
+    assert.equal(context.W.cursor, 'second');
+    assert.equal(button.disabled, true);
+    assert.deepEqual(pages, []);
+    assert.deepEqual(messages, []);
+  }
+});
+
+test('malformed pages retain the cursor for retry and repeated cursors stop pagination', async () => {
+  const {context, button, requests, pages, messages} = pageFixture();
+  const malformed = button.click();
+  requests[0].resolve({items:[null]});
+  await malformed;
+  assert.equal(button.disabled, false);
+  assert.equal(context.W.cursor, 'first');
+  assert.equal(pages.length, 0);
+  const pending = button.click();
+  await button.click();
+  assert.equal(requests.length, 2);
+  requests[1].resolve({items:[{tx_hash:'sample'}], next_cursor:'first'});
+  await pending;
+  assert.equal(context.W.rows.length, 1);
+  assert.equal(button.disabled, true);
+  assert.match(messages.at(-1), /Coverage remains uncertain/);
+});
