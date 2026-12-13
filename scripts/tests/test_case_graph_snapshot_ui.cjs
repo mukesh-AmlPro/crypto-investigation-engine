@@ -10,7 +10,7 @@ function loadHelper(name, nextMarker) {
   const end = source.indexOf(nextMarker, start);
   assert.notEqual(start, -1, name + ' exists');
   assert.notEqual(end, -1, nextMarker + ' exists');
-  return new Function(source.slice(start, end) + '\nreturn {buildCaseGraphSnapshot, postCaseGraphSnapshot};')();
+  return new Function(source.slice(start, end) + '\nreturn {buildCaseGraphSnapshot, postCaseGraphSnapshot, setCaseSnapshotUiState};')();
 }
 const helpers = loadHelper('buildCaseGraphSnapshot', '(function initCaseGraphSnapshot()');
 
@@ -59,4 +59,26 @@ test('snapshot API rejects absent, whitespace, and overlong case IDs before netw
     await assert.rejects(helpers.postCaseGraphSnapshot(api, id, {kind:'canvas',nodes:[],transfers:[]}), /valid existing case ID/);
   }
   assert.equal(calls, 0);
+});
+
+test('snapshot progress and result messages use the accessible live status as text', () => {
+  const button = {disabled:false, textContent:''};
+  const status = {className:'message hidden', textContent:'', role:'status', ariaLive:'polite'};
+  helpers.setCaseSnapshotUiState(button, status, 'loading', 'Saving snapshot…');
+  assert.equal(button.disabled, true);
+  assert.equal(button.textContent, 'Freezing snapshot…');
+  assert.equal(status.className, 'message');
+  assert.equal(status.textContent, 'Saving snapshot…');
+
+  helpers.setCaseSnapshotUiState(button, status, 'success', '<b>Saved</b>');
+  assert.equal(button.disabled, false);
+  assert.equal(status.className, 'message success');
+  assert.equal(status.textContent, '<b>Saved</b>'); // displayed as text, never parsed as markup
+
+  helpers.setCaseSnapshotUiState(button, status, 'error', 'Case access denied');
+  assert.equal(status.className, 'message error');
+  assert.equal(status.textContent, 'Case access denied');
+  assert.match(source, /setAttribute\('role', 'status'\)/);
+  assert.match(source, /setAttribute\('aria-live', 'polite'\)/);
+  assert.throws(() => helpers.setCaseSnapshotUiState(button, status, 'unknown', 'x'), /Unknown snapshot UI state/);
 });
