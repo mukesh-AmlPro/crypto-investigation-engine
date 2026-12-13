@@ -17,6 +17,17 @@ _REQUIREMENT_NAME = re.compile(r"^\s*([A-Za-z0-9][A-Za-z0-9._-]{0,199})")
 _VERSION = re.compile(r"^[A-Za-z0-9][A-Za-z0-9.!+_-]{0,127}$")
 _MAX_PACKAGES = 2000
 _MAX_SUMMARY_BYTES = 250_000
+_SAFE_ENVIRONMENT_KEYS = {
+    "implementation_name",
+    "implementation_version",
+    "os_name",
+    "platform_machine",
+    "platform_python_implementation",
+    "platform_system",
+    "python_full_version",
+    "python_version",
+    "sys_platform",
+}
 
 
 def _normalized_name(value: str) -> str:
@@ -46,6 +57,8 @@ def build_snapshot(report: Any) -> dict[str, Any]:
     for key, value in environment.items():
         if not isinstance(key, str) or not re.fullmatch(r"[A-Za-z0-9_]{1,64}", key):
             raise ValueError("pip inspect environment contains an invalid key")
+        if key not in _SAFE_ENVIRONMENT_KEYS:
+            continue
         safe_value = _safe_short_text(value, 256)
         if not safe_value:
             raise ValueError("pip inspect environment contains a non-text or oversized value")
