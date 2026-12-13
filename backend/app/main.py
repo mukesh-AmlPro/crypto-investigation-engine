@@ -26,6 +26,7 @@ from app.intel.workspace import router as workspace_router
 from app.intel.history_export import router as history_router
 from app.intel.playbooks import router as playbooks_router
 from app.intel.monitoring import router as monitoring_router
+from app.intel.monitoring_groups import router as monitoring_groups_router
 from app.intel.alert_channels import router as alert_channels_router
 from app.intel.analytics import router as analytics_router
 from app.intel.org_lists import router as org_lists_router
@@ -151,6 +152,7 @@ app.include_router(workspace_router, prefix=settings.API_PREFIX, dependencies=in
 app.include_router(history_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(playbooks_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("playbooks")])
 app.include_router(monitoring_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
+app.include_router(monitoring_groups_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(alert_channels_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("alert_channels")])
 app.include_router(analytics_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("analytics")])
 app.include_router(org_lists_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
