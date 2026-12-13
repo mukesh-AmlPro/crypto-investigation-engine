@@ -3,6 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 require('../../frontend/history-coverage-ui.js');
 const ui = globalThis.AMLProHistoryCoverage;
+const intelSource = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../frontend/intel.js'), 'utf8');
 
 function fixture(overrides = {}) {
   return {
@@ -77,4 +78,22 @@ test('unknown schema and status are labelled without assigning a known meaning',
   const html = ui.render(fixture({ schema_version: 2, status: 'FUTURE_STATE' }));
   assert.match(html, /Unsupported or unavailable coverage schema/);
   assert.match(html, /does not establish complete address or blockchain history/);
+});
+
+test('wallet pagination renders coverage from the same returned address-history page', () => {
+  assert.ok(intelSource.includes('const d = await api(`/api/v1/chains/${W.profile.network}/address/${encodeURIComponent(W.profile.address)}/history?limit=50&cursor=${encodeURIComponent(W.cursor)}`);'));
+  assert.ok(intelSource.includes("window.AMLProHistoryCoverage.attach($('wCoverage'), d.coverage_confidence)"));
+});
+
+test('replaces the previous page summary instead of accumulating stale coverage cards', () => {
+  let removed = false;
+  let inserted = '';
+  const container = {
+    querySelector() { return { remove() { removed = true; } }; },
+    insertAdjacentHTML(position, html) { inserted = position + ':' + html; }
+  };
+  ui.attach(container, fixture({ status: 'UNVERIFIED' }));
+  assert.equal(removed, true);
+  assert.match(inserted, /^beforeend:/);
+  assert.match(inserted, /Page completeness unverified/);
 });
