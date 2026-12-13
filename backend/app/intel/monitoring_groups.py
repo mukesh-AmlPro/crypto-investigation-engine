@@ -155,7 +155,19 @@ def _current_overrides(db, tenant_id: str, groups: list[dict]) -> dict[str, dict
     if not groups:
         return {}
     audit.ensure_audit_schema(db)
-    ids = [group["group_id"] for group in groups]
+    # An override contains analyst rationale; reveal it only when the caller can see
+    # every alert in the tenant-scoped group, not merely one assigned alert.
+    visible_groups = []
+    for group in groups:
+        total = db.execute(
+            "SELECT COUNT(*) FROM monitor_alerts WHERE tenant_id=? AND watch_id=? AND alert_type=?",
+            (tenant_id, group["watch_id"], group["rule"]),
+        ).fetchone()[0]
+        if total == group["alert_count"]:
+            visible_groups.append(group)
+    ids = [group["group_id"] for group in visible_groups]
+    if not ids:
+        return {}
     marks = ",".join("?" for _ in ids)
     rows = db.execute(
         f"""SELECT target_id,actor_user_id,actor_email,created_at,details_json
@@ -230,8 +242,8 @@ def list_alert_groups(limit: int = Query(default=100, ge=1, le=MAX_GROUPS),
 
 
 @router.post("/groups/{group_id}/priority-override", status_code=201)
-def override_alert_group_priority(group_id: str = Path(..., pattern=GROUP_KEY_RE),
-                                  payload: PriorityOverrideIn = None,
+def override_alert_group_priority(payload: PriorityOverrideIn,
+                                  group_id: str = Path(..., pattern=GROUP_KEY_RE),
                                   user=Depends(get_current_user)):
     rationale = payload.rationale.strip()
     if not rationale:
@@ -260,7 +272,7 @@ def override_alert_group_priority(group_id: str = Path(..., pattern=GROUP_KEY_RE
         ).fetchone()[0]
         if tenant_count != match["n"]:
             raise HTTPException(status_code=404, detail="Alert group not found")
-        audit.record(
+        event = audit.record(
             db, "monitoring.alert_priority_overridden", actor=user, tenant_id=tenant_id,
             target_type="monitor_alert_group", target_id=group_id,
             details={
@@ -269,7 +281,7 @@ def override_alert_group_priority(group_id: str = Path(..., pattern=GROUP_KEY_RE
                 "visible_alert_count": match["n"],
             },
         )
-        created_at = audit.utc_now()
+        created_at = event["created_at"]
     return {
         "group_id": group_id, "priority": payload.priority, "rationale": rationale,
         "created_at": created_at, "actor_user_id": str(user.get("id") or ""),
