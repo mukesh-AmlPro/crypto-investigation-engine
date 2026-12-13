@@ -152,16 +152,20 @@ EVENTS = [
      ["user_op_hash", "sender", "delegate"], []),
     ("UserOperationPrefundTooLow(bytes32,address,uint256)", "ERC-4337 UserOperation", "prefund_too_low",
      ["user_op_hash", "sender"], ["nonce"]),
+    # Public UniswapX ReactorEvents.sol declares this protocol-specific receipt event. Its signature is
+    # metadata only; matching topics do not verify an official reactor or prove cross-chain settlement.
+    ("Fill(bytes32,address,address,uint256)", "UniswapX-compatible intent Fill", "intent_fill",
+     ["order_hash", "filler", "swapper"], ["nonce"]),
 ]
 SIGNED = {"amount0", "amount1", "tick", "sold_id", "bought_id", "tick_spacing", "tick_lower", "tick_upper",
           "liquidity_delta"}
 ADDRESS_FIELDS = {"sender", "to", "recipient", "token_in", "token_out", "reserve", "on_behalf_of", "user",
                   "repayer", "collateral_asset", "debt_asset", "liquidator", "target", "asset", "initiator",
                   "token", "owner", "receiver", "buyer", "dst", "src", "relayer", "from", "absorber", "borrower",
-                  "currency0", "currency1", "hooks", "factory", "unused_factory", "delegate", "paymaster"}
-HEX_FIELDS = {"pool_id", "commitment", "nullifier_hash", "salt", "user_op_hash"}
+                  "currency0", "currency1", "hooks", "factory", "unused_factory", "delegate", "paymaster", "filler", "swapper"}
+HEX_FIELDS = {"pool_id", "commitment", "nullifier_hash", "salt", "user_op_hash", "order_hash"}
 BOOL_FIELDS = {"use_atokens", "receive_atoken", "success"}
-NON_PROTOCOL_FAMILIES = {"ERC-4337 UserOperation"}
+NON_PROTOCOL_FAMILIES = {"ERC-4337 UserOperation", "UniswapX-compatible intent Fill"}
 ATTRIBUTED_CATEGORIES = {"defi", "mixer"}
 BY_TOPIC: dict[tuple[str, int], tuple] = {}
 for _sig, _family, _action, _indexed, _data in EVENTS:
@@ -234,7 +238,13 @@ DYNAMIC_EVENTS = {topic(BALANCER_BALANCE_CHANGED): _decode_balance_changed}
 
 
 def _normalized_observation(family: str, action: str, fields: dict) -> dict | None:
-    """Expose a stable, evidence-limited interpretation for supported account-abstraction receipt logs."""
+    """Expose a stable, evidence-limited interpretation for supported receipt-log observations."""
+    if family == "UniswapX-compatible intent Fill" and action == "intent_fill":
+        return {"observation": "protocol_specific_intent_fill_signature", "order_hash": fields["order_hash"],
+                "filler": fields["filler"], "swapper": fields["swapper"], "nonce": fields["nonce"],
+                "observed_from_receipt_log": True, "contract_attribution_verified": False,
+                "cross_chain_settlement_verified": False,
+                "note": "Signature-only fill observation; emitter identity, order terms and cross-chain settlement are not verified."}
     if family != "ERC-4337 UserOperation":
         return None
     common = {"user_operation_hash": fields.get("user_op_hash"), "sender": fields.get("sender"),
