@@ -94,20 +94,20 @@ def build_snapshot(report: Any) -> dict[str, Any]:
         if not isinstance(classifiers, list) or any(not isinstance(item, str) for item in classifiers):
             raise ValueError(f"pip inspect classifiers are invalid for {normalized}")
         license_classifiers = sorted({
-            text for item in classifiers
-            if item.startswith("License :: ")
-            and (text := _safe_short_text(item, 256))
+            item for item in classifiers
+            if isinstance(item, str)
+            and re.fullmatch(r"License :: [A-Za-z0-9][A-Za-z0-9 ._+-]{0,200}", item)
         })
 
         license_expression = _safe_short_text(metadata.get("license_expression"), 256)
-        declared_license = _safe_short_text(metadata.get("license"), 256)
+        if license_expression and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9.+() -]{0,255}", license_expression):
+            license_expression = None
         packages.append({
             "name": name,
             "normalized_name": normalized,
             "version": version,
             "pip_requested": requested,
             "declared_license_expression": license_expression,
-            "declared_license_text": declared_license,
             "license_classifiers": license_classifiers,
             # Keep only dependency names. Do not copy arbitrary package metadata,
             # local paths, direct URLs, or credentials into the run summary.
