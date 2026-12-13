@@ -609,3 +609,31 @@ async def test_erc4337_signature_never_attributes_emitter_as_protocol(packs):
     assert event["attribution"]["protocol"] is None
     assert out["protocols"] == []
     assert any("No generic ERC-7683 settlement" in limit for limit in out["limitations"])
+
+
+
+def test_uniswapx_fill_signature_normalizes_as_unattributed_intent_observation():
+    signature = "Fill(bytes32,address,address,uint256)"
+    order_hash = "0x" + "cd" * 32
+    log = aa_log(signature, [order_hash, addr_topic(USER), addr_topic(TOKEN0)], [17])
+    event = defi.decode_log(log)
+    assert event["action"] == "intent_fill"
+    assert event["fields"] == {"order_hash": order_hash, "filler": USER, "swapper": TOKEN0, "nonce": "17"}
+    assert event["normalized"]["observation"] == "protocol_specific_intent_fill_signature"
+    assert event["normalized"]["contract_attribution_verified"] is False
+    assert event["normalized"]["cross_chain_settlement_verified"] is False
+    assert "Signature-only" in event["normalized"]["note"]
+    assert defi.decode_log({**log, "topics": log["topics"][:-1]}) is None
+    assert defi.decode_log({**log, "data": "0x"}) is None
+
+
+@pytest.mark.asyncio
+async def test_uniswapx_fill_lookalike_remains_signature_only(packs):
+    log = aa_log("Fill(bytes32,address,address,uint256)",
+                 ["0x" + "cd" * 32, addr_topic(USER), addr_topic(TOKEN0)], [17])
+    out = await defi.decode_receipt("ethereum", receipt(log), FakeAdapter())
+    event = out["events"][0]
+    assert event["attribution"]["level"] == "SIGNATURE ONLY"
+    assert event["attribution"]["protocol"] is None
+    assert out["protocols"] == []
+    assert out["actions"] == {"intent_fill": 1}
