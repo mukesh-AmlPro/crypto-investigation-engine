@@ -3,7 +3,12 @@
 // press "Try demo trace". This keeps the first page load light; the hero globe loads separately.
 const SRC = '/dashboard/fundflow3d.bundle.js';
 let loading = null;
-const load = () => loading || (loading = import(SRC));
+const load = () => loading || (loading = import(SRC).then(() => true, () => {
+  demo?.classList.add('ff-nogl');
+  const fallback = demo?.querySelector('.ff-fallback');
+  if (fallback) fallback.setAttribute('role', 'status');
+  return false;
+}));
 
 const demo = document.getElementById('ff3d');
 if (demo) {
@@ -37,7 +42,11 @@ if (demo && 'IntersectionObserver' in window) {
 
 const q = document.getElementById('q');
 if (q) {
-  const wake = () => load().then(() => q.dispatchEvent(new Event('input')));
+  const wake = async () => {
+    q.removeEventListener('focus', wake);
+    q.removeEventListener('input', wake);
+    if (await load()) q.dispatchEvent(new Event('input'));
+  };
   q.addEventListener('focus', wake, { once: true });
   q.addEventListener('input', wake, { once: true });
 }
@@ -45,5 +54,16 @@ if (q) {
 document.querySelectorAll('[data-demo-trace]').forEach(btn => btn.addEventListener('click', function first(e) {
   if (btn.dataset.ffReady) return;
   e.preventDefault(); e.stopImmediatePropagation();
-  load().then(() => { btn.dataset.ffReady = '1'; btn.removeEventListener('click', first, true); btn.click(); });
+  if (btn.disabled) return;
+  btn.disabled = true;
+  load().then(ready => {
+    btn.disabled = false;
+    if (!ready) {
+      demo?.scrollIntoView({block: 'center', behavior: 'instant'});
+      return;
+    }
+    btn.dataset.ffReady = '1';
+    btn.removeEventListener('click', first, true);
+    btn.click();
+  });
 }, true));
