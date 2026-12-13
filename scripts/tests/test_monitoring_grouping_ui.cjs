@@ -41,8 +41,8 @@ test('current-page grouping retains every individual alert and action', async ()
   const tableNode = await render(alerts);
   tableNode.click({target:{closest: selector => selector === '[data-group-alerts]' ? {} : null}});
   const html = tableNode.innerHTML;
-  assert.match(html, /2 alerts · watch watch-1 · rule large_transaction/);
-  assert.match(html, /1 alert · watch watch-2 · rule sanctions_match/);
+  assert.match(html, /<strong>2 alerts<\/strong> · watch watch-1 · rule large_transaction/);
+  assert.match(html, /<strong>1 alert<\/strong> · watch watch-2 · rule sanctions_match/);
   for (const id of ['a1','a2','a3']) {
     assert.match(html, new RegExp('data-al="' + id + '" data-act="acknowledged"'));
     assert.match(html, new RegExp('data-al="' + id + '" data-act="comments"'));
@@ -72,8 +72,8 @@ test('missing group keys stay isolated and supplied labels are escaped', async (
   ]);
   tableNode.click({target:{closest: selector => selector === '[data-group-alerts]' ? {} : null}});
   const html = tableNode.innerHTML;
-  assert.match(html, /1 alert · watch unavailable:m1 · rule rule/);
-  assert.match(html, /1 alert · watch unavailable:m2 · rule rule/);
+  assert.match(html, /<strong>1 alert<\/strong> · watch unavailable:m1 · rule rule/);
+  assert.match(html, /<strong>1 alert<\/strong> · watch unavailable:m2 · rule rule/);
   assert.match(html, /&lt;img&gt;/);
   assert.match(html, /&lt;script&gt;/);
   assert.doesNotMatch(html, /<img>|<script>/);
