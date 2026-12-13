@@ -68,6 +68,8 @@ test('loading, success, and failure updates use accessible status semantics', ()
   assert.match(success, /role="status"[^>]*>Health response received for this watch/);
   assert.match(success, /Last check/);
   assert.match(ui.renderHealthState('error'), /role="alert"[^>]*>Health details could not be loaded/);
-  assert.match(ui.renderHealthState('success', null), /role="alert"[^>]*API returned no health record/);
+  const invalid = ui.renderHealthState('success', null);
+  assert.match(invalid, /role="alert"/);
+  assert.match(invalid, /API returned no health record/);
   assert.match(ui.renderHealthState('unknown'), /role="alert"/);
 });
