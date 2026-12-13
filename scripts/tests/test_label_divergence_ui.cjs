@@ -84,7 +84,7 @@ test('authorization, invalid-address, unsupported-network, and retryable errors 
   assert.match(ui.sourceDivergenceErrorMessage({status:401}),/not authorized/);
   assert.match(ui.sourceDivergenceErrorMessage({status:403}),/not authorized/);
   assert.match(ui.sourceDivergenceErrorMessage({status:422}),/address is invalid/);
-  assert.match(ui.sourceDivergenceErrorMessage({status:404}),/unsupported network or this server/);
+  assert.match(ui.sourceDivergenceErrorMessage({status:404}),/network is unsupported or this server/);
   assert.equal(ui.sourceDivergenceErrorMessage({status:500,message:'sensitive server detail'}),'Stored source comparison could not be loaded. Try again later.');
   const mount=source.slice(source.indexOf('function mountSourceDivergence()'),source.indexOf('async function loadReports()'));
   assert.match(mount,/Loading stored label source comparison/);
