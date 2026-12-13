@@ -311,7 +311,8 @@
           "wave": "v2",
           "priority": "P0",
           "next": "Pin versions and review commercial SaaS, cache, redistribution and AI terms",
-          "evidence": "Partial direct-dependency and vendored-asset inventory. [PR #452](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/452), exact head `74d5979208211df304f5361d032d39009970ef4a`; six of six exact-head workflows passed ([checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/74d5979208211df304f5361d032d39009970ef4a/checks)). Full transitive SBOM and complete SaaS/data/redistribution terms review remain open; IN PROGRESS."
+          "evidence": "Partial direct-dependency and vendored-asset inventory. [PR #452](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/452), exact head `74d5979208211df304f5361d032d39009970ef4a`; six of six exact-head workflows passed ([checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/74d5979208211df304f5361d032d39009970ef4a/checks)). Full transitive SBOM and complete SaaS/data/redistribution terms review remain open; IN PROGRESS.",
+          "acceptance_expansion_2026_12_13": "Commercial SaaS/data licences; source-by-source caching, redistribution, API and model-usage permission gates; dependency SBOM."
         },
         {
           "id": "S1.16",
@@ -320,7 +321,8 @@
           "wave": "v2",
           "priority": "P0",
           "next": "Test quota exhaustion, no paid fallback, scraping and upload limits",
-          "evidence": "Bounded direct block-lookup quota implemented. [PR #454](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/454), exact head `6040dbe196380ea7bd7748dba0f82df6df9cb712`; six of six exact-head workflows passed ([checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/6040dbe196380ea7bd7748dba0f82df6df9cb712/checks)). Zero-spend behavior across remaining provider/admin surfaces and exhaustion, scraping, and upload abuse acceptance remain unverified; IN PROGRESS."
+          "evidence": "Bounded direct block-lookup quota implemented. [PR #454](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/454), exact head `6040dbe196380ea7bd7748dba0f82df6df9cb712`; six of six exact-head workflows passed ([checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/6040dbe196380ea7bd7748dba0f82df6df9cb712/checks)). Zero-spend behavior across remaining provider/admin surfaces and exhaustion, scraping, and upload abuse acceptance remain unverified; IN PROGRESS.",
+          "acceptance_expansion_2026_12_13": "Hard metering for searches, trace expansions, monitoring, evidence, reports and AI with user-visible limits; zero-spend caps."
         },
         {
           "id": "S1.17",
@@ -330,6 +332,15 @@
           "priority": "P1",
           "next": "Test untrusted input and read-only access",
           "evidence": "Mocked prompt-injection and read-only access controls/tests are present. [PR #455](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/455), exact head `d4cfb58f0ef0d99668595bad68ddf0464c1998aa`; six of six exact-head workflows passed ([checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/d4cfb58f0ef0d99668595bad68ddf0464c1998aa/checks)). Live model/provider behavior is not verified; IN PROGRESS."
+        },
+        {
+          "id": "S1.18",
+          "title": "Membership entitlements and commercially safe case access",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P1",
+          "next": "Free/trial/per-case/investigator/agency plans with hard quotas, usage display, cancellation, organisation seats, auditable permissions and commercial-source gates; no actual charges or provider setup without approval.",
+          "evidence": "—"
         }
       ]
     },
@@ -905,7 +916,8 @@
           "wave": "v2",
           "priority": "P1",
           "next": "Verify timestamped licensed sources and missing data",
-          "evidence": "Historical USD quote validation work is present. [PR #448](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/448), exact head `c96c34b577a44fec056e5de1d317b3c7f93e64ed`; six of six exact-head workflows passed ([checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/c96c34b577a44fec056e5de1d317b3c7f93e64ed/checks)). It does not reconstruct balances; source licensing/terms and timestamp/missing-data acceptance remain open; IN PROGRESS."
+          "evidence": "Historical USD quote validation work is present. [PR #448](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/448), exact head `c96c34b577a44fec056e5de1d317b3c7f93e64ed`; six of six exact-head workflows passed ([checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/c96c34b577a44fec056e5de1d317b3c7f93e64ed/checks)). It does not reconstruct balances; source licensing/terms and timestamp/missing-data acceptance remain open; IN PROGRESS.",
+          "acceptance_expansion_2026_12_13": "Historical USD pricing at event time, source confidence and reproducible loss schedules; unknown values explicitly displayed."
         },
         {
           "id": "S2.16",
@@ -927,7 +939,17 @@
             "workflow_runs": [],
             "verified_at": "2026-12-13 07:43:23 UTC",
             "stale": false
-          }
+          },
+          "acceptance_expansion_2026_12_13": "Per-result provenance, freshness, historical completeness and duplicate/missing-source disclosures across frontend/API."
+        },
+        {
+          "id": "S2.17",
+          "title": "Historical value, complete fund-flow accounting and source provenance",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P0",
+          "next": "Trace supported asset history inputs; known/unknown amounts, missing pages, double-counted hops, historical valuation source and reproducible tests; no invented completeness.",
+          "evidence": "—"
         }
       ]
     },
@@ -1090,7 +1112,8 @@
             "verified_at": "2026-12-12 20:31:30 UTC",
             "stale": false,
             "workflow_runs": []
-          }
+          },
+          "acceptance_expansion_2026_12_13": "Observed, inferred and unverified edge states; clickable hash, source, time and evidence gap; accessible semantics."
         },
         {
           "id": "S3.12",
@@ -1174,7 +1197,8 @@
           "status": "NOT STARTED",
           "wave": "v2",
           "priority": "P1",
-          "next": "Collect funding, counterparties, paths, risk and gaps with evidence; no ownership assumptions"
+          "next": "Collect funding, counterparties, paths, risk and gaps with evidence; no ownership assumptions",
+          "acceptance_expansion_2026_12_13": "One-click bounded investigator workflow: funder, source/use, paths, bridge hops, risk, saved case and limits."
         },
         {
           "id": "S3.15",
@@ -1182,7 +1206,8 @@
           "status": "NOT STARTED",
           "wave": "v2",
           "priority": "P1",
-          "next": "Time, amount, asset, first/gas funder, circular flows and alternative allocation models"
+          "next": "Time, amount, asset, first/gas funder, circular flows and alternative allocation models",
+          "acceptance_expansion_2026_12_13": "First-funder, counterparty source/use percentages, value conservation and double-counting safeguards, historical valuation."
         },
         {
           "id": "S3.16",
@@ -1214,7 +1239,8 @@
           "status": "NOT STARTED",
           "wave": "v2",
           "priority": "P2",
-          "next": "Compression, layouts, annotations, filters, GraphML and reproducible replay; extend existing canvas"
+          "next": "Compression, layouts, annotations, filters, GraphML and reproducible replay; extend existing canvas",
+          "acceptance_expansion_2026_12_13": "Analyst tags, saved graph views, accessible 2D default, optional 3D, large-graph performance, replay and exports."
         },
         {
           "id": "S3.20",
@@ -1231,6 +1257,15 @@
           "wave": "v2",
           "priority": "P0",
           "next": "Cross-check approved sources and measure at least 95% correctness on supported held-out paths"
+        },
+        {
+          "id": "S3.22",
+          "title": "Investigator source/use-of-funds productivity",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P1",
+          "next": "First-funder card, risk category inflow/outflow, exchange endpoint confidence, private tags and graph templates; reuse S3.15/S7.16 and attach graph evidence.",
+          "evidence": "—"
         }
       ]
     },
@@ -1404,7 +1439,8 @@
             "verified_at": "2026-12-12 22:04:00 UTC",
             "stale": false,
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/439"
-          }
+          },
+          "acceptance_expansion_2026_12_13": "Verified ABI and contract privilege inventory: proxy upgrades, role changes, owner controls, deployer funding, limitations."
         },
         {
           "id": "S4.8",
@@ -1567,6 +1603,15 @@
           "wave": "v2",
           "priority": "P2",
           "next": "Supported historical balances, valuation, bytecode similarity and execution evidence export"
+        },
+        {
+          "id": "S4.15",
+          "title": "Contract privilege and upgrade forensic workbench",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P1",
+          "next": "Source-backed ABI export, proxy upgrade and owner history, privileged pause/mint/blacklist roles, deployer funding, supported chains and false-positive safeguards.",
+          "evidence": "—"
         }
       ]
     },
@@ -1750,7 +1795,8 @@
           "status": "NOT STARTED",
           "wave": "v2",
           "priority": "P1",
-          "next": "Permissions, upgrades, governance, pause, liquidity and historical security events"
+          "next": "Permissions, upgrades, governance, pause, liquidity and historical security events",
+          "acceptance_expansion_2026_12_13": "Supported protocol proposal, timelock, Safe signer, treasury control and historical governance events."
         },
         {
           "id": "S5.9",
@@ -1775,6 +1821,15 @@
           "wave": "v2",
           "priority": "P1",
           "next": "Document expected conditions, depeg and supply alerts; integrate Monitor"
+        },
+        {
+          "id": "S5.12",
+          "title": "DAO governance and treasury investigation",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P2",
+          "next": "Public governance proposal/voting, multisig signer/threshold, timelock, treasury movements, privileged contract changes; DeFi subsection, not a ninth tool.",
+          "evidence": "—"
         }
       ]
     },
@@ -1999,7 +2054,8 @@
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49095853811"
               }
             ]
-          }
+          },
+          "acceptance_expansion_2026_12_13": "Auditable dust and address-poisoning suppression, grouping, evidence strength and analyst override."
         },
         {
           "id": "S6.10",
@@ -2039,7 +2095,8 @@
           "status": "NOT STARTED",
           "wave": "v2",
           "priority": "P1",
-          "next": "Baseline, velocity, aggregation, dormant activation, new counterparties and correlated alerts"
+          "next": "Baseline, velocity, aggregation, dormant activation, new counterparties and correlated alerts",
+          "acceptance_expansion_2026_12_13": "Dormant wallet, velocity, exchange deposit, risky new counterparty, bridge and privileged-role behavioural alerts."
         },
         {
           "id": "S6.15",
@@ -2047,7 +2104,8 @@
           "status": "NOT STARTED",
           "wave": "v2",
           "priority": "P1",
-          "next": "Priority scheduling, pending feeds where supported, polling fallback, checkpoint and missed-event reconciliation"
+          "next": "Priority scheduling, pending feeds where supported, polling fallback, checkpoint and missed-event reconciliation",
+          "acceptance_expansion_2026_12_13": "Quota-aware KYT rescreening, reorg-aware checkpoints and outage missed-event reconciliation."
         },
         {
           "id": "S6.16",
@@ -2072,6 +2130,15 @@
           "wave": "v2",
           "priority": "P1",
           "next": "Alert-to-case, delivery verification, retries and authorised sharing"
+        },
+        {
+          "id": "S6.19",
+          "title": "KYT rescreening, low-noise alerts and evidence-first analyst loop",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P0",
+          "next": "Wallet and transaction re-screening, poisoning/dust safeguards, missed-transfer replay, new risk/bridge/exchange signals, analyst disposition and measured latency.",
+          "evidence": "—"
         }
       ]
     },
@@ -2205,7 +2272,8 @@
           "wave": "v2",
           "priority": "P0",
           "next": "Disposition on screening results and alerts; feeds case decision log",
-          "evidence": "Backend disposition support is present in [PR #463](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/463), exact head `13a2e48c12f621b27b529c7dd177ffa3a07d1a0d` (six of six workflows passed), with UI validation correction in [PR #465](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/465), exact head `f69f8a5d604ad45d4da5041a7a3d8be7d77699ce` (five of six passed; live-network smoke failed). [Backend checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/13a2e48c12f621b27b529c7dd177ffa3a07d1a0d/checks) · [UI checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/f69f8a5d604ad45d4da5041a7a3d8be7d77699ce/checks). Case decision-log integration and live verification remain open; dependent PRs are unmerged; IN PROGRESS."
+          "evidence": "Backend disposition support is present in [PR #463](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/463), exact head `13a2e48c12f621b27b529c7dd177ffa3a07d1a0d` (six of six workflows passed), with UI validation correction in [PR #465](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/465), exact head `f69f8a5d604ad45d4da5041a7a3d8be7d77699ce` (five of six passed; live-network smoke failed). [Backend checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/13a2e48c12f621b27b529c7dd177ffa3a07d1a0d/checks) · [UI checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/f69f8a5d604ad45d4da5041a7a3d8be7d77699ce/checks). Case decision-log integration and live verification remain open; dependent PRs are unmerged; IN PROGRESS.",
+          "acceptance_expansion_2026_12_13": "Unified wallet/transaction/deposit/withdrawal KYT review with reasoned disposition and evidence linkage."
         },
         {
           "id": "S7.11",
@@ -2310,7 +2378,8 @@
           "status": "NOT STARTED",
           "wave": "v2",
           "priority": "P1",
-          "next": "Temporal, peer-group, graph, asset preference, velocity and concentration features; explain uncertainty"
+          "next": "Temporal, peer-group, graph, asset preference, velocity and concentration features; explain uncertainty",
+          "acceptance_expansion_2026_12_13": "Explainable risk anatomy with first-funder, category-weighted counterparties, cross-case permission, and data-coverage gaps."
         },
         {
           "id": "S7.16",
@@ -2318,7 +2387,8 @@
           "status": "NOT STARTED",
           "wave": "v2",
           "priority": "P1",
-          "next": "Directional, time, unknown and cross-chain exposure; extend S3.8 without double counting"
+          "next": "Directional, time, unknown and cross-chain exposure; extend S3.8 without double counting",
+          "acceptance_expansion_2026_12_13": "Auditable source/use exposure percentages with time/direction/known-vs-unknown denominators and no double-counting."
         },
         {
           "id": "S7.17",
@@ -2342,7 +2412,8 @@
           "status": "NOT STARTED",
           "wave": "v2",
           "priority": "P1",
-          "next": "Version sources and methodology; integrate correction and conflict workflows"
+          "next": "Version sources and methodology; integrate correction and conflict workflows",
+          "acceptance_expansion_2026_12_13": "Versioned labels, scoring methodology, historical risk differences and scheduled repeat-screening evidence."
         },
         {
           "id": "S7.20",
@@ -2351,6 +2422,24 @@
           "wave": "v2",
           "priority": "P1",
           "next": "Evidence-backed warnings and no-known-risk disclaimer; address/transaction scope only"
+        },
+        {
+          "id": "S7.21",
+          "title": "Unified transaction and wallet KYT investigation workspace",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P0",
+          "next": "Wallet, transaction, deposit and withdrawal screening with explainable factors, source/use categories, screening history, unknown-vs-low, case evidence, disposition and API quotas.",
+          "evidence": "—"
+        },
+        {
+          "id": "S7.22",
+          "title": "Source-backed entity attribution and organisation intelligence",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P1",
+          "next": "Versioned public and investigator-private entity tags, counterparty profiles, correction, source conflicts, time-scoped evidence and confidence; not unrestricted KYC or personal identity.",
+          "evidence": "—"
         }
       ]
     },
@@ -2457,7 +2546,8 @@
           "wave": "v2",
           "priority": "P1",
           "evidence": "PDF/JSON report and STR facts exist",
-          "next": "Section templates and investigator-editable summary"
+          "next": "Section templates and investigator-editable summary",
+          "acceptance_expansion_2026_12_13": "Client-facing report templates, historical valuation, exhibits, version history, review sign-off and accurate hash-verification."
         },
         {
           "id": "S8.10",
@@ -2507,7 +2597,8 @@
           "status": "NOT STARTED",
           "wave": "v2",
           "priority": "P1",
-          "next": "Intake, evidence checklist, destination reporting, monitoring and privacy; no recovery guarantee"
+          "next": "Intake, evidence checklist, destination reporting, monitoring and privacy; no recovery guarantee",
+          "acceptance_expansion_2026_12_13": "Authorised client intake, transaction receipt verification, loss schedule, preservation/referral packet and incident response."
         },
         {
           "id": "S8.16",
@@ -2523,7 +2614,8 @@
           "status": "NOT STARTED",
           "wave": "v2",
           "priority": "P1",
-          "next": "Assignment, comments, finding review, closure checklist and handover; respect S1.12"
+          "next": "Assignment, comments, finding review, closure checklist and handover; respect S1.12",
+          "acceptance_expansion_2026_12_13": "Case task assignments, reviewer sign-off, client update drafts, expiring controlled access and evidence collection."
         },
         {
           "id": "S8.18",
@@ -2532,6 +2624,24 @@
           "wave": "v2",
           "priority": "P2",
           "next": "Human-reviewed supporting drafts only; no filing"
+        },
+        {
+          "id": "S8.19",
+          "title": "Professional client case intake, referral packets and report authenticity",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P0",
+          "next": "Authorised case intake, TX-hash and receipt checks, historical-loss schedule, exhibits, exchange-preservation templates, legal/authority referral guidance, report revision and hash verification; no automatic freeze or filing.",
+          "evidence": "—"
+        },
+        {
+          "id": "S8.20",
+          "title": "Authorised message and screenshot evidence extraction",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P2",
+          "next": "User-provided evidence only, timestamps/source/hash, wallet/transaction/domain candidates verified on chain with human review; no private-message scraping or identity profiling.",
+          "evidence": "—"
         }
       ]
     },
@@ -2614,7 +2724,8 @@
           "status": "NOT STARTED",
           "wave": "v2",
           "priority": "P1",
-          "next": "Plan, collect authorised evidence, test hypotheses and compare wallets; no autonomous enforcement"
+          "next": "Plan, collect authorised evidence, test hypotheses and compare wallets; no autonomous enforcement",
+          "acceptance_expansion_2026_12_13": "Evidence-grounded bounded guided investigation, read-only cross-tool search and clear unsupported findings."
         },
         {
           "id": "S9.11",
@@ -2639,6 +2750,15 @@
           "wave": "v2",
           "priority": "P0",
           "next": "Audit model and evidence, protect case data, test prompt injection and hallucinations; extend S9.4"
+        },
+        {
+          "id": "S9.14",
+          "title": "Guided investigator workflow and report quality review",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P1",
+          "next": "Evidence gap checklist, cross-tool next actions, contradiction/hypothesis review, analyst-approved case summary and deterministic low-cost fallback; read-only.",
+          "evidence": "—"
         }
       ]
     },
@@ -2715,7 +2835,8 @@
           "status": "NOT STARTED",
           "wave": "v2",
           "priority": "P1",
-          "next": "Versioned legally sourced wallet, incident, contract and domain intelligence; confidence and expiry"
+          "next": "Versioned legally sourced wallet, incident, contract and domain intelligence; confidence and expiry",
+          "acceptance_expansion_2026_12_13": "Dated public/private attribution packs, evidence confidence, expiry and link reconciliation; no automatic person identity claims."
         },
         {
           "id": "S10.11",
@@ -2739,7 +2860,8 @@
           "status": "NOT STARTED",
           "wave": "v2",
           "priority": "P2",
-          "next": "Approved STIX import/export, source permissions and aggregate crime trends"
+          "next": "Approved STIX import/export, source permissions and aggregate crime trends",
+          "acceptance_expansion_2026_12_13": "Permission-checked STIX/CSV sharing and case redaction before any export."
         },
         {
           "id": "S10.14",
@@ -2748,6 +2870,15 @@
           "wave": "v2",
           "priority": "P1",
           "next": "Public reporting directory, impersonation indicators and verified malicious domains; no deferred person identifiers"
+        },
+        {
+          "id": "S10.15",
+          "title": "Attribution packs, safe OSINT enrichment and campaign intelligence",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P1",
+          "next": "Versioned legally sourced public labels, authorised private tags, lawful STIX/CSV export, official scam advisories, domain changes, IOC links and human correction; no person identifiers.",
+          "evidence": "—"
         }
       ]
     },
@@ -2801,7 +2932,8 @@
             "workflow_runs": [],
             "verified_at": "2026-12-13 07:43:23 UTC",
             "stale": false
-          }
+          },
+          "acceptance_expansion_2026_12_13": "Investigator dashboard for cases, alerts, source health, global search, saved work and quick investigation handoffs."
         },
         {
           "id": "S11.6",
@@ -2817,7 +2949,8 @@
           "status": "NOT STARTED",
           "wave": "v2",
           "priority": "P0",
-          "next": "Hard limits, provider permissions, security, backups and feature release gates"
+          "next": "Hard limits, provider permissions, security, backups and feature release gates",
+          "acceptance_expansion_2026_12_13": "User quotas, provider/data licences, support capacity, pricing/entitlement readiness and zero-spend monitoring."
         },
         {
           "id": "S11.8",
@@ -2826,6 +2959,15 @@
           "wave": "v2",
           "priority": "P1",
           "next": "Publish trace accuracy, false positives, latency median/p95, evidence and verified outcomes; extend S11.6"
+        },
+        {
+          "id": "S11.9",
+          "title": "Investigator home, membership and operational analytics",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P1",
+          "next": "Cases, saved search, alerts, recent work, quality/coverage, entitled quota meters, support issues, provider licensing and infrastructure cost monitoring; no fabricated impact claims.",
+          "evidence": "—"
         }
       ]
     },
@@ -2940,7 +3082,8 @@
               }
             ],
             "verified_at": "2026-12-12 17:52:00 UTC"
-          }
+          },
+          "acceptance_expansion_2026_12_13": "Premium coherent public IA: value proposition, eight tools, KYT/entity subfeatures, solutions, network support and trust."
         },
         {
           "id": "S12.10",
@@ -3005,7 +3148,8 @@
             "verified_at": "2026-12-12 18:20:15 UTC",
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/414"
           },
-          "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/414"
+          "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/414",
+          "acceptance_expansion_2026_12_13": "2D default with optional lightweight 3D, accessible graph interaction, reduced motion and illustrative demo labelling."
         },
         {
           "id": "S12.11",
@@ -3029,7 +3173,8 @@
           "status": "NOT STARTED",
           "wave": "v2",
           "priority": "P1",
-          "next": "Header with Platform, Solutions, Networks, Resources; three task buttons under the search"
+          "next": "Header with Platform, Solutions, Networks, Resources; three task buttons under the search",
+          "acceptance_expansion_2026_12_13": "Three paths Investigate/Screen/Build a Case with global search and shared context between all tools."
         },
         {
           "id": "S12.14",
@@ -3158,7 +3303,8 @@
             ],
             "verified_at": "2026-12-12 18:57:24 UTC"
           },
-          "evidence": "Draft [PR #417](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/417), exact head `6429900db6072ea65623a080aec17e9f933ca57d`, adds expandable English/Hindi workspace guidance in `frontend/shell.js`. Exact-head Linux and Windows backend suites each passed 1,133 tests/1 warning (Windows 508.47s); frontend/navigation regression passed 3/3, security, browser-security, commercial and all live-network checks passed. S12.15 remains IN PROGRESS and is not accepted: full workspace localization/accessibility coverage and review/integration remain."
+          "evidence": "Draft [PR #417](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/417), exact head `6429900db6072ea65623a080aec17e9f933ca57d`, adds expandable English/Hindi workspace guidance in `frontend/shell.js`. Exact-head Linux and Windows backend suites each passed 1,133 tests/1 warning (Windows 508.47s); frontend/navigation regression passed 3/3, security, browser-security, commercial and all live-network checks passed. S12.15 remains IN PROGRESS and is not accepted: full workspace localization/accessibility coverage and review/integration remain.",
+          "acceptance_expansion_2026_12_13": "Modern dark/light design system, responsive desktop-first charts, keyboard accessibility, skeleton/empty/error/degraded states and mobile layouts."
         },
         {
           "id": "S12.16",
@@ -3166,7 +3312,44 @@
           "status": "NOT STARTED",
           "wave": "v2",
           "priority": "P0",
-          "next": "First four months free service with fair-use limits; terms, privacy, AUP, notices, correction, trademark and regulatory review; preserve owner deferrals"
+          "next": "First four months free service with fair-use limits; terms, privacy, AUP, notices, correction, trademark and regulatory review; preserve owner deferrals",
+          "acceptance_expansion_2026_12_13": "Free-first-four-month capacity policy, transparent fair-use, commercial eligibility and operator/legal gates with owner deferrals intact."
+        },
+        {
+          "id": "S12.17",
+          "title": "Premium global marketing website and clear product storytelling",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P1",
+          "next": "Responsive professional landing, honest interactive graph demo, eight-tool tour, KYT/entity subsections, supported-network matrix, customer solution pages, sample verified reports, methodology/trust/help and accessible motion.",
+          "evidence": "—"
+        },
+        {
+          "id": "S12.18",
+          "title": "Professional frontend design system and investigation UX",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P0",
+          "next": "Unified accessible dark/light tokens, typography, responsive dashboard, keyboard navigation, contextual panels, case hand-offs, 2D default/optional 3D fallback, loading/degraded/empty states and graph performance.",
+          "evidence": "—"
+        },
+        {
+          "id": "S12.19",
+          "title": "Membership discovery, onboarding and transparent product limits",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P1",
+          "next": "Task-specific first-run onboarding, free/trial/paid capability comparison, demo and reports, usage meters, billing/cancellation terms when approved, no premature paid launch and four-month free plan.",
+          "evidence": "—"
+        },
+        {
+          "id": "S12.20",
+          "title": "Cross-tool accessibility, performance and browser-quality gates",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P0",
+          "next": "Playwright investigation-to-case flow, tablet/mobile/desktop, keyboard and contrast tests, reduced-motion fallback, real-vs-demo labelling, graph scalability and web-vitals budgets.",
+          "evidence": "—"
         }
       ]
     },
@@ -3278,7 +3461,8 @@
           "status": "NOT STARTED",
           "wave": "v2",
           "priority": "P1",
-          "next": "Review public features, missions, challenges and sources; distinguish forecast from confirmed plans"
+          "next": "Review public features, missions, challenges and sources; distinguish forecast from confirmed plans",
+          "acceptance_expansion_2026_12_13": "Evaluate the 17 named specialist tools with URLs, actual feature proof, free licensing, gaps and review dates."
         },
         {
           "id": "S13.7",
@@ -3294,7 +3478,8 @@
           "status": "NOT STARTED",
           "wave": "v2",
           "priority": "P1",
-          "next": "Held-out traces, exact sanctions fixtures, false positives, AI grounding, reproducibility and security"
+          "next": "Held-out traces, exact sanctions fixtures, false positives, AI grounding, reproducibility and security",
+          "acceptance_expansion_2026_12_13": "Measure task time, accuracy, attribution, false positives, report reproducibility, monitoring delay and UX against held-out cases."
         },
         {
           "id": "S13.9",
@@ -3303,6 +3488,24 @@
           "wave": "v2",
           "priority": "P2",
           "next": "Monthly competitor review, quarterly gap audit, annual accuracy review; research-to-production gate"
+        },
+        {
+          "id": "S13.10",
+          "title": "Competitor feature parity and commercial permission register",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P1",
+          "next": "17 specialised competitors, sourced feature matrix, gap-to-existing-ID map, OSS/data licences and dated verification; no copying proprietary code or unverified superiority claims.",
+          "evidence": "—"
+        },
+        {
+          "id": "S13.11",
+          "title": "Independent investigator usability and customer-validation studies",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P1",
+          "next": "Consented investigative workflow trials, sample report accuracy, time-to-first finding, repeat use and willingness-to-pay; report sample sizes and measured results, not hypothetical uplift.",
+          "evidence": "—"
         }
       ]
     }
@@ -3354,6 +3557,6 @@
   ],
   "wave_meaning": {
     "v1": "Original roadmap: built and accepted in production.",
-    "v2": "Expanded V2: global crypto crime prevention and forensic intelligence, 2027–2029; eight tools, no additional standalone products. Existing acceptance evidence retained."
+    "v2": "Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained."
   }
 }
