@@ -1,3 +1,4 @@
+const index = fs.readFileSync(path.join(__dirname, '../../frontend/index.html'), 'utf8');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -101,4 +102,11 @@ test('loading and profile-error states are explicit and can refresh from the wal
   message.hasError = true;
   callbacks[1].callback();
   assert.match(panel.innerHTML, /wallet profile request failed/);
+});
+
+test('dashboard loads the guidance module after the wallet profile module', () => {
+  const profileScript = '<script src="intel.js" defer></script>';
+  const guidanceScript = '<script src="assistant-evidence-gaps.js" defer></script>';
+  assert.equal(index.split(guidanceScript).length - 1, 1);
+  assert.ok(index.indexOf(guidanceScript) > index.indexOf(profileScript));
 });
