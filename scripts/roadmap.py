@@ -145,10 +145,10 @@ def render(data: dict) -> str:
         s2 = wave(s["items"], "v2")
         sub = f" · v1 {percent(wave(s['items'], 'v1'), w):.2f}% · v2 {percent(s2, w):.2f}% ({stage(s2, w)})" if s2 else ""
         out += ["", f'<a id="{s["id"].lower()}"></a>', f"## {s['id']} {s['name']}: {p:.2f}%{sub}", "",
-                "| ID | Wave | Priority | Item | Status | Evidence | Next step |", "|---|---|---|---|---|---|---|"]
+                "| ID | Wave | Priority | Item | Status | Evidence | Next step | Expanded V2 acceptance / UI requirements |", "|---|---|---|---|---|---|---|---|"]
         for i in s["items"]:
             cells = [i["id"], i.get("wave", "v1"), i.get("priority", "—"), i["title"], f"**{status_text(i)}**",
-                     i.get("evidence", "—"), i.get("next", "—")]
+                     i.get("evidence", "—"), i.get("next", "—"), i.get("acceptance_expansion_2026_12_13", "—")]
             out.append("| " + " | ".join(str(x).replace("|", "/") for x in cells) + " |")
     blocked = [i for i in all_items if i["status"] == "BLOCKED"]
     if blocked:
