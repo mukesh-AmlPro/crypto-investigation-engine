@@ -27,7 +27,7 @@ def _alert(alert_id, tenant_id="default", case_id=None):
                (id,tenant_id,owner_user_id,watch_id,network,address,alert_type,severity,title,
                 details_json,tx_hash,status,assigned_user_id,case_id,created_at,updated_at,resolved_at)
                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-            (alert_id, tenant_id, "admin-1", "watch-1", "bitcoin", "tb1-fixture",
+            (alert_id, tenant_id, "admin-1", f"watch-{alert_id}", "bitcoin", "tb1-fixture",
              "sanctions_match", "high", "Fixture alert", "{}", "tx-fixture", "open",
              None, case_id, "2026-12-13T00:00:00+00:00", "2026-12-13T00:00:00+00:00", None),
         )
