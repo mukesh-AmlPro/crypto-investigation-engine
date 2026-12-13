@@ -282,7 +282,10 @@ def test_legacy_materialized_decision_is_explicitly_unreviewed_snapshot():
     cid = make_case(client)
     from app.db import connect
 
+    from app.case_report import ensure_schema
+
     with connect() as db:
+        ensure_schema(db)
         db.execute(
             """UPDATE cases SET reviewer_user_id=?, reviewer_email=?, final_decision=?,
                decision_rationale=?, decision_by=?, decision_at=NULL WHERE id=?""",
@@ -383,6 +386,10 @@ def test_case_purge_cascade_removes_decision_and_review_rows():
     # Database-level cascade supports a future authorized purge transaction;
     # this fixture simulates only the storage deletion, not purge authorization.
     with connect() as db:
+        # Other existing case tables are retained/deleted by their own purge
+        # policy. Remove their fixture rows to isolate this ledger's cascade.
+        for table in ("case_events", "case_notes", "case_evidence", "case_links"):
+            db.execute(f"DELETE FROM {table} WHERE case_id=?", (cid,))
         db.execute("DELETE FROM cases WHERE id=?", (cid,))
     with connect() as db:
         assert db.execute("SELECT COUNT(*) FROM case_decisions WHERE case_id=?", (cid,)).fetchone()[0] == 0
