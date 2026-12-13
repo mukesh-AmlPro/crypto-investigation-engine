@@ -20,7 +20,7 @@ from app.auth import get_current_user
 from app.db import connect
 from app.intel import monitoring
 
-router = APIRouter(prefix="/monitoring/alerts", tags=["Monitoring"])
+router = APIRouter(prefix="/monitoring/alert-groups", tags=["Monitoring"])
 MAX_GROUPS = 500
 GROUP_KEY_RE = r"^[0-9a-f]{64}$"
 ALERT_TYPES = {
@@ -218,7 +218,7 @@ def _decorate_group(row: dict, tenant_id: str) -> dict:
     return group
 
 
-@router.get("/groups")
+@router.get("")
 def list_alert_groups(limit: int = Query(default=100, ge=1, le=MAX_GROUPS),
                       user=Depends(get_current_user)):
     """Group visible alerts by watch and alert type (the monitoring rule key)."""
@@ -241,7 +241,7 @@ def list_alert_groups(limit: int = Query(default=100, ge=1, le=MAX_GROUPS),
     }
 
 
-@router.post("/groups/{group_id}/priority-override", status_code=201)
+@router.post("/{group_id}/priority-override", status_code=201)
 def override_alert_group_priority(payload: PriorityOverrideIn,
                                   group_id: str = Path(..., pattern=GROUP_KEY_RE),
                                   user=Depends(get_current_user)):
