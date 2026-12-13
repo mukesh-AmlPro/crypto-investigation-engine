@@ -88,7 +88,8 @@ def _pip_inspect_fixture():
     return {
         "version": "1",
         "pip_version": "25.0",
-        "environment": {"python_version": "3.12", "sys_platform": "linux"},
+        "environment": {"python_version": "3.12", "sys_platform": "linux",
+                        "future_private_path": "/home/private/secret"},
         "installed": [
             {
                 "metadata": {
@@ -128,7 +129,7 @@ def test_runtime_snapshot_sanitizes_metadata_and_summarizes_installed_packages()
     assert rendered.startswith("## AMLPro installed Python environment snapshot")
     assert '"schema": "amlpro-ci-python-environment-snapshot/v1"' in rendered
     assert "not a locked SBOM" in rendered
-    for secret in ("user:password", "private.whl", "metadata_location", "site-packages", "C:/runner"):
+    for secret in ("user:password", "private.whl", "metadata_location", "site-packages", "C:/runner", "/home/private/secret"):
         assert secret not in rendered
 
 
