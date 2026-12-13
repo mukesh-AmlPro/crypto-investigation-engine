@@ -627,6 +627,22 @@ def test_uniswapx_fill_signature_normalizes_as_unattributed_intent_observation()
     assert defi.decode_log({**log, "data": "0x"}) is None
 
 
+@pytest.mark.parametrize("bad_topic", ["0x1234", "0x" + "gg" * 32, "0x" + "11" * 33])
+def test_uniswapx_fill_rejects_malformed_indexed_topic_values(bad_topic):
+    log = aa_log("Fill(bytes32,address,address,uint256)",
+                 ["0x" + "cd" * 32, addr_topic(USER), addr_topic(TOKEN0)], [17])
+    malformed = list(log["topics"])
+    malformed[2] = bad_topic
+    assert defi.decode_log({**log, "topics": malformed}) is None
+
+
+@pytest.mark.parametrize("bad_data", ["0x" + "00" * 31, "0x" + "zz" * 32, "0x" + "00" * 33])
+def test_uniswapx_fill_rejects_malformed_uint256_data(bad_data):
+    log = aa_log("Fill(bytes32,address,address,uint256)",
+                 ["0x" + "cd" * 32, addr_topic(USER), addr_topic(TOKEN0)], [17])
+    assert defi.decode_log({**log, "data": bad_data}) is None
+
+
 @pytest.mark.asyncio
 async def test_uniswapx_fill_lookalike_remains_signature_only(packs):
     log = aa_log("Fill(bytes32,address,address,uint256)",
