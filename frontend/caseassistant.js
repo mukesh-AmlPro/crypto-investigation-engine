@@ -46,7 +46,7 @@
   function caseTimelineItems(caseData, linksData, runsData, alerts) {
     const items = [];
     const push = (kind, title, at, actor, provenance, detail) => {
-      const epoch = typeof at === 'string' && /^\\d{4}-\\d{2}-\\d{2}(?:T|$)/.test(at) && Number.isFinite(Date.parse(at))
+      const epoch = typeof at === 'string' && /^\d{4}-\d{2}-\d{2}(?:T|$)/.test(at) && Number.isFinite(Date.parse(at))
         ? Date.parse(at) : null;
       items.push({kind, title: String(title || kind), at: typeof at === 'string' ? at : null,
         epoch, actor: String(actor || ''), provenance: String(provenance || 'Source not specified'),
