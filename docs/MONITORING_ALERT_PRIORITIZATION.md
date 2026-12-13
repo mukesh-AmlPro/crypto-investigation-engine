@@ -4,8 +4,8 @@ AMLPro exposes authenticated alert groups at
 `GET /api/v1/monitoring/alert-groups`. Groups are formed by the persisted
 watchlist identifier and `alert_type` (the generating monitoring rule). Visibility
 uses the same owner, assignee, Super Admin, and tenant scope as the existing alert
-list. Results are capped at 500 groups per response and include `has_more` and the
-total visible `group_count`.
+list. Results are capped at 500 groups per response and include `has_more`, `next_offset`,
+and the total visible `group_count`; pass the returned offset to fetch the next bounded page.
 
 ## Priority method
 
