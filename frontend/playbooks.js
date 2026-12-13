@@ -3,6 +3,16 @@
 (function () {
   const e = s => escapeHtml(s);
   let current = null;
+  let listVersion = 0, selectionVersion = 0;
+
+  function clearSelection() {
+    current = null;
+    selectionVersion++;
+    $('pbCaseRow').classList.add('hidden');
+    $('pbAdd').disabled = true;
+    $('pbMessage').classList.add('hidden');
+    $('pbDetail').innerHTML = '';
+  }
   const list = items => '<ul style="margin:6px 0 10px 18px;padding:0">' + items.map(i => `<li>${e(i)}</li>`).join('') + '</ul>';
 
   const TYPOLOGY_LIBRARY = [
@@ -104,25 +114,30 @@
     const typologies = mode === 'typologies';
     $('pbPlaybookMode').setAttribute('aria-pressed', String(!typologies));
     $('pbTypologyMode').setAttribute('aria-pressed', String(typologies));
-    current = null;
+    listVersion++;
+    clearSelection();
     if (typologies) renderTypologyList();
-    else { $('pbCaseRow').classList.add('hidden'); loadList(); }
+    else loadList();
   }
 
   async function loadList() {
+    const version = ++listVersion;
     try {
       if ($('pbTypologyMode') && $('pbTypologyMode').getAttribute('aria-pressed') === 'true') return;
       const d = await api('/api/v1/intel/playbooks');
+      if (version !== listVersion) return;
       $('pbList').innerHTML = d.items.map(p => `<button class="btn secondary" type="button" data-pb="${e(p.id)}" style="text-align:left">` +
         `<b>${e(p.title)}</b><br><span class="hint">${e(p.objective)}</span></button>`).join('');
-    } catch (err) { $('pbList').innerHTML = `<div class="message error">${e(err.message)}</div>`; }
+    } catch (err) { if (version === listVersion) $('pbList').innerHTML = `<div class="message error">${e(err.message)}</div>`; }
   }
 
   async function show(id) {
+    clearSelection();
+    const version = selectionVersion;
     try {
       if ($('pbTypologyMode') && $('pbTypologyMode').getAttribute('aria-pressed') === 'true') return;
       const p = await api('/api/v1/intel/playbooks/' + encodeURIComponent(id));
-      current = p;
+      if (version !== selectionVersion) return;
       $('pbDetail').innerHTML = `<h2 style="margin-top:0">${e(p.title)}</h2><p><b>Objective:</b> ${e(p.objective)}</p>` +
         `<p><b>Required information</b></p>${list(p.required_information)}` +
         `<p><b>Suggested workflow</b></p><ol style="margin:6px 0 10px 18px;padding:0">${p.workflow.map(w => `<li>${e(w)}</li>`).join('')}</ol>` +
@@ -131,20 +146,28 @@
         `<p><b>Known limitations</b></p>${list(p.known_limitations)}` +
         `<p><b>Final findings section</b></p>${list(p.findings_template)}`;
       const cases = await api('/api/v1/cases?limit=200');
+      if (version !== selectionVersion) return;
       const open = cases.items.filter(c => c.status !== 'closed');
       $('pbCase').innerHTML = open.length ? open.map(c => `<option value="${e(c.id)}">${e(c.id)} · ${e(c.title)}</option>`).join('')
         : '<option value="">No open cases — create one under Cases</option>';
+      current = p;
       $('pbCaseRow').classList.remove('hidden');
       $('pbAdd').disabled = !open.length;
-    } catch (err) { $('pbDetail').innerHTML = `<div class="message error">${e(err.message)}</div>`; }
+    } catch (err) { if (version === selectionVersion) $('pbDetail').innerHTML = `<div class="message error">${e(err.message)}</div>`; }
   }
 
   async function addToCase() {
-    if (!current || !$('pbCase').value) return;
+    const caseId = $('pbCase').value, button = $('pbAdd'), playbook = current;
+    if (!playbook || !caseId || button.disabled) return;
+    button.disabled = true;
     try {
-      await api(`/api/v1/intel/playbooks/${encodeURIComponent(current.id)}/cases/${encodeURIComponent($('pbCase').value)}`, {method: 'POST'});
-      msg($('pbMessage'), `The ${current.title} checklist was added to case ${$('pbCase').value} as a note.`, 'success');
-    } catch (err) { msg($('pbMessage'), err.message, 'error'); }
+      await api(`/api/v1/intel/playbooks/${encodeURIComponent(playbook.id)}/cases/${encodeURIComponent(caseId)}`, {method: 'POST'});
+      if (current === playbook) msg($('pbMessage'), `The ${playbook.title} checklist was added to case ${caseId} as a note.`, 'success');
+    } catch (err) {
+      if (current === playbook) msg($('pbMessage'), err.message, 'error');
+    } finally {
+      if (current === playbook) button.disabled = false;
+    }
   }
 
   document.addEventListener('DOMContentLoaded', () => {

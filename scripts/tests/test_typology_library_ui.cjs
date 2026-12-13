@@ -60,3 +60,49 @@ test('typology and workflow mode controls are accessible and do not add typologi
   assert.ok(src.includes(" $('pbCaseRow').classList.add('hidden')") || src.includes("$('pbCaseRow').classList.add('hidden')"));
   assert.match(src, /No live wallet is analysed here/);
 });
+
+function workflowFixture() {
+  const pending = [], messages = [], fields = {};
+  const $ = id => fields[id] ||= {
+    classList:{add() {}, remove() {}}, setAttribute(k, v) { this[k] = v; }, getAttribute(k) { return this[k]; }
+  };
+  const context = { $, escapeHtml, document:{addEventListener() {}},
+    api: path => new Promise((resolve, reject) => pending.push({path, resolve, reject})),
+    msg: (_, text) => messages.push(text) };
+  require('node:vm').runInNewContext(src.replace('globalThis.playbooksUx = {', 'globalThis.playbooksUx = {setMode, show, addToCase,'), context);
+  return { $, pending, messages, ...context.playbooksUx };
+}
+
+test('typology mode rejects delayed workflow lists, details and errors', async () => {
+  const { $, pending, setMode, show } = workflowFixture();
+  setMode('playbooks');
+  const stale = show('old');
+  setMode('typologies');
+  const list = $('pbList').innerHTML, detail = $('pbDetail').innerHTML;
+  pending[0].resolve({items:[]});
+  pending[1].reject(new Error('stale request'));
+  await stale;
+  assert.equal($('pbList').innerHTML, list);
+  assert.equal($('pbDetail').innerHTML, detail);
+  assert.equal($('pbAdd').disabled, true);
+});
+
+test('workflow submissions bind to one case and cannot repeat while pending', async () => {
+  const { $, pending, messages, show, addToCase } = workflowFixture();
+  const showing = show('review');
+  pending[0].resolve({id:'review',title:'Review',required_information:[],workflow:[],relevant_tools:[],
+    evidence_checklist:[],known_limitations:[],findings_template:[]});
+  await new Promise(resolve => setImmediate(resolve));
+  pending[1].resolve({items:[{id:'first',title:'First'},{id:'other',title:'Other'}]});
+  await showing;
+  $('pbCase').value = 'first';
+  const saved = addToCase();
+  $('pbCase').value = 'other';
+  await addToCase();
+  assert.equal(pending.length, 3);
+  assert.match(pending[2].path, /cases\/first$/);
+  pending[2].resolve({});
+  await saved;
+  assert.match(messages[0], /case first /);
+  assert.equal($('pbAdd').disabled, false);
+});
