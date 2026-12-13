@@ -78,6 +78,9 @@ jobs:
           node --test scripts/tests/test_intel_review_ui.cjs
           NODE_PATH=/tmp/pw/node_modules node backend/scripts/browser_label_withdrawal_check.cjs
 
+      - name: Verify case decision and reviewer form isolation
+        run: NODE_PATH=/tmp/pw/node_modules node backend/scripts/browser_case_decisions.cjs
+
       - name: Verify Trace AI finding save and case export
         run: NODE_PATH=/tmp/pw/node_modules node backend/scripts/browser_trace_case_check.cjs
 

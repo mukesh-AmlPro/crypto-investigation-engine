@@ -59,6 +59,9 @@
   }
 
   let panel = null, sequence = 0;
+  function isCurrent(id, version) {
+    return version === sequence && typeof selectedCaseId !== 'undefined' && selectedCaseId === id;
+  }
   function ensurePanel() {
     if (panel && panel.isConnected) return panel;
     const current = document.getElementById('cdCurrent');
@@ -122,14 +125,17 @@
     const feedback = el('div', '', 'hint'); feedback.setAttribute('aria-live', 'polite');
     form.append(el('h4', 'Record a decision'), labelled('Decision', select),
       labelled('Rationale (5–5,000 characters)', rationale), button, feedback);
+    const version = sequence;
     form.addEventListener('submit', async event => {
       event.preventDefault();
+      if (button.disabled || !isCurrent(id, version)) return;
       let body;
       try { body = decisionPayload(select.value, rationale.value, choices); }
       catch (error) { feedback.textContent = error.message; feedback.setAttribute('role', 'alert'); return; }
       button.disabled = true; feedback.textContent = 'Appending decision…'; feedback.setAttribute('role', 'status');
       try {
         await api(submitUrl(id), {method:'POST', body:JSON.stringify(body)});
+        if (!isCurrent(id, version)) return;
         rationale.value = '';
         textStatus('Decision appended to the case history.', 'success');
         await load(id);
@@ -158,14 +164,17 @@
     const button = el('button', 'Save reviewer sign-off', 'btn secondary'); button.type = 'submit';
     const feedback = el('div', '', 'hint'); feedback.setAttribute('aria-live', 'polite');
     form.append(labelled('Outcome', select), labelled('Rationale (5–5,000 characters)', rationale), button, feedback);
+    const version = sequence;
     form.addEventListener('submit', async event => {
       event.preventDefault();
+      if (button.disabled || !isCurrent(id, version)) return;
       let body;
       try { body = reviewPayload(select.value, rationale.value); }
       catch (error) { feedback.textContent = error.message; feedback.setAttribute('role', 'alert'); return; }
       button.disabled = true; feedback.textContent = 'Saving reviewer sign-off…'; feedback.setAttribute('role', 'status');
       try {
         await api(reviewUrl(id, item.id), {method:'POST', body:JSON.stringify(body)});
+        if (!isCurrent(id, version)) return;
         textStatus('Reviewer sign-off appended to the case history.', 'success');
         await load(id);
       } catch (error) { feedback.textContent = errorMessage(error, 'Reviewer sign-off'); feedback.setAttribute('role', 'alert'); }
@@ -201,8 +210,9 @@
     host.append(list);
   }
   async function load(id) {
+    if (!id || !isCurrent(id, sequence)) return;
     const root = ensurePanel();
-    if (!root || !id) return;
+    if (!root) return;
     const requestId = ++sequence;
     const status = root.querySelector('[data-role="status"]');
     const history = root.querySelector('[data-role="history"]');
@@ -216,12 +226,12 @@
       const [caseData, payload, links] = await Promise.all([
         api(API(id)), api(decisionsUrl(id)), api(API(id) + '/links')
       ]);
-      if (requestId !== sequence || (typeof selectedCaseId !== 'undefined' && selectedCaseId && selectedCaseId !== id)) return;
+      if (!isCurrent(id, requestId)) return;
       const items = listItems(payload);
       if (!items) throw Object.assign(new Error('Decision history is unavailable because the API response was incomplete.'), {status:502});
       renderHistory(history, items, payload.current_decision_id);
       const isAdmin = typeof signedInUser !== 'undefined' && signedInUser && signedInUser.role === 'super_admin';
-      const canEdit = caseData.status !== 'closed' &&
+      const canEdit = caseData.can_edit === true && caseData.status !== 'closed' &&
         (isAdmin || (typeof signedInUser !== 'undefined' && signedInUser &&
           [caseData.owner_user_id, caseData.assigned_user_id].includes(signedInUser.id)));
       appendDecisionForm(decisionHost, id, Array.isArray(links.decisions) ? links.decisions : [], canEdit);
@@ -240,11 +250,11 @@
       status.textContent = items.length ? 'Loaded ' + items.length + ' decision record(s) in server order.' : 'No decision history yet.';
       status.setAttribute('role', 'status');
     } catch (error) {
-      if (requestId !== sequence) return;
+      if (!isCurrent(id, requestId)) return;
       history.replaceChildren(); decisionHost.replaceChildren(); reviewHost.replaceChildren();
       textStatus(errorMessage(error, 'Decision history'), 'error');
     } finally {
-      if (refresh && requestId === sequence) refresh.disabled = false;
+      if (refresh && isCurrent(id, requestId)) refresh.disabled = false;
     }
   }
   function loadCurrent() {
