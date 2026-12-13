@@ -1,5 +1,21 @@
 # AMLPro Master Execution Status
 
+## Expanded V2 checkpoint 2026-12-13
+
+#144 / tracker PR #401 on docs/expanded-v2-crime-prevention-2029, previous tracker df60b27d, main c87ea5a2. Keep 209 items and 245 subtasks. Open PRs require owner review and integration. Run each focused suite with node scripts/tests/test_<suite>.cjs.
+
+| Item | PR | Head | Suite | Passed | Hosted CI |
+|---|---|---|---|---|---|
+| S12.13 | #473 | a6ed5529 | public_entry_paths | 4 | 6/6 passed |
+| S7.14 | #481 | 802c6a91 | label_divergence_ui | 8 | No runs, depends on #480 |
+| S9.6 | #462 | 117fd2ff | assistant_evidence_citations_ui | 8 | 6/6 passed |
+| S4.9 | #445 | 16a10ef0 | execution_replay_ui | 7 | 6/6 passed |
+| S12.15 | #417 | 8a80df16 | navicons_ui | 3 | Pending |
+| S7.11 | #471 | 3ca9bc6f | risk_history_ui | 8 | No runs, depends on #466 |
+| S4.8 | #440 | a9a34865 | nft_transfer_ui | 5 | Pending |
+
+Next independent task: S7.13 #472, check correction form request state and regression coverage. Avoid concurrent S9.6 transaction/path staging. S3.7 and S3.10 need live production cases, S6.7 needs the owner test account, S12.7 awaits deployment. No production acceptance claimed.
+
 Persistent resume checkpoint for the master completion & deployment mission.
 Every status below is backed by code, test or CI evidence recorded in this file.
 Nothing is marked complete because a document says so.

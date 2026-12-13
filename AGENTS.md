@@ -27,3 +27,13 @@
 - Publish chain-specific evidence with timestamp, capability, source, scope and limitations. Report bounded queries, empty samples, polling, heuristic attribution and unavailable data explicitly.
 - For PRs, compare their head with current main and the declared base. Check CI at the exact head, resolve overlap and dependencies, and keep the owner approval gate visible.
 
+
+## Permanent autonomous execution for Expanded V2
+
+- Resume from the latest checkpoint in docs/AMLPRO_MASTER_EXECUTION_STATUS.md. Verify writable feature-branch access, current main and each target PR head. Preserve every owner change in the shared checkout. Use isolated writable feature branches in mukesh-AmlPro/crypto-investigation-engine.
+- Work through all 454 existing entries (209 items and 245 subtasks). Choose the shortest eligible high-value unfinished task. Prioritize existing PRs, testing-stage work, frontend integration, Risk, Assistant and Explorer. Check concurrent work and skip overlapping sessions.
+- Reuse implementations, tests and existing PRs. Read relevant files only. Avoid broad scans, repeated audits or research and rerunning successful CI on unchanged commits.
+- Implement, review, test, commit and push to the existing PR. Check exact-head CI and continue the next independent task while it runs. Record exact blockers and unblock conditions, then skip to eligible work. Use at most two independent development agents and one coordinator.
+- Batch roadmap updates. Preserve verified acceptance evidence and every tracking ID. Keep the checkpoint compact with base, branch, exact head, PR, issue, checks, unfinished work, blockers and next eligible task. Persist before any unavoidable interruption.
+- Continue across tasks, sprints, PRs and checkpoints without asking for NEXT, START or CONTINUE. Stop only when all eligible work is complete, the owner stops execution, or an actual permission, platform usage or safety restriction prevents further independent work.
+- Zero additional spending. No paid APIs, new repository, V3 or roadmap expansion. Never bypass permissions or usage limits. All existing security, review, owner approval, merge and deployment rules remain in force.
