@@ -232,6 +232,13 @@
               "status": "NOT STARTED",
               "evidence": "—",
               "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S1.12.04",
+              "title": "Evidence sharing expiry and revocation tests",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
             }
           ]
         },
@@ -258,7 +265,16 @@
             "verified_at": "2026-12-12 20:10:00 UTC",
             "stale": false
           },
-          "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/413"
+          "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/413",
+          "subtasks": [
+            {
+              "id": "S1.13.01",
+              "title": "Suspicious account activity detection",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            }
+          ]
         },
         {
           "id": "S1.14",
@@ -325,7 +341,16 @@
             ],
             "verified_at": "2026-12-12 20:31:30 UTC",
             "stale": false
-          }
+          },
+          "subtasks": [
+            {
+              "id": "S1.14.01",
+              "title": "Sensitive information detection before export",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            }
+          ]
         },
         {
           "id": "S1.15",
@@ -335,7 +360,16 @@
           "priority": "P0",
           "next": "Pin versions and review commercial SaaS, cache, redistribution and AI terms",
           "evidence": "Partial direct-dependency and vendored-asset inventory. [PR #452](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/452), exact head `74d5979208211df304f5361d032d39009970ef4a`; six of six exact-head workflows passed ([checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/74d5979208211df304f5361d032d39009970ef4a/checks)). Full transitive SBOM and complete SaaS/data/redistribution terms review remain open; IN PROGRESS.",
-          "acceptance_expansion_2026_12_13": "Commercial SaaS/data licences; source-by-source caching, redistribution, API and model-usage permission gates; dependency SBOM."
+          "acceptance_expansion_2026_12_13": "Commercial SaaS/data licences; source-by-source caching, redistribution, API and model-usage permission gates; dependency SBOM.",
+          "subtasks": [
+            {
+              "id": "S1.15.01",
+              "title": "Security threat model",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            }
+          ]
         },
         {
           "id": "S1.16",
@@ -354,7 +388,16 @@
           "wave": "v2",
           "priority": "P1",
           "next": "Test untrusted input and read-only access",
-          "evidence": "Mocked prompt-injection and read-only access controls/tests are present. [PR #455](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/455), exact head `d4cfb58f0ef0d99668595bad68ddf0464c1998aa`; six of six exact-head workflows passed ([checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/d4cfb58f0ef0d99668595bad68ddf0464c1998aa/checks)). Live model/provider behavior is not verified; IN PROGRESS."
+          "evidence": "Mocked prompt-injection and read-only access controls/tests are present. [PR #455](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/455), exact head `d4cfb58f0ef0d99668595bad68ddf0464c1998aa`; six of six exact-head workflows passed ([checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/d4cfb58f0ef0d99668595bad68ddf0464c1998aa/checks)). Live model/provider behavior is not verified; IN PROGRESS.",
+          "subtasks": [
+            {
+              "id": "S1.17.01",
+              "title": "Cryptographic agility",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            }
+          ]
         },
         {
           "id": "S1.18",
@@ -521,7 +564,16 @@
                 "verified_at": "2026-12-12 20:31:30 UTC"
               }
             ]
-          }
+          },
+          "subtasks": [
+            {
+              "id": "S2.7.01",
+              "title": "Cross-network address format and checksum validation",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            }
+          ]
         },
         {
           "id": "S2.8",
@@ -1016,7 +1068,30 @@
             "verified_at": "2026-12-13 07:43:23 UTC",
             "stale": false
           },
-          "acceptance_expansion_2026_12_13": "Per-result provenance, freshness, historical completeness and duplicate/missing-source disclosures across frontend/API."
+          "acceptance_expansion_2026_12_13": "Per-result provenance, freshness, historical completeness and duplicate/missing-source disclosures across frontend/API.",
+          "subtasks": [
+            {
+              "id": "S2.16.01",
+              "title": "Independent provider disagreement",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S2.16.02",
+              "title": "Historical data completeness calculator",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S2.16.03",
+              "title": "Token decimal and denomination anomalies",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            }
+          ]
         },
         {
           "id": "S2.17",
@@ -1194,7 +1269,16 @@
           "wave": "v2",
           "priority": "P1",
           "evidence": "tests/test_scam_network.py; scam network page exists",
-          "next": "Production check with public scam addresses"
+          "next": "Production check with public scam addresses",
+          "subtasks": [
+            {
+              "id": "S3.10.01",
+              "title": "Multi-victim campaign graph",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            }
+          ]
         },
         {
           "id": "S3.11",
@@ -1220,6 +1304,13 @@
               "status": "NOT STARTED",
               "evidence": "—",
               "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S3.11.02",
+              "title": "Path confidence propagation",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
             }
           ]
         },
@@ -1297,7 +1388,16 @@
           "wave": "v2",
           "priority": "P2",
           "next": "Batch compare view with shared counterparties and confidence",
-          "evidence": "Loaded-graph direct-neighbor comparison is present. [PR #449](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/449), exact head `9059c4d62a4ff5557d73ddc7b5cdc77d2696fd5a`; five of six exact-head workflows passed and live-network smoke failed ([checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/9059c4d62a4ff5557d73ddc7b5cdc77d2696fd5a/checks)). It covers only currently loaded direct neighbors and infers no ownership; acceptance and live verification remain open; IN PROGRESS."
+          "evidence": "Loaded-graph direct-neighbor comparison is present. [PR #449](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/449), exact head `9059c4d62a4ff5557d73ddc7b5cdc77d2696fd5a`; five of six exact-head workflows passed and live-network smoke failed ([checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/9059c4d62a4ff5557d73ddc7b5cdc77d2696fd5a/checks)). It covers only currently loaded direct neighbors and infers no ownership; acceptance and live verification remain open; IN PROGRESS.",
+          "subtasks": [
+            {
+              "id": "S3.13.01",
+              "title": "Alternative fund-flow hypotheses",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            }
+          ]
         },
         {
           "id": "S3.14",
@@ -1315,7 +1415,30 @@
           "wave": "v2",
           "priority": "P1",
           "next": "Time, amount, asset, first/gas funder, circular flows and alternative allocation models",
-          "acceptance_expansion_2026_12_13": "First-funder, counterparty source/use percentages, value conservation and double-counting safeguards, historical valuation."
+          "acceptance_expansion_2026_12_13": "First-funder, counterparty source/use percentages, value conservation and double-counting safeguards, historical valuation.",
+          "subtasks": [
+            {
+              "id": "S3.15.01",
+              "title": "Alternative fund attribution models",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S3.15.02",
+              "title": "Investigation dead-end classifier",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S3.15.03",
+              "title": "Privacy-enhanced transaction visibility assessment",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            }
+          ]
         },
         {
           "id": "S3.16",
@@ -1331,7 +1454,30 @@
           "status": "NOT STARTED",
           "wave": "v2",
           "priority": "P1",
-          "next": "Message IDs, wrapped assets, swaps, confidence and unsupported gaps; extend S3.5"
+          "next": "Message IDs, wrapped assets, swaps, confidence and unsupported gaps; extend S3.5",
+          "subtasks": [
+            {
+              "id": "S3.17.01",
+              "title": "L1/L2 settlement evidence",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S3.17.02",
+              "title": "Bridge message-ID verification",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S3.17.03",
+              "title": "Cross-chain asset identity resolution",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            }
+          ]
         },
         {
           "id": "S3.18",
@@ -1339,7 +1485,16 @@
           "status": "NOT STARTED",
           "wave": "v2",
           "priority": "P2",
-          "next": "Centrality, communities, historical reconstruction, sequence similarity and uncertainty propagation"
+          "next": "Centrality, communities, historical reconstruction, sequence similarity and uncertainty propagation",
+          "subtasks": [
+            {
+              "id": "S3.18.01",
+              "title": "Time-aware wallet relationships",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            }
+          ]
         },
         {
           "id": "S3.19",
@@ -1370,6 +1525,13 @@
               "status": "NOT STARTED",
               "evidence": "—",
               "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S3.19.04",
+              "title": "Offline graph workspace",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
             }
           ]
         },
@@ -1547,7 +1709,16 @@
             ],
             "verified_at": "2026-12-12 21:44:00 UTC",
             "stale": false
-          }
+          },
+          "subtasks": [
+            {
+              "id": "S4.6.01",
+              "title": "Human-readable transaction receipt",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            }
+          ]
         },
         {
           "id": "S4.7",
@@ -1754,7 +1925,16 @@
           "status": "NOT STARTED",
           "wave": "v2",
           "priority": "P1",
-          "next": "Fingerprint by partial details, time, asset, amount and fees"
+          "next": "Fingerprint by partial details, time, asset, amount and fees",
+          "subtasks": [
+            {
+              "id": "S4.10.01",
+              "title": "Transaction replacement and cancellation history",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            }
+          ]
         },
         {
           "id": "S4.11",
@@ -1779,7 +1959,37 @@
           "status": "NOT STARTED",
           "wave": "v2",
           "priority": "P1",
-          "next": "Unsigned transaction, recipient, network mismatch, poisoning, approvals and expected effects; no signing or custody"
+          "next": "Unsigned transaction, recipient, network mismatch, poisoning, approvals and expected effects; no signing or custody",
+          "subtasks": [
+            {
+              "id": "S4.12.01",
+              "title": "Permit and Permit2 risk",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S4.12.02",
+              "title": "Expected versus simulated balance changes",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S4.12.03",
+              "title": "Hidden permission changes",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S4.12.04",
+              "title": "Intent mismatch detector",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            }
+          ]
         },
         {
           "id": "S4.13",
@@ -1787,7 +1997,37 @@
           "status": "NOT STARTED",
           "wave": "v2",
           "priority": "P2",
-          "next": "UserOperation, paymaster, EIP-712, Permit2, batch and multisig context"
+          "next": "UserOperation, paymaster, EIP-712, Permit2, batch and multisig context",
+          "subtasks": [
+            {
+              "id": "S4.13.01",
+              "title": "EIP-7702 delegation history",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S4.13.02",
+              "title": "ERC-4337 UserOperation analysis",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S4.13.03",
+              "title": "Bundler paymaster beneficiary separation",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S4.13.04",
+              "title": "EIP-712 intent decoding",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            }
+          ]
         },
         {
           "id": "S4.14",
@@ -1795,7 +2035,23 @@
           "status": "NOT STARTED",
           "wave": "v2",
           "priority": "P2",
-          "next": "Supported historical balances, valuation, bytecode similarity and execution evidence export"
+          "next": "Supported historical balances, valuation, bytecode similarity and execution evidence export",
+          "subtasks": [
+            {
+              "id": "S4.14.01",
+              "title": "Consolidated multi-chain portfolio investigation",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S4.14.02",
+              "title": "Contract bytecode fingerprint comparison",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            }
+          ]
         },
         {
           "id": "S4.15",
@@ -2033,7 +2289,23 @@
           "wave": "v2",
           "priority": "P1",
           "next": "Permissions, upgrades, governance, pause, liquidity and historical security events",
-          "acceptance_expansion_2026_12_13": "Supported protocol proposal, timelock, Safe signer, treasury control and historical governance events."
+          "acceptance_expansion_2026_12_13": "Supported protocol proposal, timelock, Safe signer, treasury control and historical governance events.",
+          "subtasks": [
+            {
+              "id": "S5.8.01",
+              "title": "Protocol dependency graph",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S5.8.02",
+              "title": "Protocol contagion indicators",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            }
+          ]
         },
         {
           "id": "S5.9",
@@ -2058,7 +2330,37 @@
           "status": "NOT STARTED",
           "wave": "v2",
           "priority": "P2",
-          "next": "Staking/restaking, liquidation, yield, collateral concentration, RWA and intent settlement"
+          "next": "Staking/restaking, liquidation, yield, collateral concentration, RWA and intent settlement",
+          "subtasks": [
+            {
+              "id": "S5.10.01",
+              "title": "Tokenised real-world asset intelligence",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S5.10.02",
+              "title": "Restaking and liquid-staking exposure",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S5.10.03",
+              "title": "Token vesting and unlock analysis",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S5.10.04",
+              "title": "Stablecoin issuer control-event history",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            }
+          ]
         },
         {
           "id": "S5.11",
@@ -2066,7 +2368,37 @@
           "status": "NOT STARTED",
           "wave": "v2",
           "priority": "P1",
-          "next": "Document expected conditions, depeg and supply alerts; integrate Monitor"
+          "next": "Document expected conditions, depeg and supply alerts; integrate Monitor",
+          "subtasks": [
+            {
+              "id": "S5.11.01",
+              "title": "Oracle divergence",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S5.11.02",
+              "title": "Stablecoin peg and supply anomalies",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S5.11.03",
+              "title": "Bridge reserve reconciliation",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S5.11.04",
+              "title": "Protocol invariant testing",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            }
+          ]
         },
         {
           "id": "S5.12",
@@ -2118,6 +2450,13 @@
               "status": "NOT STARTED",
               "evidence": "—",
               "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S5.12.07",
+              "title": "Multisig threshold alerts",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
             }
           ]
         }
@@ -2230,7 +2569,16 @@
             ],
             "verified_at": "2026-12-12 23:16:57 UTC",
             "stale": false
-          }
+          },
+          "subtasks": [
+            {
+              "id": "S6.8.01",
+              "title": "Monitoring outage impact assessment",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            }
+          ]
         },
         {
           "id": "S6.9",
@@ -2400,7 +2748,30 @@
           "status": "NOT STARTED",
           "wave": "v2",
           "priority": "P1",
-          "next": "Entity, bridge, token, NFT, stablecoin, contract, approvals and protocol events"
+          "next": "Entity, bridge, token, NFT, stablecoin, contract, approvals and protocol events",
+          "subtasks": [
+            {
+              "id": "S6.13.01",
+              "title": "Supported pre-confirmation monitoring",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S6.13.02",
+              "title": "Smart-account delegation alerts",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S6.13.03",
+              "title": "Governance proposal risk alerts",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            }
+          ]
         },
         {
           "id": "S6.14",
@@ -2452,6 +2823,20 @@
               "status": "NOT STARTED",
               "evidence": "—",
               "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S6.14.07",
+              "title": "Privilege-change correlation",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S6.14.08",
+              "title": "Coordinated wallet activity",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
             }
           ]
         },
@@ -2462,7 +2847,16 @@
           "wave": "v2",
           "priority": "P1",
           "next": "Priority scheduling, pending feeds where supported, polling fallback, checkpoint and missed-event reconciliation",
-          "acceptance_expansion_2026_12_13": "Quota-aware KYT rescreening, reorg-aware checkpoints and outage missed-event reconciliation."
+          "acceptance_expansion_2026_12_13": "Quota-aware KYT rescreening, reorg-aware checkpoints and outage missed-event reconciliation.",
+          "subtasks": [
+            {
+              "id": "S6.15.01",
+              "title": "Incident-specific temporary monitoring",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            }
+          ]
         },
         {
           "id": "S6.16",
@@ -2478,7 +2872,30 @@
           "status": "NOT STARTED",
           "wave": "v2",
           "priority": "P1",
-          "next": "Verified scam, sanctions and exploit intelligence with victim cluster and destination alerts"
+          "next": "Verified scam, sanctions and exploit intelligence with victim cluster and destination alerts",
+          "subtasks": [
+            {
+              "id": "S6.17.01",
+              "title": "Threat feed freshness",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S6.17.02",
+              "title": "Campaign alert deduplication",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S6.17.03",
+              "title": "Early-warning lead time",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            }
+          ]
         },
         {
           "id": "S6.18",
@@ -2486,7 +2903,16 @@
           "status": "NOT STARTED",
           "wave": "v2",
           "priority": "P1",
-          "next": "Alert-to-case, delivery verification, retries and authorised sharing"
+          "next": "Alert-to-case, delivery verification, retries and authorised sharing",
+          "subtasks": [
+            {
+              "id": "S6.18.01",
+              "title": "Alert acknowledgement and escalation",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            }
+          ]
         },
         {
           "id": "S6.19",
@@ -2635,7 +3061,16 @@
               }
             ],
             "verified_at": "2026-12-12 17:08:00 UTC"
-          }
+          },
+          "subtasks": [
+            {
+              "id": "S7.8.01",
+              "title": "Independent sanctions and behavioural risk reconciliation",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            }
+          ]
         },
         {
           "id": "S7.9",
@@ -2680,7 +3115,16 @@
           "wave": "v2",
           "priority": "P0",
           "next": "Dispute table, review UI, label history; never overwrite silently",
-          "evidence": "Backend dispute intake/review support is present. [PR #464](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/464), exact head `3b6bdc5d0a367af9e6c589000926db75f1d75a27`; six of six exact-head workflows passed ([checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/3b6bdc5d0a367af9e6c589000926db75f1d75a27/checks)). UI, consumer notifications, immutable label versions and dependent rescoring remain open; IN PROGRESS."
+          "evidence": "Backend dispute intake/review support is present. [PR #464](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/464), exact head `3b6bdc5d0a367af9e6c589000926db75f1d75a27`; six of six exact-head workflows passed ([checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/3b6bdc5d0a367af9e6c589000926db75f1d75a27/checks)). UI, consumer notifications, immutable label versions and dependent rescoring remain open; IN PROGRESS.",
+          "subtasks": [
+            {
+              "id": "S7.13.01",
+              "title": "Entity attribution dispute and appeal tracking",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            }
+          ]
         },
         {
           "id": "S7.14",
@@ -2788,6 +3232,34 @@
               "status": "NOT STARTED",
               "evidence": "—",
               "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S7.15.05",
+              "title": "Stablecoin-specific risk",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S7.15.06",
+              "title": "P2P behavioural indicators",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S7.15.07",
+              "title": "Campaign Financial Crime DNA",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S7.15.08",
+              "title": "New-wallet uncertainty",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
             }
           ]
         },
@@ -2837,7 +3309,23 @@
           "status": "NOT STARTED",
           "wave": "v2",
           "priority": "P2",
-          "next": "Alternative models, negative evidence, held-out tests, drift and reviewed false-positive learning"
+          "next": "Alternative models, negative evidence, held-out tests, drift and reviewed false-positive learning",
+          "subtasks": [
+            {
+              "id": "S7.18.01",
+              "title": "Concept drift monitoring",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S7.18.02",
+              "title": "Risk-score sensitivity analysis",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            }
+          ]
         },
         {
           "id": "S7.19",
@@ -2854,6 +3342,20 @@
               "status": "NOT STARTED",
               "evidence": "—",
               "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S7.19.02",
+              "title": "Historical point-in-time sanctions assessment",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S7.19.03",
+              "title": "Risk assessment expiry and validity",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
             }
           ]
         },
@@ -2863,7 +3365,23 @@
           "status": "NOT STARTED",
           "wave": "v2",
           "priority": "P1",
-          "next": "Evidence-backed warnings and no-known-risk disclaimer; address/transaction scope only"
+          "next": "Evidence-backed warnings and no-known-risk disclaimer; address/transaction scope only",
+          "subtasks": [
+            {
+              "id": "S7.20.01",
+              "title": "Token impersonation",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S7.20.02",
+              "title": "Recipient address-poisoning safety",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            }
+          ]
         },
         {
           "id": "S7.21",
@@ -3101,7 +3619,16 @@
           "wave": "v2",
           "priority": "P1",
           "next": "Index case addresses; show \"seen in N other cases\" with access checks",
-          "evidence": "Case-address overlap is limited to currently loaded visible cases. [PR #458](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/458), exact head `4dc1375cc5d6bfce1bd8f5569cf1b613fa6b173d`; six of six exact-head workflows passed ([checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/4dc1375cc5d6bfce1bd8f5569cf1b613fa6b173d/checks)). Cross-case ownership/identity inference is not made; access-controlled indexing acceptance remains open; IN PROGRESS."
+          "evidence": "Case-address overlap is limited to currently loaded visible cases. [PR #458](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/458), exact head `4dc1375cc5d6bfce1bd8f5569cf1b613fa6b173d`; six of six exact-head workflows passed ([checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/4dc1375cc5d6bfce1bd8f5569cf1b613fa6b173d/checks)). Cross-case ownership/identity inference is not made; access-controlled indexing acceptance remains open; IN PROGRESS.",
+          "subtasks": [
+            {
+              "id": "S8.11.01",
+              "title": "Multi-victim campaign case linking",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            }
+          ]
         },
         {
           "id": "S8.12",
@@ -3118,7 +3645,16 @@
           "status": "NOT STARTED",
           "wave": "v2",
           "priority": "P1",
-          "next": "Link conclusions to sources, hashes, methods, contradictions and replay"
+          "next": "Link conclusions to sources, hashes, methods, contradictions and replay",
+          "subtasks": [
+            {
+              "id": "S8.13.01",
+              "title": "Independent report reproduction package",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            }
+          ]
         },
         {
           "id": "S8.14",
@@ -3126,7 +3662,16 @@
           "status": "NOT STARTED",
           "wave": "v2",
           "priority": "P1",
-          "next": "Redaction, offline verification, export manifest and authorised sharing"
+          "next": "Redaction, offline verification, export manifest and authorised sharing",
+          "subtasks": [
+            {
+              "id": "S8.14.01",
+              "title": "Evidence tampering and manifest verification",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            }
+          ]
         },
         {
           "id": "S8.15",
@@ -3135,7 +3680,16 @@
           "wave": "v2",
           "priority": "P1",
           "next": "Intake, evidence checklist, destination reporting, monitoring and privacy; no recovery guarantee",
-          "acceptance_expansion_2026_12_13": "Authorised client intake, transaction receipt verification, loss schedule, preservation/referral packet and incident response."
+          "acceptance_expansion_2026_12_13": "Authorised client intake, transaction receipt verification, loss schedule, preservation/referral packet and incident response.",
+          "subtasks": [
+            {
+              "id": "S8.15.01",
+              "title": "Emergency incident checklist",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            }
+          ]
         },
         {
           "id": "S8.16",
@@ -3143,7 +3697,16 @@
           "status": "NOT STARTED",
           "wave": "v2",
           "priority": "P2",
-          "next": "Standard JSON, GraphML, permitted STIX and read-only integration"
+          "next": "Standard JSON, GraphML, permitted STIX and read-only integration",
+          "subtasks": [
+            {
+              "id": "S8.16.01",
+              "title": "Offline forensic case bundles",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            }
+          ]
         },
         {
           "id": "S8.17",
@@ -3181,6 +3744,13 @@
               "status": "NOT STARTED",
               "evidence": "—",
               "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S8.17.05",
+              "title": "Evidence redaction preview",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
             }
           ]
         },
@@ -3270,6 +3840,27 @@
               "status": "NOT STARTED",
               "evidence": "—",
               "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S8.19.11",
+              "title": "Investigation report comparison",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S8.19.12",
+              "title": "Investigation scope and engagement record",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S8.19.13",
+              "title": "Confirmed estimated and unknown loss reconciliation",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
             }
           ]
         },
@@ -3295,6 +3886,20 @@
               "status": "NOT STARTED",
               "evidence": "—",
               "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S8.20.03",
+              "title": "Media provenance metadata",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S8.20.04",
+              "title": "Deepfake uncertainty assessment",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
             }
           ]
         }
@@ -3337,7 +3942,16 @@
           "status": "NOT STARTED",
           "wave": "v2",
           "priority": "P1",
-          "next": "Parse to filters; never invent data; show the query used"
+          "next": "Parse to filters; never invent data; show the query used",
+          "subtasks": [
+            {
+              "id": "S9.5.01",
+              "title": "Investigation query cost estimator",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            }
+          ]
         },
         {
           "id": "S9.6",
@@ -3398,7 +4012,16 @@
           "wave": "v2",
           "priority": "P1",
           "next": "Plan, collect authorised evidence, test hypotheses and compare wallets; no autonomous enforcement",
-          "acceptance_expansion_2026_12_13": "Evidence-grounded bounded guided investigation, read-only cross-tool search and clear unsupported findings."
+          "acceptance_expansion_2026_12_13": "Evidence-grounded bounded guided investigation, read-only cross-tool search and clear unsupported findings.",
+          "subtasks": [
+            {
+              "id": "S9.10.01",
+              "title": "Local deterministic investigation agents",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            }
+          ]
         },
         {
           "id": "S9.11",
@@ -3406,7 +4029,23 @@
           "status": "NOT STARTED",
           "wave": "v2",
           "priority": "P1",
-          "next": "Forensic, risk, threat and contradiction checks; link evidence and limitations"
+          "next": "Forensic, risk, threat and contradiction checks; link evidence and limitations",
+          "subtasks": [
+            {
+              "id": "S9.11.01",
+              "title": "Evidence contradiction checker",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S9.11.02",
+              "title": "Independent hypothesis reviewer",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            }
+          ]
         },
         {
           "id": "S9.12",
@@ -3422,7 +4061,37 @@
           "status": "NOT STARTED",
           "wave": "v2",
           "priority": "P0",
-          "next": "Audit model and evidence, protect case data, test prompt injection and hallucinations; extend S9.4"
+          "next": "Audit model and evidence, protect case data, test prompt injection and hallucinations; extend S9.4",
+          "subtasks": [
+            {
+              "id": "S9.13.01",
+              "title": "Imported intelligence prompt-injection safeguards",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S9.13.02",
+              "title": "False attribution detection",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S9.13.03",
+              "title": "Uncertainty explanation",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S9.13.04",
+              "title": "Analyst feedback rule improvement",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            }
+          ]
         },
         {
           "id": "S9.14",
@@ -3460,6 +4129,20 @@
               "status": "NOT STARTED",
               "evidence": "—",
               "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S9.14.05",
+              "title": "Analyst-approved reusable playbooks",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S9.14.06",
+              "title": "AI abstention on insufficient evidence",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
             }
           ]
         }
@@ -3573,6 +4256,20 @@
               "status": "NOT STARTED",
               "evidence": "—",
               "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S10.11.02",
+              "title": "Campaign infrastructure timeline",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S10.11.03",
+              "title": "Public fraud-as-a-service indicator correlation",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
             }
           ]
         },
@@ -3582,7 +4279,16 @@
           "status": "NOT STARTED",
           "wave": "v2",
           "priority": "P1",
-          "next": "Evidence-backed contributions, quarantine, duplicate detection, corrections and victim privacy; extend S13.5"
+          "next": "Evidence-backed contributions, quarantine, duplicate detection, corrections and victim privacy; extend S13.5",
+          "subtasks": [
+            {
+              "id": "S10.12.01",
+              "title": "Threat intelligence poisoning and source reliability",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            }
+          ]
         },
         {
           "id": "S10.13",
@@ -3608,7 +4314,30 @@
           "status": "NOT STARTED",
           "wave": "v2",
           "priority": "P1",
-          "next": "Public reporting directory, impersonation indicators and verified malicious domains; no deferred person identifiers"
+          "next": "Public reporting directory, impersonation indicators and verified malicious domains; no deferred person identifiers",
+          "subtasks": [
+            {
+              "id": "S10.14.01",
+              "title": "Public scam advertisement intelligence",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S10.14.02",
+              "title": "Official advisory change detection",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S10.14.03",
+              "title": "Public-source disappearance warning",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            }
+          ]
         },
         {
           "id": "S10.15",
@@ -3639,6 +4368,27 @@
               "status": "NOT STARTED",
               "evidence": "—",
               "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S10.15.04",
+              "title": "Passive infrastructure vulnerability intelligence",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S10.15.05",
+              "title": "Certificate relationship graph",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S10.15.06",
+              "title": "Public dependency vulnerability correlation",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
             }
           ]
         }
@@ -3712,7 +4462,23 @@
           "status": "NOT STARTED",
           "wave": "v2",
           "priority": "P2",
-          "next": "Collect from audit and alerts; admin page"
+          "next": "Collect from audit and alerts; admin page",
+          "subtasks": [
+            {
+              "id": "S11.6.01",
+              "title": "Accuracy and false-positive registers",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S11.6.02",
+              "title": "Capacity limits register",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            }
+          ]
         },
         {
           "id": "S11.7",
@@ -3729,6 +4495,13 @@
               "status": "NOT STARTED",
               "evidence": "—",
               "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S11.7.02",
+              "title": "Free-tier capacity stress testing and admission control",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
             }
           ]
         },
@@ -3968,7 +4741,23 @@
           "status": "NOT STARTED",
           "wave": "v2",
           "priority": "P2",
-          "next": "Operator identity waits for business registration (S12.5)"
+          "next": "Operator identity waits for business registration (S12.5)",
+          "subtasks": [
+            {
+              "id": "S12.12.01",
+              "title": "Public platform status and incident history",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S12.12.02",
+              "title": "API documentation and safe integration sandbox",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            }
+          ]
         },
         {
           "id": "S12.13",
@@ -4134,7 +4923,23 @@
           "wave": "v2",
           "priority": "P0",
           "next": "First four months free service with fair-use limits; terms, privacy, AUP, notices, correction, trademark and regulatory review; preserve owner deferrals",
-          "acceptance_expansion_2026_12_13": "Free-first-four-month capacity policy, transparent fair-use, commercial eligibility and operator/legal gates with owner deferrals intact."
+          "acceptance_expansion_2026_12_13": "Free-first-four-month capacity policy, transparent fair-use, commercial eligibility and operator/legal gates with owner deferrals intact.",
+          "subtasks": [
+            {
+              "id": "S12.16.01",
+              "title": "Release readiness register",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S12.16.02",
+              "title": "Individual feature acceptance matrix",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            }
+          ]
         },
         {
           "id": "S12.17",
@@ -4469,7 +5274,16 @@
           "status": "NOT STARTED",
           "wave": "v2",
           "priority": "P1",
-          "next": "Evaluate GraphSense, ChainGraph, graph/ML libraries and academic methods; exact licences and dependencies"
+          "next": "Evaluate GraphSense, ChainGraph, graph/ML libraries and academic methods; exact licences and dependencies",
+          "subtasks": [
+            {
+              "id": "S13.7.01",
+              "title": "Open-source and commercial data permission register",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            }
+          ]
         },
         {
           "id": "S13.8",
@@ -4493,6 +5307,13 @@
               "status": "NOT STARTED",
               "evidence": "—",
               "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S13.8.03",
+              "title": "Adversarial forensic benchmark suite",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
             }
           ]
         },
@@ -4502,7 +5323,30 @@
           "status": "NOT STARTED",
           "wave": "v2",
           "priority": "P2",
-          "next": "Monthly competitor review, quarterly gap audit, annual accuracy review; research-to-production gate"
+          "next": "Monthly competitor review, quarterly gap audit, annual accuracy review; research-to-production gate",
+          "subtasks": [
+            {
+              "id": "S13.9.01",
+              "title": "Emerging threat register",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S13.9.02",
+              "title": "Academic research register",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            },
+            {
+              "id": "S13.9.03",
+              "title": "Feature gap register",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            }
+          ]
         },
         {
           "id": "S13.10",
@@ -4526,6 +5370,13 @@
               "status": "NOT STARTED",
               "evidence": "—",
               "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+            },
+            {
+              "id": "S13.10.03",
+              "title": "Competitor matrix",
+              "status": "NOT STARTED",
+              "evidence": "—",
+              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
             }
           ]
         },
