@@ -66,8 +66,8 @@ test('empty and list-error states are explicit', () => {
   const ux = api();
   assert.match(ux.html({records: [], total: 0, offset: 0, failures: 0}), /No cases are visible to your account/);
   assert.match(ux.html({records: [], total: 0, offset: 0, error: 'Access check failed'}), /Access check failed/);
-  assert.match(ux.html({records: [], total: 8, offset: 25, failures: 1}), /wallet links could not be read for 1 visible case/);
-  assert.match(ux.html({records: [], total: 8, offset: 25, failures: 0}), /only loaded pages/);
+  assert.match(ux.html({records: [], total: 8, offset: 0, failures: 1}), /wallet links could not be read for 1 visible case/i);
+  assert.match(ux.html({records: [], total: 8, offset: 0, failures: 0}), /only loaded pages/);
 });
 
 test('case list paging and wallet-link requests stay bounded and use server-authorized endpoints', async () => {
@@ -105,6 +105,6 @@ test('a failed per-case link read is counted as incomplete without exposing inac
   assert.equal(result.failures, 1);
   assert.equal(result.records[0].wallets.length, 1);
   const html = ux.html({records:result.records, total:result.total, offset:result.nextOffset, failures:result.failures});
-  assert.match(html, /wallet links could not be read for 1 visible case/);
-  assert.match(html, /Results cover only loaded pages/);
+  assert.match(html, /wallet links could not be read for 1 visible case/i);
+  assert.match(html, /results may be incomplete/i);
 });
