@@ -83,7 +83,7 @@ def ensure_schema(db):
     db.executescript("""
         CREATE TABLE IF NOT EXISTS case_decisions (
             id TEXT PRIMARY KEY,
-            case_id TEXT NOT NULL REFERENCES cases(id),
+            case_id TEXT NOT NULL REFERENCES cases(id) ON DELETE CASCADE,
             decision TEXT NOT NULL,
             rationale TEXT NOT NULL,
             actor_user_id TEXT,
@@ -98,7 +98,7 @@ def ensure_schema(db):
             ON case_decisions(case_id);
         CREATE TABLE IF NOT EXISTS case_decision_reviews (
             id TEXT PRIMARY KEY,
-            decision_id TEXT NOT NULL UNIQUE REFERENCES case_decisions(id),
+            decision_id TEXT NOT NULL UNIQUE REFERENCES case_decisions(id) ON DELETE CASCADE,
             reviewer_user_id TEXT NOT NULL,
             reviewer_email TEXT NOT NULL,
             outcome TEXT NOT NULL CHECK(outcome IN ('approved', 'returned')),
@@ -110,16 +110,20 @@ def ensure_schema(db):
             SELECT RAISE(ABORT, 'case decision history is append-only');
         END;
         CREATE TRIGGER IF NOT EXISTS case_decisions_no_delete
-        BEFORE DELETE ON case_decisions BEGIN
-            SELECT RAISE(ABORT, 'case decision history is append-only');
+        BEFORE DELETE ON case_decisions
+        WHEN EXISTS (SELECT 1 FROM cases WHERE id = OLD.case_id)
+        BEGIN
+            SELECT RAISE(ABORT, 'case decision history is append-only outside case purge');
         END;
         CREATE TRIGGER IF NOT EXISTS case_decision_reviews_no_update
         BEFORE UPDATE ON case_decision_reviews BEGIN
             SELECT RAISE(ABORT, 'case decision review history is append-only');
         END;
         CREATE TRIGGER IF NOT EXISTS case_decision_reviews_no_delete
-        BEFORE DELETE ON case_decision_reviews BEGIN
-            SELECT RAISE(ABORT, 'case decision review history is append-only');
+        BEFORE DELETE ON case_decision_reviews
+        WHEN EXISTS (SELECT 1 FROM case_decisions WHERE id = OLD.decision_id)
+        BEGIN
+            SELECT RAISE(ABORT, 'case decision review history is append-only outside case purge');
         END;
     """)
     # Preserve pre-ledger materialized values explicitly. A missing legacy
