@@ -85,6 +85,107 @@
     } catch (err) { notify(err.message, 'error'); }
   }
 
+
+  function divergenceEscape(value) {
+    return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  }
+  function divergenceSafeUrl(value) {
+    try { const url = new URL(String(value)); if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password) return ''; return url.href; }
+    catch (_) { return ''; }
+  }
+  function divergenceRequestPath(network, address) {
+    return '/api/v1/labels/source-divergence/' + encodeURIComponent(String(network).trim()) + '/' + encodeURIComponent(String(address).trim());
+  }
+  function renderSourceDivergence(data) {
+    if (!data || typeof data !== 'object' || !Array.isArray(data.source_reports) ||
+        !Number.isInteger(data.source_count) || !Number.isInteger(data.unverified_source_metadata_count)) {
+      return '<p class="message error" role="status">The source comparison response is unavailable or malformed.</p>';
+    }
+    const state = String(data.state || '');
+    const divergence = data.category_divergence === true || state === 'CATEGORY_DIVERGENCE_REVIEW';
+    const messages = {
+      CATEGORY_DIVERGENCE_REVIEW: 'Different category sets were returned for cited sources. Requires analyst review.',
+      CORROBORATING_CATEGORIES: 'Cited sources return matching category sets. This does not independently verify source truth.',
+      SINGLE_SOURCE: 'Only one usable cited source was returned; independent comparison is unavailable.',
+      SOURCE_METADATA_INSUFFICIENT: 'Stored labels lack sufficient safe source metadata for comparison.',
+      NO_LABELS: 'No approved stored labels from usable sources were returned.'
+    };
+    const heading = messages[state] || 'The server returned an unrecognized comparison state.';
+    let html = '<section class="card mt" aria-label="Stored label source comparison"><h3>Stored label source comparison</h3>' +
+      '<p role="status" class="message ' + (divergence ? 'warning' : '') + '">' + divergenceEscape(heading) + '</p>' +
+      '<p class="hint">Sources and categories below are reported as stored. Divergent categories may describe coexisting roles; they do not prove a source is wrong, establish address ownership, or imply criminal conduct. This read-only view does not change labels, screening results, or risk scores.</p>' +
+      '<p class="hint">Network: <span class="mono">' + divergenceEscape(data.network || 'unavailable') + '</span> · Address: <span class="mono">' + divergenceEscape(data.address || 'unavailable') + '</span> · Sources returned: ' + data.source_count + ' · Records with unusable source metadata: ' + data.unverified_source_metadata_count + '</p>';
+    if (typeof data.interpretation === 'string' && data.interpretation.trim()) {
+      html += '<p class="hint">Server interpretation: ' + divergenceEscape(data.interpretation) + '</p>';
+    }
+    if (data.source_reports.length) {
+      html += '<div class="grid" style="gap:8px">';
+      for (const report of data.source_reports) {
+        if (!report || typeof report !== 'object' || !Array.isArray(report.categories)) continue;
+        const sourceNames = Array.isArray(report.sources) ? report.sources.map(divergenceEscape).join(', ') : '';
+        const url = divergenceSafeUrl(report.source_url);
+        const categories = report.categories.map(value => '<li>Source-reported category: <span class="tag">' + divergenceEscape(value) + '</span></li>').join('');
+        const list = (key, label) => Array.isArray(report[key]) && report[key].length
+          ? '<p class="hint">' + label + ': ' + report[key].map(divergenceEscape).join(', ') + '</p>' : '';
+        html += '<article class="card"><h4>' + (sourceNames || 'Publisher unavailable') + '</h4>' +
+          (url ? '<p><a class="link" href="' + divergenceEscape(url) + '" target="_blank" rel="noopener noreferrer">Open cited source</a></p>' :
+            '<p class="hint">A safe HTTP(S) source link was not returned.</p>') +
+          '<ul>' + categories + '</ul>' +
+          list('classifications', 'Source-reported classification') +
+          list('confidence', 'Stored confidence') +
+          list('publication_dates', 'Publication date') +
+          list('last_reviewed', 'Last reviewed') +
+          '</article>';
+      }
+      html += '</div>';
+    }
+    html += '</section>';
+    return html;
+  }
+  function mountSourceDivergence() {
+    const page = document.querySelector('[data-page="labels"]');
+    if (!page || page.querySelector('[data-source-divergence]')) return;
+    const panel = document.createElement('section');
+    panel.className = 'card mt';
+    panel.setAttribute('data-source-divergence', 'true');
+    panel.setAttribute('aria-labelledby', 'sourceDivergenceHeading');
+    panel.innerHTML = '<div class="sectionhead"><div><h2 id="sourceDivergenceHeading">Compare stored label sources</h2>' +
+      '<small>Authenticated, tenant-scoped comparison of approved stored labels; no provider calls.</small></div></div>' +
+      '<form class="grid" data-source-divergence-form style="gap:8px">' +
+      '<label for="sourceDivergenceNetwork">Network</label><input class="field" id="sourceDivergenceNetwork" name="network" minlength="2" maxlength="40" pattern="[a-z0-9-]+" required>' +
+      '<label for="sourceDivergenceAddress">Address</label><input class="field" id="sourceDivergenceAddress" name="address" minlength="2" maxlength="130" required>' +
+      '<button class="btn secondary" type="submit">Compare stored sources</button></form>' +
+      '<p class="hint" data-source-divergence-status role="status" aria-live="polite">Enter a network and address to compare stored source records.</p>' +
+      '<div data-source-divergence-result aria-live="polite"></div>';
+    page.insertBefore(panel, page.firstChild);
+    const form = panel.querySelector('[data-source-divergence-form]');
+    const status = panel.querySelector('[data-source-divergence-status]');
+    const result = panel.querySelector('[data-source-divergence-result]');
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      const button = form.querySelector('button[type="submit"]');
+      const network = form.elements.namedItem('network').value.trim();
+      const address = form.elements.namedItem('address').value.trim();
+      button.disabled = true;
+      status.textContent = 'Loading stored label source comparison…';
+      result.replaceChildren();
+      try {
+        const data = await api(divergenceRequestPath(network, address));
+        result.innerHTML = renderSourceDivergence(data);
+        status.textContent = data && data.state === 'CATEGORY_DIVERGENCE_REVIEW'
+          ? 'Comparison returned; analyst review is required for differing category sets.'
+          : 'Comparison returned. Review the source records and limitations below.';
+      } catch (error) {
+        const code = error && Number(error.status);
+        status.textContent = code === 401 || code === 403
+          ? 'You are not authorized to view this source comparison.'
+          : code === 422 ? 'The address is invalid for the selected network.'
+          : code === 404 ? 'This network is unsupported or this server does not provide the comparison endpoint.'
+          : 'Stored source comparison could not be loaded. Try again later.';
+      } finally { button.disabled = false; }
+    });
+  }
+
   async function loadReports() {
     if (!(signedInUser && signedInUser.role === 'super_admin')) return;
     try {
@@ -112,6 +213,7 @@
   }
 
   document.addEventListener('DOMContentLoaded', () => {
+    mountSourceDivergence();
     $('srTable').addEventListener('click', ev => { const b = ev.target.closest('[data-sr]'); if (b) reviewReport(b.dataset.sr, b.dataset.decision); });
     $('srStatus').addEventListener('change', loadReports);
     $('lbTable').addEventListener('click', ev => { const b = ev.target.closest('[data-lbhist]'); if (b) history(b.dataset.lbhist); });
