@@ -389,30 +389,10 @@ def _disposition_subject(db, payload, user):
             raise HTTPException(status_code=422, detail="Invalid address for the selected network")
         return payload.case_id, subject_id
 
-    # Offline shape validation only. No transaction provider is called here.
-    if payload.network in EVM_CONFIG:
-        valid = bool(re.fullmatch(r"0x[0-9a-fA-F]{64}", subject_id))
-    elif payload.network in {"bitcoin", "litecoin", "dogecoin", "bitcoin-cash", "cardano",
-                             "tron", "xrp-ledger", "polkadot", "cosmos", "stellar", "monero"}:
-        valid = bool(re.fullmatch(r"[0-9a-fA-F]{64}", subject_id))
-    elif payload.network in {"near", "solana", "sui"}:
-        from app.chains.validation import b58decode
-        try:
-            decoded = b58decode(subject_id)
-            expected_length = 64 if payload.network == "solana" else 32
-            valid = len(decoded) == expected_length
-        except (InvalidAddress, ValueError):
-            valid = False
-    elif payload.network == "algorand":
-        valid = bool(re.fullmatch(r"[A-Z2-7]{52}", subject_id))
-    elif payload.network == "ton":
-        valid = bool(re.fullmatch(r"(?:[0-9a-fA-F]{64}|[A-Za-z0-9_-]{43,44})", subject_id))
-    elif payload.network == "aptos":
-        valid = bool(re.fullmatch(r"0x[0-9a-fA-F]{64}", subject_id))
-    else:
-        valid = False
-    if not valid:
-        raise HTTPException(status_code=422, detail="Invalid or unsupported transaction hash format for this network")
+    # Match the established chain transaction route syntax. This is local
+    # input-shape validation only; no provider is called and no transaction is fetched.
+    if not re.fullmatch(r"[A-Za-z0-9_\-+/=:]{8,160}", subject_id):
+        raise HTTPException(status_code=422, detail="Invalid transaction hash format")
     return payload.case_id, subject_id
 
 
