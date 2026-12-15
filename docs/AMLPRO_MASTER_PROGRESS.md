@@ -1,3 +1,14 @@
+## Roadmap consistency test checkpoint - 2026-12-16
+
+- On the updated roadmap tree, Python 3.12 ran scripts/roadmap.py and scripts/roadmap.py --check successfully. The focused suite ackend/tests/test_roadmap.py passed 10/10 using the isolated Python 3.12 environment.
+- The test includes JSON/Markdown sync, generated percentages, all evidence-file references, two-decimal formatting, active-row rules, acceptance-matrix scope, duplicate-ID/status validation, and release-readiness evidence handling.
+- Structural count remains 13 sections, 209 parents, 329 subtasks, 538 unique IDs. Progress and task status weights are unchanged by this documentation checkpoint.
+
+## Exact-branch local backup regression - 2026-12-16
+
+- On a detached checkout of PR #487 exact head f225e11657940e2f02a77acc3b4c7f6a72483404, the Windows-focused backup suites 	ests/test_backup.py and 	ests/test_backup_ops.py passed 23 tests with 1 warning in 34.30 seconds using Python 3.12 and an isolated temporary environment.
+- The broad 391-pass/3-failure diagnostic was run against the older dirty primary checkout, not PR #487 or current remote main. It is retained as a local diagnostic only; its failures include full-suite SQLite file-lock interaction and POSIX permission assertions. The exact-branch backup tests and current remote Windows CI passed.
+
 ## Backup restore-drill checkpoint - 2026-12-16
 
 - Open PR #487 (https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/487), exact head f225e11657940e2f02a77acc3b4c7f6a72483404, now includes a fail-closed restore-drill check and a regression for an unavailable audit-chain verifier. Linux and Windows backend suites each passed 1,139 tests, 1 warning; all six exact-head workflows passed (backend 49651397278, security 49651397259, frontend 49651397276, commercial 49651397479, browser 49651397307, live network 49651397263).
