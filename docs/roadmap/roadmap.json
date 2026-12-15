@@ -4497,7 +4497,7 @@
         {
           "id": "S9.9",
           "title": "Analyst handover summary (done, open questions, next steps)",
-          "status": "IN PROGRESS",
+          "status": "TESTING",
           "wave": "v2",
           "priority": "P2",
           "next": "Resolve exact-head CI, review authorized case-access and output limits; add any missing checklist acceptance, then integrate and obtain required production evidence.",
@@ -4518,8 +4518,8 @@
             "latest_commit": "78485ee8fe407ca4663ffa6f7551d398d4eb5f4e",
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/488",
             "agent_active": false,
-            "activity": "Exact-head CI is partially complete: frontend, security and commercial passed; backend, browser-security and live-network checks remain running.",
-            "stage": "CI running",
+            "activity": "Focused local backend/regression and frontend syntax checks passed. Exact-head frontend, security, browser-security, and commercial checks passed; backend and live-network checks are running.",
+            "stage": "Testing - exact-head CI in progress",
             "workflow_runs": [
               {
                 "id": 49667613771,
@@ -4559,8 +4559,8 @@
               {
                 "id": 49667613881,
                 "name": "AMLPro Browser Security Check",
-                "status": "in_progress",
-                "conclusion": null,
+                "status": "completed",
+                "conclusion": "success",
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49667613881"
               }
             ],
@@ -6166,16 +6166,16 @@
     "updated": "2026-12-16",
     "total_entries": 538,
     "parent_tasks": 209,
-    "parent_weighted_completion_pct": 38.71,
+    "parent_weighted_completion_pct": 38.95,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 14.6,
+    "v2_parent_weighted_completion_pct": 14.93,
     "subtasks": 329,
     "subtask_weighted_completion_pct": 0.91,
     "parent_status_counts": {
       "ACCEPTED": 60,
-      "IN PROGRESS": 59,
+      "IN PROGRESS": 58,
       "NOT STARTED": 85,
-      "TESTING": 4,
+      "TESTING": 5,
       "BLOCKED": 1
     },
     "subtask_status_counts": {

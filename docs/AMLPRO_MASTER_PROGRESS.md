@@ -40,9 +40,9 @@ Progress is status-weighted from stable task IDs; it is not a product accuracy o
 
 | Register | Total | Weighted completion | Accepted | Testing | Code complete | In progress | Blocked | Not started |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Parent tasks | 209 | 38.71% | 60 | 4 | 0 | 59 | 1 | 85 |
+| Parent tasks | 209 | 38.95% | 60 | 5 | 0 | 58 | 1 | 85 |
 | V1 parents | 59 | 100.00% | 59 | 0 | 0 | 0 | 0 | 0 |
-| V2 parents | 150 | 14.60% | 1 | 4 | 0 | 59 | 1 | 85 |
+| V2 parents | 150 | 14.93% | 1 | 5 | 0 | 58 | 1 | 85 |
 | Subtasks | 329 | 0.91% | 0 | 0 | 0 | 10 | 0 | 319 |
 
 | Section | Parent tasks | Parent weighted completion | Subtasks | Subtask weighted completion |
@@ -55,7 +55,7 @@ Progress is status-weighted from stable task IDs; it is not a product accuracy o
 | S6 | 19 | 38.95% | 36 | 0.83% |
 | S7 | 22 | 41.36% | 47 | 1.28% |
 | S8 | 20 | 32.50% | 43 | 0.70% |
-| S9 | 14 | 35.00% | 20 | 0.00% |
+| S9 | 14 | 38.57% | 20 | 0.00% |
 | S10 | 14 | 21.43% | 23 | 0.00% |
 | S11 | 9 | 47.78% | 12 | 0.00% |
 | S12 | 18 | 40.00% | 31 | 4.84% |
@@ -422,7 +422,7 @@ Production acceptance (signed in as the owner, 2026-12-11 ~01:05 IST): case `AML
 
 ## S9.9 implementation checkpoint - 2026-12-16
 
-- S9.9 moved from NOT STARTED to IN PROGRESS after implementation and focused regression evidence. PR #488 is open/draft at `78485ee8fe407ca4663ffa6f7551d398d4eb5f4e`; exact-head frontend, security, and commercial checks passed; backend, browser-security, and live-network checks are running. The row is the only active task in the generated roadmap.
+- S9.9 moved from NOT STARTED to TESTING after implementation and focused regression evidence. PR #488 is open/draft at `78485ee8fe407ca4663ffa6f7551d398d4eb5f4e`; exact-head frontend, security, browser-security, and commercial checks passed; backend and live-network checks are running. The row is the only active task in the generated roadmap.
 - Local: 40 focused backend tests passed with 1 deprecation warning; Node syntax and diff checks passed. No merge/deploy or task acceptance. S9.9.01 remains NOT STARTED pending checklist-specific work.
 
 - Prior roadmap head `f0bd7f903b4ef0251999b52ba135ce1de71c0356` completed all six exact-head PR workflows successfully after the initial status observation; this is the preceding head, not the current checkpoint.
