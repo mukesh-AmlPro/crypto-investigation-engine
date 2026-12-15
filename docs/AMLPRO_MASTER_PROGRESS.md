@@ -473,3 +473,9 @@ Production acceptance (signed in as the owner, 2026-12-11 ~01:05 IST): case `AML
 - PR #439 exact head `787e6ced2df1f2bbd0706a1fa387d22eb949510f` fixes `NameError: now_iso is not defined`, found by prior exact-head backend CI (1,133 passed, 1 failed, 1 warning on Linux; same defect on Windows). Focused local backend tests passed 2/2 (77 deselected); JS syntax, focused UI tests 7/7, Python compilation and diff checks passed.
 - New exact-head Actions: backend 49675415479, security 49675415409, frontend 49675415518, browser 49675415615, live 49675415511 and ChainGate 49675415449 are running; commercial run 49675415405 passed. No run is treated as final until completed.
 - Prior live checks at `ae77cdc` found provider rate limits: TronGrid history HTTP 429 and ChainGate 4/5 sources available with one HTTP 429. S4.7 remains IN PROGRESS; no merge/deploy.
+
+## S4.8 verified progress checkpoint - 2026-12-16
+
+- S4.8 transitioned from NOT STARTED to IN PROGRESS after reconciling open PR #440 exact head `a9a3486580203aa815797dff9e8055018d0e7db3`. Frontend preserves exact NFT token identifiers and shows ERC-721/ERC-1155 transfer fields in wallet/transaction views; no NFT ownership inference is added.
+- Local exact-head checks: JS syntax passed; NFT UI suite 5/5; focused backend transfer normalization and ERC-1155 batch tests 2/2; diff check passed. Six exact-head workflows passed (backend 49113732006, security 49113732018, frontend 49113731965, commercial 49113732020, browser 49113732007, live 49113731981).
+- PR #440 remains open/unmerged. No ACCEPTED status, merge or deployment. Roadmap percentages are regenerated from the canonical register; remaining integration and production real-data evidence are still required.

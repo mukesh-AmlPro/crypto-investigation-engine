@@ -1896,7 +1896,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P2",
-          "next": "Integrate the existing provider-backed identifier fields after review; verify NFT display against supported real transfer evidence without ownership attribution.",
+          "next": "Complete API/UI review and authorized integration; preserve explicit unavailable states and verify production real-data behavior only after owner-authorized deployment.",
           "active_execution": {
             "agent_id": "/root/frontend_s68",
             "role": "Frontend Engineering",
@@ -1955,7 +1955,10 @@
             "stale": false,
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/440"
           },
-          "evidence": "[PR #440](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/440), current exact head a9a3486580203aa815797dff9e8055018d0e7db3, has six successful exact-head hosted workflows: [Backend](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49113732006); [Security](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49113732018); [Frontend syntax](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49113731965); [Commercial](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49113732020); [Browser security](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49113732007); [Live network](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49113731981). Windows node syntax check and focused NFT-transfer UI tests passed 5/5; lossy numeric token IDs are rejected. PR remains open/unmerged; review, integration and production evidence remain, without ownership inference. Status remains IN PROGRESS."
+          "evidence": "[PR #440](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/440), exact head `a9a3486580203aa815797dff9e8055018d0e7db3`, preserves exact NFT identifiers (including zero and large string values; rejects lossy numeric values) and displays ERC-721/ERC-1155 transfer identifiers in transaction and wallet views. Local checks: `node --check frontend/intel.js` passed; focused UI tests 5/5; backend ERC-721/ERC-1155 transaction normalization and ERC-1155 batch-decoder tests 2/2 (76 deselected); `git diff --check` passed. Six exact-head hosted workflows passed: backend 49113732006, security 49113732018, frontend 49113731965, commercial 49113732020, browser 49113732007, live network 49113731981. PR remains open/unmerged; end-to-end production integration is not accepted.",
+          "evidence_history": [
+            "PR #440 exact head a9a3486580203aa815797dff9e8055018d0e7db3: focused frontend tests passed 5/5, backend NFT normalization/batch tests passed 2/2, and all six hosted workflows passed (49113732006, 49113732018, 49113731965, 49113732020, 49113732007, 49113731981). PR open/unmerged; S4.8 remains IN PROGRESS pending integration/production acceptance."
+          ]
         },
         {
           "id": "S4.9",
