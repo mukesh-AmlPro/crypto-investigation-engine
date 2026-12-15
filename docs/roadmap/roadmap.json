@@ -3256,63 +3256,63 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "[PR #406](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/406), exact head `31991fa5cff2b2b346606bceae52c3c1c1b792c0`: sanctions match evidence UI distinguishes exact, normalized, possible and historical matches, shows source/snapshot metadata when available, and explicitly leaves analyst disposition to human review. Frontend/UI, Linux and Windows backend, security, browser, commercial, and live-network checks all passed. PR remains open; S7.8 is IN PROGRESS, not accepted. #406 a8fb3209 requires complete current match groups for the empty-state message. Five local tests passed. #406 f14fc627 distinguishes unknown screening results from explicit non-matches. Six local tests and six hosted checks passed.",
+          "evidence": "[PR #406](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/406), exact current head f14fc627012fc1b5e5cf0137eb37f750ef6c2fe1, distinguishes unavailable/unknown outcomes from explicit sanctions non-matches. Six exact-head workflows passed: [AMLPro Commercial Entitlements Tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49122659773); [AMLPro Frontend Syntax Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49122659816); [AMLPro Security Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49122659718); [AMLPro Browser Security Check](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49122659730); [AMLPro Live Network Smoke Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49122659784); [AMLPro Trace Backend Tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49122659808). Windows node check on frontend/screening.js and focused scripts/tests/test_screening_ui.cjs suite passed (6/6). PR remains open/unmerged; match basis, source date, potential-versus-confirmed state and analyst review gaps remain; status stays IN PROGRESS.",
           "next": "Add match basis, list date and potential-vs-confirmed review state",
           "active_execution": {
             "agent_id": "/root/frontend_s68",
             "role": "Frontend Engineering",
             "branch": "feat/s7-8-sanctions-match-evidence-ui",
-            "latest_commit": "31991fa5cff2b2b346606bceae52c3c1c1b792c0",
+            "latest_commit": "f14fc627012fc1b5e5cf0137eb37f750ef6c2fe1",
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/406",
             "agent_active": false,
-            "activity": "Frozen exact head completed all frontend, Linux/Windows backend, security, browser, commercial and live-network checks. Open PR awaits review; S7.8 remains IN PROGRESS and is not accepted.",
-            "stage": "CI passed",
+            "activity": "Current exact-head #406 checks passed; local focused UI suite passed 6/6. PR remains open; S7.8 is IN PROGRESS and not accepted.",
+            "stage": "Exact-head CI and focused local tests passed; awaiting review",
             "workflow_runs": [
               {
-                "id": 48999894143,
-                "name": "AMLPro Frontend Syntax Checks",
-                "status": "completed",
-                "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48999894143"
-              },
-              {
-                "id": 48999894116,
-                "name": "AMLPro Trace Backend Tests",
-                "status": "completed",
-                "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48999894116"
-              },
-              {
-                "id": 48999894171,
-                "name": "AMLPro Security Checks",
-                "status": "completed",
-                "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48999894171"
-              },
-              {
-                "id": 48999894140,
-                "name": "AMLPro Browser Security Check",
-                "status": "completed",
-                "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48999894140"
-              },
-              {
-                "id": 48999894142,
+                "id": 49122659773,
                 "name": "AMLPro Commercial Entitlements Tests",
                 "status": "completed",
                 "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48999894142"
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49122659773"
               },
               {
-                "id": 48999894105,
+                "id": 49122659816,
+                "name": "AMLPro Frontend Syntax Checks",
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49122659816"
+              },
+              {
+                "id": 49122659718,
+                "name": "AMLPro Security Checks",
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49122659718"
+              },
+              {
+                "id": 49122659730,
+                "name": "AMLPro Browser Security Check",
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49122659730"
+              },
+              {
+                "id": 49122659784,
                 "name": "AMLPro Live Network Smoke Checks",
                 "status": "completed",
                 "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48999894105"
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49122659784"
+              },
+              {
+                "id": 49122659808,
+                "name": "AMLPro Trace Backend Tests",
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49122659808"
               }
             ],
-            "verified_at": "2026-12-12 17:08:00 UTC",
-            "stale": true
+            "verified_at": "2026-12-15 22:22 UTC",
+            "stale": false
           },
           "subtasks": [
             {
