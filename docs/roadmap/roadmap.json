@@ -1808,7 +1808,7 @@
           "wave": "v2",
           "priority": "P1",
           "evidence": "[PR #439](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/439) latest exact head `f0169877a0cfa6c7a897a1c86472842c262e598f`: Explorer now combines provider-reported ABI metadata with the repository's existing read-only `/api/v1/intel/proxy/{network}/{address}` endpoint, displaying decoded standard proxy slot addresses and their separate RPC provenance. Local `node --check frontend\\intel.js` passed; `node --test scripts\\tests\\test_contract_evidence_ui.cjs` passed 6/6; `git diff --check` passed. Exact-head workflows are running: backend 49671112460, security 49671112405, frontend syntax 49671112590, commercial 49671113613, browser security 49671112413, live network 49671112431. This updates the earlier PR #439 limitation: standard-slot proxy evidence is now surfaced from an existing API; creator, creation transaction, raw storage words and contract owner/admin role calls remain unavailable and are not inferred. PR remains open/unmerged; S4.7 remains IN PROGRESS pending exact-head checks, review/integration and remaining acceptance evidence.",
-          "next": "Coordinate backend API support for missing contract evidence, then verify integration and production behavior.",
+          "next": "Verify current exact-head CI; assess a permitted source for contract creation provenance and role calls, or record the limits without inference.",
           "active_execution": {
             "agent_id": "/root",
             "role": "Master Coordinator",
