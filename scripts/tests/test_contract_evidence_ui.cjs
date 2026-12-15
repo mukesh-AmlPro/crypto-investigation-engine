@@ -19,7 +19,13 @@ test('provider metadata and on-chain proxy evidence remain separately attributed
     proxy_type: 'eip1967', implementations: [{address: '0xSYNTHETIC_IMPL'}],
     abi_entries: 3, abi: [{type: 'function', name: 'owner', signature: 'owner()'}],
     verification_source: 'SYNTHETIC TEST FIXTURE', retrieved_at: '2026-01-01T00:00:00Z',
-    verification_note: 'SYNTHETIC TEST FIXTURE only.'
+    verification_note: 'SYNTHETIC TEST FIXTURE only.',
+    creation_evidence: {
+      status:'available', creator_address:'0x' + 'a'.repeat(40),
+      creation_transaction_hash:'0x' + 'b'.repeat(64),
+      source:'SYNTHETIC TEST FIXTURE', source_url:'https://fixture.example.test/address',
+      retrieved_at:'2026-01-01T00:00:02Z'
+    }
   }, {
     is_contract:true, is_proxy:true, proxy_type:'EIP-1967 proxy (UUPS or transparent without a stored admin)',
     slots:{eip1967_implementation:'0xSYNTHETIC_IMPL', eip1967_admin:null},
@@ -34,7 +40,10 @@ test('provider metadata and on-chain proxy evidence remain separately attributed
   assert.match(result, /On-chain standard proxy inspection: EIP-1967 proxy/);
   assert.match(result, /eip1967_implementation=0xSYNTHETIC_IMPL/);
   assert.match(result, /Proxy source: SYNTHETIC RPC/);
-  assert.match(result, /raw storage words, and contract owner\/admin role calls are not supplied/);
+  assert.match(result, /Raw storage words and contract owner\/admin role calls are not supplied or inferred/);
+  assert.match(result, /Provider-reported contract creator: 0x[a]{40}/);
+  assert.match(result, /creation transaction: 0x[b]{64}/);
+  assert.match(result, /Creator attribution is not beneficial ownership/);
 });
 
 test('missing verification and proxy fields remain unavailable, with no inferred roles or creation facts', () => {
@@ -44,7 +53,7 @@ test('missing verification and proxy fields remain unavailable, with no inferred
   assert.match(result, /implementation metadata: not supplied/);
   assert.match(result, /ABI unavailable/);
   assert.match(result, /On-chain proxy inspection unavailable/);
-  assert.match(result, /are not inferred/);
+  assert.match(result, /not supplied or inferred/);
 });
 
 test('bounded ABI display and truncation are reported', () => {
@@ -53,6 +62,13 @@ test('bounded ABI display and truncation are reported', () => {
   assert.match(result, /30 entries \(truncated\)/);
   assert.match(result, /f7/);
   assert.doesNotMatch(result, /f8/);
+});
+
+test('unverified or malformed creation values are not emitted as attribution', () => {
+  const result = format({creation_evidence:{creator_address:'not-an-address', creation_transaction_hash:'fake'}}, null);
+  assert.match(result, /Provider-reported contract creator: not supplied/);
+  assert.match(result, /creation transaction: not supplied/);
+  assert.match(result, /Creator attribution is not beneficial ownership/);
 });
 
 test('inspector is reachable from Explorer and output uses textContent with unsupported states', () => {

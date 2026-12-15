@@ -989,6 +989,9 @@ def test_evm_contract_inspection_returns_verified_abi_with_provenance(mock):
         "address_hash": CP, "is_verified": True, "name": "FixtureToken",
         "compiler_version": "0.8.24", "optimization_enabled": True,
         "proxy_type": "eip1967", "implementations": [{"address_hash": ETH}], "abi": abi,
+    }), ("GET", "/addresses/" + CP, None, {
+        "hash": CP, "is_contract": True, "creator_address_hash": ETH,
+        "creation_transaction_hash": "0x" + "d" * 64,
     })])
     result = run(get_adapter("ethereum").inspect_contract(CP))
     assert result["provider_verified"] is True and result["contract_name"] == "FixtureToken"
@@ -998,6 +1001,25 @@ def test_evm_contract_inspection_returns_verified_abi_with_provenance(mock):
     assert result["proxy_type"] == "eip1967" and result["source"] == "Blockscout"
     assert result["source_url"].endswith("/smart-contracts/" + CP)
     assert "not independently audited" in result["verification_note"]
+    creation = result["creation_evidence"]
+    assert creation["status"] == "available"
+    assert creation["creator_address"] == ETH
+    assert creation["creation_transaction_hash"] == "0x" + "d" * 64
+    assert creation["source"] == "Blockscout public address API"
+    assert "does not establish beneficial ownership" in creation["note"]
+
+
+def test_evm_contract_creation_metadata_is_validated_and_optional(mock):
+    mock([("GET", "/smart-contracts/" + CP, None, {
+        "address_hash": CP, "is_verified": True, "abi": [{"type": "function", "name": "f", "inputs": []}],
+    }), ("GET", "/addresses/" + CP, None, {
+        "hash": CP, "is_contract": True, "creator_address_hash": "not-an-address",
+        "creation_transaction_hash": "not-a-hash",
+    })])
+    result = run(get_adapter("ethereum").inspect_contract(CP))
+    assert result["creation_evidence"]["status"] == "unavailable"
+    assert result["creation_evidence"]["creator_address"] is None
+    assert result["creation_evidence"]["creation_transaction_hash"] is None
 
 
 def test_evm_contract_inspection_does_not_invent_unverified_abi(mock):

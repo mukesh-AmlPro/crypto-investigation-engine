@@ -864,6 +864,10 @@ function contractInspectionText(data, proxy) {
       .map(x => clean(x.signature || x.name, 120)).join('; ') || 'no function entries returned'
     : 'ABI unavailable';
   const entries = Number.isSafeInteger(data.abi_entries) && data.abi_entries >= 0 ? data.abi_entries : 'unavailable';
+  const creation = data.creation_evidence && typeof data.creation_evidence === 'object' ? data.creation_evidence : {};
+  const creator = /^0x[0-9a-f]{40}$/i.test(creation.creator_address || '') ? creation.creator_address : 'not supplied';
+  const creationHash = /^0x[0-9a-f]{64}$/i.test(creation.creation_transaction_hash || '')
+    ? creation.creation_transaction_hash : 'not supplied';
   const proxyEvidence = proxy && proxy.is_contract === true
     ? [
       'On-chain standard proxy inspection: ' + (proxy.is_proxy ? clean(proxy.proxy_type) : 'no recognized standard proxy pattern detected') + '.',
@@ -882,8 +886,11 @@ function contractInspectionText(data, proxy) {
     'Provider proxy type: ' + clean(data.proxy_type) + '. Provider-listed implementation metadata: ' + implementations + '.',
     'ABI: ' + entries + ' entries' + (data.abi_truncated ? ' (truncated)' : '') + '. Functions shown: ' + functions + '.',
     'Source: ' + clean(data.verification_source || data.source) + '; retrieved: ' + clean(data.retrieved_at) + '.',
+    'Provider-reported contract creator: ' + clean(creator) + '; creation transaction: ' + clean(creationHash)
+      + '; source: ' + clean(creation.source) + '; source URL: ' + clean(creation.source_url)
+      + '; retrieved: ' + clean(creation.retrieved_at) + '. Creator attribution is not beneficial ownership.',
     ...proxyEvidence,
-    'Creator, creation transaction, raw storage words, and contract owner/admin role calls are not supplied by these endpoints and are not inferred.',
+    'Creator and creation transaction are provider-reported deployment metadata, may be absent, and do not establish beneficial ownership. Raw storage words and contract owner/admin role calls are not supplied or inferred.',
     clean(data.verification_note || 'Provider metadata is not an independent source-code audit.')
   ].join(' ');
 }
