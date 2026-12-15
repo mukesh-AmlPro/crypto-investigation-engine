@@ -171,3 +171,47 @@ Pinned snapshot: `ImMike/crypto-wallet-address-labels` commit `ba96d497075fe25d9
 | Explicit Solana test fixtures | balance history: 42 data rows; address-price: 2,348 rows; transaction-history JSON: 45 top-level records | Test samples, not production intelligence. | **Excluded from import and intelligence counts.** |
 
 These parsed counts reconcile several README estimates but do not grant any data rights. In particular, Forta/Etherscan, Elliptic/Kaggle, WalletExplorer, EthHasher, EtherClust, blockchain-unit, Jasontth, MetaSleuth and Vybe data cannot inherit the repository’s MIT code licence. The data are not imported, are not promoted to confirmed risk labels, and are not included in a combined unique-address figure. Exact cross-source deduplication by chain and validated address, chain-specific checksum verification, record-level evidence review and permissions remain incomplete; therefore the aggregate stays **QUARANTINED / NOT APPROVED** under S1.15, S10.15 and S13.7.
+
+
+#### ImMike pinned file manifest
+
+Tree manifest for commit `ba96d497075fe25d98100eefba85b3e9ce7aada0`: 36 files, 24,346,619 bytes. The third column is GitHub's Git blob SHA-1 object ID, **not** an independently computed SHA-256 checksum. SHA-256 values have not been computed. File-level provenance is recorded to make the count snapshot reproducible; README files are included in this tree total.
+
+| Path | Bytes | Git blob SHA-1 | Data decision |
+|---|---:|---|---|
+| `datasets/bsc-ethereum-address-tags/2024-01-31-detail.csv` | 1414044 | `c6953f9016e7b40a022149eac7934834b92c2560` | Dataset file; rights blocked pending upstream clearance |
+| `datasets/bsc-ethereum-address-tags/2024-01-31-label.csv` | 294 | `dbc89d2e26b1fa5660bf159ad17090def77ff3af` | Dataset file; rights blocked pending upstream clearance |
+| `datasets/bsc-ethereum-address-tags/2024-02-01-label.csv` | 15278 | `55f7e4a9106d6b0e29e3b6d0f4787faeed5fe2ec` | Dataset file; rights blocked pending upstream clearance |
+| `datasets/bsc-ethereum-address-tags/README.md` | 1976 | `bfe85e10b7ee6c844382a909379f5d03f03948c0` | README/source description |
+| `datasets/bsc-ethereum-address-tags/init_label.csv` | 50016 | `6549ef293de4fdc75b0e0df080a65d8d00919c33` | Dataset file; rights blocked pending upstream clearance |
+| `datasets/bsc-ethereum-address-tags/walletexplorer-SilkRoad2Market-00000bfdb5d7ed34-2031.csv` | 8181 | `7ee05c13d7a85d0663f12f872c410e80922512db` | Dataset file; rights blocked pending upstream clearance |
+| `datasets/ethereum-cluster-exchange-labels/README.md` | 1590 | `4a57bbe5ab2e3cbb85c2d5734de4525fb393ae09` | README/source description |
+| `datasets/ethereum-cluster-exchange-labels/exchanges.csv` | 16343 | `1b1d3fb1220356fc2a8e3303152697813d840d06` | Dataset file; rights blocked pending upstream clearance |
+| `datasets/ethereum-contract-name-labels/README.md` | 1462 | `4fc9bf5194351e93d85f83d4331153ff7610ae97` | README/source description |
+| `datasets/ethereum-contract-name-labels/name_dict.txt` | 53287 | `6a0a67abe22f9fda08801c6f3836cc1b6a5969ad` | Dataset file; rights blocked pending upstream clearance |
+| `datasets/ethereum-exchange-and-dex-labels/README.md` | 1831 | `a3e97d03e83177ba4be9b782ee805bbee86ef6ac` | README/source description |
+| `datasets/ethereum-exchange-and-dex-labels/dex.csv` | 1268 | `aa45343997e52be0b02b5bf718c5f711bdd18756` | Dataset file; rights blocked pending upstream clearance |
+| `datasets/ethereum-exchange-and-dex-labels/exchange.csv` | 17656 | `1676ba999ba8a2151ea2f1e995f48ccd8cb745e3` | Dataset file; rights blocked pending upstream clearance |
+| `datasets/ethereum-exchange-and-dex-labels/icowallets.csv` | 5427 | `c64a20eaa4f3da40b74f21b46455e748508ff123` | Dataset file; rights blocked pending upstream clearance |
+| `datasets/ethereum-exchange-and-dex-labels/mining1.csv` | 4455 | `83d099e012b6ae4fba421678a84214fc30fc0253` | Dataset file; rights blocked pending upstream clearance |
+| `datasets/ethereum-exchange-and-dex-labels/mining2.csv` | 518 | `a7bcef8ae5c0f99be913d3f059109425e548b1dc` | Dataset file; rights blocked pending upstream clearance |
+| `datasets/ethereum-exchange-and-dex-labels/walletapp.csv` | 405 | `132b31efba5ece4eef5c5f320f8be01fd28cc50b` | Dataset file; rights blocked pending upstream clearance |
+| `datasets/ethereum-phishing-and-scam-labels/README.md` | 2032 | `2f7c1b9ffe983fa326991d7f2f4e2343236b77af` | README/source description |
+| `datasets/ethereum-phishing-and-scam-labels/etherscan_malicious_labels.csv` | 678922 | `6ead8c37f1b9d037446b0b6a2057cd18dd443450` | Dataset file; rights blocked pending upstream clearance |
+| `datasets/ethereum-phishing-and-scam-labels/malicious_smart_contracts.csv` | 162717 | `5be142e9c090a7549ccd66b32f74cfca3c7bf538` | Dataset file; rights blocked pending upstream clearance |
+| `datasets/ethereum-phishing-and-scam-labels/phishing_scams.csv` | 525163 | `6b3619bc72fc2b6f16516bd9cff8aca06494ac66` | Dataset file; rights blocked pending upstream clearance |
+| `datasets/multi-chain-crypto-address-labels/BTC_ETH_BCH.json` | 5270308 | `32a4b0a53bb50b44f3479f50292e6b7ee40b1452` | Dataset file; rights blocked pending upstream clearance |
+| `datasets/multi-chain-crypto-address-labels/README.md` | 1465 | `46dc65f3b1d561c3420b0a4424cf206897529ee4` | README/source description |
+| `datasets/multi-chain-crypto-address-labels/token.json` | 162082 | `e34cb0c281f4d08dcd89ecbd2802f291388799a4` | Dataset file; rights blocked pending upstream clearance |
+| `datasets/multi-chain-crypto-address-labels/uniswap.json` | 5243322 | `6ef3964cbe99fbda4abefda6866a486c62f37fab` | Dataset file; rights blocked pending upstream clearance |
+| `datasets/solana-wallet-and-program-labels/README.md` | 2472 | `230fd4efebd6d914ca62315f47fa9b59b5c14df5` | README/source description |
+| `datasets/solana-wallet-and-program-labels/metasleuth_labels.json` | 7079 | `bab6102608bc522f14c7df17020472468c3621b0` | Dataset file; rights blocked pending upstream clearance |
+| `datasets/solana-wallet-and-program-labels/solana_balance_history_test.csv` | 10504 | `78618e07f12475d77c3873e38a29d72a7cdebc99` | EXCLUDED TEST FIXTURE |
+| `datasets/solana-wallet-and-program-labels/solana_cex_labels.csv` | 9519151 | `e3eeb5ff1b9bca683044f59ebc5e6a421d2ec9d2` | Dataset file; rights blocked pending upstream clearance |
+| `datasets/solana-wallet-and-program-labels/solana_chadmin.csv` | 7324 | `666cc1d2d5e3be9c8a71ee431728216e4685d91d` | Dataset file; rights blocked pending upstream clearance |
+| `datasets/solana-wallet-and-program-labels/solana_dapp_labels.csv` | 156107 | `35133ef1c1c9727b53e26efd91a745591f5119ee` | Dataset file; rights blocked pending upstream clearance |
+| `datasets/solana-wallet-and-program-labels/solana_defi_labels.csv` | 130645 | `2f11f6e06078de15f089e1269c95c5b310637f21` | Dataset file; rights blocked pending upstream clearance |
+| `datasets/solana-wallet-and-program-labels/test_address_prices.csv` | 219290 | `b61a53b3fc87abf44752e8353c96a5ef64184d55` | EXCLUDED TEST FIXTURE |
+| `datasets/solana-wallet-and-program-labels/test_tx_history.json` | 441335 | `62807645451b44bf1d58bc88333189d006173080` | EXCLUDED TEST FIXTURE |
+| `datasets/solana-wallet-and-program-labels/vybe_identified_accounts.json` | 199222 | `ace9a1c948bdbc14024ba5b8783db447c13aa5b6` | Dataset file; rights blocked pending upstream clearance |
+| `datasets/solana-wallet-and-program-labels/vybe_identified_programs.json` | 13448 | `d2edd9eff8bb56b4b7f164fd03a4e64d500694c9` | Dataset file; rights blocked pending upstream clearance |
