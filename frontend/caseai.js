@@ -14,6 +14,17 @@
       (r.summary ? '<div class="formrow mt"><button class="btn" type="button" id="caiSave">Save as Automated finding</button><span class="hint">Only after you have checked the citations.</span></div>' : '') + '</div>';
   }
 
+  function handoverHtml(r) {
+    const refs = ids => (ids || []).map(id => `<sup class="mono">[${e(id)}]</sup>`).join(' ');
+    const rows = (items, key) => items.length ? `<ul>${items.map(item => `<li>${e(item[key])} ${refs(item.evidence_ids)}</li>`).join('')}</ul>` : '<p class="hint">None recorded.</p>';
+    return `<div class="an-summary"><p class="notice">Generated from stored case records only. No live blockchain lookup, attribution or risk decision is made.</p>` +
+      `<h3>Recorded activity</h3>${rows(r.recorded_activity || [], 'activity')}` +
+      `<h3>Open questions</h3>${rows(r.open_questions || [], 'question')}` +
+      `<h3>Suggested next steps</h3>${rows(r.next_steps || [], 'action')}` +
+      `<details><summary>Evidence used (${(r.evidence || []).length})</summary><ol>${(r.evidence || []).map(item => `<li><b>${e(item.id)}</b> (${e(item.source)}): ${e(item.text)}</li>`).join('')}</ol></details>` +
+      `<ul class="hint">${(r.limitations || []).map(x => `<li>${e(x)}</li>`).join('')}</ul></div>`;
+  }
+
   async function status() {
     try { enabled = !!(await api('/api/v1/case-ai/status')).enabled; } catch (err) { enabled = false; }
     if (el('caiBox')) el('caiBox').classList.toggle('hidden', !enabled);
@@ -21,6 +32,18 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     if (!el('caiBox')) return;
+    if (el('caseHandoverBox')) el('caseHandoverBox').addEventListener('click', async ev => {
+      if (!ev.target.closest('#caseHandoverGo')) return;
+      const button = el('caseHandoverGo');
+      button.disabled = true;
+      if (el('caseHandoverOut')) el('caseHandoverOut').textContent = 'Loading stored case records…';
+      try {
+        const result = await api(`/api/v1/case-ai/${encodeURIComponent(selectedCaseId)}/handover`);
+        el('caseHandoverOut').innerHTML = handoverHtml(result);
+      } catch (err) {
+        el('caseHandoverOut').innerHTML = `<div class="message error">${e(err.message)}</div>`;
+      } finally { button.disabled = false; }
+    });
     el('caiBox').addEventListener('click', async ev => {
       if (ev.target.closest('#caiGo')) {
         const b = el('caiGo'); b.disabled = true; b.textContent = 'Drafting…';
@@ -39,5 +62,5 @@
     });
     const wait = setInterval(() => { if (typeof signedInUser !== 'undefined' && signedInUser) { clearInterval(wait); status(); } }, 500);
   });
-  globalThis.caseAiUx = {resultHtml};
+  globalThis.caseAiUx = {resultHtml, handoverHtml};
 }());

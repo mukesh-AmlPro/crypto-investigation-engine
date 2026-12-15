@@ -104,3 +104,43 @@ def test_control_centre_values_turn_on_an_openai_compatible_provider(monkeypatch
     assert llm.config()["provider"] == "off"
     monkeypatch.setenv("AMLPRO_LLM_API_KEY", "gsk_test_value")
     assert llm.config()["provider"] == "openai-compatible" and llm.enabled()
+
+
+def test_deterministic_handover_keeps_questions_separate_and_cites_stored_records():
+    report = {
+        "case": {"id": "AML-1", "title": "Review", "status": "open", "updated_at": "2026-12-16"},
+        "final_decision": {"decision": None}, "timeline": [{"event_type": "case_created", "actor": "analyst", "created_at": "2026-12-16"}],
+        "findings": {}, "evidence_references": [], "evidence_files": [], "wallets": [], "transactions": [], "investigations": [],
+    }
+    result = llm.handover_summary(report)
+    assert result["recorded_activity"] == [{"activity": "case_created", "evidence_ids": ["E2"]}]
+    assert len(result["open_questions"]) == len(result["next_steps"]) == 3
+    assert all(set(item["evidence_ids"]) <= {e["id"] for e in result["evidence"]}
+               for item in result["open_questions"] + result["next_steps"])
+    assert any("not proof" in text for text in result["limitations"])
+
+
+def test_handover_route_works_without_llm_and_requires_case_access(monkeypatch):
+    from app.auth import initialize_auth_store
+    from app.case_management import initialize_case_store
+    initialize_auth_store()
+    initialize_case_store()
+    client = TestClient(app)
+    monkeypatch.setenv("AMLPRO_LLM_PROVIDER", "off")
+    case = client.post("/api/v1/cases", json={"title": "Handover test"}).json()["id"]
+    result = client.get(f"/api/v1/case-ai/{case}/handover")
+    assert result.status_code == 200
+    body = result.json()
+    assert body["case_id"] == case and body["recorded_activity"]
+    assert body["open_questions"] and body["next_steps"]
+    assert client.get("/api/v1/case-ai/not-a-case/handover").status_code == 404
+
+
+def test_handover_ui_is_available_without_provider_and_escapes_dynamic_values():
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[2]
+    html = (root / "frontend" / "index.html").read_text(encoding="utf-8")
+    js = (root / "frontend" / "caseai.js").read_text(encoding="utf-8")
+    assert 'id="caseHandoverGo"' in html and 'id="caseHandoverOut"' in html
+    assert "works without an AI provider" in html
+    assert "handoverHtml" in js and "${e(item[key])}" in js and "${e(item.text)}" in js
