@@ -426,3 +426,7 @@ Production acceptance (signed in as the owner, 2026-12-11 ~01:05 IST): case `AML
 - Local: 40 focused backend tests passed with 1 deprecation warning; Node syntax and diff checks passed. No merge/deploy or task acceptance. S9.9.01 remains NOT STARTED pending checklist-specific work.
 
 - Prior roadmap head `f0bd7f903b4ef0251999b52ba135ce1de71c0356` completed all six exact-head PR workflows successfully after the initial status observation; this is the preceding head, not the current checkpoint.
+
+## S9.9 exact-head update - 2026-12-16
+
+- PR #488 advanced to `75b08cbbdfcc7939348b63e6ac8efcb54b1e06f3` with an explicit tenant-isolation regression. The updated focused backend test set passed 40 tests/1 deprecation warning; frontend syntax and diff checks passed. GitHub currently reports no Actions runs attached to this head, so the preceding head results are not reused. S9.9 remains TESTING.

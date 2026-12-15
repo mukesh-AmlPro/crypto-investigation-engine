@@ -4510,61 +4510,18 @@
               "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             }
           ],
-          "evidence": "Implementation committed as `78485ee8fe407ca4663ffa6f7551d398d4eb5f4e` on PR #488. Deterministic case handover uses only stored report records, separates recorded activity/open questions/analyst prompts, and cites bounded evidence IDs; no live lookup, attribution or risk decisions. Focused backend regression: 40 passed, 1 deprecation warning; `node --check frontend/caseai.js` and `git diff --check` passed. PR open/draft; exact-head CI running. No acceptance claim.",
+          "evidence": "Implementation and tenant-isolation regression are committed at exact PR #488 head `75b08cbbdfcc7939348b63e6ac8efcb54b1e06f3`. Focused local backend regression: 40 passed, 1 Starlette/httpx deprecation warning; `node --check frontend/caseai.js` passed; `git diff --check` passed. Exact-head GitHub Actions are not yet reported for this updated head; earlier 78485ee checks are not substituted. PR remains open/draft; acceptance and integration remain pending.",
           "active_execution": {
             "agent_id": "/root",
             "role": "Master Coordinator",
             "branch": "feat/s9-9-analyst-handover-summary",
-            "latest_commit": "78485ee8fe407ca4663ffa6f7551d398d4eb5f4e",
+            "latest_commit": "75b08cbbdfcc7939348b63e6ac8efcb54b1e06f3",
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/488",
-            "agent_active": false,
-            "activity": "Focused local backend/regression and frontend syntax checks passed. Exact-head frontend, security, browser-security, and commercial checks passed; backend and live-network checks are running.",
-            "stage": "Testing - exact-head CI in progress",
-            "workflow_runs": [
-              {
-                "id": 49667613771,
-                "name": "AMLPro Trace Backend Tests",
-                "status": "in_progress",
-                "conclusion": null,
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49667613771"
-              },
-              {
-                "id": 49667613792,
-                "name": "AMLPro Frontend Syntax Checks",
-                "status": "completed",
-                "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49667613792"
-              },
-              {
-                "id": 49667613758,
-                "name": "AMLPro Security Checks",
-                "status": "completed",
-                "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49667613758"
-              },
-              {
-                "id": 49667613932,
-                "name": "AMLPro Live Network Smoke Checks",
-                "status": "in_progress",
-                "conclusion": null,
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49667613932"
-              },
-              {
-                "id": 49667613779,
-                "name": "AMLPro Commercial Entitlements Tests",
-                "status": "completed",
-                "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49667613779"
-              },
-              {
-                "id": 49667613881,
-                "name": "AMLPro Browser Security Check",
-                "status": "completed",
-                "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49667613881"
-              }
-            ],
-            "verified_at": "2026-12-15 22:51:30 UTC",
+            "agent_active": true,
+            "activity": "Continuing exact-head verification; GitHub has not attached workflow runs to current PR head 75b08cbbdfcc7939348b63e6ac8efcb54b1e06f3. Older-head checks are not credited.",
+            "stage": "Committed; exact-head CI pending",
+            "workflow_runs": [],
+            "verified_at": "2026-12-15 22:58:11 UTC",
             "stale": false
           }
         },
