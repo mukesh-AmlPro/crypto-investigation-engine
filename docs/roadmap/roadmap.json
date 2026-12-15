@@ -1807,64 +1807,21 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "[PR #439](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/439) latest exact head `f0169877a0cfa6c7a897a1c86472842c262e598f`: Explorer now combines provider-reported ABI metadata with the repository's existing read-only `/api/v1/intel/proxy/{network}/{address}` endpoint, displaying decoded standard proxy slot addresses and their separate RPC provenance. Local `node --check frontend\\intel.js` passed; `node --test scripts\\tests\\test_contract_evidence_ui.cjs` passed 6/6; `git diff --check` passed. Exact-head workflows are running: backend 49671112460, security 49671112405, frontend syntax 49671112590, commercial 49671113613, browser security 49671112413, live network 49671112431. This updates the earlier PR #439 limitation: standard-slot proxy evidence is now surfaced from an existing API; creator, creation transaction, raw storage words and contract owner/admin role calls remain unavailable and are not inferred. PR remains open/unmerged; S4.7 remains IN PROGRESS pending exact-head checks, review/integration and remaining acceptance evidence.",
-          "next": "Verify current exact-head CI; assess a permitted source for contract creation provenance and role calls, or record the limits without inference.",
+          "evidence": "[PR #439](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/439) exact head `ae77cdc559dad1aababe92f03af71b6b98cbdeb9`: Explorer combines provider ABI metadata, existing standard-proxy RPC evidence, and optional creator/creation-transaction fields from the public Blockscout address endpoint. Address/hash response formats are validated; missing data stays unavailable and creator does not establish beneficial ownership. Focused Node suite passed 7/7; `node --check frontend/intel.js`, Python `py_compile` for the adapter and tests, and `git diff --check` passed. Focused backend pytest was unavailable locally (pytest/backend packages absent). GitHub returned no Actions runs for this exact head at observation; hosted verification is pending. PR remains open/unmerged; S4.7 remains IN PROGRESS.",
+          "next": "Verify exact-head backend and other hosted checks; resolve remaining provider-field gaps only with sourced evidence.",
           "active_execution": {
             "agent_id": "/root",
             "role": "Master Coordinator",
             "branch": "feat/s4-7-contract-evidence-ui",
             "base_branch": "main",
             "base_sha": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
-            "latest_commit": "f0169877a0cfa6c7a897a1c86472842c262e598f",
+            "latest_commit": "ae77cdc559dad1aababe92f03af71b6b98cbdeb9",
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/439",
             "agent_active": false,
-            "activity": "Implementation committed and focused local tests passed; exact-head hosted checks are active.",
-            "stage": "Committed; exact-head CI running",
-            "workflow_runs": [
-              {
-                "id": 49671112460,
-                "name": "AMLPro Trace Backend Tests",
-                "status": "in_progress",
-                "conclusion": null,
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49671112460"
-              },
-              {
-                "id": 49671112405,
-                "name": "AMLPro Security Checks",
-                "status": "in_progress",
-                "conclusion": null,
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49671112405"
-              },
-              {
-                "id": 49671112590,
-                "name": "AMLPro Frontend Syntax Checks",
-                "status": "in_progress",
-                "conclusion": null,
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49671112590"
-              },
-              {
-                "id": 49671113613,
-                "name": "AMLPro Commercial Entitlements Tests",
-                "status": "in_progress",
-                "conclusion": null,
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49671113613"
-              },
-              {
-                "id": 49671112413,
-                "name": "AMLPro Browser Security Check",
-                "status": "in_progress",
-                "conclusion": null,
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49671112413"
-              },
-              {
-                "id": 49671112431,
-                "name": "AMLPro Live Network Smoke Checks",
-                "status": "queued",
-                "conclusion": null,
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49671112431"
-              }
-            ],
-            "verified_at": "2026-12-15 23:12 UTC",
+            "activity": "Implementation committed; focused UI tests and Python syntax compilation passed. Exact-head Actions runs were not yet visible.",
+            "stage": "Committed; hosted verification pending",
+            "workflow_runs": [],
+            "verified_at": "2026-12-15 23:20 UTC",
             "stale": false
           },
           "acceptance_expansion_2026_12_13": "Verified ABI and contract privilege inventory: proxy upgrades, role changes, owner controls, deployer funding, limitations.",
