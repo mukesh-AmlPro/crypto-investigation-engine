@@ -8,11 +8,11 @@ Expanded V2 strategy and acceptance gates: [V2 mission](docs/roadmap/V2_MISSION.
 
 100 researched future-crypto-crime features mapped to existing granular tracker IDs: [feature coverage crosswalk](docs/roadmap/FUTURE_THREAT_FEATURE_COVERAGE.md).
 
-## Overall: 38.71% ▓▓▓▓░░░░░░
+## Overall: 38.56% ▓▓▓▓░░░░░░
 
 Monochrome progress bars and percentages; status labels indicate verification stage.
 
-ACCEPTED: 60 · TESTING: 4 · CODE COMPLETE: 1 · IN PROGRESS: 57 · BLOCKED: 1 · NOT STARTED: 86 · total items: 209
+ACCEPTED: 60 · TESTING: 4 · CODE COMPLETE: 0 · IN PROGRESS: 58 · BLOCKED: 1 · NOT STARTED: 86 · total items: 209
 
 Percentages are calculated from status weights, not estimated: NOT STARTED = 0.00%, IN PROGRESS = 30.00%, BLOCKED = 0.00%, CODE COMPLETE = 60.00%, TESTING = 80.00%, ACCEPTED = 100.00%. Code being complete is not the same as being accepted: ACCEPTED needs CI tests plus a production check with real data.
 
@@ -21,7 +21,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | Wave | Meaning | Items | Progress | Stage |
 |---|---|---|---|---|
 | v1 | Original roadmap: built and accepted in production. | 59 | 100.00% ▓▓▓▓▓▓▓▓▓▓ | Done (accepted in production) |
-| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 150 | 14.60% ▓▓░░░░░░░░ | Started |
+| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 150 | 14.40% ▓░░░░░░░░░ | Started |
 
 ## Sections
 
@@ -34,7 +34,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | [S5 AMLPro DeFi](#s5) | 35.00% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 13.33% ▓░░░░░░░░░ | Started | 3 | 0 | 0 | 4 | 0 | 5 |
 | [S6 AMLPro Monitor](#s6) | 38.95% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 10.77% ▓░░░░░░░░░ | Started | 6 | 1 | 0 | 2 | 0 | 10 |
 | [S7 AMLPro Risk](#s7) | 41.36% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 14.00% ▓░░░░░░░░░ | Started | 7 | 0 | 0 | 7 | 0 | 8 |
-| [S8 AMLPro Cases and workspace](#s8) | 34.00% ▓▓▓░░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 12.00% ▓░░░░░░░░░ | Started | 5 | 0 | 1 | 4 | 1 | 9 |
+| [S8 AMLPro Cases and workspace](#s8) | 32.50% ▓▓▓░░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 10.00% ▓░░░░░░░░░ | Started | 5 | 0 | 0 | 5 | 1 | 9 |
 | [S9 AMLPro Assistant and LLM engine](#s9) | 32.86% ▓▓▓░░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 6.00% ▓░░░░░░░░░ | Started | 4 | 0 | 0 | 2 | 0 | 8 |
 | [S10 OSINT engine](#s10) | 21.43% ▓▓░░░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 8.33% ▓░░░░░░░░░ | Started | 3 | 0 | 0 | 0 | 0 | 11 |
 | [S11 Admin control centre](#s11) | 47.78% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 6.00% ▓░░░░░░░░░ | Started | 4 | 0 | 0 | 1 | 0 | 4 |
@@ -411,7 +411,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S7.22.07 | v2 | P1 | ↳ Granular sub-entity exposure | **NOT STARTED** | — | Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
 
 <a id="s8"></a>
-## S8 AMLPro Cases and workspace: 34.00% · v1 100.00% · v2 12.00% (Started)
+## S8 AMLPro Cases and workspace: 32.50% · v1 100.00% · v2 10.00% (Started)
 
 | ID | Wave | Priority | Item | Status | Evidence | Next step | Expanded V2 acceptance / UI requirements |
 |---|---|---|---|---|---|---|---|
@@ -421,8 +421,8 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S8.4 | v1 | — | Customer profiles (group addresses, screen together) | **ACCEPTED** | Production 2026-12-12: test customer with an Ethereum and a TRON address screened together, then deleted |  | — |
 | S8.5 | v1 | — | STR/SAR draft facts sheet from a case | **ACCEPTED** | Owner decision 2026-12-11. backend/app/case_report.py str_facts (report?format=str-facts, Markdown, marked DRAFT, no filing, not an official form); backend/tests/test_case_report.py; "STR facts (draft)" button on the case; production 2026-12-12: draft generated for a test case (marked DRAFT, no-filing notice, verified fact included); 2026-12-12 pre-review: draft read against STR needs; added case-opened date and a before-filing checklist (PR #364); owner delegated the review to Claude on 2026-12-12: production draft read against STR needs; section 4 now always present (no numbering gap); KYC, reporting-currency values, detection date, action taken and Principal Officer left to the reporting entity as a checklist. The MLRO still checks each real draft before filing. |  | — |
 | S8.6 | v2 | P0 | Evidence ledger: ID, type, source, capture/retrieval/publication time, raw snapshot, hash, analyst, verification status, limitations, linked findings | **BLOCKED** | Implementation is on `feat/s8-6-evidence-ledger-fields`, stacked on PR #438 at base `38974033f60c11cfe8048d8b8cf793e0a75ddfb1`; exact current head `0bc265d152c7f0f3dd4c3c9f027d20fa2a8143d0`. Draft PR #441 adds the additive provenance migration/helper and explicit evidence insertion metadata across case management, evidence vault, and assistant paths, with focused regression cases. Exact-head backend tests have not run and the commit has no Actions checks; PR #441 records the limitation. This status is blocked pending a clean isolated checkout for verification. | Run focused backend and regression tests from a clean isolated checkout, verify exact-head CI, then reassess integration. | — |
-| S8.7 | v2 | P1 | Unified case timeline: chain events, alerts, OSINT, analyst actions and decisions | **CODE COMPLETE** | Draft [PR #447](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/447), exact head `f022d0b28b079d7a1b2a9fdbd0e34ea4abc6cdc2`, implements a provenance-labelled timeline from persisted case events, notes/findings, evidence, typed references, assistant runs/reviews, and alerts referenced by case activity. Chronology parsing corrected; missing/invalid timestamps are shown as unknown, and text is escaped. Focused Node suite: 13 passed/0 failed. All six exact-head workflows passed: backend 49069973764, security 49069973789, frontend 49069973831, commercial 49069973763, browser 49069973747, live network 49069973761. PR remains open/unmerged. Limitations: linked transactions show added-to-case time unless a provider time is present in an alert; OSINT lookup history is not persisted; this is a partial timeline of stored records. CODE COMPLETE only; review/integration and authorized production verification remain. | Review and integrate PR #447; verify alert and evidence provenance in the authorized production workflow; keep missing OSINT lookup history and source-event timestamps explicit. | — |
-| S8.7.01 | v2 | P1 | ↳ Customer monitoring case timeline | **CODE COMPLETE** | PR #447 exact head f022d0b28b079d7a1b2a9fdbd0e34ea4abc6cdc2 renders linked monitoring alerts and case activity in the unified timeline. Focused Node tests passed 13/13; backend, security, frontend, commercial, browser and live-network exact-head workflows passed (runs 49069973764, 49069973789, 49069973831, 49069973763, 49069973747, 49069973761). PR is open/unmerged; production verification remains pending. | Review/integrate PR #447 and verify the stored-alert timeline in an authorized production workflow. | — |
+| S8.7 | v2 | P1 | Unified case timeline: chain events, alerts, OSINT, analyst actions and decisions | **IN PROGRESS** | PR #447 remains open and unmerged, so this is IN PROGRESS under the roadmap status definition. Draft [PR #447](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/447), exact head `f022d0b28b079d7a1b2a9fdbd0e34ea4abc6cdc2`, implements a provenance-labelled timeline from persisted case events, notes/findings, evidence, typed references, assistant runs/reviews, and alerts referenced by case activity. Chronology parsing corrected; missing/invalid timestamps are shown as unknown, and text is escaped. Focused Node suite: 13 passed/0 failed. All six exact-head workflows passed: backend 49069973764, security 49069973789, frontend 49069973831, commercial 49069973763, browser 49069973747, live network 49069973761. PR remains open/unmerged. Limitations: linked transactions show added-to-case time unless a provider time is present in an alert; OSINT lookup history is not persisted; this is a partial timeline of stored records. CODE COMPLETE only; review/integration and authorized production verification remain. | Review and integrate PR #447; verify alert and evidence provenance in the authorized production workflow; keep missing OSINT lookup history and source-event timestamps explicit. | — |
+| S8.7.01 | v2 | P1 | ↳ Customer monitoring case timeline | **IN PROGRESS** | PR #447 remains open and unmerged, so this is IN PROGRESS under the roadmap status definition. PR #447 exact head f022d0b28b079d7a1b2a9fdbd0e34ea4abc6cdc2 renders linked monitoring alerts and case activity in the unified timeline. Focused Node tests passed 13/13; backend, security, frontend, commercial, browser and live-network exact-head workflows passed (runs 49069973764, 49069973789, 49069973831, 49069973763, 49069973747, 49069973761). PR is open/unmerged; production verification remains pending. | Review/integrate PR #447 and verify the stored-alert timeline in an authorized production workflow. | — |
 | S8.8 | v2 | P0 | Decision log with disposition reasons and reviewer sign-off | **IN PROGRESS** | Case status pending_review and reviewer exist | Record each decision with reason; show in report | — |
 | S8.8.01 | v2 | P0 | ↳ Mandatory human review gate | **NOT STARTED** | — | Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
 | S8.8.02 | v2 | P0 | ↳ Bulk alert assignment and disposition | **NOT STARTED** | — | Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
@@ -680,7 +680,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 
 Separate acceptance tracking; no double counting in parent weighted scores. NOT STARTED means granular verification not recorded, not proof of absent code. Preserve parent evidence and require applicable child acceptance before parent acceptance.
 
-Tracked subfeatures: 329 · verification progress: 0.91%
+Tracked subfeatures: 329 · verification progress: 0.82%
 
 Every granular task is listed **inline beneath its V2 parent task** in the corresponding S1–S13 section above; the index below links to each section.
 

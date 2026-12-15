@@ -3916,10 +3916,10 @@
         {
           "id": "S8.7",
           "title": "Unified case timeline: chain events, alerts, OSINT, analyst actions and decisions",
-          "status": "CODE COMPLETE",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "Draft [PR #447](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/447), exact head `f022d0b28b079d7a1b2a9fdbd0e34ea4abc6cdc2`, implements a provenance-labelled timeline from persisted case events, notes/findings, evidence, typed references, assistant runs/reviews, and alerts referenced by case activity. Chronology parsing corrected; missing/invalid timestamps are shown as unknown, and text is escaped. Focused Node suite: 13 passed/0 failed. All six exact-head workflows passed: backend 49069973764, security 49069973789, frontend 49069973831, commercial 49069973763, browser 49069973747, live network 49069973761. PR remains open/unmerged. Limitations: linked transactions show added-to-case time unless a provider time is present in an alert; OSINT lookup history is not persisted; this is a partial timeline of stored records. CODE COMPLETE only; review/integration and authorized production verification remain.",
+          "evidence": "PR #447 remains open and unmerged, so this is IN PROGRESS under the roadmap status definition. Draft [PR #447](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/447), exact head `f022d0b28b079d7a1b2a9fdbd0e34ea4abc6cdc2`, implements a provenance-labelled timeline from persisted case events, notes/findings, evidence, typed references, assistant runs/reviews, and alerts referenced by case activity. Chronology parsing corrected; missing/invalid timestamps are shown as unknown, and text is escaped. Focused Node suite: 13 passed/0 failed. All six exact-head workflows passed: backend 49069973764, security 49069973789, frontend 49069973831, commercial 49069973763, browser 49069973747, live network 49069973761. PR remains open/unmerged. Limitations: linked transactions show added-to-case time unless a provider time is present in an alert; OSINT lookup history is not persisted; this is a partial timeline of stored records. CODE COMPLETE only; review/integration and authorized production verification remain.",
           "next": "Review and integrate PR #447; verify alert and evidence provenance in the authorized production workflow; keep missing OSINT lookup history and source-event timestamps explicit.",
           "active_execution": {
             "agent_id": "/root/frontend_s55",
@@ -3940,8 +3940,8 @@
             {
               "id": "S8.7.01",
               "title": "Customer monitoring case timeline",
-              "status": "CODE COMPLETE",
-              "evidence": "PR #447 exact head f022d0b28b079d7a1b2a9fdbd0e34ea4abc6cdc2 renders linked monitoring alerts and case activity in the unified timeline. Focused Node tests passed 13/13; backend, security, frontend, commercial, browser and live-network exact-head workflows passed (runs 49069973764, 49069973789, 49069973831, 49069973763, 49069973747, 49069973761). PR is open/unmerged; production verification remains pending.",
+              "status": "IN PROGRESS",
+              "evidence": "PR #447 remains open and unmerged, so this is IN PROGRESS under the roadmap status definition. PR #447 exact head f022d0b28b079d7a1b2a9fdbd0e34ea4abc6cdc2 renders linked monitoring alerts and case activity in the unified timeline. Focused Node tests passed 13/13; backend, security, frontend, commercial, browser and live-network exact-head workflows passed (runs 49069973764, 49069973789, 49069973831, 49069973763, 49069973747, 49069973761). PR is open/unmerged; production verification remains pending.",
               "next": "Review/integrate PR #447 and verify the stored-alert timeline in an authorized production workflow."
             }
           ]
@@ -6097,23 +6097,21 @@
     "updated": "2026-12-16",
     "total_entries": 538,
     "parent_tasks": 209,
-    "parent_weighted_completion_pct": 38.71,
+    "parent_weighted_completion_pct": 38.56,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 14.6,
+    "v2_parent_weighted_completion_pct": 14.4,
     "subtasks": 329,
-    "subtask_weighted_completion_pct": 0.91,
+    "subtask_weighted_completion_pct": 0.82,
     "parent_status_counts": {
       "ACCEPTED": 60,
-      "IN PROGRESS": 57,
+      "IN PROGRESS": 58,
       "NOT STARTED": 86,
       "TESTING": 4,
-      "BLOCKED": 1,
-      "CODE COMPLETE": 1
+      "BLOCKED": 1
     },
     "subtask_status_counts": {
       "NOT STARTED": 320,
-      "IN PROGRESS": 8,
-      "CODE COMPLETE": 1
+      "IN PROGRESS": 9
     }
   }
 }
