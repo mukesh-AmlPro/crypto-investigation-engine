@@ -137,7 +137,8 @@
               }
             ],
             "verified_at": "2026-12-12 17:29:10 UTC",
-            "related_backend_pr": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/407"
+            "related_backend_pr": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/407",
+            "stale": true
           },
           "acceptance_expansion_2026_12_13": "Backup retention and deletion schedules must obey case legal holds and each dataset's storage, retention, withdrawal and correction permissions; record and audit removals without silently retaining expired intelligence."
         },
@@ -201,7 +202,8 @@
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49012115484"
               }
             ],
-            "verified_at": "2026-12-12 18:55:19 UTC"
+            "verified_at": "2026-12-12 18:55:19 UTC",
+            "stale": true
           },
           "evidence": "[PR #410](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/410) covers server wallet CSV audit. Draft [PR #418](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/418), exact head `08f5c52a5d7b172dfe0566d5de32b397110abe24`, adds authenticated, CSRF-protected audit metadata for browser-generated JSON/CSV/PNG without sending file contents, wallet/transaction rows, filename or credentials. Linux backend passed 1,137 tests/1 warning including four new cases; frontend, security, browser and commercial checks passed. Windows backend and configured-source/live checks are running. Client assertions cannot prove browser persistence. S1.11 remains IN PROGRESS and is not accepted.",
           "acceptance_expansion_2026_12_13": "Audit Super Admin complete-backup downloads, permitted filtered CSV/JSON exports, restore requests and verification; record actor, scope, dataset permission decision, checksum and outcome. Never export secrets or encryption keys."
@@ -272,7 +274,7 @@
             "stage": "Focused tests passed; dependent draft PR awaits integration",
             "workflow_runs": [],
             "verified_at": "2026-12-12 20:10:00 UTC",
-            "stale": false
+            "stale": true
           },
           "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/413",
           "subtasks": [
@@ -349,7 +351,7 @@
               }
             ],
             "verified_at": "2026-12-12 20:31:30 UTC",
-            "stale": false
+            "stale": true
           },
           "subtasks": [
             {
@@ -565,7 +567,7 @@
               }
             ],
             "verified_at": "2026-12-12 21:25:04 UTC",
-            "stale": false,
+            "stale": true,
             "parallel_agents": [
               {
                 "agent_id": "/root/frontend_s68",
@@ -656,7 +658,7 @@
               }
             ],
             "verified_at": "2026-12-12 19:58:00 UTC",
-            "stale": false,
+            "stale": true,
             "parallel_agents": [
               {
                 "agent_id": "/root/frontend_s68",
@@ -767,7 +769,8 @@
                   }
                 ]
               }
-            ]
+            ],
+            "stale": true
           }
         },
         {
@@ -835,7 +838,7 @@
               }
             ],
             "verified_at": "2026-12-13 07:43:23 UTC",
-            "stale": false
+            "stale": true
           }
         },
         {
@@ -902,7 +905,7 @@
               }
             ],
             "verified_at": "2026-12-12 20:18:00 UTC",
-            "stale": false
+            "stale": true
           }
         },
         {
@@ -987,7 +990,7 @@
               }
             ],
             "verified_at": "2026-12-13 08:05 UTC",
-            "stale": false
+            "stale": true
           }
         },
         {
@@ -1052,7 +1055,7 @@
               }
             ],
             "verified_at": "2026-12-13 08:05 UTC",
-            "stale": false
+            "stale": true
           }
         },
         {
@@ -1114,7 +1117,7 @@
             "stage": "Focused tests passed; no hosted workflow on dependent feature-base PR",
             "workflow_runs": [],
             "verified_at": "2026-12-13 07:43:23 UTC",
-            "stale": false
+            "stale": true
           },
           "acceptance_expansion_2026_12_13": "Per-result provenance, freshness, historical completeness and duplicate/missing-source disclosures across frontend/API.",
           "subtasks": [
@@ -1240,7 +1243,7 @@
             "activity": "PR #435 exact-head focused UI checks passed 2/2; all workflow checks passed except the live smoke run, where TronGrid history returned HTTP 429. No agent/task workflow remains active; the PR is open and unmerged.",
             "stage": "Focused tests passed; live smoke partially blocked by provider HTTP 429; awaiting review/integration",
             "verified_at": "2026-12-12 21:25:04 UTC",
-            "stale": false,
+            "stale": true,
             "workflow_runs": []
           }
         },
@@ -1307,7 +1310,7 @@
               }
             ],
             "verified_at": "2026-12-12 21:39:00 UTC",
-            "stale": false
+            "stale": true
           }
         },
         {
@@ -1341,7 +1344,7 @@
             "activity": "PR #402 contains edge evidence and dashed unresolved-hop UI; no agent is editing it. Exact live Tier-1 remains limited by the Ethereum one-hop timeout.",
             "stage": "Draft PR awaits review; production/real-data verification remains",
             "verified_at": "2026-12-12 20:31:30 UTC",
-            "stale": false,
+            "stale": true,
             "workflow_runs": []
           },
           "acceptance_expansion_2026_12_13": "Observed, inferred and unverified edge states; clickable hash, source, time and evidence gap; accessible semantics.",
@@ -1425,7 +1428,7 @@
               }
             ],
             "verified_at": "2026-12-12 22:06:18 UTC",
-            "stale": false,
+            "stale": true,
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/438"
           }
         },
@@ -2316,7 +2319,7 @@
               }
             ],
             "verified_at": "2026-12-13 08:43 UTC",
-            "stale": false
+            "stale": true
           }
         },
         {
@@ -2399,7 +2402,7 @@
               }
             ],
             "verified_at": "2026-12-13 08:05 UTC",
-            "stale": false
+            "stale": true
           }
         },
         {
@@ -2723,7 +2726,7 @@
               }
             ],
             "verified_at": "2026-12-12 23:16:57 UTC",
-            "stale": false
+            "stale": true
           },
           "subtasks": [
             {
@@ -2799,7 +2802,7 @@
               }
             ],
             "verified_at": "2026-12-13 10:12 UTC",
-            "stale": false,
+            "stale": true,
             "ui_pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/456",
             "ui_branch": "feat/s6-9-page-alert-grouping",
             "ui_latest_commit": "c78987ffe5d181028a558101d204929c5c958897",
@@ -3439,7 +3442,7 @@
               }
             ],
             "verified_at": "2026-12-13 08:21 UTC",
-            "stale": false,
+            "stale": true,
             "related_ui_pr": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/481",
             "ui_head": "2cbda4934f4f85fac27fc51040e64e8fe71e2bfe",
             "ui_focused_tests": "node --check frontend/intelreview.js; node --check scripts/tests/test_label_divergence_ui.cjs; node --test scripts/tests/test_label_divergence_ui.cjs (7 passed)"
@@ -3907,7 +3910,7 @@
             "workflow_runs": [],
             "verified_at": "2026-12-12 22:33:42 UTC",
             "blocker": "Current checkout contains unrelated owner changes; sandbox denied writes to .git/FETCH_HEAD, and no clean isolated checkout is available to run the exact branch.",
-            "stale": false
+            "stale": true
           }
         },
         {
@@ -3931,7 +3934,7 @@
             "stage": "Coding",
             "workflow_runs": [],
             "verified_at": "2026-12-12 23:19:12 UTC",
-            "stale": false
+            "stale": true
           },
           "subtasks": [
             {
@@ -4994,7 +4997,7 @@
             "stage": "Focused tests passed; no hosted workflow on dependent feature-base PR",
             "workflow_runs": [],
             "verified_at": "2026-12-13 07:43:23 UTC",
-            "stale": false
+            "stale": true
           },
           "acceptance_expansion_2026_12_13": "Investigator dashboard for cases, alerts, source health, global search, saved work and quick investigation handoffs.",
           "subtasks": [
@@ -5822,7 +5825,8 @@
               }
             ],
             "verified_at": "2026-12-12 18:40:00 UTC",
-            "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/416"
+            "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/416",
+            "stale": true
           },
           "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/416",
           "subtasks": [
@@ -5872,20 +5876,35 @@
         {
           "id": "S13.7",
           "title": "Open-source research and permission register",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Evaluate GraphSense, ChainGraph, graph/ML libraries and academic methods; exact licences and dependencies",
+          "next": "Complete BitcoinHeist upstream attribution/source-rights review, approved-source overlap checks, and central importer/storage/quota assessment; keep the dataset quarantined until all permission and capacity gates pass.",
           "subtasks": [
             {
               "id": "S13.7.01",
               "title": "Open-source and commercial data permission register",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "IN PROGRESS",
+              "evidence": "UCI BitcoinHeist dataset candidate audited from official 225 MB CSV archive; local archive 116,104,947 bytes, entry 235,882,597 bytes, ZIP CRC passed, computed SHA-256 CDF3BB34199367B08285CF7F9C1DB06C4A262D353AA596055E97DB77F4514E5B. UCI declares CC BY 4.0; upstream study-source rights and commercial integration not independently cleared. Counts and limitations are documented; data remains outside Git/repo and no production import occurred.",
+              "next": "Verify underlying study/source rights and attribution; check overlap only against approved AMLPro intelligence; inspect central schema and verified zero-cost storage; then run a non-writing importer dry run.",
+              "active_execution": {
+                "agent_id": "/root",
+                "role": "Master Coordinator",
+                "branch": "docs/expanded-v2-crime-prevention-2029",
+                "base_branch": "main",
+                "base_sha": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
+                "latest_commit": "3417f1f3a67206dbc178d156eb0d78eadb127352",
+                "agent_active": true,
+                "activity": "Auditing BitcoinHeist dataset rights and import eligibility; no production import",
+                "stage": "Analysing",
+                "workflow_runs": [],
+                "verified_at": "2026-12-15 21:01:29 UTC",
+                "stale": false
+              }
             }
           ],
-          "acceptance_expansion_2026_12_13": "Inventory each candidate dataset/file with source commit, format, byte size, observed records, chain-valid unique addresses, duplicates/invalids, original upstream, attribution metadata, source-specific commercial/caching/display/export/retention rights and import decision. Unknown permissions or unverified counts must not enter production."
+          "acceptance_expansion_2026_12_13": "Inventory each candidate dataset/file with source commit, format, byte size, observed records, chain-valid unique addresses, duplicates/invalids, original upstream, attribution metadata, source-specific commercial/caching/display/export/retention rights and import decision. Unknown permissions or unverified counts must not enter production. BitcoinHeist is a candidate source only: record the UCI CC BY 4.0 attribution and modification notice, independently review upstream study label provenance, and retain historical/white-label uncertainty. Require address-disjoint and temporal validation before model use; never equate white labels with benign status.",
+          "evidence": "BitcoinHeist UCI 526 source audit on PR #401 (2026-12-16): official CC BY 4.0 page and 2,916,697-row archive; local ZIP CRC verified, SHA-256 CDF3BB34199367B08285CF7F9C1DB06C4A262D353AA596055E97DB77F4514E5B. Stream parse: 2,631,094 unique valid BTC addresses; 41,413 ransomware-labelled observations over 20,849 unique addresses; 2,875,280 white-labelled valid observations over 2,610,245 unique addresses; 4 invalid addresses; zero duplicate valid full rows or address-day keys. White is not confirmed safe; attribution/currentness and upstream rights remain review gates. No import or model accuracy claim. See docs/roadmap/ATTACHMENT_DEDUP_RISK_INTELLIGENCE_REVIEW.md."
         },
         {
           "id": "S13.8",
