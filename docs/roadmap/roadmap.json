@@ -1807,71 +1807,71 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "[PR #439](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/439) exact head `ae77cdc559dad1aababe92f03af71b6b98cbdeb9`: provider ABI metadata, existing standard-proxy RPC evidence, and optional public Blockscout creator/creation-transaction metadata are separately displayed with provenance. Response address/hash formats are validated; no beneficial-ownership inference is made. Focused Node tests passed 7/7; JS syntax, Python py_compile and diff checks passed. Hosted exact-head: security, frontend syntax and commercial passed; backend, browser security, live network and ChainGate remain in progress (runs 49672644422, 49672644408, 49672644552, 49672644434). Local pytest unavailable (pytest/backend packages absent). PR remains open/unmerged and S4.7 remains IN PROGRESS.",
-          "next": "Verify exact-head backend and other hosted checks; resolve remaining provider-field gaps only with sourced evidence.",
+          "evidence": "[PR #439](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/439) exact head `787e6ced2df1f2bbd0706a1fa387d22eb949510f` fixes a CI-discovered `NameError` by importing the existing `now_iso` helper in the optional contract creation evidence path. Previous exact-head `ae77cdc559dad1aababe92f03af71b6b98cbdeb9` backend CI had 1,133 passed/1 failed/1 warning (the missing import); Windows showed the same failure. Public live checks at ae77 hit provider HTTP 429 for TronGrid history and 1 of 5 ChainGate RPC probes (4/5 succeeded); remaining network matrices passed. At 787e6ced, local Python compilation, frontend syntax, focused UI tests 7/7, and targeted backend tests 2/2 passed (77 deselected); diff check passed. New exact-head workflows are pending/running. PR remains open/unmerged; S4.7 remains IN PROGRESS.",
+          "next": "Verify exact-head backend and other hosted checks at 787e6ced; continue only with source-backed provider fields and preserve provider rate-limit failures.",
           "active_execution": {
             "agent_id": "/root",
             "role": "Master Coordinator",
             "branch": "feat/s4-7-contract-evidence-ui",
             "base_branch": "main",
             "base_sha": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
-            "latest_commit": "ae77cdc559dad1aababe92f03af71b6b98cbdeb9",
+            "latest_commit": "787e6ced2df1f2bbd0706a1fa387d22eb949510f",
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/439",
             "agent_active": false,
-            "activity": "Focused UI tests and Python syntax compilation passed; hosted security/frontend/commercial passed; backend, browser, live and ChainGate checks remain active.",
-            "stage": "Partial exact-head CI: 3 passed, 4 in progress",
+            "activity": "Fix for exact-head backend NameError is pushed; targeted tests pass and exact-head hosted checks are running.",
+            "stage": "Focused tests passed; exact-head CI running",
             "workflow_runs": [
               {
-                "id": 49672644422,
+                "id": 49675415479,
                 "name": "AMLPro Trace Backend Tests",
                 "status": "in_progress",
                 "conclusion": null,
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49672644422"
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49675415479"
               },
               {
-                "id": 49672644486,
+                "id": 49675415409,
                 "name": "AMLPro Security Checks",
-                "status": "completed",
-                "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49672644486"
+                "status": "in_progress",
+                "conclusion": null,
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49675415409"
               },
               {
-                "id": 49672644409,
+                "id": 49675415518,
                 "name": "AMLPro Frontend Syntax Checks",
-                "status": "completed",
-                "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49672644409"
+                "status": "in_progress",
+                "conclusion": null,
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49675415518"
               },
               {
-                "id": 49672644393,
+                "id": 49675415405,
                 "name": "AMLPro Commercial Entitlements Tests",
                 "status": "completed",
                 "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49672644393"
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49675415405"
               },
               {
-                "id": 49672644408,
+                "id": 49675415615,
                 "name": "AMLPro Browser Security Check",
                 "status": "in_progress",
                 "conclusion": null,
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49672644408"
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49675415615"
               },
               {
-                "id": 49672644552,
+                "id": 49675415511,
                 "name": "AMLPro Live Network Smoke Checks",
                 "status": "in_progress",
                 "conclusion": null,
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49672644552"
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49675415511"
               },
               {
-                "id": 49672644434,
+                "id": 49675415449,
                 "name": "AMLPro ChainGate RPC Probe",
                 "status": "in_progress",
                 "conclusion": null,
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49672644434"
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49675415449"
               }
             ],
-            "verified_at": "2026-12-15 23:21 UTC",
+            "verified_at": "2026-12-15 23:37 UTC",
             "stale": false
           },
           "acceptance_expansion_2026_12_13": "Verified ABI and contract privilege inventory: proxy upgrades, role changes, owner controls, deployer funding, limitations.",
@@ -1886,7 +1886,8 @@
           ],
           "evidence_history": [
             "[PR #439](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/439), current exact head 0e61cfbcf1c4672aa3d6280158d37562af4b0b0f, has six successful exact-head hosted workflows: [Backend](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49117032709); [Security](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49117032804); [Frontend syntax](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49117032722); [Commercial](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49117032806); [Browser security](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49117032812); [Live network](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49117032895). Windows node syntax check and focused contract-evidence tests passed 6/6. The UI still lacks backend evidence for EIP-1967 slots, owner/admin calls, creator and creation transaction. PR remains open/unmerged. Status remains IN PROGRESS.",
-            "[PR #439](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/439) exact head `ae77cdc559dad1aababe92f03af71b6b98cbdeb9`: Explorer combines provider ABI metadata, existing standard-proxy RPC evidence, and optional creator/creation-transaction fields from the public Blockscout address endpoint. Address/hash response formats are validated; missing data stays unavailable and creator does not establish beneficial ownership. Focused Node suite passed 7/7; `node --check frontend/intel.js`, Python `py_compile` for the adapter and tests, and `git diff --check` passed. Focused backend pytest was unavailable locally (pytest/backend packages absent). GitHub returned no Actions runs for this exact head at observation; hosted verification is pending. PR remains open/unmerged; S4.7 remains IN PROGRESS."
+            "[PR #439](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/439) exact head `ae77cdc559dad1aababe92f03af71b6b98cbdeb9`: Explorer combines provider ABI metadata, existing standard-proxy RPC evidence, and optional creator/creation-transaction fields from the public Blockscout address endpoint. Address/hash response formats are validated; missing data stays unavailable and creator does not establish beneficial ownership. Focused Node suite passed 7/7; `node --check frontend/intel.js`, Python `py_compile` for the adapter and tests, and `git diff --check` passed. Focused backend pytest was unavailable locally (pytest/backend packages absent). GitHub returned no Actions runs for this exact head at observation; hosted verification is pending. PR remains open/unmerged; S4.7 remains IN PROGRESS.",
+            "PR #439 exact head `787e6ced2df1f2bbd0706a1fa387d22eb949510f`: fixed missing `now_iso` import exposed by previous backend CI. Local targeted backend tests 2/2 passed (77 deselected), JS/UI checks passed, and Python compilation/diff checks passed. New exact-head CI runs: backend 49675415479, security 49675415409, frontend 49675415518, commercial 49675415405 (passed), browser 49675415615, live network 49675415511 and ChainGate 49675415449 (remaining checks running). Earlier live/provider runs on ae77 reported HTTP 429 for TronGrid history and 1 ChainGate source. PR remains open; S4.7 remains IN PROGRESS."
           ]
         },
         {

@@ -467,3 +467,9 @@ Production acceptance (signed in as the owner, 2026-12-11 ~01:05 IST): case `AML
 - Primary-source review verified the UCI CC BY 4.0 grant and the separate Montreal/Zenodo CC BY 4.0 dataset licence. The reviewed Padua source page states no dataset licence; no commercial grant for the Princeton study's ransomware label component was verified. BitcoinHeist provides no per-address provenance to isolate its source components.
 - S13.7/S13.7.01 remain IN PROGRESS. The full dataset remains QUARANTINED / NOT IMPORTED; no model training, customer-facing display/export, or accuracy claim was made. Existing counts/checksum are unchanged and were not recomputed in this session. Exact sources and decision are in docs/DATA_SOURCES.md.
 - Next: obtain source permissions/lineage, then perform approved-source overlap, measured storage and backup capacity, a bounded dry-run importer, and address-disjoint plus temporal evaluation.
+
+## S4.7 exact-head correction checkpoint - 2026-12-16
+
+- PR #439 exact head `787e6ced2df1f2bbd0706a1fa387d22eb949510f` fixes `NameError: now_iso is not defined`, found by prior exact-head backend CI (1,133 passed, 1 failed, 1 warning on Linux; same defect on Windows). Focused local backend tests passed 2/2 (77 deselected); JS syntax, focused UI tests 7/7, Python compilation and diff checks passed.
+- New exact-head Actions: backend 49675415479, security 49675415409, frontend 49675415518, browser 49675415615, live 49675415511 and ChainGate 49675415449 are running; commercial run 49675415405 passed. No run is treated as final until completed.
+- Prior live checks at `ae77cdc` found provider rate limits: TronGrid history HTTP 429 and ChainGate 4/5 sources available with one HTTP 429. S4.7 remains IN PROGRESS; no merge/deploy.
