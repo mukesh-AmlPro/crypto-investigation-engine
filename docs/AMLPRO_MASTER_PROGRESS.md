@@ -1,3 +1,10 @@
+## Latest progress-sync checkpoint · 2026-12-16
+
+- PR #401 roadmap branch exact head 185efc86ccd18afb403e949ed3370ff75cd055b1. The previously failing exact-head consistency workflow on 1ebd0387f89c4f6095d15b3dc39bd49d9c8bd68 identified stale generated section text: the canonical renderer computes S8 V2 as 12.00%, while the checked-in Markdown showed 11.50%. Rebuilt ROADMAP.md using Python 3.12 and scripts/roadmap.py; python scripts/roadmap.py --check exits 0.
+- Structural validation: 13 sections, 209 parents, 329 subtasks, 538 unique task IDs. No roadmap task status, acceptance evidence, or percentage was changed in this renderer correction.
+- Exact-head workflows on 185efc86ccd18afb403e949ed3370ff75cd055b1: commercial and frontend syntax passed; backend, security, browser-security and live-network checks are pending. The prior backend failure is corrected locally and awaits hosted verification.
+- The owner worktree remains dirty and untouched. No merge or deployment occurred.
+
 # AMLPro — master progress (persistent, resumable)
 
 ## Current Expanded V2 checkpoint · 2026-12-16 · PR #401
