@@ -265,7 +265,7 @@ Follow-up to the preliminary screen above. These release tags and exact license-
 | [SHAP](https://github.com/shap/shap/tree/v0.54.1) | `v0.54.1` | `4f8a9c97fb0ea4ce4b3c023f7aa6e86f4780610d` | `LICENSE` `10ad600d6ac6ced9c6cc4ab9798f9d1d39e4c0a0`; MIT |
 | [Polars](https://github.com/pola-rs/polars/tree/py-2.2.0) | `py-2.2.0` | `08b2814ce6386c0efe0fea512912353f42a8b7b6` | `LICENSE` `33b09bbb6c5bd43c5e985e2affed64c5ed093616`; MIT (the earlier dual-license wording is corrected) |
 | [DuckDB](https://github.com/duckdb/duckdb/tree/v2.0.1) | `v2.0.1` | `8d78114e90a53823803660bf821f6073ac87da8c` | `LICENSE` `2719c9a23d2a37c1dfb7402e79f03bd615701e53`; MIT |
-| [Hypothesis](https://github.com/HypothesisWorks/hypothesis/tree/v6.175.0) | `v6.175.0` | `1ea66f8a32af0b9024665958f8ee4b580d68b810` | `LICENSE.txt` `a37c2bca372e6e2c58fba6ddb50122d0d4536793`; MPL-2.0 |
+| [Hypothesis](https://github.com/HypothesisWorks/hypothesis/tree/v6.175.0) | `v6.175.0` | `1ea66f8a32af0b9024665958f8ee4b580d68b810` | `LICENSE.txt` `a37c2bca372e6c2c58fba6ddb50122d0d4536793`; MPL-2.0 |
 | [pytest](https://github.com/pytest-dev/pytest/tree/9.2.0) | `9.2.0` | `ae1d0ff57b8bd4252da9ade7353523ac0ac73281` | `LICENSE` `c3f1657fce94589bd1ec7cead810639047f3d359`; MIT |
 | [Pandera](https://github.com/unionai-oss/pandera/tree/v0.36.0) | `v0.36.0` | `2a5d1d6997a2c2faa0d6c8d936d3a8d656d0d741` | `LICENSE.txt` `77d3743720e5d45f8867207178e8155dd562e71d`; MIT (corrects the earlier BSD-3-Clause entry) |
 | [OpenZeppelin merkle-tree](https://github.com/OpenZeppelin/merkle-tree/tree/v1.0.8) | `v1.0.8` | `87caafdb5864336db9c338be0eab5ac507cc75d2` | `LICENSE` `fb3dc281664111e0b4ee75dfbc15f6aeababb81c`; MIT |
