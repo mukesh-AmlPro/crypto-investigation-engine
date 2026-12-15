@@ -850,7 +850,7 @@ async function loadDataSources() {
 }
 
 
-function contractInspectionText(data) {
+function contractInspectionText(data, proxy) {
   if (!data || typeof data !== 'object') return 'Contract metadata is unavailable.';
   const clean = (value, max = 160) => String(value == null || value === '' ? 'not supplied' : value).replace(/\s+/g, ' ').slice(0, max);
   const verified = data.provider_verified === true ? 'Provider reports verified ABI'
@@ -864,13 +864,26 @@ function contractInspectionText(data) {
       .map(x => clean(x.signature || x.name, 120)).join('; ') || 'no function entries returned'
     : 'ABI unavailable';
   const entries = Number.isSafeInteger(data.abi_entries) && data.abi_entries >= 0 ? data.abi_entries : 'unavailable';
+  const proxyEvidence = proxy && proxy.is_contract === true
+    ? [
+      'On-chain standard proxy inspection: ' + (proxy.is_proxy ? clean(proxy.proxy_type) : 'no recognized standard proxy pattern detected') + '.',
+      'Decoded standard slot addresses: ' + (proxy.slots && typeof proxy.slots === 'object'
+        ? Object.entries(proxy.slots).slice(0, 6).map(([name, address]) => name + '=' + clean(address, 80)).join('; ')
+        : 'not supplied') + '.',
+      'On-chain evidence: ' + (Array.isArray(proxy.evidence) && proxy.evidence.length
+        ? proxy.evidence.slice(0, 6).map(x => clean(x, 180)).join('; ')
+        : 'no matching standard-slot evidence returned') + '.',
+      'Proxy source: ' + clean(proxy.source) + '; retrieved: ' + clean(proxy.retrieved_at) + '.'
+    ]
+    : ['On-chain proxy inspection unavailable; no proxy conclusion is available.'];
   return [
     'Provider verification: ' + verified + '.',
     'Contract name: ' + clean(data.contract_name) + '. Compiler: ' + clean(data.compiler_version) + '.',
     'Provider proxy type: ' + clean(data.proxy_type) + '. Provider-listed implementation metadata: ' + implementations + '.',
     'ABI: ' + entries + ' entries' + (data.abi_truncated ? ' (truncated)' : '') + '. Functions shown: ' + functions + '.',
     'Source: ' + clean(data.verification_source || data.source) + '; retrieved: ' + clean(data.retrieved_at) + '.',
-    'Not supplied by this endpoint: EIP-1967 raw slot values, owner/admin role calls, contract creator, and creation transaction. These are not inferred.',
+    ...proxyEvidence,
+    'Creator, creation transaction, raw storage words, and contract owner/admin role calls are not supplied by these endpoints and are not inferred.',
     clean(data.verification_note || 'Provider metadata is not an independent source-code audit.')
   ].join(' ');
 }
@@ -889,8 +902,21 @@ $('txContractBtn').addEventListener('click', async () => {
   button.disabled = true;
   output.textContent = 'Loading provider contract metadata…';
   try {
-    const data = await api('/api/v1/intel/contract/' + encodeURIComponent(TX.network) + '/' + encodeURIComponent(TX.to));
-    if (TX === transaction) output.textContent = contractInspectionText(data);
+    const address = encodeURIComponent(TX.to), network = encodeURIComponent(TX.network);
+    const [metadata, proxy] = await Promise.allSettled([
+      api('/api/v1/intel/contract/' + network + '/' + address),
+      api('/api/v1/intel/proxy/' + network + '/' + address)
+    ]);
+    if (TX === transaction) {
+      if (metadata.status === 'rejected' && proxy.status === 'rejected') {
+        output.textContent = 'Provider contract and on-chain proxy evidence are unavailable for this request. No verification, proxy, owner, creator, or creation-transaction conclusion is available.';
+      } else {
+        output.textContent = contractInspectionText(
+          metadata.status === 'fulfilled' ? metadata.value : {},
+          proxy.status === 'fulfilled' ? proxy.value : null
+        );
+      }
+    }
   } catch {
     if (TX !== transaction) return;
     output.textContent = 'Provider contract metadata is unavailable for this request. No verification, proxy, owner, creator, or creation-transaction conclusion is available.';
