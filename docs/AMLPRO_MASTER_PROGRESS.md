@@ -96,6 +96,7 @@ The shared local workspace remains dirty with owner changes and was not modified
 - Register unchanged: 209 parents, 329 subtasks, 538 unique IDs. Status-weighted parent progress remains 38.71% (V1 100.00%, V2 14.60%); subtask progress remains 0.91%. No task status or acceptance evidence changed.
 - PR #396’s failure is confirmed from run 48985342245 logs: Linux failed only `test_roadmap_md_is_in_sync_with_the_json` (1 failed, 1,132 passed, 1 warning); Windows showed the same generator mismatch, including S5 V2 22% versus 23%. The overlapping PR remains open and unmerged.
 - Exact-head CI for this automation is pending until the pushed commit SHA is known. No main merge or deployment occurred.
+- Follow-on S7.14 verification: PR #480 head `402cb3be8037c7be2e49263499cc10f4fe2389d4` remains open with all six exact-head workflows successful. Dependent PR #481 head `802c6a91455a1b53b41a9e7a469e14e92ff52e13` was checked out in the isolated temporary clone; `node --check frontend/intelreview.js` and `node --test scripts/tests/test_label_divergence_ui.cjs` passed (8/8). PR #481 has no hosted runs because it targets #480. S7.14 remains IN PROGRESS, not accepted; its evidence now records this head and result without claiming the branch-only test file exists on PR #401.
 
 
 ## Resume procedure (Expanded V2)

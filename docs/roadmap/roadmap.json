@@ -3385,7 +3385,7 @@
           "wave": "v2",
           "priority": "P2",
           "next": "Integrate the read-only panel after review of #480/#481; preserve source provenance and interpretation limits in the case workflow.",
-          "evidence": "Draft backend [PR #480](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/480), exact head 402cb3be8037c7be2e49263499cc10f4fe2389d4, fixes the classification fixture mismatch. Exact-head Linux and Windows each passed 1,141 tests/1 warning; frontend syntax, security, browser, commercial, configured-source, Tier-1 and all-registered checks passed ([backend](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49085413103), [live](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49085413161)). Dependent UI [PR #481](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/481), latest head 2cbda4934f4f85fac27fc51040e64e8fe71e2bfe, targets #480 and passed JS syntax plus focused Node tests 7/7; hosted checks are not attached to this feature-base PR. Source-category comparison remains read-only and does not prove truth or address ownership or mutate risk scores. Both PRs remain open/unmerged; downstream integration and review remain. PR #481 at 802c6a91. Inconsistent source counts rejected. Local 8/8 passed. CI No runs, depends on #480.",
+          "evidence": "Draft backend [PR #480](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/480), exact head 402cb3be8037c7be2e49263499cc10f4fe2389d4, fixes the classification fixture mismatch. Exact-head Linux and Windows each passed 1,141 tests/1 warning; frontend syntax, security, browser, commercial, configured-source, Tier-1 and all-registered checks passed ([backend](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49085413103), [live](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49085413161)). Dependent UI [PR #481](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/481), latest head 2cbda4934f4f85fac27fc51040e64e8fe71e2bfe, targets #480 and passed JS syntax plus focused Node tests 7/7; hosted checks are not attached to this feature-base PR. Source-category comparison remains read-only and does not prove truth or address ownership or mutate risk scores. Both PRs remain open/unmerged; downstream integration and review remain. PR #481 at 802c6a91. Inconsistent source counts rejected. Local 8/8 passed. CI No runs, depends on #480. Verification refresh 2026-12-16: PR #480 exact head 402cb3be8037c7be2e49263499cc10f4fe2389d4 remains open and all six recorded workflows passed. Dependent PR #481 current head 802c6a91455a1b53b41a9e7a469e14e92ff52e13 has no hosted runs because it targets #480; Windows local `node --check frontend/intelreview.js` and `focused S7.14 UI suite` passed (8/8). PRs remain unmerged; no acceptance transition.",
           "active_execution": {
             "agent_id": "/root/backend_s86",
             "role": "Backend Engineering",
@@ -3395,8 +3395,8 @@
             "latest_commit": "402cb3be8037c7be2e49263499cc10f4fe2389d4",
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/480",
             "agent_active": false,
-            "activity": "Exact-head #480 Linux and Windows each passed 1,141 tests/1 warning; all six hosted workflows passed. Dependent #481 latest head passed syntax and 7/7 focused Node tests; it has no hosted checks because it targets the feature branch.",
-            "stage": "Backend exact-head CI passed; dependent UI focused tests passed; PR review and integration remain",
+            "activity": "PR #480 exact-head workflows passed; dependent PR #481 exact current head passed Windows syntax and 8/8 focused Node tests. No hosted check is attached because the PR targets #480. Work is idle pending review/integration.",
+            "stage": "PR #480 checks passed; PR #481 focused tests passed; awaiting review and integration",
             "workflow_runs": [
               {
                 "id": 49085413103,
@@ -3441,11 +3441,11 @@
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49085413161"
               }
             ],
-            "verified_at": "2026-12-13 08:21 UTC",
-            "stale": true,
+            "verified_at": "2026-12-15 22:14 UTC",
+            "stale": false,
             "related_ui_pr": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/481",
-            "ui_head": "2cbda4934f4f85fac27fc51040e64e8fe71e2bfe",
-            "ui_focused_tests": "node --check frontend/intelreview.js; node --check scripts/tests/test_label_divergence_ui.cjs; node --test scripts/tests/test_label_divergence_ui.cjs (7 passed)"
+            "ui_head": "802c6a91455a1b53b41a9e7a469e14e92ff52e13",
+            "ui_focused_tests": "node --check frontend/intelreview.js; node --test scripts/tests/test_label_divergence_ui.cjs (8 passed)"
           }
         },
         {
