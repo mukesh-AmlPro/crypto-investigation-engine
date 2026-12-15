@@ -47,3 +47,10 @@
 - These results are for an unmerged feature branch. They must not be represented as the current main baseline or 99% trace correctness. The failure is evidence that latency/reliability remains a measured blocker for Ethereum tracing; no paid fallback or workflow rerun was used.
 - Current PR #401 docs head at this checkpoint: `48fe9bbb835e844b6f97e54b5a02c8c7126c7bb4`; six exact-head workflows were in progress/pending when last checked. These checks verify the docs candidate only after completion and cannot establish product benchmark acceptance.
 - Local focused tests were not runnable: both configured Python interpreters report `No module named pytest`. No dependencies were installed. This is a local environment blocker; exact-head hosted PR #398 CI evidence above is retained at its own SHA.
+
+
+## BitcoinHeist dataset composition checkpoint — 2026-12-16
+
+Source audit of the official UCI 526 archive (CC BY 4.0 as declared by UCI; upstream attribution rights still under review) observed 2,916,697 address/time-window rows, 2,631,094 unique valid Bitcoin addresses, 41,413 ransomware-labelled rows spanning 20,849 unique addresses, 2,875,280 valid white-labelled rows spanning 2,610,245 unique addresses, and four invalid-address rows. No duplicate valid full rows or repeated valid (address, year, day) keys were observed. Archive CRC passed; locally computed SHA-256 is `CDF3BB34199367B08285CF7F9C1DB06C4A262D353AA596055E97DB77F4514E5B`.
+
+These are dataset composition counts, **not AMLPro detection metrics**. No training, holdout evaluation, accuracy, precision, recall, false-positive/negative rate, or improvement was measured; no rows were imported. The “white” class is not confirmed benign, and labels are historical through 2018. Address-disjoint and temporal evaluation, source overlap, upstream rights, and reproducible ingestion tests remain pending under existing S2/S3/S7/S13 tasks.
