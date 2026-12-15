@@ -1,3 +1,4 @@
+import base64
 import io
 import json
 import zipfile
@@ -6,8 +7,14 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app import backup_ops
+from app.backup_crypto import BACKUP_KEY_ENV
 from app.auth import require_recent_authentication
 from app.main import app
+
+
+@pytest.fixture(autouse=True)
+def backup_encryption_key(monkeypatch):
+    monkeypatch.setenv(BACKUP_KEY_ENV, base64.urlsafe_b64encode(b"0" * 32).decode("ascii"))
 
 
 @pytest.fixture()
@@ -32,7 +39,7 @@ def test_backup_drill_passes_and_keeps_live_data_untouched(folder):
 
 def test_tampered_backup_fails_the_drill(folder):
     target = folder / backup_ops.backup_and_drill()["backup"]
-    with open(target / "amlpro.sqlite3", "ab") as fh:
+    with open(target / "amlpro.sqlite3.enc", "ab") as fh:
         fh.write(b"tamper")
     assert backup_ops.restore_drill(target)["passed"] is False
 
@@ -51,6 +58,6 @@ def test_admin_routes_create_list_and_download(folder):
     r = client.get(f"/api/v1/admin/backups/{made['backup']}/download")
     assert r.status_code == 200 and r.headers["cache-control"] == "no-store"
     names = zipfile.ZipFile(io.BytesIO(r.content)).namelist()
-    assert f"{made['backup']}/amlpro.sqlite3" in names and f"{made['backup']}/manifest.json" in names
+    assert f"{made['backup']}/amlpro.sqlite3.enc" in names and f"{made['backup']}/manifest.json" in names
     assert client.get("/api/v1/admin/backups/..%2Fsecrets/download").status_code == 404
     assert client.get("/api/v1/admin/backups/not-a-backup/download").status_code == 404

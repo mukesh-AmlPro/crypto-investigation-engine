@@ -32,7 +32,7 @@ from fastapi.responses import StreamingResponse
 
 from app import audit
 from app.auth import require_recent_authentication, require_roles
-from app.backup import create_backup, verify_backup
+from app.backup import create_backup, materialize_backup_database, verify_backup
 from app.roles import SUPER_ADMIN
 
 log = logging.getLogger("amlpro.backup")
@@ -83,7 +83,7 @@ def restore_drill(target: Path) -> dict:
     result["problems"] = list(check.get("problems") or [])[:5]
     with tempfile.TemporaryDirectory(prefix="amlpro-drill-") as tmp:
         restored = Path(tmp) / "restored.sqlite3"
-        shutil.copy2(target / "amlpro.sqlite3", restored)
+        materialize_backup_database(target, restored)
         with closing(sqlite3.connect(f"file:{restored}?mode=ro", uri=True)) as db:
             db.row_factory = sqlite3.Row
             result["integrity"] = db.execute("PRAGMA integrity_check").fetchone()[0]
