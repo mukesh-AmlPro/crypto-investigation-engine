@@ -8,11 +8,11 @@ Expanded V2 strategy and acceptance gates: [V2 mission](docs/roadmap/V2_MISSION.
 
 100 researched future-crypto-crime features mapped to existing granular tracker IDs: [feature coverage crosswalk](docs/roadmap/FUTURE_THREAT_FEATURE_COVERAGE.md).
 
-## Overall: 38.56% ▓▓▓▓░░░░░░
+## Overall: 38.71% ▓▓▓▓░░░░░░
 
 Monochrome progress bars and percentages; status labels indicate verification stage.
 
-ACCEPTED: 60 · TESTING: 4 · CODE COMPLETE: 0 · IN PROGRESS: 58 · BLOCKED: 1 · NOT STARTED: 86 · total items: 209
+ACCEPTED: 60 · TESTING: 4 · CODE COMPLETE: 0 · IN PROGRESS: 59 · BLOCKED: 1 · NOT STARTED: 85 · total items: 209
 
 Percentages are calculated from status weights, not estimated: NOT STARTED = 0.00%, IN PROGRESS = 30.00%, BLOCKED = 0.00%, CODE COMPLETE = 60.00%, TESTING = 80.00%, ACCEPTED = 100.00%. Code being complete is not the same as being accepted: ACCEPTED needs CI tests plus a production check with real data.
 
@@ -21,7 +21,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | Wave | Meaning | Items | Progress | Stage |
 |---|---|---|---|---|
 | v1 | Original roadmap: built and accepted in production. | 59 | 100.00% ▓▓▓▓▓▓▓▓▓▓ | Done (accepted in production) |
-| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 150 | 14.40% ▓░░░░░░░░░ | Started |
+| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 150 | 14.60% ▓▓░░░░░░░░ | Started |
 
 ## Sections
 
@@ -35,7 +35,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | [S6 AMLPro Monitor](#s6) | 38.95% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 10.77% ▓░░░░░░░░░ | Started | 6 | 1 | 0 | 2 | 0 | 10 |
 | [S7 AMLPro Risk](#s7) | 41.36% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 14.00% ▓░░░░░░░░░ | Started | 7 | 0 | 0 | 7 | 0 | 8 |
 | [S8 AMLPro Cases and workspace](#s8) | 32.50% ▓▓▓░░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 10.00% ▓░░░░░░░░░ | Started | 5 | 0 | 0 | 5 | 1 | 9 |
-| [S9 AMLPro Assistant and LLM engine](#s9) | 32.86% ▓▓▓░░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 6.00% ▓░░░░░░░░░ | Started | 4 | 0 | 0 | 2 | 0 | 8 |
+| [S9 AMLPro Assistant and LLM engine](#s9) | 35.00% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 9.00% ▓░░░░░░░░░ | Started | 4 | 0 | 0 | 3 | 0 | 7 |
 | [S10 OSINT engine](#s10) | 21.43% ▓▓░░░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 8.33% ▓░░░░░░░░░ | Started | 3 | 0 | 0 | 0 | 0 | 11 |
 | [S11 Admin control centre](#s11) | 47.78% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 6.00% ▓░░░░░░░░░ | Started | 4 | 0 | 0 | 1 | 0 | 4 |
 | [S12 Website, design and legal](#s12) | 40.00% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 22.86% ▓▓░░░░░░░░ | Started | 4 | 1 | 0 | 8 | 0 | 5 |
@@ -480,7 +480,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S8.20.06 | v2 | P2 | ↳ Message-level evidence fingerprinting | **NOT STARTED** | — | Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
 
 <a id="s9"></a>
-## S9 AMLPro Assistant and LLM engine: 32.86% · v1 100.00% · v2 6.00% (Started)
+## S9 AMLPro Assistant and LLM engine: 35.00% · v1 100.00% · v2 9.00% (Started)
 
 | ID | Wave | Priority | Item | Status | Evidence | Next step | Expanded V2 acceptance / UI requirements |
 |---|---|---|---|---|---|---|---|
@@ -497,7 +497,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S9.7 | v2 | P1 | Next-step suggestions from evidence gaps | **IN PROGRESS** | Evidence-gap next-step work remains IN PROGRESS. PR #460 head 262cb0d0d8eaf93a5a65765b3a86de2047e758ac: six exact-head checks SUCCESS (backend 49118615627, frontend 49118615632, security 49118615621, browser 49118615615, live 49118615617, commercial 49118615616). PR #461 head bc98827e3dc7cac338fb566ca56f568a784ff2c1: focused local 7 tests passed; exact-head backend 49117317105, frontend 49117317080, security 49117317083, browser 49117317234, commercial 49117317115 SUCCESS; live smoke 49117317087 FAILURE. Investigate provider smoke failure; keep task open. PRs: https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/460 and https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/461. No merge or production acceptance; missing-path subtask remains unverified. | Link suggestions to the specific missing evidence | — |
 | S9.7.01 | v2 | P1 | ↳ Missing path detection | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
 | S9.8 | v2 | P1 | Report narrative drafting with citations into the STR draft | **NOT STARTED** | — | Draft only from cited evidence; analyst approves | — |
-| S9.9 | v2 | P2 | Analyst handover summary (done, open questions, next steps) | **NOT STARTED** | — | Generated from case timeline and decision log | — |
+| S9.9 | v2 | P2 | Analyst handover summary (done, open questions, next steps) | **🟢 ACTIVE · IN PROGRESS** | Implementation committed as `78485ee8fe407ca4663ffa6f7551d398d4eb5f4e` on PR #488. Deterministic case handover uses only stored report records, separates recorded activity/open questions/analyst prompts, and cites bounded evidence IDs; no live lookup, attribution or risk decisions. Focused backend regression: 40 passed, 1 deprecation warning; `node --check frontend/caseai.js` and `git diff --check` passed. PR open/draft; exact-head CI running. No acceptance claim. | Resolve exact-head CI, review authorized case-access and output limits; add any missing checklist acceptance, then integrate and obtain required production evidence. | — |
 | S9.9.01 | v2 | P2 | ↳ Investigation handover checklist | **NOT STARTED** | — | Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
 | S9.10 | v2 | P1 | Bounded read-only investigation copilot | **NOT STARTED** | — | Plan, collect authorised evidence, test hypotheses and compare wallets; no autonomous enforcement | Evidence-grounded bounded guided investigation, read-only cross-tool search and clear unsupported findings. |
 | S9.10.01 | v2 | P1 | ↳ Local deterministic investigation agents | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |

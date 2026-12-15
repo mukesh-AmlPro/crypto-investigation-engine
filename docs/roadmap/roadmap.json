@@ -4497,10 +4497,10 @@
         {
           "id": "S9.9",
           "title": "Analyst handover summary (done, open questions, next steps)",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P2",
-          "next": "Generated from case timeline and decision log",
+          "next": "Resolve exact-head CI, review authorized case-access and output limits; add any missing checklist acceptance, then integrate and obtain required production evidence.",
           "subtasks": [
             {
               "id": "S9.9.01",
@@ -4509,7 +4509,64 @@
               "evidence": "—",
               "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             }
-          ]
+          ],
+          "evidence": "Implementation committed as `78485ee8fe407ca4663ffa6f7551d398d4eb5f4e` on PR #488. Deterministic case handover uses only stored report records, separates recorded activity/open questions/analyst prompts, and cites bounded evidence IDs; no live lookup, attribution or risk decisions. Focused backend regression: 40 passed, 1 deprecation warning; `node --check frontend/caseai.js` and `git diff --check` passed. PR open/draft; exact-head CI running. No acceptance claim.",
+          "active_execution": {
+            "agent_id": "/root",
+            "role": "Master Coordinator",
+            "branch": "feat/s9-9-analyst-handover-summary",
+            "latest_commit": "78485ee8fe407ca4663ffa6f7551d398d4eb5f4e",
+            "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/488",
+            "agent_active": false,
+            "activity": "Exact-head CI is partially complete: frontend, security and commercial passed; backend, browser-security and live-network checks remain running.",
+            "stage": "CI running",
+            "workflow_runs": [
+              {
+                "id": 49667613771,
+                "name": "AMLPro Trace Backend Tests",
+                "status": "in_progress",
+                "conclusion": null,
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49667613771"
+              },
+              {
+                "id": 49667613792,
+                "name": "AMLPro Frontend Syntax Checks",
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49667613792"
+              },
+              {
+                "id": 49667613758,
+                "name": "AMLPro Security Checks",
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49667613758"
+              },
+              {
+                "id": 49667613932,
+                "name": "AMLPro Live Network Smoke Checks",
+                "status": "in_progress",
+                "conclusion": null,
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49667613932"
+              },
+              {
+                "id": 49667613779,
+                "name": "AMLPro Commercial Entitlements Tests",
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49667613779"
+              },
+              {
+                "id": 49667613881,
+                "name": "AMLPro Browser Security Check",
+                "status": "in_progress",
+                "conclusion": null,
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49667613881"
+              }
+            ],
+            "verified_at": "2026-12-15 22:51:30 UTC",
+            "stale": false
+          }
         },
         {
           "id": "S9.10",
@@ -6109,15 +6166,15 @@
     "updated": "2026-12-16",
     "total_entries": 538,
     "parent_tasks": 209,
-    "parent_weighted_completion_pct": 38.56,
+    "parent_weighted_completion_pct": 38.71,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 14.4,
+    "v2_parent_weighted_completion_pct": 14.6,
     "subtasks": 329,
     "subtask_weighted_completion_pct": 0.91,
     "parent_status_counts": {
       "ACCEPTED": 60,
-      "IN PROGRESS": 58,
-      "NOT STARTED": 86,
+      "IN PROGRESS": 59,
+      "NOT STARTED": 85,
       "TESTING": 4,
       "BLOCKED": 1
     },
