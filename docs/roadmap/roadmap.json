@@ -5187,7 +5187,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "[PR #405](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/405), exact head `bf4ce811567287071c5e842d035392f8999ccc37`: public methodology, data-source and limitation pages and a tested report link were added. Frontend, Linux/Windows backend, security, browser and commercial checks passed; all-registered and configured-source checks passed. Tier-1 failed only on Ethereum one-hop trace timeout at 60 s. Production rendering/accessibility verification remains unauthorized pending deployment; task is not accepted. #405 05f85233 makes public methodology links available while operator metadata is pending. Six local tests and six hosted checks passed.",
+          "evidence": "[PR #405](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/405), current exact head 05f852330f3be57a7f4b18e0aab392107c6d32b0, passed all six exact-head hosted workflows: [Backend](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49124013677); [Commercial](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49124013620); [Frontend syntax](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49124013706); [Security](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49124013635); [Browser security](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49124013668); [Live network](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49124013623). Windows node syntax checks for frontend/casereport.js and frontend/sitefooter.js passed; focused legal UI suite passed 6/6. Production rendering and accessibility verification remain pending; PR is open/unmerged. Status remains IN PROGRESS.",
           "next": "Publish them as website pages linked from home and reports"
         },
         {
@@ -5196,7 +5196,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "[PR #411](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/411), exact head `082ad994c2206b05fbdd988af5ea45e8afaba524`: removes 12 inert duplicate resources, keeps one responsive four-card section, and provides 8 unique data-linked tour modules. Linux and Windows backend each 1,134 passed/1 warning; frontend, security, browser and commercial checks passed. Configured-source and all-registered checks passed; Tier-1 failed on Ethereum history/trace timeouts and missing transaction fixture (BTC/TRON passed). S12.9 remains IN PROGRESS, not accepted. #411 2795590f implements keyboard tour navigation and tab-panel relationships. Six JS and 12 Python checks passed. Local Chrome exercised eight panels at three widths.",
+          "evidence": "[PR #411](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/411), current exact head 2795590f33d802a7f17c8ee86029eb48eb059c9f, passed all six exact-head hosted workflows: [Backend](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49129439249); [Frontend syntax](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49129439270); [Commercial](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49129439453); [Security](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49129439240); [Browser security](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49129439357); [Live network](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49129439235). Windows focused tests passed: legal UI Node suite 6/6 and home-tour backend suite 12 passed with 1 warning. The existing three-width browser tour check remains CI evidence. PR is open/unmerged; reviewer integration and production behavior remain. Status remains IN PROGRESS.",
           "next": "Merge remaining repeated blocks; 8-module tour",
           "active_execution": {
             "agent_id": "/root/frontend_s68",
@@ -5205,8 +5205,8 @@
             "latest_commit": "082ad994c2206b05fbdd988af5ea45e8afaba524",
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/411",
             "agent_active": false,
-            "activity": "All exact-head CI is terminal. Windows/Linux and frontend/security/browser/commercial passed; Tier-1 external provider checks failed as recorded. No S12.9 workflow or implementation activity remains active.",
-            "stage": "CI terminal; acceptance pending",
+            "activity": "PR #411 exact-head workflows and focused local checks passed; remaining acceptance: PR is open/unmerged; reviewer integration and production behavior remain.",
+            "stage": "Exact-head CI and focused tests passed; review/production verification remains",
             "workflow_runs": [
               {
                 "id": 49005266663,
@@ -5251,8 +5251,8 @@
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49005266642"
               }
             ],
-            "verified_at": "2026-12-12 17:52:00 UTC",
-            "stale": true
+            "verified_at": "2026-12-15 22:29 UTC",
+            "stale": false
           },
           "acceptance_expansion_2026_12_13": "Premium coherent public IA: value proposition, eight tools, KYT/entity subfeatures, solutions, network support and trust."
         },
@@ -5262,7 +5262,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "S12.10 is implemented on `feat/s12-10-demo-clarity`, draft [PR #414](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/414), exact head `7af2f93eaf1edf16e4b3b5dbdc013beba122b737`. It selects 2D after the existing bundle mounts, labels the existing timeline mode “Timeline replay,” synchronizes `aria-pressed`, improves graph instructions, and preserves node/edge inspection and the illustrative-data notice. It reuses committed bundle behavior; no npm install or bundle/source drift was introduced. Added static backend UI regressions cover controls, accessibility state and inspector wiring. Frontend syntax, security, browser-security and commercial checks passed; focused `test_home_demo.py` (2 tests) and the full Linux backend suite (1,135 passed/1 warning), frontend syntax/UI, security, browser-security and commercial checks passed. Windows backend remains in progress. All-registered and configured-source live jobs passed; Tier-1 smoke passed BTC, ETH balance/history/transaction/trace, and TRON balance/trace, but failed TRON history with HTTP 429 and an unavailable configured transaction fixture. This external provider/quota and fixture limitation is unrelated to S12.10. No local test result or acceptance is claimed. #414 3eaddb8d prevents duplicate lazy replay and handles bundle failure. Two local Python tests passed. Chrome checked a simulated renderer and a blocked bundle.",
+          "evidence": "[PR #414](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/414), current exact head 3eaddb8d18b69561d962dbece59045ed252e145d, passed all six exact-head hosted workflows: [Backend](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49129440430); [Frontend syntax](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49129440532); [Commercial](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49129440411); [Security](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49129440459); [Browser security](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49129440457); [Live network](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49129440487). Windows node syntax check for frontend/ffloader.js passed; focused home-demo backend suite passed 2/2. Provider/quota behavior and production demonstration remain unverified; PR is open/unmerged. Status remains IN PROGRESS.",
           "next": "Rename 4D; detail panel in demo",
           "active_execution": {
             "agent_id": "/root/frontend_s68",
@@ -5270,8 +5270,8 @@
             "branch": "feat/s12-10-demo-clarity",
             "latest_commit": "7af2f93eaf1edf16e4b3b5dbdc013beba122b737",
             "agent_active": false,
-            "activity": "PR #414 exact head 7af2f93eaf1edf16e4b3b5dbdc013beba122b737: Linux and Windows each passed 1,135 tests/1 warning; both focused tests passed on Linux; frontend syntax/UI, security, browser and commercial passed. Configured/all-registered network jobs passed; Tier-1 was limited by TRON history HTTP 429 and a missing transaction fixture. No S12.10 agent or workflow activity remains; task is not accepted.",
-            "stage": "Exact-head CI terminal; PR awaits review and acceptance",
+            "activity": "PR #414 exact-head workflows and focused local checks passed; remaining acceptance: Provider/quota behavior and production demonstration remain unverified; PR is open/unmerged.",
+            "stage": "Exact-head CI and focused tests passed; review/production verification remains",
             "workflow_runs": [
               {
                 "id": 49007917888,
@@ -5316,9 +5316,9 @@
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49007917972"
               }
             ],
-            "verified_at": "2026-12-12 18:20:15 UTC",
+            "verified_at": "2026-12-15 22:29 UTC",
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/414",
-            "stale": true
+            "stale": false
           },
           "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/414",
           "acceptance_expansion_2026_12_13": "2D default with optional lightweight 3D, accessible graph interaction, reduced motion and illustrative demo labelling.",
@@ -5388,7 +5388,7 @@
               "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             }
           ],
-          "evidence": "PR #473 at a6ed5529. One-time sign-in search handoff. Local 4/4 passed. CI 6/6 passed."
+          "evidence": "[PR #473](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/473), current exact head a6ed5529627a23ddcd427223385d71623f295e34, passed all six exact-head hosted workflows: [Backend](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49107522510); [Frontend syntax](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49107522564); [Commercial](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49107522566); [Security](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49107522703); [Browser security](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49107522606); [Live network](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49107522480). Windows focused public-entry-path Node tests passed 4/4. PR is open/unmerged; production search handoff remains unverified. Status remains IN PROGRESS."
         },
         {
           "id": "S12.14",
