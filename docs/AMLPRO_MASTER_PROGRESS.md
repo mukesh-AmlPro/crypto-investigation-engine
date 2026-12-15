@@ -461,3 +461,9 @@ Production acceptance (signed in as the owner, 2026-12-11 ~01:05 IST): case `AML
 - The focused local checks recorded above remain valid for this exact code head. The Python pytest cases remain unrun locally because this isolated environment has no pytest/backend packages; hosted backend CI is active.
 - S4.7 remains IN PROGRESS. Progress is unchanged at parent 38.95% (V1 100.00%, V2 14.93%) and subtask 0.91%; 538 unique task entries remain intact.
 - Latest PR #401 head `55358619812a24ac80f63ba765d005bf5010091e`: backend was queued; commercial, frontend and live-network checks were in progress at the last observation. Its next exact-head checks are pending after the current checkpoint publication.
+
+## BitcoinHeist upstream-rights checkpoint - 2026-12-16
+
+- Primary-source review verified the UCI CC BY 4.0 grant and the separate Montreal/Zenodo CC BY 4.0 dataset licence. The reviewed Padua source page states no dataset licence; no commercial grant for the Princeton study's ransomware label component was verified. BitcoinHeist provides no per-address provenance to isolate its source components.
+- S13.7/S13.7.01 remain IN PROGRESS. The full dataset remains QUARANTINED / NOT IMPORTED; no model training, customer-facing display/export, or accuracy claim was made. Existing counts/checksum are unchanged and were not recomputed in this session. Exact sources and decision are in docs/DATA_SOURCES.md.
+- Next: obtain source permissions/lineage, then perform approved-source overlap, measured storage and backup capacity, a bounded dry-run importer, and address-disjoint plus temporal evaluation.
