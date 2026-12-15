@@ -1731,7 +1731,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "Draft PR #437 exact head `b2ad52b66a76b824acb53030f2db26bd72cbcdd1` adds a fact-scoped plain-language summary while preserving decoded fields and raw provider JSON; it uses only normalized observed facts and labels optional receipt context. `node --check frontend/intel.js` and five focused transaction-view UI tests passed. Exact-head Linux/Windows backend, frontend, security, browser/XSS, commercial, dependency and live-network workflows passed. PR remains open/unmerged pending review/integration; no unsupported inference is claimed. #437 263db80f handles unavailable receipt counts and ignores stale decoder responses. Seven local tests passed.",
+          "evidence": "[PR #437](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/437), current exact head 263db80fe1e409683e99d0eb165754e7719b59ee, has six successful exact-head hosted workflows: [Backend](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49120082388); [Security](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49120082329); [Frontend syntax](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49120082406); [Commercial](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49120082317); [Browser security](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49120082341); [Live network](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49120082385). Windows node syntax check and focused transaction-view tests passed 7/7. PR remains open/unmerged; review and integration remain. The summary stays grounded in observed provider facts. Status remains IN PROGRESS.",
           "next": "Finish exact-head CI and verify no unsupported inference in summary, empty/degraded responses, and existing transaction panels.",
           "active_execution": {
             "agent_id": "/root/frontend_s68",
@@ -1742,8 +1742,8 @@
             "latest_commit": "b2ad52b66a76b824acb53030f2db26bd72cbcdd1",
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/437",
             "agent_active": false,
-            "activity": "PR #437 exact-head checks all passed. Draft PR remains open/unmerged; frontend agent auditing S4.7.",
-            "stage": "Exact-head CI passed; awaiting review and authorized integration",
+            "activity": "PR #437 exact-head checks passed and focused Windows tests passed; PR remains open and acceptance is incomplete.",
+            "stage": "Exact-head CI and focused local tests passed; review/integration remains",
             "workflow_runs": [
               {
                 "id": 49028803297,
@@ -1788,8 +1788,8 @@
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49028803382"
               }
             ],
-            "verified_at": "2026-12-12 21:44:00 UTC",
-            "stale": true
+            "verified_at": "2026-12-15 22:29 UTC",
+            "stale": false
           },
           "subtasks": [
             {
@@ -1807,7 +1807,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "Frontend S4.7 slice is committed on `feat/s4-7-contract-evidence-ui`, exact head `c428059306044db0455b96835795c905a89a65b4`, based on main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`. `frontend/index.html` adds an accessible contract-evidence panel; `frontend/intel.js` consumes the existing EVM contract endpoint and renders provider verification, proxy/implementation metadata, ABI entries and provenance using textContent. Missing owner/admin, EIP-1967 slot, creator and creation-transaction fields are explicitly unavailable because the current API does not provide them. Focused isolated Windows tests passed 4/4. Exact-head Linux backend passed 1,133/1 warning/82.26s; frontend syntax, security, browser/XSS and commercial workflows passed. Tier-1 and all-registered network jobs passed; Windows regression remains active; all live Tier-1, configured-source and all-registered network checks passed. PR #439 is draft/open; S4.7 remains IN PROGRESS. Exact-head Linux/Windows backend suites each passed 1,133 tests/1 warning (82.26s/690.57s); frontend syntax, security, browser/XSS, commercial, dependency and all live-network workflows passed. PR #439 remains open/draft and S4.7 remains IN PROGRESS because the API does not supply EIP-1967 slot reads, owner/admin calls, creator or creation-transaction evidence. #439 0e61cfbc scopes provider results to the displayed transaction. Six local tests and six hosted checks passed.",
+          "evidence": "[PR #439](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/439), current exact head 0e61cfbcf1c4672aa3d6280158d37562af4b0b0f, has six successful exact-head hosted workflows: [Backend](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49117032709); [Security](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49117032804); [Frontend syntax](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49117032722); [Commercial](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49117032806); [Browser security](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49117032812); [Live network](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49117032895). Windows node syntax check and focused contract-evidence tests passed 6/6. The UI still lacks backend evidence for EIP-1967 slots, owner/admin calls, creator and creation transaction. PR remains open/unmerged. Status remains IN PROGRESS.",
           "next": "Coordinate backend API support for missing contract evidence, then verify integration and production behavior.",
           "active_execution": {
             "agent_id": "/root/frontend_s68",
@@ -1817,8 +1817,8 @@
             "base_sha": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
             "latest_commit": "c428059306044db0455b96835795c905a89a65b4",
             "agent_active": false,
-            "activity": "PR #439 exact-head checks are terminal green; no S4.7-specific workflow or agent remains active. Task stays IN PROGRESS because the API lacks required contract evidence.",
-            "stage": "Exact-head CI passed; awaiting integration and backend API coverage",
+            "activity": "PR #439 exact-head checks passed and focused Windows tests passed; PR remains open and acceptance is incomplete.",
+            "stage": "Exact-head CI and focused local tests passed; review/integration remains",
             "workflow_runs": [
               {
                 "id": 49030359875,
@@ -1863,8 +1863,8 @@
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49030359974"
               }
             ],
-            "verified_at": "2026-12-12 22:04:00 UTC",
-            "stale": true,
+            "verified_at": "2026-12-15 22:29 UTC",
+            "stale": false,
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/439"
           },
           "acceptance_expansion_2026_12_13": "Verified ABI and contract privilege inventory: proxy upgrades, role changes, owner controls, deployer funding, limitations.",
@@ -1893,8 +1893,8 @@
             "base_sha": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
             "latest_commit": "7cf2b68b2f0cca2527201d5d027afbf607e529f3",
             "agent_active": false,
-            "activity": "PR #440 exact-head CI is terminal green on all six workflows; Linux/Windows each 1,133/1 warning and all live checks passed. Draft PR remains open/unmerged; no S4.8 workflow is active.",
-            "stage": "Exact-head CI passed; awaiting review/integration and production acceptance",
+            "activity": "PR #440 exact-head checks passed and focused Windows tests passed; PR remains open and acceptance is incomplete.",
+            "stage": "Exact-head CI and focused local tests passed; review/integration remains",
             "workflow_runs": [
               {
                 "id": 49032372343,
@@ -1939,11 +1939,11 @@
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49032372440"
               }
             ],
-            "verified_at": "2026-12-12 22:15:50 UTC",
-            "stale": true,
+            "verified_at": "2026-12-15 22:29 UTC",
+            "stale": false,
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/440"
           },
-          "evidence": "Draft PR #440 exact head `7cf2b68b2f0cca2527201d5d027afbf607e529f3` adds existing provider-backed ERC-721/ERC-1155 `token_standard` and `token_id` to transaction and wallet views, with missing-identifier labels and no ownership attribution. `node --check frontend/intel.js` and four focused Windows UI tests passed. Exact-head Linux/Windows backend, frontend, security, browser/XSS, commercial, dependency and live-network workflows passed. PR remains open/unmerged pending review/integration and production evidence. PR #440 at a9a34865. Unsafe numeric NFT IDs rejected. Local 5/5 passed. CI was pending at the previous checkpoint. #440 a9a34865 passed six hosted checks."
+          "evidence": "[PR #440](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/440), current exact head a9a3486580203aa815797dff9e8055018d0e7db3, has six successful exact-head hosted workflows: [Backend](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49113732006); [Security](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49113732018); [Frontend syntax](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49113731965); [Commercial](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49113732020); [Browser security](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49113732007); [Live network](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49113731981). Windows node syntax check and focused NFT-transfer UI tests passed 5/5; lossy numeric token IDs are rejected. PR remains open/unmerged; review, integration and production evidence remain, without ownership inference. Status remains IN PROGRESS."
         },
         {
           "id": "S4.9",
