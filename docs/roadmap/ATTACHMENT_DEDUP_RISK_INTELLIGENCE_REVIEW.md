@@ -275,3 +275,28 @@ Follow-up to the preliminary screen above. These release tags and exact license-
 | [Locust](https://github.com/locustio/locust/tree/2.48.0) | `2.48.0` | `e390185d51d815bc2443967c329b96cd78b60b14` | `LICENSE` `ed1dc06f8f504a93d317cc8f74618318e337ef96`; MIT |
 
 **Release gaps and gate:** all 18 names now have an identified release/tag for this snapshot (for cryptography, tag 51.0.1 was checked because the project does not expose a GitHub “latest release” object; LightGBM's v4.7.0 was resolved through its releases page). This is not a full transitive-license/SBOM review. SciPy's release includes third-party bundled components whose individual notices need evaluation under AMLPro's stricter license policy; its package-level BSD-style license alone is insufficient. No technology is approved for production addition by this snapshot. Hypothesis remains license review-required. For every candidate, dependency closure, wheel/native build security, supported OS/Python versions, model-weight rights, data rights and operational resource limits remain adoption gates. Additional spending: zero.
+
+
+## BitcoinHeist UCI 526 dataset audit — 2026-12-16
+
+Source: [official UCI dataset record](https://archive.ics.uci.edu/dataset/526/bitcoinheist+ransomware+address+dataset), DOI 10.24432/C5BG8V. UCI declares CC BY 4.0; review of the [CC BY 4.0 legal code](https://creativecommons.org/licenses/by/4.0/legalcode) permits sharing and adaptation, including commercial purposes, subject to attribution, license link and change disclosure. This UCI-level statement is not a blanket legal opinion on third-party contributions or cited source studies. The labels are drawn from prior ransomware studies cited by the dataset paper; each upstream source, attribution chain and any additional conditions must be reviewed before commercial ingestion or model use. Therefore AMLPro has **not** cleared the dataset for production use; it remains a quarantined research candidate.
+
+| Check | Observed evidence |
+|---|---|
+| Publisher record | UCI page reports 2,916,697 instances, 10 features, one CSV (about 225 MB), and source coverage from 2009 through December 2018. |
+| Local archive | 116,104,947 compressed bytes; CSV entry 235,882,597 bytes. ZIP CRC test passed. Locally computed SHA-256: `CDF3BB34199367B08285CF7F9C1DB06C4A262D353AA596055E97DB77F4514E5B`. UCI-published checksum not found. |
+| Schema | `address, year, day, length, weight, count, looped, neighbors, income, label`; all 2,916,697 data rows parsed with ten columns; numeric feature parsing succeeded. |
+| Raw label rows | 41,413 ransomware-labelled; 2,875,284 white-labelled (sum 2,916,697). |
+| Valid-address rows | Four rows had invalid Bitcoin address encodings; remaining 2,916,693 rows passed AMLPro's Bitcoin address validator: 41,413 ransomware-labelled and 2,875,280 white-labelled. |
+| Unique addresses | 2,631,094 chain-valid unique BTC addresses total: 20,849 with at least one ransomware label and 2,610,245 with a white label. No address had both labels in this file. “White” means not known ransomware in this dataset, not proven benign. |
+| Duplicates | Zero exact duplicate full rows and zero repeated valid `(address, year, day)` keys observed. Rows are time-window feature records, not distinct wallets. |
+| Ransomware family values | 28 named ransomware label categories plus `white`; historical source-reported labels, not current or independently confirmed criminal attribution. |
+| Overlap | No production/private intelligence database was queried. Repository review found no bundled copy of this dataset; exact overlap with other permitted sources is not yet measured. |
+| Import and storage | No import occurred. Raw bytes are outside Git. Railway persistent-storage capacity, backup capacity, provider quota and usable headroom have not been verified for this dataset; do not proceed to production ingestion. |
+| Model validation | No training, calibration, address-disjoint/temporal holdout, precision, recall, false-positive, false-negative or accuracy-improvement measurement has been run. |
+
+**Interpretation guardrails:** labels and features are historical (through 2018); do not present a labelled address as a person, confirmed current operator, or current risk; do not classify white addresses as safe. Preserve source citations, dataset version/checksum, UCI and paper attribution, AMLPro changes, uncertainty and retention/export conditions. The UCI paper is Akcora et al., *BitcoinHeist: Topological Data Analysis for Ransomware Prediction on the Bitcoin Blockchain*, IJCAI 2020, DOI 10.24963/ijcai.2020/612.
+
+**Reproducibility limitation:** the observed counts came from a one-off local streaming parse using Python standard-library ZIP/CSV handling and AMLPro's chain-specific Bitcoin address validator. That parser is not yet committed as a reusable ingestion/test tool; the counts are source-audit evidence, not an automated integration test. No raw dataset or local path is recorded in GitHub.
+
+**Existing task mapping:** S13.7 / S13.7.01 (source permission and attribution register), S2.8 / S2.12 (data quality and controlled ingestion), S2.11 / S13.8 (independent accuracy/benchmarking), S3 (historical graph intelligence), S6 (rescreening), S7 (risk calibration), S8 (evidence provenance), S9 (evidence-grounded assistance), S10 (approved attribution intelligence), and S11 (truthful source/import metrics). These requirements are mapped to existing tasks only; no roadmap IDs were added. S13.7 and S13.7.01 are IN PROGRESS; no integration or model-accuracy acceptance is claimed.
