@@ -4517,9 +4517,9 @@
             "branch": "feat/s9-9-analyst-handover-summary",
             "latest_commit": "75b08cbbdfcc7939348b63e6ac8efcb54b1e06f3",
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/488",
-            "agent_active": true,
-            "activity": "Continuing exact-head verification; GitHub has not attached workflow runs to current PR head 75b08cbbdfcc7939348b63e6ac8efcb54b1e06f3. Older-head checks are not credited.",
-            "stage": "Committed; exact-head CI pending",
+            "agent_active": false,
+            "activity": "Implementation and local verification are complete for this checkpoint; no Actions run is reported on latest PR #488 head 75b08cbbdfcc7939348b63e6ac8efcb54b1e06f3. Do not carry older-head CI forward.",
+            "stage": "Awaiting exact-head CI",
             "workflow_runs": [],
             "verified_at": "2026-12-15 22:58:11 UTC",
             "stale": false

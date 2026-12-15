@@ -430,3 +430,5 @@ Production acceptance (signed in as the owner, 2026-12-11 ~01:05 IST): case `AML
 ## S9.9 exact-head update - 2026-12-16
 
 - PR #488 advanced to `75b08cbbdfcc7939348b63e6ac8efcb54b1e06f3` with an explicit tenant-isolation regression. The updated focused backend test set passed 40 tests/1 deprecation warning; frontend syntax and diff checks passed. GitHub currently reports no Actions runs attached to this head, so the preceding head results are not reused. S9.9 remains TESTING.
+
+- Current activity marker is cleared for S9.9 while the latest feature PR head has no reported workflow runs; its status remains TESTING and no old-head result is used.
