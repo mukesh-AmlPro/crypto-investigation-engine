@@ -2681,7 +2681,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "Backend draft [PR #444](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/444), exact head `ee644e44d3f9507327e55275a74b93b49e68bf1a`, passed all six exact-head workflows: backend 49039139501, security 49039139481, frontend 49039139507, commercial 49039139474, browser 49039139479, and live network 49039139490. Dependent UI [PR #467](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/467), latest head `25ff28cf53e91d6fb36bb0863e23e809937fc37b`, passed `node --check` and focused UI tests 6/6 for accessible loading/success/error states; no hosted workflows are attached because the PR targets #444's feature branch. Remains IN PROGRESS pending integration, main-targeted exact-head CI, review and production verification.",
+          "evidence": "Backend draft [PR #444](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/444), exact head `ee644e44d3f9507327e55275a74b93b49e68bf1a`, passed all six exact-head workflows: backend 49039139501, security 49039139481, frontend 49039139507, commercial 49039139474, browser 49039139479, and live network 49039139490. Dependent UI [PR #467](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/467), latest head `25ff28cf53e91d6fb36bb0863e23e809937fc37b`, passed `node --check` and focused UI tests 6/6 for accessible loading/success/error states; no hosted workflows are attached because the PR targets #444's feature branch. Remains IN PROGRESS pending integration, main-targeted exact-head CI, review and production verification. Current refresh: PR #444 exact head ee644e44d3f9507327e55275a74b93b49e68bf1a has all six successful hosted workflows ([AMLPro Trace Backend Tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49039139501); [AMLPro Security Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49039139481); [AMLPro Frontend Syntax Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49039139507); [AMLPro Commercial Entitlements Tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49039139474); [AMLPro Browser Security Check](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49039139479); [AMLPro Live Network Smoke Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49039139490)). PR #467 exact head 25ff28cf53e91d6fb36bb0863e23e809937fc37b passed Windows syntax and focused UI tests 6/6; no hosted runs because it targets #444. Both PRs remain open/unmerged; integration, main-targeted CI, review and production verification remain. Status IN PROGRESS.",
           "next": "Integrate the #467 UI after #444 review; run exact-head CI against main and verify per-watch health states and scope in production.",
           "active_execution": {
             "agent_id": "/root/backend_s86",
@@ -2691,42 +2691,54 @@
             "base_sha": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
             "latest_commit": "ee644e44d3f9507327e55275a74b93b49e68bf1a",
             "agent_active": false,
-            "activity": "Exact-head CI is rerunning after correcting the overdue-state test expectation.",
-            "stage": "CI running",
+            "activity": "PR #444 all six exact-head workflows passed; dependent UI PR #467 exact head passed Windows syntax and 6/6 focused UI tests. No hosted UI runs because it targets #444. PRs are open; integration remains.",
+            "stage": "Backend exact-head CI and dependent UI focused tests passed; integration and review remain",
             "workflow_runs": [
               {
-                "name": "AMLPro Frontend Syntax Checks",
-                "status": "completed",
-                "conclusion": "success"
-              },
-              {
-                "name": "AMLPro Browser Security Check",
-                "status": "in_progress",
-                "conclusion": null
-              },
-              {
-                "name": "AMLPro Live Network Smoke Checks",
-                "status": "in_progress",
-                "conclusion": null
-              },
-              {
+                "id": 49039139501,
                 "name": "AMLPro Trace Backend Tests",
-                "status": "in_progress",
-                "conclusion": null
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49039139501"
               },
               {
+                "id": 49039139481,
                 "name": "AMLPro Security Checks",
                 "status": "completed",
-                "conclusion": "success"
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49039139481"
               },
               {
+                "id": 49039139507,
+                "name": "AMLPro Frontend Syntax Checks",
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49039139507"
+              },
+              {
+                "id": 49039139474,
                 "name": "AMLPro Commercial Entitlements Tests",
-                "status": "in_progress",
-                "conclusion": null
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49039139474"
+              },
+              {
+                "id": 49039139479,
+                "name": "AMLPro Browser Security Check",
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49039139479"
+              },
+              {
+                "id": 49039139490,
+                "name": "AMLPro Live Network Smoke Checks",
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49039139490"
               }
             ],
-            "verified_at": "2026-12-12 23:16:57 UTC",
-            "stale": true
+            "verified_at": "2026-12-15 22:29 UTC",
+            "stale": false
           },
           "subtasks": [
             {
