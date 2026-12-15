@@ -3357,7 +3357,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "Playbooks and behaviour rules exist #453 363495df isolates typologies from delayed workflow responses and binds saves to the selected case. Six local tests and six hosted checks passed.",
+          "evidence": "[PR #453](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/453), current exact head 363495df7d0beeaea18cb84c40424c0b24897089, isolates typology examples from delayed workflow responses and binds submissions to the selected case. All six exact-head hosted workflows passed: [Backend](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49124014071); [Frontend syntax](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49124014137); [Commercial entitlements](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49124014094); [Security](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49124014072); [Browser security](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49124014105); [Live network](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49124014179). Windows node check on frontend/playbooks.js and focused typology UI suite passed (6/6). The PR remains open/unmerged; source completeness and remaining typology acceptance criteria are not yet established. Status remains IN PROGRESS.",
           "next": "One page per typology with rule, examples and limits"
         },
         {
