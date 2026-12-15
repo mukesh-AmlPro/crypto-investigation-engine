@@ -33,22 +33,48 @@
 
 # AMLPro — master progress (persistent, resumable)
 
+<!-- AUTO-GENERATED ROADMAP PROGRESS START -->
+### Canonical task progress · updated 2026-12-16
+
+Progress is status-weighted from stable task IDs; it is not a product accuracy or coverage claim.
+
+| Register | Total | Weighted completion | Accepted | Testing | Code complete | In progress | Blocked | Not started |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Parent tasks | 209 | 38.71% | 60 | 4 | 1 | 57 | 1 | 86 |
+| V1 parents | 59 | 100.00% | 59 | 0 | 0 | 0 | 0 | 0 |
+| V2 parents | 150 | 14.60% | 1 | 4 | 1 | 57 | 1 | 86 |
+| Subtasks | 329 | 0.91% | 0 | 0 | 1 | 8 | 0 | 320 |
+
+| Section | Parent tasks | Parent weighted completion | Subtasks | Subtask weighted completion |
+|---|---:|---:|---:|---:|
+| S1 | 17 | 59.41% | 15 | 0.00% |
+| S2 | 16 | 50.00% | 13 | 0.00% |
+| S3 | 22 | 41.36% | 25 | 0.00% |
+| S4 | 15 | 41.33% | 26 | 0.00% |
+| S5 | 12 | 35.00% | 23 | 0.00% |
+| S6 | 19 | 38.95% | 36 | 0.00% |
+| S7 | 22 | 41.36% | 47 | 1.28% |
+| S8 | 20 | 34.00% | 43 | 1.40% |
+| S9 | 14 | 32.86% | 20 | 0.00% |
+| S10 | 14 | 21.43% | 23 | 0.00% |
+| S11 | 9 | 47.78% | 12 | 0.00% |
+| S12 | 18 | 40.00% | 31 | 4.84% |
+| S13 | 11 | 8.18% | 15 | 2.00% |
+
+Tracked scope: 209 parents + 329 subtasks = 538 unique entries.
+<!-- AUTO-GENERATED ROADMAP PROGRESS END -->
+
 ## Current Expanded V2 checkpoint · 2026-12-16 · PR #401
 
-The authoritative progress register is [ROADMAP.md](../ROADMAP.md) plus [roadmap.json](roadmap/roadmap.json) on PR #401. Scope remains **538 stable IDs**: 209 parent tasks and 329 subtasks. The renderer reports parent status-weighted progress separately from granular subtask status: **38.71% overall, 100.00% V1, 14.60% V2, and 0.91% subtask verification**. These are task-status weights, not measured product coverage or accuracy.
+The canonical task dashboard above is generated from `docs/roadmap/roadmap.json` by `scripts/roadmap.py`. Running the generator refreshes both `ROADMAP.md` and this dashboard; `python scripts/roadmap.py --check` verifies both generated views. Per-task CI or implementation evidence must still be reconciled in the JSON from verified sources before changing status.
 
-| Register level | Total | Accepted | Testing | Code complete | In progress | Blocked | Not started |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| Parent tasks | 209 | 60 | 4 | 1 | 57 | 1 | 86 |
-| Subtasks | 329 | 0 | 0 | 1 | 8 | 0 | 320 |
-
-A structural scan found evidence text for each of the 60 accepted parents; it did not re-run every historical test or production check. No accepted status or prior acceptance evidence was changed. The register has no duplicate IDs.
+A structural scan found evidence text for each accepted parent; it did not re-run every historical test or production check. No accepted status or prior acceptance evidence is changed by dashboard generation. Duplicate IDs are rejected by the renderer.
 
 **Verified task transitions.** S8.7 and S8.7.01 moved from IN PROGRESS / NOT STARTED to CODE COMPLETE after PR #447 exact head `f022d0b28b079d7a1b2a9fdbd0e34ea4abc6cdc2`: focused Node tests passed 13/13 and all six exact-head workflows passed (backend 49069973764; security 49069973789; frontend 49069973831; commercial 49069973763; browser 49069973747; live network 49069973761). PR #447 is open and unmerged. Review/integration and authorized production verification remain; this is not ACCEPTED. The timeline shows only persisted case records, labels unknown chronology, and does not claim a complete history of unpersisted OSINT lookups or blockchain events.
 
 S6.8 remains IN PROGRESS. Backend PR #444 exact head `ee644e44d3f9507327e55275a74b93b49e68bf1a` passed six workflows (backend 49039139501; security 49039139481; frontend 49039139507; commercial 49039139474; browser 49039139479; live 49039139490). Dependent UI PR #467 exact head `25ff28cf53e91d6fb36bb0863e23e809937fc37b` passed focused Node tests 6/6 and syntax checks; the branch-targeted lookup returned no hosted workflows. UI integration and main-targeted CI remain outstanding. Stale active highlighting was cleared; neither PR is accepted.
 
-**Current active task row: S13.7.01 — Open-source and commercial data permission register.** BitcoinHeist UCI 526 is audited as a quarantined candidate. The official UCI page declares CC BY 4.0; review of underlying study attribution/rights is not complete. A local ZIP CRC check and streaming parse observed 2,916,697 address/time-window records, 2,631,094 valid unique Bitcoin addresses, 41,413 ransomware-labelled observations over 20,849 addresses, 2,875,280 valid white-labelled observations over 2,610,245 addresses, four invalid-address rows, zero duplicate valid full rows, and zero repeated valid (address, year, day) keys. “White” is not confirmed safe; labels are historical through 2018. Dataset archive checksum computed locally: `CDF3BB34199367B08285CF7F9C1DB06C4A262D353AA596055E97DB77F4514E5B`; UCI-published checksum not found.
+**BitcoinHeist work status:** UCI 526 remains a quarantined candidate; its prior saved activity heartbeat was stale and no active agent/workflow was verified at the checkpoint. The official UCI page declares CC BY 4.0; review of underlying study attribution/rights is not complete. A local ZIP CRC check and streaming parse observed 2,916,697 address/time-window records, 2,631,094 valid unique Bitcoin addresses, 41,413 ransomware-labelled observations over 20,849 addresses, 2,875,280 valid white-labelled observations over 2,610,245 addresses, four invalid-address rows, zero duplicate valid full rows, and zero repeated valid (address, year, day) keys. “White” is not confirmed safe; labels are historical through 2018. Dataset archive checksum computed locally: `CDF3BB34199367B08285CF7F9C1DB06C4A262D353AA596055E97DB77F4514E5B`; UCI-published checksum not found.
 
 **Importer/storage gate:** existing `backend/app/intel/labels.py` Super Admin import reads uploads into memory, caps them at 5 MiB, accepts CSV/JSON, and inserts rows individually; the 235,882,597-byte CSV cannot use this importer. Railway read-only inventory shows a configured **500 MB** persistent volume mounted at `/var/lib/amlpro`. The observed service disk metric (0.092676096 GB current) is not documented as mounted-volume consumption, so free volume headroom is unknown. No production database was queried or modified. Do not import until upstream permission, approved-source overlap, measured volume headroom, backup capacity, quotas, a streaming/dry-run path, and address-disjoint/temporal evaluation are resolved. No training or accuracy improvement has been measured.
 
@@ -57,6 +83,19 @@ The one-off parser is not yet a committed, reproducible ingestion test. No raw d
 **Previous #401 exact-head observation:** on `69fb26a516668ef0843e59e0289014e56090ed25`, frontend, security, browser, commercial, and live-network runs passed (49648545296, 49648545298, 49648545337, 49648545324, 49648545412); backend run 49648545226 was still in progress at observation. This is not CI evidence for later commits.
 
 The shared local workspace remains dirty with owner changes and was not modified. No main merge, production deployment, risk-model activation, or additional expenditure occurred.
+
+## PR reconciliation checkpoint · 2026-12-16
+
+- PR #396 overlaps PR #401 in `ROADMAP.md` and `scripts/roadmap.py`. Its exact recorded run 48985342245 failed the same generated-Markdown consistency test on Linux and Windows; Linux had 1 failed, 1,132 passed, 1 warning, while Windows showed the S5 V2 generated value as 22% versus checked-in 23%. PR #401 contains the corrected artifact on its current branch. PR #396 remains open/unmerged; no closure or merge action was taken.
+- No parent or subtask status is changed by this dashboard automation. Open PR, commit, test and CI evidence must be explicitly reconciled to the relevant task record; passing CI alone does not mark acceptance.
+
+## Automated progress checkpoint · 2026-12-16
+
+- `scripts/roadmap.py` now derives a machine-readable `progress_summary` from stable parent and subtask IDs, then regenerates `ROADMAP.md` and the marked task dashboard block in this report. It does not infer or change task statuses from an open PR or green workflow; implementation/CI evidence still must be verified and entered in the relevant JSON record.
+- `python scripts/roadmap.py` and `python scripts/roadmap.py --check` passed locally with Python 3.12. `backend/tests/test_roadmap.py` passed **12 tests** on Windows. The tests validate parent/subtask calculation and both generated artifacts.
+- Register unchanged: 209 parents, 329 subtasks, 538 unique IDs. Status-weighted parent progress remains 38.71% (V1 100.00%, V2 14.60%); subtask progress remains 0.91%. No task status or acceptance evidence changed.
+- PR #396’s failure is confirmed from run 48985342245 logs: Linux failed only `test_roadmap_md_is_in_sync_with_the_json` (1 failed, 1,132 passed, 1 warning); Windows showed the same generator mismatch, including S5 V2 22% versus 23%. The overlapping PR remains open and unmerged.
+- Exact-head CI for this automation is pending until the pushed commit SHA is known. No main merge or deployment occurred.
 
 
 ## Resume procedure (Expanded V2)

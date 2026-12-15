@@ -3,7 +3,7 @@
 
 Percentages are calculated, never typed: each item's status has a fixed weight (status_weights in the JSON),
 a section's percentage is the mean of its items, and the overall percentage is the mean of all items.
-Usage:  python scripts/roadmap.py          # rewrite ROADMAP.md
+Usage:  python scripts/roadmap.py          # sync progress_summary, ROADMAP.md and master dashboard
         python scripts/roadmap.py --release-readiness  # list release evidence gaps and owner deferrals as JSON
         python scripts/roadmap.py --acceptance-matrix  # print current evidence for the original 454 IDs as JSON
         python scripts/roadmap.py --check  # exit 1 if ROADMAP.md is out of date (used by CI)
@@ -18,6 +18,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "docs" / "roadmap" / "roadmap.json"
 TARGET = ROOT / "ROADMAP.md"
+MASTER_TARGET = ROOT / "docs" / "AMLPRO_MASTER_PROGRESS.md"
+MASTER_START = "<!-- AUTO-GENERATED ROADMAP PROGRESS START -->"
+MASTER_END = "<!-- AUTO-GENERATED ROADMAP PROGRESS END -->"
 ORDER = ["ACCEPTED", "TESTING", "CODE COMPLETE", "IN PROGRESS", "BLOCKED", "NOT STARTED"]
 
 
@@ -92,6 +95,26 @@ def percent(items: list[dict], weights: dict) -> float:
     return round(sum(weights[i["status"]] for i in items) / len(items), 2) if items else 0.0
 
 
+def progress_summary(data: dict) -> dict:
+    """Machine-readable, status-derived checkpoint; this never changes task statuses."""
+    weights = data["status_weights"]
+    parents = [item for section in data["sections"] for item in section["items"]]
+    children = [child for item in parents for child in item.get("subtasks", [])]
+    v1, v2 = wave(parents, "v1"), wave(parents, "v2")
+    return {
+        "updated": data["updated"],
+        "total_entries": len(parents) + len(children),
+        "parent_tasks": len(parents),
+        "parent_weighted_completion_pct": percent(parents, weights),
+        "v1_parent_weighted_completion_pct": percent(v1, weights),
+        "v2_parent_weighted_completion_pct": percent(v2, weights),
+        "subtasks": len(children),
+        "subtask_weighted_completion_pct": percent(children, weights),
+        "parent_status_counts": dict(Counter(item["status"] for item in parents)),
+        "subtask_status_counts": dict(Counter(child["status"] for child in children)),
+    }
+
+
 def is_active(item: dict) -> bool:
     """Whether verified agent or task-specific workflow activity is current in the register."""
     if item.get("status") in {"ACCEPTED", "BLOCKED"}:
@@ -141,6 +164,59 @@ def bar(p: int) -> str:
     return "▓" * filled + "░" * (10 - filled)
 
 
+def render_master_progress(data: dict) -> str:
+    """Render the task-level dashboard from the canonical register, separately by level."""
+    weights = data["status_weights"]
+    parents = [item for section in data["sections"] for item in section["items"]]
+    children = [child for item in parents for child in item.get("subtasks", [])]
+    v1 = wave(parents, "v1")
+    v2 = wave(parents, "v2")
+    parent_counts = Counter(item["status"] for item in parents)
+    child_counts = Counter(item["status"] for item in children)
+    lines = [
+        MASTER_START,
+        f"### Canonical task progress · updated {data['updated']}",
+        "",
+        "Progress is status-weighted from stable task IDs; it is not a product accuracy or coverage claim.",
+        "",
+        "| Register | Total | Weighted completion | Accepted | Testing | Code complete | In progress | Blocked | Not started |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|",
+        f"| Parent tasks | {len(parents)} | {percent(parents, weights):.2f}% | "
+        + " | ".join(str(parent_counts.get(status, 0)) for status in ORDER) + " |",
+        f"| V1 parents | {len(v1)} | {percent(v1, weights):.2f}% | "
+        + " | ".join(str(Counter(i['status'] for i in v1).get(status, 0)) for status in ORDER) + " |",
+        f"| V2 parents | {len(v2)} | {percent(v2, weights):.2f}% | "
+        + " | ".join(str(Counter(i['status'] for i in v2).get(status, 0)) for status in ORDER) + " |",
+        f"| Subtasks | {len(children)} | {percent(children, weights):.2f}% | "
+        + " | ".join(str(child_counts.get(status, 0)) for status in ORDER) + " |",
+        "",
+        "| Section | Parent tasks | Parent weighted completion | Subtasks | Subtask weighted completion |",
+        "|---|---:|---:|---:|---:|",
+    ]
+    for section in data["sections"]:
+        section_parents = section["items"]
+        section_children = [child for item in section_parents for child in item.get("subtasks", [])]
+        child_completion = f"{percent(section_children, weights):.2f}%" if section_children else "—"
+        lines.append(
+            f"| {section['id']} | {len(section_parents)} | {percent(section_parents, weights):.2f}% "
+            f"| {len(section_children)} | {child_completion} |"
+        )
+    lines += ["", f"Tracked scope: {len(parents)} parents + {len(children)} subtasks = {len(parents) + len(children)} unique entries.", MASTER_END]
+    return "\n".join(lines)
+
+
+def render_master_document(existing: str, data: dict) -> str:
+    block = render_master_progress(data)
+    if MASTER_START in existing and MASTER_END in existing:
+        prefix, rest = existing.split(MASTER_START, 1)
+        _, suffix = rest.split(MASTER_END, 1)
+        return prefix.rstrip() + "\n\n" + block + suffix
+    heading = "# AMLPro — master progress (persistent, resumable)"
+    if heading not in existing:
+        raise ValueError(f"{MASTER_TARGET} is missing the expected heading")
+    return existing.replace(heading, heading + "\n\n" + block, 1)
+
+
 def render(data: dict) -> str:
     w = data["status_weights"]
     all_items = [i for s in data["sections"] for i in s["items"]]
@@ -150,7 +226,7 @@ def render(data: dict) -> str:
         "# AMLPro roadmap and status",
         "",
         f"Generated from `docs/roadmap/roadmap.json` by `scripts/roadmap.py` · last updated {data['updated']}. "
-        "Do not edit this file by hand; change the JSON and run the script (CI checks it is in sync).",
+        "Do not edit this file by hand; reconcile verified evidence in the JSON and run the script (CI checks all generated views).",
         "",
         "Mission: Detect Early. Investigate Deeply. Verify Everything. Prevent Financial Crime.",
         "",
@@ -239,12 +315,26 @@ def main(argv: list[str]) -> int:
         return 0
     text = render(data)
     if "--check" in argv:
+        if data.get("progress_summary") != progress_summary(data):
+            print("roadmap.json progress_summary is stale: run python scripts/roadmap.py", file=sys.stderr)
+            return 1
         if not TARGET.exists() or TARGET.read_text(encoding="utf-8") != text:
             print("ROADMAP.md is out of date: run python scripts/roadmap.py", file=sys.stderr)
             return 1
+        if not MASTER_TARGET.exists() or MASTER_TARGET.read_text(encoding="utf-8") != render_master_document(
+            MASTER_TARGET.read_text(encoding="utf-8"), data
+        ):
+            print("AMLPRO_MASTER_PROGRESS.md is out of date: run python scripts/roadmap.py", file=sys.stderr)
+            return 1
         return 0
+    data["progress_summary"] = progress_summary(data)
+    SOURCE.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    text = render(data)
     TARGET.write_text(text, encoding="utf-8")
+    master = render_master_document(MASTER_TARGET.read_text(encoding="utf-8"), data)
+    MASTER_TARGET.write_text(master, encoding="utf-8")
     print(f"ROADMAP.md written ({len(text)} bytes)")
+    print("AMLPRO_MASTER_PROGRESS.md progress dashboard synchronized")
     return 0
 
 

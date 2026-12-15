@@ -18,6 +18,24 @@ def test_roadmap_md_is_in_sync_with_the_json():
         "Run: python scripts/roadmap.py"
 
 
+def test_master_progress_dashboard_is_generated_from_parent_and_subtask_statuses():
+    data = roadmap.load()
+    assert data["progress_summary"] == roadmap.progress_summary(data)
+    dashboard = roadmap.render_master_progress(data)
+    parents = [item for section in data["sections"] for item in section["items"]]
+    children = [child for item in parents for child in item.get("subtasks", [])]
+    assert f"| Parent tasks | {len(parents)} | {roadmap.percent(parents, data['status_weights']):.2f}% |" in dashboard
+    assert f"| Subtasks | {len(children)} | {roadmap.percent(children, data['status_weights']):.2f}% |" in dashboard
+    assert "| S13 |" in dashboard
+    assert roadmap.MASTER_START in dashboard and roadmap.MASTER_END in dashboard
+
+
+def test_master_progress_document_is_in_sync_with_roadmap_json():
+    current = (ROOT / "docs" / "AMLPRO_MASTER_PROGRESS.md").read_text(encoding="utf-8")
+    assert current == roadmap.render_master_document(current, roadmap.load()), \
+        "Run: python scripts/roadmap.py"
+
+
 def test_percentages_come_from_status_weights():
     data = roadmap.load()
     items = [i for s in data["sections"] for i in s["items"]]

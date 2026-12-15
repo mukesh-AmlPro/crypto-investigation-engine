@@ -6092,5 +6092,28 @@
     "v1": "Original roadmap: built and accepted in production.",
     "v2": "Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained."
   },
-  "subtask_policy": "Separate acceptance tracking; no double counting in parent weighted scores. NOT STARTED means granular verification not recorded, not proof of absent code. Preserve parent evidence and require applicable child acceptance before parent acceptance."
+  "subtask_policy": "Separate acceptance tracking; no double counting in parent weighted scores. NOT STARTED means granular verification not recorded, not proof of absent code. Preserve parent evidence and require applicable child acceptance before parent acceptance.",
+  "progress_summary": {
+    "updated": "2026-12-16",
+    "total_entries": 538,
+    "parent_tasks": 209,
+    "parent_weighted_completion_pct": 38.71,
+    "v1_parent_weighted_completion_pct": 100.0,
+    "v2_parent_weighted_completion_pct": 14.6,
+    "subtasks": 329,
+    "subtask_weighted_completion_pct": 0.91,
+    "parent_status_counts": {
+      "ACCEPTED": 60,
+      "IN PROGRESS": 57,
+      "NOT STARTED": 86,
+      "TESTING": 4,
+      "BLOCKED": 1,
+      "CODE COMPLETE": 1
+    },
+    "subtask_status_counts": {
+      "NOT STARTED": 320,
+      "IN PROGRESS": 8,
+      "CODE COMPLETE": 1
+    }
+  }
 }
