@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated": "2026-12-13",
+  "updated": "2026-12-16",
   "status_weights": {
     "NOT STARTED": 0,
     "IN PROGRESS": 30,
@@ -138,7 +138,8 @@
             ],
             "verified_at": "2026-12-12 17:29:10 UTC",
             "related_backend_pr": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/407"
-          }
+          },
+          "acceptance_expansion_2026_12_13": "Backup retention and deletion schedules must obey case legal holds and each dataset's storage, retention, withdrawal and correction permissions; record and audit removals without silently retaining expired intelligence."
         },
         {
           "id": "S1.11",
@@ -202,7 +203,8 @@
             ],
             "verified_at": "2026-12-12 18:55:19 UTC"
           },
-          "evidence": "[PR #410](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/410) covers server wallet CSV audit. Draft [PR #418](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/418), exact head `08f5c52a5d7b172dfe0566d5de32b397110abe24`, adds authenticated, CSRF-protected audit metadata for browser-generated JSON/CSV/PNG without sending file contents, wallet/transaction rows, filename or credentials. Linux backend passed 1,137 tests/1 warning including four new cases; frontend, security, browser and commercial checks passed. Windows backend and configured-source/live checks are running. Client assertions cannot prove browser persistence. S1.11 remains IN PROGRESS and is not accepted."
+          "evidence": "[PR #410](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/410) covers server wallet CSV audit. Draft [PR #418](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/418), exact head `08f5c52a5d7b172dfe0566d5de32b397110abe24`, adds authenticated, CSRF-protected audit metadata for browser-generated JSON/CSV/PNG without sending file contents, wallet/transaction rows, filename or credentials. Linux backend passed 1,137 tests/1 warning including four new cases; frontend, security, browser and commercial checks passed. Windows backend and configured-source/live checks are running. Client assertions cannot prove browser persistence. S1.11 remains IN PROGRESS and is not accepted.",
+          "acceptance_expansion_2026_12_13": "Audit Super Admin complete-backup downloads, permitted filtered CSV/JSON exports, restore requests and verification; record actor, scope, dataset permission decision, checksum and outcome. Never export secrets or encryption keys."
         },
         {
           "id": "S1.12",
@@ -367,7 +369,7 @@
           "priority": "P0",
           "next": "Pin versions and review commercial SaaS, cache, redistribution and AI terms",
           "evidence": "Partial direct-dependency and vendored-asset inventory. [PR #452](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/452), exact head `74d5979208211df304f5361d032d39009970ef4a`; six of six exact-head workflows passed ([checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/74d5979208211df304f5361d032d39009970ef4a/checks)). Full transitive SBOM and complete SaaS/data/redistribution terms review remain open; IN PROGRESS.",
-          "acceptance_expansion_2026_12_13": "Commercial SaaS/data licences; source-by-source caching, redistribution, API and model-usage permission gates; dependency SBOM.",
+          "acceptance_expansion_2026_12_13": "Commercial SaaS/data licences; source-by-source caching, redistribution, API and model-usage permission gates; dependency SBOM. Gate backup destinations, dataset storage, caching, display, export and retention by documented source-specific permissions. Unknown rights remain blocked; repository code licences do not grant data rights.",
           "subtasks": [
             {
               "id": "S1.15.01",
@@ -386,7 +388,7 @@
           "priority": "P0",
           "next": "Test quota exhaustion, no paid fallback, scraping and upload limits",
           "evidence": "Bounded direct block-lookup quota implemented. [PR #454](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/454), exact head `6040dbe196380ea7bd7748dba0f82df6df9cb712`; six of six exact-head workflows passed ([checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/6040dbe196380ea7bd7748dba0f82df6df9cb712/checks)). Zero-spend behavior across remaining provider/admin surfaces and exhaustion, scraping, and upload abuse acceptance remain unverified; IN PROGRESS.",
-          "acceptance_expansion_2026_12_13": "Hard metering for searches, trace expansions, monitoring, evidence, reports and AI with user-visible limits; zero-spend caps."
+          "acceptance_expansion_2026_12_13": "Hard metering for searches, trace expansions, monitoring, evidence, reports and AI with user-visible limits; zero-spend caps. Enforce a zero-spend ceiling for backup jobs, storage, egress and retries; no paid plan, storage, API, fallback or automatic upgrade. Fail closed before any provider action when cost cannot be bounded."
         },
         {
           "id": "S1.17",
@@ -4066,7 +4068,8 @@
               "evidence": "—",
               "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
             }
-          ]
+          ],
+          "acceptance_expansion_2026_12_13": "Verify consistent database/evidence snapshots with SHA-256 manifests; preserve model versions, risk history, cases, audits and provenance. Test encrypted restore/recovery, reject tampering, and keep keys separate from backup payloads."
         },
         {
           "id": "S8.15",
@@ -5049,7 +5052,7 @@
           "wave": "v2",
           "priority": "P0",
           "next": "Hard limits, provider permissions, security, backups and feature release gates",
-          "acceptance_expansion_2026_12_13": "User quotas, provider/data licences, support capacity, pricing/entitlement readiness and zero-spend monitoring.",
+          "acceptance_expansion_2026_12_13": "User quotas, provider/data licences, support capacity, pricing/entitlement readiness and zero-spend monitoring. Report real backup history, restore-drill outcome, database/volume capacity and observed usage, provider quotas, and permission-gated export controls. Do not configure paid Railway schedules or R2 unless a hard zero-spend ceiling is verified.",
           "subtasks": [
             {
               "id": "S11.7.01",
@@ -5881,7 +5884,8 @@
               "evidence": "—",
               "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
             }
-          ]
+          ],
+          "acceptance_expansion_2026_12_13": "Inventory each candidate dataset/file with source commit, format, byte size, observed records, chain-valid unique addresses, duplicates/invalids, original upstream, attribution metadata, source-specific commercial/caching/display/export/retention rights and import decision. Unknown permissions or unverified counts must not enter production."
         },
         {
           "id": "S13.8",
