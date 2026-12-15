@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 
 from app import audit
 from app.backup import create_backup, materialize_backup_database, restore_backup, verify_backup
-from app.backup_crypto import BACKUP_KEY_ENV, DATABASE_MAGIC
+from app.backup_crypto import BACKUP_KEY_ENV, DATABASE_MAGIC, decrypt_file, encrypt_file
 from app.db import database_path
 from app.evidence_vault import vault_root
 from app.main import app
@@ -68,6 +68,26 @@ def test_database_snapshot_is_encrypted_and_key_is_not_in_backup(populated, tmp_
     assert manifest["keys_included"] is False
     assert all(test_key not in path.read_bytes() for path in backup.rglob("*") if path.is_file())
     assert verify_backup(backup)["valid"] is True
+
+
+
+def test_encryption_helpers_preserve_existing_destination(populated, tmp_path):
+    source = tmp_path / "source.db"
+    source.write_bytes(b"database bytes")
+    encrypted = tmp_path / "snapshot.enc"
+    encrypt_file(source, encrypted)
+
+    encryption_target = tmp_path / "existing-encrypted"
+    encryption_target.write_bytes(b"keep-encryption-target")
+    with pytest.raises(FileExistsError):
+        encrypt_file(source, encryption_target)
+    assert encryption_target.read_bytes() == b"keep-encryption-target"
+
+    decryption_target = tmp_path / "existing-plaintext"
+    decryption_target.write_bytes(b"keep-decryption-target")
+    with pytest.raises(FileExistsError):
+        decrypt_file(encrypted, decryption_target)
+    assert decryption_target.read_bytes() == b"keep-decryption-target"
 
 
 def test_new_backup_fails_closed_without_encryption_key(populated, tmp_path, monkeypatch):

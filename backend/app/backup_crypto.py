@@ -54,8 +54,11 @@ def encrypt_file(source: Path, destination: Path) -> Path:
     encryptor = Cipher(algorithms.AES(key), modes.GCM(nonce)).encryptor()
     encryptor.authenticate_additional_data(DATABASE_MAGIC)
     destination.parent.mkdir(parents=True, exist_ok=True)
+    created = False
     try:
-        with source.open("rb") as reader, _private_writer(destination) as writer:
+        writer = _private_writer(destination)
+        created = True
+        with source.open("rb") as reader, writer:
             writer.write(DATABASE_MAGIC)
             writer.write(nonce)
             for chunk in iter(lambda: reader.read(CHUNK_BYTES), b""):
@@ -65,10 +68,11 @@ def encrypt_file(source: Path, destination: Path) -> Path:
             writer.flush()
             os.fsync(writer.fileno())
     except Exception:
-        try:
-            destination.unlink(missing_ok=True)
-        except OSError:
-            pass
+        if created:
+            try:
+                destination.unlink(missing_ok=True)
+            except OSError:
+                pass
         raise
     return destination
 
@@ -85,6 +89,7 @@ def decrypt_file(source: Path, destination: Path) -> Path:
         raise BackupEncryptionError("encrypted database snapshot is truncated")
     destination.parent.mkdir(parents=True, exist_ok=True)
     decryptor = None
+    created = False
     try:
         with source.open("rb") as reader:
             if reader.read(len(DATABASE_MAGIC)) != DATABASE_MAGIC:
@@ -95,7 +100,9 @@ def decrypt_file(source: Path, destination: Path) -> Path:
             decryptor = Cipher(algorithms.AES(key), modes.GCM(nonce)).decryptor()
             decryptor.authenticate_additional_data(DATABASE_MAGIC)
             ciphertext_size = size - minimum
-            with _private_writer(destination) as writer:
+            writer = _private_writer(destination)
+            created = True
+            with writer:
                 remaining = ciphertext_size
                 while remaining:
                     chunk = reader.read(min(CHUNK_BYTES, remaining))
@@ -112,19 +119,21 @@ def decrypt_file(source: Path, destination: Path) -> Path:
                 writer.flush()
                 os.fsync(writer.fileno())
     except (InvalidTag, OSError, BackupEncryptionError) as exc:
-        try:
-            destination.unlink(missing_ok=True)
-        except OSError:
-            pass
+        if created:
+            try:
+                destination.unlink(missing_ok=True)
+            except OSError:
+                pass
         if isinstance(exc, BackupEncryptionError):
             raise
         if isinstance(exc, InvalidTag):
             raise BackupEncryptionError("encrypted database authentication failed") from exc
         raise BackupEncryptionError("encrypted database could not be read") from exc
     except Exception:
-        try:
-            destination.unlink(missing_ok=True)
-        except OSError:
-            pass
+        if created:
+            try:
+                destination.unlink(missing_ok=True)
+            except OSError:
+                pass
         raise
     return destination
