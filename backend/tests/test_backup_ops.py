@@ -44,6 +44,19 @@ def test_tampered_backup_fails_the_drill(folder):
     assert backup_ops.restore_drill(target)["passed"] is False
 
 
+def test_restore_drill_fails_closed_when_audit_chain_is_unavailable(folder, monkeypatch):
+    target = folder / backup_ops.backup_and_drill()["backup"]
+
+    def unavailable(_db):
+        raise RuntimeError("audit verifier unavailable")
+
+    monkeypatch.setattr(backup_ops.audit, "verify_chain", unavailable)
+    result = backup_ops.restore_drill(target)
+    assert result["audit_chain_valid"] is None
+    assert result["passed"] is False
+    assert any("audit chain check failed" in problem for problem in result["problems"])
+
+
 def test_prune_keeps_the_newest(folder, monkeypatch):
     monkeypatch.setenv("AMLPRO_BACKUP_KEEP", "2")
     names = [backup_ops.backup_and_drill()["backup"] for _ in range(3)]
