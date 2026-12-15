@@ -1105,19 +1105,19 @@
           "wave": "v2",
           "priority": "P0",
           "next": "Add provider-specific raw-response fixtures for schema drift and publish per-network capability status; integrate #478 after #457.",
-          "evidence": "Draft backend [PR #457](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/457), exact head 709f72ecdfbc46382f8debc091fdc0499d6adec0, passed all six exact-head workflows (Linux/Windows each 1,188 passed/1 warning); fixtures normalize the versioned coverage contract for 40 registered adapters but do not exercise each provider's raw payload parser. Dependent UI [PR #478](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/478), exact head de45ce026aadd022ebd2052997b85fef07e3e826, adds page-only coverage/status/evidence/warnings to wallet history without raw cursor, numeric confidence, or full-history claims. Node syntax checks passed and the focused Node test passed 8/8; no hosted workflow is attached because #478 targets #457's feature branch. Both PRs remain open/unmerged; raw provider schema drift fixtures and production validation remain.",
+          "evidence": "Backend PR #457 (https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/457), exact head 709f72ecdfbc46382f8debc091fdc0499d6adec0, has six successful exact-head workflows (Linux/Windows each passed 1,188 tests with 1 warning): [run 49064724525](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49064724525); [run 49064724521](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49064724521); [run 49064724563](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49064724563); [run 49064724562](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49064724562); [run 49064724584](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49064724584); [run 49064724582](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49064724582). It adds a versioned coverage contract but does not validate each provider raw payload schema. Dependent UI PR #478 (https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/478), current exact head 2a5e7ad6d36588c180af75f99212907abb501ab0, is based on #457 at 709f72ecdfbc46382f8debc091fdc0499d6adec0; no hosted runs are attached to this feature-base PR. On Windows, frontend syntax checks passed and the focused history coverage UI suite passed 11/11. Both PRs are open/unmerged; provider-specific schema drift fixtures and production validation remain. Status IN PROGRESS.",
           "active_execution": {
             "agent_id": "/root/frontend_s55",
             "role": "Frontend Engineering",
             "branch": "feat/s2-16-history-coverage-ui",
-            "latest_commit": "de45ce026aadd022ebd2052997b85fef07e3e826",
+            "latest_commit": "2a5e7ad6d36588c180af75f99212907abb501ab0",
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/478",
             "agent_active": false,
-            "activity": "Focused Node coverage tests passed 8/8; dependent PR awaits #457 integration and review.",
-            "stage": "Focused tests passed; no hosted workflow on dependent feature-base PR",
+            "activity": "PR #457 exact-head hosted checks passed. Dependent PR #478 exact head passed Windows frontend syntax checks and 11/11 focused UI tests; no hosted runs because it targets #457. Work is idle pending review/integration.",
+            "stage": "Backend exact-head CI passed; dependent UI focused tests passed; integration and review remain",
             "workflow_runs": [],
-            "verified_at": "2026-12-13 07:43:23 UTC",
-            "stale": true
+            "verified_at": "2026-12-15 22:29 UTC",
+            "stale": false
           },
           "acceptance_expansion_2026_12_13": "Per-result provenance, freshness, historical completeness and duplicate/missing-source disclosures across frontend/API.",
           "subtasks": [
