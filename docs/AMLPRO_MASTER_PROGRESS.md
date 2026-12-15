@@ -1,3 +1,12 @@
+## Hosted CI checkpoint for progress sync - 2026-12-16
+
+- PR #401 exact head b8074082f4d12203c3db26907072f3af70b49462: Linux backend passed 1,139 tests with 1 warning, including 	est_roadmap_md_is_in_sync_with_the_json; frontend syntax, security, browser security and commercial entitlement workflows passed. Windows regression and live-network smoke were still running at observation.
+- This result applies to b807408; the active-row correction now in this branch will receive its own exact-head workflows.
+
+## Active-row staleness correction - 2026-12-16
+
+- The saved S13.7.01 heartbeat was from 2026-12-15 and no agent/workflow remains active on that task. Its activity metadata is now stale and inactive; the task remains IN PROGRESS and its BitcoinHeist evidence is unchanged. The generated roadmap removes the green marker. No task status or progress percentage changed.
+
 ## Roadmap consistency test checkpoint - 2026-12-16
 
 - On the updated roadmap tree, Python 3.12 ran scripts/roadmap.py and scripts/roadmap.py --check successfully. The focused suite ackend/tests/test_roadmap.py passed 10/10 using the isolated Python 3.12 environment.

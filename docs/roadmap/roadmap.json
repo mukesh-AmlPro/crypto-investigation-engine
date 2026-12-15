@@ -5894,12 +5894,12 @@
                 "base_branch": "main",
                 "base_sha": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
                 "latest_commit": "69fb26a516668ef0843e59e0289014e56090ed25",
-                "agent_active": true,
-                "activity": "Auditing BitcoinHeist source eligibility, central importer limits and storage capacity",
-                "stage": "Analysing",
+                "agent_active": false,
+                "activity": "Prior BitcoinHeist source-rights, counts, importer and storage audit checkpoint is saved; no live execution remains. Dataset is quarantined pending upstream-rights, capacity, overlap and evaluation gates.",
+                "stage": "Checkpoint saved; legal and capacity gates pending",
                 "workflow_runs": [],
                 "verified_at": "2026-12-15 21:16:50 UTC",
-                "stale": false
+                "stale": true
               }
             }
           ],
