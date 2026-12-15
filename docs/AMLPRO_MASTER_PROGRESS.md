@@ -454,3 +454,10 @@ Production acceptance (signed in as the owner, 2026-12-11 ~01:05 IST): case `AML
 - S4.7 remains IN PROGRESS. No status, accepted evidence, or completion percentage changed. Register remains 538 entries: parent weighted 38.95% (V1 100.00%, V2 14.93%); subtask weighted 0.91%.
 - At PR #401 head `c235c3c5c9a772b444915b6775f0dae809bfbe26`, frontend, security, browser-security and commercial workflows passed; backend and live-network workflows remained in progress. Local generator and `--check` passed at the previous published checkpoint; this new update will trigger fresh checks.
 - No owner changes were touched; no main merge, production deployment, paid service, or risk-model activation occurred.
+
+## S4.7 exact-head CI checkpoint - 2026-12-16
+
+- PR #439 exact head `ae77cdc559dad1aababe92f03af71b6b98cbdeb9`: security, frontend syntax and commercial entitlement workflows passed. Backend, browser-security, live-network and ChainGate RPC probe workflows remain in progress (run IDs 49672644422, 49672644408, 49672644552, 49672644434 respectively). No terminal result is inferred for those runs.
+- The focused local checks recorded above remain valid for this exact code head. The Python pytest cases remain unrun locally because this isolated environment has no pytest/backend packages; hosted backend CI is active.
+- S4.7 remains IN PROGRESS. Progress is unchanged at parent 38.95% (V1 100.00%, V2 14.93%) and subtask 0.91%; 538 unique task entries remain intact.
+- Latest PR #401 head `55358619812a24ac80f63ba765d005bf5010091e`: backend was queued; commercial, frontend and live-network checks were in progress at the last observation. Its next exact-head checks are pending after the current checkpoint publication.
