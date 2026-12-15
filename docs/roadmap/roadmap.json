@@ -2681,8 +2681,8 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "Draft PR #444 exact head `ee644e44d3f9507327e55275a74b93b49e68bf1a` includes watch-relative schedule estimates and full-cycle bookkeeping limited to global polls. Focused regressions cover stale timestamps, missed intervals, queued cycles, manual-only mode, owner isolation, alert delay, sanitized errors and network-scoped state. The prior head `dff235e075e5fd808819108b10226766536addee` had one Linux failure caused by a test expecting `scheduled` while asserting three missed intervals; the assertion was corrected to the implemented `overdue` state. Exact-head workflows are now running; prior results do not verify this head.",
-          "next": "Verify exact-head Linux/Windows, security and live workflows; then review API behavior and integration.",
+          "evidence": "Backend draft [PR #444](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/444), exact head `ee644e44d3f9507327e55275a74b93b49e68bf1a`, passed all six exact-head workflows: backend 49039139501, security 49039139481, frontend 49039139507, commercial 49039139474, browser 49039139479, and live network 49039139490. Dependent UI [PR #467](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/467), latest head `25ff28cf53e91d6fb36bb0863e23e809937fc37b`, passed `node --check` and focused UI tests 6/6 for accessible loading/success/error states; no hosted workflows are attached because the PR targets #444's feature branch. Remains IN PROGRESS pending integration, main-targeted exact-head CI, review and production verification.",
+          "next": "Integrate the #467 UI after #444 review; run exact-head CI against main and verify per-watch health states and scope in production.",
           "active_execution": {
             "agent_id": "/root/backend_s86",
             "role": "Backend Engineering",
@@ -3916,11 +3916,11 @@
         {
           "id": "S8.7",
           "title": "Unified case timeline: chain events, alerts, OSINT, analyst actions and decisions",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "Active frontend work on `feat/s8-7-unified-case-timeline-ui`, based on exact main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`. Duplicate audit found no existing PR for a unified case timeline. Existing APIs provide timestamps for case events, notes/findings, evidence, final-decision events, assistant runs, and review decisions; case links provide only added time, and OSINT lookup history is not persisted. UI work will label added time separately from chain/source time and show missing OSINT ordering as unavailable. Tests and PR are pending.",
-          "next": "Build a typed chronological view from authorized case records with explicit timestamp/provenance labels and unavailable ordering; add focused regressions.",
+          "evidence": "Draft [PR #447](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/447), exact head `f022d0b28b079d7a1b2a9fdbd0e34ea4abc6cdc2`, implements a provenance-labelled timeline from persisted case events, notes/findings, evidence, typed references, assistant runs/reviews, and alerts referenced by case activity. Chronology parsing corrected; missing/invalid timestamps are shown as unknown, and text is escaped. Focused Node suite: 13 passed/0 failed. All six exact-head workflows passed: backend 49069973764, security 49069973789, frontend 49069973831, commercial 49069973763, browser 49069973747, live network 49069973761. PR remains open/unmerged. Limitations: linked transactions show added-to-case time unless a provider time is present in an alert; OSINT lookup history is not persisted; this is a partial timeline of stored records. CODE COMPLETE only; review/integration and authorized production verification remain.",
+          "next": "Review and integrate PR #447; verify alert and evidence provenance in the authorized production workflow; keep missing OSINT lookup history and source-event timestamps explicit.",
           "active_execution": {
             "agent_id": "/root/frontend_s55",
             "role": "Frontend Engineering",
@@ -3940,9 +3940,9 @@
             {
               "id": "S8.7.01",
               "title": "Customer monitoring case timeline",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "PR #447 exact head f022d0b28b079d7a1b2a9fdbd0e34ea4abc6cdc2 renders linked monitoring alerts and case activity in the unified timeline. Focused Node tests passed 13/13; backend, security, frontend, commercial, browser and live-network exact-head workflows passed (runs 49069973764, 49069973789, 49069973831, 49069973763, 49069973747, 49069973761). PR is open/unmerged; production verification remains pending.",
+              "next": "Review/integrate PR #447 and verify the stored-alert timeline in an authorized production workflow."
             }
           ]
         },
@@ -5879,32 +5879,32 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Complete BitcoinHeist upstream attribution/source-rights review, approved-source overlap checks, and central importer/storage/quota assessment; keep the dataset quarantined until all permission and capacity gates pass.",
+          "next": "Complete upstream study attribution/rights and approved-source overlap review; specify a permission-gated streaming/dry-run importer and confirm measured volume headroom/backup capacity before any import.",
           "subtasks": [
             {
               "id": "S13.7.01",
               "title": "Open-source and commercial data permission register",
               "status": "IN PROGRESS",
-              "evidence": "UCI BitcoinHeist dataset candidate audited from official 225 MB CSV archive; local archive 116,104,947 bytes, entry 235,882,597 bytes, ZIP CRC passed, computed SHA-256 CDF3BB34199367B08285CF7F9C1DB06C4A262D353AA596055E97DB77F4514E5B. UCI declares CC BY 4.0; upstream study-source rights and commercial integration not independently cleared. Counts and limitations are documented; data remains outside Git/repo and no production import occurred.",
-              "next": "Verify underlying study/source rights and attribution; check overlap only against approved AMLPro intelligence; inspect central schema and verified zero-cost storage; then run a non-writing importer dry run.",
+              "evidence": "UCI BitcoinHeist dataset candidate audited from official 225 MB CSV archive; local archive 116,104,947 bytes, entry 235,882,597 bytes, ZIP CRC passed, computed SHA-256 CDF3BB34199367B08285CF7F9C1DB06C4A262D353AA596055E97DB77F4514E5B. UCI declares CC BY 4.0; upstream study-source rights and commercial integration not independently cleared. Counts and limitations are documented; data remains outside Git/repo and no production import occurred. The existing central label importer is a Super Admin CSV/JSON upload capped at 5 MiB and row-by-row; Railway reports a 500 MB mounted production volume but not measured free volume space. The full raw CSV is 235,882,597 bytes. Dataset remains quarantined; no import or deployment.",
+              "next": "Resolve source rights and approved-source overlap; build and test a bounded streaming dry-run/import path only after measured zero-cost storage, quota and backup capacity gates.",
               "active_execution": {
                 "agent_id": "/root",
                 "role": "Master Coordinator",
                 "branch": "docs/expanded-v2-crime-prevention-2029",
                 "base_branch": "main",
                 "base_sha": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
-                "latest_commit": "3417f1f3a67206dbc178d156eb0d78eadb127352",
+                "latest_commit": "69fb26a516668ef0843e59e0289014e56090ed25",
                 "agent_active": true,
-                "activity": "Auditing BitcoinHeist dataset rights and import eligibility; no production import",
+                "activity": "Auditing BitcoinHeist source eligibility, central importer limits and storage capacity",
                 "stage": "Analysing",
                 "workflow_runs": [],
-                "verified_at": "2026-12-15 21:01:29 UTC",
+                "verified_at": "2026-12-15 21:16:50 UTC",
                 "stale": false
               }
             }
           ],
           "acceptance_expansion_2026_12_13": "Inventory each candidate dataset/file with source commit, format, byte size, observed records, chain-valid unique addresses, duplicates/invalids, original upstream, attribution metadata, source-specific commercial/caching/display/export/retention rights and import decision. Unknown permissions or unverified counts must not enter production. BitcoinHeist is a candidate source only: record the UCI CC BY 4.0 attribution and modification notice, independently review upstream study label provenance, and retain historical/white-label uncertainty. Require address-disjoint and temporal validation before model use; never equate white labels with benign status.",
-          "evidence": "BitcoinHeist UCI 526 source audit on PR #401 (2026-12-16): official CC BY 4.0 page and 2,916,697-row archive; local ZIP CRC verified, SHA-256 CDF3BB34199367B08285CF7F9C1DB06C4A262D353AA596055E97DB77F4514E5B. Stream parse: 2,631,094 unique valid BTC addresses; 41,413 ransomware-labelled observations over 20,849 unique addresses; 2,875,280 white-labelled valid observations over 2,610,245 unique addresses; 4 invalid addresses; zero duplicate valid full rows or address-day keys. White is not confirmed safe; attribution/currentness and upstream rights remain review gates. No import or model accuracy claim. See docs/roadmap/ATTACHMENT_DEDUP_RISK_INTELLIGENCE_REVIEW.md."
+          "evidence": "BitcoinHeist UCI 526 source audit on PR #401 (2026-12-16): official CC BY 4.0 page and 2,916,697-row archive; local ZIP CRC verified, SHA-256 CDF3BB34199367B08285CF7F9C1DB06C4A262D353AA596055E97DB77F4514E5B. Stream parse: 2,631,094 unique valid BTC addresses; 41,413 ransomware-labelled observations over 20,849 unique addresses; 2,875,280 white-labelled valid observations over 2,610,245 unique addresses; 4 invalid addresses; zero duplicate valid full rows or address-day keys. White is not confirmed safe; attribution/currentness and upstream rights remain review gates. No import or model accuracy claim. See docs/roadmap/ATTACHMENT_DEDUP_RISK_INTELLIGENCE_REVIEW.md. Read-only architecture/storage check: the current public Super Admin label import is limited to 5 MiB, reads the upload into memory, accepts CSV/JSON and inserts rows individually (`backend/app/intel/labels.py`, import_labels); this cannot load the 235,882,597-byte CSV. Railway reports one 500 MB production volume mounted at `/var/lib/amlpro`; the service-level disk metric is not attributable to the volume, so actual free volume headroom is unknown. No data import or production change was made."
         },
         {
           "id": "S13.8",
