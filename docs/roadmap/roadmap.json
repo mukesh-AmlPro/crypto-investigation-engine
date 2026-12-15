@@ -3367,13 +3367,13 @@
           "wave": "v2",
           "priority": "P0",
           "next": "Dispute table, review UI, label history; never overwrite silently",
-          "evidence": "Backend dispute intake/review support is present. [PR #464](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/464), exact head `3b6bdc5d0a367af9e6c589000926db75f1d75a27`; six of six exact-head workflows passed ([checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/3b6bdc5d0a367af9e6c589000926db75f1d75a27/checks)). UI, consumer notifications, immutable label versions and dependent rescoring remain open; IN PROGRESS. #472 0893fb25 preserves disabled review decisions on failure and ignores stale refreshes. Ten local tests passed. No hosted runs on the dependent branch. #464 e8554d3e rejects duplicate review starts, preserves the first rationale and orders tied events. Six local dispute and RBAC tests and six hosted checks passed.",
+          "evidence": "Backend PR #464 (https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/464), current exact head `e8554d3edc547d0e1afdf244e31d0de5a602b9b1`, is open with six successful exact-head workflows. UI PR #472 (https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/472), exact head `0893fb25498e42a0dd69d7c61df92d4dac6fd424`, passed Windows syntax and focused UI tests (10/10); no hosted runs are attached because it targets a feature branch. Its base is older backend head `3b6bdc5d0a367af9e6c589000926db75f1d75a27`, so refresh and combined integration remain. Consumer notifications, immutable label versions and dependent rescoring remain open. Both PRs are unmerged; status remains IN PROGRESS.",
           "subtasks": [
             {
               "id": "S7.13.01",
               "title": "Entity attribution dispute and appeal tracking",
               "status": "IN PROGRESS",
-              "evidence": "#464 e8554d3e retains an ordered correction history. Appeals and dependent re-evaluation still need review.",
+              "evidence": "Backend PR #464 current head `e8554d3edc547d0e1afdf244e31d0de5a602b9b1` retains ordered correction history; appeal handling and dependent re-evaluation remain open. UI PR #472 is based on the earlier backend head and still needs refresh and review. Status remains IN PROGRESS.",
               "next": "Verify appeal handling and case impact after review of the correction workflow."
             }
           ]
