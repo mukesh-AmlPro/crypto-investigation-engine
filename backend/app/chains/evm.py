@@ -11,7 +11,7 @@ import httpx
 
 from app.chains import chaingate
 from app.chains.base import (ChainError, ChainAdapter, InvalidCursor, NotConfigured, NotFound, RateLimited, SourceUnavailable,
-                             decode_json_cursor, scaled, transfer, ts_iso)
+                             decode_json_cursor, now_iso, scaled, transfer, ts_iso)
 from app.chains.abi import function_selector, function_signature
 from app.intel.evm_bridge import decode_hyperlane_message_logs
 
