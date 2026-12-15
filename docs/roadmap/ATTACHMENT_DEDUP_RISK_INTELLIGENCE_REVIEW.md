@@ -215,3 +215,35 @@ Tree manifest for commit `ba96d497075fe25d98100eefba85b3e9ce7aada0`: 36 files, 2
 | `datasets/solana-wallet-and-program-labels/test_tx_history.json` | 441335 | `62807645451b44bf1d58bc88333189d006173080` | EXCLUDED TEST FIXTURE |
 | `datasets/solana-wallet-and-program-labels/vybe_identified_accounts.json` | 199222 | `ace9a1c948bdbc14024ba5b8783db447c13aa5b6` | Dataset file; rights blocked pending upstream clearance |
 | `datasets/solana-wallet-and-program-labels/vybe_identified_programs.json` | 13448 | `d2edd9eff8bb56b4b7f164fd03a4e64d500694c9` | Dataset file; rights blocked pending upstream clearance |
+
+
+### Maximum quality stack screen (2026-12-16; dependency comparison, not an install approval)
+
+**Repository state inspected:** remote `main` is `c87ea5a2de791a212dc84a23b30e1ea34c21c407`. Its `backend/requirements.txt` blob is `2fb223a86765fe73ffa9b14c4992901c7dcf8d6f`; it directly declares FastAPI, Uvicorn, Pydantic, pytest/pytest-asyncio, HTTPX, cryptography, ReportLab, openpyxl, OpenTelemetry API (<1.46), websockets and defusedxml. The current checkout also has the same general test/security pattern, but it is on a user-dirty feature branch and was not used as a basis for dependency edits. No root `package.json` exists; this check did not establish the full frontend lockfile/dependency inventory. Existing CI already runs pytest and pip-audit; cryptography is used for encrypted evidence/backup paths; OpenTelemetry API is present with an explicit compatibility cap. No dependency was installed or changed.
+
+The following is a **screening decision only**, based on repository license pages and existing declared use. It is not a release-tag license audit: exact release tags/SHAs, complete transitive SBOMs, optional extras, model weights and dataset rights must be pinned and reviewed before addition. A permissive source-code license does not clear model weights, datasets, or upstream data. Each GitHub link points to the upstream license/source location for follow-up verification.
+
+| Candidate | Upstream license screen | AMLPro overlap / possible narrow value | Decision |
+|---|---|---|---|
+| scikit-learn | BSD-3-Clause (project-distributed; verify exact release and full NumPy/SciPy/joblib/threadpoolctl dependency licenses) | Candidate offline evaluation/calibration only; no eligible labeled corpus or baseline demonstrated here. | Defer; no model or weights cleared |
+| SciPy | BSD-3-Clause | Likely transitive/heavy for numeric analysis; existing rule-based engine has no measured workload showing need. | Defer pending profiling |
+| NetworkX | BSD-3-Clause | Potential readable reference for graph algorithms; AMLPro has existing bounded tracing/graph code and no parity benchmark has established a gap. | Benchmark candidate under S3.21/S13.8, not adopted |
+| rustworkx | Apache-2.0 | Potential graph-performance candidate; native extension/build and wheel coverage need Windows/Linux validation against AMLPro graphs. | Benchmark candidate only |
+| XGBoost | Apache-2.0 | ML classifier would need legally eligible labels, temporal holdout and calibration; dependency/runtime footprint not justified yet. | Defer; model/data rights and validation absent |
+| LightGBM | MIT | Same unproven model need; native runtime and model/data rights require review. | Defer |
+| PyTorch Geometric | MIT (verify pinned release and PyTorch/CUDA/CPU dependency matrix) | Graph ML adds substantial runtime/hardware and training-data requirements. | Operationally unsuitable for current 8GB/zero-spend baseline absent evidence |
+| SHAP | MIT | Explanation library depends on model/numeric stack; cannot make unsupported models reliable or explanations causal. | Defer with model adoption |
+| Polars | MIT OR Apache-2.0 dual license in upstream project; verify exact wheel/transitive licenses | Candidate for bulk offline parsing if current importer benchmark shows a bottleneck; does not clear source dataset rights. | Benchmark candidate; no demonstrated need |
+| DuckDB | MIT | Useful analytical scans; must not replace/duplicate the shared SQLite operational database absent a measured analytical bottleneck. | Defer; no migration or second operational DB |
+| Hypothesis | MPL-2.0 project license (restricted/review-required under AMLPro policy) | Property-based tests could add value, but current fixtures/pytest already exist. | Do not add unless legal compatibility is approved; first assess lightweight custom/property coverage |
+| pytest | MIT | Already declared and used by backend CI. | Already present; no duplicate addition |
+| Pandera | BSD-3-Clause (verify exact release/transitives) | Could validate tabular imports; current CSV/JSON validations and schemas must be compared before adding another validation layer. | Defer; profile/coverage gap first |
+| OpenZeppelin merkle-tree | MIT | Candidate only if existing evidence manifest lacks interoperable Merkle proofs; evidence-integrity implementation already exists. | Compare against current implementation; no replacement justified |
+| pyca/cryptography | Apache-2.0 OR BSD-3-Clause | Already declared and used for encryption. | Already present; preserve existing reviewed implementation |
+| pip-audit | Apache-2.0 | Already invoked in security workflow. | Already present; no duplicate workflow/dependency |
+| OpenTelemetry Python | Apache-2.0 | API dependency already present; current cap documents a FastAPI compatibility issue. | Existing; do not upgrade cap until compatibility test passes |
+| Locust | MIT | Optional load-test tool; first use current test client and measurements to define an actual workload. | Defer until baseline workload/CI resource budget is defined |
+
+**Evidence and integration mapping:** use existing S2.16 (schema regression), S3.21 (trace validation), S7.18 (risk calibration), S13.7 (dataset permissions) and S13.8 (independent benchmark) IDs only. This evaluation creates no roadmap entries, changes no acceptance status and makes no accuracy, latency, precision, recall or cost claim. No separate quality benchmark register was found or created in this check; actual baseline/sample/confidence measurements remain pending under those existing tasks.
+
+**Next verification gate:** pin candidate release/tag SHAs; inspect each exact license text and SPDX metadata; resolve direct and transitive dependencies with the repository SBOM/audit workflow; verify supported Python/OS/CPU hardware; then compare candidate performance with the existing implementation on frozen, legally eligible AMLPro workloads. For any model, separately clear dataset provenance and weights, define temporal independent holdouts, report confidence intervals and error categories, and keep activation behind the existing owner approval gate. Additional spending incurred: zero.
