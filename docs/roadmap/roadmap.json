@@ -5905,7 +5905,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Complete upstream study attribution/rights and approved-source overlap review; specify a permission-gated streaming/dry-run importer and confirm measured volume headroom/backup capacity before any import.",
+          "next": "Obtain/verifiably document upstream permission and attribution chain; then complete source overlap, storage headroom, dry-run importer and independent validation gates before any import.",
           "subtasks": [
             {
               "id": "S13.7.01",
@@ -5930,7 +5930,7 @@
             }
           ],
           "acceptance_expansion_2026_12_13": "Inventory each candidate dataset/file with source commit, format, byte size, observed records, chain-valid unique addresses, duplicates/invalids, original upstream, attribution metadata, source-specific commercial/caching/display/export/retention rights and import decision. Unknown permissions or unverified counts must not enter production. BitcoinHeist is a candidate source only: record the UCI CC BY 4.0 attribution and modification notice, independently review upstream study label provenance, and retain historical/white-label uncertainty. Require address-disjoint and temporal validation before model use; never equate white labels with benign status.",
-          "evidence": "BitcoinHeist UCI 526 source audit on PR #401 (2026-12-16): official CC BY 4.0 page and 2,916,697-row archive; local ZIP CRC verified, SHA-256 CDF3BB34199367B08285CF7F9C1DB06C4A262D353AA596055E97DB77F4514E5B. Stream parse: 2,631,094 unique valid BTC addresses; 41,413 ransomware-labelled observations over 20,849 unique addresses; 2,875,280 white-labelled valid observations over 2,610,245 unique addresses; 4 invalid addresses; zero duplicate valid full rows or address-day keys. White is not confirmed safe; attribution/currentness and upstream rights remain review gates. No import or model accuracy claim. See docs/roadmap/ATTACHMENT_DEDUP_RISK_INTELLIGENCE_REVIEW.md. Read-only architecture/storage check: the current public Super Admin label import is limited to 5 MiB, reads the upload into memory, accepts CSV/JSON and inserts rows individually (`backend/app/intel/labels.py`, import_labels); this cannot load the 235,882,597-byte CSV. Railway reports one 500 MB production volume mounted at `/var/lib/amlpro`; the service-level disk metric is not attributable to the volume, so actual free volume headroom is unknown. No data import or production change was made."
+          "evidence": "BitcoinHeist UCI 526 legal-source update (2026-12-16): UCI dataset page declares CC BY 4.0; the license allows commercial sharing/adaptation with attribution, license link and change disclosure. UCI donation policy requires donor permission, but cited Montreal/Princeton/Padua label grants are not individually documented on the dataset page. UCI-level grant verified; upstream chain-of-title remains unverified, so dataset stays QUARANTINED / NOT IMPORTED and commercial ingestion/model training are blocked. Full source and count evidence: docs/DATA_SOURCES.md and docs/roadmap/ATTACHMENT_DEDUP_RISK_INTELLIGENCE_REVIEW.md. No risk-model accuracy claim."
         },
         {
           "id": "S13.8",

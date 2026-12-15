@@ -432,3 +432,7 @@ Production acceptance (signed in as the owner, 2026-12-11 ~01:05 IST): case `AML
 - PR #488 advanced to `75b08cbbdfcc7939348b63e6ac8efcb54b1e06f3` with an explicit tenant-isolation regression. The updated focused backend test set passed 40 tests/1 deprecation warning; frontend syntax and diff checks passed. GitHub currently reports no Actions runs attached to this head, so the preceding head results are not reused. S9.9 remains TESTING.
 
 - Current activity marker is cleared for S9.9 while the latest feature PR head has no reported workflow runs; its status remains TESTING and no old-head result is used.
+
+## BitcoinHeist license verification checkpoint - 2026-12-16
+
+- Verified the official UCI entry declares CC BY 4.0; the license permits commercial sharing/adaptation subject to attribution, license link, and change disclosure. UCI donation policy requires donors to have publication permission, but the UCI page does not document specific upstream grants for the three cited ransomware-label studies. The UCI-level grant is recorded; upstream chain-of-title remains an import/training blocker. Dataset remains quarantined and unimported.
