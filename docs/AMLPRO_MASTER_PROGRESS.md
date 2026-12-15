@@ -436,3 +436,12 @@ Production acceptance (signed in as the owner, 2026-12-11 ~01:05 IST): case `AML
 ## BitcoinHeist license verification checkpoint - 2026-12-16
 
 - Verified the official UCI entry declares CC BY 4.0; the license permits commercial sharing/adaptation subject to attribution, license link, and change disclosure. UCI donation policy requires donors to have publication permission, but the UCI page does not document specific upstream grants for the three cited ransomware-label studies. The UCI-level grant is recorded; upstream chain-of-title remains an import/training blocker. Dataset remains quarantined and unimported.
+
+## S4.7 contract evidence checkpoint - 2026-12-16
+
+- Reconciled the existing contract-evidence UI PR #439 against `backend/app/intel/mev_proxy.py`: the read-only `/api/v1/intel/proxy/{network}/{address}` endpoint already provides decoded standard proxy slot addresses, evidence notes and independent source/retrieval provenance. Updated PR #439 to display that separately from explorer-reported ABI/verification metadata; retained explicit limits for unavailable raw storage words, creator, creation transaction and owner/admin role calls.
+- Branch `feat/s4-7-contract-evidence-ui`, commit `f0169877a0cfa6c7a897a1c86472842c262e598f`, PR #439 remains open and unmerged. Local `node --check frontend/intel.js` passed; `node --test scripts/tests/test_contract_evidence_ui.cjs` passed 6/6; `git diff --check` passed.
+- Exact-head Actions are active: backend 49671112460, security 49671112405, frontend syntax 49671112590, commercial 49671113613, browser security 49671112413, live-network 49671112431 (queued at last observation). No prior-head workflow result is reused.
+- S4.7 remains IN PROGRESS. Status, accepted evidence, and percentages did not change. Structural register remains 209 parent tasks + 329 subtasks = 538 entries; parent-weighted completion 38.95% (V1 100.00%, V2 14.93%) and subtask-weighted completion 0.91%.
+- The latest PR #401 exact head observed for roadmap publication is `2416dc324d2cf460501af1040f66360371822eff`; its backend and live-network workflows were in progress, with frontend syntax, security, browser-security and commercial checks successful. Local `py -3.12 scripts/roadmap.py` and `py -3.12 scripts/roadmap.py --check` passed. The focused roadmap pytest suite was not available in this isolated Python environment (`pytest` is not installed).
+- Owner's dirty workspace remains untouched. No main merge, production deployment, paid service or risk-model activation occurred.
