@@ -3397,14 +3397,14 @@
           "wave": "v2",
           "priority": "P0",
           "next": "Integrate dispute intake backend and review UI; run combined permission, tenant-isolation, accessibility and browser regressions on a main-targeted candidate.",
-          "evidence": "Backend PR #464 exact head e8554d3edc547d0e1afdf244e31d0de5a602b9b1 passed all six exact-head workflows (frontend 49122659681, commercial 49122659518, security 49122659568, browser 49122659549, live 49122659606, backend 49122659617). Dependent UI PR #472 exact head 0893fb25498e42a0dd69d7c61df92d4dac6fd424 passed node syntax, focused UI tests 10/10, and diff check. UI branch targets PR #464, so no main-targeted hosted run exists. Both PRs open/unmerged; API/UI integration and production review remain.",
+          "evidence": "Backend PR #464 (https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/464), exact head `e8554d3edc547d0e1afdf244e31d0de5a602b9b1`, passed six exact-head workflows. UI PR #472 (https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/472), combined head `73328384438fbd8117fbe602dad80995d175ad5c`, now includes that backend head via a normal merge commit. On the combined branch, UI syntax and focused tests passed (10/10); focused backend dispute tests passed (5/5, one Starlette/httpx deprecation warning); diff check passed. No hosted runs have yet been returned for this feature-base UI head. Both PRs are open/unmerged; consumer notifications, immutable label versions, dependent rescoring, review and production verification remain. Status remains IN PROGRESS.",
           "subtasks": [
             {
               "id": "S7.13.01",
               "title": "Entity attribution dispute and appeal tracking",
               "status": "IN PROGRESS",
-              "evidence": "Backend PR #464 current head `e8554d3edc547d0e1afdf244e31d0de5a602b9b1` retains ordered correction history; appeal handling and dependent re-evaluation remain open. UI PR #472 is based on the earlier backend head and still needs refresh and review. Status remains IN PROGRESS.",
-              "next": "Verify appeal handling and case impact after review of the correction workflow."
+              "evidence": "Backend PR #464 exact head `e8554d3edc547d0e1afdf244e31d0de5a602b9b1` has six successful exact-head workflows and retains ordered correction events. UI PR #472 combined head `73328384438fbd8117fbe602dad80995d175ad5c` includes the backend head and passed focused UI tests (10/10) plus focused backend dispute tests (5/5). Appeal handling, immutable label versions and dependent re-evaluation remain open. Both PRs are unmerged; status remains IN PROGRESS.",
+              "next": "Verify appeal/review transitions, case impact and dependent re-evaluation; then complete combined authorization, tenant-isolation and browser verification."
             }
           ],
           "evidence_history": [
