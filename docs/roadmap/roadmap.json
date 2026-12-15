@@ -3368,8 +3368,8 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "next": "Disposition on screening results and alerts; feeds case decision log",
-          "evidence": "Backend PR #463 (https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/463), exact head `1c980882bd17145a2d8fce009d9c417f74885a7d`, remains open; all six exact-head workflows passed. UI PR #465 (https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/465), exact head `0d1614a39a5cb5513f2c7c43ca53a1157d9c9018`, remains open; all six exact-head workflow runs passed. On that exact UI head, Windows `node --check frontend/screening-dispositions.js` and `focused Node UI suite` passed (9/9). PR #465 targets main rather than #463, so combined API/UI compatibility has not been demonstrated. Case decision-log integration and production verification remain; neither PR is merged. Status remains IN PROGRESS.",
+          "next": "Verify combined-head hosted workflows; integrate analyst decisions with the case decision log and test permissions, tenant isolation, history and regression.",
+          "evidence": "Backend PR #463 (https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/463), exact head `1c980882bd17145a2d8fce009d9c417f74885a7d`, passed all six exact-head workflows. UI PR #465 (https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/465), combined head `d7d5623cf35e9f33555a4e7c9042182edf8cd4bb`, now includes the backend head via a normal merge commit. On the combined branch, UI syntax and focused tests passed (9/9); focused backend disposition/scope tests passed (12/12, one Starlette/httpx deprecation warning); diff check passed. No hosted runs have yet been returned for the combined UI head. Both PRs are open/unmerged; case decision-log integration, broader combined regression and production verification remain. Status remains IN PROGRESS.",
           "acceptance_expansion_2026_12_13": "Unified wallet/transaction/deposit/withdrawal KYT review with reasoned disposition and evidence linkage."
         },
         {

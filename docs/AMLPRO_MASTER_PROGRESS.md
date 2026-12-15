@@ -503,3 +503,10 @@ Production acceptance (signed in as the owner, 2026-12-11 ~01:05 IST): case `AML
 - Backend PR #466 exact head `ff7f9259380ee0bdba1ed579f643f3ba2e2b9180` has six successful exact-head workflows (49118616708, 49118616666, 49118616820, 49118616697, 49118616724, 49118616770).
 - UI PR #471 branch was refreshed with that backend head using merge commit `f5990a4dfe259e9f5b8b03fe1f5c7afcc7c17403`. Combined branch local checks: node syntax passed; UI tests 8/8; focused backend tests 4/4 with one deprecation warning; diff check passed. GitHub returned no hosted runs for this feature-base PR head.
 - Both PRs remain open/unmerged. S7.11 remains IN PROGRESS; wallet-profile history is bounded and does not yet satisfy case/transaction scope, retention, full review or production acceptance.
+
+
+## S7.10 verified integration checkpoint - 2026-12-16
+
+- Backend PR #463 exact head `1c980882bd17145a2d8fce009d9c417f74885a7d` has six successful hosted workflows. UI PR #465 now includes that backend head through normal merge commit `d7d5623cf35e9f33555a4e7c9042182edf8cd4bb`.
+- Combined branch checks: UI syntax and tests 9/9 passed; backend disposition and launch-scope tests 12/12 passed with one deprecation warning; diff check passed. No hosted runs have yet been returned for the combined head.
+- Both PRs remain open/unmerged. S7.10 remains IN PROGRESS pending combined hosted CI, case decision-log integration, broader regression and production verification.
