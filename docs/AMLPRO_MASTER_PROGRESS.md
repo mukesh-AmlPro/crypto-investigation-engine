@@ -1,6 +1,12 @@
+## Backup restore-drill checkpoint - 2026-12-16
+
+- Open PR #487 (https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/487), exact head f225e11657940e2f02a77acc3b4c7f6a72483404, now includes a fail-closed restore-drill check and a regression for an unavailable audit-chain verifier. Linux and Windows backend suites each passed 1,139 tests, 1 warning; all six exact-head workflows passed (backend 49651397278, security 49651397259, frontend 49651397276, commercial 49651397479, browser 49651397307, live network 49651397263).
+- S1.7 retains its original V1 production acceptance and status. The encrypted-backup follow-up is open/unmerged and does not count as accepted expanded recovery: production key provisioning and deployed recovery verification remain outstanding; weekly owner-held downloads, independent off-site storage, and capacity-safe retention also remain open.
+- No production secret, merge or deployment was changed.
+
 ## Latest progress-sync checkpoint · 2026-12-16
 
-- PR #401 roadmap branch exact head 185efc86ccd18afb403e949ed3370ff75cd055b1. The previously failing exact-head consistency workflow on 1ebd0387f89c4f6095d15b3dc39bd49d9c8bd68 identified stale generated section text: the canonical renderer computes S8 V2 as 12.00%, while the checked-in Markdown showed 11.50%. Rebuilt ROADMAP.md using Python 3.12 and scripts/roadmap.py; python scripts/roadmap.py --check exits 0.
+- PR #401 roadmap branch exact head 185efc86ccd18afb403e949ed3370ff75cd055b1. The previously failing exact-head consistency workflow on f1ebd0387f89c4f6095d15b3dc39bd49d9c8bd68 identified stale generated section text: the canonical renderer computes S8 V2 as 12.00%, while the checked-in Markdown showed 11.50%. Rebuilt ROADMAP.md using Python 3.12 and scripts/roadmap.py; python scripts/roadmap.py --check exits 0.
 - Structural validation: 13 sections, 209 parents, 329 subtasks, 538 unique task IDs. No roadmap task status, acceptance evidence, or percentage was changed in this renderer correction.
 - Exact-head workflows on 185efc86ccd18afb403e949ed3370ff75cd055b1: commercial and frontend syntax passed; backend, security, browser-security and live-network checks are pending. The prior backend failure is corrected locally and awaits hosted verification.
 - The owner worktree remains dirty and untouched. No merge or deployment occurred.

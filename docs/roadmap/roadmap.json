@@ -66,7 +66,7 @@
           "title": "Daily backup, restore drill after every backup, Super Admin download",
           "status": "ACCEPTED",
           "next": "Owner: download one backup to an encrypted drive every week",
-          "evidence": "tests/test_backup_ops.py; production backup and restore drill passed 2026-12-11 (integrity ok)"
+          "evidence": "tests/test_backup_ops.py; production backup and restore drill passed 2026-12-11 (integrity ok) V1 acceptance evidence retained. Encrypted-database follow-up [PR #487](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/487), exact head f225e11657940e2f02a77acc3b4c7f6a72483404: restore drills now fail closed when audit-chain verification is unknown; Linux and Windows each passed 1,139 tests/1 warning and all six exact-head workflows passed. PR remains open/unmerged; production key provisioning, deployed restore verification, weekly off-site downloads and broader DR capacity remain outstanding. This follow-up does not change the accepted V1 status."
         },
         {
           "id": "S1.8",
