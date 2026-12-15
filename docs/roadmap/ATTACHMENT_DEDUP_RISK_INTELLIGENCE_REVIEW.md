@@ -86,7 +86,8 @@ Exact file counts and duplicate-address observations were parsed for Forta and S
 
 ### Backup / recovery acceptance gaps
 
-- Implement encrypted backup payloads and encrypted independent downloads with out-of-band key management; keys must never be in database snapshots, manifests, exports or Git.
+- **Implementation evidence:** PR [#487](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/487), branch `feat/s1-7-encrypted-backups-20261216`, head `94b2c327dcb89082f8b0f1dfb37c5d3962eaf5fb`, implements encrypted consistent SQLite snapshots with AES-256-GCM, fail-closed key handling, SHA-256 manifest verification, encrypted downloads and verified restore/restore-drill handling. Exact-head backend tests passed on Linux and Windows (1,138 passed, 1 warning each); Security, Browser Security, Commercial Entitlements, Frontend Syntax and Live Network workflows also passed. PR is open and unmerged. Production rollout remains unverified because the separate encryption key has not been configured; no secret or deployment was changed.
+- Remaining: provision/escrow the encryption key through the authorized secret manager before rollout; keys must never be in database snapshots, manifests, exports or Git.
 - Add an auditable Super Admin restore flow that verifies source integrity, permissions, encryption, schema and audit-chain state before staged recovery; keep destructive activation behind owner approval and preserve rollback.
 - Add tested incremental/daily plus full/weekly scheduling only when infrastructure capacity and provider charges are demonstrably bounded. Current Railway and R2 options do not meet the verified zero-spend gate.
 - Add permission-aware CSV/JSON exports, audit events, retention/withdrawal handling, and a documented offline owner download/recovery procedure.
