@@ -3414,8 +3414,8 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P2",
-          "next": "Integrate the read-only panel after review of #480/#481; preserve source provenance and interpretation limits in the case workflow.",
-          "evidence": "Draft backend [PR #480](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/480), exact head 402cb3be8037c7be2e49263499cc10f4fe2389d4, fixes the classification fixture mismatch. Exact-head Linux and Windows each passed 1,141 tests/1 warning; frontend syntax, security, browser, commercial, configured-source, Tier-1 and all-registered checks passed ([backend](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49085413103), [live](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49085413161)). Dependent UI [PR #481](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/481), latest head 2cbda4934f4f85fac27fc51040e64e8fe71e2bfe, targets #480 and passed JS syntax plus focused Node tests 7/7; hosted checks are not attached to this feature-base PR. Source-category comparison remains read-only and does not prove truth or address ownership or mutate risk scores. Both PRs remain open/unmerged; downstream integration and review remain. PR #481 at 802c6a91. Inconsistent source counts rejected. Local 8/8 passed. CI No runs, depends on #480. Verification refresh 2026-12-16: PR #480 exact head 402cb3be8037c7be2e49263499cc10f4fe2389d4 remains open and all six recorded workflows passed. Dependent PR #481 current head 802c6a91455a1b53b41a9e7a469e14e92ff52e13 has no hosted runs because it targets #480; Windows local `node --check frontend/intelreview.js` and `focused S7.14 UI suite` passed (8/8). PRs remain unmerged; no acceptance transition.",
+          "next": "Integrate API and UI against a reviewed base; run combined tenant-isolation and browser regression checks on a main-targeted candidate.",
+          "evidence": "Backend PR #480 exact head 402cb3be8037c7be2e49263499cc10f4fe2389d4 adds authenticated, tenant-scoped source-category comparison without label/risk mutation; all six exact-head workflows passed (backend 49085413103, commercial 49085413085, frontend 49085413128, browser 49085413127, security 49085413181, live 49085413161). Dependent UI PR #481 exact head 802c6a91455a1b53b41a9e7a469e14e92ff52e13 displays source evidence and analyst-review warnings without asserting attribution; node --check frontend/intelreview.js, focused UI tests 8/8, and diff check passed. PR #481 targets #480 and has no hosted main-targeted runs. Both PRs open/unmerged; combined API/UI integration and main-targeted CI remain.",
           "active_execution": {
             "agent_id": "/root/backend_s86",
             "role": "Backend Engineering",
@@ -3476,7 +3476,10 @@
             "related_ui_pr": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/481",
             "ui_head": "802c6a91455a1b53b41a9e7a469e14e92ff52e13",
             "ui_focused_tests": "node --check frontend/intelreview.js; node --test scripts/tests/test_label_divergence_ui.cjs (8 passed)"
-          }
+          },
+          "evidence_history": [
+            "S7.14 exact heads: backend PR #480 402cb3be8037c7be2e49263499cc10f4fe2389d4 passed all six hosted workflows (49085413103, 49085413085, 49085413128, 49085413127, 49085413181, 49085413161). Dependent UI PR #481 802c6a91455a1b53b41a9e7a469e14e92ff52e13 passed node syntax and focused UI tests 8/8; diff check passed. No hosted runs for #481 because it targets #480. Both open/unmerged; API/UI integration and main-targeted tests remain."
+          ]
         },
         {
           "id": "S7.15",

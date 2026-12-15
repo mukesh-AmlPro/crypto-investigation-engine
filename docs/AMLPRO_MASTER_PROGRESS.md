@@ -485,3 +485,8 @@ Production acceptance (signed in as the owner, 2026-12-11 ~01:05 IST): case `AML
 - PR #445 exact head 16a10ef0dc0ed90581669c554d90c16968317db6: current replay UI excludes movements with ambiguous/invalid frame indexes and keeps reverted/unmatched data out of effective replay. Focused UI tests passed 7/7; syntax and diff checks passed.
 - All six exact-head hosted workflows passed: backend 49107697882, security 49107697825, frontend 49107697874, commercial 49107697835, browser 49107697866, live network 49107697841.
 - PR remains open/unmerged. S4.9 stays IN PROGRESS pending review, authorized integration and production evidence; no intermediate-state/simulation or causal inference is claimed.
+
+## S7.14 verified progress checkpoint - 2026-12-16
+
+- Backend PR #480 exact head 402cb3be8037c7be2e49263499cc10f4fe2389d4 passed all six exact-head workflows (49085413103, 49085413085, 49085413128, 49085413127, 49085413181, 49085413161). Dependent UI PR #481 exact head 802c6a91455a1b53b41a9e7a469e14e92ff52e13 passed syntax, focused UI tests 8/8 and diff check.
+- PR #481 targets #480; it has no hosted main-targeted CI. Both PRs remain open/unmerged. S7.14 stays IN PROGRESS pending combined API/UI integration, tenant/browser regression and main-targeted CI. Source category divergence remains an analyst-review condition, not proof of incorrect attribution.
