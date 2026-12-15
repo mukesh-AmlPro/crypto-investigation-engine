@@ -411,3 +411,10 @@ Production acceptance (signed in as the owner, 2026-12-11 ~01:05 IST): case `AML
 2. Sign-up acceptance: create an account with a `+test` alias of the owner Gmail, enter the emailed code, approve it under Users → Sign-up requests, sign in.
 3. Change the Super Admin password (Account security) — sign-in currently uses the email code.
 4. Optional: GitHub Pro for enforced rulesets and more Actions minutes on the private repository.
+
+
+## Roadmap progress checkpoint - 2026-12-16
+
+- Reconciled S9.6 and S9.7 evidence against open PR heads, local test evidence recorded in the task register, and exact-head Actions. S9.6 remains IN PROGRESS despite six green workflows; S9.7 remains IN PROGRESS and records exact failing live run 49117317087 for PR #461. No acceptance transition. See the task rows in ROADMAP.md for exact run links.
+- PR #401 current head `ef7e4fe63726d5209402057b9473c40529e3fc12`: frontend, security, browser and commercial passed; backend and live network remain in progress. Exact head: https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/401
+- Canonical register retains 538 entries (209 parent tasks + 329 subtasks); parent and subtask completion are reported separately in the generated dashboard. No task IDs or acceptance evidence were removed.

@@ -4449,7 +4449,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "Evidence-grounded case summary exists (S9.3) PR #462 at 117fd2ff. Ambiguous wallet citations suppressed. Local 8/8 passed. CI 6/6 passed.",
+          "evidence": "Evidence-grounded wallet explanation PR #462 at 117fd2ff91cc01938a0e8a0177fe963de7efd1bf remains OPEN; focused local suite 8/8 passed. Exact-head checks all SUCCESS: backend 49107643643, frontend 49107643634, security 49107643688, browser 49107643750, live 49107643754, commercial 49107643727. PR: https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/462. No merge or production acceptance; full wallet/transaction/path scope and subtasks remain open.",
           "next": "Same guardrails for wallet, tx and path explanations",
           "subtasks": [
             {
@@ -4474,7 +4474,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "Rule-based playbooks exist #460 262cb0d0 reconciles contradictory history coverage. 25 local tests and six hosted checks passed. #461 bc98827e rejects ambiguous gap links. Seven local tests passed. Hosted smoke blocked by TronGrid HTTP 429, five other checks passed.",
+          "evidence": "Evidence-gap next-step work remains IN PROGRESS. PR #460 head 262cb0d0d8eaf93a5a65765b3a86de2047e758ac: six exact-head checks SUCCESS (backend 49118615627, frontend 49118615632, security 49118615621, browser 49118615615, live 49118615617, commercial 49118615616). PR #461 head bc98827e3dc7cac338fb566ca56f568a784ff2c1: focused local 7 tests passed; exact-head backend 49117317105, frontend 49117317080, security 49117317083, browser 49117317234, commercial 49117317115 SUCCESS; live smoke 49117317087 FAILURE. Investigate provider smoke failure; keep task open. PRs: https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/460 and https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/461. No merge or production acceptance; missing-path subtask remains unverified.",
           "next": "Link suggestions to the specific missing evidence",
           "subtasks": [
             {
