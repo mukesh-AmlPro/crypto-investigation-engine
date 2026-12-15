@@ -2745,7 +2745,7 @@
           "wave": "v2",
           "priority": "P1",
           "next": "Review the #483/#456 API/UI contract, integrate the backend API before the UI, and verify tenant isolation with deployed data.",
-          "evidence": "Backend draft [PR #483](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/483), exact head `a73552d24633845b2900fea371826431fddcf7ce`, adds authenticated persisted grouping by watch/rule, explainable severity/evidence/exposure/freshness triage components, bounded pagination, and append-only audited analyst overrides without alert/risk mutation or cross-asset valuation. Linux and Windows each passed 1,138 tests/1 warning; all six exact-head workflows passed. Monitor UI draft [PR #456](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/456), exact head `c78987ffe5d181028a558101d204929c5c958897`, consumes the API, displays server priority/limitations and overrides, and opens existing alert workflows. Focused UI suites passed 5/5 and 4/4; Linux and Windows each passed 1,133 tests/1 warning; all six exact-head workflows passed. Both PRs remain open/unmerged; the UI depends on integration of #483, and tenant end-to-end/production validation remains.",
+          "evidence": "Backend PR #483 (https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/483), exact head a73552d24633845b2900fea371826431fddcf7ce, and UI PR #456 (https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/456), exact head c78987ffe5d181028a558101d204929c5c958897, implement bounded, evidence-labelled grouping and audited analyst priority overrides without changing alert/risk outcomes. All six exact-head workflows passed on each PR: #483 [AMLPro Trace Backend Tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49089898082); [AMLPro Frontend Syntax Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49089897963); [AMLPro Commercial Entitlements Tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49089897967); [AMLPro Browser Security Check](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49089898018); [AMLPro Security Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49089898006); [AMLPro Live Network Smoke Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49089898025); #456 [AMLPro Trace Backend Tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49095853795); [AMLPro Frontend Syntax Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49095853771); [AMLPro Commercial Entitlements Tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49095853697); [AMLPro Security Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49095853696); [AMLPro Browser Security Check](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49095853745); [AMLPro Live Network Smoke Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49095853811). Local Windows backend focused tests passed 5 with 1 warning; UI syntax and grouped-priority suites passed 9/9. PRs remain open/unmerged; API/UI integration, tenant end-to-end validation and production checks remain. Status IN PROGRESS.",
           "active_execution": {
             "agent_id": "/root/backend_s86",
             "role": "Backend Engineering",
@@ -2755,8 +2755,8 @@
             "latest_commit": "a73552d24633845b2900fea371826431fddcf7ce",
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/483",
             "agent_active": false,
-            "activity": "Backend PR #483 and UI PR #456 have terminal green exact-head checks; both PRs remain open. UI/API integration review, tenant end-to-end verification, and production acceptance remain.",
-            "stage": "Backend and UI exact-head tests/CI passed; review, authorized integration, tenant validation, and production verification remain",
+            "activity": "PR #483 and #456 exact-head workflow sets passed; local Windows backend focused tests passed 5 with 1 warning and UI suites passed 9/9. PRs are open; integrated acceptance remains.",
+            "stage": "Exact-head CI and local focused tests passed; awaiting review/integration",
             "workflow_runs": [
               {
                 "id": 49089898082,
@@ -2801,8 +2801,8 @@
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49089898025"
               }
             ],
-            "verified_at": "2026-12-13 10:12 UTC",
-            "stale": true,
+            "verified_at": "2026-12-15 22:22 UTC",
+            "stale": false,
             "ui_pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/456",
             "ui_branch": "feat/s6-9-page-alert-grouping",
             "ui_latest_commit": "c78987ffe5d181028a558101d204929c5c958897",
@@ -2870,9 +2870,9 @@
             {
               "id": "S6.9.03",
               "title": "Analyst override",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "IN PROGRESS",
+              "evidence": "PR #483 exact head a73552d24633845b2900fea371826431fddcf7ce implements audited analyst override APIs; dependent UI PR #456 exact head c78987ffe5d181028a558101d204929c5c958897 exposes the bounded override flow and rationale. Both PRs have six successful exact-head workflows; focused backend/UI tests pass. Both remain unmerged, so subtask remains IN PROGRESS.",
+              "next": "Integrate the API/UI changes and verify tenant isolation and case linkage before considering acceptance."
             },
             {
               "id": "S6.9.04",
@@ -6101,7 +6101,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 14.4,
     "subtasks": 329,
-    "subtask_weighted_completion_pct": 0.82,
+    "subtask_weighted_completion_pct": 0.91,
     "parent_status_counts": {
       "ACCEPTED": 60,
       "IN PROGRESS": 58,
@@ -6110,8 +6110,8 @@
       "BLOCKED": 1
     },
     "subtask_status_counts": {
-      "NOT STARTED": 320,
-      "IN PROGRESS": 9
+      "NOT STARTED": 319,
+      "IN PROGRESS": 10
     }
   }
 }

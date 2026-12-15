@@ -43,7 +43,7 @@ Progress is status-weighted from stable task IDs; it is not a product accuracy o
 | Parent tasks | 209 | 38.56% | 60 | 4 | 0 | 58 | 1 | 86 |
 | V1 parents | 59 | 100.00% | 59 | 0 | 0 | 0 | 0 | 0 |
 | V2 parents | 150 | 14.40% | 1 | 4 | 0 | 58 | 1 | 86 |
-| Subtasks | 329 | 0.82% | 0 | 0 | 0 | 9 | 0 | 320 |
+| Subtasks | 329 | 0.91% | 0 | 0 | 0 | 10 | 0 | 319 |
 
 | Section | Parent tasks | Parent weighted completion | Subtasks | Subtask weighted completion |
 |---|---:|---:|---:|---:|
@@ -52,7 +52,7 @@ Progress is status-weighted from stable task IDs; it is not a product accuracy o
 | S3 | 22 | 41.36% | 25 | 0.00% |
 | S4 | 15 | 41.33% | 26 | 0.00% |
 | S5 | 12 | 35.00% | 23 | 0.00% |
-| S6 | 19 | 38.95% | 36 | 0.00% |
+| S6 | 19 | 38.95% | 36 | 0.83% |
 | S7 | 22 | 41.36% | 47 | 1.28% |
 | S8 | 20 | 32.50% | 43 | 0.70% |
 | S9 | 14 | 32.86% | 20 | 0.00% |
@@ -102,6 +102,7 @@ The shared local workspace remains dirty with owner changes and was not modified
 - Follow-on S7.13 verification: backend PR #464 current head `e8554d3edc547d0e1afdf244e31d0de5a602b9b1` has six successful exact-head workflows. UI PR #472 current head `0893fb25498e42a0dd69d7c61df92d4dac6fd424` passed Windows `node --check frontend/label-disputes.js` and `node --test scripts/tests/test_label_disputes_ui.cjs` (10/10); no hosted runs are attached. #472 targets older backend head `3b6bdc5d0a367af9e6c589000926db75f1d75a27`; refresh and combined integration remain. S7.13 and S7.13.01 remain IN PROGRESS.
 - Follow-on S7.8 verification: PR #406 exact current head `f14fc627012fc1b5e5cf0137eb37f750ef6c2fe1` has six successful hosted workflows; on Windows, `node --check frontend/screening.js` and `node --test scripts/tests/test_screening_ui.cjs` passed (6/6). The roadmap records current evidence and leaves S7.8 IN PROGRESS because source-date/match-basis semantics and review coverage remain incomplete and the PR is unmerged.
 - Follow-on S7.12 verification: PR #453 current exact head `363495df7d0beeaea18cb84c40424c0b24897089` has six successful hosted workflows. On Windows, `node --check frontend/playbooks.js` and `node --test scripts/tests/test_typology_library_ui.cjs` passed (6/6). PR remains open/unmerged; S7.12 stays IN PROGRESS pending remaining source-backed typology acceptance.
+- Follow-on S6.9 verification: PR #483 exact head `a73552d24633845b2900fea371826431fddcf7ce` and PR #456 exact head `c78987ffe5d181028a558101d204929c5c958897` each passed six hosted workflows. On #483, `python -m pytest tests/test_monitoring_groups.py -q` passed 5 with 1 warning. On #456, `node --check frontend/monitoring.js` and `node --test scripts/tests/test_monitoring_grouping_ui.cjs scripts/tests/test_monitoring_priority_groups_ui.cjs` passed 9/9. Both PRs remain open/unmerged; API/UI tenant integration remains. S6.9.03 moved from NOT STARTED to IN PROGRESS based on the implementation and tests; overall S6.9 stays IN PROGRESS.
 
 
 ## Resume procedure (Expanded V2)
