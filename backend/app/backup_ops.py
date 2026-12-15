@@ -101,7 +101,7 @@ def restore_drill(target: Path) -> dict:
             result["rows"] = {}
             result["audit_chain_valid"] = None
             result["problems"].append(f"database restore check failed: {type(exc).__name__}")
-    result["passed"] = result["manifest_valid"] and result["integrity"] == "ok" and result.get("audit_chain_valid") is not False \
+    result["passed"] = result["manifest_valid"] and result["integrity"] == "ok" and result.get("audit_chain_valid") is True \
         and result["rows"].get("users", 0) > 0
     (target.parent / DRILL_FILE).write_text(json.dumps(result, indent=2))
     audit.record_standalone("backup.restore_drill", actor={"email": "system:backup"}, target_type="backup", target_id=target.name,
