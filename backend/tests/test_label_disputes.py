@@ -130,3 +130,30 @@ def test_dispute_requires_specific_reason_and_resolution_events_are_final():
         "decision": "start_review", "rationale": "Closed reports cannot be reopened through this endpoint."
     })
     assert blocked.status_code == 409
+
+
+def test_duplicate_start_preserves_first_review_and_tied_event_order(monkeypatch):
+    from types import SimpleNamespace
+    from app.intel import labels
+
+    label_id = _label()
+    monkeypatch.setattr(labels, "now", lambda: "2026-12-13T00:00:00+00:00")
+    ids = iter(["report", "z-submitted", "m-review", "a-dismiss"])
+    monkeypatch.setattr(labels, "uuid", SimpleNamespace(uuid4=lambda: next(ids)))
+    opened = client.post(f"/api/v1/labels/records/{label_id}/disputes", json={
+        "report_type": "outdated", "rationale": "Synthetic correction request."
+    })
+    assert opened.status_code == 201
+    url = "/api/v1/labels/disputes/" + opened.json()["id"]
+    start = {"decision": "start_review", "rationale": "First review rationale."}
+    assert client.post(url + "/review", json=start).status_code == 200
+    before = client.get(url + "/events").json()
+    duplicate = client.post(url + "/review", json={**start, "rationale": "Another review rationale."})
+    assert duplicate.status_code == 409
+    assert client.get(url + "/events").json() == before
+    closed = client.post(url + "/review", json={
+        "decision": "dismiss", "rationale": "The supplied source is current."
+    })
+    assert closed.status_code == 200
+    events = client.get(url + "/events").json()["events"]
+    assert [event["action"] for event in events] == ["submitted", "start_review", "dismiss"]
