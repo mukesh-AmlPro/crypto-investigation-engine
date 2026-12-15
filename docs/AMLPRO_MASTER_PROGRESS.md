@@ -479,3 +479,9 @@ Production acceptance (signed in as the owner, 2026-12-11 ~01:05 IST): case `AML
 - S4.8 transitioned from NOT STARTED to IN PROGRESS after reconciling open PR #440 exact head `a9a3486580203aa815797dff9e8055018d0e7db3`. Frontend preserves exact NFT token identifiers and shows ERC-721/ERC-1155 transfer fields in wallet/transaction views; no NFT ownership inference is added.
 - Local exact-head checks: JS syntax passed; NFT UI suite 5/5; focused backend transfer normalization and ERC-1155 batch tests 2/2; diff check passed. Six exact-head workflows passed (backend 49113732006, security 49113732018, frontend 49113731965, commercial 49113732020, browser 49113732007, live 49113731981).
 - PR #440 remains open/unmerged. No ACCEPTED status, merge or deployment. Roadmap percentages are regenerated from the canonical register; remaining integration and production real-data evidence are still required.
+
+## S4.9 verified progress checkpoint - 2026-12-16
+
+- PR #445 exact head 16a10ef0dc0ed90581669c554d90c16968317db6: current replay UI excludes movements with ambiguous/invalid frame indexes and keeps reverted/unmatched data out of effective replay. Focused UI tests passed 7/7; syntax and diff checks passed.
+- All six exact-head hosted workflows passed: backend 49107697882, security 49107697825, frontend 49107697874, commercial 49107697835, browser 49107697866, live network 49107697841.
+- PR remains open/unmerged. S4.9 stays IN PROGRESS pending review, authorized integration and production evidence; no intermediate-state/simulation or causal inference is claimed.

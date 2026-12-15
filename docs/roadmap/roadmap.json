@@ -1966,8 +1966,8 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Review and integrate; verify provider-backed transaction evidence and retain explicit no-intermediate-state limitations.",
-          "evidence": "Draft PR #445 exact head `b387383a5290a941d393be1e1c4bccf18afd975b`, based on main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`, joins provider-ordered call frames and internal native/token transfer evidence by `call_index`; reverted/unmatched records are excluded. It makes no intermediate-state or simulation claims and infers no causality. Focused exact-branch checks on PR #445 passed: JavaScript syntax and replay UI tests (6 passed). Test source is on the PR branch, not this roadmap branch. Exact-head Linux and Windows each passed 1,133 backend tests/1 warning; all six workflows passed (frontend, backend, security, browser, commercial, live): AMLPro Live Network Smoke Checks: [passed](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49037466945); AMLPro Trace Backend Tests: [passed](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49037466950); AMLPro Frontend Syntax Checks: [passed](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49037467007); AMLPro Commercial Entitlements Tests: [passed](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49037467045); AMLPro Security Checks: [passed](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49037466958); AMLPro Browser Security Check: [passed](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49037466959). PR remains open/draft; S4.9 remains IN PROGRESS pending review, integration and provider-backed verification. PR #445 at 16a10ef0. Ambiguous frame matches excluded. Local 7/7 passed. CI 6/6 passed.",
+          "next": "Complete review and authorized integration; verify supported provider-backed replay cases while keeping ambiguous, reverted and incomplete records excluded.",
+          "evidence": "PR #445 current exact head 16a10ef0dc0ed90581669c554d90c16968317db6: joins provider-ordered call frames and internal native/token transfer evidence by valid call index; reverted, unmatched and ambiguous/invalid-index movements are excluded, and truncation/index gaps remain explicit. Local node --check frontend/intel.js, focused execution-replay UI tests 7/7, and diff check passed. All six exact-head hosted workflows passed: backend 49107697882, security 49107697825, frontend 49107697874, commercial 49107697835, browser 49107697866, live network 49107697841. PR open/unmerged; no intermediate-state or simulation claim; integration and production evidence remain.",
           "active_execution": {
             "agent_id": "/root/frontend_s55",
             "role": "Frontend Engineering",
@@ -2013,7 +2013,10 @@
             ],
             "verified_at": "2026-12-12 23:10:54 UTC",
             "stale": true
-          }
+          },
+          "evidence_history": [
+            "PR #445 exact head 16a10ef0dc0ed90581669c554d90c16968317db6: focused replay UI tests passed 7/7 and all six exact-head workflows passed (49107697882, 49107697825, 49107697874, 49107697835, 49107697866, 49107697841). Invalid/ambiguous indexes and reverted/unmatched movements are excluded; PR open/unmerged, status IN PROGRESS."
+          ]
         },
         {
           "id": "S4.10",
