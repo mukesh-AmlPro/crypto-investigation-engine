@@ -1,15 +1,26 @@
 """Super Admin control centre (section 30)."""
+import base64
 import json
+import secrets
+
+import pytest
 
 from fastapi.testclient import TestClient
 
 from app import audit
 from app.auth import get_current_user
+from app.backup_crypto import BACKUP_KEY_ENV
 from app.control_centre import backup_status, record_error
 from app.db import connect
 from app.main import app
 
 INV = {"id": "inv-1", "email": "inv@example.test", "role": "investigator", "tenant_id": "default", "is_active": True}
+
+
+@pytest.fixture(autouse=True)
+def backup_encryption_key(monkeypatch):
+    # Test-only key for backup operations; production keys stay in a secret manager.
+    monkeypatch.setenv(BACKUP_KEY_ENV, base64.urlsafe_b64encode(secrets.token_bytes(32)).decode("ascii"))
 
 
 def setup_stores():

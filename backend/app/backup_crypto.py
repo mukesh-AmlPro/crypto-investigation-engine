@@ -128,6 +128,8 @@ def decrypt_file(source: Path, destination: Path) -> Path:
             raise
         if isinstance(exc, InvalidTag):
             raise BackupEncryptionError("encrypted database authentication failed") from exc
+        if isinstance(exc, FileExistsError):
+            raise
         raise BackupEncryptionError("encrypted database could not be read") from exc
     except Exception:
         if created:
