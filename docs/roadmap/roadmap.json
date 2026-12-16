@@ -1240,7 +1240,75 @@
           "wave": "v2",
           "priority": "P0",
           "evidence": "Remote main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`: focused `backend/tests/test_intel.py::test_trace_forward_indirect_exposure_and_path` passed (1 passed, 30 deselected; one Starlette/httpx deprecation warning). The asserted path uses a synthetic fixture. Status remains TESTING; production verification with a public case is still required. 2026-12-16 17:18 UTC: Reverified on latest remote main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`. `ENVIRONMENT=development PYTHONPATH=backend` with `pytest backend/tests/test_intel.py -q` passed 31 tests/1 Starlette deprecation warning in 9.06s; focused path test `test_trace_forward_indirect_exposure_and_path` passed 1/1. Fixture path A?HOP1?target is synthetic and asserts exact path plus exposure hop, direction, complete-history coverage and source provenance. Production public-case verification remains outstanding; status remains TESTING.",
-          "next": "Verify an authorized public production case with real data; retain synthetic fixture evidence as regression only."
+          "next": "Verify an authorized public production case with real data; retain synthetic fixture evidence as regression only.",
+          "verified_checkpoints": [
+            {
+              "checkpoint_id": "S3.7-65c406e-local",
+              "verified_at": "2026-12-16T18:20:09+00:00",
+              "commit_sha": "65c406eb59781e5f16827146ceab56cf9d0f987a",
+              "summary": "Added unreachable and hop-bounded target-path regressions. S3.7 remains TESTING; public real-data verification is outstanding.",
+              "tests": [
+                {
+                  "command": "backend/tests/test_intel.py -k trace_forward_indirect_exposure_and_path or trace_target_search_reports_unreachable_and_hop_bounded_targets",
+                  "exit_code": 0,
+                  "result": "2 passed"
+                },
+                {
+                  "command": "backend/tests/test_intel.py",
+                  "exit_code": 0,
+                  "result": "32 passed, 1 warning"
+                },
+                {
+                  "command": "backend/tests (ENVIRONMENT=development)",
+                  "exit_code": 0,
+                  "result": "1,134 passed, 1 warning, 300.93s"
+                }
+              ],
+              "ci": {
+                "status": "pending",
+                "workflow_runs": [
+                  {
+                    "name": "AMLPro Trace Backend Tests",
+                    "status": "pending",
+                    "commit_sha": "65c406eb59781e5f16827146ceab56cf9d0f987a",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49870188165"
+                  },
+                  {
+                    "name": "AMLPro Security Checks",
+                    "status": "pending",
+                    "commit_sha": "65c406eb59781e5f16827146ceab56cf9d0f987a",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49870187929"
+                  },
+                  {
+                    "name": "AMLPro Frontend Syntax Checks",
+                    "status": "pending",
+                    "commit_sha": "65c406eb59781e5f16827146ceab56cf9d0f987a",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49870187994"
+                  },
+                  {
+                    "name": "AMLPro Browser Security Check",
+                    "status": "pending",
+                    "commit_sha": "65c406eb59781e5f16827146ceab56cf9d0f987a",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49870187915"
+                  },
+                  {
+                    "name": "AMLPro Commercial Entitlements Tests",
+                    "status": "pending",
+                    "commit_sha": "65c406eb59781e5f16827146ceab56cf9d0f987a",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49870188083"
+                  },
+                  {
+                    "name": "AMLPro Live Network Smoke Checks",
+                    "status": "pending",
+                    "commit_sha": "65c406eb59781e5f16827146ceab56cf9d0f987a",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49870188035"
+                  }
+                ]
+              },
+              "pull_request": 489,
+              "branch": "feat/s3-7-path-target-negative-tests"
+            }
+          ]
         },
         {
           "id": "S3.8",

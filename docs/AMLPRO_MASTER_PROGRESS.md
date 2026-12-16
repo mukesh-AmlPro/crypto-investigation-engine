@@ -61,6 +61,10 @@ Progress is status-weighted from stable task IDs; it is not a product accuracy o
 | S12 | 18 | 37.22% | 31 | 4.84% |
 | S13 | 11 | 8.18% | 15 | 2.00% |
 
+| Recent verified checkpoint | Commit | Local checks | Hosted CI | Summary |
+|---|---|---:|---|---|
+| S3.7 - 2026-12-16T18:20:09+00:00 | `65c406eb5978` | 3 | [AMLPro Trace Backend Tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49870188165), [AMLPro Security Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49870187929), [AMLPro Frontend Syntax Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49870187994), [AMLPro Browser Security Check](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49870187915), [AMLPro Commercial Entitlements Tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49870188083), [AMLPro Live Network Smoke Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49870188035) | Added unreachable and hop-bounded target-path regressions. S3.7 remains TESTING; public real-data verification is outstanding. |
+
 Tracked scope: 209 parents + 329 subtasks = 538 unique entries.
 <!-- AUTO-GENERATED ROADMAP PROGRESS END -->
 
