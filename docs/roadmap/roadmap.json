@@ -1021,6 +1021,63 @@
               "evidence": "—",
               "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             }
+          ],
+          "verified_checkpoints": [
+            {
+              "checkpoint_id": "s2.12-timeout-dedup-live-provider-observation-2026-12-17",
+              "verified_at": "2026-12-16T23:19:46+00:00",
+              "commit_sha": "6833bec7fc8f8eadb87c3e46afbbea4f1f83900d",
+              "summary": "Verified current PR #403 head 6833bec7fc8f8eadb87c3e46afbbea4f1f83900d locally: tests/test_intel.py passed 35/35 with one Starlette/httpx deprecation warning. The code adds bounded in-flight history cancellation, provider-timeout versus trace-budget classification, and transfer/event identity fields for overlap deduplication. Five of six exact-head workflows passed; Tier-1 live smoke failed on external Ethereum history TimeoutError after 60,001 ms, so transaction lookup had no hash. BTC balance/history/transaction/trace passed; ETH balance and one-hop trace passed (45,003 ms); TRON balance/history/transaction/trace passed. All-registered and configured-source checks passed. This is a provider-latency observation, not a passing live acceptance result. S2.12 remains IN PROGRESS: complete provider fallback, caching permissions, and reliable history remain unverified; PR #403 is open/unmerged.",
+              "tests": [
+                {
+                  "command": "Windows: python -m pytest -q tests/test_intel.py --basetemp=.pytest-s212-exacthead",
+                  "exit_code": 0
+                }
+              ],
+              "ci": {
+                "status": "failure",
+                "commit_sha": "6833bec7fc8f8eadb87c3e46afbbea4f1f83900d",
+                "workflow_runs": [
+                  {
+                    "name": "AMLPro Commercial Entitlements Tests",
+                    "commit_sha": "6833bec7fc8f8eadb87c3e46afbbea4f1f83900d",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48996132822"
+                  },
+                  {
+                    "name": "AMLPro Browser Security Check",
+                    "commit_sha": "6833bec7fc8f8eadb87c3e46afbbea4f1f83900d",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48996132661"
+                  },
+                  {
+                    "name": "AMLPro Frontend Syntax Checks",
+                    "commit_sha": "6833bec7fc8f8eadb87c3e46afbbea4f1f83900d",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48996132642"
+                  },
+                  {
+                    "name": "AMLPro Security Checks",
+                    "commit_sha": "6833bec7fc8f8eadb87c3e46afbbea4f1f83900d",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48996132650"
+                  },
+                  {
+                    "name": "AMLPro Trace Backend Tests",
+                    "commit_sha": "6833bec7fc8f8eadb87c3e46afbbea4f1f83900d",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48996132651"
+                  },
+                  {
+                    "name": "AMLPro Live Network Smoke Checks",
+                    "commit_sha": "6833bec7fc8f8eadb87c3e46afbbea4f1f83900d",
+                    "status": "failure",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48996132658"
+                  }
+                ]
+              },
+              "pull_request": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/403"
+            }
           ]
         },
         {
