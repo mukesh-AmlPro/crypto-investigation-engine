@@ -5355,7 +5355,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "Evidence-grounded wallet explanation PR #462 at 117fd2ff91cc01938a0e8a0177fe963de7efd1bf remains OPEN; focused local suite 8/8 passed. Exact-head checks all SUCCESS: backend 49107643643, frontend 49107643634, security 49107643688, browser 49107643750, live 49107643754, commercial 49107643727. PR: https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/462. No merge or production acceptance; full wallet/transaction/path scope and subtasks remain open. Latest integrated PR #462 head 8d8335d5291ae904c6288c188f929ceb420bb8dc adds transaction-record and per-transfer evidence IDs to the existing wallet assistant PR. On this exact head, 54 backend tests and 10 wallet/transaction assistant UI tests passed; all frontend JavaScript syntax checks and changed Python compilation passed. At checkpoint time, exact-head hosted tests/security/dependency/syntax/XSS/entitlement/Tier-1 checks passed; Windows regression and two public-network checks were still running. PR remains open/unmerged; selected-path explanations and production verification remain outstanding. Prior exact-head checks for 117fd2ff91cc01938a0e8a0177fe963de7efd1bf apply only to that prior head.",
+          "evidence": "Evidence-grounded wallet explanation PR #462 at 117fd2ff91cc01938a0e8a0177fe963de7efd1bf remains OPEN; focused local suite 8/8 passed. Exact-head checks all SUCCESS: backend 49107643643, frontend 49107643634, security 49107643688, browser 49107643750, live 49107643754, commercial 49107643727. PR: https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/462. No merge or production acceptance; full wallet/transaction/path scope and subtasks remain open. Latest integrated PR #462 head 8d8335d5291ae904c6288c188f929ceb420bb8dc adds transaction-record and per-transfer evidence IDs to the existing wallet assistant PR. On this exact head, 54 backend tests and 10 wallet/transaction assistant UI tests passed; all frontend JavaScript syntax checks and changed Python compilation passed. At checkpoint time, exact-head hosted tests/security/dependency/syntax/XSS/entitlement/Tier-1 checks passed; Windows regression and two public-network checks were still running. PR remains open/unmerged; selected-path explanations and production verification remain outstanding. Prior exact-head checks for 117fd2ff91cc01938a0e8a0177fe963de7efd1bf apply only to that prior head. Latest checkpoint refresh: all 10 exact-head workflows for PR #462 commit 8d8335d5291ae904c6288c188f929ceb420bb8dc passed. The PR remains open/unmerged; selected-path explanation and production verification remain outstanding.",
           "next": "Same guardrails for wallet, tx and path explanations",
           "subtasks": [
             {
@@ -5376,7 +5376,7 @@
           "verified_checkpoints": [
             {
               "checkpoint_id": "S9.6-transaction-records-8d8335d5",
-              "verified_at": "2026-12-16T20:34:23+00:00",
+              "verified_at": "2026-12-16T20:40:40+00:00",
               "commit_sha": "8d8335d5291ae904c6288c188f929ceb420bb8dc",
               "summary": "Added evidence-grounded transaction details to the existing S9.6 wallet-assistant PR. The API and Explorer summarize only provider-returned transaction and transfer records, attach stable evidence IDs and source metadata, bound transfer output, and disclose missing provenance/omissions. No risk, ownership, intent, guilt, or safety inference is added. Selected-path explanation remains outstanding; PR is open and unmerged.",
               "tests": [
@@ -5402,7 +5402,7 @@
                 }
               ],
               "ci": {
-                "status": "pending",
+                "status": "success",
                 "workflow_runs": [
                   {
                     "name": "Verify configured public blockchain sources",
@@ -5425,7 +5425,7 @@
                   {
                     "name": "windows-regression",
                     "commit_sha": "8d8335d5291ae904c6288c188f929ceb420bb8dc",
-                    "status": "in_progress",
+                    "status": "success",
                     "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49896409238"
                   },
                   {
@@ -5477,15 +5477,104 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "Evidence-gap next-step implementation spans backend PR #460 and dependent UI PR #461. PR #460 exact head `262cb0d0d8eaf93a5a65765b3a86de2047e758ac` passed all six hosted workflows (run IDs 49118615627, 49118615632, 49118615621, 49118615615, 49118615617, 49118615616). Current UI PR #461 head `877b89b068bce10db047a7e0e665e02c473ad66e` includes that backend head and passed all six exact-head workflows (run IDs 49688030100, 49688029929, 49688029896, 49688029904, 49688030089, 49688030170). Combined local backend focused tests: 40 passed, 1 Starlette/httpx deprecation warning; UI syntax and focused Node tests 7/7 passed; diff check passed. Both PRs remain open/unmerged; review, integration and production acceptance remain. Status IN PROGRESS. Exact-head local UI syntax check and focused suite passed 7/7 on #461. All six hosted workflows passed on #461 exact head; backend PR #460 exact head also has all six successful workflows. The dependent PRs remain open/unmerged. S9.7.01 missing-path detection remains NOT STARTED; review, authorized integration and production acceptance remain. Status reconciled 2026-12-17: prior CODE COMPLETE stage was inconsistent with canonical status_meaning, which requires merge to main before CODE COMPLETE or TESTING. The linked implementation PR is still open/unmerged. Verified branch tests and exact-head CI are preserved as implementation evidence; status remains IN PROGRESS pending authorized integration.",
+          "evidence": "Evidence-gap next-step implementation spans backend PR #460 and dependent UI PR #461. PR #460 exact head `262cb0d0d8eaf93a5a65765b3a86de2047e758ac` passed all six hosted workflows (run IDs 49118615627, 49118615632, 49118615621, 49118615615, 49118615617, 49118615616). Current UI PR #461 head `877b89b068bce10db047a7e0e665e02c473ad66e` includes that backend head and passed all six exact-head workflows (run IDs 49688030100, 49688029929, 49688029896, 49688029904, 49688030089, 49688030170). Combined local backend focused tests: 40 passed, 1 Starlette/httpx deprecation warning; UI syntax and focused Node tests 7/7 passed; diff check passed. Both PRs remain open/unmerged; review, integration and production acceptance remain. Status IN PROGRESS. Exact-head local UI syntax check and focused suite passed 7/7 on #461. All six hosted workflows passed on #461 exact head; backend PR #460 exact head also has all six successful workflows. The dependent PRs remain open/unmerged. S9.7.01 missing-path detection remains NOT STARTED; review, authorized integration and production acceptance remain. Status reconciled 2026-12-17: prior CODE COMPLETE stage was inconsistent with canonical status_meaning, which requires merge to main before CODE COMPLETE or TESTING. The linked implementation PR is still open/unmerged. Verified branch tests and exact-head CI are preserved as implementation evidence; status remains IN PROGRESS pending authorized integration. Latest exact head b9aebd887c548a5bba34d5df58d3f5c2e881dfb2 adds bounded missing-target path guidance; 42 focused backend tests passed. Exact-head CI was queued at checkpoint; PR #460 remains open/unmerged.",
           "next": "Review/integrate PR #460 and dependent #461 through authorized governance; keep S9.7.01 separate and verify full profile missing-path behavior before closing the remaining task scope.",
           "subtasks": [
             {
               "id": "S9.7.01",
               "title": "Missing path detection",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "IN PROGRESS",
+              "evidence": "Existing bounded trace detection is extended through the existing Investigation Gaps panel. A requested target not found in the returned graph produces a linked evidence gap and next step, explicitly caveating that absence within trace bounds is not proof of no connection. PR #460 exact head b9aebd887c548a5bba34d5df58d3f5c2e881dfb2; 42 focused backend tests passed; 10 exact-head hosted checks were queued at the checkpoint. PR open/unmerged; production not verified.",
+              "next": "Verify exact-head CI, then review and integrate under normal owner approval; do not infer that a bounded missing path proves no connection.",
+              "verified_checkpoints": [
+                {
+                  "checkpoint_id": "S9.7.01-bounded-target-gap-b9aebd88",
+                  "verified_at": "2026-12-16T20:41:27+00:00",
+                  "commit_sha": "b9aebd887c548a5bba34d5df58d3f5c2e881dfb2",
+                  "summary": "Extended the existing trace completeness and Investigation Gaps path: when an investigator requests a target and the bounded trace does not reach it, AMLPro records a stable evidence-gap ID, links a next step that checks provider coverage and search limits, and says this is not proof no connection exists. Existing path detection and UI are reused.",
+                  "tests": [
+                    {
+                      "command": "python -m pytest -q tests/test_completeness_playbooks.py tests/test_intel.py (42 passed; 1 Starlette/httpx deprecation warning)",
+                      "exit_code": 0
+                    },
+                    {
+                      "command": "py -3.12 -m py_compile backend/app/intel/completeness.py backend/tests/test_completeness_playbooks.py",
+                      "exit_code": 0
+                    },
+                    {
+                      "command": "git diff --check",
+                      "exit_code": 0
+                    }
+                  ],
+                  "ci": {
+                    "status": "pending",
+                    "workflow_runs": [
+                      {
+                        "name": "entitlement-tests",
+                        "commit_sha": "b9aebd887c548a5bba34d5df58d3f5c2e881dfb2",
+                        "status": "queued",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49899571621"
+                      },
+                      {
+                        "name": "Verify all registered networks with public sources",
+                        "commit_sha": "b9aebd887c548a5bba34d5df58d3f5c2e881dfb2",
+                        "status": "queued",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49899571588"
+                      },
+                      {
+                        "name": "Tier-1 end-to-end (BTC, ETH, TRON)",
+                        "commit_sha": "b9aebd887c548a5bba34d5df58d3f5c2e881dfb2",
+                        "status": "queued",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49899571588"
+                      },
+                      {
+                        "name": "Verify configured public blockchain sources",
+                        "commit_sha": "b9aebd887c548a5bba34d5df58d3f5c2e881dfb2",
+                        "status": "queued",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49899571588"
+                      },
+                      {
+                        "name": "dependency-audit",
+                        "commit_sha": "b9aebd887c548a5bba34d5df58d3f5c2e881dfb2",
+                        "status": "queued",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49899571692"
+                      },
+                      {
+                        "name": "security-tests",
+                        "commit_sha": "b9aebd887c548a5bba34d5df58d3f5c2e881dfb2",
+                        "status": "queued",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49899571692"
+                      },
+                      {
+                        "name": "syntax",
+                        "commit_sha": "b9aebd887c548a5bba34d5df58d3f5c2e881dfb2",
+                        "status": "queued",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49899571721"
+                      },
+                      {
+                        "name": "Stored XSS (Chromium, real API)",
+                        "commit_sha": "b9aebd887c548a5bba34d5df58d3f5c2e881dfb2",
+                        "status": "queued",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49899571684"
+                      },
+                      {
+                        "name": "windows-regression",
+                        "commit_sha": "b9aebd887c548a5bba34d5df58d3f5c2e881dfb2",
+                        "status": "queued",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49899571528"
+                      },
+                      {
+                        "name": "test",
+                        "commit_sha": "b9aebd887c548a5bba34d5df58d3f5c2e881dfb2",
+                        "status": "queued",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49899571528"
+                      }
+                    ]
+                  },
+                  "pull_request": 460,
+                  "branch": "feature/s9-7-evidence-linked-next-steps"
+                }
+              ]
             }
           ],
           "active_execution": {
@@ -7855,7 +7944,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 14.47,
     "subtasks": 329,
-    "subtask_weighted_completion_pct": 1.52,
+    "subtask_weighted_completion_pct": 1.61,
     "parent_status_counts": {
       "ACCEPTED": 60,
       "IN PROGRESS": 61,
@@ -7863,9 +7952,9 @@
       "TESTING": 3
     },
     "subtask_status_counts": {
-      "NOT STARTED": 314,
+      "NOT STARTED": 313,
       "TESTING": 1,
-      "IN PROGRESS": 14
+      "IN PROGRESS": 15
     }
   }
 }
