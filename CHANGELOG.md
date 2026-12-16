@@ -4,6 +4,10 @@
 
 # Changelog
 
+## 2026-12-12 — Health job history and observation ages (S2.8, partial)
+- Record bounded scheduled and administrator-triggered health runs with coarse result counts and safe error codes.
+- Expose health-check and per-source observation ages; these measure AMLPro check freshness, not blockchain block lag.
+
 ## 2026-12-12 — Bounded network health history (S2.8, partial)
 
 - Persist up to 100 recent coarse health events per network and retain the last successful LIVE check timestamp independently from history pruning.
