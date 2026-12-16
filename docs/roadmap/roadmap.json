@@ -5635,6 +5635,37 @@
               "evidence": "—",
               "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             }
+          ],
+          "verified_checkpoints": [
+            {
+              "checkpoint_id": "S12.10-51b7b10-local",
+              "verified_at": "2026-12-16T18:30:42+00:00",
+              "commit_sha": "51b7b1018264915718ce2fd7c38c5ae8f491af6a",
+              "summary": "Focused local UI regression on the current stacked S12.10 head passed; no hosted run is attached because this PR targets a feature branch. Task remains IN PROGRESS.",
+              "tests": [
+                {
+                  "command": "backend/tests/test_home_demo.py backend/tests/test_home_tour.py",
+                  "exit_code": 0,
+                  "result": "15 passed, 1 Starlette/httpx deprecation warning"
+                },
+                {
+                  "command": "node --check frontend/ffloader.js && node --check frontend/tour.js",
+                  "exit_code": 0,
+                  "result": "both syntax checks passed"
+                },
+                {
+                  "command": "node --test scripts/tests/test_legal_ui.cjs",
+                  "exit_code": 0,
+                  "result": "6 passed"
+                }
+              ],
+              "ci": {
+                "status": "not_run",
+                "reason": "GitHub reports no hosted workflows for PR #414 exact head because it targets the feature branch feat/s12-9-homepage-consolidation; the base PR #411 checks do not cover this combined head."
+              },
+              "pull_request": 414,
+              "branch": "feat/s12-10-demo-clarity"
+            }
           ]
         },
         {
