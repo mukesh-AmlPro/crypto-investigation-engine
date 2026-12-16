@@ -5778,7 +5778,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "Evidence-grounded wallet explanation PR #462 at 117fd2ff91cc01938a0e8a0177fe963de7efd1bf remains OPEN; focused local suite 8/8 passed. Exact-head checks all SUCCESS: backend 49107643643, frontend 49107643634, security 49107643688, browser 49107643750, live 49107643754, commercial 49107643727. PR: https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/462. No merge or production acceptance; full wallet/transaction/path scope and subtasks remain open. Latest integrated PR #462 head 8d8335d5291ae904c6288c188f929ceb420bb8dc adds transaction-record and per-transfer evidence IDs to the existing wallet assistant PR. On this exact head, 54 backend tests and 10 wallet/transaction assistant UI tests passed; all frontend JavaScript syntax checks and changed Python compilation passed. At checkpoint time, exact-head hosted tests/security/dependency/syntax/XSS/entitlement/Tier-1 checks passed; Windows regression and two public-network checks were still running. PR remains open/unmerged; selected-path explanations and production verification remain outstanding. Prior exact-head checks for 117fd2ff91cc01938a0e8a0177fe963de7efd1bf apply only to that prior head. Latest checkpoint refresh: all 10 exact-head workflows for PR #462 commit 8d8335d5291ae904c6288c188f929ceb420bb8dc passed. The PR remains open/unmerged; selected-path explanation and production verification remain outstanding.",
+          "evidence": "Evidence-grounded wallet explanation PR #462 at 117fd2ff91cc01938a0e8a0177fe963de7efd1bf remains OPEN; focused local suite 8/8 passed. Exact-head checks all SUCCESS: backend 49107643643, frontend 49107643634, security 49107643688, browser 49107643750, live 49107643754, commercial 49107643727. PR: https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/462. No merge or production acceptance; full wallet/transaction/path scope and subtasks remain open. Latest integrated PR #462 head 8d8335d5291ae904c6288c188f929ceb420bb8dc adds transaction-record and per-transfer evidence IDs to the existing wallet assistant PR. On this exact head, 54 backend tests and 10 wallet/transaction assistant UI tests passed; all frontend JavaScript syntax checks and changed Python compilation passed. At checkpoint time, exact-head hosted tests/security/dependency/syntax/XSS/entitlement/Tier-1 checks passed; Windows regression and two public-network checks were still running. PR remains open/unmerged; selected-path explanations and production verification remain outstanding. Prior exact-head checks for 117fd2ff91cc01938a0e8a0177fe963de7efd1bf apply only to that prior head. Latest checkpoint refresh: all 10 exact-head workflows for PR #462 commit 8d8335d5291ae904c6288c188f929ceb420bb8dc passed. The PR remains open/unmerged; selected-path explanation and production verification remain outstanding. Current exact-head reconciliation 2026-12-17: PR #462 head 068c319d14a67f4f165086f2d42432f3edbf4eec passed 13 backend evidence tests, 10 focused assistant UI tests, JavaScript syntax/diff checks, and all six hosted workflows. PR remains open/unmerged; selected-path product scope and production verification remain outstanding.",
           "next": "Same guardrails for wallet, tx and path explanations",
           "subtasks": [
             {
@@ -6038,6 +6038,70 @@
                     "status": "success",
                     "commit_sha": "068c319d14a67f4f165086f2d42432f3edbf4eec",
                     "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49901463499"
+                  }
+                ]
+              },
+              "pull_request": 462,
+              "branch": "feat/s9-6-wallet-evidence-citations"
+            },
+            {
+              "checkpoint_id": "S9.6-current-evidence-head-068c319-ci-success",
+              "verified_at": "2026-12-16T21:51:35+00:00",
+              "commit_sha": "068c319d14a67f4f165086f2d42432f3edbf4eec",
+              "summary": "Verified the current S9.6 PR #462 head. The branch adds evidence-grounded selected-path explanations; focused backend/UI suites and syntax/diff checks pass, and all six exact-head hosted workflows pass. PR remains open/unmerged; full wallet/transaction scope and production verification remain.",
+              "tests": [
+                {
+                  "exit_code": 0,
+                  "command": "python -m pytest -q tests/test_assistant_evidence.py --basetemp=.pr462-pytest-tmp (13 passed)"
+                },
+                {
+                  "exit_code": 0,
+                  "command": "node --test scripts/tests/test_assistant_evidence_citations_ui.cjs scripts/tests/test_transaction_assistant_ui.cjs (10 passed)"
+                },
+                {
+                  "exit_code": 0,
+                  "command": "node --check frontend/assistant-evidence-citations.js; git diff --check"
+                }
+              ],
+              "ci": {
+                "status": "success",
+                "commit_sha": "068c319d14a67f4f165086f2d42432f3edbf4eec",
+                "workflow_runs": [
+                  {
+                    "name": "AMLPro Frontend Syntax Checks",
+                    "status": "success",
+                    "commit_sha": "068c319d14a67f4f165086f2d42432f3edbf4eec",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49901464151"
+                  },
+                  {
+                    "name": "AMLPro Commercial Entitlements Tests",
+                    "status": "success",
+                    "commit_sha": "068c319d14a67f4f165086f2d42432f3edbf4eec",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49901464114"
+                  },
+                  {
+                    "name": "AMLPro Security Checks",
+                    "status": "success",
+                    "commit_sha": "068c319d14a67f4f165086f2d42432f3edbf4eec",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49901463497"
+                  },
+                  {
+                    "name": "AMLPro Trace Backend Tests",
+                    "status": "success",
+                    "commit_sha": "068c319d14a67f4f165086f2d42432f3edbf4eec",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49901463499"
+                  },
+                  {
+                    "name": "AMLPro Live Network Smoke Checks",
+                    "status": "success",
+                    "commit_sha": "068c319d14a67f4f165086f2d42432f3edbf4eec",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49901463474"
+                  },
+                  {
+                    "name": "AMLPro Browser Security Check",
+                    "status": "success",
+                    "commit_sha": "068c319d14a67f4f165086f2d42432f3edbf4eec",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49901463700"
                   }
                 ]
               },
@@ -8131,14 +8195,80 @@
               "id": "S12.16.01",
               "title": "Release readiness register",
               "status": "IN PROGRESS",
-              "evidence": "#401 adds python scripts/roadmap.py --release-readiness for current gaps across 14 existing entries and a separate owner deferral list. No deployment authorization. 2026-12-16 current PR reconciliation: PR #401 exact head `6b7dfbbbaeb73987fc4225903e5f496e1db5e387` remains open/draft/unmerged. Frontend/security/commercial/browser workflows passed (49859607164, 49859607277, 49859607283, 49859607282); backend 49859607259 and live network 49859607182 remained in progress. The read-only readiness register does not authorize release; status unchanged. Live PR reconciliation 2026-12-17: PR #401 is open/draft/unmerged at exact head e2e621341da20efc56e72cd4b67ea9e248c28def. Commercial, frontend syntax, security and browser workflows passed; backend and live-network workflows remain in progress. No release authorization is implied.",
-              "next": "Review incomplete evidence with the owner and preserve existing registration and legal deferrals."
+              "evidence": "#401 adds python scripts/roadmap.py --release-readiness for current gaps across 14 existing entries and a separate owner deferral list. No deployment authorization. 2026-12-16 current PR reconciliation: PR #401 exact head `6b7dfbbbaeb73987fc4225903e5f496e1db5e387` remains open/draft/unmerged. Frontend/security/commercial/browser workflows passed (49859607164, 49859607277, 49859607283, 49859607282); backend 49859607259 and live network 49859607182 remained in progress. The read-only readiness register does not authorize release; status unchanged. Live PR reconciliation 2026-12-17: PR #401 is open/draft/unmerged at exact head e2e621341da20efc56e72cd4b67ea9e248c28def. Commercial, frontend syntax, security and browser workflows passed; backend and live-network workflows remain in progress. No release authorization is implied. Exact-head checkpoint on PR #401 head 695242d2b3d97e87983a8d2197827691494ffc8c: roadmap consistency suite passed 16/16; frontend, security, commercial and browser workflows passed while backend and live-network checks were running. The read-only readiness matrix does not authorize release; legal, capacity and owner review remain outstanding.",
+              "next": "Review incomplete evidence with the owner and preserve existing registration and legal deferrals.",
+              "verified_checkpoints": [
+                {
+                  "checkpoint_id": "S12.16.01-release-register-695242d-ci-pending",
+                  "verified_at": "2026-12-16T21:52:13+00:00",
+                  "commit_sha": "695242d2b3d97e87983a8d2197827691494ffc8c",
+                  "summary": "Refreshed the read-only release readiness register and generated roadmap artifacts on PR #401. Local roadmap consistency suite passed 16/16; exact-head hosted checks are partially complete. This does not authorize release; legal, capacity and owner approval gates remain.",
+                  "tests": [
+                    {
+                      "exit_code": 0,
+                      "command": "python -m pytest -q tests/test_roadmap.py --basetemp=.roadmap-pytest-tmp-s115 (16 passed)"
+                    },
+                    {
+                      "exit_code": 0,
+                      "command": "python scripts/roadmap.py --check"
+                    },
+                    {
+                      "exit_code": 0,
+                      "command": "git diff --check"
+                    }
+                  ],
+                  "ci": {
+                    "status": "pending",
+                    "commit_sha": "695242d2b3d97e87983a8d2197827691494ffc8c",
+                    "workflow_runs": [
+                      {
+                        "name": "AMLPro Frontend Syntax Checks",
+                        "status": "success",
+                        "commit_sha": "695242d2b3d97e87983a8d2197827691494ffc8c",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49913107666"
+                      },
+                      {
+                        "name": "AMLPro Live Network Smoke Checks",
+                        "status": "in_progress",
+                        "commit_sha": "695242d2b3d97e87983a8d2197827691494ffc8c",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49913107473"
+                      },
+                      {
+                        "name": "AMLPro Security Checks",
+                        "status": "success",
+                        "commit_sha": "695242d2b3d97e87983a8d2197827691494ffc8c",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49913107271"
+                      },
+                      {
+                        "name": "AMLPro Trace Backend Tests",
+                        "status": "in_progress",
+                        "commit_sha": "695242d2b3d97e87983a8d2197827691494ffc8c",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49913107319"
+                      },
+                      {
+                        "name": "AMLPro Commercial Entitlements Tests",
+                        "status": "success",
+                        "commit_sha": "695242d2b3d97e87983a8d2197827691494ffc8c",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49913107363"
+                      },
+                      {
+                        "name": "AMLPro Browser Security Check",
+                        "status": "success",
+                        "commit_sha": "695242d2b3d97e87983a8d2197827691494ffc8c",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49913107325"
+                      }
+                    ]
+                  },
+                  "pull_request": 401,
+                  "branch": "docs/expanded-v2-crime-prevention-2029"
+                }
+              ]
             },
             {
               "id": "S12.16.02",
               "title": "Individual feature acceptance matrix",
               "status": "IN PROGRESS",
-              "evidence": "PR #401. Run python scripts/roadmap.py --acceptance-matrix for current evidence and separate parent and subtask statuses across the original 454 entries. 2026-12-16 current PR reconciliation: PR #401 exact head `6b7dfbbbaeb73987fc4225903e5f496e1db5e387` remains open/draft/unmerged. Frontend/security/commercial/browser workflows passed (49859607164, 49859607277, 49859607283, 49859607282); backend 49859607259 and live network 49859607182 remained in progress. The matrix must preserve all 538 current entries while retaining the 454-entry original execution-scope view; status unchanged. Progress tracking expanded in PR #401 exact commit b2e70ed115d314c161ff09313471bcaa4273d6dd: acceptance-matrix retains the original 454 execution-scope output and now adds structured status, parent, evidence, PR references, commit hashes, verified checkpoints and recorded CI observations for all 538 current entries. Local structural assertions, py_compile and roadmap --check passed. Exact-head hosted workflows: commercial passed; backend, frontend, security, browser and live checks running. PR remains open; status IN PROGRESS. Live PR reconciliation 2026-12-17: PR #401 is open/draft/unmerged at exact head e2e621341da20efc56e72cd4b67ea9e248c28def. Commercial, frontend syntax, security and browser workflows passed; backend and live-network workflows remain in progress. The register preserves 538 current entries and the legacy 454-entry execution scope.",
+              "evidence": "PR #401. Run python scripts/roadmap.py --acceptance-matrix for current evidence and separate parent and subtask statuses across the original 454 entries. 2026-12-16 current PR reconciliation: PR #401 exact head `6b7dfbbbaeb73987fc4225903e5f496e1db5e387` remains open/draft/unmerged. Frontend/security/commercial/browser workflows passed (49859607164, 49859607277, 49859607283, 49859607282); backend 49859607259 and live network 49859607182 remained in progress. The matrix must preserve all 538 current entries while retaining the 454-entry original execution-scope view; status unchanged. Progress tracking expanded in PR #401 exact commit b2e70ed115d314c161ff09313471bcaa4273d6dd: acceptance-matrix retains the original 454 execution-scope output and now adds structured status, parent, evidence, PR references, commit hashes, verified checkpoints and recorded CI observations for all 538 current entries. Local structural assertions, py_compile and roadmap --check passed. Exact-head hosted workflows: commercial passed; backend, frontend, security, browser and live checks running. PR remains open; status IN PROGRESS. Live PR reconciliation 2026-12-17: PR #401 is open/draft/unmerged at exact head e2e621341da20efc56e72cd4b67ea9e248c28def. Commercial, frontend syntax, security and browser workflows passed; backend and live-network workflows remain in progress. The register preserves 538 current entries and the legacy 454-entry execution scope. Exact-head checkpoint on PR #401 head 695242d2b3d97e87983a8d2197827691494ffc8c: the acceptance matrix preserves all 538 current entries and the original 454-entry execution-scope view. Roadmap consistency suite passed 16/16; frontend, security, commercial and browser workflows passed while backend and live-network checks were running. PR remains open/unmerged; no task acceptance or release authorization is implied.",
               "next": "Review the exported evidence and validate individual acceptance decisions before release.",
               "active_execution": {
                 "agent_id": "/root",
@@ -8261,11 +8391,75 @@
                   },
                   "pull_request": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/401",
                   "branch": "docs/expanded-v2-crime-prevention-2029"
+                },
+                {
+                  "checkpoint_id": "S12.16.02-acceptance-matrix-695242d-ci-pending",
+                  "verified_at": "2026-12-16T21:52:13+00:00",
+                  "commit_sha": "695242d2b3d97e87983a8d2197827691494ffc8c",
+                  "summary": "Refreshed the individual acceptance matrix while preserving all 538 current entries and the legacy 454-entry execution view. Local roadmap consistency suite passed 16/16; exact-head hosted checks are partially complete. No acceptance or release is implied.",
+                  "tests": [
+                    {
+                      "exit_code": 0,
+                      "command": "python -m pytest -q tests/test_roadmap.py --basetemp=.roadmap-pytest-tmp-s115 (16 passed)"
+                    },
+                    {
+                      "exit_code": 0,
+                      "command": "python scripts/roadmap.py --check"
+                    },
+                    {
+                      "exit_code": 0,
+                      "command": "git diff --check"
+                    }
+                  ],
+                  "ci": {
+                    "status": "pending",
+                    "commit_sha": "695242d2b3d97e87983a8d2197827691494ffc8c",
+                    "workflow_runs": [
+                      {
+                        "name": "AMLPro Frontend Syntax Checks",
+                        "status": "success",
+                        "commit_sha": "695242d2b3d97e87983a8d2197827691494ffc8c",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49913107666"
+                      },
+                      {
+                        "name": "AMLPro Live Network Smoke Checks",
+                        "status": "in_progress",
+                        "commit_sha": "695242d2b3d97e87983a8d2197827691494ffc8c",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49913107473"
+                      },
+                      {
+                        "name": "AMLPro Security Checks",
+                        "status": "success",
+                        "commit_sha": "695242d2b3d97e87983a8d2197827691494ffc8c",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49913107271"
+                      },
+                      {
+                        "name": "AMLPro Trace Backend Tests",
+                        "status": "in_progress",
+                        "commit_sha": "695242d2b3d97e87983a8d2197827691494ffc8c",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49913107319"
+                      },
+                      {
+                        "name": "AMLPro Commercial Entitlements Tests",
+                        "status": "success",
+                        "commit_sha": "695242d2b3d97e87983a8d2197827691494ffc8c",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49913107363"
+                      },
+                      {
+                        "name": "AMLPro Browser Security Check",
+                        "status": "success",
+                        "commit_sha": "695242d2b3d97e87983a8d2197827691494ffc8c",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49913107325"
+                      }
+                    ]
+                  },
+                  "pull_request": 401,
+                  "branch": "docs/expanded-v2-crime-prevention-2029"
                 }
               ]
             }
           ],
-          "evidence": "PR #401 includes a read-only acceptance matrix. Public release, legal review and capacity checks remain open. 2026-12-16 current PR reconciliation: PR #401 is open/draft/unmerged at `6b7dfbbbaeb73987fc4225903e5f496e1db5e387`. On this exact head, frontend 49859607164, security 49859607277, commercial 49859607283 and browser 49859607282 passed; backend 49859607259 and live-network 49859607182 were still in progress at verification. Release/legal/capacity evidence remains incomplete; status remains IN PROGRESS. Live PR reconciliation 2026-12-17: PR #401 is open/draft/unmerged at exact head e2e621341da20efc56e72cd4b67ea9e248c28def. On that head, commercial, frontend syntax, security and browser workflows passed; backend and live-network workflows remain in progress. This supersedes the older-head status recorded above; release/legal/capacity evidence remains incomplete."
+          "evidence": "PR #401 includes a read-only acceptance matrix. Public release, legal review and capacity checks remain open. 2026-12-16 current PR reconciliation: PR #401 is open/draft/unmerged at `6b7dfbbbaeb73987fc4225903e5f496e1db5e387`. On this exact head, frontend 49859607164, security 49859607277, commercial 49859607283 and browser 49859607282 passed; backend 49859607259 and live-network 49859607182 were still in progress at verification. Release/legal/capacity evidence remains incomplete; status remains IN PROGRESS. Live PR reconciliation 2026-12-17: PR #401 is open/draft/unmerged at exact head e2e621341da20efc56e72cd4b67ea9e248c28def. On that head, commercial, frontend syntax, security and browser workflows passed; backend and live-network workflows remain in progress. This supersedes the older-head status recorded above; release/legal/capacity evidence remains incomplete. Exact-head checkpoint on PR #401 head 695242d2b3d97e87983a8d2197827691494ffc8c: roadmap consistency suite passed 16/16; frontend, security, commercial and browser workflows passed while backend and live-network checks were running. This is documentation/readiness evidence only; legal, capacity and owner approval release gates remain open. PR is draft/open/unmerged."
         },
         {
           "id": "S12.17",
