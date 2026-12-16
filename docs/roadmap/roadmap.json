@@ -1244,7 +1244,7 @@
           "verified_checkpoints": [
             {
               "checkpoint_id": "S3.7-65c406e-local",
-              "verified_at": "2026-12-16T18:24:14+00:00",
+              "verified_at": "2026-12-16T18:25:13+00:00",
               "commit_sha": "65c406eb59781e5f16827146ceab56cf9d0f987a",
               "summary": "Added unreachable and hop-bounded target-path regressions. S3.7 remains TESTING; public real-data verification is outstanding.",
               "tests": [
@@ -1299,7 +1299,7 @@
                   },
                   {
                     "name": "AMLPro Live Network Smoke Checks",
-                    "status": "in_progress",
+                    "status": "success",
                     "commit_sha": "65c406eb59781e5f16827146ceab56cf9d0f987a",
                     "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49870188035"
                   }
