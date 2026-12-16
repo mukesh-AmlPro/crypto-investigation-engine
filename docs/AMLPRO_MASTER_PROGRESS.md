@@ -541,3 +541,10 @@ Production acceptance (signed in as the owner, 2026-12-11 ~01:05 IST): case `AML
 
 - PR #465 head `d7d5623cf35e9f33555a4e7c9042182edf8cd4bb` passed all six exact-head workflows: frontend 49678620533, commercial 49678620652, security 49678620547, browser 49678620540, Linux/Windows backend 49678620597, and live-network Tier-1/configured/all-registered 49678620681.
 - The case-event integration is implemented and covered by the focused backend tests. S7.10 remains IN PROGRESS because the PR is unmerged and authorized production verification/review remain.
+
+
+## S12 homepage PR stack integration checkpoint - 2026-12-16
+
+- Reconciled overlap among S12.9 #411, S12.10 #414 and S12.13 #473 without adding a duplicate PR: #414 is stacked on #411; #473 is stacked on #414. Both remain open/unmerged.
+- Resolved their `frontend/home.html` responsive CSS conflict by preserving horizontally scrollable tour tabs and including the entry-path one-column mobile rule. The full integration candidate `ed02c0b4298d0f60e71b65daeccefd49af6ffd96` passed focused frontend checks 10/10, backend UI checks 14/14 with one deprecation warning, and `git diff --check`.
+- Original standalone heads had six successful hosted workflows each. No main-targeted hosted CI is claimed for the new dependent heads; Playwright is not installed locally, so combined browser verification remains pending. S12.9, S12.10 and S12.13 remain IN PROGRESS pending review/integration and production acceptance.

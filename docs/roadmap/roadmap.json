@@ -5300,8 +5300,8 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "[PR #414](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/414), current exact head 3eaddb8d18b69561d962dbece59045ed252e145d, passed all six exact-head hosted workflows: [Backend](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49129440430); [Frontend syntax](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49129440532); [Commercial](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49129440411); [Security](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49129440459); [Browser security](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49129440457); [Live network](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49129440487). Windows node syntax check for frontend/ffloader.js passed; focused home-demo backend suite passed 2/2. Provider/quota behavior and production demonstration remain unverified; PR is open/unmerged. Status remains IN PROGRESS.",
-          "next": "Rename 4D; detail panel in demo",
+          "evidence": "[PR #414](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/414), exact head `7c5070bfa709a1846272d321742a291a85108550`, is stacked on S12.9 PR #411 exact head `2795590f33d802a7f17c8ee86029eb48eb059c9f`. The full S12.9/S12.10/S12.13 integration candidate at `ed02c0b4298d0f60e71b65daeccefd49af6ffd96` passed focused frontend tests (10/10), backend UI tests (14/14, one Starlette/httpx deprecation warning), and diff check. The merged CSS preserves horizontally scrollable tour tabs and adds the public entry-path mobile layout. Original standalone #414 exact head passed all six hosted workflows; no main-targeted hosted run is claimed for the new feature-base head. PR remains open/unmerged; review and production acceptance remain. Status remains IN PROGRESS.",
+          "next": "Review the stacked PR and complete authorized production verification after sequential integration.",
           "active_execution": {
             "agent_id": "/root/frontend_s68",
             "role": "Frontend Engineering",
@@ -5408,7 +5408,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Verify shared context across Explorer, Trace, Risk and Cases after review and integration.",
+          "next": "Review the stacked PR chain and verify search-to-investigation/screen/case handoff in the authorized production environment.",
           "acceptance_expansion_2026_12_13": "Three paths Investigate/Screen/Build a Case with global search and shared context between all tools.",
           "subtasks": [
             {
@@ -5426,7 +5426,7 @@
               "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             }
           ],
-          "evidence": "[PR #473](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/473), current exact head a6ed5529627a23ddcd427223385d71623f295e34, passed all six exact-head hosted workflows: [Backend](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49107522510); [Frontend syntax](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49107522564); [Commercial](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49107522566); [Security](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49107522703); [Browser security](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49107522606); [Live network](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49107522480). Windows focused public-entry-path Node tests passed 4/4. PR is open/unmerged; production search handoff remains unverified. Status remains IN PROGRESS."
+          "evidence": "[PR #473](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/473), exact head `ed02c0b4298d0f60e71b65daeccefd49af6ffd96`, is stacked on S12.10 PR #414 exact head `7c5070bfa709a1846272d321742a291a85108550`, which depends on S12.9 PR #411. The combined S12.9/S12.10/S12.13 candidate passed focused frontend tests (10/10), backend UI tests (14/14, one Starlette/httpx deprecation warning), and diff check. A mobile CSS conflict was resolved by retaining tour tab overflow/scroll behavior and adding the one-column public entry-path rule. Original standalone #473 exact head passed all six hosted workflows; the new feature-base head has no hosted run, and combined browser verification is pending. PR remains open/unmerged; production search handoff and acceptance remain. Status remains IN PROGRESS."
         },
         {
           "id": "S12.14",
