@@ -946,7 +946,64 @@
             ],
             "verified_at": "2026-12-12 20:18:00 UTC",
             "stale": true
-          }
+          },
+          "verified_checkpoints": [
+            {
+              "checkpoint_id": "s2.11-current-golden-exact-head-2026-12-17",
+              "verified_at": "2026-12-16T23:17:08+00:00",
+              "commit_sha": "70bf8839e59e497bade59a7e83983fb597e9f792",
+              "summary": "Verified current S2.11 PR #428 head 70bf8839e59e497bade59a7e83983fb597e9f792, which includes PR #398 exact head 702ab07319b44888ff001a617dac6dc76c297872. Focused exact-head golden suites passed 8/8 locally. All six current #428 hosted workflows passed (backend, frontend syntax, security, browser security, commercial entitlement and live-network smoke). The related #398 current head has five successful workflows and a failed live-network smoke, recorded in the current PR audit table. Fixtures remain synthetic regression evidence and do not establish statistical tracing accuracy or real-provider completeness. Both PRs are open/unmerged; S2.11 remains IN PROGRESS pending independent dataset validation, review and production evidence.",
+              "tests": [
+                {
+                  "command": "Windows: python -m pytest -q tests/test_trace_golden.py tests/test_clustering_golden.py --basetemp=.pytest-s211-exacthead",
+                  "exit_code": 0
+                }
+              ],
+              "ci": {
+                "status": "success",
+                "commit_sha": "70bf8839e59e497bade59a7e83983fb597e9f792",
+                "workflow_runs": [
+                  {
+                    "name": "AMLPro Browser Security Check",
+                    "commit_sha": "70bf8839e59e497bade59a7e83983fb597e9f792",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49019459032"
+                  },
+                  {
+                    "name": "AMLPro Commercial Entitlements Tests",
+                    "commit_sha": "70bf8839e59e497bade59a7e83983fb597e9f792",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49019458995"
+                  },
+                  {
+                    "name": "AMLPro Frontend Syntax Checks",
+                    "commit_sha": "70bf8839e59e497bade59a7e83983fb597e9f792",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49019458972"
+                  },
+                  {
+                    "name": "AMLPro Security Checks",
+                    "commit_sha": "70bf8839e59e497bade59a7e83983fb597e9f792",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49019459040"
+                  },
+                  {
+                    "name": "AMLPro Live Network Smoke Checks",
+                    "commit_sha": "70bf8839e59e497bade59a7e83983fb597e9f792",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49019459086"
+                  },
+                  {
+                    "name": "AMLPro Trace Backend Tests",
+                    "commit_sha": "70bf8839e59e497bade59a7e83983fb597e9f792",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49019459195"
+                  }
+                ]
+              },
+              "pull_request": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/428"
+            }
+          ]
         },
         {
           "id": "S2.12",
