@@ -43,7 +43,7 @@ Progress is status-weighted from stable task IDs; it is not a product accuracy o
 | Parent tasks | 209 | 38.71% | 60 | 4 | 0 | 59 | 1 | 85 |
 | V1 parents | 59 | 100.00% | 59 | 0 | 0 | 0 | 0 | 0 |
 | V2 parents | 150 | 14.60% | 1 | 4 | 0 | 59 | 1 | 85 |
-| Subtasks | 329 | 0.91% | 0 | 0 | 0 | 10 | 0 | 319 |
+| Subtasks | 329 | 1.16% | 0 | 1 | 0 | 10 | 0 | 318 |
 
 | Section | Parent tasks | Parent weighted completion | Subtasks | Subtask weighted completion |
 |---|---:|---:|---:|---:|
@@ -55,7 +55,7 @@ Progress is status-weighted from stable task IDs; it is not a product accuracy o
 | S6 | 19 | 38.95% | 36 | 0.83% |
 | S7 | 22 | 41.36% | 47 | 1.28% |
 | S8 | 20 | 32.50% | 43 | 0.70% |
-| S9 | 14 | 38.57% | 20 | 0.00% |
+| S9 | 14 | 38.57% | 20 | 4.00% |
 | S10 | 14 | 21.43% | 23 | 0.00% |
 | S11 | 9 | 47.78% | 12 | 0.00% |
 | S12 | 18 | 37.22% | 31 | 4.84% |
@@ -562,3 +562,9 @@ Production acceptance (signed in as the owner, 2026-12-11 ~01:05 IST): case `AML
 - S9.9 remains TESTING at PR #488 head `75b08cbbdfcc7939348b63e6ac8efcb54b1e06f3`: focused local backend regression 40 passed (1 deprecation warning), frontend syntax and diff checks passed; all six exact-head hosted workflows passed (backend, frontend, security, browser security, commercial and live network). PR remains open/draft; review/integration are outstanding. S9.9.01 remains NOT STARTED because its separate checklist acceptance has not been verified.
 - No parent or subtask status changed. Progress remains 38.71% parent weighted (V1 100.00%, V2 14.60%) and 0.91% subtask weighted across 209 parents + 329 subtasks = 538 unique entries.
 - This is a verified CI evidence update; the broad semantic review of all 538 records remains pending.
+
+## Verified subtask transition ? S9.9.01, 2026-12-16 01:06 UTC
+
+- S9.9.01 moved from NOT STARTED to TESTING based on PR #488 (`75b08cbbdfcc7939348b63e6ac8efcb54b1e06f3`): deterministic case handover checklist emits evidence-linked open questions and next steps; focused backend regression passed 40 tests (1 deprecation warning), frontend syntax and diff checks passed, and all six exact-head Actions workflows passed. PR remains open/draft, so this is not ACCEPTED.
+- Parent S9.9 remains TESTING. No parent status changed. The renderer recalculated detailed subtask-weighted completion from 0.91% to 1.16% (+0.25 percentage points); parent weighted progress is unchanged at 38.71% (V1 100.00%, V2 14.60%). Scope remains 209 parents + 329 subtasks = 538 entries.
+- `scripts/roadmap.py --check`, `backend/tests/test_roadmap.py` (12/12), and `git diff --check` passed.

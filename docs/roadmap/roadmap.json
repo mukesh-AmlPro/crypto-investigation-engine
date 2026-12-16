@@ -4537,9 +4537,9 @@
             {
               "id": "S9.9.01",
               "title": "Investigation handover checklist",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "TESTING",
+              "evidence": "Investigation handover checklist is implemented in parent PR #488 exact head `75b08cbbdfcc7939348b63e6ac8efcb54b1e06f3`: deterministic open questions and next steps cite stored case evidence, and explicitly distinguish recorded activity from proof or risk decisions. Focused local regression: 40 backend tests passed (1 deprecation warning), `node --check frontend/caseai.js` and `git diff --check` passed; the exact head passed all six hosted workflows (backend, frontend syntax, security, browser security, commercial and live network; run IDs 49668726112, 49668726166, 49668726077, 49668726247, 49668726106, 49668726130). PR is open/draft; review/integration remain, so status is TESTING, not ACCEPTED.",
+              "next": "Complete review and authorized integration; verify case-scoped access and handover checklist behaviour in the integrated application."
             }
           ],
           "evidence": "Implementation and tenant-isolation regression are at open PR #488 exact head `75b08cbbdfcc7939348b63e6ac8efcb54b1e06f3`. Focused local backend regression: 40 passed, 1 Starlette/httpx deprecation warning; `node --check frontend/caseai.js` and `git diff --check` passed. All six GitHub Actions workflows passed on this exact head: backend 49668726112, commercial 49668726106, frontend syntax 49668726166, security 49668726077, browser security 49668726247, live network 49668726130. PR remains open/draft; review, authorized integration and any required production validation remain. Status remains TESTING; no acceptance promotion.",
@@ -6159,7 +6159,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 14.6,
     "subtasks": 329,
-    "subtask_weighted_completion_pct": 0.91,
+    "subtask_weighted_completion_pct": 1.16,
     "parent_status_counts": {
       "ACCEPTED": 60,
       "IN PROGRESS": 59,
@@ -6168,8 +6168,9 @@
       "BLOCKED": 1
     },
     "subtask_status_counts": {
-      "NOT STARTED": 319,
-      "IN PROGRESS": 10
+      "NOT STARTED": 318,
+      "IN PROGRESS": 10,
+      "TESTING": 1
     }
   }
 }
