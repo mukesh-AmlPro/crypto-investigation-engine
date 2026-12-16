@@ -686,3 +686,10 @@ Production acceptance (signed in as the owner, 2026-12-11 ~01:05 IST): case `AML
 - Focused backend/RBAC/notification tests passed 20/20 with one Starlette/httpx deprecation warning; `node --check frontend/notifications.js` passed. Full backend suite is running locally. Exact-head workflows are running/queued: backend 49845475905, frontend 49845475840, security 49845475675, browser 49845475591, commercial 49845475599, live 49845475732.
 - S7.13 and S7.13.01 remain IN PROGRESS. Controlled risk reevaluation and complete dependent UI review remain; no acceptance claim.
 - Parent weighted progress remains 38.85% (V1 100.00%, V2 14.80%); subtask weighted progress 1.16%; 209 parents + 329 subtasks = 538 entries.
+
+
+## Verified S7.13 full-regression checkpoint ? 2026-12-16 16:30 UTC
+
+- PR #464 exact head `8ec10b24b473856562b3e293084643e7bc8a66f6`: full backend suite passed 1,146/1 warning; focused RBAC/correction-notice tests passed 20/20/1 warning; notification JavaScript syntax passed. Frontend 49845475840, security 49845475675, browser 49845475591, and commercial 49845475599 passed; backend 49845475905 and live smoke 49845475732 were still running.
+- PR #401 exact head `ebeb830cc727e472692e5de357b415a90191fd80`: frontend 49845781288, commercial 49845781296, security 49845781283 and browser 49845781013 passed; backend 49845781058 and live smoke 49845781297 were still running.
+- S7.13 / S7.13.01 remain IN PROGRESS: controlled risk reevaluation, dependent UI review, and production verification remain. Parent/subtask percentages did not change: 38.85% overall parent-weighted (V1 100.00%, V2 14.80%) and 1.16% subtask-weighted; 209 + 329 = 538 entries.
