@@ -1116,8 +1116,8 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "next": "Add provider-specific raw-response fixtures for schema drift; then complete main-targeted hosted integration and production capability verification for #478.",
-          "evidence": "Backend PR #457 (https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/457), exact head 709f72ecdfbc46382f8debc091fdc0499d6adec0, has six successful exact-head workflows (Linux/Windows each passed 1,188 tests with 1 warning): [run 49064724525](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49064724525); [run 49064724521](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49064724521); [run 49064724563](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49064724563); [run 49064724562](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49064724562); [run 49064724584](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49064724584); [run 49064724582](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49064724582). It adds a versioned coverage contract but does not validate each provider raw payload schema. Dependent UI PR #478 (https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/478), current exact head 2a5e7ad6d36588c180af75f99212907abb501ab0, is based on #457 at 709f72ecdfbc46382f8debc091fdc0499d6adec0; no hosted runs are attached to this feature-base PR. On Windows, frontend syntax checks passed and the focused history coverage UI suite passed 11/11. Both PRs are open/unmerged; provider-specific schema drift fixtures and production validation remain. Status IN PROGRESS. Current stack verification 2026-12-17: PR #478 exact head a69c63dde35db548b0b9546c51a5d29abfaed99f now includes PR #457 current head 709f72ecdfbc46382f8debc091fdc0499d6adec0 through a normal merge commit. Combined provider-contract/chain backend tests passed 133/133 (1 existing warning); history-coverage UI tests passed 11/11; frontend syntax and diff checks passed. GitHub reports no hosted workflows for this feature-base head; #457 remains independently green. Both PRs remain open/unmerged; provider-specific raw payload coverage and production verification remain outstanding.",
+          "next": "Inventory provider families already covered by raw-response fixtures, identify untested normalizers, and add schema-drift fixtures only for evidenced gaps; then obtain main-targeted hosted verification.",
+          "evidence": "Backend PR #457 (https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/457), exact head 709f72ecdfbc46382f8debc091fdc0499d6adec0, has six successful exact-head workflows (Linux/Windows each passed 1,188 tests with 1 warning): [run 49064724525](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49064724525); [run 49064724521](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49064724521); [run 49064724563](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49064724563); [run 49064724562](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49064724562); [run 49064724584](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49064724584); [run 49064724582](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49064724582). It adds a versioned coverage contract but does not validate each provider raw payload schema. Dependent UI PR #478 (https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/478), current exact head 2a5e7ad6d36588c180af75f99212907abb501ab0, is based on #457 at 709f72ecdfbc46382f8debc091fdc0499d6adec0; no hosted runs are attached to this feature-base PR. On Windows, frontend syntax checks passed and the focused history coverage UI suite passed 11/11. Both PRs are open/unmerged; provider-specific schema drift fixtures and production validation remain. Status IN PROGRESS. Current stack verification 2026-12-17: PR #478 exact head a69c63dde35db548b0b9546c51a5d29abfaed99f now includes PR #457 current head 709f72ecdfbc46382f8debc091fdc0499d6adec0 through a normal merge commit. Combined provider-contract/chain backend tests passed 133/133 (1 existing warning); history-coverage UI tests passed 11/11; frontend syntax and diff checks passed. GitHub reports no hosted workflows for this feature-base head; #457 remains independently green. Both PRs remain open/unmerged; provider-specific raw payload coverage and production verification remain outstanding. Existing provider-specific raw-history regressions were also verified on refreshed PR #478 exact head a69c63dde35db548b0b9546c51a5d29abfaed99f: `test_account_pagination.py`, `test_tron_history.py`, `test_esplora_history.py`, and `test_move_chains.py` passed 26/26. These cover representative Esplora, TRON, account and Move response shapes; they do not establish raw-schema coverage for every registered provider.",
           "active_execution": {
             "agent_id": "/root/frontend_s55",
             "role": "Frontend Engineering",
@@ -1178,6 +1178,24 @@
               "ci": {
                 "status": "not_run",
                 "reason": "PR #478 targets feature branch test/s2-16-provider-schema-regression. GitHub reports no pull_request workflow runs on exact head a69c63dde35db548b0b9546c51a5d29abfaed99f; main-targeted hosted verification remains outstanding."
+              },
+              "pull_request": 478,
+              "branch": "feat/s2-16-history-coverage-ui"
+            },
+            {
+              "checkpoint_id": "S2.16-provider-raw-history-fixtures-a69c63d",
+              "verified_at": "2026-12-16T21:58:33+00:00",
+              "commit_sha": "a69c63dde35db548b0b9546c51a5d29abfaed99f",
+              "summary": "Verified existing raw-provider history fixtures on refreshed PR #478 head a69c63d. Esplora, TRON, account pagination, and Move history suites pass; this demonstrates representative adapter coverage, not complete provider-family coverage. PR remains feature-base with no hosted run.",
+              "tests": [
+                {
+                  "exit_code": 0,
+                  "command": "python -m pytest -q tests/test_account_pagination.py tests/test_tron_history.py tests/test_esplora_history.py tests/test_move_chains.py --basetemp=.pr478-provider-history-tmp (26 passed)"
+                }
+              ],
+              "ci": {
+                "status": "not_run",
+                "reason": "PR #478 targets feature branch test/s2-16-provider-schema-regression. No pull_request workflows are attached to exact head a69c63dde35db548b0b9546c51a5d29abfaed99f; main-targeted hosted verification remains outstanding."
               },
               "pull_request": 478,
               "branch": "feat/s2-16-history-coverage-ui"
