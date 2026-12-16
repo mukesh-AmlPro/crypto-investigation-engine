@@ -648,7 +648,7 @@ def submit_label_dispute_appeal(dispute_id: str, payload: LabelDisputeAppealIn,
         db.execute("BEGIN IMMEDIATE")
         dispute = db.execute("SELECT * FROM label_disputes WHERE id=? AND tenant_id=?",
                              (dispute_id, tenant_id)).fetchone()
-        if dispute is None or (user["role"] != SUPER_ADMIN and dispute["reporter_user_id"] != user_id):
+        if dispute is None or dispute["reporter_user_id"] != user_id:
             raise HTTPException(status_code=404, detail="Correction report not found")
         if dispute["status"] not in ("dismissed", "correction_required"):
             raise HTTPException(status_code=409, detail="Only a resolved correction report can be appealed")

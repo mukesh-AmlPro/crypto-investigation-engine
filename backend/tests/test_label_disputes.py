@@ -214,6 +214,15 @@ def test_appeals_are_tenant_scoped_and_only_super_admin_can_review(make_user):
         "decision": "dismiss", "rationale": "The cited source remains current and supports this record."
     })
     assert closed.status_code == 200, closed.text
+    other_admin = {"id": "other-appeal-admin", "email": "other-admin@example.test",
+                   "role": SUPER_ADMIN, "tenant_id": "tenant-appeal"}
+    app.dependency_overrides[get_current_user] = lambda: other_admin
+    try:
+        assert client.post(f"/api/v1/labels/disputes/{dispute_id}/appeals", json={
+            "rationale": "An administrator cannot appeal another user's report."
+        }).status_code == 404
+    finally:
+        app.dependency_overrides[get_current_user] = lambda: admin
     other = make_user("appeal-other", "appeal-other@example.test",
                       "A-Strong-Password-2026", tenant_id="tenant-appeal")
     app.dependency_overrides[get_current_user] = lambda: other
