@@ -3378,8 +3378,27 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Extend history to required case/transaction assessment scopes and retention; verify combined permissions, integration and production acceptance.",
-          "evidence": "Backend PR #466 (https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/466), exact head `ff7f9259380ee0bdba1ed579f643f3ba2e2b9180`, passed six exact-head workflows (backend 49118616708, commercial 49118616666, frontend 49118616820, browser 49118616697, security 49118616724, live 49118616770). UI PR #471 (https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/471), refreshed exact head `f5990a4dfe259e9f5b8b03fe1f5c7afcc7c17403`, now includes that current backend head through a normal merge commit. On the combined branch, `node --check frontend/risk-history.js`, focused Node UI tests (8/8), focused backend risk-history tests (4/4, one Starlette/httpx deprecation warning), and `git diff --check` passed. No hosted workflows were returned for the feature-base UI PR. Both PRs remain open/unmerged. The history currently covers wallet-profile assessments only; case/transaction coverage, retention, broader combined integration, review and production verification remain. Status remains IN PROGRESS."
+          "next": "Complete case-scoped assessment history and retention policy; resolve/independently validate the Tier-1 live-network failure, run hosted checks on the combined UI head, and obtain review/integration and authorized production evidence.",
+          "evidence": "Wallet and transaction risk history are implemented across backend PR #466 and dependent UI PR #471. Backend #466 exact head `a66189c7541b9bca907582104c2027689a99ec76` extends the existing append-only table with a backward-compatible scope column, saves/deduplicates transaction assessments, preserves assessment details and exposes tenant-scoped validated history. UI #471 exact head `f8bb8d9feb306d733aaec411b356da5e37e2235e` adds transaction history display while preserving wallet history. On the combined exact code, full backend suite passed 1,139 tests/1 Starlette-httpx warning (278.00s); focused risk-history + screening tests 21/21; UI history tests 9/9; frontend syntax and diff checks passed. Backend exact-head workflows: frontend 49705455538, security 49705455540, browser 49705455564 and commercial 49705455562 passed; backend 49705455830 is in progress; live-network 49705455730 failed Tier-1 TRON history with HTTP 429 and a missing transaction fixture, while configured and all-registered jobs passed. UI dependent head has no hosted workflows. PRs remain open/unmerged. Case-scoped risk assessments and a documented retention policy remain incomplete; production and review acceptance remain.",
+          "active_execution": {
+            "agent_id": "/root",
+            "role": "Master Coordinator",
+            "section": "S7",
+            "task_id": "S7.11",
+            "task_name": "Risk-change history: why and when a score changed",
+            "branch": "feat/s7-11-risk-history-ui",
+            "latest_commit": "f8bb8d9feb306d733aaec411b356da5e37e2235e",
+            "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/471",
+            "agent_active": false,
+            "activity": "Transaction history UI/backend implemented and full local regression passed; backend PR live Tier-1 check failed on TRON 429/missing fixture, backend CI remains running, UI dependent head has no hosted runs.",
+            "stage": "Local testing passed; external live-network blocker and hosted UI CI/review remain",
+            "workflow_runs": [],
+            "verified_at": "2026-12-16 03:02 UTC",
+            "stale": false
+          },
+          "evidence_history": [
+            "2026-12-16 S7.11 extension checkpoint: transaction assessment history now uses the existing append-only table with tenant-scoped lookup, deduplicated snapshots and UI history panel; PR #466 a66189c and PR #471 f8bb8d9 remain open. Combined backend suite 1,139 passed/1 warning; focused risk/screening 21/21; UI 9/9. PR #466 live Tier-1 failed because TRON history was HTTP 429 and a transaction fixture was unavailable; PR #471 has no hosted runs. Case scope/retention remain incomplete."
+          ]
         },
         {
           "id": "S7.12",

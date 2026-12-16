@@ -568,3 +568,10 @@ Production acceptance (signed in as the owner, 2026-12-11 ~01:05 IST): case `AML
 - S9.9.01 moved from NOT STARTED to TESTING based on PR #488 (`75b08cbbdfcc7939348b63e6ac8efcb54b1e06f3`): deterministic case handover checklist emits evidence-linked open questions and next steps; focused backend regression passed 40 tests (1 deprecation warning), frontend syntax and diff checks passed, and all six exact-head Actions workflows passed. PR remains open/draft, so this is not ACCEPTED.
 - Parent S9.9 remains TESTING. No parent status changed. The renderer recalculated detailed subtask-weighted completion from 0.91% to 1.16% (+0.25 percentage points); parent weighted progress is unchanged at 38.71% (V1 100.00%, V2 14.60%). Scope remains 209 parents + 329 subtasks = 538 entries.
 - `scripts/roadmap.py --check`, `backend/tests/test_roadmap.py` (12/12), and `git diff --check` passed.
+
+## Verified implementation checkpoint ? S7.11 transaction history, 2026-12-16 03:02 UTC
+
+- Extended the existing S7.11 PR chain: backend PR #466 head `a66189c7541b9bca907582104c2027689a99ec76` stores transaction risk history in the existing append-only table; dependent UI PR #471 head `f8bb8d9feb306d733aaec411b356da5e37e2235e` adds transaction history display. Both are open/unmerged.
+- Tests on the combined exact code: full backend suite 1,139 passed/1 warning (278.00s); focused risk-history and screening suites 21 passed/1 warning; UI suite 9/9; frontend syntax and diff checks passed.
+- PR #466 hosted: frontend, security, browser security and commercial workflows passed; backend workflow remains in progress; live Tier-1 workflow failed on TRON history HTTP 429 plus an unavailable fixture. Configured and all-registered network jobs passed. PR #471 current dependent head has no hosted runs; no other head's CI is substituted.
+- S7.11 remains IN PROGRESS: case-scoped assessments and retention policy are not implemented; review/integration/production verification remain. No task status or acceptance percentage changed in this checkpoint. Scope remains 538 IDs; parent weighted 38.71% (V1 100.00%, V2 14.60%), subtask weighted 1.16%.
