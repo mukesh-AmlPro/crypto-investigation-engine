@@ -6071,10 +6071,10 @@
         {
           "id": "S12.13",
           "title": "Simpler navigation with three entry paths: Investigate, Screen, Build a case",
-          "status": "IN PROGRESS",
+          "status": "TESTING",
           "wave": "v2",
           "priority": "P1",
-          "next": "Review the stacked PR chain and verify search-to-investigation/screen/case handoff in the authorized production environment.",
+          "next": "Run combined browser/Playwright verification and main-targeted CI after dependency integration/rebase; keep this task in TESTING until then.",
           "acceptance_expansion_2026_12_13": "Three paths Investigate/Screen/Build a Case with global search and shared context between all tools.",
           "subtasks": [
             {
@@ -6092,7 +6092,56 @@
               "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             }
           ],
-          "evidence": "[PR #473](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/473), current head `2075cea7424335e4983711d181395f05dc3a4d1d`, is stacked on #414 head `51b7b1018264915718ce2fd7c38c5ae8f491af6a`, itself based on #411 head `9b8d49ada3fc73b7f8f06e00463b55cec6b97f42`. Current stacked candidate passed backend UI suites (15 passed, 1 Starlette/httpx deprecation warning), Node syntax checks for `home.js`, `tour.js` and `ffloader.js`, legal UI/public-entry Node tests (10/10), and `git diff --check`. No hosted workflows are attached to this feature-base head; earlier standalone PR checks do not substitute. Combined browser verification and search-to-investigation/screen/case handoff remain; PR open/unmerged. Status IN PROGRESS. 2026-12-16 exact-head CI refresh for PR #411 (9b8d49ada3fc73b7f8f06e00463b55cec6b97f42): security success (run 49685044852), commercial success (run 49685044821), frontend success (run 49685044746), browser success (run 49685044571), backend success (run 49685045094), live network success (run 49685045162)."
+          "evidence": "[PR #473](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/473), current head `2075cea7424335e4983711d181395f05dc3a4d1d`, is stacked on #414 head `51b7b1018264915718ce2fd7c38c5ae8f491af6a`, itself based on #411 head `9b8d49ada3fc73b7f8f06e00463b55cec6b97f42`. Current stacked candidate passed backend UI suites (15 passed, 1 Starlette/httpx deprecation warning), Node syntax checks for `home.js`, `tour.js` and `ffloader.js`, legal UI/public-entry Node tests (10/10), and `git diff --check`. No hosted workflows are attached to this feature-base head; earlier standalone PR checks do not substitute. Combined browser verification and search-to-investigation/screen/case handoff remain; PR open/unmerged. Status IN PROGRESS. 2026-12-16 exact-head CI refresh for PR #411 (9b8d49ada3fc73b7f8f06e00463b55cec6b97f42): security success (run 49685044852), commercial success (run 49685044821), frontend success (run 49685044746), browser success (run 49685044571), backend success (run 49685045094), live network success (run 49685045162). Latest exact-head local verification (2075cea7424335e4983711d181395f05dc3a4d1d): JavaScript syntax checks passed for home.js, tour.js and ffloader.js; public-entry-path tests 4/4 and legal UI tests 6/6. GitHub reports no workflow runs on this feature-base PR. Combined browser/Playwright verification and main-targeted hosted CI remain outstanding; no acceptance claimed.",
+          "verified_checkpoints": [
+            {
+              "checkpoint_id": "S12.13-2075cea-local-ui-2026-12-17",
+              "verified_at": "2026-12-16T19:47:15+00:00",
+              "commit_sha": "2075cea7424335e4983711d181395f05dc3a4d1d",
+              "summary": "Verified the existing public investigation entry-path implementation on PR #473 exact head. All three edited JavaScript files pass syntax checks and the public-entry plus legal UI suites pass 10/10. PR targets the feature branch for #414; combined browser/Playwright verification and main-targeted hosted CI remain outstanding, so task stays TESTING.",
+              "tests": [
+                {
+                  "command": "node --check frontend/home.js (PR #473 exact head 2075cea7424335e4983711d181395f05dc3a4d1d)",
+                  "exit_code": 0
+                },
+                {
+                  "command": "node --check frontend/tour.js (PR #473 exact head)",
+                  "exit_code": 0
+                },
+                {
+                  "command": "node --check frontend/ffloader.js (PR #473 exact head)",
+                  "exit_code": 0
+                },
+                {
+                  "command": "node --test scripts/tests/test_public_entry_paths.cjs (4/4 passed)",
+                  "exit_code": 0
+                },
+                {
+                  "command": "node --test scripts/tests/test_legal_ui.cjs (6/6 passed)",
+                  "exit_code": 0
+                }
+              ],
+              "ci": {
+                "status": "not_run",
+                "reason": "GitHub reports no workflow runs for the exact PR #473 feature-base head; combined browser/Playwright and main-targeted CI are still required."
+              },
+              "pull_request": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/473",
+              "branch": "feat/s12-13-public-entry-paths"
+            }
+          ],
+          "active_execution": {
+            "agent_id": "/root",
+            "role": "Master Coordinator",
+            "branch": "feat/s12-13-public-entry-paths",
+            "latest_commit": "2075cea7424335e4983711d181395f05dc3a4d1d",
+            "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/473",
+            "agent_active": false,
+            "activity": "Focused exact-head local UI syntax/tests verified; no hosted runs are attached to the feature-base PR. Awaiting combined browser/Playwright and main-targeted CI.",
+            "stage": "Testing; focused local UI tests passed; combined integration verification pending",
+            "workflow_runs": [],
+            "verified_at": "2026-12-16 19:41 UTC",
+            "stale": false
+          }
         },
         {
           "id": "S12.14",
@@ -6942,16 +6991,16 @@
     "updated": "2026-12-16",
     "total_entries": 538,
     "parent_tasks": 209,
-    "parent_weighted_completion_pct": 38.76,
+    "parent_weighted_completion_pct": 39.0,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 14.67,
+    "v2_parent_weighted_completion_pct": 15.0,
     "subtasks": 329,
     "subtask_weighted_completion_pct": 1.43,
     "parent_status_counts": {
       "ACCEPTED": 60,
-      "IN PROGRESS": 60,
+      "IN PROGRESS": 59,
       "NOT STARTED": 85,
-      "TESTING": 3,
+      "TESTING": 4,
       "CODE COMPLETE": 1
     },
     "subtask_status_counts": {

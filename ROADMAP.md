@@ -8,11 +8,11 @@ Expanded V2 strategy and acceptance gates: [V2 mission](docs/roadmap/V2_MISSION.
 
 100 researched future-crypto-crime features mapped to existing granular tracker IDs: [feature coverage crosswalk](docs/roadmap/FUTURE_THREAT_FEATURE_COVERAGE.md).
 
-## Overall: 38.76% ▓▓▓▓░░░░░░
+## Overall: 39.00% ▓▓▓▓░░░░░░
 
 Monochrome progress bars and percentages; status labels indicate verification stage.
 
-ACCEPTED: 60 · TESTING: 3 · CODE COMPLETE: 1 · IN PROGRESS: 60 · BLOCKED: 0 · NOT STARTED: 85 · total items: 209
+ACCEPTED: 60 · TESTING: 4 · CODE COMPLETE: 1 · IN PROGRESS: 59 · BLOCKED: 0 · NOT STARTED: 85 · total items: 209
 
 Percentages are calculated from status weights, not estimated: NOT STARTED = 0.00%, IN PROGRESS = 30.00%, BLOCKED = 0.00%, CODE COMPLETE = 60.00%, TESTING = 80.00%, ACCEPTED = 100.00%. Code being complete is not the same as being accepted: ACCEPTED needs CI tests plus a production check with real data.
 
@@ -21,7 +21,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | Wave | Meaning | Items | Progress | Stage |
 |---|---|---|---|---|
 | v1 | Original roadmap: built and accepted in production. | 59 | 100.00% ▓▓▓▓▓▓▓▓▓▓ | Done (accepted in production) |
-| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 150 | 14.67% ▓▓░░░░░░░░ | Started |
+| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 150 | 15.00% ▓▓░░░░░░░░ | Started |
 
 ## Sections
 
@@ -38,7 +38,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | [S9 AMLPro Assistant and LLM engine](#s9) | 35.00% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 9.00% ▓░░░░░░░░░ | Started | 4 | 0 | 0 | 3 | 0 | 7 |
 | [S10 OSINT engine](#s10) | 21.43% ▓▓░░░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 8.33% ▓░░░░░░░░░ | Started | 3 | 0 | 0 | 0 | 0 | 11 |
 | [S11 Admin control centre](#s11) | 47.78% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 6.00% ▓░░░░░░░░░ | Started | 4 | 0 | 0 | 1 | 0 | 4 |
-| [S12 Website, design and legal](#s12) | 37.22% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 19.29% ▓▓░░░░░░░░ | Started | 4 | 0 | 0 | 9 | 0 | 5 |
+| [S12 Website, design and legal](#s12) | 40.00% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 22.86% ▓▓░░░░░░░░ | Started | 4 | 1 | 0 | 8 | 0 | 5 |
 | [S13 Knowledge and research programme](#s13) | 8.18% ▓░░░░░░░░░ | — | 8.18% ▓░░░░░░░░░ | Started | 0 | 0 | 0 | 3 | 0 | 8 |
 
 ## Deferred by the owner (not counted in the percentages)
@@ -592,7 +592,7 @@ Verified 2026-12-16: PR #432 remains open/unmerged at exact backend head `471b03
 | S11.9.05 | v2 | P1 | ↳ Agency productivity analytics | **NOT STARTED** | — | Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
 
 <a id="s12"></a>
-## S12 Website, design and legal: 37.22% · v1 100.00% · v2 19.29% (Started)
+## S12 Website, design and legal: 40.00% · v1 100.00% · v2 22.86% (Started)
 
 | ID | Wave | Priority | Item | Status | Evidence | Next step | Expanded V2 acceptance / UI requirements |
 |---|---|---|---|---|---|---|---|
@@ -609,7 +609,7 @@ Verified 2026-12-16: PR #432 remains open/unmerged at exact backend head `471b03
 | S12.12 | v2 | P2 | About and support pages | **NOT STARTED** | — | Operator identity waits for business registration (S12.5) | — |
 | S12.12.01 | v2 | P2 | ↳ Public platform status and incident history | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |
 | S12.12.02 | v2 | P2 | ↳ API documentation and safe integration sandbox | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |
-| S12.13 | v2 | P1 | Simpler navigation with three entry paths: Investigate, Screen, Build a case | **IN PROGRESS** | [PR #473](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/473), current head `2075cea7424335e4983711d181395f05dc3a4d1d`, is stacked on #414 head `51b7b1018264915718ce2fd7c38c5ae8f491af6a`, itself based on #411 head `9b8d49ada3fc73b7f8f06e00463b55cec6b97f42`. Current stacked candidate passed backend UI suites (15 passed, 1 Starlette/httpx deprecation warning), Node syntax checks for `home.js`, `tour.js` and `ffloader.js`, legal UI/public-entry Node tests (10/10), and `git diff --check`. No hosted workflows are attached to this feature-base head; earlier standalone PR checks do not substitute. Combined browser verification and search-to-investigation/screen/case handoff remain; PR open/unmerged. Status IN PROGRESS. 2026-12-16 exact-head CI refresh for PR #411 (9b8d49ada3fc73b7f8f06e00463b55cec6b97f42): security success (run 49685044852), commercial success (run 49685044821), frontend success (run 49685044746), browser success (run 49685044571), backend success (run 49685045094), live network success (run 49685045162). | Review the stacked PR chain and verify search-to-investigation/screen/case handoff in the authorized production environment. | Three paths Investigate/Screen/Build a Case with global search and shared context between all tools. |
+| S12.13 | v2 | P1 | Simpler navigation with three entry paths: Investigate, Screen, Build a case | **TESTING** | [PR #473](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/473), current head `2075cea7424335e4983711d181395f05dc3a4d1d`, is stacked on #414 head `51b7b1018264915718ce2fd7c38c5ae8f491af6a`, itself based on #411 head `9b8d49ada3fc73b7f8f06e00463b55cec6b97f42`. Current stacked candidate passed backend UI suites (15 passed, 1 Starlette/httpx deprecation warning), Node syntax checks for `home.js`, `tour.js` and `ffloader.js`, legal UI/public-entry Node tests (10/10), and `git diff --check`. No hosted workflows are attached to this feature-base head; earlier standalone PR checks do not substitute. Combined browser verification and search-to-investigation/screen/case handoff remain; PR open/unmerged. Status IN PROGRESS. 2026-12-16 exact-head CI refresh for PR #411 (9b8d49ada3fc73b7f8f06e00463b55cec6b97f42): security success (run 49685044852), commercial success (run 49685044821), frontend success (run 49685044746), browser success (run 49685044571), backend success (run 49685045094), live network success (run 49685045162). Latest exact-head local verification (2075cea7424335e4983711d181395f05dc3a4d1d): JavaScript syntax checks passed for home.js, tour.js and ffloader.js; public-entry-path tests 4/4 and legal UI tests 6/6. GitHub reports no workflow runs on this feature-base PR. Combined browser/Playwright verification and main-targeted hosted CI remain outstanding; no acceptance claimed. Checkpoint 2026-12-16T19:47:15+00:00: `2075cea7424335e4983711d181395f05dc3a4d1d`; 5 local checks passed; CI not_run (GitHub reports no workflow runs for the exact PR #473 feature-base head; combined browser/Playwright and main-targeted CI are still required.). Verified the existing public investigation entry-path implementation on PR #473 exact head. All three edited JavaScript files pass syntax checks and the public-entry plus legal UI suites pass 10/10. PR targets the feature branch for #414; combined browser/Playwright verification and main-targeted hosted CI remain outstanding, so task stays TESTING. | Run combined browser/Playwright verification and main-targeted CI after dependency integration/rebase; keep this task in TESTING until then. | Three paths Investigate/Screen/Build a Case with global search and shared context between all tools. |
 | S12.13.01 | v2 | P1 | ↳ Explorer Trace Risk Cases handoff | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
 | S12.13.02 | v2 | P1 | ↳ Unified screening, monitoring and case workspace | **NOT STARTED** | — | Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
 | S12.14 | v2 | P1 | Public safety portal using existing eight tools | **IN PROGRESS** | PR #419 current exact head `62191a3e6f0ec2ff3bf24bc82e77f1525f4a9a9f` adds the keyboard skip link to the public safety portal. Exact-head hosted security (49118323924), browser security (49118324001), backend (49118323951), frontend syntax (49118323830), commercial (49118323846), and live-network (49118323827) workflows all passed; focused tests reported 5/5 in PR evidence. PR remains open/unmerged; website coverage, review and authorized production acceptance remain. S12.14 remains IN PROGRESS. | Wallet, transaction, token, website, approvals, preview, scam report, trace and watch entry points | — |
