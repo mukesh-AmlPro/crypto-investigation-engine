@@ -6993,7 +6993,72 @@
             ],
             "verified_at": "2026-12-16 17:10:00 UTC",
             "stale": false
-          }
+          },
+          "verified_checkpoints": [
+            {
+              "checkpoint_id": "S9.9-deterministic-handover-75b08cbb-local",
+              "verified_at": "2026-12-16T22:35:16+00:00",
+              "commit_sha": "75b08cbbdfcc7939348b63e6ac8efcb54b1e06f3",
+              "summary": "Revalidated the deterministic case handover at PR #488 exact head. Backend case/LLM/report regressions pass 40/40; case assistant UI tests pass 2/2; all six exact-head hosted workflows pass. PR remains open/unmerged; review and production verification remain, so task stays IN PROGRESS.",
+              "tests": [
+                {
+                  "exit_code": 0,
+                  "command": "backend: pytest -q tests/test_llm.py tests/test_case_management.py tests/test_case_report.py tests/test_case_assistant.py --basetemp=.s99-local-tmp (40 passed; 1 existing warning)"
+                },
+                {
+                  "exit_code": 0,
+                  "command": "node --test scripts/tests/test_caseai_ui.cjs (2 passed)"
+                },
+                {
+                  "exit_code": 0,
+                  "command": "node --check frontend/caseai.js; git diff --check"
+                }
+              ],
+              "ci": {
+                "status": "success",
+                "workflow_runs": [
+                  {
+                    "status": "success",
+                    "name": "AMLPro Commercial Entitlements Tests",
+                    "commit_sha": "75b08cbbdfcc7939348b63e6ac8efcb54b1e06f3",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49668726106"
+                  },
+                  {
+                    "status": "success",
+                    "name": "AMLPro Frontend Syntax Checks",
+                    "commit_sha": "75b08cbbdfcc7939348b63e6ac8efcb54b1e06f3",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49668726166"
+                  },
+                  {
+                    "status": "success",
+                    "name": "AMLPro Security Checks",
+                    "commit_sha": "75b08cbbdfcc7939348b63e6ac8efcb54b1e06f3",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49668726077"
+                  },
+                  {
+                    "status": "success",
+                    "name": "AMLPro Browser Security Check",
+                    "commit_sha": "75b08cbbdfcc7939348b63e6ac8efcb54b1e06f3",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49668726247"
+                  },
+                  {
+                    "status": "success",
+                    "name": "AMLPro Live Network Smoke Checks",
+                    "commit_sha": "75b08cbbdfcc7939348b63e6ac8efcb54b1e06f3",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49668726130"
+                  },
+                  {
+                    "status": "success",
+                    "name": "AMLPro Trace Backend Tests",
+                    "commit_sha": "75b08cbbdfcc7939348b63e6ac8efcb54b1e06f3",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49668726112"
+                  }
+                ]
+              },
+              "pull_request": 488,
+              "branch": "feat/s9-9-analyst-handover-summary"
+            }
+          ]
         },
         {
           "id": "S9.10",
