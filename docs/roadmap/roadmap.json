@@ -7654,8 +7654,8 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "[PR #414](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/414), current head `51b7b1018264915718ce2fd7c38c5ae8f491af6a`, is stacked on current S12.9 PR #411 head `9b8d49ada3fc73b7f8f06e00463b55cec6b97f42`. The current stacked candidate passed focused backend UI suites `test_home_tour.py` + `test_home_demo.py` (15 passed, 1 Starlette/httpx deprecation warning), `node --check frontend/home.js` and `frontend/tour.js`, and `git diff --check`. No hosted workflows are attached to this feature-base head; earlier standalone checks do not establish checks for this head. PR remains open/unmerged; combined browser verification, review and production acceptance remain. Status IN PROGRESS. 2026-12-16 exact-head CI refresh for PR #411 (9b8d49ada3fc73b7f8f06e00463b55cec6b97f42): security success (run 49685044852), commercial success (run 49685044821), frontend success (run 49685044746), browser success (run 49685044571), backend success (run 49685045094), live network success (run 49685045162). Live dependency reconciliation 2026-12-17: PR #411 now points to head a67da93ae23377a793374998b1268f4e8c201fd0 and all six hosted workflows pass. PR #414 remains open at head 51b7b1018264915718ce2fd7c38c5ae8f491af6a with base SHA 9b8d49ada3fc73b7f8f06e00463b55cec6b97f42, so it does not yet include the latest #411 head. No hosted workflow run is attached to #414; refresh its stack and rerun combined validation before acceptance.",
-          "next": "Review the stacked PR and complete authorized production verification after sequential integration.",
+          "evidence": "[PR #414](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/414), current head `51b7b1018264915718ce2fd7c38c5ae8f491af6a`, is stacked on current S12.9 PR #411 head `9b8d49ada3fc73b7f8f06e00463b55cec6b97f42`. The current stacked candidate passed focused backend UI suites `test_home_tour.py` + `test_home_demo.py` (15 passed, 1 Starlette/httpx deprecation warning), `node --check frontend/home.js` and `frontend/tour.js`, and `git diff --check`. No hosted workflows are attached to this feature-base head; earlier standalone checks do not establish checks for this head. PR remains open/unmerged; combined browser verification, review and production acceptance remain. Status IN PROGRESS. 2026-12-16 exact-head CI refresh for PR #411 (9b8d49ada3fc73b7f8f06e00463b55cec6b97f42): security success (run 49685044852), commercial success (run 49685044821), frontend success (run 49685044746), browser success (run 49685044571), backend success (run 49685045094), live network success (run 49685045162). Live dependency reconciliation 2026-12-17: PR #411 now points to head a67da93ae23377a793374998b1268f4e8c201fd0 and all six hosted workflows pass. PR #414 remains open at head 51b7b1018264915718ce2fd7c38c5ae8f491af6a with base SHA 9b8d49ada3fc73b7f8f06e00463b55cec6b97f42, so it does not yet include the latest #411 head. No hosted workflow run is attached to #414; refresh its stack and rerun combined validation before acceptance. Stack refreshed 2026-12-17: PR #414 exact head 3b43aba1159de79707584c3b9d70176510c56e0b now includes current #411 base a67da93ae23377a793374998b1268f4e8c201fd0 by a normal merge commit. Combined backend suite passed 16/16 (1 existing warning), home.js/tour.js syntax checks and diff check passed. PR #414 remains open/unmerged and has no hosted workflow runs on this feature-base target; combined hosted/browser verification and owner review remain.",
+          "next": "Run hosted combined browser and regression checks when available; then complete authorized review and production verification after sequential integration.",
           "active_execution": {
             "agent_id": "/root/frontend_s68",
             "role": "Frontend Engineering",
@@ -7709,6 +7709,32 @@
               },
               "pull_request": 414,
               "branch": "feat/s12-10-demo-clarity"
+            },
+            {
+              "checkpoint_id": "S12.10-stack-refresh-3b43aba-local-tests",
+              "verified_at": "2026-12-16T21:42:42+00:00",
+              "commit_sha": "3b43aba1159de79707584c3b9d70176510c56e0b",
+              "summary": "Updated the demo clarity branch to include current S12.9 head a67da93 through a normal merge commit. Combined tour and demo backend tests pass; frontend syntax and diff checks pass. PR remains open/unmerged.",
+              "tests": [
+                {
+                  "exit_code": 0,
+                  "command": "python -m pytest -q tests/test_home_tour.py tests/test_home_demo.py --basetemp=.pr414-pytest-tmp (16 passed; 1 existing Starlette/httpx deprecation warning)"
+                },
+                {
+                  "exit_code": 0,
+                  "command": "node --check ../frontend/home.js; node --check ../frontend/tour.js"
+                },
+                {
+                  "exit_code": 0,
+                  "command": "git diff --check"
+                }
+              ],
+              "ci": {
+                "status": "not_run",
+                "reason": "The PR targets the feature branch feat/s12-9-homepage-consolidation; GitHub reports no pull_request workflow runs for exact head 3b43aba1159de79707584c3b9d70176510c56e0b."
+              },
+              "pull_request": 414,
+              "branch": "feat/s12-10-demo-clarity"
             }
           ]
         },
@@ -7750,7 +7776,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Run combined browser/Playwright verification and main-targeted CI after dependency integration/rebase; keep this task in TESTING until then.",
+          "next": "Run combined browser/Playwright and main-targeted hosted CI; then verify all three investigation handoffs and production acceptance.",
           "acceptance_expansion_2026_12_13": "Three paths Investigate/Screen/Build a Case with global search and shared context between all tools.",
           "subtasks": [
             {
@@ -7768,7 +7794,7 @@
               "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             }
           ],
-          "evidence": "[PR #473](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/473), current head `2075cea7424335e4983711d181395f05dc3a4d1d`, is stacked on #414 head `51b7b1018264915718ce2fd7c38c5ae8f491af6a`, itself based on #411 head `9b8d49ada3fc73b7f8f06e00463b55cec6b97f42`. Current stacked candidate passed backend UI suites (15 passed, 1 Starlette/httpx deprecation warning), Node syntax checks for `home.js`, `tour.js` and `ffloader.js`, legal UI/public-entry Node tests (10/10), and `git diff --check`. No hosted workflows are attached to this feature-base head; earlier standalone PR checks do not substitute. Combined browser verification and search-to-investigation/screen/case handoff remain; PR open/unmerged. Status IN PROGRESS. 2026-12-16 exact-head CI refresh for PR #411 (9b8d49ada3fc73b7f8f06e00463b55cec6b97f42): security success (run 49685044852), commercial success (run 49685044821), frontend success (run 49685044746), browser success (run 49685044571), backend success (run 49685045094), live network success (run 49685045162). Latest exact-head local verification (2075cea7424335e4983711d181395f05dc3a4d1d): JavaScript syntax checks passed for home.js, tour.js and ffloader.js; public-entry-path tests 4/4 and legal UI tests 6/6. GitHub reports no workflow runs on this feature-base PR. Combined browser/Playwright verification and main-targeted hosted CI remain outstanding; no acceptance claimed. Status reconciled 2026-12-17: prior TESTING stage was inconsistent with canonical status_meaning, which requires merge to main before CODE COMPLETE or TESTING. The linked implementation PR is still open/unmerged. Verified branch tests and exact-head CI are preserved as implementation evidence; status remains IN PROGRESS pending authorized integration. Live dependency reconciliation 2026-12-17: PR #411 current head a67da93ae23377a793374998b1268f4e8c201fd0 has all six hosted workflows passed. PR #414 remains at head 51b7b1018264915718ce2fd7c38c5ae8f491af6a based on old #411 SHA 9b8d49ada3fc73b7f8f06e00463b55cec6b97f42; PR #473 remains at head 2075cea7424335e4983711d181395f05dc3a4d1d based on #414 SHA 51b7b1018264915718ce2fd7c38c5ae8f491af6a. Neither dependent head has hosted workflows. Rebase/refresh the stack and run combined hosted/browser validation; both PRs remain open/unmerged.",
+          "evidence": "[PR #473](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/473), current head `2075cea7424335e4983711d181395f05dc3a4d1d`, is stacked on #414 head `51b7b1018264915718ce2fd7c38c5ae8f491af6a`, itself based on #411 head `9b8d49ada3fc73b7f8f06e00463b55cec6b97f42`. Current stacked candidate passed backend UI suites (15 passed, 1 Starlette/httpx deprecation warning), Node syntax checks for `home.js`, `tour.js` and `ffloader.js`, legal UI/public-entry Node tests (10/10), and `git diff --check`. No hosted workflows are attached to this feature-base head; earlier standalone PR checks do not substitute. Combined browser verification and search-to-investigation/screen/case handoff remain; PR open/unmerged. Status IN PROGRESS. 2026-12-16 exact-head CI refresh for PR #411 (9b8d49ada3fc73b7f8f06e00463b55cec6b97f42): security success (run 49685044852), commercial success (run 49685044821), frontend success (run 49685044746), browser success (run 49685044571), backend success (run 49685045094), live network success (run 49685045162). Latest exact-head local verification (2075cea7424335e4983711d181395f05dc3a4d1d): JavaScript syntax checks passed for home.js, tour.js and ffloader.js; public-entry-path tests 4/4 and legal UI tests 6/6. GitHub reports no workflow runs on this feature-base PR. Combined browser/Playwright verification and main-targeted hosted CI remain outstanding; no acceptance claimed. Status reconciled 2026-12-17: prior TESTING stage was inconsistent with canonical status_meaning, which requires merge to main before CODE COMPLETE or TESTING. The linked implementation PR is still open/unmerged. Verified branch tests and exact-head CI are preserved as implementation evidence; status remains IN PROGRESS pending authorized integration. Live dependency reconciliation 2026-12-17: PR #411 current head a67da93ae23377a793374998b1268f4e8c201fd0 has all six hosted workflows passed. PR #414 remains at head 51b7b1018264915718ce2fd7c38c5ae8f491af6a based on old #411 SHA 9b8d49ada3fc73b7f8f06e00463b55cec6b97f42; PR #473 remains at head 2075cea7424335e4983711d181395f05dc3a4d1d based on #414 SHA 51b7b1018264915718ce2fd7c38c5ae8f491af6a. Neither dependent head has hosted workflows. Rebase/refresh the stack and run combined hosted/browser validation; both PRs remain open/unmerged. Stack refreshed 2026-12-17: PR #473 exact head cd80b52e06567062a72f431387d06cd76c93b79b now includes current #414 head 3b43aba1159de79707584c3b9d70176510c56e0b, which includes current #411 head a67da93ae23377a793374998b1268f4e8c201fd0. Combined home backend suites passed 16/16 (1 existing warning), public-entry and legal UI tests passed 10/10, home.js/tour.js/ffloader.js syntax checks and diff check passed. PR remains open/unmerged with no hosted workflow runs on this feature-base target; main-targeted/browser verification and owner review remain.",
           "verified_checkpoints": [
             {
               "checkpoint_id": "S12.13-2075cea-local-ui-2026-12-17",
@@ -7802,6 +7828,36 @@
                 "reason": "GitHub reports no workflow runs for the exact PR #473 feature-base head; combined browser/Playwright and main-targeted CI are still required."
               },
               "pull_request": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/473",
+              "branch": "feat/s12-13-public-entry-paths"
+            },
+            {
+              "checkpoint_id": "S12.13-stack-refresh-cd80b52-local-tests",
+              "verified_at": "2026-12-16T21:42:55+00:00",
+              "commit_sha": "cd80b52e06567062a72f431387d06cd76c93b79b",
+              "summary": "Updated the public entry-path branch to include current S12.10 head 3b43aba, which in turn includes current S12.9 head a67da93, using normal merge commits. Combined backend home suites, public-entry/legal UI tests, JavaScript syntax, and diff checks pass. PR remains open/unmerged.",
+              "tests": [
+                {
+                  "exit_code": 0,
+                  "command": "python -m pytest -q tests/test_home_tour.py tests/test_home_demo.py --basetemp=.pr473-pytest-tmp (16 passed; 1 existing Starlette/httpx deprecation warning)"
+                },
+                {
+                  "exit_code": 0,
+                  "command": "node --test scripts/tests/test_public_entry_paths.cjs scripts/tests/test_legal_ui.cjs (10 passed)"
+                },
+                {
+                  "exit_code": 0,
+                  "command": "node --check ../frontend/home.js; node --check ../frontend/tour.js; node --check ../frontend/ffloader.js"
+                },
+                {
+                  "exit_code": 0,
+                  "command": "git diff --check"
+                }
+              ],
+              "ci": {
+                "status": "not_run",
+                "reason": "The PR targets the feature branch feat/s12-10-demo-clarity; GitHub reports no pull_request workflow runs for exact head cd80b52e06567062a72f431387d06cd76c93b79b."
+              },
+              "pull_request": 473,
               "branch": "feat/s12-13-public-entry-paths"
             }
           ],
