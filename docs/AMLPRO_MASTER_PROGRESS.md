@@ -720,3 +720,9 @@ Production acceptance (signed in as the owner, 2026-12-11 ~01:05 IST): case `AML
 - S5.7 PR #459 head `1906aaaba7b25a84217b3b0527cbd73611de8e28` exposes the official pack's `source_last_verified` date, migrates existing labels, and records metadata backfills in review history. Exact-head local focused tests: 9 passed/1 warning; full backend suite: 1,137 passed/1 warning. Four hosted workflows passed; backend 49853915638 and live 49853915807 were in progress at this checkpoint.
 - Dependent UI PR #479 head `2bde71e448274e7624ebd797699d45a06e31ff33` now reads `source_last_verified` separately from `last_reviewed`; focused UI suite passed 5/5. It is stacked on PR #459, remains open/unmerged, and has no hosted workflow attached.
 - `scripts/roadmap.py` regenerated ROADMAP.md and the dashboard; `--check` and `git diff --check` passed. No new task IDs, merges, deployments or spending.
+
+## S3.7 production-gap regression checkpoint · 2026-12-16 17:18 UTC
+
+- Latest remote main is `c87ea5a2de791a212dc84a23b30e1ea34c21c407`. Full `backend/tests/test_intel.py` passed 31 tests/1 Starlette deprecation warning; focused `test_trace_forward_indirect_exposure_and_path` passed 1/1. The test uses synthetic Bitcoin fixture transfers and verifies exact target path, hop, direction, complete-history coverage and source provenance. This is regression evidence only; authorized real-data production verification remains outstanding. S3.7 remains TESTING.
+- S5.7 PR #459 head `1906aaaba7b25a84217b3b0527cbd73611de8e28`: commercial, frontend, security, browser and live checks passed; backend 49853915638 remains in progress. Local focused/full backend results are recorded above; no new-head backend result is claimed.
+- Canonical roadmap generator and `--check` pass; 538 task entries and current percentages remain unchanged at parent 38.61% (V1 100.00%, V2 14.47%) and subtask 1.00%.
