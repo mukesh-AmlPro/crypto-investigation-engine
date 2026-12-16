@@ -582,3 +582,11 @@ Production acceptance (signed in as the owner, 2026-12-11 ~01:05 IST): case `AML
 - Dependent UI PR #471 head `d0f313ffe86d6efeb52196e9e6e5f2a0e3f1e7a5`, based on #466 at 8650f32, has no hosted workflow run. Do not infer hosted UI acceptance from the backend PR.
 - Combined local evidence: backend full suite 1,140 passed/1 warning (260.67s); focused risk history + screening 22 passed/1 warning; UI suite 9/9; syntax and diff checks passed. Both PRs remain open/unmerged.
 - S7.11 remains IN PROGRESS; case-scoped assessments and retention policy remain incomplete. No task status or percentages changed. Scope remains 538 entries; parent weighted 38.71% (V1 100.00%, V2 14.60%), subtask weighted 1.16%.
+
+## Verified implementation checkpoint ? case-linked S7.11 history, 2026-12-16 03:23 UTC
+
+- Added an authorized case-linked history endpoint and case workspace panel, aggregating only saved wallet/transaction assessments for subjects linked to the case. No composite case risk score is calculated or claimed. Existing append-only history table reused.
+- Backend PR #466 head `4ef623fdfccf086c25d50cf7dd7e7e9c974b0693`; dependent UI PR #471 head `2c977b3ef7946333636676f03418b84f375d2e66`. Both remain open/unmerged.
+- Combined exact-tree tests: full backend 1,141 passed/1 warning (254.78s); focused risk-history + screening 23 passed/1 warning; wallet/transaction UI 9/9; case-linked UI 4/4; syntax and diff checks passed.
+- PR #466 frontend syntax, security, browser security and commercial checks passed; backend and live network are still running. PR #471 has no hosted run on the current feature-base head. Do not carry base-PR checks to the dependent head.
+- S7.11 remains IN PROGRESS. Retention duration/policy remains unresolved and needs owner/legal review; production review/integration remains. Percentages unchanged: 538 entries, parent weighted 38.71% (V1 100.00%, V2 14.60%), subtasks 1.16%.
