@@ -43,7 +43,7 @@ Progress is status-weighted from stable task IDs; it is not a product accuracy o
 | Parent tasks | 209 | 38.61% | 60 | 3 | 0 | 61 | 0 | 85 |
 | V1 parents | 59 | 100.00% | 59 | 0 | 0 | 0 | 0 | 0 |
 | V2 parents | 150 | 14.47% | 1 | 3 | 0 | 61 | 0 | 85 |
-| Subtasks | 329 | 1.25% | 0 | 1 | 0 | 11 | 0 | 317 |
+| Subtasks | 329 | 1.43% | 0 | 1 | 0 | 13 | 0 | 315 |
 
 | Section | Parent tasks | Parent weighted completion | Subtasks | Subtask weighted completion |
 |---|---:|---:|---:|---:|
@@ -52,7 +52,7 @@ Progress is status-weighted from stable task IDs; it is not a product accuracy o
 | S3 | 22 | 41.36% | 25 | 3.20% |
 | S4 | 15 | 41.33% | 26 | 0.00% |
 | S5 | 12 | 35.00% | 23 | 0.00% |
-| S6 | 19 | 38.95% | 36 | 0.83% |
+| S6 | 19 | 38.95% | 36 | 2.50% |
 | S7 | 22 | 41.36% | 47 | 1.28% |
 | S8 | 20 | 34.00% | 43 | 0.70% |
 | S9 | 14 | 35.00% | 20 | 1.50% |
@@ -63,6 +63,7 @@ Progress is status-weighted from stable task IDs; it is not a product accuracy o
 
 | Recent verified checkpoint | Commit | Local checks | Hosted CI | Summary |
 |---|---|---:|---|---|
+| S6.9 - 2026-12-16T19:07:50+00:00 | `d2ef2b25cf5d` | 2 | [AMLPro Frontend Syntax Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49879677384), [AMLPro Trace Backend Tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49879677417), [AMLPro Commercial Entitlements Tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49879677462), [AMLPro Security Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49879677283), [AMLPro Live Network Smoke Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49879677049), [AMLPro Browser Security Check](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49879676946) | S6.9 low-signal activity and new-counterparty suppression now honors existing verified adapter noise flags, preserves high-risk/sanctions/threshold alerts, and records deduplicated suppression events in the append-only audit log. PR #483 remains open and unmerged; task status remains IN PROGRESS. |
 | S12.7 - 2026-12-16T18:51:51+00:00 | `a67da93ae233` | 4 | [AMLPro Trace Backend Tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49876185232), [AMLPro Live Network Smoke Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49876185107), [AMLPro Frontend Syntax Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49876185138), [AMLPro Security Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49876185130), [AMLPro Commercial Entitlements Tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49876185200), [AMLPro Browser Security Check](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49876185136) | Corrected public network and demo claims in PR #411: count is labeled registered networks, the hero says supported networks without a fixed count, and the 3D link identifies the visualization as illustrative. Production still serves the prior wording; PR remains unmerged, so S12.7 stays IN PROGRESS. |
 | S3.7 - 2026-12-16T18:31:38+00:00 | `65c406eb5978` | 3 | [AMLPro Trace Backend Tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49870188165), [AMLPro Security Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49870187929), [AMLPro Frontend Syntax Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49870187994), [AMLPro Browser Security Check](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49870187915), [AMLPro Commercial Entitlements Tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49870188083), [AMLPro Live Network Smoke Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49870188035) | Added unreachable and hop-bounded target-path regressions. S3.7 remains TESTING; public real-data verification is outstanding. |
 | S12.10 - 2026-12-16T18:30:42+00:00 | `51b7b1018264` | 3 | not_run: GitHub reports no hosted workflows for PR #414 exact head because it targets the feature branch feat/s12-9-homepage-consolidation; the base PR #411 checks do not cover this combined head. | Focused local UI regression on the current stacked S12.10 head passed; no hosted run is attached because this PR targets a feature branch. Task remains IN PROGRESS. |
