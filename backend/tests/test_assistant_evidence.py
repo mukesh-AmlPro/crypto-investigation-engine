@@ -103,6 +103,35 @@ def test_transaction_explanation_withholds_when_network_or_hash_is_missing():
     assert result["data_gaps"]
 
 
+def test_selected_path_explanation_links_only_returned_step_edges():
+    result = assistant.explain_selected_path({
+        "network": "bitcoin", "target": "destination", "target_found": True,
+        "path_to_target": ["seed", "middle", "destination"],
+        "edges": [{"from": "seed", "to": "middle", "tx_hash": "fixture-tx-001", "amount": "1",
+                   "asset": "BTC", "source": "TEST FIXTURE", "block": 5}],
+        "data_coverage": {"status": "PARTIAL"}, "summary": {"truncated": False}, "errors": [],
+    })
+    assert result["status"] == "partial"
+    assert result["findings"][0]["evidence_ids"] == ["E1"]
+    assert result["evidence"][0]["tx_hash"] == "fixture-tx-001"
+    assert result["withheld"][0]["id"] == "path_step_2"
+    assert any("coverage is partial" in gap for gap in result["data_gaps"])
+    assert "criminality" in result["notice"]
+
+
+def test_selected_path_explanation_discloses_bounded_miss_without_claiming_no_connection():
+    result = assistant.explain_selected_path({"network": "bitcoin", "target": "target", "target_found": False,
+                                               "path_to_target": None, "edges": []})
+    assert result["status"] == "no_path_found" and result["findings"] == []
+    assert "does not establish that no path exists" in result["data_gaps"][0]
+
+
+def test_selected_path_without_target_is_insufficient_and_empty():
+    result = assistant.explain_selected_path({"network": "bitcoin", "target": None})
+    assert result["status"] == "insufficient_evidence"
+    assert not result["findings"] and not result["evidence"]
+
+
 def test_missing_evidence_and_provider_failure_are_not_a_clean_result():
     failed = assistant.analyse([], ME, "ethereum", coverage={"history_error": "Etherscan is unreachable"})
     assert failed["status"] == "provider_failure" and failed["findings"] == []

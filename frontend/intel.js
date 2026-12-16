@@ -608,7 +608,23 @@ function landedHtml(d) {
     (d.unlabelled_endpoints ? `<p class="hint">${esc(d.unlabelled_endpoints)} unlabelled end address(es) were not expanded; trace them further or add labels.</p>` : '') +
     `<p class="hint">${esc(d.note)}</p>`;
 }
+function pathExplanationHtml(explanation) {
+  if (!explanation) return '<p class="hint">Select a target address when running a trace to see path evidence.</p>';
+  const evidence = new Map((explanation.evidence || []).map(item => [item.id, item]));
+  const findings = (explanation.findings || []).map(f => {
+    const cited = (f.evidence_ids || []).map(id => evidence.get(id)).filter(Boolean);
+    const refs = cited.map(e => `<li><b>${esc(e.id)}</b> · ${esc(e.network)} · ${esc(e.tx_hash || 'transaction hash unavailable')} · ${esc(e.from_address || 'unknown sender')} → ${esc(e.to_address || 'unknown recipient')} · ${esc(e.amount ?? 'amount unavailable')} ${esc(e.asset || '')} · source: ${esc(e.source || 'unknown source')}</li>`).join('');
+    return `<div class="ind"><b>${esc(f.title)}</b><p>${esc(f.statement)}</p>${refs ? `<ul>${refs}</ul>` : '<p class="hint">No linked transfer evidence.</p>'}</div>`;
+  }).join('');
+  const withheld = (explanation.withheld || []).map(item => `<li>${esc(item.id)}: ${esc(item.reason)}</li>`).join('');
+  const gaps = (explanation.data_gaps || []).map(gap => `<li>${esc(gap)}</li>`).join('');
+  const empty = explanation.status === 'no_path_found'
+    ? '<p class="hint">No path was returned within the requested trace bounds. This is not proof that no connection exists.</p>'
+    : explanation.status === 'insufficient_evidence' ? '<p class="hint">No evidence-supported selected path is available.</p>' : '';
+  return `${empty}${findings}${withheld ? `<p><b>Withheld steps</b></p><ul>${withheld}</ul>` : ''}${gaps ? `<p><b>Coverage and data gaps</b></p><ul>${gaps}</ul>` : ''}<p class="hint">Observed value movement does not establish common ownership, control, intent, or criminality.</p>`;
+}
 function renderTraceTables(t) {
+  if ($('gPathExplanation')) $('gPathExplanation').innerHTML = pathExplanationHtml(t.path_explanation);
   if ($('gLanded')) $('gLanded').innerHTML = landedHtml(t.destinations);
   $('gExposure').innerHTML = t.exposures.length ? table(['Address', 'Exposure', 'Hop', 'Reason', 'Path'], t.exposures.map(x => [addrLink(G.network, x.address), `<span class="badge b-bad">${esc(x.exposure)}</span>`, x.hop, esc(x.sanctions + (x.labels.length ? ' · ' + x.labels.join(', ') : '')), esc((x.path || []).map(short).join(' → '))]))
     : `<p class="hint">No sanctioned or high-risk-labelled address reached${t.summary.sanctions_dataset ? '' : ' (no sanctions dataset loaded — screening incomplete)'}. No match does not mean safe.</p>`;

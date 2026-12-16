@@ -66,10 +66,17 @@ def test_exposures_and_missing_sanctions_dataset():
 
 
 def test_trace_api_includes_completeness(fake_chain):
-    from tests.test_intel import SEED
+    from tests.test_intel import BAD, SEED
     r = TestClient(app).post("/api/v1/intel/trace", json={"network": "bitcoin", "seed": SEED, "direction": "forward", "max_hops": 2})
     assert r.status_code == 200, r.text
     assert "missing_source" in {g["id"] for g in r.json()["completeness"]["gaps"]}
+    targeted = TestClient(app).post("/api/v1/intel/trace", json={"network": "bitcoin", "seed": SEED,
+                                                                   "direction": "forward", "max_hops": 2, "target": BAD})
+    assert targeted.status_code == 200, targeted.text
+    explanation = targeted.json()["path_explanation"]
+    assert explanation["status"] == "ok"
+    assert explanation["findings"] and explanation["evidence"]
+    assert all(f["evidence_ids"] for f in explanation["findings"])
 
 
 def test_all_required_playbooks_have_every_section():

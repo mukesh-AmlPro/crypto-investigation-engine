@@ -276,6 +276,7 @@ async def trace_funds(payload: TraceIn, user=Depends(get_current_user)):
         finish_search(reservation, False)
         raise
     finish_search(reservation, True)
+    result["path_explanation"] = assistant.explain_selected_path(result) if result.get("target") else None
     return result
 
 

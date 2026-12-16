@@ -88,6 +88,63 @@ def explain_transaction(transaction: dict, *, max_transfers: int = 50) -> dict:
         result["data_gaps"].append("The transaction record has unknown source provenance because the adapter did not identify a data source.")
     return result
 
+
+def explain_selected_path(trace_result: dict, *, max_records_per_step: int = 20) -> dict:
+    """Explain only provider-returned transfer edges on a trace's selected target path."""
+    network = trace_result.get("network")
+    path = trace_result.get("path_to_target")
+    result = {
+        "methodology_version": "assistant-path-0.1",
+        "notice": "Observed transfer edges support the displayed path; they do not prove common ownership, control, intent, or criminality. Coverage remains limited to this bounded provider trace.",
+        "status": "no_path_found", "findings": [], "evidence": [], "withheld": [], "data_gaps": [],
+    }
+    if not trace_result.get("target"):
+        result["status"] = "insufficient_evidence"
+        result["data_gaps"].append("No target was selected, so there is no selected path to explain.")
+        return result
+    if trace_result.get("target_found") is not True or not isinstance(path, list) or len(path) < 2:
+        result["data_gaps"].append("No path to the requested target was returned within this trace's bounds. This does not establish that no path exists.")
+        return result
+    if not isinstance(max_records_per_step, int) or max_records_per_step < 1:
+        raise ValueError("max_records_per_step must be a positive integer")
+
+    edges = trace_result.get("edges") if isinstance(trace_result.get("edges"), list) else []
+    for step, (source_address, destination_address) in enumerate(zip(path, path[1:]), start=1):
+        matches = [edge for edge in edges if isinstance(edge, dict) and
+                   ((edge.get("from") == source_address and edge.get("to") == destination_address) or
+                    (edge.get("from") == destination_address and edge.get("to") == source_address))]
+        selected = matches[:max_records_per_step]
+        if not selected:
+            result["withheld"].append({"id": f"path_step_{step}", "reason":
+                                       "No returned provider transfer record supports this path step; the statement was withheld."})
+            continue
+        evidence_ids = []
+        for edge in selected:
+            evidence_id = f"E{len(result['evidence']) + 1}"
+            evidence_ids.append(evidence_id)
+            result["evidence"].append({
+                "id": evidence_id, "type": "provider_trace_edge", "network": network,
+                "tx_hash": edge.get("tx_hash"), "from_address": edge.get("from"),
+                "to_address": edge.get("to"), "asset": edge.get("asset"), "amount": edge.get("amount"),
+                "timestamp": edge.get("timestamp"), "block": edge.get("block"),
+                "source": edge.get("source") or "unknown source", "retrieved_at": edge.get("retrieved_at"),
+            })
+        result["findings"].append({
+            "id": f"path_step_{step}", "title": f"Observed path step {step}",
+            "statement": (f"The bounded trace returned {len(matches)} transfer record(s) between "
+                          f"{source_address} and {destination_address}. This describes returned value-movement records only."),
+            "evidence_ids": evidence_ids,
+        })
+        if len(matches) > max_records_per_step:
+            result["data_gaps"].append(f"Path step {step} shows {max_records_per_step} of {len(matches)} matching transfer records.")
+
+    result["status"] = "ok" if result["findings"] and not result["withheld"] else (
+        "partial" if result["findings"] else "insufficient_evidence")
+    coverage = trace_result.get("data_coverage") or {}
+    if coverage.get("status") != "COMPLETE" or trace_result.get("summary", {}).get("truncated") or trace_result.get("errors"):
+        result["data_gaps"].append("Provider history coverage is partial, unknown, truncated, or errored; this path explanation covers only returned records.")
+    return result
+
 # Amounts at or below these are treated as dust for the asset (documented, conservative thresholds).
 DUST = {"BTC": "0.00001", "LTC": "0.0001", "BCH": "0.00001", "DOGE": "1", "ETH": "0.00001", "BNB": "0.00001",
         "POL": "0.001", "MATIC": "0.001", "AVAX": "0.0001", "S": "0.001", "TRX": "1", "SOL": "0.0001",
