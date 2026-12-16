@@ -1808,10 +1808,10 @@
         {
           "id": "S4.6",
           "title": "Three views per transaction: plain-language summary, decoded technical view, raw provider response",
-          "status": "CODE COMPLETE",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "[PR #437](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/437), current exact head 263db80fe1e409683e99d0eb165754e7719b59ee, has six successful exact-head hosted workflows: [Backend](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49120082388); [Security](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49120082329); [Frontend syntax](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49120082406); [Commercial](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49120082317); [Browser security](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49120082341); [Live network](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49120082385). Windows node syntax check and focused transaction-view tests passed 7/7. PR remains open/unmerged; review and integration remain. The summary stays grounded in observed provider facts. Status remains IN PROGRESS. Exact current PR #437 head `263db80fe1e409683e99d0eb165754e7719b59ee` reverified: transaction-view syntax and focused UI tests passed (7/7), all six exact-head hosted workflows passed. PR remains open/unmerged; review/integration and production verification are pending.",
+          "evidence": "[PR #437](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/437), current exact head 263db80fe1e409683e99d0eb165754e7719b59ee, has six successful exact-head hosted workflows: [Backend](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49120082388); [Security](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49120082329); [Frontend syntax](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49120082406); [Commercial](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49120082317); [Browser security](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49120082341); [Live network](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49120082385). Windows node syntax check and focused transaction-view tests passed 7/7. PR remains open/unmerged; review and integration remain. The summary stays grounded in observed provider facts. Status remains IN PROGRESS. Exact current PR #437 head `263db80fe1e409683e99d0eb165754e7719b59ee` reverified: transaction-view syntax and focused UI tests passed (7/7), all six exact-head hosted workflows passed. PR remains open/unmerged; review/integration and production verification are pending. Status reconciled 2026-12-17: prior CODE COMPLETE stage was inconsistent with canonical status_meaning, which requires merge to main before CODE COMPLETE or TESTING. The linked implementation PR is still open/unmerged. Verified branch tests and exact-head CI are preserved as implementation evidence; status remains IN PROGRESS pending authorized integration.",
           "next": "Review/integrate PR #437 through authorized governance; verify the transaction receipt and preserved raw/technical panels in the integrated environment. Do not mark accepted before required real-data production evidence.",
           "active_execution": {
             "agent_id": "/root",
@@ -1821,7 +1821,7 @@
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/437",
             "agent_active": false,
             "activity": "Exact-head local UI suite passed 7/7 and all six hosted workflows passed; PR remains open/unmerged.",
-            "stage": "Code complete; awaiting review/integration and production evidence",
+            "stage": "Implementation and branch tests verified; awaiting authorized merge before CODE COMPLETE/TESTING; production verification remains pending.",
             "workflow_runs": [
               {
                 "id": 49120082388,
@@ -1873,8 +1873,8 @@
             {
               "id": "S4.6.01",
               "title": "Human-readable transaction receipt",
-              "status": "CODE COMPLETE",
-              "evidence": "Implemented by PR #437 exact head `263db80fe1e409683e99d0eb165754e7719b59ee`: plain-language transaction receipt uses provider transaction status and normalized transfers; receipt decoding adds event details/count and truncation state. Focused UI suite passed 7/7; all six exact-head hosted workflows passed. PR remains open/unmerged; production verification remains.",
+              "status": "IN PROGRESS",
+              "evidence": "Implemented by PR #437 exact head `263db80fe1e409683e99d0eb165754e7719b59ee`: plain-language transaction receipt uses provider transaction status and normalized transfers; receipt decoding adds event details/count and truncation state. Focused UI suite passed 7/7; all six exact-head hosted workflows passed. PR remains open/unmerged; production verification remains. Status reconciled 2026-12-17: prior CODE COMPLETE stage was inconsistent with canonical status_meaning, which requires merge to main before CODE COMPLETE or TESTING. The linked implementation PR is still open/unmerged. Verified branch tests and exact-head CI are preserved as implementation evidence; status remains IN PROGRESS pending authorized integration.",
               "next": "Review/integrate with parent S4.6 and verify receipt accuracy against supported real transactions after authorized deployment.",
               "verified_checkpoints": [
                 {
@@ -1953,7 +1953,7 @@
                 "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/437",
                 "agent_active": false,
                 "activity": "Human-readable receipt behavior is covered by exact-head UI tests and hosted CI; PR remains open/unmerged.",
-                "stage": "Code complete; awaiting review/integration and production evidence",
+                "stage": "Implementation and branch tests verified; awaiting authorized merge before CODE COMPLETE/TESTING; production verification remains pending.",
                 "workflow_runs": [
                   {
                     "id": 49120082388,
@@ -2235,7 +2235,7 @@
         {
           "id": "S4.8",
           "title": "NFT transfers (ERC-721/1155) in transaction and wallet views",
-          "status": "CODE COMPLETE",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P2",
           "next": "Review/integrate PR #440 through authorized governance; verify ERC-721/ERC-1155 identifiers against supported live transactions after authorized deployment.",
@@ -2247,7 +2247,7 @@
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/440",
             "agent_active": false,
             "activity": "Current exact-head focused UI suite passed 5/5 and all six hosted workflows passed; PR remains open/unmerged. Production verification remains.",
-            "stage": "Code complete; awaiting review/integration and production evidence",
+            "stage": "Implementation and branch tests verified; awaiting authorized merge before CODE COMPLETE/TESTING; production verification remains pending.",
             "workflow_runs": [
               {
                 "id": 49113731965,
@@ -2295,7 +2295,7 @@
             "verified_at": "2026-12-16 19:41 UTC",
             "stale": false
           },
-          "evidence": "[PR #440](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/440), exact head `a9a3486580203aa815797dff9e8055018d0e7db3`, preserves exact NFT identifiers (including zero and large string values; rejects lossy numeric values) and displays ERC-721/ERC-1155 transfer identifiers in transaction and wallet views. Local checks: `node --check frontend/intel.js` passed; focused UI tests 5/5; backend ERC-721/ERC-1155 transaction normalization and ERC-1155 batch-decoder tests 2/2 (76 deselected); `git diff --check` passed. Six exact-head hosted workflows passed: backend 49113732006, security 49113732018, frontend 49113731965, commercial 49113732020, browser 49113732007, live network 49113731981. PR remains open/unmerged; end-to-end production integration is not accepted. Current exact head `a9a3486580203aa815797dff9e8055018d0e7db3` reverified: `node --check frontend/intel.js`, focused NFT UI tests 5/5 and diff check pass; all six exact-head hosted workflows pass. No claims of full cross-network NFT coverage, ownership, creator identity, value or production acceptance. PR remains open/unmerged.",
+          "evidence": "[PR #440](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/440), exact head `a9a3486580203aa815797dff9e8055018d0e7db3`, preserves exact NFT identifiers (including zero and large string values; rejects lossy numeric values) and displays ERC-721/ERC-1155 transfer identifiers in transaction and wallet views. Local checks: `node --check frontend/intel.js` passed; focused UI tests 5/5; backend ERC-721/ERC-1155 transaction normalization and ERC-1155 batch-decoder tests 2/2 (76 deselected); `git diff --check` passed. Six exact-head hosted workflows passed: backend 49113732006, security 49113732018, frontend 49113731965, commercial 49113732020, browser 49113732007, live network 49113731981. PR remains open/unmerged; end-to-end production integration is not accepted. Current exact head `a9a3486580203aa815797dff9e8055018d0e7db3` reverified: `node --check frontend/intel.js`, focused NFT UI tests 5/5 and diff check pass; all six exact-head hosted workflows pass. No claims of full cross-network NFT coverage, ownership, creator identity, value or production acceptance. PR remains open/unmerged. Status reconciled 2026-12-17: prior CODE COMPLETE stage was inconsistent with canonical status_meaning, which requires merge to main before CODE COMPLETE or TESTING. The linked implementation PR is still open/unmerged. Verified branch tests and exact-head CI are preserved as implementation evidence; status remains IN PROGRESS pending authorized integration.",
           "evidence_history": [
             "PR #440 exact head a9a3486580203aa815797dff9e8055018d0e7db3: focused frontend tests passed 5/5, backend NFT normalization/batch tests passed 2/2, and all six hosted workflows passed (49113732006, 49113732018, 49113731965, 49113732020, 49113732007, 49113731981). PR open/unmerged; S4.8 remains IN PROGRESS pending integration/production acceptance."
           ],
@@ -4033,11 +4033,11 @@
         {
           "id": "S7.10",
           "title": "False-positive and disposition workflow: confirm, reject, escalate with reason (audited)",
-          "status": "CODE COMPLETE",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
           "next": "Review and integrate backend PR #463 with dependent UI PR #465 through authorized governance; then verify the case timeline and audit history with authorized production evidence.",
-          "evidence": "Backend PR #463 exact head `1c980882bd17145a2d8fce009d9c417f74885a7d` passed all six exact-head workflows. UI PR #465 combined exact head `d7d5623cf35e9f33555a4e7c9042182edf8cd4bb` includes that backend head via a normal merge commit. All six combined-head workflows passed: frontend 49678620533, commercial 49678620652, security 49678620547, browser 49678620540, backend Linux/Windows 49678620597, and live Tier-1/configured/all-registered checks 49678620681. Local combined tests passed: UI 9/9; backend disposition/scope 12/12 with one Starlette/httpx deprecation warning; diff check passed. Case-linked dispositions append a `screening_disposition_recorded` case event, covered by focused tests. Both PRs remain open/unmerged; production verification remains. Status remains IN PROGRESS. 2026-12-16 exact-head CI refresh for PR #463 (1c980882bd17145a2d8fce009d9c417f74885a7d): browser success (run 49118324215), commercial success (run 49118324218), security success (run 49118324334), frontend success (run 49118324340), live network success (run 49118324217), backend success (run 49118324293). The combined candidate passes exact-head local UI syntax/focused tests (9/9) and all six hosted workflows, including backend Linux/Windows regression. Local Python focused backend pytest was unavailable (`No module named pytest`); hosted exact-head backend workflow passed. No production or post-merge acceptance is claimed.",
+          "evidence": "Backend PR #463 exact head `1c980882bd17145a2d8fce009d9c417f74885a7d` passed all six exact-head workflows. UI PR #465 combined exact head `d7d5623cf35e9f33555a4e7c9042182edf8cd4bb` includes that backend head via a normal merge commit. All six combined-head workflows passed: frontend 49678620533, commercial 49678620652, security 49678620547, browser 49678620540, backend Linux/Windows 49678620597, and live Tier-1/configured/all-registered checks 49678620681. Local combined tests passed: UI 9/9; backend disposition/scope 12/12 with one Starlette/httpx deprecation warning; diff check passed. Case-linked dispositions append a `screening_disposition_recorded` case event, covered by focused tests. Both PRs remain open/unmerged; production verification remains. Status remains IN PROGRESS. 2026-12-16 exact-head CI refresh for PR #463 (1c980882bd17145a2d8fce009d9c417f74885a7d): browser success (run 49118324215), commercial success (run 49118324218), security success (run 49118324334), frontend success (run 49118324340), live network success (run 49118324217), backend success (run 49118324293). The combined candidate passes exact-head local UI syntax/focused tests (9/9) and all six hosted workflows, including backend Linux/Windows regression. Local Python focused backend pytest was unavailable (`No module named pytest`); hosted exact-head backend workflow passed. No production or post-merge acceptance is claimed. Status reconciled 2026-12-17: prior CODE COMPLETE stage was inconsistent with canonical status_meaning, which requires merge to main before CODE COMPLETE or TESTING. The linked implementation PR is still open/unmerged. Verified branch tests and exact-head CI are preserved as implementation evidence; status remains IN PROGRESS pending authorized integration.",
           "acceptance_expansion_2026_12_13": "Unified wallet/transaction/deposit/withdrawal KYT review with reasoned disposition and evidence linkage.",
           "verified_checkpoints": [
             {
@@ -4108,7 +4108,7 @@
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/465",
             "agent_active": false,
             "activity": "Exact-head combined PR tests passed; awaiting review/integration. Backend PR #463 is included in the combined candidate. No merge or deployment.",
-            "stage": "Code complete; exact-head CI passed; awaiting review/integration",
+            "stage": "Implementation and branch tests verified; awaiting authorized merge before CODE COMPLETE/TESTING; production verification remains pending.",
             "workflow_runs": [
               {
                 "id": 49678620533,
@@ -4160,11 +4160,11 @@
         {
           "id": "S7.11",
           "title": "Risk-change history: why and when a score changed",
-          "status": "TESTING",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
           "next": "Run combined hosted regression after authorized dependency integration; resolve retention/deletion policy with owner/legal input before acceptance; then perform authorized production verification.",
-          "evidence": "Wallet, transaction and case-linked risk history are implemented across backend PR #466 and dependent UI PR #471. Backend #466 exact head `4ef623fdfccf086c25d50cf7dd7e7e9c974b0693` uses the existing append-only assessment table with backward-compatible scope migration, full explanation snapshots, duplicate suppression and tenant-scoped validated lookup. Its case route returns histories only for wallet/transaction subjects linked to an authorized case; it deliberately does not invent a composite case score. UI #471 exact head `2c977b3ef7946333636676f03418b84f375d2e66` adds transaction and case-linked history panels while preserving wallet history. On the combined exact tree, full backend tests passed 1,141/1 warning (254.78s), focused risk-history/screening passed 23/23, wallet/transaction UI passed 9/9, case UI passed 4/4; syntax and diff checks passed. Current #466 hosted frontend syntax 49708848101, security 49708848079, browser security 49708848222 and commercial 49708848135 passed; backend 49708848085 and live network 49708848109 are in progress. #471 has no hosted workflow on its feature-base head. Retention period remains undefined; case-specific composite risk is not implemented or claimed. Both PRs are open/unmerged; review and production acceptance remain. Current backend PR #466 exact head `4ef623fdfccf086c25d50cf7dd7e7e9c974b0693` was rechecked: all six exact-head workflows passed (backend 49708848085, live 49708848109, frontend 49708848101, security 49708848079, browser 49708848222, commercial 49708848135). Current dependent UI PR #471 exact head `2c977b3ef7946333636676f03418b84f375d2e66` local syntax checks passed for casereport.js, intel.js and risk-history.js; wallet/transaction history 9/9 and case-linked history 4/4; no hosted workflows on this exact feature-base head. Status is TESTING pending combined hosted CI/review/integration. Retention/deletion policy remains unresolved; no production acceptance.",
+          "evidence": "Wallet, transaction and case-linked risk history are implemented across backend PR #466 and dependent UI PR #471. Backend #466 exact head `4ef623fdfccf086c25d50cf7dd7e7e9c974b0693` uses the existing append-only assessment table with backward-compatible scope migration, full explanation snapshots, duplicate suppression and tenant-scoped validated lookup. Its case route returns histories only for wallet/transaction subjects linked to an authorized case; it deliberately does not invent a composite case score. UI #471 exact head `2c977b3ef7946333636676f03418b84f375d2e66` adds transaction and case-linked history panels while preserving wallet history. On the combined exact tree, full backend tests passed 1,141/1 warning (254.78s), focused risk-history/screening passed 23/23, wallet/transaction UI passed 9/9, case UI passed 4/4; syntax and diff checks passed. Current #466 hosted frontend syntax 49708848101, security 49708848079, browser security 49708848222 and commercial 49708848135 passed; backend 49708848085 and live network 49708848109 are in progress. #471 has no hosted workflow on its feature-base head. Retention period remains undefined; case-specific composite risk is not implemented or claimed. Both PRs are open/unmerged; review and production acceptance remain. Current backend PR #466 exact head `4ef623fdfccf086c25d50cf7dd7e7e9c974b0693` was rechecked: all six exact-head workflows passed (backend 49708848085, live 49708848109, frontend 49708848101, security 49708848079, browser 49708848222, commercial 49708848135). Current dependent UI PR #471 exact head `2c977b3ef7946333636676f03418b84f375d2e66` local syntax checks passed for casereport.js, intel.js and risk-history.js; wallet/transaction history 9/9 and case-linked history 4/4; no hosted workflows on this exact feature-base head. Status is TESTING pending combined hosted CI/review/integration. Retention/deletion policy remains unresolved; no production acceptance. Status reconciled 2026-12-17: prior TESTING stage was inconsistent with canonical status_meaning, which requires merge to main before CODE COMPLETE or TESTING. The linked implementation PR is still open/unmerged. Verified branch tests and exact-head CI are preserved as implementation evidence; status remains IN PROGRESS pending authorized integration.",
           "active_execution": {
             "agent_id": "/root",
             "role": "Master Coordinator",
@@ -4174,7 +4174,7 @@
             "backend_pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/466",
             "agent_active": false,
             "activity": "Focused dependent UI tests passed 13/13; backend PR #466 exact-head CI passed six workflows. Combined UI/backend hosted CI is not available for this feature-base PR. Retention policy remains unresolved.",
-            "stage": "Testing; focused local suites passed; combined hosted integration pending",
+            "stage": "Implementation and branch tests verified; awaiting authorized merge before CODE COMPLETE/TESTING; production verification remains pending.",
             "workflow_runs": [],
             "verified_at": "2026-12-16 20:10 UTC",
             "stale": false
@@ -5377,10 +5377,10 @@
         {
           "id": "S9.7",
           "title": "Next-step suggestions from evidence gaps",
-          "status": "CODE COMPLETE",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "Evidence-gap next-step implementation spans backend PR #460 and dependent UI PR #461. PR #460 exact head `262cb0d0d8eaf93a5a65765b3a86de2047e758ac` passed all six hosted workflows (run IDs 49118615627, 49118615632, 49118615621, 49118615615, 49118615617, 49118615616). Current UI PR #461 head `877b89b068bce10db047a7e0e665e02c473ad66e` includes that backend head and passed all six exact-head workflows (run IDs 49688030100, 49688029929, 49688029896, 49688029904, 49688030089, 49688030170). Combined local backend focused tests: 40 passed, 1 Starlette/httpx deprecation warning; UI syntax and focused Node tests 7/7 passed; diff check passed. Both PRs remain open/unmerged; review, integration and production acceptance remain. Status IN PROGRESS. Exact-head local UI syntax check and focused suite passed 7/7 on #461. All six hosted workflows passed on #461 exact head; backend PR #460 exact head also has all six successful workflows. The dependent PRs remain open/unmerged. S9.7.01 missing-path detection remains NOT STARTED; review, authorized integration and production acceptance remain.",
+          "evidence": "Evidence-gap next-step implementation spans backend PR #460 and dependent UI PR #461. PR #460 exact head `262cb0d0d8eaf93a5a65765b3a86de2047e758ac` passed all six hosted workflows (run IDs 49118615627, 49118615632, 49118615621, 49118615615, 49118615617, 49118615616). Current UI PR #461 head `877b89b068bce10db047a7e0e665e02c473ad66e` includes that backend head and passed all six exact-head workflows (run IDs 49688030100, 49688029929, 49688029896, 49688029904, 49688030089, 49688030170). Combined local backend focused tests: 40 passed, 1 Starlette/httpx deprecation warning; UI syntax and focused Node tests 7/7 passed; diff check passed. Both PRs remain open/unmerged; review, integration and production acceptance remain. Status IN PROGRESS. Exact-head local UI syntax check and focused suite passed 7/7 on #461. All six hosted workflows passed on #461 exact head; backend PR #460 exact head also has all six successful workflows. The dependent PRs remain open/unmerged. S9.7.01 missing-path detection remains NOT STARTED; review, authorized integration and production acceptance remain. Status reconciled 2026-12-17: prior CODE COMPLETE stage was inconsistent with canonical status_meaning, which requires merge to main before CODE COMPLETE or TESTING. The linked implementation PR is still open/unmerged. Verified branch tests and exact-head CI are preserved as implementation evidence; status remains IN PROGRESS pending authorized integration.",
           "next": "Review/integrate PR #460 and dependent #461 through authorized governance; keep S9.7.01 separate and verify full profile missing-path behavior before closing the remaining task scope.",
           "subtasks": [
             {
@@ -5399,7 +5399,7 @@
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/461",
             "agent_active": false,
             "activity": "Current UI exact-head local syntax and focused tests passed 7/7; all six hosted workflows passed. PRs #460/#461 remain open/unmerged. S9.7.01 remains NOT STARTED.",
-            "stage": "Code complete; exact-head CI passed; awaiting review/integration",
+            "stage": "Implementation and branch tests verified; awaiting authorized merge before CODE COMPLETE/TESTING; production verification remains pending.",
             "workflow_runs": [
               {
                 "id": 49688030100,
@@ -6338,10 +6338,10 @@
         {
           "id": "S12.8",
           "title": "Public methodology, data-source and limitations pages, plus \"How to read AMLPro findings\" panel",
-          "status": "CODE COMPLETE",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "[PR #405](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/405), current exact head 05f852330f3be57a7f4b18e0aab392107c6d32b0, passed all six exact-head hosted workflows: [Backend](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49124013677); [Commercial](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49124013620); [Frontend syntax](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49124013706); [Security](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49124013635); [Browser security](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49124013668); [Live network](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49124013623). Windows node syntax checks for frontend/casereport.js and frontend/sitefooter.js passed; focused legal UI suite passed 6/6. Production rendering and accessibility verification remain pending; PR is open/unmerged. Status remains IN PROGRESS. 2026-12-16: Reconciled PR #405 exact head `05f852330f3be57a7f4b18e0aab392107c6d32b0`: six hosted workflows pass (backend 49124013677, frontend 49124013706, security 49124013635, browser 49124013668, commercial 49124013620, live 49124013623). Isolated worktree local verification: `node --check frontend/sitefooter.js`, `node --check frontend/casereport.js`, `node --check scripts/tests/test_legal_ui.cjs`, and `node --test scripts/tests/test_legal_ui.cjs` (4/4) passed. PR remains open/draft/unmerged; production rendering/accessibility and owner review remain. S12.8 stays IN PROGRESS. Latest exact-head local rerun (`05f852330f3be57a7f4b18e0aab392107c6d32b0`): syntax checks for sitefooter.js, casereport.js and the UI test passed; legal UI tests 6/6. All six hosted exact-head workflows passed (backend, commercial, frontend, security, browser security, live network). Production rendering/accessibility and owner review remain; no ACCEPTED claim.",
+          "evidence": "[PR #405](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/405), current exact head 05f852330f3be57a7f4b18e0aab392107c6d32b0, passed all six exact-head hosted workflows: [Backend](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49124013677); [Commercial](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49124013620); [Frontend syntax](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49124013706); [Security](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49124013635); [Browser security](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49124013668); [Live network](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49124013623). Windows node syntax checks for frontend/casereport.js and frontend/sitefooter.js passed; focused legal UI suite passed 6/6. Production rendering and accessibility verification remain pending; PR is open/unmerged. Status remains IN PROGRESS. 2026-12-16: Reconciled PR #405 exact head `05f852330f3be57a7f4b18e0aab392107c6d32b0`: six hosted workflows pass (backend 49124013677, frontend 49124013706, security 49124013635, browser 49124013668, commercial 49124013620, live 49124013623). Isolated worktree local verification: `node --check frontend/sitefooter.js`, `node --check frontend/casereport.js`, `node --check scripts/tests/test_legal_ui.cjs`, and `node --test scripts/tests/test_legal_ui.cjs` (4/4) passed. PR remains open/draft/unmerged; production rendering/accessibility and owner review remain. S12.8 stays IN PROGRESS. Latest exact-head local rerun (`05f852330f3be57a7f4b18e0aab392107c6d32b0`): syntax checks for sitefooter.js, casereport.js and the UI test passed; legal UI tests 6/6. All six hosted exact-head workflows passed (backend, commercial, frontend, security, browser security, live network). Production rendering/accessibility and owner review remain; no ACCEPTED claim. Status reconciled 2026-12-17: prior CODE COMPLETE stage was inconsistent with canonical status_meaning, which requires merge to main before CODE COMPLETE or TESTING. The linked implementation PR is still open/unmerged. Verified branch tests and exact-head CI are preserved as implementation evidence; status remains IN PROGRESS pending authorized integration.",
           "next": "Review and integrate PR #405 through authorized governance; then verify public methodology rendering/accessibility in the authorized production acceptance pass.",
           "verified_checkpoints": [
             {
@@ -6420,7 +6420,7 @@
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/405",
             "agent_active": false,
             "activity": "Exact-head local focused checks and all hosted workflows passed; PR remains open/draft/unmerged. Production rendering/accessibility and owner review remain.",
-            "stage": "Code complete; exact-head CI passed; awaiting review/integration",
+            "stage": "Implementation and branch tests verified; awaiting authorized merge before CODE COMPLETE/TESTING; production verification remains pending.",
             "workflow_runs": [
               {
                 "id": 49124013677,
@@ -6634,7 +6634,7 @@
         {
           "id": "S12.13",
           "title": "Simpler navigation with three entry paths: Investigate, Screen, Build a case",
-          "status": "TESTING",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
           "next": "Run combined browser/Playwright verification and main-targeted CI after dependency integration/rebase; keep this task in TESTING until then.",
@@ -6655,7 +6655,7 @@
               "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             }
           ],
-          "evidence": "[PR #473](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/473), current head `2075cea7424335e4983711d181395f05dc3a4d1d`, is stacked on #414 head `51b7b1018264915718ce2fd7c38c5ae8f491af6a`, itself based on #411 head `9b8d49ada3fc73b7f8f06e00463b55cec6b97f42`. Current stacked candidate passed backend UI suites (15 passed, 1 Starlette/httpx deprecation warning), Node syntax checks for `home.js`, `tour.js` and `ffloader.js`, legal UI/public-entry Node tests (10/10), and `git diff --check`. No hosted workflows are attached to this feature-base head; earlier standalone PR checks do not substitute. Combined browser verification and search-to-investigation/screen/case handoff remain; PR open/unmerged. Status IN PROGRESS. 2026-12-16 exact-head CI refresh for PR #411 (9b8d49ada3fc73b7f8f06e00463b55cec6b97f42): security success (run 49685044852), commercial success (run 49685044821), frontend success (run 49685044746), browser success (run 49685044571), backend success (run 49685045094), live network success (run 49685045162). Latest exact-head local verification (2075cea7424335e4983711d181395f05dc3a4d1d): JavaScript syntax checks passed for home.js, tour.js and ffloader.js; public-entry-path tests 4/4 and legal UI tests 6/6. GitHub reports no workflow runs on this feature-base PR. Combined browser/Playwright verification and main-targeted hosted CI remain outstanding; no acceptance claimed.",
+          "evidence": "[PR #473](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/473), current head `2075cea7424335e4983711d181395f05dc3a4d1d`, is stacked on #414 head `51b7b1018264915718ce2fd7c38c5ae8f491af6a`, itself based on #411 head `9b8d49ada3fc73b7f8f06e00463b55cec6b97f42`. Current stacked candidate passed backend UI suites (15 passed, 1 Starlette/httpx deprecation warning), Node syntax checks for `home.js`, `tour.js` and `ffloader.js`, legal UI/public-entry Node tests (10/10), and `git diff --check`. No hosted workflows are attached to this feature-base head; earlier standalone PR checks do not substitute. Combined browser verification and search-to-investigation/screen/case handoff remain; PR open/unmerged. Status IN PROGRESS. 2026-12-16 exact-head CI refresh for PR #411 (9b8d49ada3fc73b7f8f06e00463b55cec6b97f42): security success (run 49685044852), commercial success (run 49685044821), frontend success (run 49685044746), browser success (run 49685044571), backend success (run 49685045094), live network success (run 49685045162). Latest exact-head local verification (2075cea7424335e4983711d181395f05dc3a4d1d): JavaScript syntax checks passed for home.js, tour.js and ffloader.js; public-entry-path tests 4/4 and legal UI tests 6/6. GitHub reports no workflow runs on this feature-base PR. Combined browser/Playwright verification and main-targeted hosted CI remain outstanding; no acceptance claimed. Status reconciled 2026-12-17: prior TESTING stage was inconsistent with canonical status_meaning, which requires merge to main before CODE COMPLETE or TESTING. The linked implementation PR is still open/unmerged. Verified branch tests and exact-head CI are preserved as implementation evidence; status remains IN PROGRESS pending authorized integration.",
           "verified_checkpoints": [
             {
               "checkpoint_id": "S12.13-2075cea-local-ui-2026-12-17",
@@ -6700,7 +6700,7 @@
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/473",
             "agent_active": false,
             "activity": "Focused exact-head local UI syntax/tests verified; no hosted runs are attached to the feature-base PR. Awaiting combined browser/Playwright and main-targeted CI.",
-            "stage": "Testing; focused local UI tests passed; combined integration verification pending",
+            "stage": "Implementation and branch tests verified; awaiting authorized merge before CODE COMPLETE/TESTING; production verification remains pending.",
             "workflow_runs": [],
             "verified_at": "2026-12-16 19:41 UTC",
             "stale": false
@@ -7554,23 +7554,21 @@
     "updated": "2026-12-16",
     "total_entries": 538,
     "parent_tasks": 209,
-    "parent_weighted_completion_pct": 39.81,
+    "parent_weighted_completion_pct": 38.61,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 16.13,
+    "v2_parent_weighted_completion_pct": 14.47,
     "subtasks": 329,
-    "subtask_weighted_completion_pct": 1.61,
+    "subtask_weighted_completion_pct": 1.52,
     "parent_status_counts": {
       "ACCEPTED": 60,
-      "IN PROGRESS": 54,
+      "IN PROGRESS": 61,
       "NOT STARTED": 85,
-      "TESTING": 5,
-      "CODE COMPLETE": 5
+      "TESTING": 3
     },
     "subtask_status_counts": {
       "NOT STARTED": 314,
       "TESTING": 1,
-      "CODE COMPLETE": 1,
-      "IN PROGRESS": 13
+      "IN PROGRESS": 14
     }
   }
 }
