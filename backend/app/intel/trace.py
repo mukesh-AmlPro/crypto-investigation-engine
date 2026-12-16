@@ -26,6 +26,15 @@ def _d(v):
         return None
 
 
+def _movement_identity(item: dict) -> tuple:
+    """Identify an observed movement without collapsing distinct same-tx transfers."""
+    return (
+        item.get("tx_hash"), item.get("from_address"), item.get("to_address"), item.get("asset"),
+        item.get("contract"), item.get("amount"), item.get("raw_amount"), item.get("kind"),
+        *(item.get(field) for field in ("outpoint", "output_index", "vout", "log_index", "event_index", "transfer_index")),
+    )
+
+
 MAX_HISTORY_PAGES_PER_ADDRESS = 5
 MAX_HISTORY_PAGES_PER_TRACE = 60
 HISTORY_PAGE_SIZE = 50
@@ -92,8 +101,7 @@ async def _collect_history_pages(adapter, address, *, page_budget, deadline):
             # Offset-paged providers shift when new transactions arrive, so a transfer can reappear on a later
             # page. Drop only repeats of an earlier page (two identical movements inside one page can be real),
             # and count them so the overlap is visible.
-            key = (item.get("tx_hash"), item.get("from_address"), item.get("to_address"), item.get("asset"),
-                   item.get("contract"), item.get("amount"), item.get("kind"))
+            key = _movement_identity(item)
             if key in seen_items:
                 duplicates_removed += 1
                 continue
@@ -213,6 +221,9 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
         nodes[address]["next_page_available"] = page_meta["next_page_available"]
         nodes[address]["history_truncation_reasons"] = page_meta["truncation_reasons"]
         nodes[address]["coverage_note"] = page_meta["coverage_note"]
+        # Preserve repeated same-page movements when the provider supplies separate rows,
+        # while suppressing the same movement fetched again through another address.
+        movement_occurrences = {}
         for t in collected["items"]:
             d = t.get("direction")
             if d not in ("in", "out"):
@@ -230,7 +241,10 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
             other = t.get("to_address") if d == "out" else t.get("from_address")
             if not other or other == "coinbase" or other in excluded:
                 continue
-            key = (t.get("tx_hash"), t.get("from_address"), t.get("to_address"), t.get("asset"))
+            movement_identity = _movement_identity(t)
+            occurrence = movement_occurrences.get(movement_identity, 0)
+            movement_occurrences[movement_identity] = occurrence + 1
+            key = (*movement_identity, occurrence)
             if key in seen_edges:
                 continue
             seen_edges.add(key)

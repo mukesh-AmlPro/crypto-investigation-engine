@@ -217,6 +217,29 @@ def test_trace_forward_indirect_exposure_and_path(fake_chain):
     assert {e["direction"] for e in both["edges"]} == {"forward", "backward"}
 
 
+def test_trace_keeps_distinct_same_transaction_movements_and_same_page_twins(monkeypatch):
+    class MultiTransferBTC(FakeBTC):
+        async def history(self, address, limit=50, cursor=None):
+            from app.chains.base import transfer
+            if address != SEED:
+                return self.history_result(address, [], complete=True)
+            first = transfer("bitcoin", "same-tx", from_address=SEED, to_address=HOP1, amount="1",
+                             asset="BTC", source="TEST", address=address)
+            second = transfer("bitcoin", "same-tx", from_address=SEED, to_address=HOP1, amount="2",
+                              asset="BTC", source="TEST", address=address)
+            twin_a = transfer("bitcoin", "multi-event-tx", from_address=SEED, to_address=HOP1, amount="3",
+                              asset="TOKEN", contract="contract", kind="token", source="TEST", address=address)
+            twin_b = {**twin_a, "log_index": 9}
+            twin_c = {**twin_a, "log_index": 10}
+            return self.history_result(address, [first, second, twin_b, twin_c], complete=True)
+
+    monkeypatch.setattr(trace, "get_adapter", lambda n: MultiTransferBTC())
+    result = asyncio.run(trace.trace("bitcoin", SEED, direction="forward", max_hops=1))
+    assert len(result["edges"]) == 4
+    assert [(edge["tx_hash"], edge["amount"]) for edge in result["edges"]] == [
+        ("same-tx", "1"), ("same-tx", "2"), ("multi-event-tx", "3"), ("multi-event-tx", "3")]
+
+
 def test_trace_exposes_partial_history_cursor_and_provider_coverage(monkeypatch):
     class PartialBTC(FakeBTC):
         async def history(self, address, limit=50, cursor=None):
