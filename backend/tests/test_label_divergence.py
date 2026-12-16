@@ -29,6 +29,7 @@ def test_same_category_from_distinct_sources_is_reported_as_corroboration():
     assert result["category_divergence"] is False
     assert result["source_count"] == 2
     assert [row["categories"] for row in result["source_reports"]] == [["exchange"], ["exchange"]]
+    assert [row["classifications"] for row in result["source_reports"]] == [["PUBLICLY REPORTED"], ["PUBLICLY REPORTED"]]
 
 
 def test_different_categories_are_review_cue_not_claim_of_mutual_exclusion():

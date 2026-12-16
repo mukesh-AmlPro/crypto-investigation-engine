@@ -55,7 +55,7 @@ def compare_source_categories(records: list[dict]) -> dict:
         for field in ("classification", "confidence", "publication_date", "last_reviewed"):
             value = row.get(field)
             if value not in (None, ""):
-                key = {"publication_date": "publication_dates"}.get(field, field)
+                key = {"classification": "classifications", "publication_date": "publication_dates"}.get(field, field)
                 group[key].add(str(value))
 
     source_reports = []
