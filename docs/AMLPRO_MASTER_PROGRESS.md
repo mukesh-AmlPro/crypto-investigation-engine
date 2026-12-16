@@ -131,6 +131,12 @@ The shared local workspace remains dirty with owner changes and was not modified
 - All 91 PRs referenced by the task register had their current head and workflow state queried. 76 are open and 15 are merged; feature-base PRs with no workflows remain explicitly unverified for hosted integration. Failed live/ChainGate runs were retained as failures, with inspected logs showing public-provider timeouts/rate limits rather than a passing result.
 - Parent/subtask scope remains 209 + 329 = 538; parent progress 38.61% (V1 100.00%, V2 14.47%), subtask progress 1.25%. No status was promoted from CI alone.
 
+## S2.8 / S11.5 dependency integration checkpoint ? 2026-12-16 17:51 UTC
+
+- Existing PR #477 was retargeted from PR #404 to PR #425 branch `feat/s2-8-health-job-history-telemetry` at `c2e5ebb4730bfabb2a8e9bed33b4235395a98c30`. GitHub confirms #477 head `0648debabaadcf1edc2fc9ba4041ba78c3c8b543`, open/unmerged/mergeable. No hosted workflow is attached to that feature-base PR.
+- Replayed the ten unique #477 UI commits onto an isolated worktree based on #425. Focused UI tests passed 10/10; focused backend health-history/scheduler tests passed 15/15 with one deprecation warning; JS syntax and diff checks passed. Full backend suite evidence remains on #425 exact head, not the combined tree.
+- S2.8 and S11.5 remain IN PROGRESS pending review, authorized eventual integration, hosted verification on an eligible main-targeted candidate, and production scheduler/health verification. No code was merged or deployed.
+
 ## Resume procedure (Expanded V2)
 
 1. Inspect the existing worktree and branch before changing files; preserve all uncommitted owner changes.
