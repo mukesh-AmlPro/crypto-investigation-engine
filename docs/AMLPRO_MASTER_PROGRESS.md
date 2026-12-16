@@ -535,3 +535,9 @@ Production acceptance (signed in as the owner, 2026-12-11 ~01:05 IST): case `AML
 
 - Re-fetched remote main `c87ea5a2de791a212dc84a23b30e1ea34c21c407` in an isolated worktree. Focused checks passed: S3.7 path test 1/1; S3.10 scam-network suite 4/4; S6.7 notification UI test 1/1; S12.7 home-tour/claim suite 11/11. Python tests emitted the existing Starlette/httpx deprecation warning.
 - S3.7 and S3.10 fixtures do not constitute production public-case verification. S6.7 owner test-account verification and S12.7 post-deployment claim check remain. All four statuses stay TESTING; no production deployment or acceptance is claimed.
+
+
+## S7.10 combined-head CI complete - 2026-12-16
+
+- PR #465 head `d7d5623cf35e9f33555a4e7c9042182edf8cd4bb` passed all six exact-head workflows: frontend 49678620533, commercial 49678620652, security 49678620547, browser 49678620540, Linux/Windows backend 49678620597, and live-network Tier-1/configured/all-registered 49678620681.
+- The case-event integration is implemented and covered by the focused backend tests. S7.10 remains IN PROGRESS because the PR is unmerged and authorized production verification/review remain.
