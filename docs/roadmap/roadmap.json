@@ -1244,7 +1244,7 @@
           "verified_checkpoints": [
             {
               "checkpoint_id": "S3.7-65c406e-local",
-              "verified_at": "2026-12-16T18:20:09+00:00",
+              "verified_at": "2026-12-16T18:24:14+00:00",
               "commit_sha": "65c406eb59781e5f16827146ceab56cf9d0f987a",
               "summary": "Added unreachable and hop-bounded target-path regressions. S3.7 remains TESTING; public real-data verification is outstanding.",
               "tests": [
@@ -1269,37 +1269,37 @@
                 "workflow_runs": [
                   {
                     "name": "AMLPro Trace Backend Tests",
-                    "status": "pending",
+                    "status": "in_progress",
                     "commit_sha": "65c406eb59781e5f16827146ceab56cf9d0f987a",
                     "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49870188165"
                   },
                   {
                     "name": "AMLPro Security Checks",
-                    "status": "pending",
+                    "status": "success",
                     "commit_sha": "65c406eb59781e5f16827146ceab56cf9d0f987a",
                     "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49870187929"
                   },
                   {
                     "name": "AMLPro Frontend Syntax Checks",
-                    "status": "pending",
+                    "status": "success",
                     "commit_sha": "65c406eb59781e5f16827146ceab56cf9d0f987a",
                     "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49870187994"
                   },
                   {
                     "name": "AMLPro Browser Security Check",
-                    "status": "pending",
+                    "status": "success",
                     "commit_sha": "65c406eb59781e5f16827146ceab56cf9d0f987a",
                     "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49870187915"
                   },
                   {
                     "name": "AMLPro Commercial Entitlements Tests",
-                    "status": "pending",
+                    "status": "success",
                     "commit_sha": "65c406eb59781e5f16827146ceab56cf9d0f987a",
                     "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49870188083"
                   },
                   {
                     "name": "AMLPro Live Network Smoke Checks",
-                    "status": "pending",
+                    "status": "in_progress",
                     "commit_sha": "65c406eb59781e5f16827146ceab56cf9d0f987a",
                     "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49870188035"
                   }

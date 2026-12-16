@@ -21,7 +21,8 @@ from scripts import roadmap
 
 SHA = re.compile(r"^[0-9a-f]{40}$")
 CI_STATES = {"success", "failure", "pending", "not_run"}
-RUN_STATES = CI_STATES - {"not_run"}
+RUN_STATES = {"success", "failure", "pending", "queued", "in_progress"}
+RUN_PENDING = {"pending", "queued", "in_progress"}
 RUN_URL = re.compile(r"^https://github\.com/[^/]+/[^/]+/actions/runs/\d+$")
 
 
@@ -78,8 +79,11 @@ def validate_checkpoint(checkpoint: dict, repo: Path) -> dict:
             raise ValueError("CI can be marked success only when all recorded workflows passed")
         if ci["status"] == "failure" and not any(run["status"] == "failure" for run in runs):
             raise ValueError("CI can be marked failure only when a recorded workflow failed")
-        if ci["status"] == "pending" and not any(run["status"] == "pending" for run in runs):
-            raise ValueError("CI can be marked pending only when a workflow is pending")
+        if ci["status"] == "pending":
+            if any(run["status"] == "failure" for run in runs):
+                raise ValueError("CI cannot be marked pending when a workflow failed")
+            if not any(run["status"] in RUN_PENDING for run in runs):
+                raise ValueError("CI can be marked pending only when a workflow is queued or running")
     return checkpoint
 
 
@@ -94,10 +98,35 @@ def record(checkpoint: dict, data: dict) -> bool:
                 continue
             if task["id"] != task_id:
                 raise ValueError("checkpoint_id is already used by another task")
-            comparable = ("commit_sha", "summary", "tests", "ci", "pull_request", "branch")
+            comparable = ("commit_sha", "summary", "tests", "pull_request", "branch")
             if any(existing.get(key) != checkpoint.get(key) for key in comparable):
                 raise ValueError("checkpoint_id already exists with different evidence")
-            return False
+            old_ci = existing.get("ci", {})
+            new_ci = checkpoint["ci"]
+            if old_ci == new_ci:
+                return False
+            if old_ci.get("status") not in {"not_run", "pending"}:
+                raise ValueError("a terminal CI checkpoint cannot be downgraded or replaced")
+            old_runs = old_ci.get("workflow_runs", [])
+            new_runs = new_ci.get("workflow_runs", [])
+            old_by_name = {run.get("name"): run for run in old_runs}
+            new_by_name = {run.get("name"): run for run in new_runs}
+            if old_ci.get("status") == "pending" and set(old_by_name) != set(new_by_name):
+                raise ValueError("CI refresh must preserve the exact workflow set")
+            for name, old_run in old_by_name.items():
+                new_run = new_by_name.get(name)
+                if not new_run:
+                    raise ValueError("CI refresh cannot remove an existing workflow")
+                for key in ("commit_sha", "run_url"):
+                    if old_run.get(key) != new_run.get(key):
+                        raise ValueError("CI refresh must preserve each workflow commit and run URL")
+                if old_run.get("status") not in RUN_PENDING and old_run.get("status") != new_run.get("status"):
+                    raise ValueError("a terminal workflow result cannot be downgraded or replaced")
+            existing["ci"] = new_ci
+            existing["verified_at"] = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+            data["updated"] = existing["verified_at"][:10]
+            data["progress_summary"] = roadmap.progress_summary(data)
+            return True
 
     row = {
         "checkpoint_id": checkpoint["checkpoint_id"],

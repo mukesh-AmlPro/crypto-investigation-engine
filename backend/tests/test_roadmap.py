@@ -254,3 +254,41 @@ def test_checkpoint_requires_exact_head_ci_runs_and_all_pass_for_success():
     checkpoint["ci"]["workflow_runs"][0]["status"] = "pending"
     with pytest.raises(ValueError, match="all recorded workflows passed"):
         checkpoint_recorder.validate_checkpoint(checkpoint, ROOT)
+
+
+def test_checkpoint_refreshes_ci_for_same_head_without_duplicate_or_downgrade():
+    data = roadmap.load()
+    task = next(item for section in data["sections"] for item in section["items"] if item["id"] == "S2.8")
+    status = task["status"]
+    commit = subprocess.run(
+        ["git", "-C", str(ROOT), "rev-parse", "HEAD"], capture_output=True, text=True, check=True
+    ).stdout.strip()
+    workflows = [
+        {"name": name, "status": run_status, "commit_sha": commit,
+         "run_url": f"https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/{run_id}"}
+        for name, run_status, run_id in (("backend", "in_progress", 101), ("security", "success", 102))
+    ]
+    checkpoint = {
+        "checkpoint_id": "test-roadmap-sync-refresh-001",
+        "task_id": task["id"],
+        "commit_sha": commit,
+        "summary": "CI refresh fixture.",
+        "tests": [{"command": "pytest focused", "exit_code": 0}],
+        "ci": {"status": "pending", "workflow_runs": workflows},
+    }
+    checkpoint_recorder.validate_checkpoint(checkpoint, ROOT)
+    assert checkpoint_recorder.record(checkpoint, data) is True
+    refreshed = json.loads(json.dumps(checkpoint))
+    refreshed["ci"]["workflow_runs"][0]["status"] = "success"
+    refreshed["ci"]["status"] = "success"
+    checkpoint_recorder.validate_checkpoint(refreshed, ROOT)
+    assert checkpoint_recorder.record(refreshed, data) is True
+    assert checkpoint_recorder.record(refreshed, data) is False
+    assert len(task["verified_checkpoints"]) == 1
+    assert task["verified_checkpoints"][0]["ci"]["workflow_runs"][0]["status"] == "success"
+    assert task["status"] == status
+    downgraded = json.loads(json.dumps(refreshed))
+    downgraded["ci"]["status"] = "pending"
+    downgraded["ci"]["workflow_runs"][0]["status"] = "in_progress"
+    with pytest.raises(ValueError, match="terminal CI checkpoint"):
+        checkpoint_recorder.record(downgraded, data)
