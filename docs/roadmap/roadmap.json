@@ -2899,6 +2899,75 @@
               },
               "pull_request": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/439",
               "branch": "feat/s4-7-contract-evidence-ui"
+            },
+            {
+              "checkpoint_id": "S4.7-contract-evidence-787e6ce-local",
+              "verified_at": "2026-12-16T22:38:41+00:00",
+              "commit_sha": "787e6ced2df1f2bbd0706a1fa387d22eb949510f",
+              "summary": "Revalidated provider-backed contract evidence at PR #439 exact head. Focused backend tests pass 2/2 and contract UI tests pass 7/7. Six standard hosted workflows pass. The separate free ChainGate probe failed on Arbitrum receipt/log calls with HTTP 429 (four of five RPCs live, one rate-limited; no history API); no paid fallback was used. S4.7 remains IN PROGRESS.",
+              "tests": [
+                {
+                  "exit_code": 0,
+                  "command": "backend: pytest -q tests/test_chains.py::test_evm_contract_inspection_returns_verified_abi_with_provenance tests/test_chains.py::test_evm_contract_creation_metadata_is_validated_and_optional --basetemp=.s47-contract-tests-tmp (2 passed)"
+                },
+                {
+                  "exit_code": 0,
+                  "command": "node --test scripts/tests/test_contract_evidence_ui.cjs (7 passed)"
+                },
+                {
+                  "exit_code": 0,
+                  "command": "node --check frontend/intel.js; git diff --check"
+                }
+              ],
+              "ci": {
+                "status": "failure",
+                "workflow_runs": [
+                  {
+                    "status": "success",
+                    "name": "AMLPro Trace Backend Tests",
+                    "commit_sha": "787e6ced2df1f2bbd0706a1fa387d22eb949510f",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49675415479"
+                  },
+                  {
+                    "status": "success",
+                    "name": "AMLPro Frontend Syntax Checks",
+                    "commit_sha": "787e6ced2df1f2bbd0706a1fa387d22eb949510f",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49675415518"
+                  },
+                  {
+                    "status": "success",
+                    "name": "AMLPro Security Checks",
+                    "commit_sha": "787e6ced2df1f2bbd0706a1fa387d22eb949510f",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49675415409"
+                  },
+                  {
+                    "status": "success",
+                    "name": "AMLPro Browser Security Check",
+                    "commit_sha": "787e6ced2df1f2bbd0706a1fa387d22eb949510f",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49675415615"
+                  },
+                  {
+                    "status": "success",
+                    "name": "AMLPro Commercial Entitlements Tests",
+                    "commit_sha": "787e6ced2df1f2bbd0706a1fa387d22eb949510f",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49675415405"
+                  },
+                  {
+                    "status": "success",
+                    "name": "AMLPro Live Network Smoke Checks",
+                    "commit_sha": "787e6ced2df1f2bbd0706a1fa387d22eb949510f",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49675415511"
+                  },
+                  {
+                    "status": "failure",
+                    "name": "AMLPro ChainGate RPC Probe",
+                    "commit_sha": "787e6ced2df1f2bbd0706a1fa387d22eb949510f",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49675415449"
+                  }
+                ]
+              },
+              "pull_request": 439,
+              "branch": "feat/s4-7-contract-evidence-ui"
             }
           ]
         },
