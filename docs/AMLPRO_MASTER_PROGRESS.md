@@ -671,3 +671,10 @@ Production acceptance (signed in as the owner, 2026-12-11 ~01:05 IST): case `AML
 - PR #464 exact head `af02218d9609b35b668585fbe6248f16f9f7fcc7`: backend workflow 49840760660 still running; frontend 49840760652, security 49840760703, browser 49840760571 and commercial 49840760740 passed. Live workflow 49840760845 failed because the public TronGrid history call returned HTTP 429 during the Tier-1 BTC/ETH/TRON smoke; balance and trace passed and other provider jobs succeeded. No paid fallback or network-acceptance claim.
 - PR #401 exact head `ea4d5dd5a002b39bdc9ff489931360040bc29788`: frontend 49842330557, security 49842330662 and commercial 49842330650 passed; backend 49842330667, browser 49842330582 and live 49842330648 were running at the last check. The canonical files are published on the open PR branch.
 - S7.13 and S7.13.01 remain IN PROGRESS. No status or percentage changed: 209 parents / 38.85% weighted (V1 100.00%, V2 14.80%); 329 subtasks / 1.16% weighted; 538 entries retained. PRs #401 and #464 remain unmerged.
+
+
+## Verified S7.13 and S7.14 reconciliation ? 2026-12-16 16:16 UTC
+
+- S7.13 / PR #464 head `af02218d9609b35b668585fbe6248f16f9f7fcc7`: backend Linux and Windows jobs passed (49840760660); frontend, security, browser and commercial checks passed. Live smoke 49840760845 failed because the public TronGrid history endpoint returned HTTP 429 on TRON; other tier-1 steps and live-source jobs passed. Local focused usage/dispute/case tests passed 27/27; the full local suite passed 1,144/1 warning at the preceding worktree checkpoint.
+- S7.14 / PR #480 exact head `402cb3be8037c7be2e49263499cc10f4fe2389d4` has six successful hosted workflows. Dependent UI #481 exact head `a8f9a9ce8336cb1ee9960198d7e09b6f255936fa` passed current local focused backend tests 15/15, UI tests 8/8, JavaScript syntax and diff checks; no hosted runs exist for its feature-base PR.
+- S7.13 and S7.14 remain IN PROGRESS; no task/status percentage changed. Parent weighted progress 38.85% (V1 100.00%, V2 14.80%); subtask weighted progress 1.16%; 209 parents + 329 subtasks = 538 entries preserved.
