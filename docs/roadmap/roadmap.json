@@ -4498,8 +4498,8 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "Evidence-gap next-step work remains IN PROGRESS. PR #460 head 262cb0d0d8eaf93a5a65765b3a86de2047e758ac: six exact-head checks SUCCESS (backend 49118615627, frontend 49118615632, security 49118615621, browser 49118615615, live 49118615617, commercial 49118615616). PR #461 head bc98827e3dc7cac338fb566ca56f568a784ff2c1: focused local 7 tests passed; exact-head backend 49117317105, frontend 49117317080, security 49117317083, browser 49117317234, commercial 49117317115 SUCCESS; live smoke 49117317087 FAILURE. Investigate provider smoke failure; keep task open. PRs: https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/460 and https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/461. No merge or production acceptance; missing-path subtask remains unverified.",
-          "next": "Link suggestions to the specific missing evidence",
+          "evidence": "Evidence-gap next-step work remains IN PROGRESS. PR #460 exact head 262cb0d0d8eaf93a5a65765b3a86de2047e758ac passed all six hosted workflows (backend 49118615627, frontend 49118615632, security 49118615621, browser 49118615615, live 49118615617, commercial 49118615616). The previous UI PR #461 head bc98827e3dc7cac338fb566ca56f568a784ff2c1 had focused tests pass but its live-network check failed; those results do not apply to the refreshed branch. The current #461 head 877b89b068bce10db047a7e0e665e02c473ad66e includes #460's current backend head, with PR #461 retargeted to #460. Combined backend focused tests passed 40 with 1 Starlette/httpx deprecation warning; UI syntax passed and focused Node tests passed 7/7; diff check passed. On this exact head, frontend passed; backend, browser, security, commercial and live-network workflows are running. PRs remain open/unmerged; no production acceptance.",
+          "next": "Verify exact-head hosted workflows and review; keep the missing-path subtask separate until its acceptance evidence is satisfied",
           "subtasks": [
             {
               "id": "S9.7.01",
