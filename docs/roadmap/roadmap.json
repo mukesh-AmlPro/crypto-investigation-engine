@@ -5000,11 +5000,11 @@
         {
           "id": "S9.7",
           "title": "Next-step suggestions from evidence gaps",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "Evidence-gap next-step implementation spans backend PR #460 and dependent UI PR #461. PR #460 exact head `262cb0d0d8eaf93a5a65765b3a86de2047e758ac` passed all six hosted workflows (run IDs 49118615627, 49118615632, 49118615621, 49118615615, 49118615617, 49118615616). Current UI PR #461 head `877b89b068bce10db047a7e0e665e02c473ad66e` includes that backend head and passed all six exact-head workflows (run IDs 49688030100, 49688029929, 49688029896, 49688029904, 49688030089, 49688030170). Combined local backend focused tests: 40 passed, 1 Starlette/httpx deprecation warning; UI syntax and focused Node tests 7/7 passed; diff check passed. Both PRs remain open/unmerged; review, integration and production acceptance remain. Status IN PROGRESS.",
-          "next": "Verify exact-head hosted workflows and review; keep the missing-path subtask separate until its acceptance evidence is satisfied",
+          "evidence": "Evidence-gap next-step implementation spans backend PR #460 and dependent UI PR #461. PR #460 exact head `262cb0d0d8eaf93a5a65765b3a86de2047e758ac` passed all six hosted workflows (run IDs 49118615627, 49118615632, 49118615621, 49118615615, 49118615617, 49118615616). Current UI PR #461 head `877b89b068bce10db047a7e0e665e02c473ad66e` includes that backend head and passed all six exact-head workflows (run IDs 49688030100, 49688029929, 49688029896, 49688029904, 49688030089, 49688030170). Combined local backend focused tests: 40 passed, 1 Starlette/httpx deprecation warning; UI syntax and focused Node tests 7/7 passed; diff check passed. Both PRs remain open/unmerged; review, integration and production acceptance remain. Status IN PROGRESS. Exact-head local UI syntax check and focused suite passed 7/7 on #461. All six hosted workflows passed on #461 exact head; backend PR #460 exact head also has all six successful workflows. The dependent PRs remain open/unmerged. S9.7.01 missing-path detection remains NOT STARTED; review, authorized integration and production acceptance remain.",
+          "next": "Review/integrate PR #460 and dependent #461 through authorized governance; keep S9.7.01 separate and verify full profile missing-path behavior before closing the remaining task scope.",
           "subtasks": [
             {
               "id": "S9.7.01",
@@ -5015,14 +5015,14 @@
             }
           ],
           "active_execution": {
-            "agent_id": "/root/frontend_s68",
-            "role": "Frontend Engineering",
-            "branch": "feature/s9-7-evidence-linked-next-steps",
+            "agent_id": "/root",
+            "role": "Master Coordinator",
+            "branch": "feat/s9-7-evidence-gap-guidance-ui",
             "latest_commit": "877b89b068bce10db047a7e0e665e02c473ad66e",
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/461",
             "agent_active": false,
-            "activity": "Combined backend/UI focused tests passed and all six hosted workflows passed on exact PR #461 head; both stacked PRs remain open/unmerged.",
-            "stage": "Exact-head CI passed; awaiting review and authorized integration/production verification",
+            "activity": "Current UI exact-head local syntax and focused tests passed 7/7; all six hosted workflows passed. PRs #460/#461 remain open/unmerged. S9.7.01 remains NOT STARTED.",
+            "stage": "Code complete; exact-head CI passed; awaiting review/integration",
             "workflow_runs": [
               {
                 "id": 49688030100,
@@ -5067,9 +5067,70 @@
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49688030170"
               }
             ],
-            "verified_at": "2026-12-16 01:04 UTC",
+            "verified_at": "2026-12-16 19:41 UTC",
             "stale": false
-          }
+          },
+          "verified_checkpoints": [
+            {
+              "checkpoint_id": "S9.7-877b89b-local-ui-ci-2026-12-17",
+              "verified_at": "2026-12-16T19:53:43+00:00",
+              "commit_sha": "877b89b068bce10db047a7e0e665e02c473ad66e",
+              "summary": "Core evidence-gap-linked next-step guidance is implemented across backend PR #460 and dependent UI PR #461. Current UI exact-head syntax and focused tests passed 7/7; all six exact-head workflows passed on #461. Both PRs remain open/unmerged. Missing-path detection is separately tracked by S9.7.01 and is not complete; production acceptance remains pending.",
+              "tests": [
+                {
+                  "command": "node --check frontend/assistant-evidence-gaps.js (PR #461 exact head 877b89b068bce10db047a7e0e665e02c473ad66e)",
+                  "exit_code": 0
+                },
+                {
+                  "command": "node --test scripts/tests/test_assistant_evidence_gaps_ui.cjs (7/7 passed)",
+                  "exit_code": 0
+                }
+              ],
+              "ci": {
+                "status": "success",
+                "workflow_runs": [
+                  {
+                    "name": "AMLPro Trace Backend Tests",
+                    "status": "success",
+                    "commit_sha": "877b89b068bce10db047a7e0e665e02c473ad66e",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49688030100"
+                  },
+                  {
+                    "name": "AMLPro Frontend Syntax Checks",
+                    "status": "success",
+                    "commit_sha": "877b89b068bce10db047a7e0e665e02c473ad66e",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49688029929"
+                  },
+                  {
+                    "name": "AMLPro Security Checks",
+                    "status": "success",
+                    "commit_sha": "877b89b068bce10db047a7e0e665e02c473ad66e",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49688029896"
+                  },
+                  {
+                    "name": "AMLPro Browser Security Check",
+                    "status": "success",
+                    "commit_sha": "877b89b068bce10db047a7e0e665e02c473ad66e",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49688029904"
+                  },
+                  {
+                    "name": "AMLPro Commercial Entitlements Tests",
+                    "status": "success",
+                    "commit_sha": "877b89b068bce10db047a7e0e665e02c473ad66e",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49688030089"
+                  },
+                  {
+                    "name": "AMLPro Live Network Smoke Checks",
+                    "status": "success",
+                    "commit_sha": "877b89b068bce10db047a7e0e665e02c473ad66e",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49688030170"
+                  }
+                ]
+              },
+              "pull_request": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/461",
+              "branch": "feat/s9-7-evidence-gap-guidance-ui"
+            }
+          ]
         },
         {
           "id": "S9.8",
@@ -7116,17 +7177,17 @@
     "updated": "2026-12-16",
     "total_entries": 538,
     "parent_tasks": 209,
-    "parent_weighted_completion_pct": 39.14,
+    "parent_weighted_completion_pct": 39.28,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 15.2,
+    "v2_parent_weighted_completion_pct": 15.4,
     "subtasks": 329,
     "subtask_weighted_completion_pct": 1.43,
     "parent_status_counts": {
       "ACCEPTED": 60,
-      "IN PROGRESS": 58,
+      "IN PROGRESS": 57,
       "NOT STARTED": 85,
       "TESTING": 4,
-      "CODE COMPLETE": 2
+      "CODE COMPLETE": 3
     },
     "subtask_status_counts": {
       "NOT STARTED": 315,

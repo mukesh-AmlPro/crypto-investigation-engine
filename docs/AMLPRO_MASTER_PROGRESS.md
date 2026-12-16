@@ -40,9 +40,9 @@ Progress is status-weighted from stable task IDs; it is not a product accuracy o
 
 | Register | Total | Weighted completion | Accepted | Testing | Code complete | In progress | Blocked | Not started |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Parent tasks | 209 | 39.14% | 60 | 4 | 2 | 58 | 0 | 85 |
+| Parent tasks | 209 | 39.28% | 60 | 4 | 3 | 57 | 0 | 85 |
 | V1 parents | 59 | 100.00% | 59 | 0 | 0 | 0 | 0 | 0 |
-| V2 parents | 150 | 15.20% | 1 | 4 | 2 | 58 | 0 | 85 |
+| V2 parents | 150 | 15.40% | 1 | 4 | 3 | 57 | 0 | 85 |
 | Subtasks | 329 | 1.43% | 0 | 1 | 0 | 13 | 0 | 315 |
 
 | Section | Parent tasks | Parent weighted completion | Subtasks | Subtask weighted completion |
@@ -55,7 +55,7 @@ Progress is status-weighted from stable task IDs; it is not a product accuracy o
 | S6 | 19 | 38.95% | 36 | 2.50% |
 | S7 | 22 | 42.73% | 47 | 1.28% |
 | S8 | 20 | 34.00% | 43 | 0.70% |
-| S9 | 14 | 35.00% | 20 | 1.50% |
+| S9 | 14 | 37.14% | 20 | 1.50% |
 | S10 | 14 | 21.43% | 23 | 0.00% |
 | S11 | 9 | 47.78% | 12 | 0.00% |
 | S12 | 18 | 41.67% | 31 | 4.84% |
@@ -63,6 +63,7 @@ Progress is status-weighted from stable task IDs; it is not a product accuracy o
 
 | Recent verified checkpoint | Commit | Local checks | Hosted CI | Summary |
 |---|---|---:|---|---|
+| S9.7 - 2026-12-16T19:53:43+00:00 | `877b89b068bc` | 2 | [AMLPro Trace Backend Tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49688030100), [AMLPro Frontend Syntax Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49688029929), [AMLPro Security Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49688029896), [AMLPro Browser Security Check](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49688029904), [AMLPro Commercial Entitlements Tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49688030089), [AMLPro Live Network Smoke Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49688030170) | Core evidence-gap-linked next-step guidance is implemented across backend PR #460 and dependent UI PR #461. Current UI exact-head syntax and focused tests passed 7/7; all six exact-head workflows passed on #461. Both PRs remain open/unmerged. Missing-path detection is separately tracked by S9.7.01 and is not complete; production acceptance remains pending. |
 | S12.8 - 2026-12-16T19:48:58+00:00 | `05f852330f3b` | 4 | [AMLPro Trace Backend Tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49124013677), [AMLPro Commercial Entitlements Tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49124013620), [AMLPro Frontend Syntax Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49124013706), [AMLPro Security Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49124013635), [AMLPro Browser Security Check](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49124013668), [AMLPro Live Network Smoke Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49124013623) | Existing public methodology, data-source and limitations pages plus a case-report ?How to read? link are implemented on PR #405 exact head. Current local syntax checks and legal/UI suite pass; all six exact-head workflows pass. Public production rendering, accessibility acceptance and owner review remain, so code is complete but task is not accepted. |
 | S12.13 - 2026-12-16T19:47:15+00:00 | `2075cea74243` | 5 | not_run: GitHub reports no workflow runs for the exact PR #473 feature-base head; combined browser/Playwright and main-targeted CI are still required. | Verified the existing public investigation entry-path implementation on PR #473 exact head. All three edited JavaScript files pass syntax checks and the public-entry plus legal UI suites pass 10/10. PR targets the feature branch for #414; combined browser/Playwright verification and main-targeted hosted CI remain outstanding, so task stays TESTING. |
 | S7.10 - 2026-12-16T19:45:17+00:00 | `d7d5623cf35e` | 2 | [AMLPro Frontend Syntax Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49678620533), [AMLPro Commercial Entitlements Tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49678620652), [AMLPro Security Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49678620547), [AMLPro Browser Security Check](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49678620540), [AMLPro Live Network Smoke Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49678620681), [AMLPro Trace Backend Tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49678620597) | Combined implementation checkpoint: backend PR #463 and UI PR #465 provide reasoned confirm/reject/escalate dispositions, append-only audit history and case-linked timeline events. PR #465 includes backend head #463 through a normal merge commit; both PRs remain open/unmerged. Implementation and automated verification are complete for the current slice, while review/integration and production evidence remain; no ACCEPTED claim. |
