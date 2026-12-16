@@ -1,4 +1,6 @@
 """Attribution correction intake is isolated from source labels and risk data."""
+import hashlib
+import json
 import sqlite3
 
 from fastapi.testclient import TestClient
@@ -157,3 +159,43 @@ def test_duplicate_start_preserves_first_review_and_tied_event_order(monkeypatch
     assert closed.status_code == 200
     events = client.get(url + "/events").json()["events"]
     assert [event["action"] for event in events] == ["submitted", "start_review", "dismiss"]
+
+
+def test_label_review_appends_reproducible_immutable_versions():
+    label_id = _label("0x0000000000000000000000000000000000000014")
+    result = client.post(f"/api/v1/labels/records/{label_id}/review", json={
+        "decision": "reject", "comment": "The supporting attribution was withdrawn by its source."
+    })
+    assert result.status_code == 200, result.text
+
+    history = client.get(f"/api/v1/labels/records/{label_id}/history")
+    assert history.status_code == 200, history.text
+    versions = history.json()["versions"]
+    assert [version["version"] for version in versions] == [1, 2]
+    assert [version["snapshot"]["review_status"] for version in versions] == ["approved", "rejected"]
+    assert versions[1]["previous_hash"] == versions[0]["content_hash"]
+
+    for version in versions:
+        envelope = {
+            "label_id": label_id,
+            "version": version["version"],
+            "action": version["action"],
+            "actor": version["actor"],
+            "recorded_at": version["recorded_at"],
+            "previous_hash": version["previous_hash"],
+            "snapshot": version["snapshot"],
+        }
+        canonical = json.dumps(envelope, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+        assert hashlib.sha256(canonical.encode("utf-8")).hexdigest() == version["content_hash"]
+
+    with connect() as db:
+        for statement in (
+            "UPDATE address_label_versions SET action='tampered' WHERE label_id=?",
+            "DELETE FROM address_label_versions WHERE label_id=?",
+        ):
+            try:
+                db.execute(statement, (label_id,))
+            except sqlite3.IntegrityError as exc:
+                assert "append-only" in str(exc)
+            else:
+                raise AssertionError("label versions must be append-only")
