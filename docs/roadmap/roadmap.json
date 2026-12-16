@@ -4458,6 +4458,32 @@
               },
               "pull_request": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/483",
               "branch": "feat/s6-9-alert-group-priority-api"
+            },
+            {
+              "checkpoint_id": "s6.9-local-backend-ui-integration-2026-12-17",
+              "verified_at": "2026-12-16T23:01:33+00:00",
+              "commit_sha": "51d66d45c5704edd3f8181ceace76e2c84392a9e",
+              "summary": "Temporary detached integration tree includes exact backend PR #483 head 480fcae7e09287f856afb2a6745849c52b367008 and exact UI PR #456 head c78987ffe5d181028a558101d204929c5c958897. Backend monitoring/group tests pass 26/26 with one Starlette/httpx deprecation warning. UI current-page grouping/confirmation suite passes 4/4; server-side group/priority API suite passes 5/5; monitoring.js syntax check and git diff --check pass. Both PRs remain open/unmerged; their separate six-workflow exact-head CI sets passed, but no hosted run is claimed for this temporary combined commit. S6.9 remains IN PROGRESS pending review, authorized integration, broader end-to-end/tenant verification and production acceptance.",
+              "tests": [
+                {
+                  "command": "Windows: python -m pytest -q tests/test_monitoring_groups.py tests/test_monitoring.py --basetemp=.pytest-s69-integrated",
+                  "exit_code": 0
+                },
+                {
+                  "command": "node scripts/tests/test_monitoring_grouping_ui.cjs",
+                  "exit_code": 0
+                },
+                {
+                  "command": "node scripts/tests/test_monitoring_priority_groups_ui.cjs; node --check frontend/monitoring.js; git diff --check",
+                  "exit_code": 0
+                }
+              ],
+              "ci": {
+                "status": "not_run",
+                "reason": "The combined integration commit exists only in a temporary detached worktree. Exact-head CI for PR #483 and PR #456 is recorded separately; no hosted workflow run is claimed for this local merge commit."
+              },
+              "pull_request": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/483",
+              "branch": "detached local integration worktree from main"
             }
           ]
         },
