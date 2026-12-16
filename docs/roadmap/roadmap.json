@@ -2422,6 +2422,71 @@
           "evidence_history": [
             "PR #445 exact head 16a10ef0dc0ed90581669c554d90c16968317db6: focused replay UI tests passed 7/7 and all six exact-head workflows passed (49107697882, 49107697825, 49107697874, 49107697835, 49107697866, 49107697841). Invalid/ambiguous indexes and reverted/unmatched movements are excluded; PR open/unmerged, status IN PROGRESS.",
             "2026-12-16 04:03 UTC: PR #445 verified at exact head 16a10ef0dc0ed90581669c554d90c16968317db6; focused execution-replay UI tests 7/7 and all six hosted workflows passed (49107697882, 49107697825, 49107697874, 49107697835, 49107697866, 49107697841). Status remains IN PROGRESS; PR open/unmerged."
+          ],
+          "verified_checkpoints": [
+            {
+              "checkpoint_id": "S4.9-16a10ef-current-head-replay-tests-2026-12-17",
+              "verified_at": "2026-12-16T20:02:06+00:00",
+              "commit_sha": "16a10ef0dc0ed90581669c554d90c16968317db6",
+              "summary": "Current PR #445 exact head verified: execution-step timeline joins only safe, non-reverted provider frame evidence; ambiguous/unmatched movements remain excluded and missing/truncated indexes stay explicit. Focused UI suite passed 7/7 and all six exact-head workflows passed. PR remains open/unmerged; this is an ordered provider-frame view, not intermediate-state simulation or full transaction replay. Task remains IN PROGRESS pending review/integration and provider-backed acceptance.",
+              "tests": [
+                {
+                  "command": "node --check frontend/intel.js (PR #445 exact head 16a10ef0dc0ed90581669c554d90c16968317db6)",
+                  "exit_code": 0
+                },
+                {
+                  "command": "node --test scripts/tests/test_execution_replay_ui.cjs (7/7 passed)",
+                  "exit_code": 0
+                },
+                {
+                  "command": "git diff --check (isolated exact-head worktree)",
+                  "exit_code": 0
+                }
+              ],
+              "ci": {
+                "status": "success",
+                "workflow_runs": [
+                  {
+                    "name": "AMLPro Trace Backend Tests",
+                    "status": "success",
+                    "commit_sha": "16a10ef0dc0ed90581669c554d90c16968317db6",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49107697882"
+                  },
+                  {
+                    "name": "AMLPro Security Checks",
+                    "status": "success",
+                    "commit_sha": "16a10ef0dc0ed90581669c554d90c16968317db6",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49107697825"
+                  },
+                  {
+                    "name": "AMLPro Frontend Syntax Checks",
+                    "status": "success",
+                    "commit_sha": "16a10ef0dc0ed90581669c554d90c16968317db6",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49107697874"
+                  },
+                  {
+                    "name": "AMLPro Commercial Entitlements Tests",
+                    "status": "success",
+                    "commit_sha": "16a10ef0dc0ed90581669c554d90c16968317db6",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49107697835"
+                  },
+                  {
+                    "name": "AMLPro Browser Security Check",
+                    "status": "success",
+                    "commit_sha": "16a10ef0dc0ed90581669c554d90c16968317db6",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49107697866"
+                  },
+                  {
+                    "name": "AMLPro Live Network Smoke Checks",
+                    "status": "success",
+                    "commit_sha": "16a10ef0dc0ed90581669c554d90c16968317db6",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49107697841"
+                  }
+                ]
+              },
+              "pull_request": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/445",
+              "branch": "feat/s4-9-execution-replay-ui"
+            }
           ]
         },
         {
