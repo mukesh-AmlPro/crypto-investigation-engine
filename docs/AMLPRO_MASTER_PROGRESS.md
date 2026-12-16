@@ -843,7 +843,7 @@ Mapped 42 active/testing/code-complete task references to 39 current open PRs. A
 | S13.2 | [#416](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/416) | 5872b5bc770f076211c3b47964903c5b4f8a618e | main | 6/6 passed |
 | S1.11 | [#418](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/418) | 08f5c52a5d7b172dfe0566d5de32b397110abe24 | main | 6/6 passed |
 | S2.9 | [#420](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/420) | 85b1f226f81ae717ada0fbb3c170b74a3b7861e1 | main | 6/6 passed |
-| S2.9 | [#421](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/421) | 6d9739bec23a4b4b1baa8fcc94abae28e89b2294 | feat/s7-8-sanctions-match-evidence-ui | no exact-head workflows |
+| S2.9 | [#421](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/421) | 399d577dc9b7cf7f976b636122a9986fc49904d3 | f14fc627012fc1b5e5cf0137eb37f750ef6c2fe1 | no exact-head workflows |
 | S2.7 | [#422](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/422) | e1fdba26f43cb873fd69758a0871293450e75556 | main | 6/6 passed |
 | S1.13 | [#423](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/423) | 1cb742cfe0a46c646f43debe664f21b635cd260a | feat/s1-13-passkey-stepup | no exact-head workflows |
 | S2.11 | [#428](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/428) | 70bf8839e59e497bade59a7e83983fb597e9f792 | main | 6/6 passed |
