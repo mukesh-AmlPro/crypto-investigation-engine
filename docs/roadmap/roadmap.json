@@ -4709,6 +4709,69 @@
               },
               "pull_request": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/465",
               "branch": "feat/s7-10-screening-dispositions-ui"
+            },
+            {
+              "checkpoint_id": "S7.10-disposition-stack-d7d5623-local",
+              "verified_at": "2026-12-16T22:24:30+00:00",
+              "commit_sha": "d7d5623cf35e9f33555a4e7c9042182edf8cd4bb",
+              "summary": "Reconciled backend PR #463 and dependent UI PR #465: PR #465 contains PR #463 as an ancestor and adds only the UI/test files, so the branch stack is sequential rather than duplicate backend implementation. On exact PR #465 head, focused disposition/launch-scope/intel backend tests pass 43/43 and UI tests pass 9/9; all six hosted workflows pass. S7.10 remains IN PROGRESS while open PR review and required production audit-history verification remain.",
+              "tests": [
+                {
+                  "exit_code": 0,
+                  "command": "backend: pytest -q tests/test_intel.py tests/test_screening_dispositions.py tests/test_launch_scope_guard.py --basetemp=.s710-screening-regression-tmp (43 passed; 1 existing warning)"
+                },
+                {
+                  "exit_code": 0,
+                  "command": "node --test scripts/tests/test_screening_dispositions_ui.cjs (9 passed)"
+                },
+                {
+                  "exit_code": 0,
+                  "command": "node --check frontend/screening-dispositions.js; git diff --check"
+                }
+              ],
+              "ci": {
+                "status": "success",
+                "workflow_runs": [
+                  {
+                    "status": "success",
+                    "name": "AMLPro Live Network Smoke Checks",
+                    "commit_sha": "d7d5623cf35e9f33555a4e7c9042182edf8cd4bb",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49678620681"
+                  },
+                  {
+                    "status": "success",
+                    "name": "AMLPro Trace Backend Tests",
+                    "commit_sha": "d7d5623cf35e9f33555a4e7c9042182edf8cd4bb",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49678620597"
+                  },
+                  {
+                    "status": "success",
+                    "name": "AMLPro Security Checks",
+                    "commit_sha": "d7d5623cf35e9f33555a4e7c9042182edf8cd4bb",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49678620547"
+                  },
+                  {
+                    "status": "success",
+                    "name": "AMLPro Commercial Entitlements Tests",
+                    "commit_sha": "d7d5623cf35e9f33555a4e7c9042182edf8cd4bb",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49678620652"
+                  },
+                  {
+                    "status": "success",
+                    "name": "AMLPro Browser Security Check",
+                    "commit_sha": "d7d5623cf35e9f33555a4e7c9042182edf8cd4bb",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49678620540"
+                  },
+                  {
+                    "status": "success",
+                    "name": "AMLPro Frontend Syntax Checks",
+                    "commit_sha": "d7d5623cf35e9f33555a4e7c9042182edf8cd4bb",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49678620533"
+                  }
+                ]
+              },
+              "pull_request": 465,
+              "branch": "feat/s7-10-screening-dispositions-ui"
             }
           ],
           "active_execution": {
