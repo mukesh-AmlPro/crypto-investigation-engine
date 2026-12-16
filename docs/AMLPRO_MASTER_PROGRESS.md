@@ -116,6 +116,14 @@ The shared local workspace remains dirty with owner changes and was not modified
 - Ran `py -3.12 scripts/roadmap.py`, `py -3.12 scripts/roadmap.py --check`, and `backend/tests/test_roadmap.py`: 12 passed. Structural register remains 209 parent tasks + 329 subtasks = 538 entries.
 - Verified parent weighted progress 38.61% (V1 100.00%, V2 14.47%) and separate subtask weighted progress 1.25%. No acceptance or progress percentage was inferred from an open PR or CI alone.
 
+## Current PR and evidence reconciliation ? 2026-12-16
+
+- Audited every task/subtask record for evidence presence and stable ID uniqueness: 209 parents + 329 subtasks = 538 entries; all non-NOT-STARTED records have evidence. Queried the 91 distinct PRs referenced by task evidence: 76 are open and 15 are merged. Current PR head SHAs were checked; exact-head workflow results were queried for all 91 heads.
+- Refreshed stale task evidence on S2.8, S2.9, S7.21, S7.21.05, S11.5, S12.16, S12.16.01/.02 and S12.20/.01/.02/.05. No task status or percentage changed. Current exact-head backend PR #425 checks pass; its predecessor #404 overlaps the same core files and has a public-provider smoke failure (Ethereum history/trace timeout and TronGrid HTTP 429). The candidate UI branches touch the same files, and S11.5 PR #477 still targets the older #404 base; integration with #425 remains unverified.
+- Current PR #406 exact-head checks all pass; it remains open/unmerged. PR #411 exact-head checks all pass; it remains open/unmerged. PR #401 is now at `6b7dfbbbaeb73987fc4225903e5f496e1db5e387`: frontend, security, commercial and browser checks passed; backend and live-network checks were in progress when recorded. No hosted results are claimed for feature-base PRs without runs.
+- Historical live/ChainGate failures inspected from job logs are provider constraints (Ethereum timeouts, TronGrid HTTP 429 and ChainGate HTTP 429); they are retained as failures and are not treated as code regressions or ignored. Some merged PRs also have historical smoke failures; they do not erase separate documented production acceptance evidence.
+- Roadmap generator/check and 12 roadmap tests passed at the prior checkpoint. Scope and current weighted progress remain 538 entries, parents 38.61% (V1 100.00%, V2 14.47%) and subtasks 1.25%. No statuses were promoted from CI alone.
+
 ## Resume procedure (Expanded V2)
 
 1. Inspect the existing worktree and branch before changing files; preserve all uncommitted owner changes.
