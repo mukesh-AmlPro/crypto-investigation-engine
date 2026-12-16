@@ -37,9 +37,19 @@ def test_module_cards_link_to_every_product_page():
 def test_public_network_claims_disclose_variable_coverage():
     html = (FRONTEND / "home.html").read_text(encoding="utf-8")
     assert "37 blockchain networks" not in html and "37 blockchains" not in html
+    assert 'data-count="netTotal">37' not in html
+    assert "registered networks" in html and "blockchains supported" not in html
+    assert "Trace crypto funds across <span class=\"g\">supported networks</span>" in html
     assert "Every capability below is live" not in html
     assert "Data coverage and provider health vary by network" in html
     assert "first observed transfer to the last available hop" in html
+
+
+def test_illustrative_3d_demo_is_not_described_as_live():
+    html = (FRONTEND / "home.html").read_text(encoding="utf-8")
+    assert "Explore the illustrative 3D demo" in html
+    assert "See a live 3D trace" not in html
+    assert "Illustrative visualisation · not live data" in html
 
 
 def test_cinematic_hero_has_headline_badge_3d_scene_and_safe_fallbacks():
