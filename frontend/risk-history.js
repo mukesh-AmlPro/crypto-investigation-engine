@@ -6,9 +6,10 @@
   const unavailable = 'Unavailable (not returned)';
   const valueText = value => value === null || value === undefined || value === '' ? unavailable : String(value);
 
-  function historyUrl(network, address) {
+  function historyUrl(network, address, scope) {
     return '/api/v1/risk-rules/history/' + encodeURIComponent(String(network)) + '/' +
-      encodeURIComponent(String(address)) + '?limit=' + LIMIT;
+      encodeURIComponent(String(address)) + '?limit=' + LIMIT +
+      (scope === 'transaction' ? '&scope=transaction' : '');
   }
 
   function changeSummary(changes) {
@@ -37,17 +38,27 @@
     }
     if (changes.overrides_changed === true) parts.push('Recorded overrides changed.');
     if (changes.floors_changed === true) parts.push('Recorded floors changed.');
+    if (Array.isArray(changes.details_changes)) {
+      for (const item of changes.details_changes) {
+        if (item && typeof item.field === 'string') {
+          parts.push(item.field + ' changed from ' + valueText(JSON.stringify(item.from)) +
+            ' to ' + valueText(JSON.stringify(item.to)));
+        }
+      }
+    }
     return parts.length ? parts.join(' ') : 'The API reports a change; its details were not returned.';
   }
 
-  function historyViewModel(profile, response) {
+  function historyViewModel(profile, response, scope) {
+    const assessmentScope = scope === 'transaction' ? 'transaction' : 'wallet';
+    const label = assessmentScope === 'transaction' ? 'transaction' : 'wallet profile';
     const saved = profile && profile.risk_history;
     let currentStatus;
-    if (saved && saved.status === 'recorded') currentStatus = 'The current wallet profile assessment was recorded in history.';
-    else if (saved && saved.status === 'unavailable') currentStatus = saved.warning || 'The current wallet profile assessment could not be saved to history.';
-    else currentStatus = 'The profile response did not report whether this assessment was saved.';
+    if (saved && saved.status === 'recorded') currentStatus = 'The current ' + label + ' assessment was recorded in history.';
+    else if (saved && saved.status === 'unavailable') currentStatus = saved.warning || 'The current ' + label + ' assessment could not be saved to history.';
+    else currentStatus = 'The response did not report whether this ' + label + ' assessment was saved.';
     if (!response || typeof response !== 'object' || Array.isArray(response) || !Array.isArray(response.items)) {
-      return {currentStatus, status: 'unavailable', message: 'Risk assessment history is unavailable because the API did not return a history list.', entries: []};
+      return {currentStatus, scope: assessmentScope, label, status: 'unavailable', message: 'Risk assessment history is unavailable because the API did not return a history list.', entries: []};
     }
     const entries = response.items.map(raw => {
       const item = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
@@ -73,7 +84,7 @@
       };
     });
     return {
-      currentStatus,
+      currentStatus, scope: assessmentScope, label,
       status: 'loaded',
       entries,
       note: valueText(response.note),
@@ -103,7 +114,7 @@
     if (model.note && model.note !== unavailable) container.appendChild(textNode('p', model.note, 'hint'));
     if (model.hasMore) container.appendChild(textNode('p', 'More saved assessments exist; this view shows the latest ' + LIMIT + ' records.', 'notice'));
     if (!model.entries.length) {
-      container.appendChild(textNode('p', 'No saved wallet profile assessments were returned. This does not show that the wallet was never assessed; history starts only when an assessment is successfully saved.', 'hint'));
+      container.appendChild(textNode('p', 'No saved ' + model.label + ' assessments were returned. This does not show that it was never assessed; history starts only when an assessment is successfully saved.', 'hint'));
       return;
     }
     const list = document.createElement('ol');
@@ -189,7 +200,39 @@
     attach();
   }
 
-  globalThis.riskHistoryUi = {historyUrl, changeSummary, historyViewModel, renderModel, install};
+  function attachTransaction(transaction) {
+    const host = document.getElementById('txRiskText');
+    if (!host || !transaction || !transaction.network || !transaction.tx_hash) return;
+    const previous = host.querySelector('[data-transaction-risk-history]');
+    if (previous) previous.remove();
+    const details = document.createElement('details');
+    details.className = 'mt';
+    details.dataset.transactionRiskHistory = '';
+    const summary = textNode('summary', 'Transaction risk assessment history', 'btn secondary');
+    const content = document.createElement('div');
+    content.className = 'mt';
+    content.appendChild(textNode('p', 'Open to load saved transaction risk assessments.', 'hint'));
+    details.append(summary, content);
+    host.appendChild(details);
+    let loading = false, loaded = false;
+    const load = async () => {
+      if (loading) return;
+      loading = true;
+      content.replaceChildren(textNode('p', 'Loading saved transaction risk assessments…', 'hint'));
+      content.firstChild.setAttribute('role', 'status');
+      try {
+        const response = await api(historyUrl(transaction.network, transaction.tx_hash, 'transaction'));
+        renderModel(content, historyViewModel(transaction, response, 'transaction'));
+        loaded = true;
+      } catch (_error) {
+        content.replaceChildren(textNode('p', 'Transaction risk history could not be loaded. Retry when the API is available.', 'message error'));
+        content.firstChild.setAttribute('role', 'alert');
+      } finally { loading = false; }
+    };
+    details.addEventListener('toggle', () => { if (details.open && !loaded) load(); });
+  }
+
+  globalThis.riskHistoryUi = {historyUrl, changeSummary, historyViewModel, renderModel, install, attachTransaction};
   if (typeof document !== 'undefined') {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install, {once: true});
     else install();

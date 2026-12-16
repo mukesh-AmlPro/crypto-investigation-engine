@@ -422,6 +422,9 @@ async function investigateTx(network, hash) {
     $('txParties').innerHTML = table(['Address', 'Sanctions', 'Labels'], t.parties.map(p => [addrLink(network, p.address, p.address), `<span class="${sancClass(p.sanctions)}">${esc(p.sanctions)}</span>`, esc(p.labels.map(l => l.label).join(', ') || '—')]));
     $('txParties').insertAdjacentHTML('beforeend', '<h3 style="font-size:12px;margin-top:12px">Reviewed incident reports</h3>' + incidentTable(network, t.incident_matches, 'No accepted incident reports match this transaction or its parties.'));
     $('txRiskText').textContent = (t.risk.explanation || '') + ' ' + (t.risk.disclaimer || '');
+    if (globalThis.riskHistoryUi && typeof globalThis.riskHistoryUi.attachTransaction === 'function') {
+      globalThis.riskHistoryUi.attachTransaction(t);
+    }
     $('txRaw').textContent = JSON.stringify(t, null, 2); $('txRaw').classList.add('hidden');
   } catch (err) { msg($('txMessage'), err.message, 'error'); $('txResult').classList.add('hidden'); }
   finally { $('txLookup').disabled = false; }

@@ -10,6 +10,8 @@ const ui = globalThis.riskHistoryUi;
 
 test('history URL encodes the selected network and wallet address', () => {
   assert.equal(ui.historyUrl('eth/chain', '0xabc ?'), '/api/v1/risk-rules/history/eth%2Fchain/0xabc%20%3F?limit=20');
+  assert.equal(ui.historyUrl('ethereum', '0x' + 'a'.repeat(64), 'transaction'),
+    '/api/v1/risk-rules/history/ethereum/0x' + 'a'.repeat(64) + '?limit=20&scope=transaction');
 });
 
 test('view model preserves saved score, methodology, factors and explicit change fields', () => {
@@ -66,8 +68,9 @@ test('empty history has explicit scope and no prior-assessment inference', () =>
     {items:[],has_more:false,note:'Saved wallet profile history only.'});
   assert.equal(model.status,'loaded');
   assert.equal(model.entries.length,0);
-  assert.match(source,/does not show that the wallet was never assessed/);
-  assert.match(model.currentStatus,/did not report whether this assessment was saved/);
+  assert.equal(model.label,'wallet profile');
+  assert.equal(model.scope,'wallet');
+  assert.match(model.currentStatus,/did not report whether this wallet profile assessment was saved/);
 });
 
 test('history rendering uses text nodes and separates unavailable data from returned facts', () => {
@@ -101,4 +104,19 @@ test('malformed change flags cannot imply an assessment changed', () => {
     const model = ui.historyViewModel({}, {items:[{changes_from_previous:{changed}}]});
     assert.equal(model.entries[0].change, 'Change comparison is unavailable.');
   }
+});
+
+test('transaction history distinguishes changed screening evidence and scope', () => {
+  const model = ui.historyViewModel({risk_history:{status:'recorded'}}, {scope:'transaction',items:[{
+    id:'tx-1', created_at:'2026-12-16T00:00:00Z', score:95, band:'Critical',
+    methodology_version:'risk-v4', flagged_parties:[{address:'0xabc',classification:'Confirmed sanctions address match'}],
+    changes_from_previous:{changed:true,score_changes:{score:{from:0,to:95}},factor_changes:[],
+      details_changes:[{field:'flagged_parties',from:[],to:[{address:'0xabc',classification:'Confirmed sanctions address match'}]}]}
+  }],has_more:false,note:'Saved transaction history only.'}, 'transaction');
+  assert.equal(model.scope,'transaction');
+  assert.equal(model.label,'transaction');
+  assert.equal(model.currentStatus,'The current transaction assessment was recorded in history.');
+  assert.match(model.entries[0].change,/flagged_parties changed from/);
+  const intel = fs.readFileSync(path.join(__dirname, '../../frontend/intel.js'), 'utf8');
+  assert.match(intel,/riskHistoryUi\.attachTransaction\(t\)/);
 });
