@@ -514,8 +514,8 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "Open draft PR #395 exact head `c4c31e0ad49368559af74bd8db399055c95e179b` passed all six workflows; Linux/Windows each passed 1,139 tests/1 warning. Bounded live checks: 40 registered = 14 LIVE/24 PARTIAL/2 RATE_LIMITED; 37 default-enabled = 15 LIVE/21 PARTIAL/1 RATE_LIMITED. Follow-up draft [PR #422](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/422), exact head `e1fdba26f43cb873fd69758a0871293450e75556`, adds 40-network adapter contract tests and a machine-readable declaration artifact. Linux/Windows each passed 1,141 tests/1 warning; the artifact's 40 contracts, security, frontend, browser, commercial and all-registered/configured/Tier-1 BTC/ETH/TRON live checks passed. Declaration evidence does not prove advanced live support. #422 remains dependent on #395; neither PR is merged. UI audit on #422 found that the 40-network contract artifact is CI-only (14-day artifact); product endpoints expose adapter declarations and latest live status, not persisted test-derived capability coverage. UI labels declarations accurately and shows only checked balance/history; remaining UI data is blocked on a verified backend API/storage contract. Backend draft [PR #432](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/432), exact head `170ec79efde56e1cb12518035bf8248884097014`, exposes a cached public-safe `adapter_contract` structural-inspection matrix for all 40 registered networks, stacked on #422/#395. It omits source URLs, implementation names, raw errors and configuration; no adapter methods/provider calls are invoked. Linux passed 1,145 tests/1 warning; Windows and live checks are still running, while frontend/security/browser/commercial checks passed. Frontend follow-up is active on a separate branch to consume the endpoint; API output is not a CI test result or live support claim. Update 2026-12-12: PR #432 exact head `471b03027d5666f8c4834dfd6b8269fe473d9070` has all six exact-head workflows passed (backend, frontend, security, browser, commercial, live). PR remains open/unmerged; matrix is structural contract evidence, not advanced live capability proof.",
-          "next": "Render cached structural contract checks in the network centre and cards, alongside distinct adapter declarations and live evidence; advanced capability behavior remains unverified.",
+          "evidence": "Open draft PR #395 exact head `c4c31e0ad49368559af74bd8db399055c95e179b` passed all six workflows; Linux/Windows each passed 1,139 tests/1 warning. Bounded live checks: 40 registered = 14 LIVE/24 PARTIAL/2 RATE_LIMITED; 37 default-enabled = 15 LIVE/21 PARTIAL/1 RATE_LIMITED. Follow-up draft [PR #422](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/422), exact head `e1fdba26f43cb873fd69758a0871293450e75556`, adds 40-network adapter contract tests and a machine-readable declaration artifact. Linux/Windows each passed 1,141 tests/1 warning; the artifact's 40 contracts, security, frontend, browser, commercial and all-registered/configured/Tier-1 BTC/ETH/TRON live checks passed. Declaration evidence does not prove advanced live support. #422 remains dependent on #395; neither PR is merged. UI audit on #422 found that the 40-network contract artifact is CI-only (14-day artifact); product endpoints expose adapter declarations and latest live status, not persisted test-derived capability coverage. UI labels declarations accurately and shows only checked balance/history; remaining UI data is blocked on a verified backend API/storage contract. Backend draft [PR #432](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/432), exact head `170ec79efde56e1cb12518035bf8248884097014`, exposes a cached public-safe `adapter_contract` structural-inspection matrix for all 40 registered networks, stacked on #422/#395. It omits source URLs, implementation names, raw errors and configuration; no adapter methods/provider calls are invoked. Linux passed 1,145 tests/1 warning; Windows and live checks are still running, while frontend/security/browser/commercial checks passed. Frontend follow-up is active on a separate branch to consume the endpoint; API output is not a CI test result or live support claim. Update 2026-12-12: PR #432 exact head `471b03027d5666f8c4834dfd6b8269fe473d9070` has all six exact-head workflows passed (backend, frontend, security, browser, commercial, live). PR remains open/unmerged; matrix is structural contract evidence, not advanced live capability proof.\n\nVerified 2026-12-16: PR #432 remains open/unmerged at exact backend head `471b03027d5666f8c4834dfd6b8269fe473d9070`; all six exact-head hosted workflows pass (backend 49023842329, live 49023842354, commercial 49023842398, frontend 49023842357, security 49023842326, browser 49023842347). Dependent PR #433 remains open/unmerged at exact UI head `56ccd7c8bf8dc1ae206356d1be401e92b280c4fe`, base #432 at `471b03027d5666f8c4834dfd6b8269fe473d9070`. PR #433 local isolated Windows syntax checks and focused UI tests passed 7/7 for exact content blobs; hosted CI is unavailable on this feature-base PR. UI correctly distinguishes declarations, structural contract checks and live observations; this still does not establish advanced operational capability. S2.7 remains IN PROGRESS.",
+          "next": "Integrate the #395/#422/#432 dependency chain in order; then verify feature-base UI through a permitted hosted CI path and continue advanced, network-specific capability verification.",
           "active_execution": {
             "agent_id": "/root/backend_s28",
             "role": "Backend Engineering",
@@ -526,8 +526,8 @@
             "dependency_base_branch": "feat/s2-7-test-derived-capability-coverage",
             "dependency_base_sha": "e1fdba26f43cb873fd69758a0871293450e75556",
             "agent_active": false,
-            "activity": "PR #432 exact-head workflows all passed. Frontend follow-up is no longer active; PR remains open/unmerged and advanced live capabilities remain unverified.",
-            "stage": "Exact-head CI passed; awaiting review and integration; capability limits remain",
+            "activity": "Backend PR #432 exact-head six workflows passed; dependent UI PR #433 exact head locally validated 7/7 with no feature-base hosted runs.",
+            "stage": "Backend exact-head CI passed; dependent UI focused checks passed locally; awaiting dependency-chain review/integration.",
             "workflow_runs": [
               {
                 "id": 49023842329,
@@ -572,20 +572,23 @@
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49023842354"
               }
             ],
-            "verified_at": "2026-12-12 21:25:04 UTC",
-            "stale": true,
+            "verified_at": "2026-12-16 15:37 UTC",
+            "stale": false,
             "parallel_agents": [
               {
                 "agent_id": "/root/frontend_s68",
                 "role": "Frontend Engineering",
-                "branch": "feat/s2-7-contract-matrix-ui",
-                "latest_commit": "170ec79efde56e1cb12518035bf8248884097014",
+                "branch": "feat/s2-7-contract-matrix-ui-latest",
+                "latest_commit": "56ccd7c8bf8dc1ae206356d1be401e92b280c4fe",
                 "base_branch": "feat/s2-7-contract-matrix-api",
-                "base_sha": "170ec79efde56e1cb12518035bf8248884097014",
+                "base_sha": "471b03027d5666f8c4834dfd6b8269fe473d9070",
+                "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/433",
                 "agent_active": false,
-                "activity": "Implementing UI consumption of the cached structural contract endpoint with explicit declaration/contract/live separation, loading/unavailable states, provenance and card summaries. Exact branch created; no UI commit/test result yet.",
+                "activity": "Current UI PR #433 consumes backend structural capability API; exact UI content blobs tested on Windows (three Node syntax checks and 7/7 focused tests).",
+                "stage": "Local focused validation passed; no hosted feature-base run; awaits dependency integration.",
                 "workflow_runs": [],
-                "verified_at": "2026-12-12 20:31:30 UTC"
+                "verified_at": "2026-12-16 15:37 UTC",
+                "stale": false
               }
             ]
           },
@@ -597,6 +600,9 @@
               "evidence": "—",
               "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
             }
+          ],
+          "evidence_history": [
+            "2026-12-16 15:37 UTC: Reconciled current PR #432 exact head 471b03027d5666f8c4834dfd6b8269fe473d9070: six hosted workflows pass. Dependent PR #433 exact head 56ccd7c8bf8dc1ae206356d1be401e92b280c4fe, based on #432, isolated Windows syntax and UI tests 7/7 pass for exact content blobs; no hosted run on feature-base PR. Both open/unmerged; structural API is not advanced live capability evidence; S2.7 remains IN PROGRESS."
           ]
         },
         {

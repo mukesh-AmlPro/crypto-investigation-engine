@@ -643,3 +643,9 @@ Production acceptance (signed in as the owner, 2026-12-11 ~01:05 IST): case `AML
 - S7.13 and S7.13.01 remain IN PROGRESS. Assessment-to-label usage provenance is missing, so consumer notifications/rescoring remain unimplemented.
 - PR #401 previous exact head `091bcd45bd3aaf39a4ed680e89a4119f2ee68109` completed 5 workflows successfully; live network smoke failed (49718829819, 49718829462, 49718829537, 49718829551, 49718829569 passed; 49718829667 backend passed; 49718829819 live failed). This docs-branch CI result is not product acceptance evidence.
 - Progress remains 538 entries (209 parents + 329 subtasks): parent weighted 38.85% (V1 100.00%, V2 14.80%); subtask weighted 1.16%. No task status changed.
+
+## Verified S2.7 network capability checkpoint ? 2026-12-16 15:37 UTC
+
+- Backend PR #432 exact head `471b03027d5666f8c4834dfd6b8269fe473d9070`: all six exact-head hosted workflows passed (backend 49023842329, live 49023842354, commercial 49023842398, frontend 49023842357, security 49023842326, browser 49023842347). Its capability endpoint is structural adapter-contract inspection for all 40 registered networks, not proof of live history or advanced features.
+- Dependent UI PR #433 exact head `56ccd7c8bf8dc1ae206356d1be401e92b280c4fe` is based on #432. Its exact JavaScript/test content blobs passed three Windows Node syntax checks and focused UI tests 7/7; no hosted workflow exists for this feature-base PR.
+- Both PRs remain open/unmerged. S2.7 remains IN PROGRESS pending dependency-chain review/integration and advanced per-network verification. Progress percentages and all 538 entries are unchanged.
