@@ -678,3 +678,11 @@ Production acceptance (signed in as the owner, 2026-12-11 ~01:05 IST): case `AML
 - S7.13 / PR #464 head `af02218d9609b35b668585fbe6248f16f9f7fcc7`: backend Linux and Windows jobs passed (49840760660); frontend, security, browser and commercial checks passed. Live smoke 49840760845 failed because the public TronGrid history endpoint returned HTTP 429 on TRON; other tier-1 steps and live-source jobs passed. Local focused usage/dispute/case tests passed 27/27; the full local suite passed 1,144/1 warning at the preceding worktree checkpoint.
 - S7.14 / PR #480 exact head `402cb3be8037c7be2e49263499cc10f4fe2389d4` has six successful hosted workflows. Dependent UI #481 exact head `a8f9a9ce8336cb1ee9960198d7e09b6f255936fa` passed current local focused backend tests 15/15, UI tests 8/8, JavaScript syntax and diff checks; no hosted runs exist for its feature-base PR.
 - S7.13 and S7.14 remain IN PROGRESS; no task/status percentage changed. Parent weighted progress 38.85% (V1 100.00%, V2 14.80%); subtask weighted progress 1.16%; 209 parents + 329 subtasks = 538 entries preserved.
+
+
+## Verified S7.13 correction-notification checkpoint ? 2026-12-16 16:24 UTC
+
+- Backend PR #464 exact head `8ec10b24b473856562b3e293084643e7bc8a66f6` adds notifications when an approved label is withdrawn. Notices use the existing authenticated notification bell and database; consumers are scoped by tenant/user, with cross-tenant notices only for explicitly global labels. Notices contain no address or email and state that prior output included the label without asserting analyst reliance. Existing reports and numeric risk outputs are not rewritten.
+- Focused backend/RBAC/notification tests passed 20/20 with one Starlette/httpx deprecation warning; `node --check frontend/notifications.js` passed. Full backend suite is running locally. Exact-head workflows are running/queued: backend 49845475905, frontend 49845475840, security 49845475675, browser 49845475591, commercial 49845475599, live 49845475732.
+- S7.13 and S7.13.01 remain IN PROGRESS. Controlled risk reevaluation and complete dependent UI review remain; no acceptance claim.
+- Parent weighted progress remains 38.85% (V1 100.00%, V2 14.80%); subtask weighted progress 1.16%; 209 parents + 329 subtasks = 538 entries.
