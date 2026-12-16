@@ -135,6 +135,22 @@ def status_text(item: dict) -> str:
     return f"🟢 ACTIVE · {status}" if is_active(item) else status
 
 
+def evidence_text(item: dict) -> str:
+    """Include recorded implementation checkpoints in the existing evidence column."""
+    evidence = str(item.get("evidence", "\u2014"))
+    for checkpoint in item.get("verified_checkpoints", []):
+        ci = checkpoint["ci"]
+        runs = ci.get("workflow_runs", [])
+        links = ", ".join(f"[{run['name']}]({run['run_url']})" for run in runs)
+        hosted = f"{ci['status']}: {links}" if links else f"{ci['status']} ({ci.get('reason', 'no hosted run')})"
+        detail = (
+            f"Checkpoint {checkpoint['verified_at']}: `{checkpoint['commit_sha']}`; "
+            f"{len(checkpoint['tests'])} local checks passed; CI {hosted}. {checkpoint['summary']}"
+        )
+        evidence = " ".join(part for part in (evidence, detail) if part and part != "\u2014")
+    return evidence or "\u2014"
+
+
 def wave(items: list[dict], name: str) -> list[dict]:
     return [i for i in items if i.get("wave", "v1") == name]
 
@@ -201,6 +217,24 @@ def render_master_progress(data: dict) -> str:
             f"| {section['id']} | {len(section_parents)} | {percent(section_parents, weights):.2f}% "
             f"| {len(section_children)} | {child_completion} |"
         )
+    checkpoints = sorted(
+        ((entry, checkpoint) for entry in (*parents, *children)
+         for checkpoint in entry.get("verified_checkpoints", [])),
+        key=lambda pair: pair[1].get("verified_at", ""), reverse=True,
+    )[:20]
+    if checkpoints:
+        lines += ["", "| Recent verified checkpoint | Commit | Local checks | Hosted CI | Summary |",
+                  "|---|---|---:|---|---|"]
+        for entry, checkpoint in checkpoints:
+            ci = checkpoint["ci"]
+            runs = ci.get("workflow_runs", [])
+            hosted = ", ".join(f"[{run['name']}]({run['run_url']})" for run in runs)
+            if not hosted:
+                hosted = f"{ci['status']}: {ci.get('reason', 'no hosted run')}"
+            lines.append(
+                f"| {entry['id']} - {checkpoint['verified_at']} | `{checkpoint['commit_sha'][:12]}` "
+                f"| {len(checkpoint['tests'])} | {hosted} | {checkpoint['summary']} |"
+            )
     lines += ["", f"Tracked scope: {len(parents)} parents + {len(children)} subtasks = {len(parents) + len(children)} unique entries.", MASTER_END]
     return "\n".join(lines)
 
@@ -281,13 +315,13 @@ def render(data: dict) -> str:
                 "| ID | Wave | Priority | Item | Status | Evidence | Next step | Expanded V2 acceptance / UI requirements |", "|---|---|---|---|---|---|---|---|"]
         for i in s["items"]:
             cells = [i["id"], i.get("wave", "v1"), i.get("priority", "—"), i["title"], f"**{status_text(i)}**",
-                     i.get("evidence", "—"), i.get("next", "—"), i.get("acceptance_expansion_2026_12_13", "—")]
+                     evidence_text(i), i.get("next", "—"), i.get("acceptance_expansion_2026_12_13", "—")]
             out.append("| " + " | ".join(str(x).replace("|", "/") for x in cells) + " |")
             # V2 granular requirements appear directly below their parent in S1–S13.
             for c in i.get("subtasks", []):
                 child_cells = [c["id"], i.get("wave", "v1"), c.get("priority", i.get("priority", "—")),
                                "↳ " + c["title"], f"**{status_text(c)}**",
-                               c.get("evidence", "—"), c.get("next", "—"), "—"]
+                               evidence_text(c), c.get("next", "—"), "—"]
                 out.append("| " + " | ".join(str(x).replace("|", "/") for x in child_cells) + " |")
     children = [(i, c) for i in all_items for c in i.get("subtasks", [])]
     if children:

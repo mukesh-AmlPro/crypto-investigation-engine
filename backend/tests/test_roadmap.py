@@ -199,6 +199,9 @@ def test_verified_checkpoint_updates_evidence_and_progress_without_changing_stat
     assert roadmap.progress_summary(data) == original_summary
     assert len(task["verified_checkpoints"]) == 1
     assert task["verified_checkpoints"][0]["commit_sha"] == commit
+    assert "S2.8 - " in roadmap.render_master_progress(data)
+    assert commit[:12] in roadmap.render_master_progress(data)
+    assert "Checkpoint " in next(line for line in roadmap.render(data).splitlines() if line.startswith("| S2.8 |"))
 
 
 def test_checkpoint_rejects_unverified_or_unscoped_evidence():
