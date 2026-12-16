@@ -3644,12 +3644,129 @@
         {
           "id": "S7.10",
           "title": "False-positive and disposition workflow: confirm, reject, escalate with reason (audited)",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P0",
-          "next": "Review/integrate the disposition workflow and verify the case timeline with authorized production evidence.",
-          "evidence": "Backend PR #463 exact head `1c980882bd17145a2d8fce009d9c417f74885a7d` passed all six exact-head workflows. UI PR #465 combined exact head `d7d5623cf35e9f33555a4e7c9042182edf8cd4bb` includes that backend head via a normal merge commit. All six combined-head workflows passed: frontend 49678620533, commercial 49678620652, security 49678620547, browser 49678620540, backend Linux/Windows 49678620597, and live Tier-1/configured/all-registered checks 49678620681. Local combined tests passed: UI 9/9; backend disposition/scope 12/12 with one Starlette/httpx deprecation warning; diff check passed. Case-linked dispositions append a `screening_disposition_recorded` case event, covered by focused tests. Both PRs remain open/unmerged; production verification remains. Status remains IN PROGRESS. 2026-12-16 exact-head CI refresh for PR #463 (1c980882bd17145a2d8fce009d9c417f74885a7d): browser success (run 49118324215), commercial success (run 49118324218), security success (run 49118324334), frontend success (run 49118324340), live network success (run 49118324217), backend success (run 49118324293).",
-          "acceptance_expansion_2026_12_13": "Unified wallet/transaction/deposit/withdrawal KYT review with reasoned disposition and evidence linkage."
+          "next": "Review and integrate backend PR #463 with dependent UI PR #465 through authorized governance; then verify the case timeline and audit history with authorized production evidence.",
+          "evidence": "Backend PR #463 exact head `1c980882bd17145a2d8fce009d9c417f74885a7d` passed all six exact-head workflows. UI PR #465 combined exact head `d7d5623cf35e9f33555a4e7c9042182edf8cd4bb` includes that backend head via a normal merge commit. All six combined-head workflows passed: frontend 49678620533, commercial 49678620652, security 49678620547, browser 49678620540, backend Linux/Windows 49678620597, and live Tier-1/configured/all-registered checks 49678620681. Local combined tests passed: UI 9/9; backend disposition/scope 12/12 with one Starlette/httpx deprecation warning; diff check passed. Case-linked dispositions append a `screening_disposition_recorded` case event, covered by focused tests. Both PRs remain open/unmerged; production verification remains. Status remains IN PROGRESS. 2026-12-16 exact-head CI refresh for PR #463 (1c980882bd17145a2d8fce009d9c417f74885a7d): browser success (run 49118324215), commercial success (run 49118324218), security success (run 49118324334), frontend success (run 49118324340), live network success (run 49118324217), backend success (run 49118324293). The combined candidate passes exact-head local UI syntax/focused tests (9/9) and all six hosted workflows, including backend Linux/Windows regression. Local Python focused backend pytest was unavailable (`No module named pytest`); hosted exact-head backend workflow passed. No production or post-merge acceptance is claimed.",
+          "acceptance_expansion_2026_12_13": "Unified wallet/transaction/deposit/withdrawal KYT review with reasoned disposition and evidence linkage.",
+          "verified_checkpoints": [
+            {
+              "checkpoint_id": "S7.10-d7d5623-combined-ci-2026-12-17",
+              "verified_at": "2026-12-16T19:45:17+00:00",
+              "commit_sha": "d7d5623cf35e9f33555a4e7c9042182edf8cd4bb",
+              "summary": "Combined implementation checkpoint: backend PR #463 and UI PR #465 provide reasoned confirm/reject/escalate dispositions, append-only audit history and case-linked timeline events. PR #465 includes backend head #463 through a normal merge commit; both PRs remain open/unmerged. Implementation and automated verification are complete for the current slice, while review/integration and production evidence remain; no ACCEPTED claim.",
+              "tests": [
+                {
+                  "command": "node --check frontend/screening-dispositions.js (PR #465 exact head d7d5623cf35e9f33555a4e7c9042182edf8cd4bb)",
+                  "exit_code": 0
+                },
+                {
+                  "command": "node --test scripts/tests/test_screening_dispositions_ui.cjs (PR #465 exact head; 9/9 passed)",
+                  "exit_code": 0
+                }
+              ],
+              "ci": {
+                "status": "success",
+                "workflow_runs": [
+                  {
+                    "name": "AMLPro Frontend Syntax Checks",
+                    "status": "success",
+                    "commit_sha": "d7d5623cf35e9f33555a4e7c9042182edf8cd4bb",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49678620533"
+                  },
+                  {
+                    "name": "AMLPro Commercial Entitlements Tests",
+                    "status": "success",
+                    "commit_sha": "d7d5623cf35e9f33555a4e7c9042182edf8cd4bb",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49678620652"
+                  },
+                  {
+                    "name": "AMLPro Security Checks",
+                    "status": "success",
+                    "commit_sha": "d7d5623cf35e9f33555a4e7c9042182edf8cd4bb",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49678620547"
+                  },
+                  {
+                    "name": "AMLPro Browser Security Check",
+                    "status": "success",
+                    "commit_sha": "d7d5623cf35e9f33555a4e7c9042182edf8cd4bb",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49678620540"
+                  },
+                  {
+                    "name": "AMLPro Live Network Smoke Checks",
+                    "status": "success",
+                    "commit_sha": "d7d5623cf35e9f33555a4e7c9042182edf8cd4bb",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49678620681"
+                  },
+                  {
+                    "name": "AMLPro Trace Backend Tests",
+                    "status": "success",
+                    "commit_sha": "d7d5623cf35e9f33555a4e7c9042182edf8cd4bb",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49678620597"
+                  }
+                ]
+              },
+              "pull_request": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/465",
+              "branch": "feat/s7-10-screening-dispositions-ui"
+            }
+          ],
+          "active_execution": {
+            "agent_id": "/root",
+            "role": "Master Coordinator",
+            "branch": "feat/s7-10-screening-dispositions-ui",
+            "latest_commit": "d7d5623cf35e9f33555a4e7c9042182edf8cd4bb",
+            "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/465",
+            "agent_active": false,
+            "activity": "Exact-head combined PR tests passed; awaiting review/integration. Backend PR #463 is included in the combined candidate. No merge or deployment.",
+            "stage": "Code complete; exact-head CI passed; awaiting review/integration",
+            "workflow_runs": [
+              {
+                "id": 49678620533,
+                "name": "AMLPro Frontend Syntax Checks",
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49678620533"
+              },
+              {
+                "id": 49678620652,
+                "name": "AMLPro Commercial Entitlements Tests",
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49678620652"
+              },
+              {
+                "id": 49678620547,
+                "name": "AMLPro Security Checks",
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49678620547"
+              },
+              {
+                "id": 49678620540,
+                "name": "AMLPro Browser Security Check",
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49678620540"
+              },
+              {
+                "id": 49678620681,
+                "name": "AMLPro Live Network Smoke Checks",
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49678620681"
+              },
+              {
+                "id": 49678620597,
+                "name": "AMLPro Trace Backend Tests",
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49678620597"
+              }
+            ],
+            "verified_at": "2026-12-16 19:41 UTC",
+            "stale": false
+          }
         },
         {
           "id": "S7.11",
@@ -6825,16 +6942,17 @@
     "updated": "2026-12-16",
     "total_entries": 538,
     "parent_tasks": 209,
-    "parent_weighted_completion_pct": 38.61,
+    "parent_weighted_completion_pct": 38.76,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 14.47,
+    "v2_parent_weighted_completion_pct": 14.67,
     "subtasks": 329,
     "subtask_weighted_completion_pct": 1.43,
     "parent_status_counts": {
       "ACCEPTED": 60,
-      "IN PROGRESS": 61,
+      "IN PROGRESS": 60,
       "NOT STARTED": 85,
-      "TESTING": 3
+      "TESTING": 3,
+      "CODE COMPLETE": 1
     },
     "subtask_status_counts": {
       "NOT STARTED": 315,
