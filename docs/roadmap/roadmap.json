@@ -6491,6 +6491,69 @@
               },
               "pull_request": 462,
               "branch": "feat/s9-6-wallet-evidence-citations"
+            },
+            {
+              "checkpoint_id": "S9.6-evidence-explanation-068c319-local-refresh",
+              "verified_at": "2026-12-16T22:29:33+00:00",
+              "commit_sha": "068c319d14a67f4f165086f2d42432f3edbf4eec",
+              "summary": "Reconciled PR #462 exact head with all six current hosted workflows green. Focused backend evidence/screening/investigation tests pass 57/57 and assistant UI suites pass 15/15. The selected graph-path explanation test confirms that path explanations are still explicitly unavailable, so S9.6 remains IN PROGRESS along with review/integration and production verification.",
+              "tests": [
+                {
+                  "exit_code": 0,
+                  "command": "backend: pytest -q tests/test_assistant_evidence.py tests/test_screening.py tests/test_investigation_api.py --basetemp=.s96-local-regression-tmp (57 passed; 1 existing warning)"
+                },
+                {
+                  "exit_code": 0,
+                  "command": "node --test scripts/tests/test_assistant_evidence_citations_ui.cjs scripts/tests/test_transaction_assistant_ui.cjs scripts/tests/test_case_assistant_ui.cjs (15 passed)"
+                },
+                {
+                  "exit_code": 0,
+                  "command": "node --check frontend/assistant-evidence-citations.js; node --check frontend/intel.js; node --check scripts/tests/test_selected_path_explanation_ui.cjs; git diff --check"
+                }
+              ],
+              "ci": {
+                "status": "success",
+                "workflow_runs": [
+                  {
+                    "status": "success",
+                    "name": "AMLPro Frontend Syntax Checks",
+                    "commit_sha": "068c319d14a67f4f165086f2d42432f3edbf4eec",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49901464151"
+                  },
+                  {
+                    "status": "success",
+                    "name": "AMLPro Commercial Entitlements Tests",
+                    "commit_sha": "068c319d14a67f4f165086f2d42432f3edbf4eec",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49901464114"
+                  },
+                  {
+                    "status": "success",
+                    "name": "AMLPro Security Checks",
+                    "commit_sha": "068c319d14a67f4f165086f2d42432f3edbf4eec",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49901463497"
+                  },
+                  {
+                    "status": "success",
+                    "name": "AMLPro Trace Backend Tests",
+                    "commit_sha": "068c319d14a67f4f165086f2d42432f3edbf4eec",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49901463499"
+                  },
+                  {
+                    "status": "success",
+                    "name": "AMLPro Live Network Smoke Checks",
+                    "commit_sha": "068c319d14a67f4f165086f2d42432f3edbf4eec",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49901463474"
+                  },
+                  {
+                    "status": "success",
+                    "name": "AMLPro Browser Security Check",
+                    "commit_sha": "068c319d14a67f4f165086f2d42432f3edbf4eec",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49901463700"
+                  }
+                ]
+              },
+              "pull_request": 462,
+              "branch": "feat/s9-6-wallet-evidence-citations"
             }
           ]
         },
