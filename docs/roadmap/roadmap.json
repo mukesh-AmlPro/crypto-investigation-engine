@@ -1119,16 +1119,53 @@
           "next": "Inventory provider families already covered by raw-response fixtures, identify untested normalizers, and add schema-drift fixtures only for evidenced gaps; then obtain main-targeted hosted verification.",
           "evidence": "Backend PR #457 (https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/457), exact head 709f72ecdfbc46382f8debc091fdc0499d6adec0, has six successful exact-head workflows (Linux/Windows each passed 1,188 tests with 1 warning): [run 49064724525](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49064724525); [run 49064724521](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49064724521); [run 49064724563](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49064724563); [run 49064724562](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49064724562); [run 49064724584](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49064724584); [run 49064724582](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49064724582). It adds a versioned coverage contract but does not validate each provider raw payload schema. Dependent UI PR #478 (https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/478), current exact head 2a5e7ad6d36588c180af75f99212907abb501ab0, is based on #457 at 709f72ecdfbc46382f8debc091fdc0499d6adec0; no hosted runs are attached to this feature-base PR. On Windows, frontend syntax checks passed and the focused history coverage UI suite passed 11/11. Both PRs are open/unmerged; provider-specific schema drift fixtures and production validation remain. Status IN PROGRESS. Current stack verification 2026-12-17: PR #478 exact head a69c63dde35db548b0b9546c51a5d29abfaed99f now includes PR #457 current head 709f72ecdfbc46382f8debc091fdc0499d6adec0 through a normal merge commit. Combined provider-contract/chain backend tests passed 133/133 (1 existing warning); history-coverage UI tests passed 11/11; frontend syntax and diff checks passed. GitHub reports no hosted workflows for this feature-base head; #457 remains independently green. Both PRs remain open/unmerged; provider-specific raw payload coverage and production verification remain outstanding. Existing provider-specific raw-history regressions were also verified on refreshed PR #478 exact head a69c63dde35db548b0b9546c51a5d29abfaed99f: `test_account_pagination.py`, `test_tron_history.py`, `test_esplora_history.py`, and `test_move_chains.py` passed 26/26. These cover representative Esplora, TRON, account and Move response shapes; they do not establish raw-schema coverage for every registered provider.",
           "active_execution": {
-            "agent_id": "/root/frontend_s55",
-            "role": "Frontend Engineering",
-            "branch": "feat/s2-16-history-coverage-ui",
-            "latest_commit": "2a5e7ad6d36588c180af75f99212907abb501ab0",
-            "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/478",
+            "agent_id": null,
+            "role": "Backend Engineering",
+            "branch": "test/s2-16-provider-schema-regression",
+            "latest_commit": "bb9797bbde50bfbf27e65d3a014337422599a880",
+            "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/457",
             "agent_active": false,
-            "activity": "PR #457 exact-head hosted checks passed. Dependent PR #478 exact head passed Windows frontend syntax checks and 11/11 focused UI tests; no hosted runs because it targets #457. Work is idle pending review/integration.",
-            "stage": "Backend exact-head CI passed; dependent UI focused tests passed; integration and review remain",
-            "workflow_runs": [],
-            "verified_at": "2026-12-15 22:29 UTC",
+            "activity": "Exact-head CI is active on PR #457: four of six recorded workflows succeeded and two are running. Dependent PR #478 head 49369bf includes this fixture and passed 160 backend tests plus 11 focused UI tests; its feature-base branch has no hosted run.",
+            "stage": "CI running",
+            "workflow_runs": [
+              {
+                "name": "AMLPro Browser Security Check",
+                "status": "success",
+                "commit_sha": "bb9797bbde50bfbf27e65d3a014337422599a880",
+                "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49916507671"
+              },
+              {
+                "name": "AMLPro Live Network Smoke Checks",
+                "status": "in_progress",
+                "commit_sha": "bb9797bbde50bfbf27e65d3a014337422599a880",
+                "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49916507595"
+              },
+              {
+                "name": "AMLPro Security Checks",
+                "status": "success",
+                "commit_sha": "bb9797bbde50bfbf27e65d3a014337422599a880",
+                "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49916507421"
+              },
+              {
+                "name": "AMLPro Trace Backend Tests",
+                "status": "in_progress",
+                "commit_sha": "bb9797bbde50bfbf27e65d3a014337422599a880",
+                "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49916507282"
+              },
+              {
+                "name": "AMLPro Frontend Syntax Checks",
+                "status": "success",
+                "commit_sha": "bb9797bbde50bfbf27e65d3a014337422599a880",
+                "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49916507137"
+              },
+              {
+                "name": "AMLPro Commercial Entitlements Tests",
+                "status": "success",
+                "commit_sha": "bb9797bbde50bfbf27e65d3a014337422599a880",
+                "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49916507123"
+              }
+            ],
+            "verified_at": "2026-12-16 22:08 UTC",
             "stale": false
           },
           "acceptance_expansion_2026_12_13": "Per-result provenance, freshness, historical completeness and duplicate/missing-source disclosures across frontend/API.",
@@ -1199,6 +1236,73 @@
               },
               "pull_request": 478,
               "branch": "feat/s2-16-history-coverage-ui"
+            },
+            {
+              "checkpoint_id": "S2.16-litecoin-history-fixture-bb9797b",
+              "verified_at": "2026-12-16T22:07:46+00:00",
+              "commit_sha": "bb9797bbde50bfbf27e65d3a014337422599a880",
+              "summary": "Added the missing Litecoin raw Esplora history fixture and verified it through PR #457. The combined PR #478 integration stack passes provider-contract, chain, account, TRON, Esplora, and Move regressions plus UI checks. Task remains IN PROGRESS while exact-head CI and main-targeted acceptance remain open.",
+              "tests": [
+                {
+                  "exit_code": 0,
+                  "command": "backend: pytest -q tests/test_chains.py tests/test_esplora_history.py tests/test_provider_schema_contract.py --basetemp=.pr457-provider-regression-tmp (139 passed; 1 existing warning)"
+                },
+                {
+                  "exit_code": 0,
+                  "command": "combined PR #478 backend: pytest -q tests/test_provider_schema_contract.py tests/test_chains.py tests/test_account_pagination.py tests/test_tron_history.py tests/test_esplora_history.py tests/test_move_chains.py --basetemp=.pr478-provider-integration-tmp (160 passed; 1 existing warning)"
+                },
+                {
+                  "exit_code": 0,
+                  "command": "node --test scripts/tests/test_history_coverage_ui.cjs (11 passed)"
+                },
+                {
+                  "exit_code": 0,
+                  "command": "node --check frontend/history-coverage-ui.js; node --check frontend/intel.js; git diff --check"
+                }
+              ],
+              "ci": {
+                "status": "pending",
+                "workflow_runs": [
+                  {
+                    "status": "success",
+                    "name": "AMLPro Browser Security Check",
+                    "commit_sha": "bb9797bbde50bfbf27e65d3a014337422599a880",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49916507671"
+                  },
+                  {
+                    "status": "in_progress",
+                    "name": "AMLPro Live Network Smoke Checks",
+                    "commit_sha": "bb9797bbde50bfbf27e65d3a014337422599a880",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49916507595"
+                  },
+                  {
+                    "status": "success",
+                    "name": "AMLPro Security Checks",
+                    "commit_sha": "bb9797bbde50bfbf27e65d3a014337422599a880",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49916507421"
+                  },
+                  {
+                    "status": "in_progress",
+                    "name": "AMLPro Trace Backend Tests",
+                    "commit_sha": "bb9797bbde50bfbf27e65d3a014337422599a880",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49916507282"
+                  },
+                  {
+                    "status": "success",
+                    "name": "AMLPro Frontend Syntax Checks",
+                    "commit_sha": "bb9797bbde50bfbf27e65d3a014337422599a880",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49916507137"
+                  },
+                  {
+                    "status": "success",
+                    "name": "AMLPro Commercial Entitlements Tests",
+                    "commit_sha": "bb9797bbde50bfbf27e65d3a014337422599a880",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49916507123"
+                  }
+                ]
+              },
+              "pull_request": 457,
+              "branch": "test/s2-16-provider-schema-regression"
             }
           ]
         },
