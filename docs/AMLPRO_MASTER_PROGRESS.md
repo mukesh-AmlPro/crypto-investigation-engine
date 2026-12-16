@@ -628,3 +628,10 @@ Production acceptance (signed in as the owner, 2026-12-11 ~01:05 IST): case `AML
 - Canonical scope: 209 parent tasks + 329 subtasks = 538 entries. Parent weighted progress 38.85% (V1 100.00%, V2 14.80%); subtask weighted progress 1.16%. This 0.14 percentage-point parent change reflects only S8.6 moving from BLOCKED (0 weight) to IN PROGRESS (30 weight); no subtask or acceptance count changed.
 - BitcoinHeist remains quarantined/not imported: upstream study rights and row-level provenance are unresolved. Its dataset record counts are source-audit statistics, not AMLPro integrated intelligence or model validation.
 - Validation: `scripts/roadmap.py`, `scripts/roadmap.py --check`, roadmap tests 12/12, and `git diff --check` passed.
+
+## Verified S7.13 appeals checkpoint ? 2026-12-16 04:29 UTC
+
+- Backend PR #464 exact head `caab8953ab35063ff250095ab4f850fd2b80d132` adds a one-time tenant-scoped appeal record, append-only appeal events, and Super Admin disposition that can request a separate human review without changing labels/risk. Focused backend dispute and label-review suite passed 13/13 with 1 warning. Full exact-head backend regression and live CI are running; frontend, security, browser, and commercial checks passed.
+- Dependent UI PR #472 exact head `73028bb41e2a7d749b28a7cc898d1021d68de9ae` includes that backend head and adds reporter/admin appeal controls. Node syntax and focused UI suite passed 11/11; combined backend tests passed 13/13 with 1 warning. No hosted runs returned for this feature-base PR.
+- S7.13 and S7.13.01 remain IN PROGRESS. Consumer notifications and dependent risk reevaluation remain blocked on missing persistent assessment-to-label usage evidence. Parent weighted completion remains 38.85% (V1 100.00%, V2 14.80%); subtask weighted completion remains 1.16%; 538 entries preserved.
+- No merge or deployment.

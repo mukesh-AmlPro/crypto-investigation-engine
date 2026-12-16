@@ -3483,21 +3483,22 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "next": "Run hosted validation on the combined UI head, then address appeals, consumer impact/notification, dependent risk reevaluation and integration review; keep production verification gated.",
-          "evidence": "Backend PR #464 (https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/464) exact head `8e7c33b151a130bbb6f20095d308df38e75dd5ec` adds append-only `address_label_versions` snapshots, canonical JSON and SHA-256 predecessor linkage for label creation/review changes, legacy baseline capture, and history API output. Full backend suite: 1,139 passed/1 warning (319.15s); focused label/dispute + label-pack regression: 14 passed/1 warning; diff check passed. PR #464 exact-head hosted frontend syntax, security, browser, and commercial checks pass; backend and live-network checks are running (49711898093, 49711898068); no result is claimed for those in-progress runs. Dependent UI PR #472 exact head `274dad940776ed174173221bf3f3fa64bfc8a8f4` includes backend `8e7c33b151a130bbb6f20095d308df38e75dd5ec` through a normal merge; Node syntax and focused UI tests pass 10/10; focused combined backend dispute tests pass 6/6 with one deprecation warning; no hosted runs returned for the dependent feature-base head. Both PRs remain open/unmerged. Consumer notification, dependent risk reevaluation, appeal workflow, integrated review, and production verification remain. Status IN PROGRESS.",
+          "next": "Complete the exact-head full backend regression, then add persistent, privacy-scoped assessment-to-label usage evidence before implementing consumer impact notifications and dependent risk reevaluation; keep production verification gated.",
+          "evidence": "Backend PR #464 exact head `caab8953ab35063ff250095ab4f850fd2b80d132` adds append-only label revision snapshots, canonical JSON/hash linkage, and a tenant-scoped one-time appeal record/review path; appeal disposition requests another human review or dismisses the appeal without mutating source labels/risk. Focused backend dispute/label-review tests pass 13/13 with 1 warning; full backend suite on this head is running and not yet claimed. Exact-head hosted frontend/security/commercial/browser checks pass (49718211570, 49718211619, 49718211537, 49718211518); backend and live checks remain running (49718211539, 49718211515). Dependent UI PR #472 exact head `73028bb41e2a7d749b28a7cc898d1021d68de9ae` includes the backend commit; focused combined backend tests pass 13/13 with 1 warning, Node syntax passes, and focused UI tests pass 11/11; no hosted runs exist for this feature-base head. Both PRs open/unmerged. Consumer impact/notification and dependent risk reevaluation remain unimplemented because persistent assessment-to-label usage records are absent; review, integrated CI and production validation remain. Status IN PROGRESS.",
           "subtasks": [
             {
               "id": "S7.13.01",
               "title": "Entity attribution dispute and appeal tracking",
               "status": "IN PROGRESS",
-              "evidence": "Backend PR #464 exact head `8e7c33b151a130bbb6f20095d308df38e75dd5ec` now provides append-only label snapshots with SHA-256 predecessor linkage and review history output; full backend suite passed 1,139/1 warning, focused labels/disputes/label-pack tests passed 14/1 warning. UI PR #472 exact head `274dad940776ed174173221bf3f3fa64bfc8a8f4` includes the backend head and passed focused UI tests 10/10 and combined dispute tests 6/1 warning. All six exact-head backend PR hosted workflows passed (49711898093, 49711897868, 49711897847, 49711897939, 49711897948, 49711898068); no hosted UI run is available. Consumer notifications, appeal tracking, dependent risk reevaluation, and production verification remain incomplete. Both PRs open/unmerged; IN PROGRESS.",
-              "next": "Verify appeal/review transitions, case impact and dependent re-evaluation; then complete combined authorization, tenant-isolation and browser verification."
+              "evidence": "Backend PR #464 exact head `caab8953ab35063ff250095ab4f850fd2b80d132` adds append-only appeal submissions and Super Admin review; only the original reporter may appeal a resolved report, with a one-appeal limit. Review may request a separate human correction review or dismiss the appeal, without changing label/risk output. Focused backend tests pass 13/13 with 1 warning. UI PR #472 exact head `73028bb41e2a7d749b28a7cc898d1021d68de9ae` adds reporter/admin controls and passes 11/11 focused UI tests plus 13/13 combined backend tests; no hosted workflow runs are available on this feature-base head. Current backend exact-head frontend/security/browser/commercial checks pass; backend/live remain in progress. Consumer usage notifications and risk reevaluation are still incomplete; task remains IN PROGRESS.",
+              "next": "Verify exact-head full backend CI and integrated UI review; build privacy-scoped assessment-to-label usage records before claiming consumer notifications or dependent reevaluation."
             }
           ],
           "evidence_history": [
             "S7.13 exact heads: backend PR #464 e8554d3edc547d0e1afdf244e31d0de5a602b9b1 passed all six hosted workflows (49122659681, 49122659518, 49122659568, 49122659549, 49122659606, 49122659617). UI PR #472 0893fb25498e42a0dd69d7c61df92d4dac6fd424 passed syntax and focused tests 10/10; diff check passed. UI targets #464 and has no main-targeted hosted run. Both open/unmerged; combined acceptance remains.",
             "2026-12-16 03:42 UTC: S7.13 backend PR #464 updated to exact head 8e7c33b151a130bbb6f20095d308df38e75dd5ec: append-only label version snapshots and hash linkage, full backend suite 1,139 passed/1 warning, focused labels/disputes/label packs 14 passed/1 warning. Dependent UI PR #472 exact head 274dad940776ed174173221bf3f3fa64bfc8a8f4 includes backend head; UI 10/10 and combined dispute tests 6/1 warning passed locally. #464 frontend/security/commercial hosted checks passed; browser/backend/live are not all terminal (browser 49711897939, backend 49711898093, live 49711898068 running at checkpoint); #472 has no hosted run. No task status promoted; S7.13 and S7.13.01 remain IN PROGRESS; notification ledger, appeal, rescoring and production acceptance gaps remain.",
-            "2026-12-16 04:03 UTC: Backend PR #464 exact head 8e7c33b151a130bbb6f20095d308df38e75dd5ec completed all six hosted workflows successfully (49711898093, 49711897868, 49711897847, 49711897939, 49711897948, 49711898068). No status promotion; dependent UI hosted run, notification, appeals and risk reevaluation remain."
+            "2026-12-16 04:03 UTC: Backend PR #464 exact head 8e7c33b151a130bbb6f20095d308df38e75dd5ec completed all six hosted workflows successfully (49711898093, 49711897868, 49711897847, 49711897939, 49711897948, 49711898068). No status promotion; dependent UI hosted run, notification, appeals and risk reevaluation remain.",
+            "2026-12-16 04:29 UTC: Backend PR #464 exact head caab8953ab35063ff250095ab4f850fd2b80d132 adds appeal APIs; focused backend tests 13/13 (1 warning); dependent UI PR #472 exact head 73028bb41e2a7d749b28a7cc898d1021d68de9ae passes focused UI tests 11/11 and combined backend tests 13/13. Frontend/security/browser/commercial CI pass; backend/live remain in progress; dependent UI has no hosted run. No status promotion; consumer impact ledger/rescore remain gaps."
           ],
           "active_execution": {
             "agent_id": "/root",
@@ -3506,63 +3507,63 @@
             "task_id": "S7.13",
             "task_name": "Attribution correction centre: report a wrong label, review queue, versioned labels, notify users who relied on it",
             "branch": "feature/s7-13-attribution-dispute-intake",
-            "latest_commit": "8e7c33b151a130bbb6f20095d308df38e75dd5ec",
+            "latest_commit": "caab8953ab35063ff250095ab4f850fd2b80d132",
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/464",
             "related_prs": [
               {
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/472",
-                "head": "274dad940776ed174173221bf3f3fa64bfc8a8f4",
-                "status": "open; dependent feature-base; no hosted run returned"
+                "head": "73028bb41e2a7d749b28a7cc898d1021d68de9ae",
+                "status": "open; includes current backend head; local 11/11 focused UI and 13/13 combined backend tests; no feature-base hosted run"
               }
             ],
             "agent_active": false,
-            "activity": "Immutable label revision snapshots verified; all six exact-head backend PR workflows passed. Dependent UI PR remains unvalidated by hosted workflows.",
-            "stage": "Backend CI passed; dependent UI hosted validation and remaining appeal/notification/rescore work pending.",
+            "activity": "Appeal workflow implemented and focused backend/UI regressions pass; exact-head full backend and live workflows are running.",
+            "stage": "Focused tests passed; full backend/live CI in progress; dependent feature-base UI has no hosted run.",
             "workflow_runs": [
               {
-                "id": 49711898093,
+                "id": 49718211539,
                 "name": "AMLPro Trace Backend Tests",
-                "status": "completed",
-                "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49711898093"
+                "status": "in_progress",
+                "conclusion": null,
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49718211539"
               },
               {
-                "id": 49711897868,
+                "id": 49718211570,
                 "name": "AMLPro Frontend Syntax Checks",
                 "status": "completed",
                 "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49711897868"
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49718211570"
               },
               {
-                "id": 49711897847,
+                "id": 49718211619,
                 "name": "AMLPro Security Checks",
                 "status": "completed",
                 "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49711897847"
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49718211619"
               },
               {
-                "id": 49711897939,
+                "id": 49718211518,
                 "name": "AMLPro Browser Security Check",
                 "status": "completed",
                 "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49711897939"
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49718211518"
               },
               {
-                "id": 49711897948,
+                "id": 49718211537,
                 "name": "AMLPro Commercial Entitlements Tests",
                 "status": "completed",
                 "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49711897948"
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49718211537"
               },
               {
-                "id": 49711898068,
+                "id": 49718211515,
                 "name": "AMLPro Live Network Smoke Checks",
-                "status": "completed",
-                "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49711898068"
+                "status": "in_progress",
+                "conclusion": null,
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49718211515"
               }
             ],
-            "verified_at": "2026-12-16 04:03 UTC",
+            "verified_at": "2026-12-16 04:29 UTC",
             "stale": false
           }
         },
