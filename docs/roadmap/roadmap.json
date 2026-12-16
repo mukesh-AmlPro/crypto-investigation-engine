@@ -1267,7 +1267,64 @@
             ],
             "verified_at": "2026-12-13 08:05 UTC",
             "stale": true
-          }
+          },
+          "verified_checkpoints": [
+            {
+              "checkpoint_id": "s2-14-exact-head-verified-2026-12-17",
+              "verified_at": "2026-12-16T23:26:04+00:00",
+              "commit_sha": "ed9c76d117ade7ba90d6c1b09628aec33410a6b8",
+              "summary": "Exact-head receipt decoder checkpoint: 49 focused DeFi tests pass; all six exact-SHA hosted workflows pass. The parser emits signature-only receipt observations and does not establish contract attribution or generic settlement. S2.14 remains partial and IN PROGRESS.",
+              "tests": [
+                {
+                  "command": "python -m pytest -q tests/test_defi.py --basetemp=.pytest-s214-exact",
+                  "exit_code": 0
+                }
+              ],
+              "ci": {
+                "status": "success",
+                "workflow_runs": [
+                  {
+                    "name": "AMLPro Trace Backend Tests",
+                    "commit_sha": "ed9c76d117ade7ba90d6c1b09628aec33410a6b8",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49084045309"
+                  },
+                  {
+                    "name": "AMLPro Frontend Syntax Checks",
+                    "commit_sha": "ed9c76d117ade7ba90d6c1b09628aec33410a6b8",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49084045358"
+                  },
+                  {
+                    "name": "AMLPro Security Checks",
+                    "commit_sha": "ed9c76d117ade7ba90d6c1b09628aec33410a6b8",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49084045330"
+                  },
+                  {
+                    "name": "AMLPro Browser Security Check",
+                    "commit_sha": "ed9c76d117ade7ba90d6c1b09628aec33410a6b8",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49084045328"
+                  },
+                  {
+                    "name": "AMLPro Commercial Entitlements Tests",
+                    "commit_sha": "ed9c76d117ade7ba90d6c1b09628aec33410a6b8",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49084045357"
+                  },
+                  {
+                    "name": "AMLPro Live Network Smoke Checks",
+                    "commit_sha": "ed9c76d117ade7ba90d6c1b09628aec33410a6b8",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49084045339"
+                  }
+                ]
+              },
+              "pull_request": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/476",
+              "branch": "feat/s2-14-smart-account-intent-normalization"
+            }
+          ]
         },
         {
           "id": "S2.15",
