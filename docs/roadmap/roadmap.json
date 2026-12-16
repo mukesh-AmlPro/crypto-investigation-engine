@@ -6747,6 +6747,24 @@
                   },
                   "pull_request": 460,
                   "branch": "feature/s9-7-evidence-linked-next-steps"
+                },
+                {
+                  "checkpoint_id": "S9.7.01-bounded-missing-path-ui-stack-256aae5",
+                  "verified_at": "2026-12-16T22:33:32+00:00",
+                  "commit_sha": "256aae59dd8b87b23fb1c227b9dc1746af4b7125",
+                  "summary": "Verified the bounded missing-target-path work included in current UI stack PR #461 head, which contains current backend PR #460 head b9aebd887c548a5bba34d5df58d3f5c2e881dfb2. The implementation reports a next step only when a target was requested and not reached and states bounded non-observation is not proof of no connection. Focused backend regressions pass 42/42. Subtask remains IN PROGRESS pending hosted verification on the combined head, integration, review and production validation.",
+                  "tests": [
+                    {
+                      "exit_code": 0,
+                      "command": "backend on combined PR #461 head: pytest -q tests/test_completeness_playbooks.py tests/test_intel.py --basetemp=.s97-current-base-tmp (42 passed; 1 existing warning)"
+                    }
+                  ],
+                  "ci": {
+                    "status": "not_run",
+                    "reason": "PR #461 combined head 256aae59dd8b87b23fb1c227b9dc1746af4b7125 targets feature branch feature/s9-7-evidence-linked-next-steps; no hosted workflow is attached to this exact head. PR #460 backend dependency separately passes six exact-head workflows."
+                  },
+                  "pull_request": 461,
+                  "branch": "feat/s9-7-evidence-gap-guidance-ui"
                 }
               ]
             }
@@ -6865,6 +6883,32 @@
                 ]
               },
               "pull_request": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/461",
+              "branch": "feat/s9-7-evidence-gap-guidance-ui"
+            },
+            {
+              "checkpoint_id": "S9.7-ui-current-backend-256aae5",
+              "verified_at": "2026-12-16T22:32:19+00:00",
+              "commit_sha": "256aae59dd8b87b23fb1c227b9dc1746af4b7125",
+              "summary": "Refreshed dependent UI PR #461 to include current backend PR #460 head b9aebd887c548a5bba34d5df58d3f5c2e881dfb2; exact ancestry is verified. Combined backend regressions pass 42/42 and evidence-gap UI tests pass 7/7. GitHub reports no hosted workflows on updated feature-base head. PR #460 now records its latest six green exact-head workflows. Parent remains IN PROGRESS; S9.7.01 and production acceptance remain open.",
+              "tests": [
+                {
+                  "exit_code": 0,
+                  "command": "backend: pytest -q tests/test_completeness_playbooks.py tests/test_intel.py --basetemp=.s97-current-base-tmp (42 passed; 1 existing warning)"
+                },
+                {
+                  "exit_code": 0,
+                  "command": "node --test scripts/tests/test_assistant_evidence_gaps_ui.cjs (7 passed)"
+                },
+                {
+                  "exit_code": 0,
+                  "command": "node --check frontend/assistant-evidence-gaps.js; node --check frontend/intel.js; git diff --check"
+                }
+              ],
+              "ci": {
+                "status": "not_run",
+                "reason": "PR #461 targets feature branch feature/s9-7-evidence-linked-next-steps. No hosted workflows are attached to exact head 256aae59dd8b87b23fb1c227b9dc1746af4b7125. The current backend base PR #460 at b9aebd887c548a5bba34d5df58d3f5c2e881dfb2 has six successful exact-head workflows."
+              },
+              "pull_request": 461,
               "branch": "feat/s9-7-evidence-gap-guidance-ui"
             }
           ]
