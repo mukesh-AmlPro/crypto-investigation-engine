@@ -8870,6 +8870,32 @@
               },
               "pull_request": 414,
               "branch": "feat/s12-10-demo-clarity"
+            },
+            {
+              "checkpoint_id": "s12.10-current-head-integration-2026-12-17",
+              "verified_at": "2026-12-16T23:04:25+00:00",
+              "commit_sha": "486c7e88e4d9c92fe4fb79eca907538d6a605b0d",
+              "summary": "Verified S12.10 at the current PR #414 head 3b43aba1159de79707584c3b9d70176510c56e0b, integrated locally with its required PR #411 base head a67da93ae23377a793374998b1268f4e8c201fd0. Backend demo and homepage regressions passed 16/16 with one Starlette/httpx deprecation warning. Node syntax checks for ffloader.js, home.js and tour.js and git diff --check passed. Browser runner backend/scripts/browser_demo_loader.cjs was attempted but could not execute because the local environment does not have the Playwright Node module; this is not a browser test pass. PR #414 has no hosted runs on its current feature-base head and remains open/unmerged. S12.10 stays IN PROGRESS pending runnable browser verification, review, authorized integration and production checks.",
+              "tests": [
+                {
+                  "command": "Windows: python -m pytest -q tests/test_home_demo.py tests/test_home_tour.py --basetemp=.pytest-s1210-integrated",
+                  "exit_code": 0
+                },
+                {
+                  "command": "node --check frontend/ffloader.js; node --check frontend/home.js; node --check frontend/tour.js",
+                  "exit_code": 0
+                },
+                {
+                  "command": "git diff --check",
+                  "exit_code": 0
+                }
+              ],
+              "ci": {
+                "status": "not_run",
+                "reason": "PR #414 targets the feature branch from PR #411. Its current exact head has no hosted workflow runs; the local browser runner is blocked by the absent Playwright module. No exact-head hosted or browser pass is claimed."
+              },
+              "pull_request": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/414",
+              "branch": "detached local integration worktree from main"
             }
           ]
         },
