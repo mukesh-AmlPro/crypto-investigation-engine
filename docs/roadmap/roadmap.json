@@ -4037,7 +4037,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "Implementation on `feat/s8-6-evidence-ledger-fields`, exact current head `0bc265d152c7f0f3dd4c3c9f027d20fa2a8143d0`, adds bounded evidence provenance metadata, additive legacy migration, integrity-state distinctions, and explicit provenance insertion paths. In isolated exact-head Windows checkout, `python -m pytest backend/tests/test_evidence_vault.py backend/tests/test_case_report.py -q` passed 19 tests with 2 warnings; `git diff --check` passed. No Actions runs were returned for this head. The former clean-checkout blocker is resolved; hosted CI, review/integration and broader acceptance remain. PR #441 open/unmerged; status IN PROGRESS.",
+          "evidence": "Implementation on `feat/s8-6-evidence-ledger-fields`, exact current head `0bc265d152c7f0f3dd4c3c9f027d20fa2a8143d0`, adds bounded evidence provenance metadata, additive legacy migration, integrity-state distinctions, and explicit provenance insertion paths. Isolated exact-head Windows focused evidence-vault/case-report tests passed 19 tests with 2 warnings; the full backend suite passed 1,143 tests with 2 warnings in 530.24 seconds; `git diff --check` passed. No Actions runs were returned for this head. The former clean-checkout blocker is resolved; hosted CI, review/integration and broader acceptance remain. PR #441 open/unmerged; status IN PROGRESS.",
           "next": "Obtain exact-head hosted CI through the existing review path, then review the migration and provenance coverage in the integrated stack; preserve production verification gates.",
           "active_execution": {
             "agent_id": "/root/backend_s86",
@@ -4048,14 +4048,15 @@
             "latest_commit": "0bc265d152c7f0f3dd4c3c9f027d20fa2a8143d0",
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/441",
             "agent_active": false,
-            "activity": "Exact-head isolated Windows tests passed; hosted CI and integration remain pending.",
-            "stage": "Local verification passed; awaiting hosted validation/review.",
+            "activity": "Exact-head isolated Windows focused tests and full backend regression passed; hosted CI and integration remain pending.",
+            "stage": "Full local backend regression passed; awaiting hosted validation/review.",
             "workflow_runs": [],
-            "verified_at": "2026-12-16 04:03 UTC",
+            "verified_at": "2026-12-16 04:16 UTC",
             "stale": false
           },
           "evidence_history": [
-            "2026-12-16 04:03 UTC: S8.6 exact-head isolated Windows checkout verified: focused evidence-vault/case-report tests 19 passed/2 warnings; diff check passed. No exact-head GitHub Actions runs returned. Clean-checkout blocker resolved; task moves BLOCKED ? IN PROGRESS only; no acceptance claim."
+            "2026-12-16 04:03 UTC: S8.6 exact-head isolated Windows checkout verified: focused evidence-vault/case-report tests 19 passed/2 warnings; diff check passed. No exact-head GitHub Actions runs returned. Clean-checkout blocker resolved; task moves BLOCKED ? IN PROGRESS only; no acceptance claim.",
+            "2026-12-16 04:16 UTC: S8.6 exact-head full backend suite passed 1,143/2 warnings in 530.24s (focused 19/2 warnings; diff check passed); PR #441 description updated. No exact-head Actions runs returned. Status remains IN PROGRESS."
           ]
         },
         {

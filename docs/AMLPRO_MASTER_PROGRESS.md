@@ -619,3 +619,12 @@ Production acceptance (signed in as the owner, 2026-12-11 ~01:05 IST): case `AML
 - S11.5 current PR #477 head `0648debabaadcf1edc2fc9ba4041ba78c3c8b543` was tested directly: syntax passed, focused source-health UI tests passed 10/10, and diff check passed. Earlier 8/8 tests were on old head `c0779fd` and are kept historical; #477 still has no hosted workflow until backend #404 is integrated.
 - S5.5 and S11.5 remain IN PROGRESS; neither is accepted. Canonical JSON, generated ROADMAP.md and master dashboard are refreshed. Parent/subtask progress is unchanged at 38.71% / 1.16% over 538 IDs (209 + 329).
 - Validation: `scripts/roadmap.py --check` passed; `backend/tests/test_roadmap.py` passed 12/12; `git diff --check` passed.
+
+## Verified S8.6 regression checkpoint ? 2026-12-16 04:16 UTC
+
+- Exact PR #441 head `0bc265d152c7f0f3dd4c3c9f027d20fa2a8143d0`: isolated Windows focused tests passed 19/2 warnings; full backend suite passed 1,143/2 warnings in 530.24s; diff check passed. No GitHub Actions runs exist for this exact head. PR remains open/unmerged and S8.6 remains IN PROGRESS.
+- S8.6 moved from BLOCKED to IN PROGRESS after the recorded clean-checkout blocker was resolved and exact-head local tests passed. Hosted CI, review/integration, and wider acceptance remain.
+- S4.9 current head/evidence and all six exact-head workflow passes were reconciled. S7.13 backend PR #464 exact-head backend, frontend, security, browser, commercial, and live workflows all completed successfully; dependent UI #472 has no hosted run. Both tasks remain IN PROGRESS.
+- Canonical scope: 209 parent tasks + 329 subtasks = 538 entries. Parent weighted progress 38.85% (V1 100.00%, V2 14.80%); subtask weighted progress 1.16%. This 0.14 percentage-point parent change reflects only S8.6 moving from BLOCKED (0 weight) to IN PROGRESS (30 weight); no subtask or acceptance count changed.
+- BitcoinHeist remains quarantined/not imported: upstream study rights and row-level provenance are unresolved. Its dataset record counts are source-audit statistics, not AMLPro integrated intelligence or model validation.
+- Validation: `scripts/roadmap.py`, `scripts/roadmap.py --check`, roadmap tests 12/12, and `git diff --check` passed.
