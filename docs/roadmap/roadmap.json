@@ -2382,7 +2382,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P2",
-          "evidence": "PR #479 exact head `189d0839024839c4ab22837e8674249c279ffb41`: backend 49083807728, frontend 49083807688, commercial 49083807677, security 49083807661, and browser 49083807662 succeeded; live-network 49083807674 failed. Tier-1 smoke limitations recorded in the PR: TRON history HTTP 429 and missing transaction fixture; successful probes do not establish full network coverage. Focused UI tests passed 4/4. Backend exploit source PR #459 is open; integration, current-label availability, and provider limits remain. S5.7 stays IN PROGRESS. 2026-12-16 latest PR reconciliation: PR #459 remains open/unmerged at `86a08af50798da0f1e2b6a4dcf10d90db1857cea` and all six exact-head workflows pass (live 49065766508, backend 49065766465, security 49065766513, commercial 49065766469, browser 49065766436, frontend 49065766441). Complementary UI PR #479 remains open/draft at `189d0839024839c4ab22837e8674249c279ffb41`; frontend 49083807688, commercial 49083807677, security 49083807661, browser 49083807662 and backend 49083807728 passed, while live smoke 49083807674 failed. PR #479 local UI tests 4/4 and JS syntax checks pass per exact-head PR body; the API contract still lacks last_verified and no field is inferred. Both PRs remain unmerged; S5.7 remains IN PROGRESS. 2026-12-16 17:07 UTC: Backend PR #459 exact head `1906aaaba7b25a84217b3b0527cbd73611de8e28` adds migration-safe `source_last_verified` to the existing address-label table/API and review-logged refresh for previously imported official-pack rows. Local focused suite: 9 passed/1 Starlette deprecation warning; full backend suite: 1,137 passed/1 warning in 263.66s; Python compilation and diff check passed. Hosted checks on this exact head: commercial 49853915796, frontend 49853915650, security 49853915717, browser 49853915672 passed; backend 49853915638 and live 49853915807 are still in progress. PR #459 remains open/unmerged. UI PR #479 exact head `2bde71e448274e7624ebd797699d45a06e31ff33` now reads `source_last_verified` separately from `last_reviewed`; node syntax checks and UI tests 5/5 pass. It is stacked on backend branch `feature/s5-7-fbi-binance-exploit-indicators`, open/unmerged, with no hosted run attached. S5.7 remains IN PROGRESS pending exact-head CI, integration review and acceptance.",
+          "evidence": "PR #479 exact head `189d0839024839c4ab22837e8674249c279ffb41`: backend 49083807728, frontend 49083807688, commercial 49083807677, security 49083807661, and browser 49083807662 succeeded; live-network 49083807674 failed. Tier-1 smoke limitations recorded in the PR: TRON history HTTP 429 and missing transaction fixture; successful probes do not establish full network coverage. Focused UI tests passed 4/4. Backend exploit source PR #459 is open; integration, current-label availability, and provider limits remain. S5.7 stays IN PROGRESS. 2026-12-16 latest PR reconciliation: PR #459 remains open/unmerged at `86a08af50798da0f1e2b6a4dcf10d90db1857cea` and all six exact-head workflows pass (live 49065766508, backend 49065766465, security 49065766513, commercial 49065766469, browser 49065766436, frontend 49065766441). Complementary UI PR #479 remains open/draft at `189d0839024839c4ab22837e8674249c279ffb41`; frontend 49083807688, commercial 49083807677, security 49083807661, browser 49083807662 and backend 49083807728 passed, while live smoke 49083807674 failed. PR #479 local UI tests 4/4 and JS syntax checks pass per exact-head PR body; the API contract still lacks last_verified and no field is inferred. Both PRs remain unmerged; S5.7 remains IN PROGRESS. 2026-12-16 17:07 UTC: Backend PR #459 exact head `1906aaaba7b25a84217b3b0527cbd73611de8e28` adds migration-safe `source_last_verified` to the existing address-label table/API and review-logged refresh for previously imported official-pack rows. Local focused suite: 9 passed/1 Starlette deprecation warning; full backend suite: 1,137 passed/1 warning in 263.66s; Python compilation and diff check passed. Hosted checks on this exact head: commercial 49853915796, frontend 49853915650, security 49853915717, browser 49853915672 passed; backend 49853915638 and live 49853915807 are still in progress. PR #459 remains open/unmerged. UI PR #479 exact head `2bde71e448274e7624ebd797699d45a06e31ff33` now reads `source_last_verified` separately from `last_reviewed`; node syntax checks and UI tests 5/5 pass. It is stacked on backend branch `feature/s5-7-fbi-binance-exploit-indicators`, open/unmerged, with no hosted run attached. S5.7 remains IN PROGRESS pending exact-head CI, integration review and acceptance. 2026-12-16 17:14 UTC: PR #459 exact head `1906aaaba7b25a84217b3b0527cbd73611de8e28` now has all six hosted workflows successful: backend 49853915638, live 49853915807, commercial 49853915796, frontend 49853915650, security 49853915717, browser 49853915672. Full backend suite 1,137 passed/1 warning; focused suite 9 passed/1 warning; Python compile and diff checks pass. PR #459 remains open/unmerged. Dependent UI PR #479 exact head `2bde71e448274e7624ebd797699d45a06e31ff33` reads `source_last_verified`, has local UI tests 5/5 and syntax checks passed, and is stacked on #459 with no hosted run. S5.7 remains IN PROGRESS pending authorized integration/review and production verification.",
           "next": "Verify backend and live workflows on PR #459 exact head; review the dependent UI PR #479 against this API contract, then complete remaining S5.7 acceptance evidence.",
           "active_execution": {
             "agent_id": "/root",
@@ -2390,22 +2390,22 @@
             "branch": "feature/s5-7-fbi-binance-exploit-indicators",
             "latest_commit": "1906aaaba7b25a84217b3b0527cbd73611de8e28",
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/459",
-            "agent_active": true,
-            "activity": "Persisted and exposed source_last_verified, added migration/backfill regression tests; backend/live exact-head CI still running.",
-            "stage": "Full local backend regression passed; hosted backend and live CI running; dependent UI tests passed",
+            "agent_active": false,
+            "activity": "All six exact-head hosted workflows and full backend suite passed; no current workflow remains active. UI dependency is tested locally; both PRs remain open.",
+            "stage": "Backend full regression and all hosted checks passed; UI integrated test passed; review/integration pending",
             "workflow_runs": [
               {
                 "id": 49853915638,
                 "name": "AMLPro Trace Backend Tests",
-                "status": "in_progress",
-                "conclusion": null,
+                "status": "completed",
+                "conclusion": "success",
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49853915638"
               },
               {
                 "id": 49853915807,
                 "name": "AMLPro Live Network Smoke Checks",
-                "status": "in_progress",
-                "conclusion": null,
+                "status": "completed",
+                "conclusion": "success",
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49853915807"
               },
               {
@@ -2437,19 +2437,20 @@
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49853915672"
               }
             ],
-            "verified_at": "2026-12-16 17:07:00 UTC",
+            "verified_at": "2026-12-16 17:14:00 UTC",
             "stale": false,
             "related_prs": [
               {
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/479",
                 "head": "2bde71e448274e7624ebd797699d45a06e31ff33",
-                "status": "open; feature-base PR stacked on #459; UI tests 5/5 and syntax checks pass; no hosted workflow attached"
+                "status": "open; stacked on #459; local UI tests 5/5 and syntax checks passed; no hosted workflow attached"
               }
             ]
           },
           "evidence_history": [
             "2026-12-16 refresh: verified exact PR #479 run set; five workflows succeeded, live workflow failed; status remains IN PROGRESS.",
-            "2026-12-16 17:07 UTC: PR #459 head 1906aaaba7b25a84217b3b0527cbd73611de8e28 passed local backend 1,137/1 warning and focused 9/9; hosted backend/live workflows still running. PR #479 is stacked on #459 and updated to consume source_last_verified; UI suite 5/5. No acceptance promotion."
+            "2026-12-16 17:07 UTC: PR #459 head 1906aaaba7b25a84217b3b0527cbd73611de8e28 passed local backend 1,137/1 warning and focused 9/9; hosted backend/live workflows still running. PR #479 is stacked on #459 and updated to consume source_last_verified; UI suite 5/5. No acceptance promotion.",
+            "2026-12-16 17:14 UTC: Exact PR #459 head 1906aaaba7b25a84217b3b0527cbd73611de8e28 passed all six hosted checks and the local full backend suite 1,137/1 warning; dependent UI PR #479 head 2bde71e448274e7624ebd797699d45a06e31ff33 passed 5/5 focused tests."
           ]
         },
         {

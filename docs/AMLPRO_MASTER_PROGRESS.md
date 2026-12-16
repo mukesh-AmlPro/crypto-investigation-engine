@@ -734,3 +734,10 @@ Production acceptance (signed in as the owner, 2026-12-11 ~01:05 IST): case `AML
 - Parent S3.10 remains TESTING. Parent weighted progress remains 38.61% (V1 100.00%, V2 14.47%); subtask-weighted progress increased from 1.00% to 1.25% due to the verified subtask transition. Register remains 209 parents + 329 subtasks = 538 entries.
 - S3.7 remains TESTING after 31/31 module tests passed on exact remote main; its path fixture is synthetic and production public-case verification remains open.
 - Existing renderer and consistency check pass. No task accepted, merged, or deployed.
+
+## S5.7 terminal CI checkpoint · 2026-12-16 17:14 UTC
+
+- Backend PR #459 exact head `1906aaaba7b25a84217b3b0527cbd73611de8e28` now passes all six hosted workflows: backend 49853915638, live 49853915807, commercial 49853915796, frontend 49853915650, security 49853915717, and browser 49853915672. Full backend regression passed 1,137 tests/1 warning; focused pack suite passed 9/9/1 warning.
+- Dependent UI PR #479 exact head `2bde71e448274e7624ebd797699d45a06e31ff33` reads `source_last_verified` separately from `last_reviewed`; UI suite passed 5/5 and syntax checks passed. PR #479 is stacked on #459 and has no hosted checks on its feature base.
+- S5.7 remains IN PROGRESS: both PRs are open/unmerged; review, authorized integration and production verification remain. No completion percentage changed.
+- Refreshed the canonical JSON and generated ROADMAP.md/dashboard. `scripts/roadmap.py --check` and `git diff --check` pass. Current totals remain 538 entries, parent-weighted 38.61% (V1 100.00%, V2 14.47%) and subtask-weighted 1.25%.
