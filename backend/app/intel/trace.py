@@ -49,6 +49,7 @@ async def _collect_history_pages(adapter, address, *, page_budget, deadline):
     requests = 0
     complete_history = None
     seen_items, duplicates_removed = set(), 0
+    non_object_records = 0
 
     while len(pages) < MAX_HISTORY_PAGES_PER_ADDRESS:
         if page_budget["remaining"] <= 0:
@@ -97,6 +98,7 @@ async def _collect_history_pages(adapter, address, *, page_budget, deadline):
         page_keys = set()
         for item in page_items:
             if not isinstance(item, dict):
+                non_object_records += 1
                 continue
             # Offset-paged providers shift when new transactions arrive, so a transfer can reappear on a later
             # page. Drop only repeats of an earlier page (two identical movements inside one page can be real),
@@ -140,6 +142,8 @@ async def _collect_history_pages(adapter, address, *, page_budget, deadline):
         "errors": errors,
         "truncation_reasons": truncation_reasons,
         "duplicates_removed": duplicates_removed,
+        "non_object_records": non_object_records,
+        "raw_records_returned": sum(page["returned_transfers"] for page in pages),
         "complete_history": complete_history,
         "next_page_available": next_page_available,
         "source": last.get("source") or adapter.source_name(),
@@ -166,6 +170,20 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
     nodes = {seed: {"address": seed, "hop": 0, "role": "seed", "expanded": False}}
     edges, seen_edges, errors = [], set(), []
     history_pages = []
+    reconciliation = {
+        "provider_records_returned": 0,
+        "non_object_records_skipped": 0,
+        "overlapping_page_duplicates_removed": 0,
+        "malformed_direction_records": 0,
+        "direction_filtered_records": 0,
+        "asset_filtered_records": 0,
+        "amount_filtered_records": 0,
+        "date_filtered_records": 0,
+        "endpoint_filtered_records": 0,
+        "cross_history_duplicates_suppressed": 0,
+        "movement_records_included": 0,
+        "included_records_missing_transaction_hash": 0,
+    }
     parent = {seed: None}
     queue = deque([(seed, 0)])
     expanded = 0
@@ -190,6 +208,8 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
             "source_url": collected["source_url"],
             "retrieved_at": collected["retrieved_at"],
             "returned_transfers": len(collected["items"]),
+            "raw_records_returned": collected["raw_records_returned"],
+            "non_object_records": collected["non_object_records"],
             "complete_history": collected["complete_history"],
             "next_page_available": collected["next_page_available"],
             "coverage_note": collected["coverage_note"],
@@ -200,6 +220,9 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
             "pages": collected["pages"],
         }
         history_pages.append(page_meta)
+        reconciliation["provider_records_returned"] += collected["raw_records_returned"]
+        reconciliation["non_object_records_skipped"] += collected["non_object_records"]
+        reconciliation["overlapping_page_duplicates_removed"] += collected["duplicates_removed"]
         for error in collected["errors"]:
             errors.append({"address": address, **error})
         if collected["errors"]:
@@ -227,27 +250,37 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
         for t in collected["items"]:
             d = t.get("direction")
             if d not in ("in", "out"):
+                reconciliation["malformed_direction_records"] += 1
                 continue
             if direction == "forward" and d != "out" or direction == "backward" and d != "in":
+                reconciliation["direction_filtered_records"] += 1
                 continue
             if asset and t.get("asset") != asset and (t.get("contract") or "") != asset:
+                reconciliation["asset_filtered_records"] += 1
                 continue
             amount = _d(t.get("amount"))
             if minimum is not None and (amount is None or amount < minimum):
+                reconciliation["amount_filtered_records"] += 1
                 continue
             ts = t.get("timestamp") or ""
             if date_from and ts and ts < date_from or date_to and ts and ts > date_to:
+                reconciliation["date_filtered_records"] += 1
                 continue
             other = t.get("to_address") if d == "out" else t.get("from_address")
             if not other or other == "coinbase" or other in excluded:
+                reconciliation["endpoint_filtered_records"] += 1
                 continue
             movement_identity = _movement_identity(t)
             occurrence = movement_occurrences.get(movement_identity, 0)
             movement_occurrences[movement_identity] = occurrence + 1
             key = (*movement_identity, occurrence)
             if key in seen_edges:
+                reconciliation["cross_history_duplicates_suppressed"] += 1
                 continue
             seen_edges.add(key)
+            reconciliation["movement_records_included"] += 1
+            if not t.get("tx_hash"):
+                reconciliation["included_records_missing_transaction_hash"] += 1
             edges.append({"from": t.get("from_address"), "to": t.get("to_address"), "tx_hash": t.get("tx_hash"), "asset": t.get("asset"),
                           "contract": t.get("contract"), "amount": t.get("amount"), "timestamp": t.get("timestamp"), "hop": hop + 1,
                           "direction": "forward" if d == "out" else "backward",
@@ -261,6 +294,16 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
                     queue.append((other, hop + 1))
     if queue:
         truncated = True
+    reconciled = sum(value for key, value in reconciliation.items()
+                     if key not in {"provider_records_returned", "included_records_missing_transaction_hash"})
+    reconciliation["reconciled_records"] = reconciled
+    reconciliation["unaccounted_records"] = reconciliation["provider_records_returned"] - reconciled
+    reconciliation["complete"] = reconciliation["unaccounted_records"] == 0
+    reconciliation["note"] = (
+        "Counts reconcile records returned by fetched pages only. They do not establish complete chain history; "
+        "provider gaps, pagination limits, and errors remain in data_coverage. Included rows represent observed "
+        "movements, not unique funds or proven continuity across hops."
+    )
 
     # Enrich with labels and sanctions; classify exposure.
     with connect() as db:
@@ -324,6 +367,7 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
                     "coverage_status": coverage["status"], "history_requests": coverage["history_requests"],
                     "failed_histories": coverage["failed_histories"]},
         "errors": errors, "source": adapter.source_name(), "data_coverage": coverage,
+        "record_reconciliation": reconciliation,
         "limitations": [
             "Address-level tracing follows provider cursors for up to 5 pages per address and 60 pages per trace.",
             "Provider retention, pruning, indexing gaps and unsupported history sources can still make coverage partial or unknown.",

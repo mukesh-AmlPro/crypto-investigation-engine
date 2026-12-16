@@ -240,6 +240,49 @@ def test_trace_keeps_distinct_same_transaction_movements_and_same_page_twins(mon
         ("same-tx", "1"), ("same-tx", "2"), ("multi-event-tx", "3"), ("multi-event-tx", "3")]
 
 
+def test_trace_record_reconciliation_accounts_for_returned_filtered_and_duplicate_rows(monkeypatch):
+    class ReconcileBTC(FakeBTC):
+        async def history(self, address, limit=50, cursor=None):
+            from app.chains.base import transfer
+            valid = transfer("bitcoin", "valid-tx", from_address=SEED, to_address=HOP1, amount="1",
+                             asset="BTC", timestamp="2026-01-02T00:00:00+00:00", source="TEST", address=address)
+            if cursor is not None:
+                return {"items": [valid], "complete_history": True, "source": "TEST FIXTURE"}
+            wrong_direction = transfer("bitcoin", "incoming-tx", from_address=HOP1, to_address=SEED, amount="1",
+                                       asset="BTC", timestamp="2026-01-02T00:00:00+00:00", address=address)
+            wrong_asset = transfer("bitcoin", "asset-tx", from_address=SEED, to_address=HOP1, amount="1",
+                                   asset="ETH", timestamp="2026-01-02T00:00:00+00:00", address=address)
+            below_minimum = transfer("bitcoin", "small-tx", from_address=SEED, to_address=HOP1, amount="0.1",
+                                     asset="BTC", timestamp="2026-01-02T00:00:00+00:00", address=address)
+            outside_date = transfer("bitcoin", "old-tx", from_address=SEED, to_address=HOP1, amount="1",
+                                    asset="BTC", timestamp="2025-12-31T00:00:00+00:00", address=address)
+            no_endpoint = transfer("bitcoin", "coinbase-tx", from_address=SEED, to_address="coinbase", amount="1",
+                                   asset="BTC", timestamp="2026-01-02T00:00:00+00:00", address=address)
+            malformed = transfer("bitcoin", "related-tx", from_address=HOP1, to_address=BAD, amount="1",
+                                 asset="BTC", timestamp="2026-01-02T00:00:00+00:00", address=address)
+            return {"items": [valid, wrong_direction, wrong_asset, below_minimum,
+                               outside_date, no_endpoint, malformed, None], "next_cursor": "next",
+                    "complete_history": False, "source": "TEST FIXTURE"}
+
+    monkeypatch.setattr(trace, "get_adapter", lambda n: ReconcileBTC())
+    result = asyncio.run(trace.trace("bitcoin", SEED, direction="forward", max_hops=1, asset="BTC",
+                                     min_amount="0.5", date_from="2026-01-01"))
+    r = result["record_reconciliation"]
+    assert r["provider_records_returned"] == 9
+    assert r["non_object_records_skipped"] == 1
+    assert r["overlapping_page_duplicates_removed"] == 1
+    assert r["malformed_direction_records"] == 1
+    assert r["direction_filtered_records"] == 1
+    assert r["asset_filtered_records"] == 1
+    assert r["amount_filtered_records"] == 1
+    assert r["date_filtered_records"] == 1
+    assert r["endpoint_filtered_records"] == 1
+    assert r["movement_records_included"] == 1
+    assert r["reconciled_records"] == 9 and r["unaccounted_records"] == 0 and r["complete"] is True
+    assert result["data_coverage"]["status"] == "COMPLETE"
+    assert "not establish complete chain history" in r["note"]
+
+
 def test_trace_exposes_partial_history_cursor_and_provider_coverage(monkeypatch):
     class PartialBTC(FakeBTC):
         async def history(self, address, limit=50, cursor=None):
