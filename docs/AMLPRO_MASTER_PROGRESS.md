@@ -523,3 +523,9 @@ Production acceptance (signed in as the owner, 2026-12-11 ~01:05 IST): case `AML
 
 - Combined UI PR #465 head `d7d5623cf35e9f33555a4e7c9042182edf8cd4bb`: frontend, security, browser and commercial workflows passed; Linux backend passed; Windows regression is still running. Live Tier-1, configured-source and all-registered jobs completed successfully.
 - The backend PR #463 exact-head checks had already passed. S7.10 remains IN PROGRESS because the combined-head Windows result, case decision-log integration, review and production verification are outstanding.
+
+
+## S7.10 case-event evidence correction - 2026-12-16
+
+- Source review of the combined #465/#463 head confirmed case-linked dispositions append `screening_disposition_recorded` to case events; the focused backend suite contains a direct assertion and passed 12/12. Removed case decision-log integration from the pending list.
+- Windows regression is still active on the combined UI head; the PR remains open and S7.10 stays IN PROGRESS pending terminal CI, review and production verification.
