@@ -124,6 +124,13 @@ The shared local workspace remains dirty with owner changes and was not modified
 - Historical live/ChainGate failures inspected from job logs are provider constraints (Ethereum timeouts, TronGrid HTTP 429 and ChainGate HTTP 429); they are retained as failures and are not treated as code regressions or ignored. Some merged PRs also have historical smoke failures; they do not erase separate documented production acceptance evidence.
 - Roadmap generator/check and 12 roadmap tests passed at the prior checkpoint. Scope and current weighted progress remain 538 entries, parents 38.61% (V1 100.00%, V2 14.47%) and subtasks 1.25%. No statuses were promoted from CI alone.
 
+## Exact-head CI evidence checkpoint ? 2026-12-16 17:43 UTC
+
+- Added current exact-head workflow outcomes to 37 task/PR evidence records across 30 parent/subtask IDs. This includes run IDs and success, failure or in-progress state; task statuses and all calculated percentages are unchanged.
+- Current PR #401 documentation head at the time of this checkpoint was `87c49819cdf9ce3a3c86ebc5fb86198a7ba2f726`: frontend, security, browser, commercial and live-network workflows passed; backend run 49861884767 was still in progress. This check is for that exact head only.
+- All 91 PRs referenced by the task register had their current head and workflow state queried. 76 are open and 15 are merged; feature-base PRs with no workflows remain explicitly unverified for hosted integration. Failed live/ChainGate runs were retained as failures, with inspected logs showing public-provider timeouts/rate limits rather than a passing result.
+- Parent/subtask scope remains 209 + 329 = 538; parent progress 38.61% (V1 100.00%, V2 14.47%), subtask progress 1.25%. No status was promoted from CI alone.
+
 ## Resume procedure (Expanded V2)
 
 1. Inspect the existing worktree and branch before changing files; preserve all uncommitted owner changes.
