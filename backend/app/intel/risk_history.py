@@ -1,6 +1,7 @@
 """Tenant-scoped, append-only history of wallet and transaction risk assessments."""
 import json
 import re
+import sqlite3
 import uuid
 from typing import Any
 
@@ -34,7 +35,13 @@ def ensure_schema(db) -> None:
                   BEGIN SELECT RAISE(ABORT, 'risk assessments are append-only'); END""")
     columns = {row["name"] for row in db.execute("PRAGMA table_info(wallet_risk_assessments)")}
     if "assessment_scope" not in columns:
-        db.execute("ALTER TABLE wallet_risk_assessments ADD COLUMN assessment_scope TEXT NOT NULL DEFAULT 'wallet'")
+        try:
+            db.execute("ALTER TABLE wallet_risk_assessments ADD COLUMN assessment_scope TEXT NOT NULL DEFAULT 'wallet'")
+        except sqlite3.OperationalError as exc:
+            # Concurrent first requests can both observe the pre-migration
+            # schema. Accept only the race where the other request added it.
+            if "duplicate column name: assessment_scope" not in str(exc).lower():
+                raise
     db.execute("""CREATE INDEX IF NOT EXISTS idx_risk_history_scope
                   ON wallet_risk_assessments(tenant_id,assessment_scope,network,address_key,created_at DESC)""")
 

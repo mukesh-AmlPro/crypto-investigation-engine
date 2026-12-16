@@ -1,5 +1,6 @@
 """Investigation intelligence API: wallet profile, transaction investigation,
 tracing, cross-chain correlation, sanctions, reports and data transparency."""
+import logging
 import re
 
 from fastapi import APIRouter, Depends, File, HTTPException, Path, Query, UploadFile
@@ -183,7 +184,6 @@ async def transaction_investigation(network: str = NET, tx_hash: str = Path(...,
                                        tx["risk"], scope="transaction")
         tx["risk_history"] = {"status": "recorded", "scope": "transaction"}
     except Exception:
-        import logging
         logging.getLogger(__name__).exception("Transaction risk history could not be recorded")
         tx["risk_history"] = {"status": "unavailable", "scope": "transaction",
                               "note": "The transaction risk result is available; history could not be saved."}

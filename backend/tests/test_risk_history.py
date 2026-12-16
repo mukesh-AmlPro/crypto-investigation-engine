@@ -1,5 +1,6 @@
 """Wallet risk history stores immutable, tenant-scoped explainable assessments."""
 import asyncio
+import sqlite3
 
 import pytest
 from fastapi.testclient import TestClient
@@ -167,6 +168,26 @@ def test_transaction_investigation_records_current_risk_history(monkeypatch):
     assert response.json()["risk_history"]["status"] == "recorded"
     history = client.get(f"/api/v1/risk-rules/history/ethereum/{txid}?scope=transaction")
     assert history.status_code == 200 and history.json()["items"][0]["band"] == "Insufficient data"
+
+
+def test_legacy_wallet_history_schema_migrates_without_losing_rows():
+    db = sqlite3.connect(":memory:")
+    db.row_factory = sqlite3.Row
+    try:
+        db.execute("""CREATE TABLE wallet_risk_assessments (
+            id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, network TEXT NOT NULL,
+            address TEXT NOT NULL, address_key TEXT NOT NULL,
+            methodology_version TEXT NOT NULL, score REAL, band TEXT NOT NULL,
+            assessment_json TEXT NOT NULL, created_at TEXT NOT NULL
+        )""")
+        db.execute("""INSERT INTO wallet_risk_assessments VALUES
+                    ('legacy-1','default','ethereum',?,?, 'risk-v1',10,'Low','{}','2026-01-01')""",
+                   (ADDRESS, ADDRESS.lower()))
+        risk_history.ensure_schema(db)
+        row = db.execute("SELECT id,assessment_scope FROM wallet_risk_assessments").fetchone()
+        assert tuple(row) == ("legacy-1", "wallet")
+    finally:
+        db.close()
 
 
 def test_equal_timestamps_compare_in_save_order_across_the_page_boundary(monkeypatch):
