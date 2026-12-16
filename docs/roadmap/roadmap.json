@@ -3418,67 +3418,19 @@
           "wave": "v2",
           "priority": "P2",
           "next": "Integrate API and UI against a reviewed base; run combined tenant-isolation and browser regression checks on a main-targeted candidate.",
-          "evidence": "Backend PR #480 exact head 402cb3be8037c7be2e49263499cc10f4fe2389d4 adds authenticated, tenant-scoped source-category comparison without label/risk mutation; all six exact-head workflows passed (backend 49085413103, commercial 49085413085, frontend 49085413128, browser 49085413127, security 49085413181, live 49085413161). The dependent UI branch had been based on the earlier backend commit; combined tests found five failures caused by the missing classification-key mapping. PR #481 now contains #480's current head via merge commit `a8f9a9ce8336cb1ee9960198d7e09b6f255936fa`. On that combined head, focused backend integration tests passed 15/15 with one Starlette/httpx deprecation warning; UI syntax checks and focused Node tests passed 8/8; diff check passed. No hosted workflows are attached to dependent PR #481. Both PRs remain open/unmerged; review and main-targeted CI remain.",
+          "evidence": "S7.14 duplicate/conflicting attribution work is represented by backend PR #480 and dependent UI PR #481. PR #480 exact head `402cb3be8037c7be2e49263499cc10f4fe2389d4` passed all six hosted workflows. PR #481 current head `a8f9a9ce8336cb1ee9960198d7e09b6f255936fa` is based on #480's exact head and passed combined focused backend tests (15 passed, 1 warning), UI Node tests (8/8), syntax and diff checks; GitHub reports no hosted runs for this dependent feature-base head. Both PRs remain open/unmerged; exact-head CI on the dependent combined candidate and review remain. Status IN PROGRESS.",
           "active_execution": {
-            "agent_id": "/root/backend_s86",
-            "role": "Backend Engineering",
+            "agent_id": "/root/frontend_s55",
+            "role": "Frontend Engineering",
             "branch": "feat/s7-14-source-category-divergence",
-            "base_branch": "main",
-            "base_sha": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
-            "latest_commit": "402cb3be8037c7be2e49263499cc10f4fe2389d4",
-            "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/480",
+            "latest_commit": "a8f9a9ce8336cb1ee9960198d7e09b6f255936fa",
+            "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/481",
             "agent_active": false,
-            "activity": "PR #480 exact-head workflows passed; current combined PR #481 head includes that backend commit and passes 15 focused backend and 8 UI tests. No hosted check is attached because the PR targets #480.",
-            "stage": "Combined backend/UI focused tests passed; awaiting review and main-targeted CI",
-            "workflow_runs": [
-              {
-                "id": 49085413103,
-                "name": "AMLPro Trace Backend Tests",
-                "status": "completed",
-                "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49085413103"
-              },
-              {
-                "id": 49085413128,
-                "name": "AMLPro Frontend Syntax Checks",
-                "status": "completed",
-                "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49085413128"
-              },
-              {
-                "id": 49085413085,
-                "name": "AMLPro Commercial Entitlements Tests",
-                "status": "completed",
-                "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49085413085"
-              },
-              {
-                "id": 49085413181,
-                "name": "AMLPro Security Checks",
-                "status": "completed",
-                "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49085413181"
-              },
-              {
-                "id": 49085413127,
-                "name": "AMLPro Browser Security Check",
-                "status": "completed",
-                "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49085413127"
-              },
-              {
-                "id": 49085413161,
-                "name": "AMLPro Live Network Smoke Checks",
-                "status": "completed",
-                "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49085413161"
-              }
-            ],
-            "verified_at": "2026-12-16 00:50 UTC",
-            "stale": false,
-            "related_ui_pr": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/481",
-            "ui_head": "a8f9a9ce8336cb1ee9960198d7e09b6f255936fa",
-            "ui_focused_tests": "node --check frontend/intelreview.js; node --check scripts/tests/test_label_divergence_ui.cjs; node --test scripts/tests/test_label_divergence_ui.cjs (8 passed); backend focused integration tests (15 passed, 1 warning)"
+            "activity": "Combined backend/UI focused tests passed; backend PR #480 is green, but no hosted run exists for current dependent PR #481 head.",
+            "stage": "Local integration tests passed; exact-head hosted CI and review pending",
+            "workflow_runs": [],
+            "verified_at": "2026-12-16 01:04 UTC",
+            "stale": false
           },
           "evidence_history": [
             "S7.14 exact-head reconciliation: backend PR #480 402cb3be8037c7be2e49263499cc10f4fe2389d4 passed all six hosted workflows. Initial combined tests exposed that dependent UI PR #481 was based on pre-fix backend commit b0301f8d; #481 now merges current #480 head in `a8f9a9ce8336cb1ee9960198d7e09b6f255936fa`. Combined focused backend tests passed 15/15 (1 warning); UI tests passed 8/8; no hosted workflow is attached to this feature-base PR. Both PRs remain open/unmerged; review and main-targeted CI remain."
@@ -4498,7 +4450,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "Evidence-gap next-step work remains IN PROGRESS. PR #460 exact head 262cb0d0d8eaf93a5a65765b3a86de2047e758ac passed all six hosted workflows (backend 49118615627, frontend 49118615632, security 49118615621, browser 49118615615, live 49118615617, commercial 49118615616). The previous UI PR #461 head bc98827e3dc7cac338fb566ca56f568a784ff2c1 had focused tests pass but its live-network check failed; those results do not apply to the refreshed branch. The current #461 head 877b89b068bce10db047a7e0e665e02c473ad66e includes #460's current backend head, with PR #461 retargeted to #460. Combined backend focused tests passed 40 with 1 Starlette/httpx deprecation warning; UI syntax passed and focused Node tests passed 7/7; diff check passed. On this exact head, frontend passed; backend, browser, security, commercial and live-network workflows are running. PRs remain open/unmerged; no production acceptance.",
+          "evidence": "Evidence-gap next-step implementation spans backend PR #460 and dependent UI PR #461. PR #460 exact head `262cb0d0d8eaf93a5a65765b3a86de2047e758ac` passed all six hosted workflows (run IDs 49118615627, 49118615632, 49118615621, 49118615615, 49118615617, 49118615616). Current UI PR #461 head `877b89b068bce10db047a7e0e665e02c473ad66e` includes that backend head and passed all six exact-head workflows (run IDs 49688030100, 49688029929, 49688029896, 49688029904, 49688030089, 49688030170). Combined local backend focused tests: 40 passed, 1 Starlette/httpx deprecation warning; UI syntax and focused Node tests 7/7 passed; diff check passed. Both PRs remain open/unmerged; review, integration and production acceptance remain. Status IN PROGRESS.",
           "next": "Verify exact-head hosted workflows and review; keep the missing-path subtask separate until its acceptance evidence is satisfied",
           "subtasks": [
             {
@@ -4508,7 +4460,63 @@
               "evidence": "—",
               "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
             }
-          ]
+          ],
+          "active_execution": {
+            "agent_id": "/root/frontend_s68",
+            "role": "Frontend Engineering",
+            "branch": "feature/s9-7-evidence-linked-next-steps",
+            "latest_commit": "877b89b068bce10db047a7e0e665e02c473ad66e",
+            "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/461",
+            "agent_active": false,
+            "activity": "Combined backend/UI focused tests passed and all six hosted workflows passed on exact PR #461 head; both stacked PRs remain open/unmerged.",
+            "stage": "Exact-head CI passed; awaiting review and authorized integration/production verification",
+            "workflow_runs": [
+              {
+                "id": 49688030100,
+                "name": "AMLPro Trace Backend Tests",
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49688030100"
+              },
+              {
+                "id": 49688029929,
+                "name": "AMLPro Frontend Syntax Checks",
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49688029929"
+              },
+              {
+                "id": 49688029896,
+                "name": "AMLPro Security Checks",
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49688029896"
+              },
+              {
+                "id": 49688029904,
+                "name": "AMLPro Browser Security Check",
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49688029904"
+              },
+              {
+                "id": 49688030089,
+                "name": "AMLPro Commercial Entitlements Tests",
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49688030089"
+              },
+              {
+                "id": 49688030170,
+                "name": "AMLPro Live Network Smoke Checks",
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49688030170"
+              }
+            ],
+            "verified_at": "2026-12-16 01:04 UTC",
+            "stale": false
+          }
         },
         {
           "id": "S9.8",
@@ -5234,62 +5242,62 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "[PR #411](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/411), current exact head 2795590f33d802a7f17c8ee86029eb48eb059c9f, passed all six exact-head hosted workflows: [Backend](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49129439249); [Frontend syntax](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49129439270); [Commercial](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49129439453); [Security](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49129439240); [Browser security](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49129439357); [Live network](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49129439235). Windows focused tests passed: legal UI Node suite 6/6 and home-tour backend suite 12 passed with 1 warning. The existing three-width browser tour check remains CI evidence. PR is open/unmerged; reviewer integration and production behavior remain. Status remains IN PROGRESS.",
+          "evidence": "[PR #411](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/411), current exact head `9b8d49ada3fc73b7f8f06e00463b55cec6b97f42`, passed all six exact-head hosted workflows (backend, frontend syntax, security, browser security, commercial entitlements and live network; run IDs 49685045094, 49685044746, 49685044852, 49685044571, 49685044821, 49685045162). Focused exact-head local `test_home_tour.py`: 13 passed with 1 Starlette/httpx deprecation warning; `git diff --check` passed. The commit removes blanket live/37-network coverage claims and discloses per-network coverage/provider health and observed-history limits. PR remains open/unmerged; review and production behavior remain. Status IN PROGRESS.",
           "next": "Merge remaining repeated blocks; 8-module tour",
           "active_execution": {
             "agent_id": "/root/frontend_s68",
             "role": "Frontend Engineering",
             "branch": "feat/s12-9-homepage-consolidation",
-            "latest_commit": "082ad994c2206b05fbdd988af5ea45e8afaba524",
+            "latest_commit": "9b8d49ada3fc73b7f8f06e00463b55cec6b97f42",
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/411",
             "agent_active": false,
-            "activity": "PR #411 exact-head workflows and focused local checks passed; remaining acceptance: PR is open/unmerged; reviewer integration and production behavior remain.",
-            "stage": "Exact-head CI and focused tests passed; review/production verification remains",
+            "activity": "Current exact-head local tests and all six hosted workflows passed; PR open/unmerged, review and production verification remain.",
+            "stage": "Exact-head CI passed; awaiting review and authorized production verification",
             "workflow_runs": [
               {
-                "id": 49005266663,
+                "id": 49685045094,
                 "name": "AMLPro Trace Backend Tests",
                 "status": "completed",
                 "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49005266663"
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49685045094"
               },
               {
-                "id": 49005266670,
-                "name": "AMLPro Security Checks",
-                "status": "completed",
-                "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49005266670"
-              },
-              {
-                "id": 49005266647,
+                "id": 49685044746,
                 "name": "AMLPro Frontend Syntax Checks",
                 "status": "completed",
                 "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49005266647"
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49685044746"
               },
               {
-                "id": 49005266606,
+                "id": 49685044852,
+                "name": "AMLPro Security Checks",
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49685044852"
+              },
+              {
+                "id": 49685044571,
                 "name": "AMLPro Browser Security Check",
                 "status": "completed",
                 "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49005266606"
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49685044571"
               },
               {
-                "id": 49005266621,
+                "id": 49685044821,
                 "name": "AMLPro Commercial Entitlements Tests",
                 "status": "completed",
                 "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49005266621"
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49685044821"
               },
               {
-                "id": 49005266642,
+                "id": 49685045162,
                 "name": "AMLPro Live Network Smoke Checks",
                 "status": "completed",
-                "conclusion": "failure",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49005266642"
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49685045162"
               }
             ],
-            "verified_at": "2026-12-15 22:29 UTC",
+            "verified_at": "2026-12-16 01:04 UTC",
             "stale": false
           },
           "acceptance_expansion_2026_12_13": "Premium coherent public IA: value proposition, eight tools, KYT/entity subfeatures, solutions, network support and trust."
@@ -5300,62 +5308,19 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "[PR #414](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/414), exact head `7c5070bfa709a1846272d321742a291a85108550`, is stacked on S12.9 PR #411 exact head `2795590f33d802a7f17c8ee86029eb48eb059c9f`. The full S12.9/S12.10/S12.13 integration candidate at `ed02c0b4298d0f60e71b65daeccefd49af6ffd96` passed focused frontend tests (10/10), backend UI tests (14/14, one Starlette/httpx deprecation warning), and diff check. The merged CSS preserves horizontally scrollable tour tabs and adds the public entry-path mobile layout. Original standalone #414 exact head passed all six hosted workflows; no main-targeted hosted run is claimed for the new feature-base head. PR remains open/unmerged; review and production acceptance remain. Status remains IN PROGRESS.",
+          "evidence": "[PR #414](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/414), current head `51b7b1018264915718ce2fd7c38c5ae8f491af6a`, is stacked on current S12.9 PR #411 head `9b8d49ada3fc73b7f8f06e00463b55cec6b97f42`. The current stacked candidate passed focused backend UI suites `test_home_tour.py` + `test_home_demo.py` (15 passed, 1 Starlette/httpx deprecation warning), `node --check frontend/home.js` and `frontend/tour.js`, and `git diff --check`. No hosted workflows are attached to this feature-base head; earlier standalone checks do not establish checks for this head. PR remains open/unmerged; combined browser verification, review and production acceptance remain. Status IN PROGRESS.",
           "next": "Review the stacked PR and complete authorized production verification after sequential integration.",
           "active_execution": {
             "agent_id": "/root/frontend_s68",
             "role": "Frontend Engineering",
             "branch": "feat/s12-10-demo-clarity",
-            "latest_commit": "7af2f93eaf1edf16e4b3b5dbdc013beba122b737",
-            "agent_active": false,
-            "activity": "PR #414 exact-head workflows and focused local checks passed; remaining acceptance: Provider/quota behavior and production demonstration remain unverified; PR is open/unmerged.",
-            "stage": "Exact-head CI and focused tests passed; review/production verification remains",
-            "workflow_runs": [
-              {
-                "id": 49007917888,
-                "name": "AMLPro Security Checks",
-                "status": "completed",
-                "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49007917888"
-              },
-              {
-                "id": 49007917893,
-                "name": "AMLPro Live Network Smoke Checks",
-                "status": "completed",
-                "conclusion": "failure",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49007917893"
-              },
-              {
-                "id": 49007917916,
-                "name": "AMLPro Trace Backend Tests",
-                "status": "completed",
-                "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49007917916"
-              },
-              {
-                "id": 49007917908,
-                "name": "AMLPro Commercial Entitlements Tests",
-                "status": "completed",
-                "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49007917908"
-              },
-              {
-                "id": 49007917912,
-                "name": "AMLPro Browser Security Check",
-                "status": "completed",
-                "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49007917912"
-              },
-              {
-                "id": 49007917972,
-                "name": "AMLPro Frontend Syntax Checks",
-                "status": "completed",
-                "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49007917972"
-              }
-            ],
-            "verified_at": "2026-12-15 22:29 UTC",
+            "latest_commit": "51b7b1018264915718ce2fd7c38c5ae8f491af6a",
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/414",
+            "agent_active": false,
+            "activity": "Current stacked head has focused local checks only; GitHub returned no workflow runs for this feature-base head.",
+            "stage": "Focused tests passed; exact-head hosted CI and browser verification pending",
+            "workflow_runs": [],
+            "verified_at": "2026-12-16 01:04 UTC",
             "stale": false
           },
           "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/414",
@@ -5426,7 +5391,7 @@
               "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             }
           ],
-          "evidence": "[PR #473](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/473), exact head `ed02c0b4298d0f60e71b65daeccefd49af6ffd96`, is stacked on S12.10 PR #414 exact head `7c5070bfa709a1846272d321742a291a85108550`, which depends on S12.9 PR #411. The combined S12.9/S12.10/S12.13 candidate passed focused frontend tests (10/10), backend UI tests (14/14, one Starlette/httpx deprecation warning), and diff check. A mobile CSS conflict was resolved by retaining tour tab overflow/scroll behavior and adding the one-column public entry-path rule. Original standalone #473 exact head passed all six hosted workflows; the new feature-base head has no hosted run, and combined browser verification is pending. PR remains open/unmerged; production search handoff and acceptance remain. Status remains IN PROGRESS."
+          "evidence": "[PR #473](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/473), current head `2075cea7424335e4983711d181395f05dc3a4d1d`, is stacked on #414 head `51b7b1018264915718ce2fd7c38c5ae8f491af6a`, itself based on #411 head `9b8d49ada3fc73b7f8f06e00463b55cec6b97f42`. Current stacked candidate passed backend UI suites (15 passed, 1 Starlette/httpx deprecation warning), Node syntax checks for `home.js`, `tour.js` and `ffloader.js`, legal UI/public-entry Node tests (10/10), and `git diff --check`. No hosted workflows are attached to this feature-base head; earlier standalone PR checks do not substitute. Combined browser verification and search-to-investigation/screen/case handoff remain; PR open/unmerged. Status IN PROGRESS."
         },
         {
           "id": "S12.14",
