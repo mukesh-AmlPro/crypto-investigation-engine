@@ -16,6 +16,78 @@ NOTICE = ("Automated indicators to guide the investigation. They are not finding
 ENGINE = {"type": "rules", "generative_ai": False,
           "description": "Deterministic, documented rules over retrieved public blockchain data. No language model is used."}
 
+
+def explain_transaction(transaction: dict, *, max_transfers: int = 50) -> dict:
+    """Describe only fields returned for one transaction, with stable evidence references.
+
+    This is a factual retrieval summary, not a risk decision or ownership inference. The
+    transfer cap bounds response size; omitted transfers are disclosed as a data gap.
+    """
+    network = transaction.get("network")
+    tx_hash = transaction.get("tx_hash")
+    source = transaction.get("source") or "unknown source"
+    retrieved_at = transaction.get("retrieved_at")
+    transfers = transaction.get("transfers")
+    if not isinstance(transfers, list):
+        transfers = []
+    if not isinstance(max_transfers, int) or max_transfers < 1:
+        raise ValueError("max_transfers must be a positive integer")
+
+    result = {
+        "methodology_version": METHODOLOGY,
+        "notice": "Evidence-grounded transaction summary. Provider-returned facts only; no inference of ownership, intent, guilt, or risk.",
+        "engine": ENGINE,
+        "status": "ok" if network and tx_hash else "insufficient_evidence",
+        "findings": [],
+        "evidence": [],
+        "data_gaps": [],
+    }
+    if not network or not tx_hash:
+        result["data_gaps"].append("The transaction record is missing its network or transaction hash; no explanation was produced.")
+        return result
+
+    result["evidence"].append({
+        "id": "E1", "type": "transaction_record", "network": network, "tx_hash": tx_hash,
+        "block": transaction.get("block"), "timestamp": transaction.get("timestamp"),
+        "source": source, "retrieved_at": retrieved_at,
+    })
+    facts = [f"The selected provider returned a transaction record on {network}."]
+    for field, label in (("status", "status"), ("block", "block"), ("timestamp", "timestamp"),
+                         ("fee", "fee"), ("fee_asset", "fee asset")):
+        value = transaction.get(field)
+        if value not in (None, ""):
+            facts.append(f"Reported {label}: {value}.")
+    facts.append(f"The provider returned {len(transfers)} transfer record(s).")
+    result["findings"].append({"id": "transaction_record", "title": "Provider-returned transaction details",
+                               "statement": " ".join(facts), "evidence_ids": ["E1"]})
+
+    for index, transfer in enumerate(transfers[:max_transfers], start=1):
+        if not isinstance(transfer, dict):
+            result["data_gaps"].append(f"Transfer record {index} was not a structured object and was omitted.")
+            continue
+        evidence_id = f"E{len(result['evidence']) + 1}"
+        result["evidence"].append({
+            "id": evidence_id, "type": "provider_transfer_record", "network": transfer.get("network") or network,
+            "tx_hash": transfer.get("tx_hash") or tx_hash, "transfer_index": index,
+            "from_address": transfer.get("from_address"), "to_address": transfer.get("to_address"),
+            "amount": transfer.get("amount"), "asset": transfer.get("asset"),
+            "source": transfer.get("source") or source, "retrieved_at": retrieved_at,
+        })
+        result["findings"].append({
+            "id": f"transfer_{index}", "title": f"Provider-returned transfer {index}",
+            "statement": (f"Transfer record {index} reports "
+                          f"{transfer.get('amount') if transfer.get('amount') is not None else 'an unspecified amount'} "
+                          f"{transfer.get('asset') if transfer.get('asset') else 'of an unspecified asset'} from "
+                          f"{transfer.get('from_address') if transfer.get('from_address') else 'an unspecified sender'} to "
+                          f"{transfer.get('to_address') if transfer.get('to_address') else 'an unspecified recipient'}."),
+            "evidence_ids": [evidence_id],
+        })
+    if len(transfers) > max_transfers:
+        result["data_gaps"].append(f"Only the first {max_transfers} of {len(transfers)} returned transfer records are summarized.")
+    if source == "unknown source":
+        result["data_gaps"].append("The transaction record has unknown source provenance because the adapter did not identify a data source.")
+    return result
+
 # Amounts at or below these are treated as dust for the asset (documented, conservative thresholds).
 DUST = {"BTC": "0.00001", "LTC": "0.0001", "BCH": "0.00001", "DOGE": "1", "ETH": "0.00001", "BNB": "0.00001",
         "POL": "0.001", "MATIC": "0.001", "AVAX": "0.0001", "S": "0.001", "TRX": "1", "SOL": "0.0001",

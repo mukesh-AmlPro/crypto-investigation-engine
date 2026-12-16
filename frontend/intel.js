@@ -395,6 +395,15 @@ async function addToWatch(network, address, kind) {
 // ------------------------------------------------------------------ transaction investigation
 let TX = null;
 $('txForm').addEventListener('submit', e => { e.preventDefault(); investigateTx($('txNetwork').value, $('txHash').value.trim()); });
+function renderTransactionAssistant(assistant) {
+  const findings = assistant?.findings || [], evidence = new Map((assistant?.evidence || []).map(item => [item.id, item]));
+  $('txAssistant').innerHTML = '<div class="sectionhead"><div><h2>Evidence-grounded transaction summary</h2>' +
+    '<small>Deterministic summary of provider-returned fields; it does not infer ownership, intent, guilt or risk.</small></div></div>' +
+    (findings.length ? findings.map(f => `<div class="message"><b>${esc(f.title)}</b><p>${esc(f.statement)}</p>` +
+      `<small>Evidence: ${(f.evidence_ids || []).map(id => { const item = evidence.get(id); return item ? `${esc(id)} · ${esc(item.source)} · ${esc(item.network)} · ${esc(item.tx_hash)}` : esc(id); }).join('<br>')}</small></div>`).join('') :
+      '<p class="hint">No transaction explanation is available because the provider response did not contain sufficient network and transaction evidence.</p>') +
+    (assistant?.data_gaps || []).map(gap => `<p class="hint">Data limitation: ${esc(gap)}</p>`).join('');
+}
 async function investigateTx(network, hash) {
   location.hash = '#transaction'; $('txNetwork').value = network; $('txHash').value = hash;
   $('txLookup').disabled = true; msg($('txMessage'), `Retrieving transaction from ${netName(network)}…`, '');
@@ -422,6 +431,7 @@ async function investigateTx(network, hash) {
     $('txParties').innerHTML = table(['Address', 'Sanctions', 'Labels'], t.parties.map(p => [addrLink(network, p.address, p.address), `<span class="${sancClass(p.sanctions)}">${esc(p.sanctions)}</span>`, esc(p.labels.map(l => l.label).join(', ') || '—')]));
     $('txParties').insertAdjacentHTML('beforeend', '<h3 style="font-size:12px;margin-top:12px">Reviewed incident reports</h3>' + incidentTable(network, t.incident_matches, 'No accepted incident reports match this transaction or its parties.'));
     $('txRiskText').textContent = (t.risk.explanation || '') + ' ' + (t.risk.disclaimer || '');
+    renderTransactionAssistant(t.assistant);
     $('txRaw').textContent = JSON.stringify(t, null, 2); $('txRaw').classList.add('hidden');
   } catch (err) { msg($('txMessage'), err.message, 'error'); $('txResult').classList.add('hidden'); }
   finally { $('txLookup').disabled = false; }
