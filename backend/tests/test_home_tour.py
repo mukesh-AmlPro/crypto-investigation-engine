@@ -34,6 +34,14 @@ def test_module_cards_link_to_every_product_page():
     assert sorted(links) == sorted(PRODUCT_PAGES)
 
 
+def test_public_network_claims_disclose_variable_coverage():
+    html = (FRONTEND / "home.html").read_text(encoding="utf-8")
+    assert "37 blockchain networks" not in html and "37 blockchains" not in html
+    assert "Every capability below is live" not in html
+    assert "Data coverage and provider health vary by network" in html
+    assert "first observed transfer to the last available hop" in html
+
+
 def test_cinematic_hero_has_headline_badge_3d_scene_and_safe_fallbacks():
     html = (FRONTEND / "home.html").read_text(encoding="utf-8")
     assert "Build cases you can defend." in html and "Early access" in html
