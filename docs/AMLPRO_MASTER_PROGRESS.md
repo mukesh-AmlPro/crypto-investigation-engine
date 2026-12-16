@@ -109,6 +109,13 @@ The shared local workspace remains dirty with owner changes and was not modified
 - Follow-on S12 verification: PR #405 exact head `05f852330f3be57a7f4b18e0aab392107c6d32b0`, #411 `2795590f33d802a7f17c8ee86029eb48eb059c9f`, #414 `3eaddb8d18b69561d962dbece59045ed252e145d`, and #473 `a6ed5529627a23ddcd427223385d71623f295e34` each have six successful hosted workflows. Focused Windows checks: #405 `node --check frontend/casereport.js`, `node --check frontend/sitefooter.js`, `node --test scripts/tests/test_legal_ui.cjs` (6/6); #411 `node --check frontend/tour.js`, same Node suite (6/6), and `python -m pytest tests/test_home_tour.py -q` (12 passed, 1 warning); #414 `node --check frontend/ffloader.js` and `python -m pytest tests/test_home_demo.py -q` (2 passed); #473 `node --test scripts/tests/test_public_entry_paths.cjs` (4/4). All remain IN PROGRESS because the PRs are open/unmerged or production acceptance is outstanding.
 
 
+## Verified roadmap checkpoint ? 2026-12-16 ? S7.13 evidence refresh
+
+- Reconciled S7.13 and S7.13.01 to current GitHub heads: backend PR #464 `8ec10b24b473856562b3e293084643e7bc8a66f6` is open/unmerged with six successful exact-head workflows and a 1,146-test full backend run (1 warning); dependent UI PR #472 `62dc45b7eb13ba793fa2025c363faea93227f375` is open/unmerged, based on #464, with 12 focused UI tests passing and no hosted run on its feature-branch base.
+- Removed an invalid repository-local evidence path for a test that exists only on the dependent PR branch. No task status changed; dependent risk reevaluation, combined review and production acceptance remain.
+- Ran `py -3.12 scripts/roadmap.py`, `py -3.12 scripts/roadmap.py --check`, and `backend/tests/test_roadmap.py`: 12 passed. Structural register remains 209 parent tasks + 329 subtasks = 538 entries.
+- Verified parent weighted progress 38.61% (V1 100.00%, V2 14.47%) and separate subtask weighted progress 1.25%. No acceptance or progress percentage was inferred from an open PR or CI alone.
+
 ## Resume procedure (Expanded V2)
 
 1. Inspect the existing worktree and branch before changing files; preserve all uncommitted owner changes.
