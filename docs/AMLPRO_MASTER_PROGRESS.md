@@ -517,3 +517,9 @@ Production acceptance (signed in as the owner, 2026-12-11 ~01:05 IST): case `AML
 - Backend PR #464 exact head `e8554d3edc547d0e1afdf244e31d0de5a602b9b1` has six successful exact-head workflows. UI PR #472 now includes that backend head through normal merge commit `73328384438fbd8117fbe602dad80995d175ad5c`.
 - Combined branch checks: UI syntax and focused tests 10/10 passed; focused backend dispute tests 5/5 passed with one deprecation warning; diff check passed. No hosted runs have yet been returned for this feature-base UI head.
 - Both PRs remain open/unmerged. S7.13 and S7.13.01 remain IN PROGRESS pending appeal/notification/versioning/rescore criteria, combined review and production verification.
+
+
+## S7.10 exact-head CI checkpoint - 2026-12-16
+
+- Combined UI PR #465 head `d7d5623cf35e9f33555a4e7c9042182edf8cd4bb`: frontend, security, browser and commercial workflows passed; Linux backend passed; Windows regression is still running. Live Tier-1, configured-source and all-registered jobs completed successfully.
+- The backend PR #463 exact-head checks had already passed. S7.10 remains IN PROGRESS because the combined-head Windows result, case decision-log integration, review and production verification are outstanding.
