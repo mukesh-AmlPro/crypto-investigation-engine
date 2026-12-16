@@ -6925,8 +6925,8 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "PR #477 exact current head `0648debabaadcf1edc2fc9ba4041ba78c3c8b543` on the feature base from PR #404 `5f9284bb73c819bf974c87193d78d00e9d878949`. Current-head `node --check frontend/overview-source-history.js`, test-script syntax, focused UI tests (10/10), and diff check all passed. The previous 8/8 result was on older head c0779fd and is not reused. No hosted workflows are returned for this feature-base PR. PR remains open; S11.5 is IN PROGRESS pending #404 integration, hosted compatibility testing, reviewer acceptance and production verification. 2026-12-16 dependency reconciliation: UI PR #477 remains open at exact head `0648debabaadcf1edc2fc9ba4041ba78c3c8b543` and targets feature base `feat/s2-8-source-health-history` from PR #404 head `5f9284bb73c819bf974c87193d78d00e9d878949`. Focused UI tests remain 10/10; no hosted workflows are attached to that feature-base PR. Backend PR #425 head `c2e5ebb4730bfabb2a8e9bed33b4235395a98c30` is the broader main-targeted health-history candidate and all six exact-head workflows pass. Combined UI/backend verification against #425 is not established; retarget/rebase and hosted compatibility checks remain before review. No status change. 2026-12-16 exact-head CI refresh for PR #404 (5f9284bb73c819bf974c87193d78d00e9d878949): live network failure (run 48998024533), security success (run 48998024541), frontend success (run 48998024563), browser success (run 48998024530), commercial success (run 48998024555), backend success (run 48998024562). 2026-12-16 exact-head CI refresh for PR #425 (c2e5ebb4730bfabb2a8e9bed33b4235395a98c30): live network success (run 49018102063), frontend success (run 49018101960), commercial success (run 49018101989), security success (run 49018102044), browser success (run 49018101967), backend success (run 49018101959). 2026-12-16 17:51 UTC integration checkpoint: PR #477 remains at exact head `0648debabaadcf1edc2fc9ba4041ba78c3c8b543` and was retargeted from #404 to PR #425 branch `feat/s2-8-health-job-history-telemetry` at `c2e5ebb4730bfabb2a8e9bed33b4235395a98c30`. `github` reports it open, mergeable and unmerged; no hosted workflow is attached to the feature-base PR. A local isolated combined tree based on #425 plus the ten unique #477 commits passed `node --check frontend/overview-source-history.js`, focused overview-source-history UI suite (10/10), focused backend tests `network health-history regression test file health scheduler regression test file` (15 passed, 1 warning), and `git diff --check`. Full backend suite evidence remains on #425 exact head, not the combined PR. S11.5 remains IN PROGRESS pending review, authorized dependency integration and production verification.",
-          "next": "After #404 integration, run hosted combined UI/backend checks and complete the broader command-centre acceptance criteria.",
+          "evidence": "PR #477 exact current head `0648debabaadcf1edc2fc9ba4041ba78c3c8b543` on the feature base from PR #404 `5f9284bb73c819bf974c87193d78d00e9d878949`. Current-head `node --check frontend/overview-source-history.js`, test-script syntax, focused UI tests (10/10), and diff check all passed. The previous 8/8 result was on older head c0779fd and is not reused. No hosted workflows are returned for this feature-base PR. PR remains open; S11.5 is IN PROGRESS pending #404 integration, hosted compatibility testing, reviewer acceptance and production verification. 2026-12-16 dependency reconciliation: UI PR #477 remains open at exact head `0648debabaadcf1edc2fc9ba4041ba78c3c8b543` and targets feature base `feat/s2-8-source-health-history` from PR #404 head `5f9284bb73c819bf974c87193d78d00e9d878949`. Focused UI tests remain 10/10; no hosted workflows are attached to that feature-base PR. Backend PR #425 head `c2e5ebb4730bfabb2a8e9bed33b4235395a98c30` is the broader main-targeted health-history candidate and all six exact-head workflows pass. Combined UI/backend verification against #425 is not established; retarget/rebase and hosted compatibility checks remain before review. No status change. 2026-12-16 exact-head CI refresh for PR #404 (5f9284bb73c819bf974c87193d78d00e9d878949): live network failure (run 48998024533), security success (run 48998024541), frontend success (run 48998024563), browser success (run 48998024530), commercial success (run 48998024555), backend success (run 48998024562). 2026-12-16 exact-head CI refresh for PR #425 (c2e5ebb4730bfabb2a8e9bed33b4235395a98c30): live network success (run 49018102063), frontend success (run 49018101960), commercial success (run 49018101989), security success (run 49018102044), browser success (run 49018101967), backend success (run 49018101959). 2026-12-16 17:51 UTC integration checkpoint: PR #477 remains at exact head `0648debabaadcf1edc2fc9ba4041ba78c3c8b543` and was retargeted from #404 to PR #425 branch `feat/s2-8-health-job-history-telemetry` at `c2e5ebb4730bfabb2a8e9bed33b4235395a98c30`. `github` reports it open, mergeable and unmerged; no hosted workflow is attached to the feature-base PR. A local isolated combined tree based on #425 plus the ten unique #477 commits passed `node --check frontend/overview-source-history.js`, focused overview-source-history UI suite (10/10), focused backend tests `network health-history regression test file health scheduler regression test file` (15 passed, 1 warning), and `git diff --check`. Full backend suite evidence remains on #425 exact head, not the combined PR. S11.5 remains IN PROGRESS pending review, authorized dependency integration and production verification. Current stack verification 2026-12-17: PR #477 exact head 49e5aadfc17591bbfac275d97f1589105ff7ff09 now includes current #425 backend head c2e5ebb4730bfabb2a8e9bed33b4235395a98c30 through a normal merge commit; GitHub confirms the PR targets that current feature branch. Combined backend tests passed 15/15 (1 existing warning), focused UI tests 10/10, JS syntax and diff checks passed. GitHub reports no hosted runs for this feature-base head. PR remains open/unmerged; main-targeted hosted compatibility and production verification remain.",
+          "next": "Run main-targeted hosted compatibility checks after owner-authorized stack integration; then verify the stored source-health history on production.",
           "active_execution": {
             "agent_id": "/root/frontend_s55",
             "role": "Frontend Engineering",
@@ -6960,6 +6960,38 @@
           "evidence_history": [
             "2026-12-16 refresh: current PR #477 head 0648deb differs from the commit with recorded 8/8 tests; no hosted workflows. No test result carried forward.",
             "2026-12-16 03:57 UTC: verified current PR #477 head 0648deb; syntax and focused UI tests passed 10/10, diff clean. GitHub has no hosted run on feature-base PR. Earlier 8/8 evidence on c0779fd remains historical only; no status promotion."
+          ],
+          "verified_checkpoints": [
+            {
+              "checkpoint_id": "S11.5-current-health-base-49e5aad-local-tests",
+              "verified_at": "2026-12-16T21:47:17+00:00",
+              "commit_sha": "49e5aadfc17591bbfac275d97f1589105ff7ff09",
+              "summary": "Added the current S2.8 backend head c2e5ebb to the S11.5 UI branch using a normal merge commit. Combined health-history/scheduler backend and UI tests pass. PR #477 remains open on a feature base with no hosted workflow runs.",
+              "tests": [
+                {
+                  "exit_code": 0,
+                  "command": "python -m pytest -q tests/test_network_health_history.py tests/test_health_schedule.py --basetemp=.pr477-backend-tmp (15 passed; 1 existing Starlette/httpx deprecation warning)"
+                },
+                {
+                  "exit_code": 0,
+                  "command": "node --check frontend/overview-source-history.js"
+                },
+                {
+                  "exit_code": 0,
+                  "command": "node --test scripts/tests/test_overview_source_history_ui.cjs (10 passed)"
+                },
+                {
+                  "exit_code": 0,
+                  "command": "git diff --check"
+                }
+              ],
+              "ci": {
+                "status": "not_run",
+                "reason": "PR #477 targets feature branch feat/s2-8-health-job-history-telemetry. GitHub reports no pull_request workflow runs for exact head 49e5aadfc17591bbfac275d97f1589105ff7ff09; main-targeted hosted compatibility verification remains required."
+              },
+              "pull_request": 477,
+              "branch": "feat/s11-5-source-health-history-ui"
+            }
           ]
         },
         {
