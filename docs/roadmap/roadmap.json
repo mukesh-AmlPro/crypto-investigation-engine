@@ -3397,14 +3397,14 @@
               }
             ],
             "agent_active": false,
-            "activity": "Wallet, transaction and case-linked history implemented; combined full backend and UI regressions passed. PR #466 backend/live checks running; PR #471 has no exact-head hosted run. Retention policy unresolved.",
-            "stage": "Local regression passed; backend/live CI running; retention review and dependent UI CI pending",
+            "activity": "PR #466 and dependent PR #471 checkpoint verified: all six #466 hosted workflows passed; #471 has no hosted run on its feature-base head. Case-linked wallet/transaction history and focused regressions are implemented. Retention policy remains undefined.",
+            "stage": "Local backend/UI regressions passed; backend exact-head CI passed; dependent UI hosted CI, retention review and authorized production verification remain",
             "workflow_runs": [
               {
                 "id": 49708848085,
                 "name": "AMLPro Trace Backend Tests",
-                "status": "in_progress",
-                "conclusion": null,
+                "status": "completed",
+                "conclusion": "success",
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49708848085"
               },
               {
@@ -3438,18 +3438,19 @@
               {
                 "id": 49708848109,
                 "name": "AMLPro Live Network Smoke Checks",
-                "status": "in_progress",
-                "conclusion": null,
+                "status": "completed",
+                "conclusion": "success",
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49708848109"
               }
             ],
-            "verified_at": "2026-12-16 03:23 UTC",
+            "verified_at": "2026-12-16 03:26 UTC",
             "stale": false
           },
           "evidence_history": [
             "2026-12-16 S7.11 extension checkpoint: transaction assessment history now uses the existing append-only table with tenant-scoped lookup, deduplicated snapshots and UI history panel; PR #466 a66189c and PR #471 f8bb8d9 remain open. Combined backend suite 1,139 passed/1 warning; focused risk/screening 21/21; UI 9/9. PR #466 live Tier-1 failed because TRON history was HTTP 429 and a transaction fixture was unavailable; PR #471 has no hosted runs. Case scope/retention remain incomplete.",
             "2026-12-16 03:10 UTC: current PR #466 exact head 8650f3229511be7b860d3177deaa47f664efe9dc now passes its live-network workflow 49706962740 (superseding the previous head?s TRON 429/missing fixture failure); backend workflow 49706962808 is in progress, other four checks pass. PR #471 exact head d0f313ffe86d6efeb52196e9e6e5f2a0e3f1e7a5 has no hosted run. Combined local full backend suite 1,140 passed/1 warning and UI suite 9/9. Case scope and retention remain incomplete.",
-            "2026-12-16 03:23 UTC: case-linked history endpoint and case workspace display added; only saved wallet/transaction assessments linked to a case are grouped, with access enforced and no composite score. Backend PR #466 4ef623f; dependent UI PR #471 2c977b3. Full combined backend suite 1,141 passed/1 warning; focused risk/screening 23/23; UI wallet/transaction 9/9 and case 4/4. PR #466 backend/live runs remain in progress; PR #471 has no hosted run. Retention period remains undefined; no acceptance."
+            "2026-12-16 03:23 UTC: case-linked history endpoint and case workspace display added; only saved wallet/transaction assessments linked to a case are grouped, with access enforced and no composite score. Backend PR #466 4ef623f; dependent UI PR #471 2c977b3. Full combined backend suite 1,141 passed/1 warning; focused risk/screening 23/23; UI wallet/transaction 9/9 and case 4/4. PR #466 backend/live runs remain in progress; PR #471 has no hosted run. Retention period remains undefined; no acceptance.",
+            "2026-12-16 03:26 UTC: PR #466 exact head 4ef623fdfccf086c25d50cf7dd7e7e9c974b0693 completed all six hosted workflows successfully (49708848085, 49708848101, 49708848079, 49708848222, 49708848135, 49708848109). Combined full backend suite 1,141 passed/1 warning; focused risk-history/screening 23/23; wallet/transaction UI 9/9 and case UI 4/4; syntax and diff checks passed. Dependent PR #471 exact head 2c977b3ef7946333636676f03418b84f375d2e66 has no hosted run on its feature-base head. Both PRs remain open/unmerged; S7.11 stays IN PROGRESS because retention policy, dependent hosted validation, review/integration and production evidence are incomplete."
           ]
         },
         {
