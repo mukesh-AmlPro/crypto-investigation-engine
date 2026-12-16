@@ -13,7 +13,7 @@ from app.chains.base import ChainError, now_iso
 from app.chains.registry import ORDER, UnknownNetwork, all_networks, get_adapter
 from app.chains.validation import InvalidAddress
 from app.db import connect
-from app.intel import account_clustering, clustering, crosschain, incidents, reports, risk, sanctions
+from app.intel import account_clustering, assistant, clustering, crosschain, incidents, reports, risk, sanctions
 from app.intel.labels import labels_for
 from app.intel.profile import build_profile, summarise
 from app.intel.trace import trace as run_trace
@@ -178,6 +178,7 @@ async def transaction_investigation(network: str = NET, tx_hash: str = Path(...,
     tx["parties"] = [{"address": p, "sanctions": screens[p]["classification"], "labels": labels.get(p, [])} for p in parties]
     tx["risk"] = risk.transaction_risk(tx["transfers"], screens, participants=parties) if dataset else {
         "band": "Insufficient data", "explanation": "No sanctions dataset ingested yet.", "disclaimer": risk.DISCLAIMER}
+    tx["assistant"] = assistant.explain_transaction(tx)
     return tx
 
 

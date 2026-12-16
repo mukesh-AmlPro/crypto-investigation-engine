@@ -262,6 +262,10 @@ def test_transaction_investigation_includes_top_level_parties_in_risk(monkeypatc
     assert payload["risk"]["parties_screened"] == 2
     assert payload["risk"]["band"] == "Critical"
     assert [item["address"] for item in payload["risk"]["flagged_parties"]] == [SANCTIONED]
+    assert payload["assistant"]["status"] == "ok"
+    assert payload["assistant"]["evidence"][0]["tx_hash"] == "test-transaction-hash-002"
+    assert payload["assistant"]["evidence"][0]["source"] == "TEST FIXTURE"
+    assert payload["assistant"]["findings"][0]["evidence_ids"] == ["E1"]
     with connect() as db:
         row = db.execute(
             "SELECT metric,status FROM search_usage WHERE user_id='admin-1'"

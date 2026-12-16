@@ -70,6 +70,39 @@ def test_retrieved_grouped_references_get_stable_evidence_ids():
     assert [e["tx_hash"] for e in out["evidence"]] == ["a", "b"]
 
 
+def test_transaction_explanation_cites_each_returned_provider_record_without_risk_claims():
+    result = assistant.explain_transaction({
+        "network": "bitcoin", "tx_hash": "fixture-transaction-hash-001", "source": "TEST FIXTURE",
+        "retrieved_at": "2026-12-17T00:00:00+00:00", "status": "confirmed", "block": 100,
+        "transfers": [{"network": "bitcoin", "tx_hash": "fixture-transaction-hash-001",
+                       "from_address": "sender", "to_address": "receiver", "amount": "1.25",
+                       "asset": "BTC", "source": "TEST FIXTURE"}],
+    })
+    assert result["status"] == "ok"
+    assert result["evidence"][0]["id"] == "E1"
+    assert result["evidence"][1]["id"] == "E2"
+    assert result["findings"][0]["evidence_ids"] == ["E1"]
+    assert result["findings"][1]["evidence_ids"] == ["E2"]
+    assert "1.25 BTC" in result["findings"][1]["statement"]
+    assert "risk" not in " ".join(f["statement"].lower() for f in result["findings"])
+    assert result["notice"].startswith("Evidence-grounded")
+
+
+def test_transaction_explanation_discloses_unknown_source_and_bounded_transfer_omission():
+    result = assistant.explain_transaction({"network": "bitcoin", "tx_hash": "fixture-hash-002",
+                                            "transfers": [{"amount": "1"}, {"amount": "2"}]}, max_transfers=1)
+    assert len(result["evidence"]) == 2
+    assert any("unknown source" in gap for gap in result["data_gaps"])
+    assert any("first 1 of 2" in gap for gap in result["data_gaps"])
+
+
+def test_transaction_explanation_withholds_when_network_or_hash_is_missing():
+    result = assistant.explain_transaction({"source": "TEST FIXTURE", "transfers": [{"amount": "1"}]})
+    assert result["status"] == "insufficient_evidence"
+    assert result["findings"] == [] and result["evidence"] == []
+    assert result["data_gaps"]
+
+
 def test_missing_evidence_and_provider_failure_are_not_a_clean_result():
     failed = assistant.analyse([], ME, "ethereum", coverage={"history_error": "Etherscan is unreachable"})
     assert failed["status"] == "provider_failure" and failed["findings"] == []
