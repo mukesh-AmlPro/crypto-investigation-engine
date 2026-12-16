@@ -5468,6 +5468,94 @@
               },
               "pull_request": 462,
               "branch": "feat/s9-6-wallet-evidence-citations"
+            },
+            {
+              "checkpoint_id": "S9.6-selected-path-068c319d",
+              "verified_at": "2026-12-16T20:50:25+00:00",
+              "commit_sha": "068c319d14a67f4f165086f2d42432f3edbf4eec",
+              "summary": "Added bounded selected-target-path explanation to existing PR #462. Statements are limited to provider-returned transfer records on each adjacent path step, with stable evidence IDs, source/network/transaction metadata, withheld unsupported steps, and explicit partial/no-path coverage gaps. UI escapes displayed values and avoids ownership, intent, guilt, or proof-of-absence claims. PR remains open and unmerged; exact-head CI is still running.",
+              "tests": [
+                {
+                  "exit_code": 0,
+                  "command": "python -m pytest -q tests/test_assistant_evidence.py tests/test_intel.py tests/test_completeness_playbooks.py (53 passed; 1 Starlette/httpx deprecation warning)"
+                },
+                {
+                  "exit_code": 0,
+                  "command": "node --test scripts/tests/test_selected_path_explanation_ui.cjs scripts/tests/test_transaction_assistant_ui.cjs (4 passed)"
+                },
+                {
+                  "exit_code": 0,
+                  "command": "node --check every frontend/*.js; py_compile changed backend/test files; git diff --check"
+                }
+              ],
+              "ci": {
+                "status": "pending",
+                "commit_sha": "068c319d14a67f4f165086f2d42432f3edbf4eec",
+                "workflow_runs": [
+                  {
+                    "name": "Tier-1 end-to-end (BTC, ETH, TRON)",
+                    "status": "pending",
+                    "commit_sha": "068c319d14a67f4f165086f2d42432f3edbf4eec",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49901463474"
+                  },
+                  {
+                    "name": "Verify all registered networks with public sources",
+                    "status": "pending",
+                    "commit_sha": "068c319d14a67f4f165086f2d42432f3edbf4eec",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49901463474"
+                  },
+                  {
+                    "name": "entitlement-tests",
+                    "status": "success",
+                    "commit_sha": "068c319d14a67f4f165086f2d42432f3edbf4eec",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49901464114"
+                  },
+                  {
+                    "name": "Verify configured public blockchain sources",
+                    "status": "pending",
+                    "commit_sha": "068c319d14a67f4f165086f2d42432f3edbf4eec",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49901463474"
+                  },
+                  {
+                    "name": "syntax",
+                    "status": "success",
+                    "commit_sha": "068c319d14a67f4f165086f2d42432f3edbf4eec",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49901464151"
+                  },
+                  {
+                    "name": "Stored XSS (Chromium, real API)",
+                    "status": "pending",
+                    "commit_sha": "068c319d14a67f4f165086f2d42432f3edbf4eec",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49901463700"
+                  },
+                  {
+                    "name": "security-tests",
+                    "status": "success",
+                    "commit_sha": "068c319d14a67f4f165086f2d42432f3edbf4eec",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49901463497"
+                  },
+                  {
+                    "name": "test",
+                    "status": "pending",
+                    "commit_sha": "068c319d14a67f4f165086f2d42432f3edbf4eec",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49901463499"
+                  },
+                  {
+                    "name": "dependency-audit",
+                    "status": "success",
+                    "commit_sha": "068c319d14a67f4f165086f2d42432f3edbf4eec",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49901463497"
+                  },
+                  {
+                    "name": "windows-regression",
+                    "status": "pending",
+                    "commit_sha": "068c319d14a67f4f165086f2d42432f3edbf4eec",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49901463499"
+                  }
+                ]
+              },
+              "pull_request": 462,
+              "branch": "feat/s9-6-wallet-evidence-citations"
             }
           ]
         },
