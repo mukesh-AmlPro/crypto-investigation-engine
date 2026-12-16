@@ -5376,7 +5376,7 @@
           "verified_checkpoints": [
             {
               "checkpoint_id": "S9.6-transaction-records-8d8335d5",
-              "verified_at": "2026-12-16T20:27:00+00:00",
+              "verified_at": "2026-12-16T20:34:23+00:00",
               "commit_sha": "8d8335d5291ae904c6288c188f929ceb420bb8dc",
               "summary": "Added evidence-grounded transaction details to the existing S9.6 wallet-assistant PR. The API and Explorer summarize only provider-returned transaction and transfer records, attach stable evidence IDs and source metadata, bound transfer output, and disclose missing provenance/omissions. No risk, ownership, intent, guilt, or safety inference is added. Selected-path explanation remains outstanding; PR is open and unmerged.",
               "tests": [
@@ -5407,13 +5407,13 @@
                   {
                     "name": "Verify configured public blockchain sources",
                     "commit_sha": "8d8335d5291ae904c6288c188f929ceb420bb8dc",
-                    "status": "in_progress",
+                    "status": "success",
                     "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49896409150"
                   },
                   {
                     "name": "Verify all registered networks with public sources",
                     "commit_sha": "8d8335d5291ae904c6288c188f929ceb420bb8dc",
-                    "status": "in_progress",
+                    "status": "success",
                     "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49896409150"
                   },
                   {
