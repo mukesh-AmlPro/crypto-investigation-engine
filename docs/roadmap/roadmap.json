@@ -7047,7 +7047,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "Remote main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`: `backend/tests/test_home_tour.py` passed (11 passed; one Starlette/httpx deprecation warning), but review identified broader homepage claims that overstated uniform network coverage. Follow-up is included in open PR #411, exact head `9b8d49ada3fc73b7f8f06e00463b55cec6b97f42`: removed the blanket ‘every capability is live’ and 37-network tracing statements, and disclosed per-network coverage/provider health and observed-history limits. Focused exact-head local suite passed 13 tests/1 Starlette-httpx deprecation warning; `git diff --check` passed. Hosted workflows for this head are pending; the earlier #411 head workflows do not apply. No merge/deployment occurred. Status is IN PROGRESS because the correction remains unmerged. 2026-12-16: PR #411 exact head `9b8d49ada3fc73b7f8f06e00463b55cec6b97f42` covers this public claim correction. Local `backend/tests/test_home_tour.py`: 13 passed/1 Starlette-httpx deprecation warning; all six exact-head workflows passed (backend 49685045094, frontend 49685044746, security 49685044852, browser 49685044571, commercial 49685044821, live 49685045162). PR remains open/draft/unmerged. Public production rendering/accessibility verification remains outstanding; status stays IN PROGRESS. 2026-12-17 IST production recheck (read-only GET): the deployed homepage still serves the meta-description claim “across 37 blockchain networks,” the CTA “See a live 3D trace,” and a static 37/blockchains-supported hero. Its adjacent scene label says the visualization is illustrative and not live. The deployed public network API returned 37 enabled records and 3 disabled records; enabled-record statuses were LIVE 35, DEGRADED 1, OFFLINE 1. These status observations do not establish complete tracing capability. PR #411 contains a copy correction but remains unmerged and undeployed; production claim acceptance therefore remains outstanding.",
+          "evidence": "Remote main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`: `backend/tests/test_home_tour.py` passed (11 passed; one Starlette/httpx deprecation warning), but review identified broader homepage claims that overstated uniform network coverage. Follow-up is included in open PR #411, exact head `9b8d49ada3fc73b7f8f06e00463b55cec6b97f42`: removed the blanket ‘every capability is live’ and 37-network tracing statements, and disclosed per-network coverage/provider health and observed-history limits. Focused exact-head local suite passed 13 tests/1 Starlette-httpx deprecation warning; `git diff --check` passed. Hosted workflows for this head are pending; the earlier #411 head workflows do not apply. No merge/deployment occurred. Status is IN PROGRESS because the correction remains unmerged. 2026-12-16: PR #411 exact head `9b8d49ada3fc73b7f8f06e00463b55cec6b97f42` covers this public claim correction. Local `backend/tests/test_home_tour.py`: 13 passed/1 Starlette-httpx deprecation warning; all six exact-head workflows passed (backend 49685045094, frontend 49685044746, security 49685044852, browser 49685044571, commercial 49685044821, live 49685045162). PR remains open/draft/unmerged. Public production rendering/accessibility verification remains outstanding; status stays IN PROGRESS. 2026-12-17 IST production recheck (read-only GET): the deployed homepage still serves the meta-description claim “across 37 blockchain networks,” the CTA “See a live 3D trace,” and a static 37/blockchains-supported hero. Its adjacent scene label says the visualization is illustrative and not live. The deployed public network API returned 37 enabled records and 3 disabled records; enabled-record statuses were LIVE 35, DEGRADED 1, OFFLINE 1. These status observations do not establish complete tracing capability. PR #411 contains a copy correction but remains unmerged and undeployed; production claim acceptance therefore remains outstanding. Current-head reconciliation 2026-12-17: PR #411 exact head a67da93ae23377a793374998b1268f4e8c201fd0 passed the focused homepage suite (14 passed, 1 existing Starlette/httpx deprecation warning), frontend home.js syntax check, diff check, and all six exact-head hosted workflows. PR remains open/unmerged. The read-only production check still found the 37-network claim, so public-claim acceptance remains outstanding.",
           "next": "Await authorized review/integration of PR #411; then verify the public homepage claims, accessibility and rendering in the authorized production acceptance pass.",
           "verified_checkpoints": [
             {
@@ -7187,6 +7187,70 @@
                 ]
               },
               "pull_request": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/411",
+              "branch": "feat/s12-9-homepage-consolidation"
+            },
+            {
+              "checkpoint_id": "S12.7-home-claims-a67da93-ci-success",
+              "verified_at": "2026-12-16T21:38:48+00:00",
+              "commit_sha": "a67da93ae23377a793374998b1268f4e8c201fd0",
+              "summary": "PR #411 current head updates public homepage claims and tour content. Focused homepage tests pass and all six exact-head workflows pass. Production still serves an inaccurate 37-network claim; PR remains open/unmerged and acceptance is not satisfied.",
+              "tests": [
+                {
+                  "exit_code": 0,
+                  "command": "python -m pytest -q tests/test_home_tour.py --basetemp=.pr411-pytest-tmp (14 passed; 1 Starlette/httpx deprecation warning)"
+                },
+                {
+                  "exit_code": 0,
+                  "command": "node --check ../frontend/home.js"
+                },
+                {
+                  "exit_code": 0,
+                  "command": "git diff --check"
+                }
+              ],
+              "ci": {
+                "status": "success",
+                "commit_sha": "a67da93ae23377a793374998b1268f4e8c201fd0",
+                "workflow_runs": [
+                  {
+                    "name": "AMLPro Browser Security Check",
+                    "status": "success",
+                    "commit_sha": "a67da93ae23377a793374998b1268f4e8c201fd0",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49876185136"
+                  },
+                  {
+                    "name": "AMLPro Live Network Smoke Checks",
+                    "status": "success",
+                    "commit_sha": "a67da93ae23377a793374998b1268f4e8c201fd0",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49876185107"
+                  },
+                  {
+                    "name": "AMLPro Trace Backend Tests",
+                    "status": "success",
+                    "commit_sha": "a67da93ae23377a793374998b1268f4e8c201fd0",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49876185232"
+                  },
+                  {
+                    "name": "AMLPro Frontend Syntax Checks",
+                    "status": "success",
+                    "commit_sha": "a67da93ae23377a793374998b1268f4e8c201fd0",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49876185138"
+                  },
+                  {
+                    "name": "AMLPro Security Checks",
+                    "status": "success",
+                    "commit_sha": "a67da93ae23377a793374998b1268f4e8c201fd0",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49876185130"
+                  },
+                  {
+                    "name": "AMLPro Commercial Entitlements Tests",
+                    "status": "success",
+                    "commit_sha": "a67da93ae23377a793374998b1268f4e8c201fd0",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49876185200"
+                  }
+                ]
+              },
+              "pull_request": 411,
               "branch": "feat/s12-9-homepage-consolidation"
             }
           ],
@@ -7387,7 +7451,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "[PR #411](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/411), current exact head `9b8d49ada3fc73b7f8f06e00463b55cec6b97f42`, passed all six exact-head hosted workflows (backend, frontend syntax, security, browser security, commercial entitlements and live network; run IDs 49685045094, 49685044746, 49685044852, 49685044571, 49685044821, 49685045162). Focused exact-head local `test_home_tour.py`: 13 passed with 1 Starlette/httpx deprecation warning; `git diff --check` passed. The commit removes blanket live/37-network coverage claims and discloses per-network coverage/provider health and observed-history limits. PR remains open/unmerged; review and production behavior remain. Status IN PROGRESS. 2026-12-16: PR #411 exact head `9b8d49ada3fc73b7f8f06e00463b55cec6b97f42` covers this public claim correction. Local `backend/tests/test_home_tour.py`: 13 passed/1 Starlette-httpx deprecation warning; all six exact-head workflows passed (backend 49685045094, frontend 49685044746, security 49685044852, browser 49685044571, commercial 49685044821, live 49685045162). PR remains open/draft/unmerged. Public production rendering/accessibility verification remains outstanding; status stays IN PROGRESS.",
+          "evidence": "[PR #411](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/411), current exact head `9b8d49ada3fc73b7f8f06e00463b55cec6b97f42`, passed all six exact-head hosted workflows (backend, frontend syntax, security, browser security, commercial entitlements and live network; run IDs 49685045094, 49685044746, 49685044852, 49685044571, 49685044821, 49685045162). Focused exact-head local `test_home_tour.py`: 13 passed with 1 Starlette/httpx deprecation warning; `git diff --check` passed. The commit removes blanket live/37-network coverage claims and discloses per-network coverage/provider health and observed-history limits. PR remains open/unmerged; review and production behavior remain. Status IN PROGRESS. 2026-12-16: PR #411 exact head `9b8d49ada3fc73b7f8f06e00463b55cec6b97f42` covers this public claim correction. Local `backend/tests/test_home_tour.py`: 13 passed/1 Starlette-httpx deprecation warning; all six exact-head workflows passed (backend 49685045094, frontend 49685044746, security 49685044852, browser 49685044571, commercial 49685044821, live 49685045162). PR remains open/draft/unmerged. Public production rendering/accessibility verification remains outstanding; status stays IN PROGRESS. Current-head reconciliation 2026-12-17: PR #411 exact head a67da93ae23377a793374998b1268f4e8c201fd0 passed the focused homepage/module-tour suite (14 passed, 1 existing Starlette/httpx deprecation warning), frontend home.js syntax check, diff check, and all six exact-head hosted workflows. PR remains open/unmerged; production rendering and review remain pending.",
           "next": "Await authorized review/integration of PR #411; then verify the public homepage claims, accessibility and rendering in the authorized production acceptance pass.",
           "active_execution": {
             "agent_id": "/root",
@@ -7516,6 +7580,70 @@
                 ]
               },
               "pull_request": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/411",
+              "branch": "feat/s12-9-homepage-consolidation"
+            },
+            {
+              "checkpoint_id": "S12.9-home-consolidation-a67da93-ci-success",
+              "verified_at": "2026-12-16T21:39:08+00:00",
+              "commit_sha": "a67da93ae23377a793374998b1268f4e8c201fd0",
+              "summary": "PR #411 current head consolidates homepage resources and module-tour content. Focused homepage tests and all six exact-head workflows pass. PR remains open/unmerged; production rendering and review acceptance remain pending.",
+              "tests": [
+                {
+                  "exit_code": 0,
+                  "command": "python -m pytest -q tests/test_home_tour.py --basetemp=.pr411-pytest-tmp (14 passed; 1 Starlette/httpx deprecation warning)"
+                },
+                {
+                  "exit_code": 0,
+                  "command": "node --check ../frontend/home.js"
+                },
+                {
+                  "exit_code": 0,
+                  "command": "git diff --check"
+                }
+              ],
+              "ci": {
+                "status": "success",
+                "commit_sha": "a67da93ae23377a793374998b1268f4e8c201fd0",
+                "workflow_runs": [
+                  {
+                    "name": "AMLPro Browser Security Check",
+                    "status": "success",
+                    "commit_sha": "a67da93ae23377a793374998b1268f4e8c201fd0",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49876185136"
+                  },
+                  {
+                    "name": "AMLPro Live Network Smoke Checks",
+                    "status": "success",
+                    "commit_sha": "a67da93ae23377a793374998b1268f4e8c201fd0",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49876185107"
+                  },
+                  {
+                    "name": "AMLPro Trace Backend Tests",
+                    "status": "success",
+                    "commit_sha": "a67da93ae23377a793374998b1268f4e8c201fd0",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49876185232"
+                  },
+                  {
+                    "name": "AMLPro Frontend Syntax Checks",
+                    "status": "success",
+                    "commit_sha": "a67da93ae23377a793374998b1268f4e8c201fd0",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49876185138"
+                  },
+                  {
+                    "name": "AMLPro Security Checks",
+                    "status": "success",
+                    "commit_sha": "a67da93ae23377a793374998b1268f4e8c201fd0",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49876185130"
+                  },
+                  {
+                    "name": "AMLPro Commercial Entitlements Tests",
+                    "status": "success",
+                    "commit_sha": "a67da93ae23377a793374998b1268f4e8c201fd0",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49876185200"
+                  }
+                ]
+              },
+              "pull_request": 411,
               "branch": "feat/s12-9-homepage-consolidation"
             }
           ]
