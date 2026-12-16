@@ -6,11 +6,18 @@ import re
 from pathlib import Path
 
 import pytest
+import subprocess
 
 ROOT = Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location("roadmap", ROOT / "scripts" / "roadmap.py")
 roadmap = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(roadmap)
+
+checkpoint_spec = importlib.util.spec_from_file_location(
+    "record_roadmap_checkpoint", ROOT / "scripts" / "record_roadmap_checkpoint.py"
+)
+checkpoint_recorder = importlib.util.module_from_spec(checkpoint_spec)
+checkpoint_spec.loader.exec_module(checkpoint_recorder)
 
 
 def test_roadmap_md_is_in_sync_with_the_json():
@@ -167,3 +174,80 @@ def test_release_register_requires_both_accepted_status_and_evidence():
     assert item["id"] in roadmap.release_readiness(data)["outstanding_evidence"]
     item.update(status="TESTING", evidence="Synthetic test fixture")
     assert item["id"] in roadmap.release_readiness(data)["outstanding_evidence"]
+
+
+def test_verified_checkpoint_updates_evidence_and_progress_without_changing_status():
+    data = roadmap.load()
+    task = next(item for section in data["sections"] for item in section["items"] if item["id"] == "S2.8")
+    original_status = task["status"]
+    original_summary = roadmap.progress_summary(data)
+    commit = subprocess.run(
+        ["git", "-C", str(ROOT), "rev-parse", "HEAD"], capture_output=True, text=True, check=True
+    ).stdout.strip()
+    checkpoint = {
+        "checkpoint_id": "test-roadmap-sync-001",
+        "task_id": task["id"],
+        "commit_sha": commit,
+        "summary": "Verified focused task checkpoint.",
+        "tests": [{"command": "pytest focused", "exit_code": 0}],
+        "ci": {"status": "not_run", "reason": "Local unit test fixture."},
+    }
+    assert checkpoint_recorder.validate_checkpoint(checkpoint, ROOT) == checkpoint
+    assert checkpoint_recorder.record(checkpoint, data) is True
+    assert checkpoint_recorder.record(checkpoint, data) is False
+    assert task["status"] == original_status
+    assert roadmap.progress_summary(data) == original_summary
+    assert len(task["verified_checkpoints"]) == 1
+    assert task["verified_checkpoints"][0]["commit_sha"] == commit
+
+
+def test_checkpoint_rejects_unverified_or_unscoped_evidence():
+    data = roadmap.load()
+    commit = subprocess.run(
+        ["git", "-C", str(ROOT), "rev-parse", "HEAD"], capture_output=True, text=True, check=True
+    ).stdout.strip()
+    checkpoint = {
+        "checkpoint_id": "test-roadmap-sync-002",
+        "task_id": "S2.8",
+        "commit_sha": commit,
+        "summary": "Test checkpoint.",
+        "tests": [{"command": "pytest focused", "exit_code": 1}],
+        "ci": {"status": "not_run", "reason": "Local fixture."},
+    }
+    with pytest.raises(ValueError, match="exit_code 0"):
+        checkpoint_recorder.validate_checkpoint(checkpoint, ROOT)
+    checkpoint["tests"][0]["exit_code"] = 0
+    checkpoint["task_id"] = "S99.99"
+    assert checkpoint_recorder.validate_checkpoint(checkpoint, ROOT) == checkpoint
+    with pytest.raises(ValueError, match="unknown roadmap task ID"):
+        checkpoint_recorder.record(checkpoint, data)
+
+
+def test_checkpoint_requires_exact_head_ci_runs_and_all_pass_for_success():
+    commit = subprocess.run(
+        ["git", "-C", str(ROOT), "rev-parse", "HEAD"], capture_output=True, text=True, check=True
+    ).stdout.strip()
+    checkpoint = {
+        "checkpoint_id": "test-roadmap-sync-003",
+        "task_id": "S2.8",
+        "commit_sha": commit,
+        "summary": "CI validation fixture.",
+        "tests": [{"command": "pytest focused", "exit_code": 0}],
+        "ci": {
+            "status": "success",
+            "workflow_runs": [{
+                "name": "backend",
+                "status": "success",
+                "commit_sha": commit,
+                "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/123",
+            }],
+        },
+    }
+    assert checkpoint_recorder.validate_checkpoint(checkpoint, ROOT) == checkpoint
+    checkpoint["ci"]["workflow_runs"][0]["commit_sha"] = "0" * 40
+    with pytest.raises(ValueError, match="matching commit SHA"):
+        checkpoint_recorder.validate_checkpoint(checkpoint, ROOT)
+    checkpoint["ci"]["workflow_runs"][0]["commit_sha"] = commit
+    checkpoint["ci"]["workflow_runs"][0]["status"] = "pending"
+    with pytest.raises(ValueError, match="all recorded workflows passed"):
+        checkpoint_recorder.validate_checkpoint(checkpoint, ROOT)

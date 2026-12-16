@@ -2,6 +2,8 @@
 
 **Repository:** mukesh-AmlPro/crypto-investigation-engine (private). GitHub `main` is the source of truth. Read ROADMAP.md (status and %), docs/roadmap/ANALYSIS.md (plan and open decisions) and NEXT_ACTION.md first. Update `docs/roadmap/roadmap.json` and run `python scripts/roadmap.py` whenever an item changes status.
 
+**Verified checkpoint sync:** after recording task-specific implementation evidence, create a checkpoint JSON and run `python scripts/record_roadmap_checkpoint.py <checkpoint.json>`. The command validates the full local commit SHA, successful local test exit codes and exact-head CI metadata when CI passed, records the checkpoint under the existing task ID, then regenerates `docs/roadmap/roadmap.json` progress summary, `ROADMAP.md`, and `docs/AMLPRO_MASTER_PROGRESS.md` together. It never changes task status or acceptance. Use CI `not_run` with a reason when hosted checks are unavailable; never label an unobserved result successful. Run `python scripts/roadmap.py --check` and the roadmap tests before publishing.
+
 ## Architecture in one minute
 - `backend/app/chains/` — one normalised adapter per network (`utxo.py`, `evm.py`, `account.py`), validators (`validation.py`), registry, health checks, `/api/v1/chains` routes. Adapters never fabricate data; they raise typed errors (`base.py`).
 - `backend/app/intel/` — labels, OFAC sanctions ingestion, wallet profile, behaviour rules, risk engine, tracing, cross-chain, workspace (watchlists/investigations), reports, `/api/v1/intel|labels|workspace` routes.
