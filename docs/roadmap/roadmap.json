@@ -2681,6 +2681,65 @@
               },
               "pull_request": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/437",
               "branch": "feat/s4-6-transaction-views-summary"
+            },
+            {
+              "checkpoint_id": "S4.6-transaction-summary-263db80-local",
+              "verified_at": "2026-12-16T22:36:25+00:00",
+              "commit_sha": "263db80fe1e409683e99d0eb165754e7719b59ee",
+              "summary": "Revalidated PR #437 transaction summary at current exact head. Focused UI tests pass 7/7 and all six exact-head hosted workflows pass. The page preserves technical and raw panels; receipt/production verification and review remain, so S4.6 stays IN PROGRESS.",
+              "tests": [
+                {
+                  "exit_code": 0,
+                  "command": "node --test scripts/tests/test_tx_views_ui.cjs (7 passed)"
+                },
+                {
+                  "exit_code": 0,
+                  "command": "node --check frontend/intel.js; node --check scripts/tests/test_tx_views_ui.cjs; git diff --check"
+                }
+              ],
+              "ci": {
+                "status": "success",
+                "workflow_runs": [
+                  {
+                    "status": "success",
+                    "name": "AMLPro Frontend Syntax Checks",
+                    "commit_sha": "263db80fe1e409683e99d0eb165754e7719b59ee",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49120082406"
+                  },
+                  {
+                    "status": "success",
+                    "name": "AMLPro Commercial Entitlements Tests",
+                    "commit_sha": "263db80fe1e409683e99d0eb165754e7719b59ee",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49120082317"
+                  },
+                  {
+                    "status": "success",
+                    "name": "AMLPro Security Checks",
+                    "commit_sha": "263db80fe1e409683e99d0eb165754e7719b59ee",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49120082329"
+                  },
+                  {
+                    "status": "success",
+                    "name": "AMLPro Browser Security Check",
+                    "commit_sha": "263db80fe1e409683e99d0eb165754e7719b59ee",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49120082341"
+                  },
+                  {
+                    "status": "success",
+                    "name": "AMLPro Live Network Smoke Checks",
+                    "commit_sha": "263db80fe1e409683e99d0eb165754e7719b59ee",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49120082385"
+                  },
+                  {
+                    "status": "success",
+                    "name": "AMLPro Trace Backend Tests",
+                    "commit_sha": "263db80fe1e409683e99d0eb165754e7719b59ee",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49120082388"
+                  }
+                ]
+              },
+              "pull_request": 437,
+              "branch": "feat/s4-6-transaction-views-summary"
             }
           ]
         },
