@@ -5526,12 +5526,12 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "Remote main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`: `backend/tests/test_home_tour.py` passed (11 passed; one Starlette/httpx deprecation warning), but review identified broader homepage claims that overstated uniform network coverage. Follow-up is included in open PR #411, exact head `9b8d49ada3fc73b7f8f06e00463b55cec6b97f42`: removed the blanket ‘every capability is live’ and 37-network tracing statements, and disclosed per-network coverage/provider health and observed-history limits. Focused exact-head local suite passed 13 tests/1 Starlette-httpx deprecation warning; `git diff --check` passed. Hosted workflows for this head are pending; the earlier #411 head workflows do not apply. No merge/deployment occurred. Status is IN PROGRESS because the correction remains unmerged. 2026-12-16: PR #411 exact head `9b8d49ada3fc73b7f8f06e00463b55cec6b97f42` covers this public claim correction. Local `backend/tests/test_home_tour.py`: 13 passed/1 Starlette-httpx deprecation warning; all six exact-head workflows passed (backend 49685045094, frontend 49685044746, security 49685044852, browser 49685044571, commercial 49685044821, live 49685045162). PR remains open/draft/unmerged. Public production rendering/accessibility verification remains outstanding; status stays IN PROGRESS.",
+          "evidence": "Remote main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`: `backend/tests/test_home_tour.py` passed (11 passed; one Starlette/httpx deprecation warning), but review identified broader homepage claims that overstated uniform network coverage. Follow-up is included in open PR #411, exact head `9b8d49ada3fc73b7f8f06e00463b55cec6b97f42`: removed the blanket ‘every capability is live’ and 37-network tracing statements, and disclosed per-network coverage/provider health and observed-history limits. Focused exact-head local suite passed 13 tests/1 Starlette-httpx deprecation warning; `git diff --check` passed. Hosted workflows for this head are pending; the earlier #411 head workflows do not apply. No merge/deployment occurred. Status is IN PROGRESS because the correction remains unmerged. 2026-12-16: PR #411 exact head `9b8d49ada3fc73b7f8f06e00463b55cec6b97f42` covers this public claim correction. Local `backend/tests/test_home_tour.py`: 13 passed/1 Starlette-httpx deprecation warning; all six exact-head workflows passed (backend 49685045094, frontend 49685044746, security 49685044852, browser 49685044571, commercial 49685044821, live 49685045162). PR remains open/draft/unmerged. Public production rendering/accessibility verification remains outstanding; status stays IN PROGRESS. 2026-12-17 IST production recheck (read-only GET): the deployed homepage still serves the meta-description claim “across 37 blockchain networks,” the CTA “See a live 3D trace,” and a static 37/blockchains-supported hero. Its adjacent scene label says the visualization is illustrative and not live. The deployed public network API returned 37 enabled records and 3 disabled records; enabled-record statuses were LIVE 35, DEGRADED 1, OFFLINE 1. These status observations do not establish complete tracing capability. PR #411 contains a copy correction but remains unmerged and undeployed; production claim acceptance therefore remains outstanding.",
           "next": "Verify exact-head hosted workflows; integrate after review; perform the documented production rendering and public-claim check after authorized deployment",
           "verified_checkpoints": [
             {
               "checkpoint_id": "S12.7-a67da93-focused",
-              "verified_at": "2026-12-16T18:49:08+00:00",
+              "verified_at": "2026-12-16T18:51:51+00:00",
               "commit_sha": "a67da93ae23377a793374998b1268f4e8c201fd0",
               "summary": "Corrected public network and demo claims in PR #411: count is labeled registered networks, the hero says supported networks without a fixed count, and the 3D link identifies the visualization as illustrative. Production still serves the prior wording; PR remains unmerged, so S12.7 stays IN PROGRESS.",
               "tests": [
@@ -5569,12 +5569,6 @@
                     "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49876185107"
                   },
                   {
-                    "name": "AMLPro Browser Security Check",
-                    "status": "in_progress",
-                    "commit_sha": "a67da93ae23377a793374998b1268f4e8c201fd0",
-                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49876185136"
-                  },
-                  {
                     "name": "AMLPro Frontend Syntax Checks",
                     "status": "success",
                     "commit_sha": "a67da93ae23377a793374998b1268f4e8c201fd0",
@@ -5591,6 +5585,12 @@
                     "status": "success",
                     "commit_sha": "a67da93ae23377a793374998b1268f4e8c201fd0",
                     "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49876185200"
+                  },
+                  {
+                    "name": "AMLPro Browser Security Check",
+                    "status": "success",
+                    "commit_sha": "a67da93ae23377a793374998b1268f4e8c201fd0",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49876185136"
                   }
                 ]
               },
