@@ -3504,17 +3504,17 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "[PR #406](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/406), exact current head f14fc627012fc1b5e5cf0137eb37f750ef6c2fe1, distinguishes unavailable/unknown outcomes from explicit sanctions non-matches. Six exact-head workflows passed: [AMLPro Commercial Entitlements Tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49122659773); [AMLPro Frontend Syntax Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49122659816); [AMLPro Security Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49122659718); [AMLPro Browser Security Check](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49122659730); [AMLPro Live Network Smoke Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49122659784); [AMLPro Trace Backend Tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49122659808). Windows node check on frontend/screening.js and focused scripts/tests/test_screening_ui.cjs suite passed (6/6). PR remains open/unmerged; match basis, source date, potential-versus-confirmed state and analyst review gaps remain; status stays IN PROGRESS.",
-          "next": "Add match basis, list date and potential-vs-confirmed review state",
+          "evidence": "[PR #406](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/406), exact head `f14fc627012fc1b5e5cf0137eb37f750ef6c2fe1`, implements the sanctions evidence UI: exact and case-normalized address match basis, possible cross-network EVM matches, historical match context, source and publication/retrieval metadata, unavailable/malformed snapshot safeguards, and separation from the risk score. Focused exact-head local checks passed: `node --check frontend/screening.js` and `node --test scripts/tests/test_screening_ui.cjs` (6/6). All six exact-head GitHub Actions workflows passed: commercial 49122659773, frontend 49122659816, security 49122659718, browser 49122659730, live-network 49122659784, backend 49122659808. UI explicitly states that analyst disposition is not recorded; tracking/recording human disposition remains a gap. PR is open, draft and unmerged. S7.8 remains IN PROGRESS pending review, integration and remaining acceptance evidence.",
+          "next": "Review and integrate PR #406 through authorized governance; implement human analyst disposition recording if still required, then verify integrated sanctions freshness and match handling. Keep S7.8.01 independent and NOT STARTED until its own work begins.",
           "active_execution": {
-            "agent_id": "/root/frontend_s68",
-            "role": "Frontend Engineering",
+            "agent_id": "/root",
+            "role": "Master Coordinator",
             "branch": "feat/s7-8-sanctions-match-evidence-ui",
             "latest_commit": "f14fc627012fc1b5e5cf0137eb37f750ef6c2fe1",
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/406",
             "agent_active": false,
-            "activity": "Current exact-head #406 checks passed; local focused UI suite passed 6/6. PR remains open; S7.8 is IN PROGRESS and not accepted.",
-            "stage": "Exact-head CI and focused local tests passed; awaiting review",
+            "activity": "Exact-head PR reviewed; local syntax and focused UI tests passed 6/6; all six exact-head hosted workflows passed. No analyst disposition is recorded by the UI. PR remains open and unmerged.",
+            "stage": "Exact-head CI and focused tests passed; awaiting review/integration",
             "workflow_runs": [
               {
                 "id": 49122659773,
@@ -3559,7 +3559,7 @@
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49122659808"
               }
             ],
-            "verified_at": "2026-12-15 22:22 UTC",
+            "verified_at": "2026-12-16 19:41 UTC",
             "stale": false
           },
           "subtasks": [
@@ -3569,6 +3569,67 @@
               "status": "NOT STARTED",
               "evidence": "—",
               "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+            }
+          ],
+          "verified_checkpoints": [
+            {
+              "checkpoint_id": "S7.8-f14fc627-focused-ci-2026-12-17",
+              "verified_at": "2026-12-16T19:41:48+00:00",
+              "commit_sha": "f14fc627012fc1b5e5cf0137eb37f750ef6c2fe1",
+              "summary": "Corrected stale roadmap evidence for PR #406: exact/current-network, case-normalized and possible cross-network EVM match basis; potential and historical match explanations; list publication/retrieval metadata; missing-source/snapshot safeguards; and explicit separation from analyst disposition are present in the reviewed UI. PR is still open/unmerged. Analyst disposition is displayed as unrecorded, so acceptance is not claimed.",
+              "tests": [
+                {
+                  "command": "node --check frontend/screening.js (PR #406 exact head f14fc627012fc1b5e5cf0137eb37f750ef6c2fe1)",
+                  "exit_code": 0
+                },
+                {
+                  "command": "node --test scripts/tests/test_screening_ui.cjs (PR #406 exact head; 6/6 passed)",
+                  "exit_code": 0
+                }
+              ],
+              "ci": {
+                "status": "success",
+                "workflow_runs": [
+                  {
+                    "name": "AMLPro Commercial Entitlements Tests",
+                    "status": "success",
+                    "commit_sha": "f14fc627012fc1b5e5cf0137eb37f750ef6c2fe1",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49122659773"
+                  },
+                  {
+                    "name": "AMLPro Frontend Syntax Checks",
+                    "status": "success",
+                    "commit_sha": "f14fc627012fc1b5e5cf0137eb37f750ef6c2fe1",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49122659816"
+                  },
+                  {
+                    "name": "AMLPro Security Checks",
+                    "status": "success",
+                    "commit_sha": "f14fc627012fc1b5e5cf0137eb37f750ef6c2fe1",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49122659718"
+                  },
+                  {
+                    "name": "AMLPro Browser Security Check",
+                    "status": "success",
+                    "commit_sha": "f14fc627012fc1b5e5cf0137eb37f750ef6c2fe1",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49122659730"
+                  },
+                  {
+                    "name": "AMLPro Live Network Smoke Checks",
+                    "status": "success",
+                    "commit_sha": "f14fc627012fc1b5e5cf0137eb37f750ef6c2fe1",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49122659784"
+                  },
+                  {
+                    "name": "AMLPro Trace Backend Tests",
+                    "status": "success",
+                    "commit_sha": "f14fc627012fc1b5e5cf0137eb37f750ef6c2fe1",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49122659808"
+                  }
+                ]
+              },
+              "pull_request": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/406",
+              "branch": "feat/s7-8-sanctions-match-evidence-ui"
             }
           ]
         },
