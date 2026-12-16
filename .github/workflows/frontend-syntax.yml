@@ -82,6 +82,8 @@ jobs:
 
       - name: Run legal pages regressions
         run: node --test scripts/tests/test_legal_ui.cjs
+      - name: Run public entry path regressions
+        run: node --test scripts/tests/test_public_entry_paths.cjs
 
       - name: Run organisation lists UI regressions
         run: node --test scripts/tests/test_org_lists_ui.cjs
