@@ -1174,7 +1174,7 @@
               "verified_checkpoints": [
                 {
                   "checkpoint_id": "S2.17.01-provider-row-reconciliation-2bf3ad6",
-                  "verified_at": "2026-12-16T21:18:44+00:00",
+                  "verified_at": "2026-12-16T21:26:22+00:00",
                   "commit_sha": "2bf3ad68580e8de0a7c4bf1b1cf8a729498847ca",
                   "summary": "Added trace-level accounting for every row returned by fetched provider pages and exposed the reconciliation in the investigator UI. Counts distinguish malformed, filtered, overlapping-page, cross-history duplicate, included, and unaccounted records. This is not a claim of complete chain history or unique fund continuity. PR #490 remains open and unmerged.",
                   "tests": [
@@ -1201,25 +1201,25 @@
                     "workflow_runs": [
                       {
                         "name": "AMLPro Browser Security Check",
-                        "status": "in_progress",
+                        "status": "success",
                         "commit_sha": "2bf3ad68580e8de0a7c4bf1b1cf8a729498847ca",
                         "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49907195574"
                       },
                       {
                         "name": "AMLPro Live Network Smoke Checks",
-                        "status": "in_progress",
+                        "status": "success",
                         "commit_sha": "2bf3ad68580e8de0a7c4bf1b1cf8a729498847ca",
                         "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49907195532"
                       },
                       {
                         "name": "AMLPro Security Checks",
-                        "status": "in_progress",
+                        "status": "success",
                         "commit_sha": "2bf3ad68580e8de0a7c4bf1b1cf8a729498847ca",
                         "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49907195554"
                       },
                       {
                         "name": "AMLPro Commercial Entitlements Tests",
-                        "status": "in_progress",
+                        "status": "success",
                         "commit_sha": "2bf3ad68580e8de0a7c4bf1b1cf8a729498847ca",
                         "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49907195730"
                       },
@@ -1231,7 +1231,7 @@
                       },
                       {
                         "name": "AMLPro Frontend Syntax Checks",
-                        "status": "in_progress",
+                        "status": "success",
                         "commit_sha": "2bf3ad68580e8de0a7c4bf1b1cf8a729498847ca",
                         "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49907195495"
                       }
