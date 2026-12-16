@@ -1174,7 +1174,7 @@
               "verified_checkpoints": [
                 {
                   "checkpoint_id": "S2.17.01-provider-row-reconciliation-2bf3ad6",
-                  "verified_at": "2026-12-16T21:26:22+00:00",
+                  "verified_at": "2026-12-16T21:28:31+00:00",
                   "commit_sha": "2bf3ad68580e8de0a7c4bf1b1cf8a729498847ca",
                   "summary": "Added trace-level accounting for every row returned by fetched provider pages and exposed the reconciliation in the investigator UI. Counts distinguish malformed, filtered, overlapping-page, cross-history duplicate, included, and unaccounted records. This is not a claim of complete chain history or unique fund continuity. PR #490 remains open and unmerged.",
                   "tests": [
@@ -1196,7 +1196,7 @@
                     }
                   ],
                   "ci": {
-                    "status": "pending",
+                    "status": "success",
                     "commit_sha": "2bf3ad68580e8de0a7c4bf1b1cf8a729498847ca",
                     "workflow_runs": [
                       {
@@ -1225,7 +1225,7 @@
                       },
                       {
                         "name": "AMLPro Trace Backend Tests",
-                        "status": "in_progress",
+                        "status": "success",
                         "commit_sha": "2bf3ad68580e8de0a7c4bf1b1cf8a729498847ca",
                         "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49907195588"
                       },
@@ -1395,6 +1395,74 @@
                         "status": "success",
                         "commit_sha": "622543d13be1f336a1cf382950f971fbea741920",
                         "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49903261120"
+                      }
+                    ]
+                  },
+                  "pull_request": 490,
+                  "branch": "feat/s2-17-flow-provenance"
+                },
+                {
+                  "checkpoint_id": "S2.17.02-distinct-flow-rows-combined-ci-success-2bf3ad6",
+                  "verified_at": "2026-12-16T21:28:53+00:00",
+                  "commit_sha": "2bf3ad68580e8de0a7c4bf1b1cf8a729498847ca",
+                  "summary": "Current PR #490 head retains distinct same-transaction transfers using amount, contract, kind, and available event/output identifiers while suppressing overlap across provider pages and address histories. Combined focused and regression suites pass; all six exact-head workflows pass. PR remains open/unmerged and historical valuation remains outstanding.",
+                  "tests": [
+                    {
+                      "exit_code": 0,
+                      "command": "python -m pytest -q tests/test_intel.py -k trace (14 passed; 19 deselected; 1 existing warning)"
+                    },
+                    {
+                      "exit_code": 0,
+                      "command": "python -m pytest -q tests/test_intel.py tests/test_completeness_playbooks.py (42 passed; 1 existing warning)"
+                    },
+                    {
+                      "exit_code": 0,
+                      "command": "node --test scripts/tests/test_trace_record_reconciliation_ui.cjs (3 passed)"
+                    },
+                    {
+                      "exit_code": 0,
+                      "command": "all frontend JS node --check; changed backend py_compile; git diff --check"
+                    }
+                  ],
+                  "ci": {
+                    "status": "success",
+                    "commit_sha": "2bf3ad68580e8de0a7c4bf1b1cf8a729498847ca",
+                    "workflow_runs": [
+                      {
+                        "name": "AMLPro Browser Security Check",
+                        "status": "success",
+                        "commit_sha": "2bf3ad68580e8de0a7c4bf1b1cf8a729498847ca",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49907195574"
+                      },
+                      {
+                        "name": "AMLPro Live Network Smoke Checks",
+                        "status": "success",
+                        "commit_sha": "2bf3ad68580e8de0a7c4bf1b1cf8a729498847ca",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49907195532"
+                      },
+                      {
+                        "name": "AMLPro Security Checks",
+                        "status": "success",
+                        "commit_sha": "2bf3ad68580e8de0a7c4bf1b1cf8a729498847ca",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49907195554"
+                      },
+                      {
+                        "name": "AMLPro Commercial Entitlements Tests",
+                        "status": "success",
+                        "commit_sha": "2bf3ad68580e8de0a7c4bf1b1cf8a729498847ca",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49907195730"
+                      },
+                      {
+                        "name": "AMLPro Trace Backend Tests",
+                        "status": "success",
+                        "commit_sha": "2bf3ad68580e8de0a7c4bf1b1cf8a729498847ca",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49907195588"
+                      },
+                      {
+                        "name": "AMLPro Frontend Syntax Checks",
+                        "status": "success",
+                        "commit_sha": "2bf3ad68580e8de0a7c4bf1b1cf8a729498847ca",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49907195495"
                       }
                     ]
                   },
