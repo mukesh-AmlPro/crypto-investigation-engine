@@ -5140,6 +5140,34 @@
           "evidence_history": [
             "S7.14 exact-head reconciliation: backend PR #480 402cb3be8037c7be2e49263499cc10f4fe2389d4 passed all six hosted workflows. Initial combined tests exposed that dependent UI PR #481 was based on pre-fix backend commit b0301f8d; #481 now merges current #480 head in `a8f9a9ce8336cb1ee9960198d7e09b6f255936fa`. Combined focused backend tests passed 15/15 (1 warning); UI tests passed 8/8; no hosted workflow is attached to this feature-base PR. Both PRs remain open/unmerged; review and main-targeted CI remain.",
             "2026-12-16 16:16 UTC: Reverified PR #480 exact head 402cb3be8037c7be2e49263499cc10f4fe2389d4 with all six hosted workflows successful (49085413103, 49085413085, 49085413128, 49085413127, 49085413181, 49085413161). Dependent UI PR #481 exact head a8f9a9ce8336cb1ee9960198d7e09b6f255936fa is clean and current; focused backend divergence/review/URL tests 15 passed/1 warning, Node syntax passed, UI suite 8/8, diff check passed. #481 has no hosted workflows because its base is #480, a feature branch. Both remain IN PROGRESS/open/unmerged; status unchanged."
+          ],
+          "verified_checkpoints": [
+            {
+              "checkpoint_id": "S7.14-dependent-ui-a8f9a9c-local",
+              "verified_at": "2026-12-16T22:28:11+00:00",
+              "commit_sha": "a8f9a9ce8336cb1ee9960198d7e09b6f255936fa",
+              "summary": "Validated the S7.14 dependency stack. PR #481 UI head includes PR #480 backend exact head 402cb3be8037c7be2e49263499cc10f4fe2389d4 as an ancestor. Backend regressions passed 15/15 and UI tests passed 8/8; all six exact-head hosted workflows on backend PR #480 passed. PR #481 has no hosted workflows on its feature-base head. S7.14 remains IN PROGRESS pending main-targeted integrated checks, review and production verification.",
+              "tests": [
+                {
+                  "exit_code": 0,
+                  "command": "backend: pytest -q tests/test_label_divergence.py tests/test_intel_review.py tests/test_label_url_safety.py --basetemp=.s714-combined-tmp (15 passed; 1 existing warning)"
+                },
+                {
+                  "exit_code": 0,
+                  "command": "node --test scripts/tests/test_label_divergence_ui.cjs (8 passed)"
+                },
+                {
+                  "exit_code": 0,
+                  "command": "node --check frontend/intelreview.js; node --check scripts/tests/test_label_divergence_ui.cjs; git diff --check"
+                }
+              ],
+              "ci": {
+                "status": "not_run",
+                "reason": "PR #481 targets feature branch feat/s7-14-source-category-divergence. No hosted workflows attach to exact head a8f9a9ce8336cb1ee9960198d7e09b6f255936fa. PR #480 dependency at exact head 402cb3be8037c7be2e49263499cc10f4fe2389d4 has six successful hosted workflows, recorded separately in task evidence."
+              },
+              "pull_request": 481,
+              "branch": "feat/s7-14-source-divergence-ui"
+            }
           ]
         },
         {
