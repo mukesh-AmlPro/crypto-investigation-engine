@@ -5000,7 +5000,35 @@
               "title": "Entity attribution dispute and appeal tracking",
               "status": "IN PROGRESS",
               "evidence": "Backend PR #464 exact head `8ec10b24b473856562b3e293084643e7bc8a66f6` records append-only entity-label appeals; only the original reporter may appeal a resolved report, and Super Admin dispositions do not mutate source labels or risk. Focused current-head tests passed 20/20 (1 warning), full backend suite 1,146/1 warning, and all six exact-head workflows passed (49845475905, 49845475732, 49845475840, 49845475599, 49845475675, 49845475591). UI PR #472 exact head `62dc45b7eb13ba793fa2025c363faea93227f375` adds reporter/admin controls; local feature-branch UI suite passed 12/12 and syntax/compile/diff checks passed. No hosted run exists because it targets the backend feature branch. Both PRs remain open/unmerged; controlled risk reevaluation and production acceptance remain. S7.13.01 stays IN PROGRESS.",
-              "next": "Implement controlled, explainable risk reevaluation for assessments affected by reviewed label changes; keep history immutable; finish dependent UI/CI and production gates."
+              "next": "Implement controlled, explainable risk reevaluation for assessments affected by reviewed label changes; keep history immutable; finish dependent UI/CI and production gates.",
+              "verified_checkpoints": [
+                {
+                  "checkpoint_id": "S7.13.01-dependent-ui-62dc45b-local",
+                  "verified_at": "2026-12-16T22:26:45+00:00",
+                  "commit_sha": "62dc45b7eb13ba793fa2025c363faea93227f375",
+                  "summary": "Verified dependent UI PR #472 against current backend base PR #464 at 8ec10b24b473856562b3e293084643e7bc8a66f6; the current backend base is an ancestor of the UI head. Dispute/label-usage backend regressions passed 13/13 and UI tests passed 12/12. PR #472 has no hosted workflow run on this feature-base head. Risk reevaluation, integration and production acceptance remain; subtask remains IN PROGRESS.",
+                  "tests": [
+                    {
+                      "exit_code": 0,
+                      "command": "backend: pytest -q tests/test_label_disputes.py tests/test_label_usage.py --basetemp=.s713-dispute-ui-tmp (13 passed; 1 existing warning)"
+                    },
+                    {
+                      "exit_code": 0,
+                      "command": "node --test scripts/tests/test_label_disputes_ui.cjs (12 passed)"
+                    },
+                    {
+                      "exit_code": 0,
+                      "command": "node --check frontend/label-disputes.js; git diff --check"
+                    }
+                  ],
+                  "ci": {
+                    "status": "not_run",
+                    "reason": "PR #472 targets feature branch feature/s7-13-attribution-dispute-intake. No hosted workflows are attached to exact head 62dc45b7eb13ba793fa2025c363faea93227f375."
+                  },
+                  "pull_request": 472,
+                  "branch": "feat/s7-13-label-corrections-ui"
+                }
+              ]
             }
           ],
           "evidence_history": [
