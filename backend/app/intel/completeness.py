@@ -114,6 +114,14 @@ def check(trace: dict, family: str = "") -> dict:
                          "Sanctions screening could not run because no sanctions dataset has been ingested.",
                          [], "Ask the Super Admin to run Sanctions data → Update from OFAC, then re-run the trace.", "important"))
 
+    checked.append("target_path")
+    if trace.get("target") and trace.get("target_found") is False:
+        gaps.append(_gap("target_path_not_found", "Target not reached within this trace",
+                         "No observed path to the requested target was found within the current trace bounds. A missing path is not proof that no connection exists.",
+                         [trace["target"]],
+                         "Review per-address provider coverage, failed histories, and the hop/address limits. If appropriate, repeat with broader permitted bounds or another already configured public history source.",
+                         "advisory"))
+
     return {"methodology_version": METHODOLOGY, "gaps": gaps, "gap_count": len(gaps), "checked": checked,
             "notice": "AMLPro lists gaps one by one and does not compute a completeness percentage; no validated "
                       "methodology exists for one. An empty list means none of these checks found a gap, not that "

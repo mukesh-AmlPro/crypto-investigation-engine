@@ -65,11 +65,37 @@ def test_exposures_and_missing_sanctions_dataset():
     assert {"missing_transaction_evidence", "sanctions_dataset"} <= gap_ids(completeness.check(t))
 
 
+def test_missing_target_path_is_a_bounded_investigation_gap_not_a_negative_finding():
+    target = "TARGET-TEST-FIXTURE"
+    result = completeness.check(trace(target=target, target_found=False, max_hops=2,
+                                      summary={"sanctions_dataset": True, "truncated": True}))
+    gap = next(item for item in result["gaps"] if item["id"] == "target_path_not_found")
+    assert gap["addresses"] == [target]
+    assert "within the current trace bounds" in gap["detail"]
+    assert "not proof" in gap["detail"]
+    assert "Review per-address provider coverage" in gap["suggested_next_step"]
+    assert "target_path_not_found" not in gap_ids(completeness.check(trace(target=target, target_found=True)))
+    assert "target_path_not_found" not in gap_ids(completeness.check(trace(target=None, target_found=False)))
+
+
 def test_trace_api_includes_completeness(fake_chain):
     from tests.test_intel import SEED
     r = TestClient(app).post("/api/v1/intel/trace", json={"network": "bitcoin", "seed": SEED, "direction": "forward", "max_hops": 2})
     assert r.status_code == 200, r.text
     assert "missing_source" in {g["id"] for g in r.json()["completeness"]["gaps"]}
+
+
+def test_trace_api_explains_target_not_found_within_bounds(fake_chain):
+    from tests.test_intel import HOP2, SEED
+    response = TestClient(app).post("/api/v1/intel/trace", json={
+        "network": "bitcoin", "seed": SEED, "direction": "forward", "max_hops": 2, "target": HOP2,
+    })
+    assert response.status_code == 200, response.text
+    result = response.json()
+    assert result["target_found"] is False and result["path_to_target"] is None
+    gap = next(item for item in result["completeness"]["gaps"] if item["id"] == "target_path_not_found")
+    assert gap["addresses"] == [HOP2]
+    assert "not proof" in gap["detail"]
 
 
 def test_all_required_playbooks_have_every_section():
