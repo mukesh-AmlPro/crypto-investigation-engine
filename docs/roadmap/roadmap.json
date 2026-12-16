@@ -4106,6 +4106,34 @@
               "evidence": "—",
               "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
             }
+          ],
+          "verified_checkpoints": [
+            {
+              "checkpoint_id": "S6.8-monitoring-health-stack-25ff28c-local",
+              "verified_at": "2026-12-16T22:44:43+00:00",
+              "commit_sha": "25ff28cf53e91d6fb36bb0863e23e809937fc37b",
+              "summary": "Revalidated S6.8 on combined UI PR #467 head, which contains backend PR #444 exact head ee644e44d3f9507327e55275a74b93b49e68bf1a as an ancestor. Per-watch backend tests pass 6/6 and UI tests pass 6/6; syntax and diff checks pass. GitHub reports no hosted workflow on #467 feature-base head; all six hosted workflows on #444 are green. Task remains IN PROGRESS pending main-targeted integrated CI, review and production verification.",
+              "tests": [
+                {
+                  "exit_code": 0,
+                  "command": "backend on combined PR #467 head: pytest -q tests/test_monitoring.py::test_per_watch_health_exposes_schedule_and_enforces_watch_ownership tests/test_monitoring.py::test_per_watch_health_reports_measured_alert_delay tests/test_monitoring.py::test_per_watch_health_sanitizes_failure_details tests/test_monitoring.py::test_watch_health_uses_per_watch_due_time_after_a_stale_global_cycle tests/test_monitoring.py::test_watch_health_reports_overdue_poll_intervals_and_manual_retry tests/test_monitoring.py::test_watch_health_does_not_count_a_queued_current_cycle_as_missed --basetemp=.s68-health-tests-tmp (6 passed; 1 existing warning)"
+                },
+                {
+                  "exit_code": 0,
+                  "command": "node --test scripts/tests/test_monitoring_health_ui.cjs (6 passed)"
+                },
+                {
+                  "exit_code": 0,
+                  "command": "node --check frontend/monitoring-health.js; node --check scripts/tests/test_monitoring_health_ui.cjs; git diff --check"
+                }
+              ],
+              "ci": {
+                "status": "not_run",
+                "reason": "PR #467 targets feature branch feat/s6-8-per-watch-health. No hosted workflows are attached to exact head 25ff28cf53e91d6fb36bb0863e23e809937fc37b. Dependency PR #444 exact head ee644e44d3f9507327e55275a74b93b49e68bf1a has six successful hosted workflows."
+              },
+              "pull_request": 467,
+              "branch": "feat/s6-8-monitoring-health-ui"
+            }
           ]
         },
         {
