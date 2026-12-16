@@ -3156,6 +3156,65 @@
               },
               "pull_request": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/440",
               "branch": "feat/s4-8-nft-transfer-identifiers-ui"
+            },
+            {
+              "checkpoint_id": "S4.8-nft-identifiers-a9a3486-local",
+              "verified_at": "2026-12-16T22:41:59+00:00",
+              "commit_sha": "a9a3486580203aa815797dff9e8055018d0e7db3",
+              "summary": "Revalidated the current NFT identifier UI at PR #440 exact head. Focused tests pass 5/5, including exact large-string/zero ID handling and no ownership inference; all six exact-head hosted workflows pass. PR remains open/unmerged and S4.8 remains IN PROGRESS because this is an EVM UI slice, not full multi-network NFT coverage or production acceptance.",
+              "tests": [
+                {
+                  "exit_code": 0,
+                  "command": "node --test scripts/tests/test_nft_transfer_ui.cjs (5 passed)"
+                },
+                {
+                  "exit_code": 0,
+                  "command": "node --check frontend/intel.js; node --check scripts/tests/test_nft_transfer_ui.cjs; git diff --check"
+                }
+              ],
+              "ci": {
+                "status": "success",
+                "workflow_runs": [
+                  {
+                    "status": "success",
+                    "name": "AMLPro Frontend Syntax Checks",
+                    "commit_sha": "a9a3486580203aa815797dff9e8055018d0e7db3",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49113731965"
+                  },
+                  {
+                    "status": "success",
+                    "name": "AMLPro Commercial Entitlements Tests",
+                    "commit_sha": "a9a3486580203aa815797dff9e8055018d0e7db3",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49113732020"
+                  },
+                  {
+                    "status": "success",
+                    "name": "AMLPro Security Checks",
+                    "commit_sha": "a9a3486580203aa815797dff9e8055018d0e7db3",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49113732018"
+                  },
+                  {
+                    "status": "success",
+                    "name": "AMLPro Browser Security Check",
+                    "commit_sha": "a9a3486580203aa815797dff9e8055018d0e7db3",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49113732007"
+                  },
+                  {
+                    "status": "success",
+                    "name": "AMLPro Live Network Smoke Checks",
+                    "commit_sha": "a9a3486580203aa815797dff9e8055018d0e7db3",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49113731981"
+                  },
+                  {
+                    "status": "success",
+                    "name": "AMLPro Trace Backend Tests",
+                    "commit_sha": "a9a3486580203aa815797dff9e8055018d0e7db3",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49113732006"
+                  }
+                ]
+              },
+              "pull_request": 440,
+              "branch": "feat/s4-8-nft-transfer-identifiers-ui"
             }
           ]
         },
