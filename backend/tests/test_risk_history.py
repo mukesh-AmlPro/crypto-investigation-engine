@@ -190,6 +190,40 @@ def test_legacy_wallet_history_schema_migrates_without_losing_rows():
         db.close()
 
 
+def test_case_history_groups_only_assessments_linked_to_an_authorized_case(make_user):
+    txid = "0x" + "c" * 64
+    risk_history.record_assessment("ethereum", ADDRESS, "default", assessment(35, "Medium", 40))
+    risk_history.record_assessment("ethereum", txid, "default",
+                                   {"score": 70, "band": "High", "methodology_version": "risk-test-1"},
+                                   scope="transaction")
+    case_response = client.post("/api/v1/cases", json={"title": "Risk history review"})
+    assert case_response.status_code == 201, case_response.text
+    case_id = case_response.json()["id"]
+    for kind, reference in (("wallet", ADDRESS), ("transaction", txid)):
+        linked = client.post(f"/api/v1/cases/{case_id}/links", json={
+            "kind": kind, "network": "ethereum", "reference": reference,
+        })
+        assert linked.status_code == 201, linked.text
+
+    response = client.get(f"/api/v1/risk-rules/history/case/{case_id}/history")
+    assert response.status_code == 200, response.text
+    result = response.json()
+    assert result["scope"] == "case-linked" and len(result["items"]) == 2
+    by_kind = {item["link_kind"]: item["history"] for item in result["items"]}
+    assert by_kind["wallet"]["items"][0]["score"] == 35
+    assert by_kind["transaction"]["items"][0]["score"] == 70
+    assert "does not calculate a composite case risk score" in result["note"]
+
+    other = make_user("case-history-other", "case-history@example.test",
+                      "A-Strong-Password-2026", tenant_id="tenant-other")
+    app.dependency_overrides[get_current_user] = lambda: other
+    try:
+        denied = client.get(f"/api/v1/risk-rules/history/case/{case_id}/history")
+        assert denied.status_code == 404
+    finally:
+        app.dependency_overrides.pop(get_current_user, None)
+
+
 def test_equal_timestamps_compare_in_save_order_across_the_page_boundary(monkeypatch):
     from types import SimpleNamespace
 

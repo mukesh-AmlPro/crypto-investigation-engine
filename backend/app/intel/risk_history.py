@@ -176,3 +176,32 @@ def risk_assessment_history(network: str, address: str,
     result.reverse()
     return {"items": result, "has_more": has_more, "scope": scope,
             "note": f"History contains saved {scope} risk assessments for this tenant; it does not establish wrongdoing or prove data completeness."}
+
+
+@router.get("/case/{case_id}/history")
+def case_linked_risk_history(case_id: str, limit: int = Query(default=10, ge=1, le=20),
+                             user=Depends(get_current_user)):
+    """Show saved wallet/transaction assessments attached to an authorized case, without inventing a case score."""
+    from app.case_management import ensure_case
+    from app.case_report import ensure_schema as ensure_case_links_schema
+
+    with connect() as db:
+        ensure_case_links_schema(db)
+        ensure_case(db, case_id, user, allow_reviewer=True)
+        links = db.execute("""SELECT kind,network,reference FROM case_links
+                              WHERE case_id=? AND kind IN ('wallet','transaction')
+                              ORDER BY added_at,id LIMIT 26""", (case_id,)).fetchall()
+    truncated = len(links) > 25
+    output = []
+    for link in links[:25]:
+        scope = "transaction" if link["kind"] == "transaction" else "wallet"
+        try:
+            history = risk_assessment_history(link["network"], link["reference"], limit, scope, user)
+            output.append({"link_kind": link["kind"], "network": link["network"],
+                           "subject_id": link["reference"], "history": history})
+        except HTTPException as exc:
+            output.append({"link_kind": link["kind"], "network": link["network"],
+                           "subject_id": link["reference"],
+                           "history": {"status": "unavailable", "detail": exc.detail}})
+    return {"case_id": case_id, "scope": "case-linked", "items": output, "truncated": truncated,
+            "note": "This view groups saved wallet and transaction assessments linked to the case. It does not calculate a composite case risk score."}
