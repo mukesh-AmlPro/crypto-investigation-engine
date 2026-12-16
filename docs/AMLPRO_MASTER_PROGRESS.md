@@ -575,3 +575,10 @@ Production acceptance (signed in as the owner, 2026-12-11 ~01:05 IST): case `AML
 - Tests on the combined exact code: full backend suite 1,139 passed/1 warning (278.00s); focused risk-history and screening suites 21 passed/1 warning; UI suite 9/9; frontend syntax and diff checks passed.
 - PR #466 hosted: frontend, security, browser security and commercial workflows passed; backend workflow remains in progress; live Tier-1 workflow failed on TRON history HTTP 429 plus an unavailable fixture. Configured and all-registered network jobs passed. PR #471 current dependent head has no hosted runs; no other head's CI is substituted.
 - S7.11 remains IN PROGRESS: case-scoped assessments and retention policy are not implemented; review/integration/production verification remain. No task status or acceptance percentage changed in this checkpoint. Scope remains 538 IDs; parent weighted 38.71% (V1 100.00%, V2 14.60%), subtask weighted 1.16%.
+
+## Verified S7.11 checkpoint ? current live CI recovered, 2026-12-16 03:10 UTC
+
+- Current backend PR #466 head `8650f3229511be7b860d3177deaa47f664efe9dc`: frontend syntax, security, browser security, commercial and live-network workflows passed; backend workflow 49706962808 is still running. The prior head's TRON 429/missing fixture failure is superseded by current live-network pass 49706962740.
+- Dependent UI PR #471 head `d0f313ffe86d6efeb52196e9e6e5f2a0e3f1e7a5`, based on #466 at 8650f32, has no hosted workflow run. Do not infer hosted UI acceptance from the backend PR.
+- Combined local evidence: backend full suite 1,140 passed/1 warning (260.67s); focused risk history + screening 22 passed/1 warning; UI suite 9/9; syntax and diff checks passed. Both PRs remain open/unmerged.
+- S7.11 remains IN PROGRESS; case-scoped assessments and retention policy remain incomplete. No task status or percentages changed. Scope remains 538 entries; parent weighted 38.71% (V1 100.00%, V2 14.60%), subtask weighted 1.16%.
