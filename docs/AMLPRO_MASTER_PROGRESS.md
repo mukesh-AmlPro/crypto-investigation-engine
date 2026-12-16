@@ -590,3 +590,9 @@ Production acceptance (signed in as the owner, 2026-12-11 ~01:05 IST): case `AML
 - Combined exact-tree tests: full backend 1,141 passed/1 warning (254.78s); focused risk-history + screening 23 passed/1 warning; wallet/transaction UI 9/9; case-linked UI 4/4; syntax and diff checks passed.
 - PR #466 frontend syntax, security, browser security and commercial checks passed; backend and live network are still running. PR #471 has no hosted run on the current feature-base head. Do not carry base-PR checks to the dependent head.
 - S7.11 remains IN PROGRESS. Retention duration/policy remains unresolved and needs owner/legal review; production review/integration remains. Percentages unchanged: 538 entries, parent weighted 38.71% (V1 100.00%, V2 14.60%), subtasks 1.16%.
+
+## Verified S7.11 progress refresh — 2026-12-16 03:26 UTC
+
+- Reconciled backend PR #466 exact head `4ef623fdfccf086c25d50cf7dd7e7e9c974b0693`: all six hosted workflows passed (backend 49708848085; frontend 49708848101; security 49708848079; browser security 49708848222; commercial 49708848135; live network 49708848109). Dependent UI PR #471 exact head `2c977b3ef7946333636676f03418b84f375d2e66` still has no hosted run on its feature-base head.
+- Local evidence remains: full backend suite 1,141 passed/1 warning; focused backend risk-history/screening 23 passed/1 warning; UI wallet/transaction 9/9 and case-linked 4/4; syntax, roadmap consistency, 12/12 roadmap tests and diff checks pass.
+- S7.11 remains IN PROGRESS. Retention policy, hosted validation of the dependent UI head, review/integration and authorized production verification remain. No acceptance or percentage transition is claimed. Scope remains 209 parents + 329 subtasks = 538 entries; parent weighted progress 38.71% (V1 100.00%, V2 14.60%), subtask weighted progress 1.16%.
