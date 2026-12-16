@@ -4398,6 +4398,66 @@
               },
               "pull_request": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/483",
               "branch": "feat/s6-9-alert-group-priority-api"
+            },
+            {
+              "checkpoint_id": "s6.9-alert-priority-and-suppression-verified-2026-12-17",
+              "verified_at": "2026-12-16T22:48:28+00:00",
+              "commit_sha": "480fcae7e09287f856afb2a6745849c52b367008",
+              "summary": "PR #483 backend alert grouping, priority explanation, audited overrides and suppression test correction verified at exact head 480fcae7e09287f856afb2a6745849c52b367008. Windows focused monitoring/group regression: 26 passed, 1 Starlette/httpx deprecation warning; pinned Super Admin RBAC test follow-up: 1 passed, same warning. All six exact-head workflows passed: backend (Linux and Windows, 1,139 each), frontend syntax, browser security, security, commercial entitlements and live smoke. Complementary UI PR #456 remains open at c78987ffe5d181028a558101d204929c5c958897; its six exact-head workflows passed and prior local UI/group checks were 9/9. Parent S6.9 remains IN PROGRESS: the two PRs are unmerged and API/UI end-to-end integration, full acceptance review and production verification remain outstanding. The full local regression run reported one RBAC matrix failure; isolated rerun passed, so the broader failure is recorded for follow-up rather than represented as a clean full suite.",
+              "tests": [
+                {
+                  "command": "Windows: python -m pytest -q tests/test_monitoring_groups.py tests/test_monitoring.py --basetemp=.pytest-s69-verification",
+                  "exit_code": 0
+                },
+                {
+                  "command": "Windows: python -m pytest -q tests/test_rbac_matrix.py::test_super_admin_only_operations_are_exactly_the_pinned_set --basetemp=.pytest-rbac-followup",
+                  "exit_code": 0
+                }
+              ],
+              "ci": {
+                "status": "success",
+                "commit_sha": "480fcae7e09287f856afb2a6745849c52b367008",
+                "workflow_runs": [
+                  {
+                    "name": "AMLPro Commercial Entitlements Tests",
+                    "commit_sha": "480fcae7e09287f856afb2a6745849c52b367008",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49882487056"
+                  },
+                  {
+                    "name": "AMLPro Frontend Syntax Checks",
+                    "commit_sha": "480fcae7e09287f856afb2a6745849c52b367008",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49882487019"
+                  },
+                  {
+                    "name": "AMLPro Browser Security Check",
+                    "commit_sha": "480fcae7e09287f856afb2a6745849c52b367008",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49882488045"
+                  },
+                  {
+                    "name": "AMLPro Security Checks",
+                    "commit_sha": "480fcae7e09287f856afb2a6745849c52b367008",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49882487247"
+                  },
+                  {
+                    "name": "AMLPro Trace Backend Tests",
+                    "commit_sha": "480fcae7e09287f856afb2a6745849c52b367008",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49882486973"
+                  },
+                  {
+                    "name": "AMLPro Live Network Smoke Checks",
+                    "commit_sha": "480fcae7e09287f856afb2a6745849c52b367008",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49882487395"
+                  }
+                ]
+              },
+              "pull_request": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/483",
+              "branch": "feat/s6-9-alert-group-priority-api"
             }
           ]
         },
