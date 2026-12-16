@@ -1159,11 +1159,11 @@
         {
           "id": "S2.17",
           "title": "Historical value, complete fund-flow accounting and source provenance",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "next": "Trace supported asset history inputs; known/unknown amounts, missing pages, double-counted hops, historical valuation source and reproducible tests; no invented completeness.",
-          "evidence": "—",
+          "next": "Finish provenance and missing-history/value reconciliation slices; verify PR #490 exact-head CI before expanding acceptance.",
+          "evidence": "S2.17.02 duplicate-flow accounting is being addressed in open PR #490, exact head 622543d13be1f336a1cf382950f971fbea741920. Focused tracing regressions passed (13 passed, 19 deselected); complete test_intel.py passed (32 passed; one Starlette/httpx deprecation warning). Distinct same-transaction movements are preserved using amount, contract, kind, and available event/output identifiers; cross-history duplicate observations remain deduplicated. This is a partial implementation only: historical valuation and missing-transaction reconciliation remain outstanding; exact-head CI, review, integration, and production acceptance remain pending.",
           "subtasks": [
             {
               "id": "S2.17.01",
@@ -1175,9 +1175,99 @@
             {
               "id": "S2.17.02",
               "title": "Duplicate fund accounting",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "IN PROGRESS",
+              "evidence": "Open PR #490 exact head 622543d13be1f336a1cf382950f971fbea741920. Trace deduplication now differentiates same transaction/from/to/asset transfers by contract, amount/raw amount, kind and available output/event identifiers. Same-page rows are retained as distinct observations; overlapping pages and repeated address histories are deduplicated. Focused test_intel.py -k trace: 13 passed, 19 deselected; full test_intel.py: 32 passed, 1 existing Starlette/httpx deprecation warning; changed modules compile and diff check passes. Exact-head hosted CI pending. PR open/unmerged; historical valuation and missing-history reconciliation remain outside this slice.",
+              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints.",
+              "verified_checkpoints": [
+                {
+                  "checkpoint_id": "S2.17.02-distinct-flow-rows-622543d",
+                  "verified_at": "2026-12-16T20:59:03+00:00",
+                  "commit_sha": "622543d13be1f336a1cf382950f971fbea741920",
+                  "summary": "Implemented a narrow duplicate-accounting correction: distinct transfer rows in one transaction are no longer collapsed solely because transaction, endpoints, and asset match. Existing overlapping-history de-duplication is retained. S2.17 remains in progress; no historical valuation or missing-history completeness claim is made.",
+                  "tests": [
+                    {
+                      "exit_code": 0,
+                      "command": "python -m pytest -q tests/test_intel.py -k trace (13 passed, 19 deselected; 1 existing warning)"
+                    },
+                    {
+                      "exit_code": 0,
+                      "command": "python -m pytest -q tests/test_intel.py (32 passed; 1 existing warning)"
+                    },
+                    {
+                      "exit_code": 0,
+                      "command": "py_compile backend/app/intel/trace.py backend/tests/test_intel.py; git diff --check"
+                    }
+                  ],
+                  "ci": {
+                    "status": "pending",
+                    "commit_sha": "622543d13be1f336a1cf382950f971fbea741920",
+                    "workflow_runs": [
+                      {
+                        "name": "Tier-1 end-to-end (BTC, ETH, TRON)",
+                        "status": "in_progress",
+                        "commit_sha": "622543d13be1f336a1cf382950f971fbea741920",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49903261302"
+                      },
+                      {
+                        "name": "Verify configured public blockchain sources",
+                        "status": "queued",
+                        "commit_sha": "622543d13be1f336a1cf382950f971fbea741920",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49903261302"
+                      },
+                      {
+                        "name": "entitlement-tests",
+                        "status": "queued",
+                        "commit_sha": "622543d13be1f336a1cf382950f971fbea741920",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49903261176"
+                      },
+                      {
+                        "name": "Verify all registered networks with public sources",
+                        "status": "in_progress",
+                        "commit_sha": "622543d13be1f336a1cf382950f971fbea741920",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49903261302"
+                      },
+                      {
+                        "name": "security-tests",
+                        "status": "in_progress",
+                        "commit_sha": "622543d13be1f336a1cf382950f971fbea741920",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49903261260"
+                      },
+                      {
+                        "name": "syntax",
+                        "status": "in_progress",
+                        "commit_sha": "622543d13be1f336a1cf382950f971fbea741920",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49903261117"
+                      },
+                      {
+                        "name": "test",
+                        "status": "in_progress",
+                        "commit_sha": "622543d13be1f336a1cf382950f971fbea741920",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49903261120"
+                      },
+                      {
+                        "name": "dependency-audit",
+                        "status": "in_progress",
+                        "commit_sha": "622543d13be1f336a1cf382950f971fbea741920",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49903261260"
+                      },
+                      {
+                        "name": "windows-regression",
+                        "status": "in_progress",
+                        "commit_sha": "622543d13be1f336a1cf382950f971fbea741920",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49903261120"
+                      },
+                      {
+                        "name": "Stored XSS (Chromium, real API)",
+                        "status": "in_progress",
+                        "commit_sha": "622543d13be1f336a1cf382950f971fbea741920",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49903261018"
+                      }
+                    ]
+                  },
+                  "pull_request": 490,
+                  "branch": "feat/s2-17-flow-provenance"
+                }
+              ]
             },
             {
               "id": "S2.17.03",
@@ -8116,21 +8206,21 @@
     "updated": "2026-12-16",
     "total_entries": 538,
     "parent_tasks": 209,
-    "parent_weighted_completion_pct": 38.61,
+    "parent_weighted_completion_pct": 38.76,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 14.47,
+    "v2_parent_weighted_completion_pct": 14.67,
     "subtasks": 329,
-    "subtask_weighted_completion_pct": 1.61,
+    "subtask_weighted_completion_pct": 1.7,
     "parent_status_counts": {
       "ACCEPTED": 60,
-      "IN PROGRESS": 61,
-      "NOT STARTED": 85,
+      "IN PROGRESS": 62,
+      "NOT STARTED": 84,
       "TESTING": 3
     },
     "subtask_status_counts": {
-      "NOT STARTED": 313,
-      "TESTING": 1,
-      "IN PROGRESS": 15
+      "NOT STARTED": 312,
+      "IN PROGRESS": 16,
+      "TESTING": 1
     }
   }
 }

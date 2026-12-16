@@ -8,11 +8,11 @@ Expanded V2 strategy and acceptance gates: [V2 mission](docs/roadmap/V2_MISSION.
 
 100 researched future-crypto-crime features mapped to existing granular tracker IDs: [feature coverage crosswalk](docs/roadmap/FUTURE_THREAT_FEATURE_COVERAGE.md).
 
-## Overall: 38.61% ▓▓▓▓░░░░░░
+## Overall: 38.76% ▓▓▓▓░░░░░░
 
 Monochrome progress bars and percentages; status labels indicate verification stage.
 
-ACCEPTED: 60 · TESTING: 3 · CODE COMPLETE: 0 · IN PROGRESS: 61 · BLOCKED: 0 · NOT STARTED: 85 · total items: 209
+ACCEPTED: 60 · TESTING: 3 · CODE COMPLETE: 0 · IN PROGRESS: 62 · BLOCKED: 0 · NOT STARTED: 84 · total items: 209
 
 Percentages are calculated from status weights, not estimated: NOT STARTED = 0.00%, IN PROGRESS = 30.00%, BLOCKED = 0.00%, CODE COMPLETE = 60.00%, TESTING = 80.00%, ACCEPTED = 100.00%. Code being complete is not the same as being accepted: ACCEPTED needs CI tests plus a production check with real data.
 
@@ -21,14 +21,14 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | Wave | Meaning | Items | Progress | Stage |
 |---|---|---|---|---|
 | v1 | Original roadmap: built and accepted in production. | 59 | 100.00% ▓▓▓▓▓▓▓▓▓▓ | Done (accepted in production) |
-| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 150 | 14.47% ▓░░░░░░░░░ | Started |
+| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 150 | 14.67% ▓▓░░░░░░░░ | Started |
 
 ## Sections
 
 | Section | Overall | v1 built | v2 blueprint | v2 stage | Accepted | Testing | Code complete | In progress | Blocked | Not started |
 |---|---|---|---|---|---|---|---|---|---|---|
 | [S1 Platform, security and access](#s1) | 59.41% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 23.33% ▓▓░░░░░░░░ | Started | 8 | 0 | 0 | 7 | 0 | 2 |
-| [S2 Data engine and networks](#s2) | 50.00% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 27.27% ▓▓▓░░░░░░░ | Started | 5 | 0 | 0 | 10 | 0 | 1 |
+| [S2 Data engine and networks](#s2) | 51.88% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 30.00% ▓▓▓░░░░░░░ | Building | 5 | 0 | 0 | 11 | 0 | 0 |
 | [S3 AMLPro Trace](#s3) | 41.36% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 19.38% ▓▓░░░░░░░░ | Started | 6 | 2 | 0 | 5 | 0 | 9 |
 | [S4 AMLPro Explorer](#s4) | 41.33% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 12.00% ▓░░░░░░░░░ | Started | 5 | 0 | 0 | 4 | 0 | 6 |
 | [S5 AMLPro DeFi](#s5) | 35.00% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 13.33% ▓░░░░░░░░░ | Started | 3 | 0 | 0 | 4 | 0 | 5 |
@@ -99,7 +99,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S1.18.06 | v2 | P1 | ↳ Per-case investigation quotas | **NOT STARTED** | — | Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
 
 <a id="s2"></a>
-## S2 Data engine and networks: 50.00% · v1 100.00% · v2 27.27% (Started)
+## S2 Data engine and networks: 51.88% · v1 100.00% · v2 30.00% (Building)
 
 | ID | Wave | Priority | Item | Status | Evidence | Next step | Expanded V2 acceptance / UI requirements |
 |---|---|---|---|---|---|---|---|
@@ -130,9 +130,9 @@ Verified 2026-12-16: PR #432 remains open/unmerged at exact backend head `471b03
 | S2.16.01 | v2 | P0 | ↳ Independent provider disagreement | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |
 | S2.16.02 | v2 | P0 | ↳ Historical data completeness calculator | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |
 | S2.16.03 | v2 | P0 | ↳ Token decimal and denomination anomalies | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |
-| S2.17 | v2 | P0 | Historical value, complete fund-flow accounting and source provenance | **NOT STARTED** | — | Trace supported asset history inputs; known/unknown amounts, missing pages, double-counted hops, historical valuation source and reproducible tests; no invented completeness. | — |
+| S2.17 | v2 | P0 | Historical value, complete fund-flow accounting and source provenance | **IN PROGRESS** | S2.17.02 duplicate-flow accounting is being addressed in open PR #490, exact head 622543d13be1f336a1cf382950f971fbea741920. Focused tracing regressions passed (13 passed, 19 deselected); complete test_intel.py passed (32 passed; one Starlette/httpx deprecation warning). Distinct same-transaction movements are preserved using amount, contract, kind, and available event/output identifiers; cross-history duplicate observations remain deduplicated. This is a partial implementation only: historical valuation and missing-transaction reconciliation remain outstanding; exact-head CI, review, integration, and production acceptance remain pending. | Finish provenance and missing-history/value reconciliation slices; verify PR #490 exact-head CI before expanding acceptance. | — |
 | S2.17.01 | v2 | P0 | ↳ Missing transaction reconciliation | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
-| S2.17.02 | v2 | P0 | ↳ Duplicate fund accounting | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
+| S2.17.02 | v2 | P0 | ↳ Duplicate fund accounting | **IN PROGRESS** | Open PR #490 exact head 622543d13be1f336a1cf382950f971fbea741920. Trace deduplication now differentiates same transaction/from/to/asset transfers by contract, amount/raw amount, kind and available output/event identifiers. Same-page rows are retained as distinct observations; overlapping pages and repeated address histories are deduplicated. Focused test_intel.py -k trace: 13 passed, 19 deselected; full test_intel.py: 32 passed, 1 existing Starlette/httpx deprecation warning; changed modules compile and diff check passes. Exact-head hosted CI pending. PR open/unmerged; historical valuation and missing-history reconciliation remain outside this slice. Checkpoint 2026-12-16T20:59:03+00:00: `622543d13be1f336a1cf382950f971fbea741920`; 3 local checks passed; CI pending: [Tier-1 end-to-end (BTC, ETH, TRON)](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49903261302), [Verify configured public blockchain sources](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49903261302), [entitlement-tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49903261176), [Verify all registered networks with public sources](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49903261302), [security-tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49903261260), [syntax](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49903261117), [test](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49903261120), [dependency-audit](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49903261260), [windows-regression](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49903261120), [Stored XSS (Chromium, real API)](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49903261018). Implemented a narrow duplicate-accounting correction: distinct transfer rows in one transaction are no longer collapsed solely because transaction, endpoints, and asset match. Existing overlapping-history de-duplication is retained. S2.17 remains in progress; no historical valuation or missing-history completeness claim is made. | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
 | S2.17.03 | v2 | P0 | ↳ Source provenance | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
 
 <a id="s3"></a>
@@ -682,7 +682,7 @@ Verified 2026-12-16: PR #432 remains open/unmerged at exact backend head `471b03
 
 Separate acceptance tracking; no double counting in parent weighted scores. NOT STARTED means granular verification not recorded, not proof of absent code. Preserve parent evidence and require applicable child acceptance before parent acceptance.
 
-Tracked subfeatures: 329 · verification progress: 1.61%
+Tracked subfeatures: 329 · verification progress: 1.70%
 
 Every granular task is listed **inline beneath its V2 parent task** in the corresponding S1–S13 section above; the index below links to each section.
 
