@@ -76,6 +76,9 @@
   function reviewable(dispute) {
     return !!dispute && ['new', 'in_review'].includes(String(dispute.status || '').toLowerCase());
   }
+  function appealable(dispute) {
+    return !!dispute && ['dismissed', 'correction_required'].includes(String(dispute.status || '').toLowerCase());
+  }
 
   function el(tag, text, className) {
     const node = document.createElement(tag);
@@ -213,9 +216,7 @@
     });
     article.append(events);
     if (isAdmin && reviewable(item)) article.append(reviewControls(item, async () => refreshDisputes()));
-    if (['dismissed', 'correction_required'].includes(String(item.status).toLowerCase())) {
-      article.append(appealPanel(item, isAdmin, async () => refreshDisputes()));
-    }
+    if (appealable(item)) article.append(appealPanel(item, isAdmin, async () => refreshDisputes()));
     return article;
   }
 
@@ -426,7 +427,7 @@
 
   globalThis.labelDisputeUi = {disputeUrl, disputesUrl, disputeEventsUrl, reviewUrl, appealUrl, appealReviewUrl,
     buildDisputePayload, buildReviewPayload, buildAppealPayload, buildAppealReviewPayload,
-    visibleDisputes, reviewable, refreshDisputes, install};
+    visibleDisputes, reviewable, appealable, refreshDisputes, install};
   if (typeof document !== 'undefined') {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install, {once:true});
     else install();

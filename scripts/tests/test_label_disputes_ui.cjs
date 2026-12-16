@@ -71,6 +71,14 @@ test('review controls are shown only for server-returned open statuses', () => {
   assert.equal(ui.reviewable({status:'correction_required'}), false);
 });
 
+test('appeal controls are limited to closed report decisions', () => {
+  assert.equal(ui.appealable({status:'dismissed'}), true);
+  assert.equal(ui.appealable({status:'correction_required'}), true);
+  assert.equal(ui.appealable({status:'new'}), false);
+  assert.equal(ui.appealable({status:'in_review'}), false);
+  assert.equal(ui.appealable(null), false);
+});
+
 test('UI renders untrusted server text as text and discloses no mutation/notification capability', () => {
   assert.match(source, /node\.textContent = String\(text/);
   assert.doesNotMatch(source, /\.innerHTML\s*=/);
