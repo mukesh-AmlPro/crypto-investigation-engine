@@ -635,3 +635,11 @@ Production acceptance (signed in as the owner, 2026-12-11 ~01:05 IST): case `AML
 - Dependent UI PR #472 exact head `73028bb41e2a7d749b28a7cc898d1021d68de9ae` includes that backend head and adds reporter/admin appeal controls. Node syntax and focused UI suite passed 11/11; combined backend tests passed 13/13 with 1 warning. No hosted runs returned for this feature-base PR.
 - S7.13 and S7.13.01 remain IN PROGRESS. Consumer notifications and dependent risk reevaluation remain blocked on missing persistent assessment-to-label usage evidence. Parent weighted completion remains 38.85% (V1 100.00%, V2 14.80%); subtask weighted completion remains 1.16%; 538 entries preserved.
 - No merge or deployment.
+
+## Verified S7.13 appeal integration checkpoint ? 2026-12-16 15:33 UTC
+
+- Backend PR #464 exact head `deecea0a6b08a07f429ea0c7cc3ecaf468f1551b`: appeal access is restricted to the original reporter; Super Admin can disposition the appeal without editing source label/risk. Focused current-head RBAC/dispute/label-review tests passed 14/14 (1 warning). Full suite passed 1,141/1 warning on predecessor `3ee30081fe4bfc0f18b761a153f415fd503289b8`; the final auth guard was separately tested on current head. All six exact-head hosted workflows passed (49721150127, 49721150092, 49721150075, 49721150078, 49721150142, 49721150108).
+- UI PR #472 exact head `d02161be1a1bcd51f579435ca248cd66c53ba586` includes backend head `deecea0a...`; syntax and UI tests passed 12/12; combined backend tests passed 14/14 (1 warning). No hosted run is available on this feature-base PR.
+- S7.13 and S7.13.01 remain IN PROGRESS. Assessment-to-label usage provenance is missing, so consumer notifications/rescoring remain unimplemented.
+- PR #401 previous exact head `091bcd45bd3aaf39a4ed680e89a4119f2ee68109` completed 5 workflows successfully; live network smoke failed (49718829819, 49718829462, 49718829537, 49718829551, 49718829569 passed; 49718829667 backend passed; 49718829819 live failed). This docs-branch CI result is not product acceptance evidence.
+- Progress remains 538 entries (209 parents + 329 subtasks): parent weighted 38.85% (V1 100.00%, V2 14.80%); subtask weighted 1.16%. No task status changed.
