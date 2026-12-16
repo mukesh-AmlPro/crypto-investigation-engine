@@ -73,6 +73,7 @@ EXTRA_COLUMNS = {
     "removal_date": "TEXT",
     "relationship": "TEXT NOT NULL DEFAULT 'direct'",
     "analyst_notes": "TEXT NOT NULL DEFAULT ''",
+    "source_last_verified": "TEXT",
 }
 REVIEW_STATES = ("approved", "pending", "rejected")
 
@@ -120,7 +121,7 @@ def labels_for(db, network: str, addresses: list[str], tenant_id: str = "default
 def add_label(db, *, network, address, label, category, classification, source, source_url="",
               publication_date=None, evidence_reference="", confidence="low", created_by="system",
               tenant_id=None, origin="manual", review_status="approved", entity="", first_identified=None,
-              effective_date=None, relationship="direct", analyst_notes="") -> dict:
+              effective_date=None, relationship="direct", analyst_notes="", source_last_verified=None) -> dict:
     ensure_schema(db)
     row = {"id": str(uuid.uuid4()), "network": network, "address": norm(network, address), "label": label[:200],
            "category": category, "classification": classification, "source": source[:200], "source_url": safe_source_url(source_url)[:500],
@@ -128,7 +129,8 @@ def add_label(db, *, network, address, label, category, classification, source, 
            "confidence": confidence, "last_reviewed": now(), "created_by": created_by, "tenant_id": tenant_id,
            "origin": origin, "active": 1, "review_status": review_status, "entity": (entity or "")[:200],
            "first_identified": first_identified, "effective_date": effective_date, "relationship": relationship,
-           "analyst_notes": (analyst_notes or "")[:4000], "reviewed_by": created_by if review_status == "approved" else None}
+           "analyst_notes": (analyst_notes or "")[:4000], "reviewed_by": created_by if review_status == "approved" else None,
+           "source_last_verified": source_last_verified}
     db.execute(f"INSERT INTO address_labels ({','.join(row)}) VALUES ({','.join('?' for _ in row)})", tuple(row.values()))
     log_review(db, row["id"], "submitted" if review_status == "pending" else "created", created_by,
                details={"classification": classification, "source": source, "origin": origin})
@@ -155,11 +157,20 @@ def load_official_packs(db) -> dict:
         origin = "pack:" + pack["pack"]
         for e in pack["entries"]:
             addr = norm(e["network"], e["address"])
-            if db.execute("SELECT 1 FROM address_labels WHERE network=? AND address=? AND origin=? AND label=?",
-                          (e["network"], addr, origin, e["label"])).fetchone():
+            existing = db.execute("SELECT id,source_last_verified FROM address_labels "
+                                  "WHERE network=? AND address=? AND origin=? AND label=?",
+                                  (e["network"], addr, origin, e["label"])).fetchone()
+            if existing:
                 if e.get("entity"):  # backfill the bridge identity on packs loaded before it was recorded
                     db.execute("UPDATE address_labels SET entity=? WHERE network=? AND address=? AND origin=? AND label=? "
                                "AND (entity IS NULL OR entity='')", (e["entity"], e["network"], addr, origin, e["label"]))
+                verified = e.get("last_verified", pack.get("last_verified"))
+                if verified and existing["source_last_verified"] != verified:
+                    db.execute("UPDATE address_labels SET source_last_verified=? WHERE id=?",
+                               (verified, existing["id"]))
+                    log_review(db, existing["id"], "source_verification_refreshed", "system:official-pack-loader",
+                              details={"pack": pack["pack"], "previous": existing["source_last_verified"],
+                                       "current": verified, "source_url": pack.get("source_url", "")})
                 skipped += 1
                 continue
             add_label(db, network=e["network"], address=e["address"], label=e["label"],
@@ -168,6 +179,7 @@ def load_official_packs(db) -> dict:
                       classification=e.get("classification", classification), source=e.get("source", pack.get("source", "")),
                       source_url=e.get("source_url", pack.get("source_url", "")),
                       publication_date=e.get("publication_date", pack.get("version")),
+                      source_last_verified=e.get("last_verified", pack.get("last_verified")),
                       confidence=e.get("confidence", confidence), origin=origin,
                       relationship=e.get("relationship", pack.get("relationship", "direct")),
                       analyst_notes=e.get("analyst_notes", pack.get("analyst_notes", "")),
