@@ -5,6 +5,7 @@ never inferred from names; user notes are always classified USER-ADDED NOTE.
 """
 from app.chains.evm_config import EVM_CONFIG
 import csv
+import hashlib
 import io
 import json
 import re
@@ -61,6 +62,18 @@ def ensure_schema(db) -> None:
         id INTEGER PRIMARY KEY AUTOINCREMENT, label_id TEXT NOT NULL, action TEXT NOT NULL, actor TEXT NOT NULL,
         at TEXT NOT NULL, comment TEXT NOT NULL DEFAULT '', details_json TEXT NOT NULL DEFAULT '{}')""")
     db.execute("CREATE INDEX IF NOT EXISTS idx_label_reviews ON label_reviews(label_id, id)")
+    db.execute("""CREATE TABLE IF NOT EXISTS address_label_versions (
+        id TEXT PRIMARY KEY, label_id TEXT NOT NULL, version INTEGER NOT NULL,
+        action TEXT NOT NULL, actor TEXT NOT NULL, recorded_at TEXT NOT NULL,
+        previous_hash TEXT NOT NULL, snapshot_json TEXT NOT NULL, content_hash TEXT NOT NULL,
+        UNIQUE(label_id, version))""")
+    db.execute("CREATE INDEX IF NOT EXISTS idx_address_label_versions ON address_label_versions(label_id, version)")
+    db.execute("""CREATE TRIGGER IF NOT EXISTS address_label_versions_no_update
+                  BEFORE UPDATE ON address_label_versions
+                  BEGIN SELECT RAISE(ABORT, 'address label versions are append-only'); END""")
+    db.execute("""CREATE TRIGGER IF NOT EXISTS address_label_versions_no_delete
+                  BEFORE DELETE ON address_label_versions
+                  BEGIN SELECT RAISE(ABORT, 'address label versions are append-only'); END""")
 
 
 # Section 16 record fields added to the original schema (existing rows count as approved, direct).
@@ -80,6 +93,31 @@ REVIEW_STATES = ("approved", "pending", "rejected")
 def log_review(db, label_id: str, action: str, actor: str, comment: str = "", details: dict | None = None):
     db.execute("INSERT INTO label_reviews (label_id, action, actor, at, comment, details_json) VALUES (?,?,?,?,?,?)",
                (label_id, action, actor, now(), comment[:2000], json.dumps(details or {}, default=str)))
+
+
+def record_label_version(db, row, action: str, actor: str) -> dict:
+    """Append a canonical, tamper-evident snapshot of a label revision."""
+    label = dict(row)
+    prior = db.execute("SELECT version, content_hash FROM address_label_versions WHERE label_id=? "
+                       "ORDER BY version DESC LIMIT 1", (label["id"],)).fetchone()
+    version = int(prior["version"]) + 1 if prior else 1
+    previous_hash = prior["content_hash"] if prior else ""
+    recorded_at = now()
+    snapshot_json = json.dumps(label, sort_keys=True, separators=(",", ":"), ensure_ascii=False, default=str)
+    envelope = json.dumps({"label_id": label["id"], "version": version, "action": action,
+                           "actor": actor, "recorded_at": recorded_at,
+                           "previous_hash": previous_hash, "snapshot": json.loads(snapshot_json)},
+                          sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    content_hash = hashlib.sha256(envelope.encode("utf-8")).hexdigest()
+    result = {"id": str(uuid.uuid4()), "label_id": label["id"], "version": version,
+              "action": action, "actor": actor, "recorded_at": recorded_at,
+              "previous_hash": previous_hash, "snapshot_json": snapshot_json,
+              "content_hash": content_hash}
+    db.execute("INSERT INTO address_label_versions "
+               "(id,label_id,version,action,actor,recorded_at,previous_hash,snapshot_json,content_hash) "
+               "VALUES (:id,:label_id,:version,:action,:actor,:recorded_at,:previous_hash,:snapshot_json,:content_hash)",
+               result)
+    return result
 
 
 SAFE_URL = re.compile(r"^https?://[^\s<>\"']+$", re.IGNORECASE)
@@ -130,6 +168,7 @@ def add_label(db, *, network, address, label, category, classification, source, 
            "first_identified": first_identified, "effective_date": effective_date, "relationship": relationship,
            "analyst_notes": (analyst_notes or "")[:4000], "reviewed_by": created_by if review_status == "approved" else None}
     db.execute(f"INSERT INTO address_labels ({','.join(row)}) VALUES ({','.join('?' for _ in row)})", tuple(row.values()))
+    record_label_version(db, row, "created", created_by)
     log_review(db, row["id"], "submitted" if review_status == "pending" else "created", created_by,
                details={"classification": classification, "source": source, "origin": origin})
     return row
@@ -254,6 +293,11 @@ def review_record(label_id: str, payload: ReviewIn, user=Depends(require_roles(S
         )
         if update.rowcount != 1:
             raise HTTPException(status_code=409, detail="The record changed during review")
+        if not db.execute("SELECT 1 FROM address_label_versions WHERE label_id=? LIMIT 1", (label_id,)).fetchone():
+            # Legacy labels receive an explicitly dated baseline immediately before their first new revision.
+            record_label_version(db, row, "legacy_baseline", user["email"])
+        revised = db.execute("SELECT * FROM address_labels WHERE id=?", (label_id,)).fetchone()
+        record_label_version(db, revised, f"review_{status}", user["email"])
         log_review(db, label_id, status, user["email"], payload.comment,
                    {"classification": classification, "previous_classification": row["classification"],
                     "previous_review_status": previous_status})
@@ -272,7 +316,10 @@ def record_history(label_id: str, user=Depends(get_current_user)):
             raise HTTPException(status_code=404, detail="Record not found")
         history = db.execute("SELECT action, actor, at, comment, details_json FROM label_reviews WHERE label_id=? ORDER BY id",
                              (label_id,)).fetchall()
-    return {"record": dict(row), "history": [{**dict(h), "details": json.loads(h["details_json"])} for h in history]}
+        versions = db.execute("SELECT version, action, actor, recorded_at, previous_hash, snapshot_json, content_hash "
+                              "FROM address_label_versions WHERE label_id=? ORDER BY version", (label_id,)).fetchall()
+    return {"record": dict(row), "history": [{**dict(h), "details": json.loads(h["details_json"])} for h in history],
+            "versions": [{**dict(v), "snapshot": json.loads(v["snapshot_json"])} for v in versions]}
 
 
 @router.get("/{network}/{address}")
@@ -335,6 +382,10 @@ def delete_label(label_id: str, user=Depends(get_current_user)):
         if user["role"] != SUPER_ADMIN and row["created_by"] != user["email"]:
             raise HTTPException(status_code=403, detail="You can remove only your own labels")
         db.execute("UPDATE address_labels SET active=0, last_reviewed=?, removal_date=? WHERE id=?", (now(), now(), label_id))
+        if not db.execute("SELECT 1 FROM address_label_versions WHERE label_id=? LIMIT 1", (label_id,)).fetchone():
+            record_label_version(db, row, "legacy_baseline", user["email"])
+        revised = db.execute("SELECT * FROM address_labels WHERE id=?", (label_id,)).fetchone()
+        record_label_version(db, revised, "removed", user["email"])
         log_review(db, label_id, "removed", user["email"])
         audit.record(db, "label.removed", actor=user, target_type="label", target_id=label_id)
     return {"status": "removed"}
