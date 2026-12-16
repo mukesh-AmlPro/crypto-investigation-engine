@@ -2873,63 +2873,63 @@
           "wave": "v2",
           "priority": "P1",
           "next": "Review the #483/#456 API/UI contract, integrate the backend API before the UI, and verify tenant isolation with deployed data.",
-          "evidence": "Backend PR #483 (https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/483), exact head a73552d24633845b2900fea371826431fddcf7ce, and UI PR #456 (https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/456), exact head c78987ffe5d181028a558101d204929c5c958897, implement bounded, evidence-labelled grouping and audited analyst priority overrides without changing alert/risk outcomes. All six exact-head workflows passed on each PR: #483 [AMLPro Trace Backend Tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49089898082); [AMLPro Frontend Syntax Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49089897963); [AMLPro Commercial Entitlements Tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49089897967); [AMLPro Browser Security Check](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49089898018); [AMLPro Security Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49089898006); [AMLPro Live Network Smoke Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49089898025); #456 [AMLPro Trace Backend Tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49095853795); [AMLPro Frontend Syntax Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49095853771); [AMLPro Commercial Entitlements Tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49095853697); [AMLPro Security Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49095853696); [AMLPro Browser Security Check](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49095853745); [AMLPro Live Network Smoke Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49095853811). Local Windows backend focused tests passed 5 with 1 warning; UI syntax and grouped-priority suites passed 9/9. PRs remain open/unmerged; API/UI integration, tenant end-to-end validation and production checks remain. Status IN PROGRESS. New suppression increment on PR #483 exact head d2ef2b25cf5d253dc9dce8d7ec7f8579cb7b3c4f; focused monitoring test added; local compilation and diff check passed, exact-head CI pending. Parent remains IN PROGRESS; grouping, API/UI integration, tenant-level end-to-end validation, production verification, and remaining suppression criteria are incomplete.",
+          "evidence": "Backend PR #483 (https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/483), exact head a73552d24633845b2900fea371826431fddcf7ce, and UI PR #456 (https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/456), exact head c78987ffe5d181028a558101d204929c5c958897, implement bounded, evidence-labelled grouping and audited analyst priority overrides without changing alert/risk outcomes. All six exact-head workflows passed on each PR: #483 [AMLPro Trace Backend Tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49089898082); [AMLPro Frontend Syntax Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49089897963); [AMLPro Commercial Entitlements Tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49089897967); [AMLPro Browser Security Check](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49089898018); [AMLPro Security Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49089898006); [AMLPro Live Network Smoke Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49089898025); #456 [AMLPro Trace Backend Tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49095853795); [AMLPro Frontend Syntax Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49095853771); [AMLPro Commercial Entitlements Tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49095853697); [AMLPro Security Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49095853696); [AMLPro Browser Security Check](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49095853745); [AMLPro Live Network Smoke Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49095853811). Local Windows backend focused tests passed 5 with 1 warning; UI syntax and grouped-priority suites passed 9/9. PRs remain open/unmerged; API/UI integration, tenant end-to-end validation and production checks remain. Status IN PROGRESS. New suppression increment on PR #483 exact head d2ef2b25cf5d253dc9dce8d7ec7f8579cb7b3c4f; focused monitoring test added; local compilation and diff check passed, exact-head CI pending. Parent remains IN PROGRESS; grouping, API/UI integration, tenant-level end-to-end validation, production verification, and remaining suppression criteria are incomplete. CI failure on exact head d2ef2b25cf5d253dc9dce8d7ec7f8579cb7b3c4f: five of six workflows passed; Linux and Windows backend each had 1,138 passed and one test failure caused by missing json import in the added test. Fix is underway on PR #483; no acceptance claim. Fix commit 480fcae7e09287f856afb2a6745849c52b367008 adds the missing test import; exact-head backend, security and commercial workflows are pending.",
           "active_execution": {
             "agent_id": "/root",
             "role": "Master Coordinator / Backend Engineering",
             "branch": "feat/s6-9-alert-group-priority-api",
             "base_branch": "main",
             "base_sha": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
-            "latest_commit": "d2ef2b25cf5d253dc9dce8d7ec7f8579cb7b3c4f",
+            "latest_commit": "480fcae7e09287f856afb2a6745849c52b367008",
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/483",
             "agent_active": true,
-            "activity": "Reviewing exact-head CI and updating the evidence checkpoint; local compile and diff checks passed.",
-            "stage": "Hosted backend and live-network checks running",
+            "activity": "Retesting the missing-json-import correction on PR #483; three exact-head workflows are running.",
+            "stage": "Backend/security/commercial CI running",
             "workflow_runs": [
               {
-                "id": 49879677384,
-                "name": "AMLPro Frontend Syntax Checks",
-                "status": "success",
-                "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49879677384"
-              },
-              {
-                "id": 49879677417,
-                "name": "AMLPro Trace Backend Tests",
-                "status": "in_progress",
-                "conclusion": null,
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49879677417"
-              },
-              {
-                "id": 49879677462,
-                "name": "AMLPro Commercial Entitlements Tests",
-                "status": "success",
-                "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49879677462"
-              },
-              {
-                "id": 49879677283,
-                "name": "AMLPro Security Checks",
-                "status": "success",
-                "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49879677283"
-              },
-              {
-                "id": 49879677049,
+                "id": 49882487395,
                 "name": "AMLPro Live Network Smoke Checks",
                 "status": "in_progress",
                 "conclusion": null,
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49879677049"
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49882487395"
               },
               {
-                "id": 49879676946,
-                "name": "AMLPro Browser Security Check",
+                "id": 49882486973,
+                "name": "AMLPro Trace Backend Tests",
+                "status": "in_progress",
+                "conclusion": null,
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49882486973"
+              },
+              {
+                "id": 49882487247,
+                "name": "AMLPro Security Checks",
                 "status": "success",
                 "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49879676946"
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49882487247"
+              },
+              {
+                "id": 49882488045,
+                "name": "AMLPro Browser Security Check",
+                "status": "in_progress",
+                "conclusion": null,
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49882488045"
+              },
+              {
+                "id": 49882487056,
+                "name": "AMLPro Commercial Entitlements Tests",
+                "status": "success",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49882487056"
+              },
+              {
+                "id": 49882487019,
+                "name": "AMLPro Frontend Syntax Checks",
+                "status": "success",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49882487019"
               }
             ],
-            "verified_at": "2026-12-16T19:07:50+00:00",
+            "verified_at": "2026-12-16T19:18:55+00:00",
             "stale": false,
             "ui_pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/456",
             "ui_branch": "existing PR #456; no active UI edits",
@@ -2985,14 +2985,14 @@
               "id": "S6.9.01",
               "title": "Dust suppression",
               "status": "IN PROGRESS",
-              "evidence": "Alert-noise suppression implemented in d2ef2b25cf5d253dc9dce8d7ec7f8579cb7b3c4f on https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/483: low-signal activity/new-counterparty alerts are suppressed only when existing adapter flags identify zero-value, lookalike-address, lookalike-token, or dust-token transfers. Suppression is deduplicated in an append-only audit event; sanctions, flagged-inflow, high-risk and configured-threshold alerts remain unsuppressed. Local py_compile and git diff --check passed; exact-head CI is pending. No merge or production verification.",
+              "evidence": "Alert-noise suppression implemented in d2ef2b25cf5d253dc9dce8d7ec7f8579cb7b3c4f on https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/483: low-signal activity/new-counterparty alerts are suppressed only when existing adapter flags identify zero-value, lookalike-address, lookalike-token, or dust-token transfers. Suppression is deduplicated in an append-only audit event; sanctions, flagged-inflow, high-risk and configured-threshold alerts remain unsuppressed. Local py_compile and git diff --check passed; exact-head CI is pending. No merge or production verification. Exact-head CI on d2ef2b25cf5d253dc9dce8d7ec7f8579cb7b3c4f: frontend, commercial, security, browser and live-network workflows passed; backend failed because the new test used json without importing it. Fix is on the same existing PR branch; task remains IN PROGRESS. Fix commit 480fcae7e09287f856afb2a6745849c52b367008 adds the missing test import; exact-head backend, security and commercial workflows are pending.",
               "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
             },
             {
               "id": "S6.9.02",
               "title": "Poisoning suppression",
               "status": "IN PROGRESS",
-              "evidence": "Alert-noise suppression implemented in d2ef2b25cf5d253dc9dce8d7ec7f8579cb7b3c4f on https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/483: low-signal activity/new-counterparty alerts are suppressed only when existing adapter flags identify zero-value, lookalike-address, lookalike-token, or dust-token transfers. Suppression is deduplicated in an append-only audit event; sanctions, flagged-inflow, high-risk and configured-threshold alerts remain unsuppressed. Local py_compile and git diff --check passed; exact-head CI is pending. No merge or production verification.",
+              "evidence": "Alert-noise suppression implemented in d2ef2b25cf5d253dc9dce8d7ec7f8579cb7b3c4f on https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/483: low-signal activity/new-counterparty alerts are suppressed only when existing adapter flags identify zero-value, lookalike-address, lookalike-token, or dust-token transfers. Suppression is deduplicated in an append-only audit event; sanctions, flagged-inflow, high-risk and configured-threshold alerts remain unsuppressed. Local py_compile and git diff --check passed; exact-head CI is pending. No merge or production verification. Exact-head CI on d2ef2b25cf5d253dc9dce8d7ec7f8579cb7b3c4f: frontend, commercial, security, browser and live-network workflows passed; backend failed because the new test used json without importing it. Fix is on the same existing PR branch; task remains IN PROGRESS. Fix commit 480fcae7e09287f856afb2a6745849c52b367008 adds the missing test import; exact-head backend, security and commercial workflows are pending.",
               "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
             },
             {
@@ -3013,7 +3013,7 @@
           "verified_checkpoints": [
             {
               "checkpoint_id": "s6-9-alert-noise-suppression-d2ef2b2",
-              "verified_at": "2026-12-16T19:07:50+00:00",
+              "verified_at": "2026-12-16T19:17:11+00:00",
               "commit_sha": "d2ef2b25cf5d253dc9dce8d7ec7f8579cb7b3c4f",
               "summary": "S6.9 low-signal activity and new-counterparty suppression now honors existing verified adapter noise flags, preserves high-risk/sanctions/threshold alerts, and records deduplicated suppression events in the append-only audit log. PR #483 remains open and unmerged; task status remains IN PROGRESS.",
               "tests": [
@@ -3027,7 +3027,7 @@
                 }
               ],
               "ci": {
-                "status": "pending",
+                "status": "failure",
                 "workflow_runs": [
                   {
                     "name": "AMLPro Frontend Syntax Checks",
@@ -3038,7 +3038,7 @@
                   {
                     "name": "AMLPro Trace Backend Tests",
                     "commit_sha": "d2ef2b25cf5d253dc9dce8d7ec7f8579cb7b3c4f",
-                    "status": "in_progress",
+                    "status": "failure",
                     "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49879677417"
                   },
                   {
@@ -3056,7 +3056,7 @@
                   {
                     "name": "AMLPro Live Network Smoke Checks",
                     "commit_sha": "d2ef2b25cf5d253dc9dce8d7ec7f8579cb7b3c4f",
-                    "status": "in_progress",
+                    "status": "success",
                     "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49879677049"
                   },
                   {
@@ -3064,6 +3064,65 @@
                     "commit_sha": "d2ef2b25cf5d253dc9dce8d7ec7f8579cb7b3c4f",
                     "status": "success",
                     "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49879676946"
+                  }
+                ]
+              },
+              "pull_request": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/483",
+              "branch": "feat/s6-9-alert-group-priority-api"
+            },
+            {
+              "checkpoint_id": "s6-9-json-import-fix-480fcae",
+              "verified_at": "2026-12-16T19:18:56+00:00",
+              "commit_sha": "480fcae7e09287f856afb2a6745849c52b367008",
+              "summary": "Fixed the exact-head test failure by importing json in the new audit-evidence regression test. Local Python compilation and diff checks pass. New commit 480fcae7e09287f856afb2a6745849c52b367008 is on existing PR #483; exact-head backend, security and commercial workflows are running. No merge or production verification.",
+              "tests": [
+                {
+                  "command": "py -3.12 -m py_compile backend/tests/test_monitoring.py backend/app/intel/monitoring.py",
+                  "exit_code": 0
+                },
+                {
+                  "command": "git diff --check",
+                  "exit_code": 0
+                }
+              ],
+              "ci": {
+                "status": "pending",
+                "workflow_runs": [
+                  {
+                    "name": "AMLPro Live Network Smoke Checks",
+                    "commit_sha": "480fcae7e09287f856afb2a6745849c52b367008",
+                    "status": "in_progress",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49882487395"
+                  },
+                  {
+                    "name": "AMLPro Trace Backend Tests",
+                    "commit_sha": "480fcae7e09287f856afb2a6745849c52b367008",
+                    "status": "in_progress",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49882486973"
+                  },
+                  {
+                    "name": "AMLPro Security Checks",
+                    "commit_sha": "480fcae7e09287f856afb2a6745849c52b367008",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49882487247"
+                  },
+                  {
+                    "name": "AMLPro Browser Security Check",
+                    "commit_sha": "480fcae7e09287f856afb2a6745849c52b367008",
+                    "status": "in_progress",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49882488045"
+                  },
+                  {
+                    "name": "AMLPro Commercial Entitlements Tests",
+                    "commit_sha": "480fcae7e09287f856afb2a6745849c52b367008",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49882487056"
+                  },
+                  {
+                    "name": "AMLPro Frontend Syntax Checks",
+                    "commit_sha": "480fcae7e09287f856afb2a6745849c52b367008",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49882487019"
                   }
                 ]
               },
@@ -6024,8 +6083,131 @@
               "id": "S12.16.02",
               "title": "Individual feature acceptance matrix",
               "status": "IN PROGRESS",
-              "evidence": "PR #401. Run python scripts/roadmap.py --acceptance-matrix for current evidence and separate parent and subtask statuses across the original 454 entries. 2026-12-16 current PR reconciliation: PR #401 exact head `6b7dfbbbaeb73987fc4225903e5f496e1db5e387` remains open/draft/unmerged. Frontend/security/commercial/browser workflows passed (49859607164, 49859607277, 49859607283, 49859607282); backend 49859607259 and live network 49859607182 remained in progress. The matrix must preserve all 538 current entries while retaining the 454-entry original execution-scope view; status unchanged.",
-              "next": "Review the exported evidence and validate individual acceptance decisions before release."
+              "evidence": "PR #401. Run python scripts/roadmap.py --acceptance-matrix for current evidence and separate parent and subtask statuses across the original 454 entries. 2026-12-16 current PR reconciliation: PR #401 exact head `6b7dfbbbaeb73987fc4225903e5f496e1db5e387` remains open/draft/unmerged. Frontend/security/commercial/browser workflows passed (49859607164, 49859607277, 49859607283, 49859607282); backend 49859607259 and live network 49859607182 remained in progress. The matrix must preserve all 538 current entries while retaining the 454-entry original execution-scope view; status unchanged. Progress tracking expanded in PR #401 exact commit b2e70ed115d314c161ff09313471bcaa4273d6dd: acceptance-matrix retains the original 454 execution-scope output and now adds structured status, parent, evidence, PR references, commit hashes, verified checkpoints and recorded CI observations for all 538 current entries. Local structural assertions, py_compile and roadmap --check passed. Exact-head hosted workflows: commercial passed; backend, frontend, security, browser and live checks running. PR remains open; status IN PROGRESS.",
+              "next": "Review the exported evidence and validate individual acceptance decisions before release.",
+              "active_execution": {
+                "agent_id": "/root",
+                "role": "Master Coordinator",
+                "branch": "docs/expanded-v2-crime-prevention-2029",
+                "base_branch": "main",
+                "base_sha": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
+                "latest_commit": "b2e70ed115d314c161ff09313471bcaa4273d6dd",
+                "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/401",
+                "agent_active": true,
+                "activity": "Validating all 538 parent/subtask records and implementing task evidence reconciliation.",
+                "stage": "Exact-head roadmap and backend tests running",
+                "workflow_runs": [
+                  {
+                    "id": 49881906817,
+                    "name": "AMLPro Commercial Entitlements Tests",
+                    "status": "success",
+                    "conclusion": "success",
+                    "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49881906817"
+                  },
+                  {
+                    "id": 49881906928,
+                    "name": "AMLPro Frontend Syntax Checks",
+                    "status": "in_progress",
+                    "conclusion": null,
+                    "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49881906928"
+                  },
+                  {
+                    "id": 49881906811,
+                    "name": "AMLPro Browser Security Check",
+                    "status": "in_progress",
+                    "conclusion": null,
+                    "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49881906811"
+                  },
+                  {
+                    "id": 49881907278,
+                    "name": "AMLPro Security Checks",
+                    "status": "in_progress",
+                    "conclusion": null,
+                    "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49881907278"
+                  },
+                  {
+                    "id": 49881906997,
+                    "name": "AMLPro Trace Backend Tests",
+                    "status": "in_progress",
+                    "conclusion": null,
+                    "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49881906997"
+                  },
+                  {
+                    "id": 49881906932,
+                    "name": "AMLPro Live Network Smoke Checks",
+                    "status": "in_progress",
+                    "conclusion": null,
+                    "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49881906932"
+                  }
+                ],
+                "verified_at": "2026-12-16T19:17:11+00:00",
+                "stale": false
+              },
+              "verified_checkpoints": [
+                {
+                  "checkpoint_id": "roadmap-all-538-evidence-matrix-b2e70ed",
+                  "verified_at": "2026-12-16T19:17:11+00:00",
+                  "commit_sha": "b2e70ed115d314c161ff09313471bcaa4273d6dd",
+                  "summary": "Roadmap acceptance-matrix output preserves legacy 454 execution entries and adds structured status, parent, evidence, PR references, commit SHAs, verified checkpoints and last-recorded CI observations for all 538 current task records (209 parents, 329 subtasks). Status remains IN PROGRESS; PR #401 is open/unmerged.",
+                  "tests": [
+                    {
+                      "command": "py -3.12 scripts/roadmap.py --check",
+                      "exit_code": 0
+                    },
+                    {
+                      "command": "py -3.12 -m py_compile scripts/roadmap.py backend/tests/test_roadmap.py",
+                      "exit_code": 0
+                    },
+                    {
+                      "command": "538-entry acceptance-matrix structural/PR/checkpoint assertions",
+                      "exit_code": 0
+                    }
+                  ],
+                  "ci": {
+                    "status": "pending",
+                    "workflow_runs": [
+                      {
+                        "name": "AMLPro Commercial Entitlements Tests",
+                        "commit_sha": "b2e70ed115d314c161ff09313471bcaa4273d6dd",
+                        "status": "success",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49881906817"
+                      },
+                      {
+                        "name": "AMLPro Frontend Syntax Checks",
+                        "commit_sha": "b2e70ed115d314c161ff09313471bcaa4273d6dd",
+                        "status": "in_progress",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49881906928"
+                      },
+                      {
+                        "name": "AMLPro Browser Security Check",
+                        "commit_sha": "b2e70ed115d314c161ff09313471bcaa4273d6dd",
+                        "status": "in_progress",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49881906811"
+                      },
+                      {
+                        "name": "AMLPro Security Checks",
+                        "commit_sha": "b2e70ed115d314c161ff09313471bcaa4273d6dd",
+                        "status": "in_progress",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49881907278"
+                      },
+                      {
+                        "name": "AMLPro Trace Backend Tests",
+                        "commit_sha": "b2e70ed115d314c161ff09313471bcaa4273d6dd",
+                        "status": "in_progress",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49881906997"
+                      },
+                      {
+                        "name": "AMLPro Live Network Smoke Checks",
+                        "commit_sha": "b2e70ed115d314c161ff09313471bcaa4273d6dd",
+                        "status": "in_progress",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49881906932"
+                      }
+                    ]
+                  },
+                  "pull_request": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/401",
+                  "branch": "docs/expanded-v2-crime-prevention-2029"
+                }
+              ]
             }
           ],
           "evidence": "PR #401 includes a read-only acceptance matrix. Public release, legal review and capacity checks remain open. 2026-12-16 current PR reconciliation: PR #401 is open/draft/unmerged at `6b7dfbbbaeb73987fc4225903e5f496e1db5e387`. On this exact head, frontend 49859607164, security 49859607277, commercial 49859607283 and browser 49859607282 passed; backend 49859607259 and live-network 49859607182 were still in progress at verification. Release/legal/capacity evidence remains incomplete; status remains IN PROGRESS."
