@@ -1163,7 +1163,7 @@
           "wave": "v2",
           "priority": "P0",
           "next": "Complete historical value/provenance and cross-network reconciliation; verify current PR #490 CI and review.",
-          "evidence": "S2.17.02 duplicate-flow accounting is being addressed in open PR #490, exact head 622543d13be1f336a1cf382950f971fbea741920. Focused tracing regressions passed (13 passed, 19 deselected); complete test_intel.py passed (32 passed; one Starlette/httpx deprecation warning). Distinct same-transaction movements are preserved using amount, contract, kind, and available event/output identifiers; cross-history duplicate observations remain deduplicated. This is a partial implementation only: historical valuation and missing-transaction reconciliation remain outstanding; exact-head CI, review, integration, and production acceptance remain pending. Latest combined S2.17 PR #490 head 2bf3ad68580e8de0a7c4bf1b1cf8a729498847ca adds row-level reconciliation and investigator-visible accounting; 42 backend tests and 3 focused UI tests passed locally; six hosted workflows are running on this current head. Both S2.17.01 and S2.17.02 remain open/unmerged. Historical valuation is still outstanding.",
+          "evidence": "S2.17.02 duplicate-flow accounting is being addressed in open PR #490, exact head 622543d13be1f336a1cf382950f971fbea741920. Focused tracing regressions passed (13 passed, 19 deselected); complete test_intel.py passed (32 passed; one Starlette/httpx deprecation warning). Distinct same-transaction movements are preserved using amount, contract, kind, and available event/output identifiers; cross-history duplicate observations remain deduplicated. This is a partial implementation only: historical valuation and missing-transaction reconciliation remain outstanding; exact-head CI, review, integration, and production acceptance remain pending. Latest combined S2.17 PR #490 head 2bf3ad68580e8de0a7c4bf1b1cf8a729498847ca adds row-level reconciliation and investigator-visible accounting; 42 backend tests and 3 focused UI tests passed locally; six hosted workflows are running on this current head. Both S2.17.01 and S2.17.02 remain open/unmerged. Historical valuation is still outstanding. Source-provenance subtask S2.17.03 has been validated on current main c87ea5a2de791a212dc84a23b30e1ea34c21c407 with 3 focused regressions and successful exact-main hosted workflows; production verification remains pending.",
           "subtasks": [
             {
               "id": "S2.17.01",
@@ -1406,9 +1406,76 @@
             {
               "id": "S2.17.03",
               "title": "Source provenance",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "TESTING",
+              "evidence": "Verified on current main c87ea5a2de791a212dc84a23b30e1ea34c21c407: the existing trace path preserves provider source, source URL, retrieval time, page boundaries and coverage limitations on address histories and edges. Exact-main feature tests passed 3/3 (partial wallet provenance across pages, traced-edge source provenance, and partial history cursor/provider coverage); changed modules compile. The seven exact-main push workflows passed (backend, security, commercial, frontend, browser security, project sync, and main guard). Production real-data verification remains outstanding; status TESTING, not ACCEPTED.",
+              "next": "Verify provider provenance in an authorized production trace with real data; retain explicit source/coverage limitations.",
+              "verified_checkpoints": [
+                {
+                  "checkpoint_id": "S2.17.03-main-provenance-c87ea5a2",
+                  "verified_at": "2026-12-16T21:21:06+00:00",
+                  "commit_sha": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
+                  "summary": "Reconciled the existing provider provenance implementation on current main. Source, URL, retrieval time, page boundaries and incomplete-history metadata are retained in trace history and edges. Focused main tests and exact-main hosted workflows pass; production real-data verification remains outstanding.",
+                  "tests": [
+                    {
+                      "exit_code": 0,
+                      "command": "pytest -q tests/test_intel.py -k wallet_history_keeps_partial_provenance or trace_forward_indirect_exposure_and_path or trace_exposes_partial_history_cursor_and_provider_coverage (3 passed; 28 deselected; 1 warning)"
+                    },
+                    {
+                      "exit_code": 0,
+                      "command": "py_compile backend/app/intel/trace.py backend/tests/test_intel.py"
+                    }
+                  ],
+                  "ci": {
+                    "status": "success",
+                    "commit_sha": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
+                    "workflow_runs": [
+                      {
+                        "name": "Main guard",
+                        "status": "success",
+                        "commit_sha": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48982833774"
+                      },
+                      {
+                        "name": "AMLPro Commercial Entitlements Tests",
+                        "status": "success",
+                        "commit_sha": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48982833794"
+                      },
+                      {
+                        "name": "AMLPro Frontend Syntax Checks",
+                        "status": "success",
+                        "commit_sha": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48982833763"
+                      },
+                      {
+                        "name": "AMLPro Security Checks",
+                        "status": "success",
+                        "commit_sha": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48982833894"
+                      },
+                      {
+                        "name": "AMLPro Browser Security Check",
+                        "status": "success",
+                        "commit_sha": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48982833826"
+                      },
+                      {
+                        "name": "AMLPro Project Board Sync",
+                        "status": "success",
+                        "commit_sha": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48982833835"
+                      },
+                      {
+                        "name": "AMLPro Trace Backend Tests",
+                        "status": "success",
+                        "commit_sha": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48982833748"
+                      }
+                    ]
+                  },
+                  "branch": "main"
+                }
+              ]
             }
           ]
         }
@@ -8408,7 +8475,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 14.67,
     "subtasks": 329,
-    "subtask_weighted_completion_pct": 1.79,
+    "subtask_weighted_completion_pct": 2.04,
     "parent_status_counts": {
       "ACCEPTED": 60,
       "IN PROGRESS": 62,
@@ -8416,9 +8483,9 @@
       "TESTING": 3
     },
     "subtask_status_counts": {
-      "NOT STARTED": 311,
+      "NOT STARTED": 310,
       "IN PROGRESS": 17,
-      "TESTING": 1
+      "TESTING": 2
     }
   }
 }
