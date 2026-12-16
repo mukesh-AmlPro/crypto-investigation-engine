@@ -12,7 +12,7 @@ import re
 import uuid
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Path, Query, UploadFile
 from pydantic import BaseModel, Field
 
 from app import audit
@@ -21,6 +21,10 @@ from app.roles import SUPER_ADMIN
 from app.chains.registry import ORDER
 from app.chains.validation import InvalidAddress, validate
 from app.db import connect
+from app.intel.label_usage import (ensure_correction_notice_schema,
+                                   list_label_correction_notices,
+                                   mark_label_correction_notice_read,
+                                   notify_label_consumers)
 
 router = APIRouter(prefix="/labels", tags=["Address intelligence"])
 
@@ -297,7 +301,12 @@ def review_record(label_id: str, payload: ReviewIn, user=Depends(require_roles(S
             # Legacy labels receive an explicitly dated baseline immediately before their first new revision.
             record_label_version(db, row, "legacy_baseline", user["email"])
         revised = db.execute("SELECT * FROM address_labels WHERE id=?", (label_id,)).fetchone()
-        record_label_version(db, revised, f"review_{status}", user["email"])
+        version = record_label_version(db, revised, f"review_{status}", user["email"])
+        if retracting:
+            notify_label_consumers(db, label_id=label_id, label_version=version["version"],
+                                   label_tenant_id=row["tenant_id"],
+                                   previous_classification=row["classification"],
+                                   current_classification=classification, created_at=version["recorded_at"])
         log_review(db, label_id, status, user["email"], payload.comment,
                    {"classification": classification, "previous_classification": row["classification"],
                     "previous_review_status": previous_status})
@@ -320,6 +329,28 @@ def record_history(label_id: str, user=Depends(get_current_user)):
                               "FROM address_label_versions WHERE label_id=? ORDER BY version", (label_id,)).fetchall()
     return {"record": dict(row), "history": [{**dict(h), "details": json.loads(h["details_json"])} for h in history],
             "versions": [{**dict(v), "snapshot": json.loads(v["snapshot_json"])} for v in versions]}
+
+
+@router.get("/notifications")
+def label_correction_notifications(limit: int = Query(default=50, ge=1, le=100), user=Depends(get_current_user)):
+    """List only the signed-in user's notices for a reviewed label included in prior AMLPro output."""
+    with connect() as db:
+        ensure_correction_notice_schema(db)
+        items = list_label_correction_notices(db, user=user, limit=limit)
+    return {"items": items, "count": len(items),
+            "interpretation": "A label appeared in previously generated output; this does not establish analyst reliance."}
+
+
+@router.post("/notifications/{notice_id}/read")
+def acknowledge_label_correction_notification(
+    notice_id: str = Path(..., min_length=16, max_length=80), user=Depends(get_current_user)
+):
+    with connect() as db:
+        ensure_correction_notice_schema(db)
+        updated = mark_label_correction_notice_read(db, notice_id=notice_id, user=user)
+    if not updated:
+        raise HTTPException(status_code=404, detail="Notification not found")
+    return {"id": notice_id, "read": True}
 
 
 @router.get("/{network}/{address}")
