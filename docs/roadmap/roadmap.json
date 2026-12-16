@@ -1227,7 +1227,7 @@
           "status": "TESTING",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "tests/test_trace*.py; path_to_target highlighted on the canvas",
+          "evidence": "Remote main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`: focused `backend/tests/test_intel.py::test_trace_forward_indirect_exposure_and_path` passed (1 passed, 30 deselected; one Starlette/httpx deprecation warning). The asserted path uses a synthetic fixture. Status remains TESTING; production verification with a public case is still required.",
           "next": "Production check with a public case"
         },
         {
@@ -1319,7 +1319,7 @@
           "status": "TESTING",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "tests/test_scam_network.py; scam network page exists",
+          "evidence": "Remote main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`: focused `backend/tests/test_scam_network.py` passed (4 passed; one Starlette/httpx deprecation warning). Coverage includes evidence-backed common destinations, low-confidence service labels, validation, and quota release on failed traces. Fixtures do not establish real-world attribution. Status remains TESTING; production verification with public scam addresses is still required.",
           "next": "Production check with public scam addresses",
           "subtasks": [
             {
@@ -2690,7 +2690,7 @@
           "status": "TESTING",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "tests/test_notifications_ui.py; deployed 2026-12-12",
+          "evidence": "Remote main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`: focused `backend/tests/test_notifications_ui.py` passed (1 passed), verifying the bell is loaded and uses scoped APIs. Existing deployment evidence dated 2026-12-12 is retained. Status remains TESTING pending the owner production check with a test account.",
           "next": "Owner check in production with the test account"
         },
         {
@@ -5216,7 +5216,7 @@
           "status": "TESTING",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "Home copy fixed 2026-12-12; tests/test_home_tour.py",
+          "evidence": "Remote main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`: `backend/tests/test_home_tour.py` passed (11 passed; one Starlette/httpx deprecation warning). This suite covers public tour/claim wording, illustrative demos, report language and network wording. Status remains TESTING pending the documented production check after deployment.",
           "next": "Production check after deploy"
         },
         {

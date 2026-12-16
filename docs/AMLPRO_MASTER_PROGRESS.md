@@ -529,3 +529,9 @@ Production acceptance (signed in as the owner, 2026-12-11 ~01:05 IST): case `AML
 
 - Source review of the combined #465/#463 head confirmed case-linked dispositions append `screening_disposition_recorded` to case events; the focused backend suite contains a direct assertion and passed 12/12. Removed case decision-log integration from the pending list.
 - Windows regression is still active on the combined UI head; the PR remains open and S7.10 stays IN PROGRESS pending terminal CI, review and production verification.
+
+
+## Existing TESTING task verification checkpoint - 2026-12-16
+
+- Re-fetched remote main `c87ea5a2de791a212dc84a23b30e1ea34c21c407` in an isolated worktree. Focused checks passed: S3.7 path test 1/1; S3.10 scam-network suite 4/4; S6.7 notification UI test 1/1; S12.7 home-tour/claim suite 11/11. Python tests emitted the existing Starlette/httpx deprecation warning.
+- S3.7 and S3.10 fixtures do not constitute production public-case verification. S6.7 owner test-account verification and S12.7 post-deployment claim check remain. All four statuses stay TESTING; no production deployment or acceptance is claimed.
