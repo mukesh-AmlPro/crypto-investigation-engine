@@ -741,3 +741,9 @@ Production acceptance (signed in as the owner, 2026-12-11 ~01:05 IST): case `AML
 - Dependent UI PR #479 exact head `2bde71e448274e7624ebd797699d45a06e31ff33` reads `source_last_verified` separately from `last_reviewed`; UI suite passed 5/5 and syntax checks passed. PR #479 is stacked on #459 and has no hosted checks on its feature base.
 - S5.7 remains IN PROGRESS: both PRs are open/unmerged; review, authorized integration and production verification remain. No completion percentage changed.
 - Refreshed the canonical JSON and generated ROADMAP.md/dashboard. `scripts/roadmap.py --check` and `git diff --check` pass. Current totals remain 538 entries, parent-weighted 38.61% (V1 100.00%, V2 14.47%) and subtask-weighted 1.25%.
+
+## S6.7 notification regression checkpoint · 2026-12-16
+
+- Reverified on latest remote main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`: `backend/tests/test_notifications_ui.py -q` passed 1/1 and `node --check frontend/notifications.js` passed.
+- Prior owner deployment evidence is retained. The requested authorized test-account production check remains outstanding; S6.7 stays TESTING.
+- Regenerated the canonical Markdown/dashboard and verified with `scripts/roadmap.py --check`; no status or percentage changed. Register remains 538 entries, parent-weighted 38.61% (V2 14.47%), subtask-weighted 1.25%.

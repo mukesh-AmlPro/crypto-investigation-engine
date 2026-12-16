@@ -2720,8 +2720,8 @@
           "status": "TESTING",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "Remote main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`: focused `backend/tests/test_notifications_ui.py` passed (1 passed), verifying the bell is loaded and uses scoped APIs. Existing deployment evidence dated 2026-12-12 is retained. Status remains TESTING pending the owner production check with a test account.",
-          "next": "Owner check in production with the test account"
+          "evidence": "Remote main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`: focused `backend/tests/test_notifications_ui.py` passed (1 passed), verifying the bell is loaded and uses scoped APIs. Existing deployment evidence dated 2026-12-12 is retained. Status remains TESTING pending the owner production check with a test account. 2026-12-16: Reverified on latest remote main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`: `backend/tests/test_notifications_ui.py -q` passed 1/1; `node --check frontend/notifications.js` passed. The prior owner deployment evidence is retained. The authorized test-account production check remains outstanding, so status stays TESTING.",
+          "next": "Owner production check with the authorized test account; verify ordinary user alerts and Super Admin sign-up requests without exposing private case data."
         },
         {
           "id": "S6.8",
