@@ -1331,15 +1331,15 @@
           "status": "TESTING",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "Remote main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`: focused `backend/tests/test_scam_network.py` passed (4 passed; one Starlette/httpx deprecation warning). Coverage includes evidence-backed common destinations, low-confidence service labels, validation, and quota release on failed traces. Fixtures do not establish real-world attribution. Status remains TESTING; production verification with public scam addresses is still required.",
-          "next": "Production check with public scam addresses",
+          "evidence": "Remote main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`: focused `backend/tests/test_scam_network.py` passed (4 passed; one Starlette/httpx deprecation warning). Coverage includes evidence-backed common destinations, low-confidence service labels, validation, and quota release on failed traces. Fixtures do not establish real-world attribution. Status remains TESTING; production verification with public scam addresses is still required. 2026-12-16 17:24 UTC: Reverified on remote main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`: `backend/tests/test_scam_network.py -q` passed 4/4/1 warning and Python compilation passed. The fixture verifies evidence-backed common destinations across three victims, excludes one-victim destinations, labels service-address uncertainty as low confidence, records per-victim supporting transactions, identifies repeated payout splits as patterns rather than proof, validates input, and releases quota after failed traces. All data is synthetic; real attribution and public-case production checks remain unverified.",
+          "next": "Production check with appropriately documented public scam addresses; verify attribution is source-backed and correct potential false positives.",
           "subtasks": [
             {
               "id": "S3.10.01",
               "title": "Multi-victim campaign graph",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "TESTING",
+              "evidence": "Implementation is already present in main `c87ea5a2de791a212dc84a23b30e1ea34c21c407` (`backend/app/intel/scam_network.py`), with bounded multi-victim traces, shared-destination evidence paths, flow position, confidence limitations, repeated-payout pattern evidence, data gaps, and quota accounting. Exact current-main local regression `backend/tests/test_scam_network.py -q`: 4 passed/1 Starlette deprecation warning; module compilation passed. Historical hosted backend workflows on commits `d4b437218848d38c506c931675b5fddc71666644`, `199c35c0d2f8e721fb179cf3f1df02cf6c921cc8`, `35db24fad7955d248775c407213dee2c03fa187f`, and `4b4032143ba58833b66a8ce7ca7a895a22da3d4c` failed; latest main c87 has no attached workflow run. The failures have not yet been diagnosed. Current status TESTING, not ACCEPTED; production verification and exact green hosted regression are outstanding.",
+              "next": "Diagnose historical backend CI failures and establish green exact-head CI; then verify one source-backed public scam case before acceptance."
             }
           ]
         },
@@ -6355,7 +6355,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 14.47,
     "subtasks": 329,
-    "subtask_weighted_completion_pct": 1.0,
+    "subtask_weighted_completion_pct": 1.25,
     "parent_status_counts": {
       "ACCEPTED": 60,
       "IN PROGRESS": 61,
@@ -6363,7 +6363,8 @@
       "TESTING": 3
     },
     "subtask_status_counts": {
-      "NOT STARTED": 318,
+      "NOT STARTED": 317,
+      "TESTING": 1,
       "IN PROGRESS": 11
     }
   }

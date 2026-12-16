@@ -43,13 +43,13 @@ Progress is status-weighted from stable task IDs; it is not a product accuracy o
 | Parent tasks | 209 | 38.61% | 60 | 3 | 0 | 61 | 0 | 85 |
 | V1 parents | 59 | 100.00% | 59 | 0 | 0 | 0 | 0 | 0 |
 | V2 parents | 150 | 14.47% | 1 | 3 | 0 | 61 | 0 | 85 |
-| Subtasks | 329 | 1.00% | 0 | 0 | 0 | 11 | 0 | 318 |
+| Subtasks | 329 | 1.25% | 0 | 1 | 0 | 11 | 0 | 317 |
 
 | Section | Parent tasks | Parent weighted completion | Subtasks | Subtask weighted completion |
 |---|---:|---:|---:|---:|
 | S1 | 17 | 59.41% | 15 | 0.00% |
 | S2 | 16 | 50.00% | 13 | 0.00% |
-| S3 | 22 | 41.36% | 25 | 0.00% |
+| S3 | 22 | 41.36% | 25 | 3.20% |
 | S4 | 15 | 41.33% | 26 | 0.00% |
 | S5 | 12 | 35.00% | 23 | 0.00% |
 | S6 | 19 | 38.95% | 36 | 0.83% |
@@ -726,3 +726,11 @@ Production acceptance (signed in as the owner, 2026-12-11 ~01:05 IST): case `AML
 - Latest remote main is `c87ea5a2de791a212dc84a23b30e1ea34c21c407`. Full `backend/tests/test_intel.py` passed 31 tests/1 Starlette deprecation warning; focused `test_trace_forward_indirect_exposure_and_path` passed 1/1. The test uses synthetic Bitcoin fixture transfers and verifies exact target path, hop, direction, complete-history coverage and source provenance. This is regression evidence only; authorized real-data production verification remains outstanding. S3.7 remains TESTING.
 - S5.7 PR #459 head `1906aaaba7b25a84217b3b0527cbd73611de8e28`: commercial, frontend, security, browser and live checks passed; backend 49853915638 remains in progress. Local focused/full backend results are recorded above; no new-head backend result is claimed.
 - Canonical roadmap generator and `--check` pass; 538 task entries and current percentages remain unchanged at parent 38.61% (V1 100.00%, V2 14.47%) and subtask 1.00%.
+
+## S3.10 parent/subtask reconciliation checkpoint · 2026-12-16 17:24 UTC
+
+- S3.10 exact-main local regression passed 4 tests/1 warning. Review confirms the existing bounded multi-victim common-destination workflow and evidence paths are implemented in `backend/app/intel/scam_network.py`; the subtask S3.10.01 was incorrectly NOT STARTED. Updated it to TESTING with verified implementation/test evidence and explicit unresolved hosted-CI and production gaps.
+- Historical exact-head hosted backend checks at four recorded implementation commits failed; no root cause is claimed and latest remote main has no attached workflow run. The fixture suite currently passes locally. Public-address production verification remains outstanding.
+- Parent S3.10 remains TESTING. Parent weighted progress remains 38.61% (V1 100.00%, V2 14.47%); subtask-weighted progress increased from 1.00% to 1.25% due to the verified subtask transition. Register remains 209 parents + 329 subtasks = 538 entries.
+- S3.7 remains TESTING after 31/31 module tests passed on exact remote main; its path fixture is synthetic and production public-case verification remains open.
+- Existing renderer and consistency check pass. No task accepted, merged, or deployed.
