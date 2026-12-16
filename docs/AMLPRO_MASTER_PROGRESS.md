@@ -753,3 +753,9 @@ Production acceptance (signed in as the owner, 2026-12-11 ~01:05 IST): case `AML
 - PR #411 exact head `9b8d49ada3fc73b7f8f06e00463b55cec6b97f42` has all six hosted workflows green and 13 focused `test_home_tour.py` tests passing with one deprecation warning. The PR body was refreshed with terminal evidence.
 - The patch removes the blanket “every capability is live” and 37-network tracing claims, shows per-network coverage/provider health limits, and keeps examples illustrative. PR remains open/draft/unmerged; production rendering/accessibility check remains outstanding. S12.7 and S12.9 stay IN PROGRESS.
 - Canonical JSON, generated ROADMAP.md and the master dashboard are synchronized; consistency check passes. No progress percentage/status changed; 538 entries remain.
+
+## S12.8 methodology pages checkpoint · 2026-12-16
+
+- PR #405 exact head `05f852330f3be57a7f4b18e0aab392107c6d32b0`: all six hosted workflows pass. Focused public-page/legal UI tests passed 4/4; JavaScript syntax checks for footer, case-report helper and test file passed.
+- PR #405 remains open/draft/unmerged. Production rendering/accessibility and review remain; S12.8 remains IN PROGRESS.
+- Canonical task evidence and generated dashboard are synchronized. `scripts/roadmap.py --check` passes; progress and 538-entry count unchanged.
