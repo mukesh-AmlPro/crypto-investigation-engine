@@ -439,6 +439,18 @@ class LabelDisputeReviewIn(BaseModel):
     rationale: str = Field(min_length=10, max_length=2000)
 
 
+class LabelDisputeAppealIn(BaseModel):
+    model_config = {"extra": "forbid"}
+    rationale: str = Field(min_length=10, max_length=4000)
+    evidence_url: str = Field(default="", max_length=500)
+
+
+class LabelDisputeAppealReviewIn(BaseModel):
+    model_config = {"extra": "forbid"}
+    decision: _DisputeLiteral["reopen_review", "dismiss"]
+    rationale: str = Field(min_length=10, max_length=2000)
+
+
 def _ensure_dispute_schema(db):
     db.execute("""CREATE TABLE IF NOT EXISTS label_disputes (
         id TEXT PRIMARY KEY,
@@ -470,6 +482,18 @@ def _ensure_dispute_schema(db):
     db.execute("""CREATE TRIGGER IF NOT EXISTS label_dispute_events_no_delete
                   BEFORE DELETE ON label_dispute_events
                   BEGIN SELECT RAISE(ABORT, 'label dispute events are append-only'); END""")
+    db.execute("""CREATE TABLE IF NOT EXISTS label_dispute_appeals (
+        id TEXT PRIMARY KEY, dispute_id TEXT NOT NULL UNIQUE, tenant_id TEXT NOT NULL,
+        appellant_user_id TEXT NOT NULL, appellant_email TEXT NOT NULL,
+        rationale TEXT NOT NULL, evidence_url TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL
+    )""")
+    db.execute("CREATE INDEX IF NOT EXISTS idx_label_dispute_appeals_tenant ON label_dispute_appeals(tenant_id,created_at DESC)")
+    db.execute("""CREATE TRIGGER IF NOT EXISTS label_dispute_appeals_no_update
+                  BEFORE UPDATE ON label_dispute_appeals
+                  BEGIN SELECT RAISE(ABORT, 'label dispute appeals are append-only'); END""")
+    db.execute("""CREATE TRIGGER IF NOT EXISTS label_dispute_appeals_no_delete
+                  BEFORE DELETE ON label_dispute_appeals
+                  BEGIN SELECT RAISE(ABORT, 'label dispute appeals are append-only'); END""")
 
 
 def _visible_label(db, label_id: str, user: dict):
@@ -605,3 +629,94 @@ def label_dispute_history(dispute_id: str, user=Depends(get_current_user)):
                             (dispute_id, tenant_id)).fetchall()
     return {"dispute": dict(row), "events": [dict(event) for event in events],
             "label_changed": False}
+
+
+@router.post("/disputes/{dispute_id}/appeals", status_code=201)
+def submit_label_dispute_appeal(dispute_id: str, payload: LabelDisputeAppealIn,
+                                user=Depends(get_current_user)):
+    if payload.evidence_url and not safe_source_url(payload.evidence_url):
+        raise HTTPException(status_code=422, detail="Evidence URL must use http:// or https://")
+    rationale = payload.rationale.strip()
+    if len(rationale) < 10:
+        raise HTTPException(status_code=422, detail="Please provide a specific appeal rationale")
+    tenant_id = str(user.get("tenant_id") or "default")
+    user_id = str(user.get("id") or "")
+    appeal_id, timestamp = str(uuid.uuid4()), now()
+    with connect() as db:
+        ensure_schema(db)
+        _ensure_dispute_schema(db)
+        db.execute("BEGIN IMMEDIATE")
+        dispute = db.execute("SELECT * FROM label_disputes WHERE id=? AND tenant_id=?",
+                             (dispute_id, tenant_id)).fetchone()
+        if dispute is None or (user["role"] != SUPER_ADMIN and dispute["reporter_user_id"] != user_id):
+            raise HTTPException(status_code=404, detail="Correction report not found")
+        if dispute["status"] not in ("dismissed", "correction_required"):
+            raise HTTPException(status_code=409, detail="Only a resolved correction report can be appealed")
+        if db.execute("SELECT 1 FROM label_dispute_appeals WHERE dispute_id=?", (dispute_id,)).fetchone():
+            raise HTTPException(status_code=409, detail="An appeal has already been submitted for this report")
+        db.execute("""INSERT INTO label_dispute_appeals
+                      (id,dispute_id,tenant_id,appellant_user_id,appellant_email,rationale,evidence_url,created_at)
+                      VALUES (?,?,?,?,?,?,?,?)""",
+                   (appeal_id, dispute_id, tenant_id, user_id, str(user.get("email") or ""),
+                    rationale, payload.evidence_url, timestamp))
+        _dispute_event(db, {"id": dispute_id, "label_id": dispute["label_id"]},
+                       user, "appeal_submitted", rationale)
+    return {"id": appeal_id, "dispute_id": dispute_id, "status": "pending_review",
+            "created_at": timestamp, "label_changed": False,
+            "message": "Appeal recorded for independent human review; the source label and risk output were not changed."}
+
+
+@router.get("/disputes/{dispute_id}/appeals")
+def list_label_dispute_appeals(dispute_id: str, user=Depends(get_current_user)):
+    tenant_id = str(user.get("tenant_id") or "default")
+    with connect() as db:
+        ensure_schema(db)
+        _ensure_dispute_schema(db)
+        dispute = db.execute("SELECT * FROM label_disputes WHERE id=? AND tenant_id=?",
+                             (dispute_id, tenant_id)).fetchone()
+        if dispute is None or (user["role"] != SUPER_ADMIN and dispute["reporter_user_id"] != str(user.get("id") or "")):
+            raise HTTPException(status_code=404, detail="Correction report not found")
+        appeal = db.execute("SELECT * FROM label_dispute_appeals WHERE dispute_id=? AND tenant_id=?",
+                            (dispute_id, tenant_id)).fetchone()
+        events = db.execute("""SELECT action,rationale,actor_email,created_at FROM label_dispute_events
+                               WHERE dispute_id=? AND tenant_id=? AND action IN
+                               ('appeal_submitted','appeal_reopen_review','appeal_dismiss') ORDER BY rowid""",
+                            (dispute_id, tenant_id)).fetchall()
+    if appeal is None:
+        return {"appeal": None, "events": [], "label_changed": False}
+    terminal = next((event["action"] for event in reversed(events)
+                     if event["action"] in ("appeal_reopen_review", "appeal_dismiss")), None)
+    status = {"appeal_reopen_review": "reopened_for_review", "appeal_dismiss": "dismissed"}.get(terminal)
+    return {"appeal": dict(appeal), "status": "pending_review" if status is None else status,
+            "events": [dict(event) for event in events], "label_changed": False}
+
+
+@router.post("/disputes/{dispute_id}/appeals/review")
+def review_label_dispute_appeal(dispute_id: str, payload: LabelDisputeAppealReviewIn,
+                                user=Depends(require_roles(SUPER_ADMIN))):
+    tenant_id = str(user.get("tenant_id") or "default")
+    rationale = payload.rationale.strip()
+    if len(rationale) < 10:
+        raise HTTPException(status_code=422, detail="A specific appeal review rationale is required")
+    with connect() as db:
+        ensure_schema(db)
+        _ensure_dispute_schema(db)
+        db.execute("BEGIN IMMEDIATE")
+        dispute = db.execute("SELECT * FROM label_disputes WHERE id=? AND tenant_id=?",
+                             (dispute_id, tenant_id)).fetchone()
+        appeal = db.execute("SELECT * FROM label_dispute_appeals WHERE dispute_id=? AND tenant_id=?",
+                            (dispute_id, tenant_id)).fetchone()
+        if dispute is None or appeal is None:
+            raise HTTPException(status_code=404, detail="Appeal not found")
+        terminal = db.execute("""SELECT action FROM label_dispute_events WHERE dispute_id=? AND tenant_id=?
+                                  AND action IN ('appeal_reopen_review','appeal_dismiss') ORDER BY rowid DESC LIMIT 1""",
+                              (dispute_id, tenant_id)).fetchone()
+        if terminal:
+            raise HTTPException(status_code=409, detail="Appeal has already been reviewed")
+        action = "appeal_" + payload.decision
+        _dispute_event(db, {"id": dispute_id, "label_id": dispute["label_id"]}, user, action, rationale)
+    result_status = "reopened_for_review" if payload.decision == "reopen_review" else "dismissed"
+    return {"dispute_id": dispute_id, "appeal_id": appeal["id"], "status": result_status,
+            "label_changed": False,
+            "notice": ("Appeal disposition is recorded; the correction report must be reviewed separately. "
+                       "Source labels and risk outputs are unchanged.")}
