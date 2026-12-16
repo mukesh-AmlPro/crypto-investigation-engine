@@ -1974,18 +1974,18 @@
           "wave": "v2",
           "priority": "P1",
           "next": "Complete review and authorized integration; verify supported provider-backed replay cases while keeping ambiguous, reverted and incomplete records excluded.",
-          "evidence": "PR #445 current exact head 16a10ef0dc0ed90581669c554d90c16968317db6: joins provider-ordered call frames and internal native/token transfer evidence by valid call index; reverted, unmatched and ambiguous/invalid-index movements are excluded, and truncation/index gaps remain explicit. Local node --check frontend/intel.js, focused execution-replay UI tests 7/7, and diff check passed. All six exact-head hosted workflows passed: backend 49107697882, security 49107697825, frontend 49107697874, commercial 49107697835, browser 49107697866, live network 49107697841. PR open/unmerged; no intermediate-state or simulation claim; integration and production evidence remain.",
+          "evidence": "PR #445 exact head `16a10ef0dc0ed90581669c554d90c16968317db6`: joins provider-ordered call frames to internal native/token transfer evidence by valid call index; reverted, unmatched, ambiguous and invalid-index movements are excluded, with truncation/index gaps explicit. Exact-head local `node --check frontend/intel.js`, focused execution-replay UI tests (7 passed), and `git diff --check` passed. All six exact-head hosted workflows passed: backend 49107697882, security 49107697825, frontend 49107697874, commercial 49107697835, browser 49107697866, live 49107697841. PR open/unmerged; no intermediate-state/simulation claim. Review/integration and provider-backed verification remain.",
           "active_execution": {
             "agent_id": "/root/frontend_s55",
             "role": "Frontend Engineering",
             "branch": "feat/s4-9-execution-replay-ui",
             "base_branch": "main",
             "base_sha": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
-            "latest_commit": "b387383a5290a941d393be1e1c4bccf18afd975b",
+            "latest_commit": "16a10ef0dc0ed90581669c554d90c16968317db6",
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/445",
             "agent_active": false,
-            "activity": "Exact-head tests and all six workflows verified; awaiting review/integration.",
-            "stage": "Awaiting review/integration",
+            "activity": "Exact-head local tests and all six hosted workflows verified; awaiting review/integration.",
+            "stage": "CI passed; awaiting review/integration and provider-backed verification.",
             "workflow_runs": [
               {
                 "name": "AMLPro Live Network Smoke Checks",
@@ -2018,11 +2018,12 @@
                 "conclusion": "success"
               }
             ],
-            "verified_at": "2026-12-12 23:10:54 UTC",
-            "stale": true
+            "verified_at": "2026-12-16 04:03 UTC",
+            "stale": false
           },
           "evidence_history": [
-            "PR #445 exact head 16a10ef0dc0ed90581669c554d90c16968317db6: focused replay UI tests passed 7/7 and all six exact-head workflows passed (49107697882, 49107697825, 49107697874, 49107697835, 49107697866, 49107697841). Invalid/ambiguous indexes and reverted/unmatched movements are excluded; PR open/unmerged, status IN PROGRESS."
+            "PR #445 exact head 16a10ef0dc0ed90581669c554d90c16968317db6: focused replay UI tests passed 7/7 and all six exact-head workflows passed (49107697882, 49107697825, 49107697874, 49107697835, 49107697866, 49107697841). Invalid/ambiguous indexes and reverted/unmatched movements are excluded; PR open/unmerged, status IN PROGRESS.",
+            "2026-12-16 04:03 UTC: PR #445 verified at exact head 16a10ef0dc0ed90581669c554d90c16968317db6; focused execution-replay UI tests 7/7 and all six hosted workflows passed (49107697882, 49107697825, 49107697874, 49107697835, 49107697866, 49107697841). Status remains IN PROGRESS; PR open/unmerged."
           ]
         },
         {
@@ -3482,20 +3483,21 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "next": "Verify exact-head backend/live workflow completion, run hosted validation on the combined UI head, then address appeals, consumer impact/notification, dependent risk reevaluation and integration review; keep production verification gated.",
+          "next": "Run hosted validation on the combined UI head, then address appeals, consumer impact/notification, dependent risk reevaluation and integration review; keep production verification gated.",
           "evidence": "Backend PR #464 (https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/464) exact head `8e7c33b151a130bbb6f20095d308df38e75dd5ec` adds append-only `address_label_versions` snapshots, canonical JSON and SHA-256 predecessor linkage for label creation/review changes, legacy baseline capture, and history API output. Full backend suite: 1,139 passed/1 warning (319.15s); focused label/dispute + label-pack regression: 14 passed/1 warning; diff check passed. PR #464 exact-head hosted frontend syntax, security, browser, and commercial checks pass; backend and live-network checks are running (49711898093, 49711898068); no result is claimed for those in-progress runs. Dependent UI PR #472 exact head `274dad940776ed174173221bf3f3fa64bfc8a8f4` includes backend `8e7c33b151a130bbb6f20095d308df38e75dd5ec` through a normal merge; Node syntax and focused UI tests pass 10/10; focused combined backend dispute tests pass 6/6 with one deprecation warning; no hosted runs returned for the dependent feature-base head. Both PRs remain open/unmerged. Consumer notification, dependent risk reevaluation, appeal workflow, integrated review, and production verification remain. Status IN PROGRESS.",
           "subtasks": [
             {
               "id": "S7.13.01",
               "title": "Entity attribution dispute and appeal tracking",
               "status": "IN PROGRESS",
-              "evidence": "Backend PR #464 exact head `8e7c33b151a130bbb6f20095d308df38e75dd5ec` now provides append-only label snapshots with SHA-256 predecessor linkage and review history output; full backend suite passed 1,139/1 warning, focused labels/disputes/label-pack tests passed 14/1 warning. UI PR #472 exact head `274dad940776ed174173221bf3f3fa64bfc8a8f4` includes the backend head and passed focused UI tests 10/10 and combined dispute tests 6/1 warning. Backend PR current hosted browser/frontend/security/commercial checks pass; backend/live remain running; no hosted UI run is available. Consumer notifications, appeal tracking, dependent risk reevaluation, and production verification remain incomplete. Both PRs open/unmerged; IN PROGRESS.",
+              "evidence": "Backend PR #464 exact head `8e7c33b151a130bbb6f20095d308df38e75dd5ec` now provides append-only label snapshots with SHA-256 predecessor linkage and review history output; full backend suite passed 1,139/1 warning, focused labels/disputes/label-pack tests passed 14/1 warning. UI PR #472 exact head `274dad940776ed174173221bf3f3fa64bfc8a8f4` includes the backend head and passed focused UI tests 10/10 and combined dispute tests 6/1 warning. All six exact-head backend PR hosted workflows passed (49711898093, 49711897868, 49711897847, 49711897939, 49711897948, 49711898068); no hosted UI run is available. Consumer notifications, appeal tracking, dependent risk reevaluation, and production verification remain incomplete. Both PRs open/unmerged; IN PROGRESS.",
               "next": "Verify appeal/review transitions, case impact and dependent re-evaluation; then complete combined authorization, tenant-isolation and browser verification."
             }
           ],
           "evidence_history": [
             "S7.13 exact heads: backend PR #464 e8554d3edc547d0e1afdf244e31d0de5a602b9b1 passed all six hosted workflows (49122659681, 49122659518, 49122659568, 49122659549, 49122659606, 49122659617). UI PR #472 0893fb25498e42a0dd69d7c61df92d4dac6fd424 passed syntax and focused tests 10/10; diff check passed. UI targets #464 and has no main-targeted hosted run. Both open/unmerged; combined acceptance remains.",
-            "2026-12-16 03:42 UTC: S7.13 backend PR #464 updated to exact head 8e7c33b151a130bbb6f20095d308df38e75dd5ec: append-only label version snapshots and hash linkage, full backend suite 1,139 passed/1 warning, focused labels/disputes/label packs 14 passed/1 warning. Dependent UI PR #472 exact head 274dad940776ed174173221bf3f3fa64bfc8a8f4 includes backend head; UI 10/10 and combined dispute tests 6/1 warning passed locally. #464 frontend/security/commercial hosted checks passed; browser/backend/live are not all terminal (browser 49711897939, backend 49711898093, live 49711898068 running at checkpoint); #472 has no hosted run. No task status promoted; S7.13 and S7.13.01 remain IN PROGRESS; notification ledger, appeal, rescoring and production acceptance gaps remain."
+            "2026-12-16 03:42 UTC: S7.13 backend PR #464 updated to exact head 8e7c33b151a130bbb6f20095d308df38e75dd5ec: append-only label version snapshots and hash linkage, full backend suite 1,139 passed/1 warning, focused labels/disputes/label packs 14 passed/1 warning. Dependent UI PR #472 exact head 274dad940776ed174173221bf3f3fa64bfc8a8f4 includes backend head; UI 10/10 and combined dispute tests 6/1 warning passed locally. #464 frontend/security/commercial hosted checks passed; browser/backend/live are not all terminal (browser 49711897939, backend 49711898093, live 49711898068 running at checkpoint); #472 has no hosted run. No task status promoted; S7.13 and S7.13.01 remain IN PROGRESS; notification ledger, appeal, rescoring and production acceptance gaps remain.",
+            "2026-12-16 04:03 UTC: Backend PR #464 exact head 8e7c33b151a130bbb6f20095d308df38e75dd5ec completed all six hosted workflows successfully (49711898093, 49711897868, 49711897847, 49711897939, 49711897948, 49711898068). No status promotion; dependent UI hosted run, notification, appeals and risk reevaluation remain."
           ],
           "active_execution": {
             "agent_id": "/root",
@@ -3514,14 +3516,14 @@
               }
             ],
             "agent_active": false,
-            "activity": "Immutable label revision snapshots added to existing label history; exact-head backend and live workflows are running. UI dependent branch contains the backend head and focused tests pass.",
-            "stage": "Full local backend and focused UI/backend tests passed; exact-head backend/live hosted workflows running; dependent UI hosted validation pending.",
+            "activity": "Immutable label revision snapshots verified; all six exact-head backend PR workflows passed. Dependent UI PR remains unvalidated by hosted workflows.",
+            "stage": "Backend CI passed; dependent UI hosted validation and remaining appeal/notification/rescore work pending.",
             "workflow_runs": [
               {
                 "id": 49711898093,
                 "name": "AMLPro Trace Backend Tests",
-                "status": "in_progress",
-                "conclusion": null,
+                "status": "completed",
+                "conclusion": "success",
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49711898093"
               },
               {
@@ -3541,8 +3543,8 @@
               {
                 "id": 49711897939,
                 "name": "AMLPro Browser Security Check",
-                "status": "in_progress",
-                "conclusion": null,
+                "status": "completed",
+                "conclusion": "success",
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49711897939"
               },
               {
@@ -3555,12 +3557,12 @@
               {
                 "id": 49711898068,
                 "name": "AMLPro Live Network Smoke Checks",
-                "status": "in_progress",
-                "conclusion": null,
+                "status": "completed",
+                "conclusion": "success",
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49711898068"
               }
             ],
-            "verified_at": "2026-12-16 03:42 UTC",
+            "verified_at": "2026-12-16 04:03 UTC",
             "stale": false
           }
         },
@@ -4032,11 +4034,11 @@
         {
           "id": "S8.6",
           "title": "Evidence ledger: ID, type, source, capture/retrieval/publication time, raw snapshot, hash, analyst, verification status, limitations, linked findings",
-          "status": "BLOCKED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "Implementation is on `feat/s8-6-evidence-ledger-fields`, stacked on PR #438 at base `38974033f60c11cfe8048d8b8cf793e0a75ddfb1`; exact current head `0bc265d152c7f0f3dd4c3c9f027d20fa2a8143d0`. Draft PR #441 adds the additive provenance migration/helper and explicit evidence insertion metadata across case management, evidence vault, and assistant paths, with focused regression cases. Exact-head backend tests have not run and the commit has no Actions checks; PR #441 records the limitation. This status is blocked pending a clean isolated checkout for verification.",
-          "next": "Run focused backend and regression tests from a clean isolated checkout, verify exact-head CI, then reassess integration.",
+          "evidence": "Implementation on `feat/s8-6-evidence-ledger-fields`, exact current head `0bc265d152c7f0f3dd4c3c9f027d20fa2a8143d0`, adds bounded evidence provenance metadata, additive legacy migration, integrity-state distinctions, and explicit provenance insertion paths. In isolated exact-head Windows checkout, `python -m pytest backend/tests/test_evidence_vault.py backend/tests/test_case_report.py -q` passed 19 tests with 2 warnings; `git diff --check` passed. No Actions runs were returned for this head. The former clean-checkout blocker is resolved; hosted CI, review/integration and broader acceptance remain. PR #441 open/unmerged; status IN PROGRESS.",
+          "next": "Obtain exact-head hosted CI through the existing review path, then review the migration and provenance coverage in the integrated stack; preserve production verification gates.",
           "active_execution": {
             "agent_id": "/root/backend_s86",
             "role": "Backend Engineering",
@@ -4046,13 +4048,15 @@
             "latest_commit": "0bc265d152c7f0f3dd4c3c9f027d20fa2a8143d0",
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/441",
             "agent_active": false,
-            "activity": "Draft PR opened; exact-head tests and workflows are not yet verified.",
-            "stage": "Blocked",
+            "activity": "Exact-head isolated Windows tests passed; hosted CI and integration remain pending.",
+            "stage": "Local verification passed; awaiting hosted validation/review.",
             "workflow_runs": [],
-            "verified_at": "2026-12-12 22:33:42 UTC",
-            "blocker": "Current checkout contains unrelated owner changes; sandbox denied writes to .git/FETCH_HEAD, and no clean isolated checkout is available to run the exact branch.",
-            "stale": true
-          }
+            "verified_at": "2026-12-16 04:03 UTC",
+            "stale": false
+          },
+          "evidence_history": [
+            "2026-12-16 04:03 UTC: S8.6 exact-head isolated Windows checkout verified: focused evidence-vault/case-report tests 19 passed/2 warnings; diff check passed. No exact-head GitHub Actions runs returned. Clean-checkout blocker resolved; task moves BLOCKED ? IN PROGRESS only; no acceptance claim."
+          ]
         },
         {
           "id": "S8.7",
@@ -6318,17 +6322,16 @@
     "updated": "2026-12-16",
     "total_entries": 538,
     "parent_tasks": 209,
-    "parent_weighted_completion_pct": 38.71,
+    "parent_weighted_completion_pct": 38.85,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 14.6,
+    "v2_parent_weighted_completion_pct": 14.8,
     "subtasks": 329,
     "subtask_weighted_completion_pct": 1.16,
     "parent_status_counts": {
       "ACCEPTED": 60,
-      "IN PROGRESS": 59,
+      "IN PROGRESS": 60,
       "NOT STARTED": 85,
-      "TESTING": 4,
-      "BLOCKED": 1
+      "TESTING": 4
     },
     "subtask_status_counts": {
       "NOT STARTED": 318,
