@@ -4,6 +4,7 @@
 (function () {
   const REPORT_TYPES = ['incorrect_attribution', 'outdated', 'wrong_category', 'other'];
   const REVIEW_DECISIONS = ['start_review', 'dismiss', 'correction_required'];
+  const APPEAL_REVIEW_DECISIONS = ['reopen_review', 'dismiss'];
   const statusText = (node, text, role) => {
     node.textContent = String(text ?? '');
     if (role) node.setAttribute('role', role);
@@ -20,6 +21,12 @@
   }
   function reviewUrl(disputeId) {
     return '/api/v1/labels/disputes/' + encodeURIComponent(String(disputeId)) + '/review';
+  }
+  function appealUrl(disputeId) {
+    return '/api/v1/labels/disputes/' + encodeURIComponent(String(disputeId)) + '/appeals';
+  }
+  function appealReviewUrl(disputeId) {
+    return appealUrl(disputeId) + '/review';
   }
   function buildDisputePayload(reportType, rationale, evidenceUrl) {
     const reason = typeof rationale === 'string' ? rationale.trim() : '';
@@ -40,6 +47,26 @@
     const reason = typeof rationale === 'string' ? rationale.trim() : '';
     if (!REVIEW_DECISIONS.includes(decision)) throw new Error('Choose a supported review decision.');
     if (reason.length < 10 || reason.length > 2000) throw new Error('Provide a review rationale between 10 and 2,000 characters.');
+    return {decision, rationale: reason};
+  }
+  function buildAppealPayload(rationale, evidenceUrl) {
+    const reason = typeof rationale === 'string' ? rationale.trim() : '';
+    const evidence = typeof evidenceUrl === 'string' ? evidenceUrl.trim() : '';
+    if (reason.length < 10 || reason.length > 4000) throw new Error('Provide a specific appeal rationale between 10 and 4,000 characters.');
+    if (evidence.length > 500) throw new Error('Evidence URL must be at most 500 characters.');
+    if (evidence) {
+      let parsed;
+      try { parsed = new URL(evidence); } catch (_error) { throw new Error('Evidence URL must be a valid HTTP(S) URL.'); }
+      if (!['http:', 'https:'].includes(parsed.protocol) || !parsed.hostname || parsed.username || parsed.password) {
+        throw new Error('Evidence URL must be a valid HTTP(S) URL without embedded credentials.');
+      }
+    }
+    return {rationale: reason, evidence_url: evidence};
+  }
+  function buildAppealReviewPayload(decision, rationale) {
+    const reason = typeof rationale === 'string' ? rationale.trim() : '';
+    if (!APPEAL_REVIEW_DECISIONS.includes(decision)) throw new Error('Choose a supported appeal decision.');
+    if (reason.length < 10 || reason.length > 2000) throw new Error('Provide an appeal review rationale between 10 and 2,000 characters.');
     return {decision, rationale: reason};
   }
   function visibleDisputes(payload) {
@@ -186,7 +213,111 @@
     });
     article.append(events);
     if (isAdmin && reviewable(item)) article.append(reviewControls(item, async () => refreshDisputes()));
+    if (['dismissed', 'correction_required'].includes(String(item.status).toLowerCase())) {
+      article.append(appealPanel(item, isAdmin, async () => refreshDisputes()));
+    }
     return article;
+  }
+
+  function appealPanel(dispute, isAdmin, onChanged) {
+    const details = el('details', undefined, 'mt');
+    details.dataset.disputeAppeal = dispute.id;
+    details.append(el('summary', isAdmin ? 'Appeal review' : 'Appeal this decision', 'btn secondary'));
+    const content = el('div', 'Open to check whether an appeal was filed.', 'hint');
+    details.append(content);
+    let loaded = false, loading = false;
+    details.addEventListener('toggle', async () => {
+      if (!details.open || loaded || loading) return;
+      loading = true;
+      content.replaceChildren(el('p', 'Loading appeal record…', 'hint'));
+      try {
+        const state = await api(appealUrl(dispute.id));
+        content.replaceChildren();
+        if (!state || typeof state !== 'object') throw new Error('Appeal response is unavailable.');
+        if (!state.appeal) {
+          content.append(el('p', isAdmin ? 'No appeal has been submitted.' : 'No appeal has been submitted for this decision.', 'hint'));
+          if (!isAdmin) content.append(appealSubmissionForm(dispute, onChanged));
+        } else {
+          content.append(el('p', 'Appeal status: ' + String(state.status || 'unavailable'), 'hint'));
+          content.append(el('p', 'Rationale: ' + String(state.appeal.rationale || ''), 'hint'));
+          if (state.appeal.evidence_url) content.append(el('p', 'Evidence URL: ' + String(state.appeal.evidence_url), 'hint'));
+          if (Array.isArray(state.events) && state.events.length) {
+            const list = el('ol');
+            state.events.forEach(event => list.append(el('li', [event.created_at, event.action, event.actor_email, event.rationale].filter(Boolean).join(' · '), 'hint')));
+            content.append(list);
+          }
+          if (isAdmin && state.status === 'pending_review') content.append(appealReviewForm(dispute, onChanged));
+          content.append(el('p', 'Appeal actions record human review only; labels and risk output are unchanged.', 'hint'));
+        }
+        loaded = true;
+      } catch (error) {
+        content.replaceChildren(el('p', error && error.message ? error.message : 'Appeal status could not be loaded. Reopen this panel to retry.', 'message error'));
+      } finally { loading = false; }
+    });
+    return details;
+  }
+
+  function appealSubmissionForm(dispute, onChanged) {
+    const form = el('form', undefined, 'grid'); form.style.gap = '8px';
+    const rationale = el('textarea', undefined, 'field');
+    rationale.required = true; rationale.minLength = 10; rationale.maxLength = 4000; rationale.rows = 3;
+    rationale.placeholder = 'Explain why the resolved correction decision should be reviewed again.';
+    rationale.setAttribute('aria-label', 'Appeal rationale');
+    const evidence = el('input', undefined, 'field'); evidence.type = 'url'; evidence.maxLength = 500;
+    evidence.placeholder = 'Optional public evidence URL (HTTP or HTTPS)'; evidence.setAttribute('aria-label', 'Appeal evidence URL');
+    const submit = el('button', 'Submit appeal', 'btn'); submit.type = 'submit';
+    const message = el('div', '', 'message hidden'); message.setAttribute('role', 'status'); message.setAttribute('aria-live', 'polite');
+    form.append(fieldLabel('Appeal rationale (10–4,000 characters)', rationale), fieldLabel('Evidence URL (optional)', evidence), submit, message);
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      let payload;
+      try { payload = buildAppealPayload(rationale.value, evidence.value); }
+      catch (error) { message.className = 'message error'; statusText(message, error.message, 'alert'); return; }
+      submit.disabled = true; message.className = 'message'; statusText(message, 'Submitting appeal for human review…', 'status');
+      try {
+        const result = await api(appealUrl(dispute.id), {method:'POST', body:JSON.stringify(payload)});
+        message.className = 'message success';
+        statusText(message, result.message || 'Appeal recorded; source label and risk output were not changed.', 'status');
+        await onChanged();
+      } catch (error) {
+        message.className = 'message error'; statusText(message, error?.message || 'Appeal could not be submitted.', 'alert');
+      } finally { submit.disabled = false; }
+    });
+    return form;
+  }
+
+  function appealReviewForm(dispute, onChanged) {
+    const form = el('form', undefined, 'grid'); form.style.gap = '8px';
+    const rationale = el('textarea', undefined, 'field');
+    rationale.required = true; rationale.minLength = 10; rationale.maxLength = 2000; rationale.rows = 2;
+    rationale.placeholder = 'Required rationale. Reopen requests another human review; it does not edit the label.';
+    rationale.setAttribute('aria-label', 'Appeal review rationale');
+    const message = el('div', '', 'message hidden'); message.setAttribute('role', 'status'); message.setAttribute('aria-live', 'polite');
+    const buttons = el('div', undefined, 'formrow');
+    APPEAL_REVIEW_DECISIONS.forEach(decision => {
+      const button = el('button', decision === 'reopen_review' ? 'Request new correction review' : 'Dismiss appeal', 'btn secondary');
+      button.type = 'button'; button.dataset.appealDecision = decision; buttons.append(button);
+    });
+    form.append(fieldLabel('Appeal review rationale (10–2,000 characters)', rationale), buttons, message);
+    form.addEventListener('click', event => {
+      const button = event.target.closest('[data-appeal-decision]');
+      if (!button) return;
+      event.preventDefault();
+      let payload;
+      try { payload = buildAppealReviewPayload(button.dataset.appealDecision, rationale.value); }
+      catch (error) { message.className = 'message error'; statusText(message, error.message, 'alert'); return; }
+      buttons.querySelectorAll('button').forEach(item => { item.disabled = true; });
+      message.className = 'message'; statusText(message, 'Saving appeal decision…', 'status');
+      api(appealReviewUrl(dispute.id), {method:'POST', body:JSON.stringify(payload)}).then(async result => {
+        message.className = 'message success';
+        statusText(message, result.notice || 'Appeal decision recorded; labels and risk output remain unchanged.', 'status');
+        await onChanged();
+      }).catch(error => {
+        message.className = 'message error'; statusText(message, error?.message || 'Appeal decision could not be saved.', 'alert');
+        buttons.querySelectorAll('button').forEach(item => { item.disabled = false; });
+      });
+    });
+    return form;
   }
 
   function reviewControls(dispute, onChanged) {
@@ -293,8 +424,9 @@
     }
   }
 
-  globalThis.labelDisputeUi = {disputeUrl, disputesUrl, disputeEventsUrl, reviewUrl,
-    buildDisputePayload, buildReviewPayload, visibleDisputes, reviewable, refreshDisputes, install};
+  globalThis.labelDisputeUi = {disputeUrl, disputesUrl, disputeEventsUrl, reviewUrl, appealUrl, appealReviewUrl,
+    buildDisputePayload, buildReviewPayload, buildAppealPayload, buildAppealReviewPayload,
+    visibleDisputes, reviewable, refreshDisputes, install};
   if (typeof document !== 'undefined') {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install, {once:true});
     else install();

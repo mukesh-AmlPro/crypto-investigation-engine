@@ -14,6 +14,8 @@ test('uses the authenticated label dispute and review API routes', () => {
   assert.equal(ui.disputesUrl(), '/api/v1/labels/disputes?limit=100');
   assert.equal(ui.disputeEventsUrl('d/1'), '/api/v1/labels/disputes/d%2F1/events');
   assert.equal(ui.reviewUrl('d/1'), '/api/v1/labels/disputes/d%2F1/review');
+  assert.equal(ui.appealUrl('d/1'), '/api/v1/labels/disputes/d%2F1/appeals');
+  assert.equal(ui.appealReviewUrl('d/1'), '/api/v1/labels/disputes/d%2F1/appeals/review');
 });
 
 test('accepts supported report types and trims rationale within backend limits', () => {
@@ -43,6 +45,19 @@ test('admin decisions require a supported decision and a 10 to 2,000 character r
   assert.throws(() => ui.buildReviewPayload('start_review', 'x'.repeat(2001)), /10 and 2,000/);
 });
 
+test('appeal submission and review payloads enforce supported decisions and bounded provenance URLs', () => {
+  assert.deepEqual(JSON.parse(JSON.stringify(ui.buildAppealPayload('  A corrected primary source was published.  ', 'https://example.org/source'))),
+    {rationale:'A corrected primary source was published.', evidence_url:'https://example.org/source'});
+  assert.throws(() => ui.buildAppealPayload('short', ''), /10 and 4,000/);
+  for (const url of ['javascript:alert(1)', 'https://user:pass@example.org/x', 'ftp://example.org/x']) {
+    assert.throws(() => ui.buildAppealPayload('A sufficiently specific appeal rationale.', url), /HTTP\(S\)/);
+  }
+  assert.deepEqual(JSON.parse(JSON.stringify(ui.buildAppealReviewPayload('reopen_review', 'Request another evidence-based review.'))),
+    {decision:'reopen_review', rationale:'Request another evidence-based review.'});
+  assert.throws(() => ui.buildAppealReviewPayload('change_label', 'A sufficiently long appeal review rationale.'), /appeal decision/);
+  assert.throws(() => ui.buildAppealReviewPayload('dismiss', 'short'), /10 and 2,000/);
+});
+
 test('distinguishes a valid empty server response from malformed visibility data', () => {
   assert.deepEqual(ui.visibleDisputes({items:[]}), []);
   assert.equal(ui.visibleDisputes({}), null);
@@ -62,6 +77,7 @@ test('UI renders untrusted server text as text and discloses no mutation/notific
   assert.match(source, /does not change the current label, sanctions result, or risk output/);
   assert.match(source, /This UI does not change the label or recalculate risk/);
   assert.match(source, /existing manual label review process/);
+  assert.match(source, /Appeal actions record human review only; labels and risk output are unchanged/);
   assert.doesNotMatch(source, /notification sent|rescore complete|label corrected automatically/i);
 });
 
