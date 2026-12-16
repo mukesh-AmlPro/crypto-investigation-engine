@@ -8,6 +8,7 @@ from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
 from app.auth import get_current_user
+from app import audit
 from app.chains.base import ChainAdapter, SourceUnavailable, now_iso, transfer
 from app.db import connect
 from app.intel import monitoring
@@ -24,13 +25,19 @@ class FakeChain(ChainAdapter):
     sources = [{"name": "TEST FIXTURE", "url": "test://", "type": "test", "notes": "test data"}]
     rows: list = []
     stamps: dict = {}
+    extras: dict = {}
 
     def validate(self, a):
         return a
 
     async def history(self, address, limit=50, cursor=None):
-        items = [transfer("bitcoin", h, from_address=f, to_address=t, amount=a, asset="BTC", timestamp=FakeChain.stamps.get(h, now_iso()),
-                          source="TEST FIXTURE", address=address) for h, f, t, a in FakeChain.rows]
+        items = []
+        for h, f, t, a in FakeChain.rows:
+            item = transfer("bitcoin", h, from_address=f, to_address=t, amount=a,
+                            asset=FakeChain.extras.get(h, {}).get("asset", "BTC"),
+                            kind=FakeChain.extras.get(h, {}).get("kind", "native"),
+                            timestamp=FakeChain.stamps.get(h, now_iso()), source="TEST FIXTURE", address=address)
+            items.append(item)
         return self.history_result(address, items, complete=None)
 
 
@@ -44,6 +51,7 @@ def setup(monkeypatch):
     monkeypatch.setattr("app.intel.workspace.validate", lambda n, a: a)
     FakeChain.rows = [("old1", "tb1-old-peer", W, "1")]
     FakeChain.stamps = {}
+    FakeChain.extras = {}
     with connect() as db:
         for u in (INV, INV2):
             db.execute("INSERT INTO users (id,email,display_name,password_salt,password_hash,role,is_active,created_at,updated_at) "
@@ -79,6 +87,59 @@ def test_baseline_then_new_counterparty_and_large_transfer():
     assert types == {"new_counterparty", "large_transaction"}
     # Running again does not duplicate alerts.
     assert client.post("/api/v1/monitoring/run").json()["alerts"] == 0
+
+
+def test_dust_and_poisoning_suppress_only_low_signal_alerts_and_are_audited():
+    as_user(INV)
+    client = TestClient(app)
+    wid = watch(client)
+    assert client.put(f"/api/v1/monitoring/rules/{wid}", json={
+        "alert_activity": True, "alert_new_counterparty": True,
+        "alert_high_risk": False, "alert_sanctions": False, "alert_flagged_inflow": False,
+        "large_threshold": "5",
+    }).status_code == 200
+    assert client.post("/api/v1/monitoring/run").json()["results"][0]["status"] == "baseline"
+
+    real = "0x1234aaaa11112222333344445555666677778900"
+    lookalike = "0x1234bbbb11112222333344445555666677778900"
+    FakeChain.rows.extend([
+        ("real-a", real, W, "1"),
+        ("real-b", real, W, "1"),
+        ("real-c", real, W, "1"),
+        ("lookalike", lookalike, W, "10"),
+        ("token-dust", "tb1-dust-peer", W, "0.0000005"),
+        ("zero-value", "tb1-zero-peer", W, "0"),
+    ])
+    FakeChain.extras["token-dust"] = {"asset": "USDT", "kind": "token"}
+
+    result = client.post("/api/v1/monitoring/run").json()
+    per_watch = result["results"][0]
+    assert result["suppressed_noise_alerts"] == per_watch["suppressed_noise_alerts"] == 6
+    assert result["alerts"] == 5  # three activity alerts for the legitimate peer, one new-peer alert, one threshold alert
+    rows = alerts(client)
+    assert {row["tx_hash"] for row in rows if row["alert_type"] == "large_transaction"} == {"lookalike"}
+    assert not {"lookalike", "token-dust", "zero-value"} & {
+        row["tx_hash"] for row in rows if row["alert_type"] in {"activity", "new_counterparty"}
+    }
+
+    with connect() as db:
+        events = db.execute(
+            "SELECT * FROM audit_log WHERE action='monitoring.noise_alerts_suppressed' AND target_type='monitor_alert_suppression'"
+        ).fetchall()
+        assert len(events) == 1
+        details = json.loads(events[0]["details_json"])
+        assert details["suppressed_alert_count"] == 6 and details["transfer_count"] == 3
+        by_hash = {item["tx_hash"]: item["flags"] for item in details["transfers"]}
+        assert "lookalike_address" in by_hash["lookalike"]
+        assert "dust_token" in by_hash["token-dust"]
+        assert "zero_value" in by_hash["zero-value"]
+        assert audit.verify_chain(db)["valid"]
+
+    assert client.post("/api/v1/monitoring/run").json()["suppressed_noise_alerts"] == 0
+    with connect() as db:
+        assert db.execute(
+            "SELECT COUNT(*) FROM audit_log WHERE action='monitoring.noise_alerts_suppressed'"
+        ).fetchone()[0] == 1
 
 
 def test_partial_poll_retries_past_alerted_rows_and_keeps_success_boundary(monkeypatch):
