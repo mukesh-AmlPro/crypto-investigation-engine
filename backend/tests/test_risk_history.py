@@ -118,6 +118,57 @@ def test_recorded_history_keeps_missing_scores_and_explanation_data_explicit():
     assert item["overrides"] == ["Unavailable sanctions snapshot"]
 
 
+def test_transaction_risk_history_is_scoped_deduplicated_and_reports_reason_changes(make_user):
+    txid = "0x" + "a" * 64
+    first = {"score": 0, "band": "Low", "methodology_version": "risk-test-1",
+             "flagged_parties": [], "parties_screened": 2}
+    first_id = risk_history.record_assessment("ethereum", txid, "default", first, scope="transaction")
+    assert risk_history.record_assessment("ethereum", txid.upper().replace("0X", "0x"),
+                                          "default", first, scope="transaction") == first_id
+    second = {"score": 95, "band": "Critical", "methodology_version": "risk-test-1",
+              "flagged_parties": [{"address": ADDRESS, "classification": "Confirmed sanctions address match"}],
+              "parties_screened": 2}
+    risk_history.record_assessment("ethereum", txid, "default", second, scope="transaction")
+
+    response = client.get(f"/api/v1/risk-rules/history/ethereum/{txid}?scope=transaction&limit=1")
+    assert response.status_code == 200, response.text
+    data = response.json()
+    assert data["scope"] == "transaction" and data["has_more"] is True
+    latest = data["items"][0]
+    assert latest["score"] == 95 and latest["flagged_parties"] == second["flagged_parties"]
+    assert latest["changes_from_previous"]["score_changes"]["score"] == {"from": 0, "to": 95}
+    assert latest["changes_from_previous"]["details_changes"] == [
+        {"field": "flagged_parties", "from": [], "to": second["flagged_parties"]}]
+
+    other = make_user("transaction-history-other", "transaction-history@example.test",
+                      "A-Strong-Password-2026", tenant_id="tenant-other")
+    app.dependency_overrides[get_current_user] = lambda: other
+    try:
+        hidden = client.get(f"/api/v1/risk-rules/history/ethereum/{txid}?scope=transaction")
+        invalid = client.get("/api/v1/risk-rules/history/ethereum/not-a-valid-tx?scope=transaction")
+        assert hidden.status_code == 200 and hidden.json()["items"] == []
+        assert invalid.status_code == 422
+    finally:
+        app.dependency_overrides.pop(get_current_user, None)
+
+
+def test_transaction_investigation_records_current_risk_history(monkeypatch):
+    from app.intel import routes, sanctions
+
+    class FixtureAdapter:
+        async def transaction(self, tx_hash):
+            return {"hash": tx_hash, "from": ADDRESS, "to": None, "transfers": []}
+
+    monkeypatch.setattr(routes, "get_adapter", lambda _network: FixtureAdapter())
+    monkeypatch.setattr(sanctions, "dataset_available", lambda _db: False)
+    txid = "0x" + "b" * 64
+    response = client.get(f"/api/v1/intel/tx/ethereum/{txid}")
+    assert response.status_code == 200, response.text
+    assert response.json()["risk_history"]["status"] == "recorded"
+    history = client.get(f"/api/v1/risk-rules/history/ethereum/{txid}?scope=transaction")
+    assert history.status_code == 200 and history.json()["items"][0]["band"] == "Insufficient data"
+
+
 def test_equal_timestamps_compare_in_save_order_across_the_page_boundary(monkeypatch):
     from types import SimpleNamespace
 
