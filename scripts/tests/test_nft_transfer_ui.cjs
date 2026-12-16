@@ -38,3 +38,12 @@ test('UI does not infer NFT ownership or creator identity', () => {
   assert.match(source, /Token standard \/ ID/);
   assert.doesNotMatch(source, /NFT owner verified|NFT creator identified/);
 });
+
+test('token IDs preserve zero and exact large strings but reject lossy numbers', () => {
+  const label = token_id => format({kind:'nft', token_standard:'ERC-721', token_id});
+  assert.equal(label(0), 'ERC-721 #0');
+  assert.equal(label('9007199254740993'), 'ERC-721 #9007199254740993');
+  for (const id of [Number.MAX_SAFE_INTEGER + 1, -1, 1.5, false, {}, [], '  ']) {
+    assert.equal(label(id), 'NFT token ID unavailable');
+  }
+});
