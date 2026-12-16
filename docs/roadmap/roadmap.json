@@ -2235,71 +2235,134 @@
         {
           "id": "S4.8",
           "title": "NFT transfers (ERC-721/1155) in transaction and wallet views",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P2",
-          "next": "Complete API/UI review and authorized integration; preserve explicit unavailable states and verify production real-data behavior only after owner-authorized deployment.",
+          "next": "Review/integrate PR #440 through authorized governance; verify ERC-721/ERC-1155 identifiers against supported live transactions after authorized deployment.",
           "active_execution": {
-            "agent_id": "/root/frontend_s68",
-            "role": "Frontend Engineering",
+            "agent_id": "/root",
+            "role": "Master Coordinator",
             "branch": "feat/s4-8-nft-transfer-identifiers-ui",
-            "base_branch": "main",
-            "base_sha": "c87ea5a2de791a212dc84a23b30e1ea34c21c407",
-            "latest_commit": "7cf2b68b2f0cca2527201d5d027afbf607e529f3",
+            "latest_commit": "a9a3486580203aa815797dff9e8055018d0e7db3",
+            "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/440",
             "agent_active": false,
-            "activity": "PR #440 exact-head checks passed and focused Windows tests passed; PR remains open and acceptance is incomplete.",
-            "stage": "Exact-head CI and focused local tests passed; review/integration remains",
+            "activity": "Current exact-head focused UI suite passed 5/5 and all six hosted workflows passed; PR remains open/unmerged. Production verification remains.",
+            "stage": "Code complete; awaiting review/integration and production evidence",
             "workflow_runs": [
               {
-                "id": 49032372343,
-                "name": "AMLPro Browser Security Check",
-                "status": "completed",
-                "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49032372343"
-              },
-              {
-                "id": 49032372452,
-                "name": "AMLPro Trace Backend Tests",
-                "status": "completed",
-                "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49032372452"
-              },
-              {
-                "id": 49032372298,
-                "name": "AMLPro Security Checks",
-                "status": "completed",
-                "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49032372298"
-              },
-              {
-                "id": 49032372295,
-                "name": "AMLPro Commercial Entitlements Tests",
-                "status": "completed",
-                "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49032372295"
-              },
-              {
-                "id": 49032372398,
-                "name": "AMLPro Live Network Smoke Checks",
-                "status": "completed",
-                "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49032372398"
-              },
-              {
-                "id": 49032372440,
+                "id": 49113731965,
                 "name": "AMLPro Frontend Syntax Checks",
                 "status": "completed",
                 "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49032372440"
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49113731965"
+              },
+              {
+                "id": 49113732020,
+                "name": "AMLPro Commercial Entitlements Tests",
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49113732020"
+              },
+              {
+                "id": 49113732018,
+                "name": "AMLPro Security Checks",
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49113732018"
+              },
+              {
+                "id": 49113732007,
+                "name": "AMLPro Browser Security Check",
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49113732007"
+              },
+              {
+                "id": 49113731981,
+                "name": "AMLPro Live Network Smoke Checks",
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49113731981"
+              },
+              {
+                "id": 49113732006,
+                "name": "AMLPro Trace Backend Tests",
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49113732006"
               }
             ],
-            "verified_at": "2026-12-15 22:29 UTC",
-            "stale": false,
-            "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/440"
+            "verified_at": "2026-12-16 19:41 UTC",
+            "stale": false
           },
-          "evidence": "[PR #440](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/440), exact head `a9a3486580203aa815797dff9e8055018d0e7db3`, preserves exact NFT identifiers (including zero and large string values; rejects lossy numeric values) and displays ERC-721/ERC-1155 transfer identifiers in transaction and wallet views. Local checks: `node --check frontend/intel.js` passed; focused UI tests 5/5; backend ERC-721/ERC-1155 transaction normalization and ERC-1155 batch-decoder tests 2/2 (76 deselected); `git diff --check` passed. Six exact-head hosted workflows passed: backend 49113732006, security 49113732018, frontend 49113731965, commercial 49113732020, browser 49113732007, live network 49113731981. PR remains open/unmerged; end-to-end production integration is not accepted.",
+          "evidence": "[PR #440](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/440), exact head `a9a3486580203aa815797dff9e8055018d0e7db3`, preserves exact NFT identifiers (including zero and large string values; rejects lossy numeric values) and displays ERC-721/ERC-1155 transfer identifiers in transaction and wallet views. Local checks: `node --check frontend/intel.js` passed; focused UI tests 5/5; backend ERC-721/ERC-1155 transaction normalization and ERC-1155 batch-decoder tests 2/2 (76 deselected); `git diff --check` passed. Six exact-head hosted workflows passed: backend 49113732006, security 49113732018, frontend 49113731965, commercial 49113732020, browser 49113732007, live network 49113731981. PR remains open/unmerged; end-to-end production integration is not accepted. Current exact head `a9a3486580203aa815797dff9e8055018d0e7db3` reverified: `node --check frontend/intel.js`, focused NFT UI tests 5/5 and diff check pass; all six exact-head hosted workflows pass. No claims of full cross-network NFT coverage, ownership, creator identity, value or production acceptance. PR remains open/unmerged.",
           "evidence_history": [
             "PR #440 exact head a9a3486580203aa815797dff9e8055018d0e7db3: focused frontend tests passed 5/5, backend NFT normalization/batch tests passed 2/2, and all six hosted workflows passed (49113732006, 49113732018, 49113731965, 49113732020, 49113732007, 49113731981). PR open/unmerged; S4.8 remains IN PROGRESS pending integration/production acceptance."
+          ],
+          "verified_checkpoints": [
+            {
+              "checkpoint_id": "S4.8-a9a3486-current-head-ui-ci-2026-12-17",
+              "verified_at": "2026-12-16T19:58:51+00:00",
+              "commit_sha": "a9a3486580203aa815797dff9e8055018d0e7db3",
+              "summary": "Current PR #440 exact head implements ERC-721/ERC-1155 identifier display and search in wallet and transaction views. Missing identifiers remain explicit; UI does not infer ownership/creator attribution; exact string identifiers are preserved. Local focused UI suite passed 5/5 and all six exact-head hosted workflows passed. PR remains open/unmerged; integrated production verification remains pending.",
+              "tests": [
+                {
+                  "command": "node --check frontend/intel.js (PR #440 exact head a9a3486580203aa815797dff9e8055018d0e7db3)",
+                  "exit_code": 0
+                },
+                {
+                  "command": "node --test scripts/tests/test_nft_transfer_ui.cjs (5/5 passed)",
+                  "exit_code": 0
+                },
+                {
+                  "command": "git diff --check (isolated exact-head worktree)",
+                  "exit_code": 0
+                }
+              ],
+              "ci": {
+                "status": "success",
+                "workflow_runs": [
+                  {
+                    "name": "AMLPro Frontend Syntax Checks",
+                    "status": "success",
+                    "commit_sha": "a9a3486580203aa815797dff9e8055018d0e7db3",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49113731965"
+                  },
+                  {
+                    "name": "AMLPro Commercial Entitlements Tests",
+                    "status": "success",
+                    "commit_sha": "a9a3486580203aa815797dff9e8055018d0e7db3",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49113732020"
+                  },
+                  {
+                    "name": "AMLPro Security Checks",
+                    "status": "success",
+                    "commit_sha": "a9a3486580203aa815797dff9e8055018d0e7db3",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49113732018"
+                  },
+                  {
+                    "name": "AMLPro Browser Security Check",
+                    "status": "success",
+                    "commit_sha": "a9a3486580203aa815797dff9e8055018d0e7db3",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49113732007"
+                  },
+                  {
+                    "name": "AMLPro Live Network Smoke Checks",
+                    "status": "success",
+                    "commit_sha": "a9a3486580203aa815797dff9e8055018d0e7db3",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49113731981"
+                  },
+                  {
+                    "name": "AMLPro Trace Backend Tests",
+                    "status": "success",
+                    "commit_sha": "a9a3486580203aa815797dff9e8055018d0e7db3",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49113732006"
+                  }
+                ]
+              },
+              "pull_request": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/440",
+              "branch": "feat/s4-8-nft-transfer-identifiers-ui"
+            }
           ]
         },
         {
@@ -7438,17 +7501,17 @@
     "updated": "2026-12-16",
     "total_entries": 538,
     "parent_tasks": 209,
-    "parent_weighted_completion_pct": 39.43,
+    "parent_weighted_completion_pct": 39.57,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 15.6,
+    "v2_parent_weighted_completion_pct": 15.8,
     "subtasks": 329,
     "subtask_weighted_completion_pct": 1.61,
     "parent_status_counts": {
       "ACCEPTED": 60,
-      "IN PROGRESS": 56,
+      "IN PROGRESS": 55,
       "NOT STARTED": 85,
       "TESTING": 4,
-      "CODE COMPLETE": 4
+      "CODE COMPLETE": 5
     },
     "subtask_status_counts": {
       "NOT STARTED": 314,
