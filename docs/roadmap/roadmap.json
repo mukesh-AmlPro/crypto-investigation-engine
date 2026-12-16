@@ -5355,7 +5355,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "Evidence-grounded wallet explanation PR #462 at 117fd2ff91cc01938a0e8a0177fe963de7efd1bf remains OPEN; focused local suite 8/8 passed. Exact-head checks all SUCCESS: backend 49107643643, frontend 49107643634, security 49107643688, browser 49107643750, live 49107643754, commercial 49107643727. PR: https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/462. No merge or production acceptance; full wallet/transaction/path scope and subtasks remain open.",
+          "evidence": "Evidence-grounded wallet explanation PR #462 at 117fd2ff91cc01938a0e8a0177fe963de7efd1bf remains OPEN; focused local suite 8/8 passed. Exact-head checks all SUCCESS: backend 49107643643, frontend 49107643634, security 49107643688, browser 49107643750, live 49107643754, commercial 49107643727. PR: https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/462. No merge or production acceptance; full wallet/transaction/path scope and subtasks remain open. Latest integrated PR #462 head 8d8335d5291ae904c6288c188f929ceb420bb8dc adds transaction-record and per-transfer evidence IDs to the existing wallet assistant PR. On this exact head, 54 backend tests and 10 wallet/transaction assistant UI tests passed; all frontend JavaScript syntax checks and changed Python compilation passed. At checkpoint time, exact-head hosted tests/security/dependency/syntax/XSS/entitlement/Tier-1 checks passed; Windows regression and two public-network checks were still running. PR remains open/unmerged; selected-path explanations and production verification remain outstanding. Prior exact-head checks for 117fd2ff91cc01938a0e8a0177fe963de7efd1bf apply only to that prior head.",
           "next": "Same guardrails for wallet, tx and path explanations",
           "subtasks": [
             {
@@ -5371,6 +5371,103 @@
               "status": "NOT STARTED",
               "evidence": "—",
               "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+            }
+          ],
+          "verified_checkpoints": [
+            {
+              "checkpoint_id": "S9.6-transaction-records-8d8335d5",
+              "verified_at": "2026-12-16T20:27:00+00:00",
+              "commit_sha": "8d8335d5291ae904c6288c188f929ceb420bb8dc",
+              "summary": "Added evidence-grounded transaction details to the existing S9.6 wallet-assistant PR. The API and Explorer summarize only provider-returned transaction and transfer records, attach stable evidence IDs and source metadata, bound transfer output, and disclose missing provenance/omissions. No risk, ownership, intent, guilt, or safety inference is added. Selected-path explanation remains outstanding; PR is open and unmerged.",
+              "tests": [
+                {
+                  "command": "python -m pytest -q tests/test_assistant_evidence.py tests/test_screening.py tests/test_investigation_api.py (54 passed; 1 Starlette/httpx deprecation warning)",
+                  "exit_code": 0
+                },
+                {
+                  "command": "node --test scripts/tests/test_transaction_assistant_ui.cjs scripts/tests/test_assistant_evidence_citations_ui.cjs (10 passed)",
+                  "exit_code": 0
+                },
+                {
+                  "command": "node --check for every frontend/*.js file",
+                  "exit_code": 0
+                },
+                {
+                  "command": "py -3.12 -m py_compile on changed backend and test files",
+                  "exit_code": 0
+                },
+                {
+                  "command": "git diff --check",
+                  "exit_code": 0
+                }
+              ],
+              "ci": {
+                "status": "pending",
+                "workflow_runs": [
+                  {
+                    "name": "Verify configured public blockchain sources",
+                    "commit_sha": "8d8335d5291ae904c6288c188f929ceb420bb8dc",
+                    "status": "in_progress",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49896409150"
+                  },
+                  {
+                    "name": "Verify all registered networks with public sources",
+                    "commit_sha": "8d8335d5291ae904c6288c188f929ceb420bb8dc",
+                    "status": "in_progress",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49896409150"
+                  },
+                  {
+                    "name": "entitlement-tests",
+                    "commit_sha": "8d8335d5291ae904c6288c188f929ceb420bb8dc",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49896409079"
+                  },
+                  {
+                    "name": "windows-regression",
+                    "commit_sha": "8d8335d5291ae904c6288c188f929ceb420bb8dc",
+                    "status": "in_progress",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49896409238"
+                  },
+                  {
+                    "name": "Tier-1 end-to-end (BTC, ETH, TRON)",
+                    "commit_sha": "8d8335d5291ae904c6288c188f929ceb420bb8dc",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49896409150"
+                  },
+                  {
+                    "name": "Stored XSS (Chromium, real API)",
+                    "commit_sha": "8d8335d5291ae904c6288c188f929ceb420bb8dc",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49896409120"
+                  },
+                  {
+                    "name": "dependency-audit",
+                    "commit_sha": "8d8335d5291ae904c6288c188f929ceb420bb8dc",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49896409069"
+                  },
+                  {
+                    "name": "test",
+                    "commit_sha": "8d8335d5291ae904c6288c188f929ceb420bb8dc",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49896409238"
+                  },
+                  {
+                    "name": "security-tests",
+                    "commit_sha": "8d8335d5291ae904c6288c188f929ceb420bb8dc",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49896409069"
+                  },
+                  {
+                    "name": "syntax",
+                    "commit_sha": "8d8335d5291ae904c6288c188f929ceb420bb8dc",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49896409024"
+                  }
+                ]
+              },
+              "pull_request": 462,
+              "branch": "feat/s9-6-wallet-evidence-citations"
             }
           ]
         },
