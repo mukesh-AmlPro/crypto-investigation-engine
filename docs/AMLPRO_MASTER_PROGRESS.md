@@ -40,9 +40,9 @@ Progress is status-weighted from stable task IDs; it is not a product accuracy o
 
 | Register | Total | Weighted completion | Accepted | Testing | Code complete | In progress | Blocked | Not started |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Parent tasks | 209 | 39.57% | 60 | 4 | 5 | 55 | 0 | 85 |
+| Parent tasks | 209 | 39.81% | 60 | 5 | 5 | 54 | 0 | 85 |
 | V1 parents | 59 | 100.00% | 59 | 0 | 0 | 0 | 0 | 0 |
-| V2 parents | 150 | 15.80% | 1 | 4 | 5 | 55 | 0 | 85 |
+| V2 parents | 150 | 16.13% | 1 | 5 | 5 | 54 | 0 | 85 |
 | Subtasks | 329 | 1.61% | 0 | 1 | 1 | 13 | 0 | 314 |
 
 | Section | Parent tasks | Parent weighted completion | Subtasks | Subtask weighted completion |
@@ -53,7 +53,7 @@ Progress is status-weighted from stable task IDs; it is not a product accuracy o
 | S4 | 15 | 45.33% | 26 | 2.31% |
 | S5 | 12 | 35.00% | 23 | 0.00% |
 | S6 | 19 | 38.95% | 36 | 2.50% |
-| S7 | 22 | 42.73% | 47 | 1.28% |
+| S7 | 22 | 45.00% | 47 | 1.28% |
 | S8 | 20 | 34.00% | 43 | 0.70% |
 | S9 | 14 | 37.14% | 20 | 1.50% |
 | S10 | 14 | 21.43% | 23 | 0.00% |
@@ -63,6 +63,7 @@ Progress is status-weighted from stable task IDs; it is not a product accuracy o
 
 | Recent verified checkpoint | Commit | Local checks | Hosted CI | Summary |
 |---|---|---:|---|---|
+| S7.11 - 2026-12-16T20:04:53+00:00 | `2c977b3ef794` | 6 | not_run: No hosted workflows are attached to the exact dependent UI PR #471 feature-base head. Backend PR #466 has separate successful workflows and is not substituted for combined-head CI. | Dependent UI PR #471 exact head passed 3 frontend syntax checks, risk-history and case-risk-history UI suites (13/13 combined), and diff check. Backend PR #466 exact head `4ef623fdfccf086c25d50cf7dd7e7e9c974b0693` separately has all six successful exact-head workflows; those runs are not treated as CI for #471. #471 has no hosted workflows on its feature-base head. Move parent to TESTING for combined integration verification. Retention/deletion policy remains unresolved; no acceptance claim. |
 | S4.9 - 2026-12-16T20:02:06+00:00 | `16a10ef0dc0e` | 3 | [AMLPro Trace Backend Tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49107697882), [AMLPro Security Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49107697825), [AMLPro Frontend Syntax Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49107697874), [AMLPro Commercial Entitlements Tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49107697835), [AMLPro Browser Security Check](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49107697866), [AMLPro Live Network Smoke Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49107697841) | Current PR #445 exact head verified: execution-step timeline joins only safe, non-reverted provider frame evidence; ambiguous/unmatched movements remain excluded and missing/truncated indexes stay explicit. Focused UI suite passed 7/7 and all six exact-head workflows passed. PR remains open/unmerged; this is an ordered provider-frame view, not intermediate-state simulation or full transaction replay. Task remains IN PROGRESS pending review/integration and provider-backed acceptance. |
 | S4.8 - 2026-12-16T19:58:51+00:00 | `a9a348658020` | 3 | [AMLPro Frontend Syntax Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49113731965), [AMLPro Commercial Entitlements Tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49113732020), [AMLPro Security Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49113732018), [AMLPro Browser Security Check](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49113732007), [AMLPro Live Network Smoke Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49113731981), [AMLPro Trace Backend Tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49113732006) | Current PR #440 exact head implements ERC-721/ERC-1155 identifier display and search in wallet and transaction views. Missing identifiers remain explicit; UI does not infer ownership/creator attribution; exact string identifiers are preserved. Local focused UI suite passed 5/5 and all six exact-head hosted workflows passed. PR remains open/unmerged; integrated production verification remains pending. |
 | S4.7 - 2026-12-16T19:57:39+00:00 | `787e6ced2df1` | 4 | [AMLPro Trace Backend Tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49675415479), [AMLPro Security Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49675415409), [AMLPro Frontend Syntax Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49675415518), [AMLPro Commercial Entitlements Tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49675415405), [AMLPro Browser Security Check](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49675415615), [AMLPro Live Network Smoke Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49675415511) | Reverified current PR #439 head: contract-evidence UI suite passed 7/7; JS syntax, Python compilation and isolated diff checks passed. All six standard exact-head workflows passed. Separate auxiliary ChainGate RPC probe 49675415449 failed and remains visible in the task activity evidence. Owner/admin role calls and raw storage-word evidence remain unavailable; PR is open/unmerged, so S4.7 remains IN PROGRESS. |
