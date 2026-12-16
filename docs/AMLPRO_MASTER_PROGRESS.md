@@ -603,3 +603,12 @@ Production acceptance (signed in as the owner, 2026-12-11 ~01:05 IST): case `AML
 - Dependent UI PR #472 exact head `274dad940776ed174173221bf3f3fa64bfc8a8f4` includes the backend head; syntax and UI tests passed 10/10; combined dispute tests passed 6/6 with 1 warning. No hosted run was returned for this dependent head.
 - At this checkpoint #464 frontend syntax, security, and commercial workflows passed; browser, backend, and live-network checks remained running (49711897939, 49711898093, 49711898068). This checkpoint does not claim those workflows passed.
 - S7.13 and S7.13.01 remain IN PROGRESS. Consumer notification, dependent risk reevaluation, appeal handling, combined review, and production verification remain incomplete. Scope remains 209 parents + 329 subtasks = 538 entries; parent weighted progress 38.71% (V1 100.00%, V2 14.60%), subtask weighted progress 1.16%.
+
+## Verified PR reconciliation batch — 2026-12-16 03:50 UTC
+
+- Reconciled current open PR heads and exact-hosted workflow state for S1.15 (#452), S1.16 (#454), S4.7 (#439), S5.5 (#442/#440), S5.7 (#479), S7.14 (#480/#481), S11.5 (#477), S12.14 (#419), and S12.15 (#417). Updated canonical evidence and regenerated `ROADMAP.md` and this dashboard; no task status was promoted.
+- #452, #454, #419 and #417 have six successful exact-head hosted workflows. #439 has six standard workflows successful, but its additional ChainGate probe failed; the stale active marker was removed. #479 has five standard checks successful and the live-network workflow failed. #481 and #477 have no hosted runs on their feature-base heads; #477’s recorded 8/8 local UI result is for an older commit and was not carried forward to the current head.
+- S5.5 PR #442 is still based on old #440 commit `7cf2b68`; #440 has advanced to `a9a3486`. Focused #442 UI tests pass 5/5, but no hosted workflows exist on that feature-base head. Base refresh remains pending.
+- The closed-PR references reviewed in this batch map to tasks already marked ACCEPTED; no stale NOT STARTED statuses were found in that sample.
+- Structural scope remains 209 parents + 329 subtasks = 538 entries. Parent weighted progress 38.71% (V1 100.00%, V2 14.60%); subtask weighted progress 1.16%. All affected PR-backed tasks remain IN PROGRESS.
+- Validation: `scripts/roadmap.py --check` passed; `backend/tests/test_roadmap.py` passed 12/12; `git diff --check` passed.
