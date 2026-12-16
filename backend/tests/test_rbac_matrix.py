@@ -25,6 +25,7 @@ SUPER_ADMIN_ONLY = {
     "POST /api/v1/labels/import", "GET /api/v1/labels/review-queue", "POST /api/v1/labels/records/{label_id}/review",
     # Attribution dispute intake: only Super Admins may review submitted corrections.
     "POST /api/v1/labels/disputes/{dispute_id}/review",
+    "POST /api/v1/labels/disputes/{dispute_id}/appeals/review",
     # Commercial entitlements administration (workspace PR #133); checked only when the routes exist.
     "GET /api/v1/admin/entitlements", "PUT /api/v1/admin/entitlements/users/{user_id}", "PUT /api/v1/admin/entitlements/{plan}",
     # Private development progress dashboard (PR #233).
