@@ -2382,66 +2382,74 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P2",
-          "evidence": "PR #479 exact head `189d0839024839c4ab22837e8674249c279ffb41`: backend 49083807728, frontend 49083807688, commercial 49083807677, security 49083807661, and browser 49083807662 succeeded; live-network 49083807674 failed. Tier-1 smoke limitations recorded in the PR: TRON history HTTP 429 and missing transaction fixture; successful probes do not establish full network coverage. Focused UI tests passed 4/4. Backend exploit source PR #459 is open; integration, current-label availability, and provider limits remain. S5.7 stays IN PROGRESS. 2026-12-16 latest PR reconciliation: PR #459 remains open/unmerged at `86a08af50798da0f1e2b6a4dcf10d90db1857cea` and all six exact-head workflows pass (live 49065766508, backend 49065766465, security 49065766513, commercial 49065766469, browser 49065766436, frontend 49065766441). Complementary UI PR #479 remains open/draft at `189d0839024839c4ab22837e8674249c279ffb41`; frontend 49083807688, commercial 49083807677, security 49083807661, browser 49083807662 and backend 49083807728 passed, while live smoke 49083807674 failed. PR #479 local UI tests 4/4 and JS syntax checks pass per exact-head PR body; the API contract still lacks last_verified and no field is inferred. Both PRs remain unmerged; S5.7 remains IN PROGRESS.",
-          "next": "Finish exact-head backend/live checks and verify the UI against PR #459 integration; retain unavailable provenance fields explicitly.",
+          "evidence": "PR #479 exact head `189d0839024839c4ab22837e8674249c279ffb41`: backend 49083807728, frontend 49083807688, commercial 49083807677, security 49083807661, and browser 49083807662 succeeded; live-network 49083807674 failed. Tier-1 smoke limitations recorded in the PR: TRON history HTTP 429 and missing transaction fixture; successful probes do not establish full network coverage. Focused UI tests passed 4/4. Backend exploit source PR #459 is open; integration, current-label availability, and provider limits remain. S5.7 stays IN PROGRESS. 2026-12-16 latest PR reconciliation: PR #459 remains open/unmerged at `86a08af50798da0f1e2b6a4dcf10d90db1857cea` and all six exact-head workflows pass (live 49065766508, backend 49065766465, security 49065766513, commercial 49065766469, browser 49065766436, frontend 49065766441). Complementary UI PR #479 remains open/draft at `189d0839024839c4ab22837e8674249c279ffb41`; frontend 49083807688, commercial 49083807677, security 49083807661, browser 49083807662 and backend 49083807728 passed, while live smoke 49083807674 failed. PR #479 local UI tests 4/4 and JS syntax checks pass per exact-head PR body; the API contract still lacks last_verified and no field is inferred. Both PRs remain unmerged; S5.7 remains IN PROGRESS. 2026-12-16 17:07 UTC: Backend PR #459 exact head `1906aaaba7b25a84217b3b0527cbd73611de8e28` adds migration-safe `source_last_verified` to the existing address-label table/API and review-logged refresh for previously imported official-pack rows. Local focused suite: 9 passed/1 Starlette deprecation warning; full backend suite: 1,137 passed/1 warning in 263.66s; Python compilation and diff check passed. Hosted checks on this exact head: commercial 49853915796, frontend 49853915650, security 49853915717, browser 49853915672 passed; backend 49853915638 and live 49853915807 are still in progress. PR #459 remains open/unmerged. UI PR #479 exact head `2bde71e448274e7624ebd797699d45a06e31ff33` now reads `source_last_verified` separately from `last_reviewed`; node syntax checks and UI tests 5/5 pass. It is stacked on backend branch `feature/s5-7-fbi-binance-exploit-indicators`, open/unmerged, with no hosted run attached. S5.7 remains IN PROGRESS pending exact-head CI, integration review and acceptance.",
+          "next": "Verify backend and live workflows on PR #459 exact head; review the dependent UI PR #479 against this API contract, then complete remaining S5.7 acceptance evidence.",
           "active_execution": {
-            "agent_id": "/root/frontend_s55",
-            "role": "Frontend Engineering",
-            "branch": "feat/s5-7-exploit-label-evidence-ui",
-            "latest_commit": "189d0839024839c4ab22837e8674249c279ffb41",
-            "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/479",
-            "agent_active": false,
-            "activity": "All exact-head checks are terminal; Tier-1 smoke records TRON history HTTP 429 and no transaction fixture, while other tested probes passed.",
-            "stage": "Backend tests passed; live limitation recorded; integration and review remain",
+            "agent_id": "/root",
+            "role": "Backend Engineering",
+            "branch": "feature/s5-7-fbi-binance-exploit-indicators",
+            "latest_commit": "1906aaaba7b25a84217b3b0527cbd73611de8e28",
+            "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/459",
+            "agent_active": true,
+            "activity": "Persisted and exposed source_last_verified, added migration/backfill regression tests; backend/live exact-head CI still running.",
+            "stage": "Full local backend regression passed; hosted backend and live CI running; dependent UI tests passed",
             "workflow_runs": [
               {
-                "id": 49083807728,
+                "id": 49853915638,
                 "name": "AMLPro Trace Backend Tests",
-                "status": "completed",
-                "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49083807728"
+                "status": "in_progress",
+                "conclusion": null,
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49853915638"
               },
               {
-                "id": 49083807688,
-                "name": "AMLPro Frontend Syntax Checks",
-                "status": "completed",
-                "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49083807688"
+                "id": 49853915807,
+                "name": "AMLPro Live Network Smoke Checks",
+                "status": "in_progress",
+                "conclusion": null,
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49853915807"
               },
               {
-                "id": 49083807677,
+                "id": 49853915796,
                 "name": "AMLPro Commercial Entitlements Tests",
                 "status": "completed",
                 "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49083807677"
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49853915796"
               },
               {
-                "id": 49083807661,
+                "id": 49853915650,
+                "name": "AMLPro Frontend Syntax Checks",
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49853915650"
+              },
+              {
+                "id": 49853915717,
                 "name": "AMLPro Security Checks",
                 "status": "completed",
                 "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49083807661"
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49853915717"
               },
               {
-                "id": 49083807662,
+                "id": 49853915672,
                 "name": "AMLPro Browser Security Check",
                 "status": "completed",
                 "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49083807662"
-              },
-              {
-                "id": 49083807674,
-                "name": "AMLPro Live Network Smoke Checks",
-                "status": "completed",
-                "conclusion": "failure",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49083807674"
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49853915672"
               }
             ],
-            "verified_at": "2026-12-13 08:05 UTC",
-            "stale": true
+            "verified_at": "2026-12-16 17:07:00 UTC",
+            "stale": false,
+            "related_prs": [
+              {
+                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/479",
+                "head": "2bde71e448274e7624ebd797699d45a06e31ff33",
+                "status": "open; feature-base PR stacked on #459; UI tests 5/5 and syntax checks pass; no hosted workflow attached"
+              }
+            ]
           },
           "evidence_history": [
-            "2026-12-16 refresh: verified exact PR #479 run set; five workflows succeeded, live workflow failed; status remains IN PROGRESS."
+            "2026-12-16 refresh: verified exact PR #479 run set; five workflows succeeded, live workflow failed; status remains IN PROGRESS.",
+            "2026-12-16 17:07 UTC: PR #459 head 1906aaaba7b25a84217b3b0527cbd73611de8e28 passed local backend 1,137/1 warning and focused 9/9; hosted backend/live workflows still running. PR #479 is stacked on #459 and updated to consume source_last_verified; UI suite 5/5. No acceptance promotion."
           ]
         },
         {
@@ -4707,20 +4715,20 @@
         {
           "id": "S9.9",
           "title": "Analyst handover summary (done, open questions, next steps)",
-          "status": "TESTING",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P2",
-          "next": "Resolve exact-head CI, review authorized case-access and output limits; add any missing checklist acceptance, then integrate and obtain required production evidence.",
+          "next": "Await authorized review/integration of PR #488; continue remaining acceptance and production validation without claiming acceptance.",
           "subtasks": [
             {
               "id": "S9.9.01",
               "title": "Investigation handover checklist",
-              "status": "TESTING",
-              "evidence": "Investigation handover checklist is implemented in parent PR #488 exact head `75b08cbbdfcc7939348b63e6ac8efcb54b1e06f3`: deterministic open questions and next steps cite stored case evidence, and explicitly distinguish recorded activity from proof or risk decisions. Focused local regression: 40 backend tests passed (1 deprecation warning), `node --check frontend/caseai.js` and `git diff --check` passed; the exact head passed all six hosted workflows (backend, frontend syntax, security, browser security, commercial and live network; run IDs 49668726112, 49668726166, 49668726077, 49668726247, 49668726106, 49668726130). PR is open/draft; review/integration remain, so status is TESTING, not ACCEPTED.",
-              "next": "Complete review and authorized integration; verify case-scoped access and handover checklist behaviour in the integrated application."
+              "status": "IN PROGRESS",
+              "evidence": "Investigation handover checklist is implemented in parent PR #488 exact head `75b08cbbdfcc7939348b63e6ac8efcb54b1e06f3`: deterministic open questions and next steps cite stored case evidence, and explicitly distinguish recorded activity from proof or risk decisions. Focused local regression: 40 backend tests passed (1 deprecation warning), `node --check frontend/caseai.js` and `git diff --check` passed; the exact head passed all six hosted workflows (backend, frontend syntax, security, browser security, commercial and live network; run IDs 49668726112, 49668726166, 49668726077, 49668726247, 49668726106, 49668726130). PR is open/draft; review/integration remain, so status is TESTING, not ACCEPTED. 2026-12-16 status reconciliation: PR #488 exact head 75b08cbbdfcc7939348b63e6ac8efcb54b1e06f3 remains open/draft and unmerged despite passing six hosted workflows and focused local tests. Per roadmap status_meaning, TESTING requires merged code, so the task is IN PROGRESS pending authorized integration/review and remaining acceptance evidence; no tests or prior evidence removed.",
+              "next": "Await authorized review/integration of PR #488; continue remaining acceptance and production validation without claiming acceptance."
             }
           ],
-          "evidence": "Implementation and tenant-isolation regression are at open PR #488 exact head `75b08cbbdfcc7939348b63e6ac8efcb54b1e06f3`. Focused local backend regression: 40 passed, 1 Starlette/httpx deprecation warning; `node --check frontend/caseai.js` and `git diff --check` passed. All six GitHub Actions workflows passed on this exact head: backend 49668726112, commercial 49668726106, frontend syntax 49668726166, security 49668726077, browser security 49668726247, live network 49668726130. PR remains open/draft; review, authorized integration and any required production validation remain. Status remains TESTING; no acceptance promotion.",
+          "evidence": "Implementation and tenant-isolation regression are at open PR #488 exact head `75b08cbbdfcc7939348b63e6ac8efcb54b1e06f3`. Focused local backend regression: 40 passed, 1 Starlette/httpx deprecation warning; `node --check frontend/caseai.js` and `git diff --check` passed. All six GitHub Actions workflows passed on this exact head: backend 49668726112, commercial 49668726106, frontend syntax 49668726166, security 49668726077, browser security 49668726247, live network 49668726130. PR remains open/draft; review, authorized integration and any required production validation remain. Status remains TESTING; no acceptance promotion. 2026-12-16 status reconciliation: PR #488 exact head 75b08cbbdfcc7939348b63e6ac8efcb54b1e06f3 remains open/draft and unmerged despite passing six hosted workflows and focused local tests. Per roadmap status_meaning, TESTING requires merged code, so the task is IN PROGRESS pending authorized integration/review and remaining acceptance evidence; no tests or prior evidence removed.",
           "active_execution": {
             "agent_id": "/root",
             "role": "Master Coordinator",
@@ -4728,8 +4736,8 @@
             "latest_commit": "75b08cbbdfcc7939348b63e6ac8efcb54b1e06f3",
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/488",
             "agent_active": false,
-            "activity": "Focused local tests and all six exact-head hosted workflows passed. PR is open/draft; review and integration remain.",
-            "stage": "Testing passed; awaiting review and integration",
+            "activity": "PR #488 exact-head tests pass, but it is open/draft and unmerged; no execution workflow remains active.",
+            "stage": "Implementation and CI verified on feature branch; authorized integration pending",
             "workflow_runs": [
               {
                 "id": 49668726112,
@@ -4774,7 +4782,7 @@
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49668726130"
               }
             ],
-            "verified_at": "2026-12-16 01:05 UTC",
+            "verified_at": "2026-12-16 17:10:00 UTC",
             "stale": false
           }
         },
@@ -6343,21 +6351,20 @@
     "updated": "2026-12-16",
     "total_entries": 538,
     "parent_tasks": 209,
-    "parent_weighted_completion_pct": 38.85,
+    "parent_weighted_completion_pct": 38.61,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 14.8,
+    "v2_parent_weighted_completion_pct": 14.47,
     "subtasks": 329,
-    "subtask_weighted_completion_pct": 1.16,
+    "subtask_weighted_completion_pct": 1.0,
     "parent_status_counts": {
       "ACCEPTED": 60,
-      "IN PROGRESS": 60,
+      "IN PROGRESS": 61,
       "NOT STARTED": 85,
-      "TESTING": 4
+      "TESTING": 3
     },
     "subtask_status_counts": {
       "NOT STARTED": 318,
-      "IN PROGRESS": 10,
-      "TESTING": 1
+      "IN PROGRESS": 11
     }
   }
 }

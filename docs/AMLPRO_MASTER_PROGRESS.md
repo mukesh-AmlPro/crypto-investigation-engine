@@ -40,10 +40,10 @@ Progress is status-weighted from stable task IDs; it is not a product accuracy o
 
 | Register | Total | Weighted completion | Accepted | Testing | Code complete | In progress | Blocked | Not started |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Parent tasks | 209 | 38.85% | 60 | 4 | 0 | 60 | 0 | 85 |
+| Parent tasks | 209 | 38.61% | 60 | 3 | 0 | 61 | 0 | 85 |
 | V1 parents | 59 | 100.00% | 59 | 0 | 0 | 0 | 0 | 0 |
-| V2 parents | 150 | 14.80% | 1 | 4 | 0 | 60 | 0 | 85 |
-| Subtasks | 329 | 1.16% | 0 | 1 | 0 | 10 | 0 | 318 |
+| V2 parents | 150 | 14.47% | 1 | 3 | 0 | 61 | 0 | 85 |
+| Subtasks | 329 | 1.00% | 0 | 0 | 0 | 11 | 0 | 318 |
 
 | Section | Parent tasks | Parent weighted completion | Subtasks | Subtask weighted completion |
 |---|---:|---:|---:|---:|
@@ -55,7 +55,7 @@ Progress is status-weighted from stable task IDs; it is not a product accuracy o
 | S6 | 19 | 38.95% | 36 | 0.83% |
 | S7 | 22 | 41.36% | 47 | 1.28% |
 | S8 | 20 | 34.00% | 43 | 0.70% |
-| S9 | 14 | 38.57% | 20 | 4.00% |
+| S9 | 14 | 35.00% | 20 | 1.50% |
 | S10 | 14 | 21.43% | 23 | 0.00% |
 | S11 | 9 | 47.78% | 12 | 0.00% |
 | S12 | 18 | 37.22% | 31 | 4.84% |
@@ -712,3 +712,11 @@ Production acceptance (signed in as the owner, 2026-12-11 ~01:05 IST): case `AML
 - Reconciled stale task evidence for S1.11 (#410), S5.5 (#442), S5.6 (#443 and dependency #442), and S5.7 (#459/#479) against the exact current GitHub heads and current-head Actions. Updated open/unmerged state, head SHAs, completed checks, missing feature-branch workflows, and the S5.7 live-smoke failure; no task was promoted based on CI alone.
 - S7.13 includes PR #464's six passing exact-head workflows and PR #472's updated integration head `62dc45b7eb13ba793fa2025c363faea93227f375` with 12/12 focused UI tests, syntax, Python compile, and diff checks. PR #472 has no hosted workflows on its feature base.
 - Refreshed JSON, ROADMAP.md and the generated task dashboard with the existing renderer. Progress is unchanged: parent weighted 38.85% (V1 100.00%, V2 14.80%), subtask weighted 1.16%; 209 parent tasks + 329 subtasks = 538. The broader set of tracked PR references was previously enumerated (75 references across 59 task records); this checkpoint refreshes five stale PR heads/evidence plus S7.13. It does not claim independent acceptance replay for every one of the 538 entries.
+
+## Verified progress correction and S5.7 integration checkpoint · 2026-12-16 17:07 UTC
+
+- Corrected S9.9 and S9.9.01 from TESTING to IN PROGRESS. Their implementation is still in open/draft PR #488; despite 40 focused local tests and six passing workflows, the canonical status definition requires merged code for TESTING. Existing test and CI evidence is preserved; no merge or acceptance is claimed.
+- The correction changes parent-weighted progress from 38.85% to 38.61% (V1 100.00%, V2 14.47%) and subtask-weighted progress from 1.16% to 1.00%. The register remains 209 parents + 329 subtasks = 538 entries.
+- S5.7 PR #459 head `1906aaaba7b25a84217b3b0527cbd73611de8e28` exposes the official pack's `source_last_verified` date, migrates existing labels, and records metadata backfills in review history. Exact-head local focused tests: 9 passed/1 warning; full backend suite: 1,137 passed/1 warning. Four hosted workflows passed; backend 49853915638 and live 49853915807 were in progress at this checkpoint.
+- Dependent UI PR #479 head `2bde71e448274e7624ebd797699d45a06e31ff33` now reads `source_last_verified` separately from `last_reviewed`; focused UI suite passed 5/5. It is stacked on PR #459, remains open/unmerged, and has no hosted workflow attached.
+- `scripts/roadmap.py` regenerated ROADMAP.md and the dashboard; `--check` and `git diff --check` passed. No new task IDs, merges, deployments or spending.
