@@ -8,11 +8,11 @@ Expanded V2 strategy and acceptance gates: [V2 mission](docs/roadmap/V2_MISSION.
 
 100 researched future-crypto-crime features mapped to existing granular tracker IDs: [feature coverage crosswalk](docs/roadmap/FUTURE_THREAT_FEATURE_COVERAGE.md).
 
-## Overall: 38.95% ▓▓▓▓░░░░░░
+## Overall: 38.71% ▓▓▓▓░░░░░░
 
 Monochrome progress bars and percentages; status labels indicate verification stage.
 
-ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 0 · IN PROGRESS: 58 · BLOCKED: 1 · NOT STARTED: 85 · total items: 209
+ACCEPTED: 60 · TESTING: 4 · CODE COMPLETE: 0 · IN PROGRESS: 59 · BLOCKED: 1 · NOT STARTED: 85 · total items: 209
 
 Percentages are calculated from status weights, not estimated: NOT STARTED = 0.00%, IN PROGRESS = 30.00%, BLOCKED = 0.00%, CODE COMPLETE = 60.00%, TESTING = 80.00%, ACCEPTED = 100.00%. Code being complete is not the same as being accepted: ACCEPTED needs CI tests plus a production check with real data.
 
@@ -21,7 +21,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | Wave | Meaning | Items | Progress | Stage |
 |---|---|---|---|---|
 | v1 | Original roadmap: built and accepted in production. | 59 | 100.00% ▓▓▓▓▓▓▓▓▓▓ | Done (accepted in production) |
-| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 150 | 14.93% ▓▓░░░░░░░░ | Started |
+| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 150 | 14.60% ▓▓░░░░░░░░ | Started |
 
 ## Sections
 
@@ -38,7 +38,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | [S9 AMLPro Assistant and LLM engine](#s9) | 38.57% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 14.00% ▓░░░░░░░░░ | Started | 4 | 1 | 0 | 2 | 0 | 7 |
 | [S10 OSINT engine](#s10) | 21.43% ▓▓░░░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 8.33% ▓░░░░░░░░░ | Started | 3 | 0 | 0 | 0 | 0 | 11 |
 | [S11 Admin control centre](#s11) | 47.78% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 6.00% ▓░░░░░░░░░ | Started | 4 | 0 | 0 | 1 | 0 | 4 |
-| [S12 Website, design and legal](#s12) | 40.00% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 22.86% ▓▓░░░░░░░░ | Started | 4 | 1 | 0 | 8 | 0 | 5 |
+| [S12 Website, design and legal](#s12) | 37.22% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 19.29% ▓▓░░░░░░░░ | Started | 4 | 0 | 0 | 9 | 0 | 5 |
 | [S13 Knowledge and research programme](#s13) | 8.18% ▓░░░░░░░░░ | — | 8.18% ▓░░░░░░░░░ | Started | 0 | 0 | 0 | 3 | 0 | 8 |
 
 ## Deferred by the owner (not counted in the percentages)
@@ -590,7 +590,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S11.9.05 | v2 | P1 | ↳ Agency productivity analytics | **NOT STARTED** | — | Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
 
 <a id="s12"></a>
-## S12 Website, design and legal: 40.00% · v1 100.00% · v2 22.86% (Started)
+## S12 Website, design and legal: 37.22% · v1 100.00% · v2 19.29% (Started)
 
 | ID | Wave | Priority | Item | Status | Evidence | Next step | Expanded V2 acceptance / UI requirements |
 |---|---|---|---|---|---|---|---|
@@ -598,7 +598,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S12.2 | v1 | — | Product pages for the 8 modules | **ACCEPTED** | tests/test_internal_links.py; Production check 2026-12-12: home and products pages serve (200) without sign-in |  | — |
 | S12.3 | v1 | — | DPDP privacy, terms, refunds, cookies, consent checkboxes | **ACCEPTED** | PR #294; scripts/tests/test_legal_ui.cjs; Production check 2026-12-12: legal page serves privacy, terms, refunds, cookies and DPDP sections (lawyer review deferred, S12.4) |  | — |
 | S12.6 | v1 | — | Dashboard and website polish: icon set, typography, charts (MIT/ISC/OFL licences) | **ACCEPTED** | Lucide icons (ISC) and Inter font (OFL) shipped; scripts/tests/test_navicons_ui.cjs; scripts/ui_page_audit.py: 26 pages, 0 issues after PR #335; Production visual review 2026-12-12 by Claude at the owner's request: home, overview, wallet, control centre and cases pages render cleanly; earlier automated audit 26 pages, 0 issues |  | — |
-| S12.7 | v2 | P0 | Public claim accuracy: hash-verifiable (not signed) reports, network status wording, sanctions refresh wording | **TESTING** | Remote main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`: `backend/tests/test_home_tour.py` passed (11 passed; one Starlette/httpx deprecation warning). This suite covers public tour/claim wording, illustrative demos, report language and network wording. Status remains TESTING pending the documented production check after deployment. | Production check after deploy | — |
+| S12.7 | v2 | P0 | Public claim accuracy: hash-verifiable (not signed) reports, network status wording, sanctions refresh wording | **IN PROGRESS** | Remote main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`: `backend/tests/test_home_tour.py` passed (11 passed; one Starlette/httpx deprecation warning), but review identified broader homepage claims that overstated uniform network coverage. Follow-up is included in open PR #411, exact head `9b8d49ada3fc73b7f8f06e00463b55cec6b97f42`: removed the blanket ‘every capability is live’ and 37-network tracing statements, and disclosed per-network coverage/provider health and observed-history limits. Focused exact-head local suite passed 13 tests/1 Starlette-httpx deprecation warning; `git diff --check` passed. Hosted workflows for this head are pending; the earlier #411 head workflows do not apply. No merge/deployment occurred. Status is IN PROGRESS because the correction remains unmerged. | Verify exact-head hosted workflows; integrate after review; perform the documented production rendering and public-claim check after authorized deployment | — |
 | S12.8 | v2 | P0 | Public methodology, data-source and limitations pages, plus "How to read AMLPro findings" panel | **IN PROGRESS** | [PR #405](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/405), current exact head 05f852330f3be57a7f4b18e0aab392107c6d32b0, passed all six exact-head hosted workflows: [Backend](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49124013677); [Commercial](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49124013620); [Frontend syntax](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49124013706); [Security](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49124013635); [Browser security](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49124013668); [Live network](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49124013623). Windows node syntax checks for frontend/casereport.js and frontend/sitefooter.js passed; focused legal UI suite passed 6/6. Production rendering and accessibility verification remain pending; PR is open/unmerged. Status remains IN PROGRESS. | Publish them as website pages linked from home and reports | — |
 | S12.9 | v2 | P1 | Homepage consolidation: one resources block, one legend, tour shows all 8 modules | **IN PROGRESS** | [PR #411](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/411), current exact head 2795590f33d802a7f17c8ee86029eb48eb059c9f, passed all six exact-head hosted workflows: [Backend](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49129439249); [Frontend syntax](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49129439270); [Commercial](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49129439453); [Security](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49129439240); [Browser security](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49129439357); [Live network](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49129439235). Windows focused tests passed: legal UI Node suite 6/6 and home-tour backend suite 12 passed with 1 warning. The existing three-width browser tour check remains CI evidence. PR is open/unmerged; reviewer integration and production behavior remain. Status remains IN PROGRESS. | Merge remaining repeated blocks; 8-module tour | Premium coherent public IA: value proposition, eight tools, KYT/entity subfeatures, solutions, network support and trust. |
 | S12.10 | v2 | P1 | Demo clarity: 2D default, click node/edge for details, "Timeline replay" instead of "4D", illustrative label beside the graph | **IN PROGRESS** | [PR #414](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/414), exact head `7c5070bfa709a1846272d321742a291a85108550`, is stacked on S12.9 PR #411 exact head `2795590f33d802a7f17c8ee86029eb48eb059c9f`. The full S12.9/S12.10/S12.13 integration candidate at `ed02c0b4298d0f60e71b65daeccefd49af6ffd96` passed focused frontend tests (10/10), backend UI tests (14/14, one Starlette/httpx deprecation warning), and diff check. The merged CSS preserves horizontally scrollable tour tabs and adds the public entry-path mobile layout. Original standalone #414 exact head passed all six hosted workflows; no main-targeted hosted run is claimed for the new feature-base head. PR remains open/unmerged; review and production acceptance remain. Status remains IN PROGRESS. | Review the stacked PR and complete authorized production verification after sequential integration. | 2D default with optional lightweight 3D, accessible graph interaction, reduced motion and illustrative demo labelling. |

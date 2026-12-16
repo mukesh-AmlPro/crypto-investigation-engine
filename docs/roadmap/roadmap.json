@@ -5213,11 +5213,11 @@
         {
           "id": "S12.7",
           "title": "Public claim accuracy: hash-verifiable (not signed) reports, network status wording, sanctions refresh wording",
-          "status": "TESTING",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "Remote main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`: `backend/tests/test_home_tour.py` passed (11 passed; one Starlette/httpx deprecation warning). This suite covers public tour/claim wording, illustrative demos, report language and network wording. Status remains TESTING pending the documented production check after deployment.",
-          "next": "Production check after deploy"
+          "evidence": "Remote main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`: `backend/tests/test_home_tour.py` passed (11 passed; one Starlette/httpx deprecation warning), but review identified broader homepage claims that overstated uniform network coverage. Follow-up is included in open PR #411, exact head `9b8d49ada3fc73b7f8f06e00463b55cec6b97f42`: removed the blanket ‘every capability is live’ and 37-network tracing statements, and disclosed per-network coverage/provider health and observed-history limits. Focused exact-head local suite passed 13 tests/1 Starlette-httpx deprecation warning; `git diff --check` passed. Hosted workflows for this head are pending; the earlier #411 head workflows do not apply. No merge/deployment occurred. Status is IN PROGRESS because the correction remains unmerged.",
+          "next": "Verify exact-head hosted workflows; integrate after review; perform the documented production rendering and public-claim check after authorized deployment"
         },
         {
           "id": "S12.8",
@@ -6147,16 +6147,16 @@
     "updated": "2026-12-16",
     "total_entries": 538,
     "parent_tasks": 209,
-    "parent_weighted_completion_pct": 38.95,
+    "parent_weighted_completion_pct": 38.71,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 14.93,
+    "v2_parent_weighted_completion_pct": 14.6,
     "subtasks": 329,
     "subtask_weighted_completion_pct": 0.91,
     "parent_status_counts": {
       "ACCEPTED": 60,
-      "IN PROGRESS": 58,
+      "IN PROGRESS": 59,
       "NOT STARTED": 85,
-      "TESTING": 5,
+      "TESTING": 4,
       "BLOCKED": 1
     },
     "subtask_status_counts": {

@@ -40,9 +40,9 @@ Progress is status-weighted from stable task IDs; it is not a product accuracy o
 
 | Register | Total | Weighted completion | Accepted | Testing | Code complete | In progress | Blocked | Not started |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Parent tasks | 209 | 38.95% | 60 | 5 | 0 | 58 | 1 | 85 |
+| Parent tasks | 209 | 38.71% | 60 | 4 | 0 | 59 | 1 | 85 |
 | V1 parents | 59 | 100.00% | 59 | 0 | 0 | 0 | 0 | 0 |
-| V2 parents | 150 | 14.93% | 1 | 5 | 0 | 58 | 1 | 85 |
+| V2 parents | 150 | 14.60% | 1 | 4 | 0 | 59 | 1 | 85 |
 | Subtasks | 329 | 0.91% | 0 | 0 | 0 | 10 | 0 | 319 |
 
 | Section | Parent tasks | Parent weighted completion | Subtasks | Subtask weighted completion |
@@ -58,7 +58,7 @@ Progress is status-weighted from stable task IDs; it is not a product accuracy o
 | S9 | 14 | 38.57% | 20 | 0.00% |
 | S10 | 14 | 21.43% | 23 | 0.00% |
 | S11 | 9 | 47.78% | 12 | 0.00% |
-| S12 | 18 | 40.00% | 31 | 4.84% |
+| S12 | 18 | 37.22% | 31 | 4.84% |
 | S13 | 11 | 8.18% | 15 | 2.00% |
 
 Tracked scope: 209 parents + 329 subtasks = 538 unique entries.
