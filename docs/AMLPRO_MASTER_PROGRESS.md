@@ -747,3 +747,9 @@ Production acceptance (signed in as the owner, 2026-12-11 ~01:05 IST): case `AML
 - Reverified on latest remote main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`: `backend/tests/test_notifications_ui.py -q` passed 1/1 and `node --check frontend/notifications.js` passed.
 - Prior owner deployment evidence is retained. The requested authorized test-account production check remains outstanding; S6.7 stays TESTING.
 - Regenerated the canonical Markdown/dashboard and verified with `scripts/roadmap.py --check`; no status or percentage changed. Register remains 538 entries, parent-weighted 38.61% (V2 14.47%), subtask-weighted 1.25%.
+
+## S12.7/S12.9 public-claim and homepage checkpoint · 2026-12-16
+
+- PR #411 exact head `9b8d49ada3fc73b7f8f06e00463b55cec6b97f42` has all six hosted workflows green and 13 focused `test_home_tour.py` tests passing with one deprecation warning. The PR body was refreshed with terminal evidence.
+- The patch removes the blanket “every capability is live” and 37-network tracing claims, shows per-network coverage/provider health limits, and keeps examples illustrative. PR remains open/draft/unmerged; production rendering/accessibility check remains outstanding. S12.7 and S12.9 stay IN PROGRESS.
+- Canonical JSON, generated ROADMAP.md and the master dashboard are synchronized; consistency check passes. No progress percentage/status changed; 538 entries remain.

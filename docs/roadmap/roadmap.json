@@ -5458,7 +5458,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "Remote main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`: `backend/tests/test_home_tour.py` passed (11 passed; one Starlette/httpx deprecation warning), but review identified broader homepage claims that overstated uniform network coverage. Follow-up is included in open PR #411, exact head `9b8d49ada3fc73b7f8f06e00463b55cec6b97f42`: removed the blanket ‘every capability is live’ and 37-network tracing statements, and disclosed per-network coverage/provider health and observed-history limits. Focused exact-head local suite passed 13 tests/1 Starlette-httpx deprecation warning; `git diff --check` passed. Hosted workflows for this head are pending; the earlier #411 head workflows do not apply. No merge/deployment occurred. Status is IN PROGRESS because the correction remains unmerged.",
+          "evidence": "Remote main `c87ea5a2de791a212dc84a23b30e1ea34c21c407`: `backend/tests/test_home_tour.py` passed (11 passed; one Starlette/httpx deprecation warning), but review identified broader homepage claims that overstated uniform network coverage. Follow-up is included in open PR #411, exact head `9b8d49ada3fc73b7f8f06e00463b55cec6b97f42`: removed the blanket ‘every capability is live’ and 37-network tracing statements, and disclosed per-network coverage/provider health and observed-history limits. Focused exact-head local suite passed 13 tests/1 Starlette-httpx deprecation warning; `git diff --check` passed. Hosted workflows for this head are pending; the earlier #411 head workflows do not apply. No merge/deployment occurred. Status is IN PROGRESS because the correction remains unmerged. 2026-12-16: PR #411 exact head `9b8d49ada3fc73b7f8f06e00463b55cec6b97f42` covers this public claim correction. Local `backend/tests/test_home_tour.py`: 13 passed/1 Starlette-httpx deprecation warning; all six exact-head workflows passed (backend 49685045094, frontend 49685044746, security 49685044852, browser 49685044571, commercial 49685044821, live 49685045162). PR remains open/draft/unmerged. Public production rendering/accessibility verification remains outstanding; status stays IN PROGRESS.",
           "next": "Verify exact-head hosted workflows; integrate after review; perform the documented production rendering and public-claim check after authorized deployment"
         },
         {
@@ -5476,7 +5476,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "[PR #411](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/411), current exact head `9b8d49ada3fc73b7f8f06e00463b55cec6b97f42`, passed all six exact-head hosted workflows (backend, frontend syntax, security, browser security, commercial entitlements and live network; run IDs 49685045094, 49685044746, 49685044852, 49685044571, 49685044821, 49685045162). Focused exact-head local `test_home_tour.py`: 13 passed with 1 Starlette/httpx deprecation warning; `git diff --check` passed. The commit removes blanket live/37-network coverage claims and discloses per-network coverage/provider health and observed-history limits. PR remains open/unmerged; review and production behavior remain. Status IN PROGRESS.",
+          "evidence": "[PR #411](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/411), current exact head `9b8d49ada3fc73b7f8f06e00463b55cec6b97f42`, passed all six exact-head hosted workflows (backend, frontend syntax, security, browser security, commercial entitlements and live network; run IDs 49685045094, 49685044746, 49685044852, 49685044571, 49685044821, 49685045162). Focused exact-head local `test_home_tour.py`: 13 passed with 1 Starlette/httpx deprecation warning; `git diff --check` passed. The commit removes blanket live/37-network coverage claims and discloses per-network coverage/provider health and observed-history limits. PR remains open/unmerged; review and production behavior remain. Status IN PROGRESS. 2026-12-16: PR #411 exact head `9b8d49ada3fc73b7f8f06e00463b55cec6b97f42` covers this public claim correction. Local `backend/tests/test_home_tour.py`: 13 passed/1 Starlette-httpx deprecation warning; all six exact-head workflows passed (backend 49685045094, frontend 49685044746, security 49685044852, browser 49685044571, commercial 49685044821, live 49685045162). PR remains open/draft/unmerged. Public production rendering/accessibility verification remains outstanding; status stays IN PROGRESS.",
           "next": "Merge remaining repeated blocks; 8-module tour",
           "active_execution": {
             "agent_id": "/root/frontend_s68",
@@ -5485,8 +5485,8 @@
             "latest_commit": "9b8d49ada3fc73b7f8f06e00463b55cec6b97f42",
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/411",
             "agent_active": false,
-            "activity": "Current exact-head local tests and all six hosted workflows passed; PR open/unmerged, review and production verification remain.",
-            "stage": "Exact-head CI passed; awaiting review and authorized production verification",
+            "activity": "All six exact-head workflows and focused local tests passed; production rendering check remains.",
+            "stage": "Local regression and hosted CI passed; production verification pending",
             "workflow_runs": [
               {
                 "id": 49685045094,
@@ -5531,7 +5531,7 @@
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49685045162"
               }
             ],
-            "verified_at": "2026-12-16 01:04 UTC",
+            "verified_at": "2026-12-16 17:15:00 UTC",
             "stale": false
           },
           "acceptance_expansion_2026_12_13": "Premium coherent public IA: value proposition, eight tools, KYT/entity subfeatures, solutions, network support and trust."
