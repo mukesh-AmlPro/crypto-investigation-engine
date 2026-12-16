@@ -664,3 +664,10 @@ Production acceptance (signed in as the owner, 2026-12-11 ~01:05 IST): case `AML
 - On backend PR #464 head `af02218d9609b35b668585fbe6248f16f9f7fcc7`, frontend (49840760652), browser security (49840760571), security (49840760703), and commercial entitlements (49840760740) passed. Backend tests (49840760660) and live-network smoke (49840760845) were still running when checked.
 - Roadmap PR #401 head `9c9a983c41bd386e1e5a48afb4f9ed13ecef2bfd` contains the synchronized `roadmap.json`, generated `ROADMAP.md`, and master dashboard. Its five observed workflows (security 49841718074, backend 49841718083, commercial 49841718077, live 49841718102, browser 49841718064) were running; no pass is claimed.
 - No task status or percentage changed. Parent weighted progress remains 38.85% (V1 100.00%, V2 14.80%); subtask weighted progress remains 1.16% across 209 parent tasks + 329 subtasks = 538 entries. PRs #401 and #464 remain open and unmerged; no deployment.
+
+
+## Verified S7.13 CI blocker refresh ? 2026-12-16 16:11 UTC
+
+- PR #464 exact head `af02218d9609b35b668585fbe6248f16f9f7fcc7`: backend workflow 49840760660 still running; frontend 49840760652, security 49840760703, browser 49840760571 and commercial 49840760740 passed. Live workflow 49840760845 failed because the public TronGrid history call returned HTTP 429 during the Tier-1 BTC/ETH/TRON smoke; balance and trace passed and other provider jobs succeeded. No paid fallback or network-acceptance claim.
+- PR #401 exact head `ea4d5dd5a002b39bdc9ff489931360040bc29788`: frontend 49842330557, security 49842330662 and commercial 49842330650 passed; backend 49842330667, browser 49842330582 and live 49842330648 were running at the last check. The canonical files are published on the open PR branch.
+- S7.13 and S7.13.01 remain IN PROGRESS. No status or percentage changed: 209 parents / 38.85% weighted (V1 100.00%, V2 14.80%); 329 subtasks / 1.16% weighted; 538 entries retained. PRs #401 and #464 remain unmerged.
