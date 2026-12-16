@@ -1162,21 +1162,91 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "next": "Finish provenance and missing-history/value reconciliation slices; verify PR #490 exact-head CI before expanding acceptance.",
-          "evidence": "S2.17.02 duplicate-flow accounting is being addressed in open PR #490, exact head 622543d13be1f336a1cf382950f971fbea741920. Focused tracing regressions passed (13 passed, 19 deselected); complete test_intel.py passed (32 passed; one Starlette/httpx deprecation warning). Distinct same-transaction movements are preserved using amount, contract, kind, and available event/output identifiers; cross-history duplicate observations remain deduplicated. This is a partial implementation only: historical valuation and missing-transaction reconciliation remain outstanding; exact-head CI, review, integration, and production acceptance remain pending.",
+          "next": "Complete historical value/provenance and cross-network reconciliation; verify current PR #490 CI and review.",
+          "evidence": "S2.17.02 duplicate-flow accounting is being addressed in open PR #490, exact head 622543d13be1f336a1cf382950f971fbea741920. Focused tracing regressions passed (13 passed, 19 deselected); complete test_intel.py passed (32 passed; one Starlette/httpx deprecation warning). Distinct same-transaction movements are preserved using amount, contract, kind, and available event/output identifiers; cross-history duplicate observations remain deduplicated. This is a partial implementation only: historical valuation and missing-transaction reconciliation remain outstanding; exact-head CI, review, integration, and production acceptance remain pending. Latest combined S2.17 PR #490 head 2bf3ad68580e8de0a7c4bf1b1cf8a729498847ca adds row-level reconciliation and investigator-visible accounting; 42 backend tests and 3 focused UI tests passed locally; six hosted workflows are running on this current head. Both S2.17.01 and S2.17.02 remain open/unmerged. Historical valuation is still outstanding.",
           "subtasks": [
             {
               "id": "S2.17.01",
               "title": "Missing transaction reconciliation",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "IN PROGRESS",
+              "evidence": "Open PR #490 exact head 2bf3ad68580e8de0a7c4bf1b1cf8a729498847ca adds a reconciliation ledger for every provider row fetched: raw rows, non-object skips, page-overlap duplicates, malformed directions, direction/asset/amount/date/endpoint filtering, cross-history duplicates, included movements, missing transaction hashes, accounted rows, and unaccounted rows. The trace UI displays these counts and clearly limits reconciliation to fetched rows; it does not claim full-chain history. pytest -q tests/test_intel.py -k trace: 14 passed/19 deselected; \tests/test_intel.py tests/test_completeness_playbooks.py: 42 passed; UI Node suite: 3 passed; frontend syntax, Python compilation, diff check passed. Exact-head hosted CI pending; PR is open/unmerged.",
+              "next": "Verify all exact-head workflows on PR #490; then continue historical value/provenance gaps without treating page coverage as full-chain completeness.",
+              "verified_checkpoints": [
+                {
+                  "checkpoint_id": "S2.17.01-provider-row-reconciliation-2bf3ad6",
+                  "verified_at": "2026-12-16T21:18:44+00:00",
+                  "commit_sha": "2bf3ad68580e8de0a7c4bf1b1cf8a729498847ca",
+                  "summary": "Added trace-level accounting for every row returned by fetched provider pages and exposed the reconciliation in the investigator UI. Counts distinguish malformed, filtered, overlapping-page, cross-history duplicate, included, and unaccounted records. This is not a claim of complete chain history or unique fund continuity. PR #490 remains open and unmerged.",
+                  "tests": [
+                    {
+                      "exit_code": 0,
+                      "command": "python -m pytest -q tests/test_intel.py -k trace (14 passed; 19 deselected; 1 existing warning)"
+                    },
+                    {
+                      "exit_code": 0,
+                      "command": "python -m pytest -q tests/test_intel.py tests/test_completeness_playbooks.py (42 passed; 1 existing warning)"
+                    },
+                    {
+                      "exit_code": 0,
+                      "command": "node --test scripts/tests/test_trace_record_reconciliation_ui.cjs (3 passed)"
+                    },
+                    {
+                      "exit_code": 0,
+                      "command": "all frontend JS node --check; changed backend py_compile; git diff --check"
+                    }
+                  ],
+                  "ci": {
+                    "status": "pending",
+                    "commit_sha": "2bf3ad68580e8de0a7c4bf1b1cf8a729498847ca",
+                    "workflow_runs": [
+                      {
+                        "name": "AMLPro Browser Security Check",
+                        "status": "in_progress",
+                        "commit_sha": "2bf3ad68580e8de0a7c4bf1b1cf8a729498847ca",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49907195574"
+                      },
+                      {
+                        "name": "AMLPro Live Network Smoke Checks",
+                        "status": "in_progress",
+                        "commit_sha": "2bf3ad68580e8de0a7c4bf1b1cf8a729498847ca",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49907195532"
+                      },
+                      {
+                        "name": "AMLPro Security Checks",
+                        "status": "in_progress",
+                        "commit_sha": "2bf3ad68580e8de0a7c4bf1b1cf8a729498847ca",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49907195554"
+                      },
+                      {
+                        "name": "AMLPro Commercial Entitlements Tests",
+                        "status": "in_progress",
+                        "commit_sha": "2bf3ad68580e8de0a7c4bf1b1cf8a729498847ca",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49907195730"
+                      },
+                      {
+                        "name": "AMLPro Trace Backend Tests",
+                        "status": "in_progress",
+                        "commit_sha": "2bf3ad68580e8de0a7c4bf1b1cf8a729498847ca",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49907195588"
+                      },
+                      {
+                        "name": "AMLPro Frontend Syntax Checks",
+                        "status": "in_progress",
+                        "commit_sha": "2bf3ad68580e8de0a7c4bf1b1cf8a729498847ca",
+                        "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49907195495"
+                      }
+                    ]
+                  },
+                  "pull_request": 490,
+                  "branch": "feat/s2-17-flow-provenance"
+                }
+              ]
             },
             {
               "id": "S2.17.02",
               "title": "Duplicate fund accounting",
               "status": "IN PROGRESS",
-              "evidence": "Open PR #490 exact head 622543d13be1f336a1cf382950f971fbea741920. Trace deduplication now differentiates same transaction/from/to/asset transfers by contract, amount/raw amount, kind and available output/event identifiers. Same-page rows are retained as distinct observations; overlapping pages and repeated address histories are deduplicated. Focused test_intel.py -k trace: 13 passed, 19 deselected; full test_intel.py: 32 passed, 1 existing Starlette/httpx deprecation warning; changed modules compile and diff check passes. Exact-head hosted CI pending. PR open/unmerged; historical valuation and missing-history reconciliation remain outside this slice.",
+              "evidence": "Open PR #490 exact head 622543d13be1f336a1cf382950f971fbea741920. Trace deduplication now differentiates same transaction/from/to/asset transfers by contract, amount/raw amount, kind and available output/event identifiers. Same-page rows are retained as distinct observations; overlapping pages and repeated address histories are deduplicated. Focused test_intel.py -k trace: 13 passed, 19 deselected; full test_intel.py: 32 passed, 1 existing Starlette/httpx deprecation warning; changed modules compile and diff check passes. Exact-head hosted CI pending. PR open/unmerged; historical valuation and missing-history reconciliation remain outside this slice. Implementation remains in the combined PR #490 head 2bf3ad68580e8de0a7c4bf1b1cf8a729498847ca, which also adds S2.17.01 returned-row reconciliation. The earlier isolated S2.17.02 commit 622543d13be1f336a1cf382950f971fbea741920 passed all six hosted workflows; the combined current head is still under CI. PR #490 remains open/unmerged.",
               "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints.",
               "verified_checkpoints": [
                 {
@@ -8338,7 +8408,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 14.67,
     "subtasks": 329,
-    "subtask_weighted_completion_pct": 1.7,
+    "subtask_weighted_completion_pct": 1.79,
     "parent_status_counts": {
       "ACCEPTED": 60,
       "IN PROGRESS": 62,
@@ -8346,8 +8416,8 @@
       "TESTING": 3
     },
     "subtask_status_counts": {
-      "NOT STARTED": 312,
-      "IN PROGRESS": 16,
+      "NOT STARTED": 311,
+      "IN PROGRESS": 17,
       "TESTING": 1
     }
   }
