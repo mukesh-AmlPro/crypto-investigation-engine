@@ -649,3 +649,11 @@ Production acceptance (signed in as the owner, 2026-12-11 ~01:05 IST): case `AML
 - Backend PR #432 exact head `471b03027d5666f8c4834dfd6b8269fe473d9070`: all six exact-head hosted workflows passed (backend 49023842329, live 49023842354, commercial 49023842398, frontend 49023842357, security 49023842326, browser 49023842347). Its capability endpoint is structural adapter-contract inspection for all 40 registered networks, not proof of live history or advanced features.
 - Dependent UI PR #433 exact head `56ccd7c8bf8dc1ae206356d1be401e92b280c4fe` is based on #432. Its exact JavaScript/test content blobs passed three Windows Node syntax checks and focused UI tests 7/7; no hosted workflow exists for this feature-base PR.
 - Both PRs remain open/unmerged. S2.7 remains IN PROGRESS pending dependency-chain review/integration and advanced per-network verification. Progress percentages and all 538 entries are unchanged.
+
+
+## Verified S7.13 usage-provenance checkpoint ? 2026-12-16 16:03 UTC
+
+- Backend PR #464 exact head `af02218d9609b35b668585fbe6248f16f9f7fcc7` adds a privacy-minimal usage ledger in the existing database and records generated wallet, transaction, fund-flow, trace, report and case-assistant outputs containing labels. It stores label ID, tenant/user IDs, surface and optional case ID; no email, address or transaction payload. It indicates label inclusion in generated output, not analyst reliance.
+- Focused tests on the committed implementation passed 27/27 (1 Starlette/httpx deprecation warning). Full backend suite on the preceding worktree checkpoint passed 1,144/1 warning with `ENVIRONMENT=development`; exact-head hosted checks are now running (backend 49840760660, frontend 49840760652, security 49840760703, browser 49840760571, commercial 49840760740, live 49840760845).
+- PR #464 remains open/unmerged. S7.13 and S7.13.01 remain IN PROGRESS; downstream notification, dependent risk reevaluation, integrated review and production verification remain incomplete. No status transition is claimed.
+- Parent-weighted completion remains 38.85% (V1 100.00%, V2 14.80%); detailed subtask-weighted completion remains 1.16%. All 209 parent tasks + 329 subtasks = 538 entries remain.
