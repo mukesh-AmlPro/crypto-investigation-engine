@@ -11,6 +11,7 @@ Usage:  python scripts/roadmap.py          # sync progress_summary, ROADMAP.md a
 from __future__ import annotations
 
 import json
+import re
 import sys
 from collections import Counter
 from pathlib import Path
@@ -40,7 +41,7 @@ def load(path: Path = SOURCE) -> dict:
 
 
 def acceptance_matrix(data: dict) -> dict:
-    """Read the original execution scope against current evidence without changing tracker state."""
+    """Read original execution scope and all registered parent/subtask evidence without mutation."""
     scope = json.loads(SOURCE.with_name("execution_scope.json").read_text(encoding="utf-8"))
     entries = {}
     for section in data["sections"]:
@@ -62,10 +63,62 @@ def acceptance_matrix(data: dict) -> dict:
                          "next": entry.get("next")})
     if len(rows) != 454 or len({row["id"] for row in rows}) != 454:
         raise ValueError("Expected 454 distinct execution entries")
+    registered_rows = []
+    for section in data["sections"]:
+        for item in section["items"]:
+            for entry in (item, *item.get("subtasks", [])):
+                parent = None if entry is item else item["id"]
+                evidence = str(entry.get("evidence", "")).strip()
+                checkpoints = entry.get("verified_checkpoints", [])
+                activity = entry.get("active_execution", {})
+                checkpoint_prs = []
+                for checkpoint in checkpoints:
+                    value = checkpoint.get("pull_request")
+                    if not value:
+                        continue
+                    if str(value).isdigit():
+                        value = f"https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/{value}"
+                    checkpoint_prs.append(str(value))
+                evidence_prs = re.findall(
+                    r"https://github\.com/[^/\s]+/[^/\s]+/pull/\d+", evidence, flags=re.IGNORECASE
+                )
+                pr_numbers = re.findall(r"\bPR\s*#(\d+)\b", evidence, flags=re.IGNORECASE)
+                linked_prs = sorted(set(checkpoint_prs + evidence_prs + [
+                    f"https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/{number}"
+                    for number in pr_numbers
+                ]))
+                commits = sorted(set(
+                    re.findall(r"\b[0-9a-f]{40}\b", evidence, flags=re.IGNORECASE)
+                    + [str(c["commit_sha"]) for c in checkpoints if c.get("commit_sha")]
+                    + ([str(activity["latest_commit"])] if activity.get("latest_commit") else [])
+                ))
+                ci = [
+                    {"checkpoint_id": c.get("checkpoint_id"), "commit_sha": c.get("commit_sha"), **c.get("ci", {})}
+                    for c in checkpoints if c.get("ci")
+                ]
+                if activity.get("workflow_runs"):
+                    ci.append({"source": "active_execution", "commit_sha": activity.get("latest_commit"),
+                               "workflow_runs": activity["workflow_runs"]})
+                registered_rows.append({
+                    "id": entry["id"], "section": section["id"], "parent": parent,
+                    "title": entry["title"], "status": entry["status"], "evidence": evidence or None,
+                    "next": entry.get("next"), "linked_prs": linked_prs, "commits": commits,
+                    "verified_checkpoints": checkpoints, "ci_evidence": ci,
+                    "evidence_present": bool(evidence and evidence != "—"),
+                })
+    parent_count = sum(row["parent"] is None for row in registered_rows)
+    tracked_subtask_count = len(registered_rows) - parent_count
+    if (parent_count, tracked_subtask_count, len(registered_rows)) != (209, 329, 538):
+        raise ValueError("Expected 538 registered task records (209 parents and 329 subtasks)")
     return {"source_commit": scope["source_commit"], "updated": data["updated"],
             "item_count": sum(row["parent"] is None for row in rows),
             "subtask_count": sum(row["parent"] is not None for row in rows),
-            "status_counts": dict(Counter(row["status"] for row in rows)), "entries": rows}
+            "status_counts": dict(Counter(row["status"] for row in rows)), "entries": rows,
+            "registered_scope": {"item_count": parent_count, "subtask_count": tracked_subtask_count,
+                                 "total": len(registered_rows),
+                                 "status_counts": dict(Counter(row["status"] for row in registered_rows)),
+                                 "basis": "Current canonical task records, evidence text, verified checkpoints and active workflow observations; CI entries are last observed, not live-fetched.",
+                                 "entries": registered_rows}}
 
 
 def release_readiness(data: dict) -> dict:
