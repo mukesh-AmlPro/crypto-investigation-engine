@@ -34,7 +34,7 @@
 # AMLPro — master progress (persistent, resumable)
 
 <!-- AUTO-GENERATED ROADMAP PROGRESS START -->
-### Canonical task progress · updated 2026-12-16
+### Canonical task progress · updated 2026-12-17
 
 Progress is status-weighted from stable task IDs; it is not a product accuracy or coverage claim.
 
@@ -792,3 +792,9 @@ Production acceptance (signed in as the owner, 2026-12-11 ~01:05 IST): case `AML
 - PR #405 exact head `05f852330f3be57a7f4b18e0aab392107c6d32b0`: all six hosted workflows pass. Focused public-page/legal UI tests passed 4/4; JavaScript syntax checks for footer, case-report helper and test file passed.
 - PR #405 remains open/draft/unmerged. Production rendering/accessibility and review remain; S12.8 remains IN PROGRESS.
 - Canonical task evidence and generated dashboard are synchronized. `scripts/roadmap.py --check` passes; progress and 538-entry count unchanged.
+
+## PR #401 exact-head CI observation · 2026-12-17
+
+- At roadmap branch head `31325d45ccfc78586ffd8f89bd5bf67aaec62126`, security, browser security, frontend syntax, commercial entitlements, and live-network smoke workflows completed successfully. The backend workflow remained in progress at the observation time. These results apply only to this exact head.
+- The PR remains open and unmerged. This documentation update will trigger new checks; the prior-head results are historical and do not verify the new commit.
+- No task status or completion percentage changed. The register remains 209 parents + 329 subtasks = 538 entries; weighted progress is recalculated from the existing task statuses.

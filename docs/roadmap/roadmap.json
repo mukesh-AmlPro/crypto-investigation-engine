@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated": "2026-12-16",
+  "updated": "2026-12-17",
   "status_weights": {
     "NOT STARTED": 0,
     "IN PROGRESS": 30,
@@ -6448,7 +6448,7 @@
   },
   "subtask_policy": "Separate acceptance tracking; no double counting in parent weighted scores. NOT STARTED means granular verification not recorded, not proof of absent code. Preserve parent evidence and require applicable child acceptance before parent acceptance.",
   "progress_summary": {
-    "updated": "2026-12-16",
+    "updated": "2026-12-17",
     "total_entries": 538,
     "parent_tasks": 209,
     "parent_weighted_completion_pct": 38.61,
