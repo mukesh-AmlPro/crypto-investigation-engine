@@ -7696,6 +7696,69 @@
               },
               "pull_request": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/405",
               "branch": "feat/s12-8-public-methodology-pages"
+            },
+            {
+              "checkpoint_id": "S12.8-methodology-verification-05f8523-local",
+              "verified_at": "2026-12-16T22:11:02+00:00",
+              "commit_sha": "05f852330f3be57a7f4b18e0aab392107c6d32b0",
+              "summary": "Revalidated the existing public methodology, data-source, and limitations pages at the exact PR #405 head. Focused backend and public-page UI regressions pass; the six exact-head workflows pass. Task remains IN PROGRESS because PR #405 is open/unmerged and production rendering/accessibility acceptance remains.",
+              "tests": [
+                {
+                  "exit_code": 0,
+                  "command": "backend: pytest -q tests/test_legal_pages.py --basetemp=.s128-legal-pages-tmp (3 passed; 1 existing warning)"
+                },
+                {
+                  "exit_code": 0,
+                  "command": "node --test scripts/tests/test_legal_ui.cjs (6 passed)"
+                },
+                {
+                  "exit_code": 0,
+                  "command": "node --check frontend/sitefooter.js; node --check frontend/casereport.js; node --check scripts/tests/test_legal_ui.cjs; git diff --check"
+                }
+              ],
+              "ci": {
+                "status": "success",
+                "workflow_runs": [
+                  {
+                    "status": "success",
+                    "name": "AMLPro Trace Backend Tests",
+                    "commit_sha": "05f852330f3be57a7f4b18e0aab392107c6d32b0",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49124013677"
+                  },
+                  {
+                    "status": "success",
+                    "name": "AMLPro Commercial Entitlements Tests",
+                    "commit_sha": "05f852330f3be57a7f4b18e0aab392107c6d32b0",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49124013620"
+                  },
+                  {
+                    "status": "success",
+                    "name": "AMLPro Frontend Syntax Checks",
+                    "commit_sha": "05f852330f3be57a7f4b18e0aab392107c6d32b0",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49124013706"
+                  },
+                  {
+                    "status": "success",
+                    "name": "AMLPro Security Checks",
+                    "commit_sha": "05f852330f3be57a7f4b18e0aab392107c6d32b0",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49124013635"
+                  },
+                  {
+                    "status": "success",
+                    "name": "AMLPro Browser Security Check",
+                    "commit_sha": "05f852330f3be57a7f4b18e0aab392107c6d32b0",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49124013668"
+                  },
+                  {
+                    "status": "success",
+                    "name": "AMLPro Live Network Smoke Checks",
+                    "commit_sha": "05f852330f3be57a7f4b18e0aab392107c6d32b0",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49124013623"
+                  }
+                ]
+              },
+              "pull_request": 405,
+              "branch": "feat/s12-8-public-methodology-pages"
             }
           ],
           "active_execution": {
