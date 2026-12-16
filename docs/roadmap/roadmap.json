@@ -2353,10 +2353,11 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Verify exact-head hosted CI after integration onto main; preserve the decoded-event evidence links and protocol attribution guard.",
-          "evidence": "PR #442 exact head `4fca514f018f79010a0b9032b89c796197f3e952` adds a read-only evidence-linked narration to decoded DeFi receipt events; `node --check frontend/intel.js` and focused Node tests passed 5/5. GitHub returns no hosted runs for this feature-base head. PR #442 targets PR #440 branch, but its recorded base SHA is `7cf2b68b2f0cca2527201d5d027afbf607e529f3` while PR #440 has advanced to `a9a3486580203aa815797dff9e8055018d0e7db3` and its six hosted checks passed. The dependent branch needs an explicit compatibility refresh and focused regression before any combined CI claim. Both PRs remain open/unmerged; S5.5 remains IN PROGRESS.",
+          "next": "After #440 is reviewed/integrated, run hosted exact-head checks for the combined DeFi narrative and NFT UI; review and production validation remain.",
+          "evidence": "PR #442 exact combined head `2b3bb41bd54f256bcef819377621c590990725a4` now includes PR #440 current head `a9a3486580203aa815797dff9e8055018d0e7db3` by a normal merge commit (refreshing its stale base). `node --check frontend/intel.js` passed; the focused DeFi narrative and NFT regression suites passed 10/10; diff check passed. GitHub returns no hosted workflows for this feature-base head. PRs remain open/unmerged; integration CI, review, provider/receipt limitations and authorized production verification remain. S5.5 stays IN PROGRESS.",
           "evidence_history": [
-            "2026-12-16 refresh: detected #442 base drift from #440 7cf2b68 to current #440 head a9a348; no hosted CI on dependent head; status unchanged."
+            "2026-12-16 refresh: detected #442 base drift from #440 7cf2b68 to current #440 head a9a348; no hosted CI on dependent head; status unchanged.",
+            "2026-12-16 03:57 UTC: refreshed PR #442 onto current PR #440 head a9a3486. Exact combined head 2b3bb41; UI syntax and DeFi narrative + NFT tests passed 10/10, diff clean. No hosted run on feature-base head; no status promotion."
           ]
         },
         {
@@ -5237,8 +5238,8 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "Dependent PR #477 current exact head `0648debabaadcf1edc2fc9ba4041ba78c3c8b543` adds a stored source-health history panel using PR #404 API. GitHub returns no hosted workflow runs for this feature-base head. The PR body?s 8/8 focused Node test and syntax results were recorded on prior head `c0779fd693b2c9abf80d2c64d627c2dd06a61ec7`; they are not substituted for the current head. Current-head focused tests are required before presenting that slice as verified. PR #477 remains open and stacked on #404; S11.5 stays IN PROGRESS.",
-          "next": "Integrate with the reviewed #404 API and complete command-centre acceptance, including case-ID/domain search and my-task navigation.",
+          "evidence": "PR #477 exact current head `0648debabaadcf1edc2fc9ba4041ba78c3c8b543` on the feature base from PR #404 `5f9284bb73c819bf974c87193d78d00e9d878949`. Current-head `node --check frontend/overview-source-history.js`, test-script syntax, focused UI tests (10/10), and diff check all passed. The previous 8/8 result was on older head c0779fd and is not reused. No hosted workflows are returned for this feature-base PR. PR remains open; S11.5 is IN PROGRESS pending #404 integration, hosted compatibility testing, reviewer acceptance and production verification.",
+          "next": "After #404 integration, run hosted combined UI/backend checks and complete the broader command-centre acceptance criteria.",
           "active_execution": {
             "agent_id": "/root/frontend_s55",
             "role": "Frontend Engineering",
@@ -5246,11 +5247,11 @@
             "latest_commit": "0648debabaadcf1edc2fc9ba4041ba78c3c8b543",
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/477",
             "agent_active": false,
-            "activity": "PR head advanced beyond recorded local 8/8 tests; no hosted workflow on dependent head. Current-head focused verification remains pending.",
-            "stage": "Current-head verification pending; no hosted workflow available on feature-base PR.",
+            "activity": "Current-head focused UI suite and syntax checks passed 10/10; dependent PR has no hosted workflow until backend #404 is integrated.",
+            "stage": "Current-head local focused tests pass; hosted combined validation waits on #404 integration.",
             "workflow_runs": [],
-            "verified_at": "2026-12-16 03:50 UTC",
-            "stale": true
+            "verified_at": "2026-12-16 03:57 UTC",
+            "stale": false
           },
           "acceptance_expansion_2026_12_13": "Investigator dashboard for cases, alerts, source health, global search, saved work and quick investigation handoffs.",
           "subtasks": [
@@ -5270,7 +5271,8 @@
             }
           ],
           "evidence_history": [
-            "2026-12-16 refresh: current PR #477 head 0648deb differs from the commit with recorded 8/8 tests; no hosted workflows. No test result carried forward."
+            "2026-12-16 refresh: current PR #477 head 0648deb differs from the commit with recorded 8/8 tests; no hosted workflows. No test result carried forward.",
+            "2026-12-16 03:57 UTC: verified current PR #477 head 0648deb; syntax and focused UI tests passed 10/10, diff clean. GitHub has no hosted run on feature-base PR. Earlier 8/8 evidence on c0779fd remains historical only; no status promotion."
           ]
         },
         {

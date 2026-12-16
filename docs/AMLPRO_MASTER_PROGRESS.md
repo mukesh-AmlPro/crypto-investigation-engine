@@ -612,3 +612,10 @@ Production acceptance (signed in as the owner, 2026-12-11 ~01:05 IST): case `AML
 - The closed-PR references reviewed in this batch map to tasks already marked ACCEPTED; no stale NOT STARTED statuses were found in that sample.
 - Structural scope remains 209 parents + 329 subtasks = 538 entries. Parent weighted progress 38.71% (V1 100.00%, V2 14.60%); subtask weighted progress 1.16%. All affected PR-backed tasks remain IN PROGRESS.
 - Validation: `scripts/roadmap.py --check` passed; `backend/tests/test_roadmap.py` passed 12/12; `git diff --check` passed.
+
+## Verified integration checkpoint — 2026-12-16 03:57 UTC
+
+- S5.5 PR #442 was refreshed onto current S4.8 UI dependency PR #440 head `a9a3486580203aa815797dff9e8055018d0e7db3`; current combined head is `2b3bb41bd54f256bcef819377621c590990725a4`. UI syntax passed and DeFi narrative + NFT regression tests passed 10/10; no hosted workflow is available on the feature-base PR.
+- S11.5 current PR #477 head `0648debabaadcf1edc2fc9ba4041ba78c3c8b543` was tested directly: syntax passed, focused source-health UI tests passed 10/10, and diff check passed. Earlier 8/8 tests were on old head `c0779fd` and are kept historical; #477 still has no hosted workflow until backend #404 is integrated.
+- S5.5 and S11.5 remain IN PROGRESS; neither is accepted. Canonical JSON, generated ROADMAP.md and master dashboard are refreshed. Parent/subtask progress is unchanged at 38.71% / 1.16% over 538 IDs (209 + 329).
+- Validation: `scripts/roadmap.py --check` passed; `backend/tests/test_roadmap.py` passed 12/12; `git diff --check` passed.
