@@ -167,6 +167,30 @@ def test_esplora_cursor_uses_last_confirmed_anchor_on_full_mempool_mixed_page(mo
     assert second["complete_history"] is True
 
 
+def test_litecoin_history_uses_esplora_schema_and_reports_provider_page_coverage(mock):
+    address = VALID["litecoin"][0]
+    txid = "ef" * 32
+    tx = {
+        "txid": txid,
+        "fee": 1000,
+        "status": {"confirmed": True, "block_height": 2500000, "block_time": 1700000000},
+        "vin": [{"prevout": {"scriptpubkey_address": "ltc1qsource", "value": 250000}}],
+        "vout": [{"scriptpubkey_address": address, "value": 249000}],
+    }
+    provider = mock([("GET", "/address/" + address + "/txs", None, [tx])])
+
+    result = run(get_adapter("litecoin").history(address, limit=25))
+
+    assert len(provider.calls) == 1
+    assert provider.calls[0][1].startswith("https://litecoinspace.org/api/")
+    assert result["network"] == "litecoin"
+    assert result["complete_history"] is True
+    assert result["coverage_confidence"]["status"] == "PROVIDER_REPORTED_COMPLETE"
+    assert result["items"][0]["tx_hash"] == txid
+    assert result["items"][0]["direction"] == "in"
+    assert result["items"][0]["amount"] == "0.00249"
+
+
 def test_utxo_outgoing_excludes_change(mock):
     tx = {**ESPLORA_TX, "vin": [{"prevout": {"scriptpubkey_address": BTC_ADDR, "value": 300000}}],
           "vout": [{"scriptpubkey_address": "1Payee", "value": 200000}, {"scriptpubkey_address": BTC_ADDR, "value": 99000}]}
