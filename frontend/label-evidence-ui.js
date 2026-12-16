@@ -30,7 +30,7 @@
         '<div class="mt">' +
           '<p><b>Recorded source:</b> ' + safeSourceLink(record) + '</p>' +
           '<p><b>Source publication date:</b> ' + value(record, 'publication_date') + '</p>' +
-          '<p><b>Source last verified:</b> ' + value(record, 'last_verified') + '</p>' +
+          '<p><b>Source last verified:</b> ' + value(record, 'source_last_verified') + '</p>' +
           '<p><b>Evidence reference:</b> ' + value(record, 'evidence_reference') + '</p>' +
           '<p><b>Source-reported entity text:</b> ' + value(record, 'entity') + '</p>' +
           '<p><b>Relationship as recorded:</b> ' + value(record, 'relationship') + '</p>' +

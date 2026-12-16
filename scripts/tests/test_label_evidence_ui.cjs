@@ -13,6 +13,7 @@ test('shows stored source, publication date, evidence reference and analyst limi
     source: 'FBI Cyber Alert, 31 October 2026',
     source_url: 'https://www.fbi.gov/investigate/cyber/alerts/2026/north-korea-responsible-for-6-billion-binance-attack',
     publication_date: '2026-10-31',
+    source_last_verified: '2026-12-13',
     evidence_reference: 'ETH address list item 1',
     entity: 'TraderTraitor (FBI-reported attribution)',
     relationship: 'direct',
@@ -35,6 +36,12 @@ test('does not substitute record review time for missing upstream verification m
   assert.match(html, /Source last verified:<\/b> Not returned by the label record/);
   assert.match(html, /Label record last reviewed:<\/b> review-time/);
   assert.doesNotMatch(html, /Source last verified:<\/b> review-time/);
+});
+
+test('renders source verification date separately from AMLPro review time', () => {
+  const html = ui.render([{ label: 'Fixture', source_last_verified: '2026-12-13', last_reviewed: 'review-time' }]);
+  assert.match(html, /Source last verified:<\/b> 2026-12-13/);
+  assert.match(html, /Label record last reviewed:<\/b> review-time/);
 });
 
 test('escapes untrusted label content and rejects unsafe source URLs', () => {
