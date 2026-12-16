@@ -4,6 +4,7 @@ import sqlite3
 import pytest
 from fastapi.testclient import TestClient
 
+from app.auth import get_current_user
 from app.db import connect
 from app.intel import routes
 from app.intel.labels import add_label
@@ -71,6 +72,46 @@ def test_wallet_profile_endpoint_records_displayed_label(monkeypatch):
     assert usage["tenant_id"] == "default"
     assert usage["user_id"] == "admin-1"
     assert usage["usage_count"] == 1
+
+
+def test_withdrawn_label_notifies_only_users_whose_tenant_output_included_it():
+    with connect() as db:
+        label = add_label(db, network="ethereum", address="0x0000000000000000000000000000000000000020",
+                          label="Fixture exchange label", category="exchange", classification="PUBLICLY REPORTED",
+                          source="synthetic test", source_url="https://example.test/source",
+                          evidence_reference="synthetic fixture", created_by="admin@example.test",
+                          tenant_id=None, origin="manual")
+        record_label_usage(db, [label["id"]], user={"id": "admin-1", "tenant_id": "default"},
+                           surface="wallet_profile")
+        record_label_usage(db, [label["id"]], user={"id": "other-user", "tenant_id": "other-tenant"},
+                           surface="wallet_profile")
+
+    client = TestClient(app)
+    response = client.post(f"/api/v1/labels/records/{label['id']}/review", json={
+        "decision": "reject", "comment": "Primary evidence did not support this label."
+    })
+    assert response.status_code == 200, response.text
+
+    notices = client.get("/api/v1/labels/notifications").json()
+    assert notices["count"] == 1
+    assert notices["items"][0]["label_id"] == label["id"]
+    assert "address" not in notices["items"][0]
+    assert "email" not in notices["items"][0]
+    assert "does not establish analyst reliance" in notices["interpretation"]
+
+    notice_id = notices["items"][0]["id"]
+    assert client.post(f"/api/v1/labels/notifications/{notice_id}/read").status_code == 200
+    assert client.get("/api/v1/labels/notifications").json()["count"] == 0
+
+    app.dependency_overrides[get_current_user] = lambda: {
+        "id": "other-user", "email": "other@example.test", "role": "investigator", "tenant_id": "other-tenant"
+    }
+    try:
+        other = client.get("/api/v1/labels/notifications").json()
+        assert other["count"] == 1
+        assert client.post(f"/api/v1/labels/notifications/{notice_id}/read").status_code == 404
+    finally:
+        app.dependency_overrides.pop(get_current_user, None)
 
 
 def _profile_with_label(label_id):

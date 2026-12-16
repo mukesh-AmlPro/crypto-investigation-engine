@@ -6,6 +6,8 @@ it does not prove that an analyst relied on or accepted that result.
 """
 from __future__ import annotations
 
+import uuid
+
 from app.chains.base import now_iso
 
 SURFACES = {
@@ -56,6 +58,63 @@ def record_label_usage(db, label_ids, *, user: dict, surface: str, resource_id: 
             usage_count=label_consumer_usage.usage_count+1""",
         [(label_id, tenant_id, user_id, surface, resource_id, timestamp, timestamp) for label_id in ids])
     return len(ids)
+
+
+def ensure_correction_notice_schema(db) -> None:
+    db.execute("""CREATE TABLE IF NOT EXISTS label_correction_notices (
+        id TEXT PRIMARY KEY,
+        label_id TEXT NOT NULL,
+        label_version INTEGER NOT NULL,
+        tenant_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        previous_classification TEXT NOT NULL,
+        current_classification TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        read_at TEXT,
+        UNIQUE(label_id,label_version,tenant_id,user_id)
+    )""")
+    db.execute("CREATE INDEX IF NOT EXISTS idx_label_correction_notices_user "
+               "ON label_correction_notices(tenant_id,user_id,read_at,created_at DESC)")
+
+
+def notify_label_consumers(db, *, label_id: str, label_version: int, label_tenant_id: str | None,
+                           previous_classification: str, current_classification: str,
+                           created_at: str | None = None) -> int:
+    """Create in-app notices for same-tenant outputs that previously included a withdrawn label."""
+    tables = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    if "label_consumer_usage" not in tables:
+        return 0
+    ensure_correction_notice_schema(db)
+    query = "SELECT DISTINCT tenant_id,user_id FROM label_consumer_usage WHERE label_id=?"
+    params: tuple = (label_id,)
+    if label_tenant_id is not None:
+        query += " AND tenant_id=?"
+        params += (label_tenant_id,)
+    consumers = db.execute(query, params).fetchall()
+    timestamp = created_at or now_iso()
+    rows = [(str(uuid.uuid4()), label_id, int(label_version), str(row["tenant_id"]), str(row["user_id"]),
+             previous_classification, current_classification, timestamp) for row in consumers]
+    if rows:
+        db.executemany("""INSERT INTO label_correction_notices
+            (id,label_id,label_version,tenant_id,user_id,previous_classification,current_classification,created_at)
+            VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(label_id,label_version,tenant_id,user_id) DO NOTHING""", rows)
+    return len(rows)
+
+
+def list_label_correction_notices(db, *, user: dict, limit: int = 50) -> list[dict]:
+    ensure_correction_notice_schema(db)
+    return [dict(row) for row in db.execute("""SELECT id,label_id,label_version,previous_classification,
+        current_classification,created_at FROM label_correction_notices
+        WHERE tenant_id=? AND user_id=? AND read_at IS NULL ORDER BY created_at DESC,id LIMIT ?""",
+        (str(user.get("tenant_id") or "default"), str(user.get("id") or ""), max(1, min(int(limit), 100))))]
+
+
+def mark_label_correction_notice_read(db, *, notice_id: str, user: dict) -> bool:
+    ensure_correction_notice_schema(db)
+    cursor = db.execute("""UPDATE label_correction_notices SET read_at=?
+        WHERE id=? AND tenant_id=? AND user_id=? AND read_at IS NULL""",
+        (now_iso(), notice_id, str(user.get("tenant_id") or "default"), str(user.get("id") or "")))
+    return cursor.rowcount == 1
 
 
 def profile_label_ids(profile: dict) -> set[str]:
