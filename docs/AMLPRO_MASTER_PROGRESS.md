@@ -822,3 +822,51 @@ Production acceptance (signed in as the owner, 2026-12-11 ~01:05 IST): case `AML
 - Read-only GET against the deployed homepage confirmed the 37-network meta-description, “See a live 3D trace” CTA, and static 37/blockchains-supported hero remain live; the adjacent 3D label calls it illustrative and not live.
 - The public network API returned 37 enabled records and 3 disabled. The enabled rows reported LIVE 35, DEGRADED 1, OFFLINE 1. These are endpoint status labels, not proof of full transaction-history or tracing support.
 - PR #411 has the correction on S12.7 implementation head `a67da93ae23377a793374998b1268f4e8c201fd0`; focused regressions pass, frontend/security/commercial/browser workflows pass, and backend/live workflows remain in progress. The PR is open and undeployed. S12.7 remains IN PROGRESS.
+
+<!-- CURRENT OPEN PR AUDIT START -->
+## Current open-PR exact-head reconciliation — 2026-12-17
+
+Mapped 42 active/testing/code-complete task references to 39 current open PRs. All queried PRs are open and unmerged. Exact-head Actions: 25 PRs have all six workflows successful; 6 have five successes and a failed live-network smoke; 8 have no workflow runs on their current head. No status or acceptance criteria changed.
+
+| Task IDs | PR | Current head | Base | Exact-head Actions |
+|---|---:|---|---|---|
+| S2.11 | [#398](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/398) | 702ab07319b44888ff001a617dac6dc76c297872 | main | 5/6 passed; failed: AMLPro Live Network Smoke Checks |
+| S2.12 | [#403](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/403) | 6833bec7fc8f8eadb87c3e46afbbea4f1f83900d | main | 5/6 passed; failed: AMLPro Live Network Smoke Checks |
+| S12.8 | [#405](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/405) | 05f852330f3be57a7f4b18e0aab392107c6d32b0 | main | 6/6 passed |
+| S7.8 | [#406](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/406) | f14fc627012fc1b5e5cf0137eb37f750ef6c2fe1 | main | no exact-head workflows |
+| S1.10 | [#407](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/407) | e8a456ca1980cb5366e3984208b0f91d3fd4a277 | main | 5/6 passed; failed: AMLPro Live Network Smoke Checks |
+| S1.10 | [#409](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/409) | fcd4f65f7e10becd19986ab96c984a6b605f5227 | main | 5/6 passed; failed: AMLPro Live Network Smoke Checks |
+| S1.11 | [#410](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/410) | 0255cc52d83b7541e45a7f70a726c7ff9a9802e5 | main | 6/6 passed |
+| S12.9 | [#411](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/411) | a67da93ae23377a793374998b1268f4e8c201fd0 | main | 6/6 passed |
+| S1.13 | [#413](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/413) | 167c5461549cdaa05a7fba2d3473d0b20743febe | main | 6/6 passed |
+| S12.10 | [#414](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/414) | 3b43aba1159de79707584c3b9d70176510c56e0b | feat/s12-9-homepage-consolidation | no exact-head workflows |
+| S13.2 | [#416](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/416) | 5872b5bc770f076211c3b47964903c5b4f8a618e | main | 6/6 passed |
+| S1.11 | [#418](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/418) | 08f5c52a5d7b172dfe0566d5de32b397110abe24 | main | 6/6 passed |
+| S2.9 | [#420](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/420) | 85b1f226f81ae717ada0fbb3c170b74a3b7861e1 | main | 6/6 passed |
+| S2.9 | [#421](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/421) | 6d9739bec23a4b4b1baa8fcc94abae28e89b2294 | feat/s7-8-sanctions-match-evidence-ui | no exact-head workflows |
+| S2.7 | [#422](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/422) | e1fdba26f43cb873fd69758a0871293450e75556 | main | 6/6 passed |
+| S1.13 | [#423](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/423) | 1cb742cfe0a46c646f43debe664f21b635cd260a | feat/s1-13-passkey-stepup | no exact-head workflows |
+| S2.11 | [#428](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/428) | 70bf8839e59e497bade59a7e83983fb597e9f792 | main | 6/6 passed |
+| S1.13 | [#429](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/429) | 5ca2ea8ee08ef6e8a26372699c3a843da5027aa1 | feat/s1-13-passkey-management-ui | no exact-head workflows |
+| S2.10 | [#430](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/430) | 7095d1ab0eef491a44ab7904a71678cebf1c3e63 | main | 5/6 passed; failed: AMLPro Live Network Smoke Checks |
+| S2.7 | [#432](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/432) | 471b03027d5666f8c4834dfd6b8269fe473d9070 | main | 6/6 passed |
+| S4.6 | [#437](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/437) | 263db80fe1e409683e99d0eb165754e7719b59ee | main | 6/6 passed |
+| S4.8 | [#440](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/440) | a9a3486580203aa815797dff9e8055018d0e7db3 | main | 6/6 passed |
+| S6.8 | [#444](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/444) | ee644e44d3f9507327e55275a74b93b49e68bf1a | main | 6/6 passed |
+| S2.13 | [#446](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/446) | ee5cb26b8248809fad8bea289df3266100fb5a5e | main | 6/6 passed |
+| S8.7 | [#447](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/447) | f022d0b28b079d7a1b2a9fdbd0e34ea4abc6cdc2 | main | 6/6 passed |
+| S2.15 | [#448](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/448) | c96c34b577a44fec056e5de1d317b3c7f93e64ed | main | 6/6 passed |
+| S3.13 | [#449](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/449) | 9059c4d62a4ff5557d73ddc7b5cdc77d2696fd5a | main | 5/6 passed; failed: AMLPro Live Network Smoke Checks |
+| S7.12 | [#453](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/453) | 363495df7d0beeaea18cb84c40424c0b24897089 | main | 6/6 passed |
+| S1.17 | [#455](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/455) | d4cfb58f0ef0d99668595bad68ddf0464c1998aa | main | 6/6 passed |
+| S2.10, S6.9 | [#456](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/456) | c78987ffe5d181028a558101d204929c5c958897 | main | 6/6 passed |
+| S2.16 | [#457](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/457) | bb9797bbde50bfbf27e65d3a014337422599a880 | main | 6/6 passed |
+| S8.11 | [#458](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/458) | 4dc1375cc5d6bfce1bd8f5569cf1b613fa6b173d | main | 6/6 passed |
+| S9.6 | [#462](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/462) | 068c319d14a67f4f165086f2d42432f3edbf4eec | main | 6/6 passed |
+| S6.8 | [#467](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/467) | 25ff28cf53e91d6fb36bb0863e23e809937fc37b | feat/s6-8-per-watch-health | no exact-head workflows |
+| S12.13 | [#473](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/473) | cd80b52e06567062a72f431387d06cd76c93b79b | feat/s12-10-demo-clarity | no exact-head workflows |
+| S2.14 | [#476](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/476) | ed9c76d117ade7ba90d6c1b09628aec33410a6b8 | main | 6/6 passed |
+| S2.16 | [#478](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/478) | 49369bf6241809ee1177423865846dc5e20abed3 | test/s2-16-provider-schema-regression | no exact-head workflows |
+| S5.4 | [#482](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/482) | e71fdaf4d567ccc9bee5fa4bc330df5a4a57fe77 | main | 6/6 passed |
+| S6.9, S6.9.01, S6.9.02 | [#483](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/483) | 480fcae7e09287f856afb2a6745849c52b367008 | main | 6/6 passed |
+<!-- CURRENT OPEN PR AUDIT END -->
