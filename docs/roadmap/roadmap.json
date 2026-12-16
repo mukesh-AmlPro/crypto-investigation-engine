@@ -3418,7 +3418,7 @@
           "wave": "v2",
           "priority": "P2",
           "next": "Integrate API and UI against a reviewed base; run combined tenant-isolation and browser regression checks on a main-targeted candidate.",
-          "evidence": "Backend PR #480 exact head 402cb3be8037c7be2e49263499cc10f4fe2389d4 adds authenticated, tenant-scoped source-category comparison without label/risk mutation; all six exact-head workflows passed (backend 49085413103, commercial 49085413085, frontend 49085413128, browser 49085413127, security 49085413181, live 49085413161). Dependent UI PR #481 exact head 802c6a91455a1b53b41a9e7a469e14e92ff52e13 displays source evidence and analyst-review warnings without asserting attribution; node --check frontend/intelreview.js, focused UI tests 8/8, and diff check passed. PR #481 targets #480 and has no hosted main-targeted runs. Both PRs open/unmerged; combined API/UI integration and main-targeted CI remain.",
+          "evidence": "Backend PR #480 exact head 402cb3be8037c7be2e49263499cc10f4fe2389d4 adds authenticated, tenant-scoped source-category comparison without label/risk mutation; all six exact-head workflows passed (backend 49085413103, commercial 49085413085, frontend 49085413128, browser 49085413127, security 49085413181, live 49085413161). The dependent UI branch had been based on the earlier backend commit; combined tests found five failures caused by the missing classification-key mapping. PR #481 now contains #480's current head via merge commit `a8f9a9ce8336cb1ee9960198d7e09b6f255936fa`. On that combined head, focused backend integration tests passed 15/15 with one Starlette/httpx deprecation warning; UI syntax checks and focused Node tests passed 8/8; diff check passed. No hosted workflows are attached to dependent PR #481. Both PRs remain open/unmerged; review and main-targeted CI remain.",
           "active_execution": {
             "agent_id": "/root/backend_s86",
             "role": "Backend Engineering",
@@ -3428,8 +3428,8 @@
             "latest_commit": "402cb3be8037c7be2e49263499cc10f4fe2389d4",
             "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/480",
             "agent_active": false,
-            "activity": "PR #480 exact-head workflows passed; dependent PR #481 exact current head passed Windows syntax and 8/8 focused Node tests. No hosted check is attached because the PR targets #480. Work is idle pending review/integration.",
-            "stage": "PR #480 checks passed; PR #481 focused tests passed; awaiting review and integration",
+            "activity": "PR #480 exact-head workflows passed; current combined PR #481 head includes that backend commit and passes 15 focused backend and 8 UI tests. No hosted check is attached because the PR targets #480.",
+            "stage": "Combined backend/UI focused tests passed; awaiting review and main-targeted CI",
             "workflow_runs": [
               {
                 "id": 49085413103,
@@ -3474,14 +3474,14 @@
                 "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49085413161"
               }
             ],
-            "verified_at": "2026-12-15 22:14 UTC",
+            "verified_at": "2026-12-16 00:50 UTC",
             "stale": false,
             "related_ui_pr": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/481",
-            "ui_head": "802c6a91455a1b53b41a9e7a469e14e92ff52e13",
-            "ui_focused_tests": "node --check frontend/intelreview.js; node --test scripts/tests/test_label_divergence_ui.cjs (8 passed)"
+            "ui_head": "a8f9a9ce8336cb1ee9960198d7e09b6f255936fa",
+            "ui_focused_tests": "node --check frontend/intelreview.js; node --check scripts/tests/test_label_divergence_ui.cjs; node --test scripts/tests/test_label_divergence_ui.cjs (8 passed); backend focused integration tests (15 passed, 1 warning)"
           },
           "evidence_history": [
-            "S7.14 exact heads: backend PR #480 402cb3be8037c7be2e49263499cc10f4fe2389d4 passed all six hosted workflows (49085413103, 49085413085, 49085413128, 49085413127, 49085413181, 49085413161). Dependent UI PR #481 802c6a91455a1b53b41a9e7a469e14e92ff52e13 passed node syntax and focused UI tests 8/8; diff check passed. No hosted runs for #481 because it targets #480. Both open/unmerged; API/UI integration and main-targeted tests remain."
+            "S7.14 exact-head reconciliation: backend PR #480 402cb3be8037c7be2e49263499cc10f4fe2389d4 passed all six hosted workflows. Initial combined tests exposed that dependent UI PR #481 was based on pre-fix backend commit b0301f8d; #481 now merges current #480 head in `a8f9a9ce8336cb1ee9960198d7e09b6f255936fa`. Combined focused backend tests passed 15/15 (1 warning); UI tests passed 8/8; no hosted workflow is attached to this feature-base PR. Both PRs remain open/unmerged; review and main-targeted CI remain."
           ]
         },
         {
