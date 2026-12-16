@@ -1145,7 +1145,64 @@
             ],
             "verified_at": "2026-12-13 08:05 UTC",
             "stale": true
-          }
+          },
+          "verified_checkpoints": [
+            {
+              "checkpoint_id": "s2.13-asset-registry-current-head-2026-12-17",
+              "verified_at": "2026-12-16T23:21:08+00:00",
+              "commit_sha": "ee5cb26b8248809fad8bea289df3266100fb5a5e",
+              "summary": "Verified exact S2.13 PR #446 head ee5cb26b8248809fad8bea289df3266100fb5a5e. Windows focused asset registry and stablecoin-freeze tests passed 17/17 with one Starlette/httpx deprecation warning. All six exact-head hosted workflows passed: backend, frontend syntax, commercial entitlements, security, browser security and live-network smoke. The registry is source-backed and remains a bounded capability increment; this checkpoint does not establish full multi-network asset coverage or production acceptance. PR #446 is open/unmerged; S2.13 remains IN PROGRESS.",
+              "tests": [
+                {
+                  "command": "Windows: python -m pytest -q tests/test_asset_registry.py tests/test_stablecoin_freeze.py --basetemp=.pytest-s213-exacthead",
+                  "exit_code": 0
+                }
+              ],
+              "ci": {
+                "status": "success",
+                "commit_sha": "ee5cb26b8248809fad8bea289df3266100fb5a5e",
+                "workflow_runs": [
+                  {
+                    "name": "AMLPro Trace Backend Tests",
+                    "commit_sha": "ee5cb26b8248809fad8bea289df3266100fb5a5e",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49083174011"
+                  },
+                  {
+                    "name": "AMLPro Frontend Syntax Checks",
+                    "commit_sha": "ee5cb26b8248809fad8bea289df3266100fb5a5e",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49083173996"
+                  },
+                  {
+                    "name": "AMLPro Commercial Entitlements Tests",
+                    "commit_sha": "ee5cb26b8248809fad8bea289df3266100fb5a5e",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49083174016"
+                  },
+                  {
+                    "name": "AMLPro Security Checks",
+                    "commit_sha": "ee5cb26b8248809fad8bea289df3266100fb5a5e",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49083174020"
+                  },
+                  {
+                    "name": "AMLPro Browser Security Check",
+                    "commit_sha": "ee5cb26b8248809fad8bea289df3266100fb5a5e",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49083174035"
+                  },
+                  {
+                    "name": "AMLPro Live Network Smoke Checks",
+                    "commit_sha": "ee5cb26b8248809fad8bea289df3266100fb5a5e",
+                    "status": "success",
+                    "run_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49083174015"
+                  }
+                ]
+              },
+              "pull_request": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/446"
+            }
+          ]
         },
         {
           "id": "S2.14",
