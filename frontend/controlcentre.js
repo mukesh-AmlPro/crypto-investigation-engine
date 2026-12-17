@@ -21,6 +21,14 @@
       '<p class="hint">' + e(pl.note || '') + '</p>';
   }
 
+  // S11.7.02: heavy-request admission on this worker (traces, exports, reports).
+  function capacityHtml(c) {
+    if (!c) return '';
+    return '<h3>Heavy request capacity</h3><p>' + e(c.in_flight) + ' of ' + e(c.limit_per_worker) + ' running now · ' +
+      e(c.admitted_since_start) + ' admitted · ' + e(c.refused_since_start) + ' refused as busy' +
+      (c.last_refused_at ? ' (last ' + e(c.last_refused_at) + ')' : '') + '</p><p class="hint">' + e(c.note || '') + '</p>';
+  }
+
   async function load() {
     if (!(signedInUser && signedInUser.role === 'super_admin')) return;
     try {
@@ -53,7 +61,7 @@
         sanctions_addresses: s.active_addresses, sanctions_last_update: s.last_successful_update ? fmtTime(s.last_successful_update) : 'never',
         sanctions_data_stale: s.stale ? 'yes — update from OFAC' : 'no', audit_entries: d.audit.entries,
         last_audit_checkpoint: d.audit.last_checkpoint_at ? fmtTime(d.audit.last_checkpoint_at) : 'none'}) +
-        '<p class="hint"><a class="link" href="#sanctions">Sanctions data →</a></p>' + providerLimitsHtml(d.provider_limits);
+        '<p class="hint"><a class="link" href="#sanctions">Sanctions data →</a></p>' + providerLimitsHtml(d.provider_limits) + capacityHtml(d.capacity);
       $('ccBackup').innerHTML = kv({backup_folder: b.folder, backups_found: b.found,
         latest_backup: b.latest ? `${b.latest.name} (${fmtTime(b.latest.created_at)}, integrity ${b.latest.integrity}, audit chain ${b.latest.audit_chain_valid ? 'valid' : 'not verified'})` : 'none',
         ...d.retention}) + `<p class="hint">${e(b.note)} Create a backup on the server with: py start_amlpro.py backup</p>`;

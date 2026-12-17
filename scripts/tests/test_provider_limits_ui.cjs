@@ -27,3 +27,11 @@ test('quiet periods and missing data are stated plainly', () => {
   assert.equal(providerLimitsHtml(undefined), '');
   assert.match(providerLimitsHtml({alerts: [], hosts: [], error: 'OSError'}), /Provider limit records unavailable \(OSError\)/);
 });
+
+test('heavy-request capacity is summarised from the server figures', () => {
+  const s = src.slice(src.indexOf('  function capacityHtml('), src.indexOf('  async function load()'));
+  const capacityHtml = new Function('escapeHtml', 'const e = v => escapeHtml(v);\n' + s + '; return capacityHtml;')(escapeHtml);
+  assert.equal(capacityHtml(undefined), '');
+  assert.match(capacityHtml({in_flight: 1, limit_per_worker: 4, admitted_since_start: 9, refused_since_start: 2, last_refused_at: 'T', note: '<n>'}),
+    /1 of 4 running now · 9 admitted · 2 refused as busy \(last T\)<\/p><p class="hint">&lt;n&gt;/);
+});

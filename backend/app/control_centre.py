@@ -88,10 +88,15 @@ def _provider_limits() -> dict:
         return {"window_hours": 24, "hosts": [], "alerts": [], "error": type(exc).__name__}
 
 
+def _capacity() -> dict:
+    from app import admission
+    return admission.status()
+
+
 @router.get("/provider-limits")
 def provider_limit_alerts(user=Depends(require_roles(SUPER_ADMIN))):
     """Free-tier quota exhaustion, paused hosts and per-request ceilings in the last 24 hours (S11.7.01)."""
-    return _provider_limits()
+    return _provider_limits() | {"capacity": _capacity()}
 
 
 @router.get("/overview")
@@ -183,6 +188,7 @@ def overview(user=Depends(require_roles(SUPER_ADMIN))):
                       "error_log": "Last 5,000 error events kept (type and path only)."},
         "errors_last_7_days": {"count": errors7, "recent": recent_errors},
         "provider_limits": _provider_limits(),
+        "capacity": _capacity(),
         "audit": {"entries": audit_entries, "last_checkpoint_at": last_checkpoint[0] if last_checkpoint else None},
         "configuration": {"environment": os.getenv("ENVIRONMENT", "development"), "errors": config["errors"],
                           "warnings": config["warnings"]},
