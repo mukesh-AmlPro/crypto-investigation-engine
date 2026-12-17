@@ -60,9 +60,15 @@ async def wallet_csv(network: str = NET, address: str = Path(..., min_length=2, 
         raise
     finish_search(reservation, True)
     body = reports.transfers_csv(profile)
+    content_sha256 = reports.hashlib.sha256(body.encode()).hexdigest()
+    audit.record_standalone(
+        "wallet.transfers_csv_exported", actor=user, target_type="address",
+        target_id=f"{network}:{profile.get('address') or address}",
+        details={"format": "csv", "rows": len(profile.get("transfers") or []), "content_sha256": content_sha256},
+    )
     return Response(body, media_type="text/csv", headers={
         "Content-Disposition": f'attachment; filename="amlpro-{network}-transfers.csv"',
-        "X-Content-SHA256": reports.hashlib.sha256(body.encode()).hexdigest()})
+        "X-Content-SHA256": content_sha256})
 
 
 @router.get("/pending/{network}/{address}")
