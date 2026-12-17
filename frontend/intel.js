@@ -385,6 +385,21 @@ $('wMore').addEventListener('click', async () => {
   }
 });
 $('wWatch').addEventListener('click', () => addToWatch(W.profile.network, W.profile.address, 'watch'));
+// S2.16.02: share of the address history actually read, against the provider's own total.
+function completenessText(r) {
+  const base = `${r.transactions_read} transaction(s) read in ${r.pages_read} page(s)`;
+  if (r.status === 'COMPLETE') return `History complete: ${base}` + (r.provider_reported_transactions !== null ? ` (provider reports ${r.provider_reported_transactions}).` : '; the provider has no further page.');
+  if (r.status === 'PARTIAL') return `History partial: ${base} of ${r.provider_reported_transactions} reported by the provider (${r.percent_read}%).`;
+  if (r.status === 'INCONSISTENT') return `Sources disagree: ${base}, more than the ${r.provider_reported_transactions} the provider reports.`;
+  return `Coverage unverified: ${base}; more pages exist and the provider reports no total.` + (r.history_error ? ' ' + r.history_error : '');
+}
+$('wCompleteness').addEventListener('click', async () => {
+  const b = $('wCompleteness'); b.disabled = true;
+  try { const r = await api(`/api/v1/intel/completeness/${encodeURIComponent(W.profile.network)}/${encodeURIComponent(W.profile.address)}`);
+    notify(completenessText(r), r.status === 'COMPLETE' ? 'success' : 'error'); }
+  catch (err) { notify(err.message, 'error'); }
+  finally { b.disabled = false; }
+});
 // S2.16.01: do two independent history sources agree on this wallet's newest page?
 function agreementText(r) {
   if (r.status === 'AGREE') return `Sources agree: ${r.common} transfer(s) match between ${r.source_a.host} and ${r.source_b.host} since ${r.window_from || 'the start of both pages'}.`;

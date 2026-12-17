@@ -40,6 +40,7 @@ from app.intel.ai_feedback import router as ai_feedback_router, admin_router as 
 from app.intel.designation_notices import router as designation_notices_router
 from app.intel.alert_latency import router as alert_latency_router
 from app.intel.provider_agreement import router as provider_agreement_router
+from app.intel.history_completeness import router as completeness_router
 from app.intel.customers import router as customers_router
 from app.intel.scam_network import router as scam_router
 from app.intel.approvals import router as approvals_router
@@ -160,6 +161,7 @@ app.include_router(investigation_router, prefix=settings.API_PREFIX, dependencie
 app.include_router(chains_router, prefix=settings.API_PREFIX, dependencies=blockchain_investigation_guard)
 app.include_router(intel_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(provider_agreement_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
+app.include_router(completeness_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(labels_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(asset_registry_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(label_divergence_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
