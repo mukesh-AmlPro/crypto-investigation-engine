@@ -130,3 +130,63 @@ test('passkey registration uses session API flow; unsupported browser and declin
   assert.equal(await manager.remove('synthetic-id', 'Test key'), false);
   assert.equal(calls.some(call => call.options.method === 'DELETE'), false);
 });
+
+
+test('scoped token manager requests only supported read scopes and keeps the one-time secret out of list metadata', async () => {
+  const managerApi = load({}).tokenTest.createScopedTokenManager;
+  const calls = [];
+  const apiCall = async (path, options = {}) => {
+    calls.push({path, options});
+    if (path === '/api/v1/tokens' && !options.method) return {items: [
+      {id: 'synthetic-token-id', name: 'CLI fixture', scopes: ['wallet:read'], created_at: 'synthetic-date',
+       expires_at: 'synthetic-expiry', last_used_at: null, revoked_at: null, token: 'SHOULD_NOT_BE_STORED'}
+    ]};
+    if (path === '/api/v1/tokens' && options.method === 'POST') return {
+      id: 'synthetic-token-id', name: 'CLI fixture', scopes: ['wallet:read'], expires_at: 'synthetic-expiry',
+      token: 'amlpro_at_SYNTHETIC_TEST_SECRET'
+    };
+    return {};
+  };
+  const manager = managerApi({apiCall, confirmRevoke: () => false});
+  await manager.refresh();
+  assert.equal(manager.state.items[0].token, undefined);
+  await manager.create({name: 'CLI fixture', scopes: ['wallet:read'], expiresInDays: 30});
+  const post = calls.find(call => call.options.method === 'POST');
+  assert.deepEqual(JSON.parse(post.options.body), {name: 'CLI fixture', scopes: ['wallet:read'], expires_in_days: 30});
+  assert.equal(manager.state.oneTimeSecret, 'amlpro_at_SYNTHETIC_TEST_SECRET');
+  assert.equal(manager.state.items[0].token, undefined);
+  assert.equal(manager.state.items[0].id, 'synthetic-token-id');
+  await assert.rejects(manager.create({name: 'Second token', scopes: ['trace:read'], expiresInDays: 7}), /Clear the existing one-time token/);
+  assert.equal(calls.filter(call => call.options.method === 'POST').length, 1, 'do not replace an undisclosed token');
+  manager.dismissSecret();
+  assert.equal(manager.state.oneTimeSecret, '');
+});
+
+test('scoped token manager rejects invalid scope/expiry and requires confirmation to revoke', async () => {
+  const managerApi = load({}).tokenTest.createScopedTokenManager;
+  const calls = [];
+  const apiCall = async (path, options = {}) => {
+    calls.push({path, options});
+    if (!options.method) return {items: [{id: 'synthetic-id', name: 'Read token', scopes: ['trace:read'], revoked_at: null}]};
+    if (options.method === 'POST') return {id: 'new', name: 'Read token', token: 'amlpro_at_SYNTHETIC'};
+    return {status: 'revoked'};
+  };
+  let confirms = 0;
+  const manager = managerApi({apiCall, confirmRevoke: () => { confirms += 1; return confirms > 1; }});
+  await assert.rejects(manager.create({name: 'Bad', scopes: ['admin:write'], expiresInDays: 30}), /supported read-only scopes/);
+  await assert.rejects(manager.create({name: 'Bad', scopes: ['wallet:read'], expiresInDays: 91}), /between 1 and 90 days/);
+  assert.equal(calls.length, 0);
+  await manager.refresh();
+  assert.equal(await manager.revoke('synthetic-id', 'Read token'), false);
+  assert.equal(calls.some(call => call.options.method === 'DELETE'), false);
+  assert.equal(await manager.revoke('synthetic-id', 'Read token'), true);
+  assert.ok(calls.some(call => call.path === '/api/v1/tokens/synthetic-id' && call.options.method === 'DELETE'));
+});
+
+test('scoped token account UI documents one-time display and supported scopes', () => {
+  assert.match(source, /One-time bearer token/);
+  assert.match(source, /Copy this token now\. It is shown once/);
+  assert.match(source, /wallet:read/);
+  assert.match(source, /trace:read/);
+  assert.doesNotMatch(source, /localStorage\.setItem\([^,]*token/i);
+});

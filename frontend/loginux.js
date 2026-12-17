@@ -162,6 +162,145 @@
     return { state, refresh, register, remove };
   }
 
+  function createScopedTokenManager({ apiCall, confirmRevoke }) {
+    const state = { status: 'loading', items: [], error: '', oneTimeSecret: '', secretName: '' };
+    async function refresh() {
+      state.status = 'loading'; state.error = '';
+      try {
+        const result = await apiCall('/api/v1/tokens');
+        state.items = (Array.isArray(result.items) ? result.items : []).map(item => ({
+          id: item.id, name: item.name, scopes: Array.isArray(item.scopes) ? item.scopes : [],
+          created_at: item.created_at, expires_at: item.expires_at,
+          last_used_at: item.last_used_at, revoked_at: item.revoked_at
+        }));
+        state.status = 'ready';
+      } catch (error) {
+        state.items = [];
+        state.status = 'error';
+        state.error = error && error.message ? error.message : 'Could not load scoped API tokens.';
+      }
+      return state;
+    }
+    async function create({ name, scopes, expiresInDays }) {
+      if (state.oneTimeSecret) throw new Error('Clear the existing one-time token before creating another.');
+      const cleanName = String(name || '').trim();
+      const allowed = ['wallet:read', 'trace:read'];
+      const uniqueScopes = Array.isArray(scopes) ? [...new Set(scopes)] : [];
+      const days = Number(expiresInDays);
+      if (!cleanName || cleanName.length > 64) throw new Error('Enter a token name from 1 to 64 characters.');
+      if (!uniqueScopes.length || uniqueScopes.some(scope => !allowed.includes(scope))) throw new Error('Select one or more supported read-only scopes.');
+      if (!Number.isInteger(days) || days < 1 || days > 90) throw new Error('Expiry must be between 1 and 90 days.');
+      const result = await apiCall('/api/v1/tokens', { method: 'POST', body: JSON.stringify({
+        name: cleanName, scopes: uniqueScopes, expires_in_days: days
+      }) });
+      if (typeof result.token !== 'string' || !result.token.startsWith('amlpro_at_')) {
+        throw new Error('Token creation returned no one-time secret. Check the token list and revoke any unintended token before retrying.');
+      }
+      state.oneTimeSecret = result.token;
+      state.secretName = result.name || cleanName;
+      await refresh();
+      return state;
+    }
+    async function revoke(id, name) {
+      if (!id || !confirmRevoke('Revoke the scoped API token “' + String(name || 'Unnamed token') + '”? Existing client requests will stop working.')) return false;
+      await apiCall('/api/v1/tokens/' + encodeURIComponent(id), { method: 'DELETE' });
+      await refresh();
+      return true;
+    }
+    function dismissSecret() {
+      state.oneTimeSecret = '';
+      state.secretName = '';
+    }
+    return { state, refresh, create, revoke, dismissSecret };
+  }
+
+  function mountScopedTokenManager() {
+    const host = byId('accountSecurity');
+    if (!host || byId('scopedTokenManager')) return;
+    const section = document.createElement('section');
+    section.id = 'scopedTokenManager';
+    section.className = 'card';
+    section.setAttribute('aria-labelledby', 'scopedTokenHeading');
+    section.innerHTML = '<div class="sectionhead"><div><h2 id="scopedTokenHeading">Scoped API tokens</h2><small>Create read-only wallet or trace tokens for API clients. They do not grant browser-session access.</small></div><button id="scopedTokenRefresh" class="btn secondary" type="button">Refresh tokens</button></div>' +
+      '<form id="scopedTokenForm" class="formrow"><label for="scopedTokenName">Token name</label><input id="scopedTokenName" class="field" maxlength="64" autocomplete="off" required>' +
+      '<fieldset><legend>Read-only scopes</legend><label><input id="scopeWalletRead" type="checkbox"> Wallet data (<code>wallet:read</code>)</label>' +
+      '<label><input id="scopeTraceRead" type="checkbox"> Fund trace (<code>trace:read</code>)</label></fieldset>' +
+      '<label for="scopedTokenExpiry">Expires after</label><select id="scopedTokenExpiry" class="field"><option value="30">30 days</option><option value="7">7 days</option><option value="90">90 days</option></select>' +
+      '<button id="scopedTokenCreate" class="btn secondary" type="submit">Create token</button></form>' +
+      '<div id="scopedTokenMessage" class="message" role="status" aria-live="polite">Loading scoped API tokens…</div>' +
+      '<div id="scopedTokenReveal" class="notice hidden" role="alert"><strong>Copy this token now. It is shown once.</strong><p>It will not be stored by AMLPro and cannot be recovered after closing this panel. Treat it like a password; do not put it in logs or tickets.</p>' +
+      '<label for="scopedTokenSecret">One-time bearer token</label><textarea id="scopedTokenSecret" class="field" readonly autocomplete="off" spellcheck="false" rows="3"></textarea>' +
+      '<button id="scopedTokenDismiss" class="btn secondary" type="button">Clear one-time token</button></div>' +
+      '<ul id="scopedTokenList" aria-label="Your scoped API tokens"></ul>' +
+      '<p class="hint">Supported scopes are read-only: wallet:read and trace:read. Each token expires within 1–90 days. Recent authentication is required to create or revoke a token. The token secret is never shown in the list.</p>';
+    const before = byId('securityMessage');
+    host.insertBefore(section, before || null);
+    const apiCall = globalThis.api;
+    if (typeof apiCall !== 'function') {
+      byId('scopedTokenMessage').textContent = 'Scoped token management is unavailable until you sign in.';
+      return;
+    }
+    const manager = createScopedTokenManager({ apiCall, confirmRevoke: message => globalThis.confirm(message) });
+    const reveal = byId('scopedTokenReveal'), secret = byId('scopedTokenSecret');
+    function render() {
+      const message = byId('scopedTokenMessage'), list = byId('scopedTokenList');
+      list.replaceChildren();
+      if (manager.state.status === 'loading') message.textContent = 'Loading scoped API tokens…';
+      else if (manager.state.status === 'error') message.textContent = manager.state.error;
+      else if (!manager.state.items.length) message.textContent = 'No scoped API tokens are registered to this account.';
+      else message.textContent = 'Tokens registered to this account:';
+      reveal.classList.toggle('hidden', !manager.state.oneTimeSecret);
+      secret.value = manager.state.oneTimeSecret;
+      const createButton = byId('scopedTokenCreate');
+      createButton.disabled = manager.state.status !== 'ready' || !!manager.state.oneTimeSecret;
+      for (const item of manager.state.items) {
+        const row = document.createElement('li'), details = document.createElement('span'), revoke = document.createElement('button');
+        details.textContent = String(item.name || 'Unnamed token') + ' · scopes: ' + item.scopes.join(', ') +
+          ' · created ' + String(item.created_at || 'unavailable') + ' · expires ' + String(item.expires_at || 'unavailable') +
+          (item.last_used_at ? ' · last used ' + String(item.last_used_at) : ' · not used yet') +
+          (item.revoked_at ? ' · revoked ' + String(item.revoked_at) : ' · not revoked');
+        if (!item.revoked_at) {
+          revoke.type = 'button'; revoke.className = 'btn secondary'; revoke.textContent = 'Revoke';
+          revoke.setAttribute('aria-label', 'Revoke scoped API token ' + String(item.name || 'Unnamed token'));
+          revoke.addEventListener('click', async () => {
+            revoke.disabled = true;
+            try { await manager.revoke(item.id, item.name); render(); }
+            catch (error) { message.textContent = error && error.message ? error.message : 'Could not revoke this API token.'; }
+            finally { revoke.disabled = false; }
+          });
+        }
+        row.append(details);
+        if (!item.revoked_at) row.append(revoke);
+        list.appendChild(row);
+      }
+    }
+    byId('scopedTokenForm').addEventListener('submit', async event => {
+      event.preventDefault();
+      const button = byId('scopedTokenCreate'), message = byId('scopedTokenMessage');
+      const scopes = [];
+      if (byId('scopeWalletRead').checked) scopes.push('wallet:read');
+      if (byId('scopeTraceRead').checked) scopes.push('trace:read');
+      button.disabled = true; message.textContent = 'Creating scoped API token…';
+      try {
+        await manager.create({name: byId('scopedTokenName').value, scopes, expiresInDays: byId('scopedTokenExpiry').value});
+        byId('scopedTokenName').value = '';
+        render();
+      } catch (error) { message.textContent = error && error.message ? error.message : 'Could not create this API token.'; }
+      finally { button.disabled = false; }
+    });
+    byId('scopedTokenRefresh').addEventListener('click', async () => {
+      byId('scopedTokenRefresh').disabled = true;
+      await manager.refresh(); render(); byId('scopedTokenRefresh').disabled = false;
+    });
+    byId('scopedTokenDismiss').addEventListener('click', () => { manager.dismissSecret(); render(); byId('scopedTokenMessage').textContent = 'One-time token cleared from this page.'; });
+    globalThis.addEventListener && globalThis.addEventListener('hashchange', () => {
+      if (globalThis.location && globalThis.location.hash !== '#accountSecurity') {
+        manager.dismissSecret(); secret.value = ''; reveal.classList.add('hidden');
+      }
+    });
+    manager.refresh().then(render);
+  }
+
   function mountPasskeyManager() {
     const host = byId('accountSecurity');
     if (!host || byId('passkeyManager')) return;
@@ -235,6 +374,7 @@
     ['loginEmail', 'codeEmail', 'forgotEmail'].forEach(trimEmail);
     emailHealth();
     mountPasskeyManager();
+    mountScopedTokenManager();
     byId('emailTestBtn') && byId('emailTestBtn').addEventListener('click', async () => {
       const m = byId('emailTestMsg'), b = byId('emailTestBtn');
       b.disabled = true; msg(m, 'Sending…', '');
@@ -244,5 +384,5 @@
     });
   });
 
-  globalThis.loginUx = { syncTabs, passwordRules, codeField, setEmailCode: v => { emailCode = v; }, passkeyTest: { decodeBase64url, encodeBase64url, prepareRegistrationOptions, serializeRegistrationCredential, createPasskeyManager } };
+  globalThis.loginUx = { syncTabs, passwordRules, codeField, setEmailCode: v => { emailCode = v; }, passkeyTest: { decodeBase64url, encodeBase64url, prepareRegistrationOptions, serializeRegistrationCredential, createPasskeyManager }, tokenTest: { createScopedTokenManager } };
 })();
