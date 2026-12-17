@@ -237,14 +237,14 @@ $('loginForm').addEventListener('submit',async e=>{
  e.preventDefault();$('loginButton').disabled=true;$('loginButton').textContent='Signing in…';
  try{const r=await api('/api/v1/auth/login',{method:'POST',body:JSON.stringify({email:$('loginEmail').value,password:$('loginPassword').value})});$('loginPassword').value='';
   if(r.mfa_required){pendingMfaToken=r.mfa_token;$('mfaCode').value='';msg($('loginMessage'),'Password accepted. Second factor required.','success');showAuth('mfa');return;}
-  msg($('loginMessage'),'Signed in successfully. Loading workspace…','success');await bootAuthenticatedWorkspace();}
+  msg($('loginMessage'),'Signed in successfully. Loading workspace…','success');await bootAuthenticatedWorkspace();showSignInAlert(r.sign_in_alert);}
  catch(err){msg($('loginMessage'),err.message,'error');}
  finally{$('loginButton').disabled=false;$('loginButton').textContent='Sign in securely';}
 });
 $('mfaForm').addEventListener('submit',async e=>{
  e.preventDefault();$('mfaButton').disabled=true;
  try{const r=await api('/api/v1/auth/mfa/verify',{method:'POST',body:JSON.stringify({mfa_token:pendingMfaToken,code:$('mfaCode').value.trim()})});pendingMfaToken=null;
-  msg($('loginMessage'),'Verified.'+(r.recovery_codes_remaining<=3?' Only '+r.recovery_codes_remaining+' recovery codes left — generate new ones in Account security.':''),r.recovery_codes_remaining<=3?'error':'success');await bootAuthenticatedWorkspace();}
+  msg($('loginMessage'),'Verified.'+(r.recovery_codes_remaining<=3?' Only '+r.recovery_codes_remaining+' recovery codes left — generate new ones in Account security.':''),r.recovery_codes_remaining<=3?'error':'success');await bootAuthenticatedWorkspace();showSignInAlert(r.sign_in_alert);}
  catch(err){msg($('loginMessage'),err.message,'error');if(err.status===429||/expired/i.test(err.message)){pendingMfaToken=null;showAuth('login');}}
  finally{$('mfaButton').disabled=false;$('mfaCode').value='';}
 });
@@ -291,7 +291,37 @@ $('passwordForm').addEventListener('submit',async e=>{
   $('passwordForm').reset();pm.classList.add('hidden');signedInUser=null;msg($('loginMessage'),'Password changed. All sessions were signed out — sign in with your new password.','success');showAuth('login');}
  catch(err){msg(pm,err.message,'error');pm.scrollIntoView({block:'nearest'});}
 });
+// S1.13.01: unusual sign-in signals. Explanations come from the server; every value is escaped.
+function renderSignInAlert(lines){
+ if(!Array.isArray(lines)||!lines.length)return '';
+ return '<b>Unusual sign-in noticed on your account.</b><ul>'+lines.map(l=>'<li>'+escapeHtml(l)+'</li>').join('')+
+  '</ul><small>If this was you, nothing needs doing. If not, open Account security, revoke other sessions and change your password.</small>';
+}
+function renderSecurityEvents(items){
+ const rows=Array.isArray(items)?items:[];
+ if(!rows.length)return '<p class="hint">No unusual sign-ins recorded in the last 90 days.</p>';
+ return rows.map(x=>'<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid #33281a"><span>'+
+  escapeHtml(caseDate(x.created_at))+' · '+escapeHtml(x.device||'unknown device')+' · network '+escapeHtml(x.network||'unknown')+
+  '<br><span class="muted" style="font-size:11px">'+(x.explanations||[]).map(escapeHtml).join('; ')+'</span></span>'+
+  (x.acknowledged_at?'<span class="tag">Reviewed</span>':'<button class="btn secondary" type="button" data-security-event="'+escapeHtml(x.id)+'">This was me</button>')+'</div>').join('');
+}
+function showSignInAlert(lines){
+ const html=renderSignInAlert(lines);if(!html)return;
+ let box=$('signInAlert');
+ if(!box){box=document.createElement('div');box.id='signInAlert';box.className='notice';box.setAttribute('role','alert');
+  const main=document.querySelector('.main');if(!main)return;main.insertBefore(box,main.firstChild);}
+ box.innerHTML=html;
+}
+async function refreshSecurityEvents(){
+ let box=$('securityEvents');
+ if(!box){const list=$('sessionList');if(!list)return;box=document.createElement('div');box.id='securityEvents';box.setAttribute('aria-label','Recent unusual sign-ins');
+  const h=document.createElement('h3');h.textContent='Recent unusual sign-ins';h.style.fontSize='13px';list.after(h);h.after(box);}
+ try{const d=await api('/api/v1/auth/security-events');box.innerHTML=renderSecurityEvents(d.items);
+  box.querySelectorAll('[data-security-event]').forEach(b=>b.addEventListener('click',async()=>{try{await api('/api/v1/auth/security-events/'+encodeURIComponent(b.dataset.securityEvent)+'/acknowledge',{method:'POST'});await refreshSecurityEvents();}catch(e){msg($('securityMessage'),e.message,'error');}}));
+ }catch(e){box.textContent=e.message;}
+}
 async function refreshSessions(){
+ refreshSecurityEvents();
  try{const d=await api('/api/v1/auth/sessions');const items=d.items||[];
   $('sessionPolicy').textContent=d.idle_timeout_minutes>0?'Sessions end after '+d.idle_timeout_minutes+' minutes of inactivity':'Idle timeout disabled';
   $('sessionList').innerHTML=items.map(x=>'<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid #33281a"><span>'+(x.current?'<span class="tag live">This device</span> ':'')+escapeHtml(x.ip||'unknown IP')+' · '+escapeHtml(short(x.user_agent)||'unknown client')+'<br><span class="muted" style="font-size:11px">Signed in '+escapeHtml(caseDate(x.created_at))+' · last active '+escapeHtml(caseDate(x.last_seen_at||x.created_at))+(x.mfa_method?' · '+escapeHtml(x.mfa_method):'')+'</span></span>'+(x.current?'':'<button class="btn secondary" type="button" data-session="'+escapeHtml(x.id)+'">Revoke</button>')+'</div>').join('')||'No active sessions';
