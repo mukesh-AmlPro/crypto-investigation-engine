@@ -911,6 +911,27 @@ function pathExplanationHtml(explanation) {
     : explanation.status === 'insufficient_evidence' ? '<p class="hint">No evidence-supported selected path is available.</p>' : '';
   return `${empty}${findings}${withheld ? `<p><b>Withheld steps</b></p><ul>${withheld}</ul>` : ''}${gaps ? `<p><b>Coverage and data gaps</b></p><ul>${gaps}</ul>` : ''}<p class="hint">Observed value movement does not establish common ownership, control, intent, or criminality.</p>`;
 }
+function recordReconciliationHtml(r) {
+  if (!r) return '<p class="hint">Record reconciliation metadata is unavailable in this saved trace.</p>';
+  const rows = [
+    ['Provider records returned', r.provider_records_returned],
+    ['Non-object rows skipped', r.non_object_records_skipped],
+    ['Overlapping-page duplicates removed', r.overlapping_page_duplicates_removed],
+    ['Malformed direction rows', r.malformed_direction_records],
+    ['Rows excluded by trace direction', r.direction_filtered_records],
+    ['Rows excluded by asset', r.asset_filtered_records],
+    ['Rows excluded by amount', r.amount_filtered_records],
+    ['Rows excluded by date', r.date_filtered_records],
+    ['Rows excluded by endpoint', r.endpoint_filtered_records],
+    ['Repeated movements suppressed across histories', r.cross_history_duplicates_suppressed],
+    ['Movement rows included', r.movement_records_included],
+    ['Included rows without transaction hash', r.included_records_missing_transaction_hash],
+    ['Reconciled returned rows', r.reconciled_records],
+    ['Unaccounted returned rows', r.unaccounted_records],
+  ].map(([label, count]) => [esc(label), esc(count ?? 'Unavailable')]);
+  const state = r.complete === true ? 'Returned rows reconciled' : 'Returned rows not fully reconciled';
+  return `<details><summary>${esc(state)}</summary>${table(['Record accounting', 'Count'], rows)}<p class="hint">${esc(r.note || 'Counts cover fetched provider pages only; they do not establish complete chain history or unique fund continuity.')}</p></details>`;
+}
 function renderTraceTables(t) {
   if ($('gPathExplanation')) $('gPathExplanation').innerHTML = pathExplanationHtml(t.path_explanation);
   if ($('gLanded')) $('gLanded').innerHTML = landedHtml(t.destinations);
@@ -939,7 +960,7 @@ function renderTraceTables(t) {
             p.returned_transfers, p.next_page_available ? 'Yes' : 'No', esc(stopReasons(p)), source, esc(fmtTime(p.retrieved_at))];
         })) + '</details>' : '')
     : '<p class="hint">Provider coverage metadata is not present in this saved graph snapshot.</p>';
-  $('gSummary').innerHTML = `<div class="kv" style="grid-template-columns:repeat(2,1fr)"><div><small>Addresses</small><b>${s.addresses}</b></div><div><small>Transfers</small><b>${s.transfers}</b></div><div><small>Expanded</small><b>${s.expanded}</b></div><div><small>Truncated</small><b>${s.truncated ? 'Yes' : 'No'}</b></div></div>` + coverageHtml +
+  $('gSummary').innerHTML = `<div class="kv" style="grid-template-columns:repeat(2,1fr)"><div><small>Addresses</small><b>${s.addresses}</b></div><div><small>Transfers</small><b>${s.transfers}</b></div><div><small>Expanded</small><b>${s.expanded}</b></div><div><small>Truncated</small><b>${s.truncated ? 'Yes' : 'No'}</b></div></div>` + coverageHtml + recordReconciliationHtml(t.record_reconciliation) +
     (t.errors.length ? `<div class="message error">${t.errors.length} address(es) could not be queried: ${esc(t.errors[0].error)}</div>` : '') + t.limitations.map(l => `<p class="hint">• ${esc(l)}</p>`).join('');
   $('gEdges').innerHTML = table(['Hop', 'From', 'To', 'Asset', 'Amount', 'Time', 'Transaction', 'Source', 'Retrieved'], G.edges.map(e => [e.hop, addrLink(G.network, e.from), addrLink(G.network, e.to), esc(e.asset), esc(e.amount), esc(fmtTime(e.timestamp)), txLink(G.network, e.tx_hash), esc(e.source || 'Unknown'), esc(fmtTime(e.retrieved_at))]));
   const assets = [...new Set(G.edges.map(e => e.asset))];
