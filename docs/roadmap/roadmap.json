@@ -7782,9 +7782,9 @@
             {
               "id": "S9.13.03",
               "title": "Uncertainty explanation",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-18: llm.uncertainty builds, from stored case records only and without any model, the list of what a case does not establish (unverified findings, hypotheses, automated findings, missing sanctions data, wallets with no attribution label - unknown is not low risk -, missing investigation snapshots, no source evidence, no decision, partial free-source coverage); returned with the AI summary and the deterministic handover and shown as 'What is not established'. Tests: backend/tests/test_uncertainty.py, scripts/tests/test_caseai_ui.cjs",
+              "next": "Owner production check: open a case handover and confirm the section"
             },
             {
               "id": "S9.13.04",
@@ -7794,7 +7794,7 @@
               "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
             }
           ],
-          "evidence": "2026-12-18: S9.13.01 prompt-injection safeguards merged (see subtask); 2026-12-18: S9.13.02 false attribution detection merged (see subtask)"
+          "evidence": "2026-12-18: S9.13.01 prompt-injection safeguards merged (see subtask); 2026-12-18: S9.13.02 false attribution detection merged (see subtask); 2026-12-18: S9.13.03 uncertainty explanation merged (see subtask)"
         },
         {
           "id": "S9.14",
@@ -10329,7 +10329,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 21.25,
     "subtasks": 329,
-    "subtask_weighted_completion_pct": 3.31,
+    "subtask_weighted_completion_pct": 3.5,
     "parent_status_counts": {
       "ACCEPTED": 60,
       "CODE COMPLETE": 29,
@@ -10338,8 +10338,8 @@
       "TESTING": 5
     },
     "subtask_status_counts": {
-      "NOT STARTED": 303,
-      "CODE COMPLETE": 7,
+      "NOT STARTED": 302,
+      "CODE COMPLETE": 8,
       "IN PROGRESS": 17,
       "TESTING": 2
     }

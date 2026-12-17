@@ -36,3 +36,12 @@ test('removed attribution claims are shown to the analyst (S9.13.02)', () => {
     attributions_removed: [{entity: 'Lazarus <Group>', citations: ['E1'], reason: 'r'}]});
   assert.match(html, /1 attribution claim\(s\) removed because the cited evidence does not name that entity: Lazarus &lt;Group> \(E1\)/);
 });
+
+test('summary and handover list what the case does not establish (S9.13.03)', () => {
+  const items = [{topic: 'sanctions data', statement: 'No sanctions dataset <loaded>'}];
+  assert.match(ux.resultHtml({provider: 'p', model: 'm', summary: 'x [E1].', evidence: [], uncertainty: items}),
+    /<h3>What is not established<\/h3><ul><li>No sanctions dataset &lt;loaded><\/li>/);
+  assert.match(ux.handoverHtml({recorded_activity: [], open_questions: [], next_steps: [], evidence: [], uncertainty: items}),
+    /What is not established/);
+  assert.doesNotMatch(ux.handoverHtml({recorded_activity: [], open_questions: [], next_steps: [], evidence: []}), /What is not established/);
+});
