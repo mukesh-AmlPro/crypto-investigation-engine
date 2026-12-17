@@ -87,6 +87,10 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
         method_var.set(request.method)
         path_var.set(request.url.path)
         started = time.perf_counter()
+        budget = None
+        if request.url.path.startswith("/api/"):
+            from app.chains.base import start_provider_call_budget
+            budget = start_provider_call_budget()
         try:
             response = await call_next(request)
         except Exception as exc:
@@ -96,6 +100,8 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
             record_error(request_id, request.method, request.url.path, type(exc).__name__)
             response = JSONResponse({"detail": "Internal server error", "request_id": request_id}, status_code=500)
         response.headers["X-Request-ID"] = request_id
+        if budget is not None:
+            response.headers["X-AMLPro-Provider-Calls"] = f"{budget.used}/{budget.limit}"
         access_logger.info(json.dumps({
             "event": "http_request", "request_id": request_id, "method": request.method,
             "path": request.url.path, "status": response.status_code,

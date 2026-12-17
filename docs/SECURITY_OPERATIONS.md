@@ -18,6 +18,7 @@ The service **refuses to start** in production (`ENVIRONMENT=production`) if a r
 | `AMLPRO_MFA_REQUIRED_ROLES` | optional | The Super Admin always needs MFA. Set `investigator` to require it for Investigators too. |
 | `AMLPRO_SESSION_HOURS` | optional | Session lifetime, default 8 |
 | `AMLPRO_API_RATE_LIMIT_PER_MINUTE` | optional | Default 600 per client IP in production; `0` disables |
+| `AMLPRO_PROVIDER_CALL_BUDGET_PER_REQUEST` | optional | Default 1000 (1–20000). Every outbound provider attempt in one API request, retries included, counts against it; when used up the request stops with 503 `provider_budget_exhausted`. Usage is in the `X-AMLPro-Provider-Calls` response header |
 | `AMLPRO_EVIDENCE_MAX_BYTES` | optional | Default 26214400 (25 MB) |
 | `AMLPRO_EVIDENCE_RETENTION_DAYS` | optional | Default 2555 (~7 years) |
 | `AMLPRO_AUDIT_CHECKPOINT_INTERVAL` | optional | Automatic checkpoint every N audit entries, default 100 |
