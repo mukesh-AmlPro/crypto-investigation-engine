@@ -9459,7 +9459,7 @@
             "verified_at": "2026-12-16 03:50 UTC",
             "stale": false
           },
-          "evidence": "PR #417 current exact head `8a80df16c68fc50a384d385d7807ee845bb153f3` adds language tags to the bilingual workspace guide. Exact-head frontend syntax (49113732037), security (49113732043), commercial (49113731955), browser security (49113732014), backend (49113731985), and live-network (49113731999) workflows all passed; PR evidence records focused navigation tests 3/3. Workspace-wide accessibility, localization coverage, review and authorized integration remain; PR open/unmerged. S12.15 remains IN PROGRESS.; Merged to main 2026-12-17 via integration #492/#493: #417; CI and full backend/UI suites green",
+          "evidence": "PR #417 current exact head `8a80df16c68fc50a384d385d7807ee845bb153f3` adds language tags to the bilingual workspace guide. Exact-head frontend syntax (49113732037), security (49113732043), commercial (49113731955), browser security (49113732014), backend (49113731985), and live-network (49113731999) workflows all passed; PR evidence records focused navigation tests 3/3. Workspace-wide accessibility, localization coverage, review and authorized integration remain; PR open/unmerged. S12.15 remains IN PROGRESS.; Merged to main 2026-12-17 via integration #492/#493: #417; CI and full backend/UI suites green; Owner decision 2026-12-17: Hindi removed from the workspace guide; the interface is English only until the owner asks for another language",
           "acceptance_expansion_2026_12_13": "Modern dark/light design system, responsive desktop-first charts, keyboard accessibility, skeleton/empty/error/degraded states and mobile layouts.",
           "subtasks": [
             {
