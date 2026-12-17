@@ -157,7 +157,8 @@ class CSRFMiddleware(BaseHTTPMiddleware):
 
 
 class RateLimitMiddleware(BaseHTTPMiddleware):
-    """Per-client sliding-window limit for /api requests (per process)."""
+    """Per-client limit for /api requests: a sliding window per process, plus a shared count across worker
+    processes when more than one runs (app.shared_rate_limit)."""
 
     def __init__(self, app, limit_per_minute: int):
         super().__init__(app)
@@ -178,6 +179,12 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         window.append(now)
         if len(self.hits) > 50_000:  # bound memory under address-spoofing floods
             self.hits.clear()
+        from app import shared_rate_limit
+        if shared_rate_limit.enabled():
+            from starlette.concurrency import run_in_threadpool
+            if not await run_in_threadpool(shared_rate_limit.hit, key, self.limit):
+                return JSONResponse({"detail": "Rate limit exceeded. Slow down and retry shortly."},
+                                    status_code=429, headers={"Retry-After": "60"})
         return await call_next(request)
 
 
@@ -230,9 +237,11 @@ def validate_runtime_config() -> dict[str, list[str]]:
                             "after signing in so the recovery password does not stay in the deployment settings")
         workers = os.getenv("WEB_CONCURRENCY", "").strip()
         if workers.isdigit() and int(workers) > 1:
-            warnings.append(f"WEB_CONCURRENCY is {workers}: the API rate limit is kept in each worker's memory, so the "
-                            f"effective limit per client can be up to {workers} times AMLPRO_API_RATE_LIMIT_PER_MINUTE. "
-                            "Sign-in throttling is stored in the database and is shared")
+            from app import shared_rate_limit
+            if not shared_rate_limit.enabled():
+                warnings.append(f"WEB_CONCURRENCY is {workers} and AMLPRO_RATE_LIMIT_SHARED is off: the API rate limit is "
+                                f"kept in each worker's memory, so the effective limit per client can be up to {workers} "
+                                "times AMLPRO_API_RATE_LIMIT_PER_MINUTE. Sign-in throttling is stored in the database and is shared")
         evidence_dir = os.getenv("AMLPRO_EVIDENCE_DIR", "").strip()
         frontend_dir = Path(__file__).resolve().parents[2] / "frontend"
         if evidence_dir:

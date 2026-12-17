@@ -115,10 +115,12 @@ def test_deactivation_revokes_sessions(make_user):
     assert analyst.get("/api/v1/auth/me").status_code == 401
 
 
-@pytest.mark.parametrize("workers,warned", [("", False), ("1", False), ("4", True), ("auto", False)])
-def test_production_warns_when_workers_split_the_in_memory_api_rate_limit(monkeypatch, workers, warned):
+@pytest.mark.parametrize("workers,shared,warned", [("", "", False), ("1", "", False), ("4", "0", True),
+                                                     ("4", "", False), ("auto", "", False)])
+def test_production_warns_when_workers_split_the_in_memory_api_rate_limit(monkeypatch, workers, shared, warned):
     monkeypatch.setenv("ENVIRONMENT", "production")
     monkeypatch.setenv("WEB_CONCURRENCY", workers)
+    monkeypatch.setenv("AMLPRO_RATE_LIMIT_SHARED", shared)
     warnings = hardening.validate_runtime_config()["warnings"]
     matching = [w for w in warnings if "WEB_CONCURRENCY" in w]
     assert bool(matching) is warned

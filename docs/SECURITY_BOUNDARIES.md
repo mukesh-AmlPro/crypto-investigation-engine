@@ -37,7 +37,7 @@ This is the policy record for issue #143. Each section says what the code does t
 
 ## Rate limiting across workers
 
-- The general API limit is kept in each worker's memory. With `WEB_CONCURRENCY` above 1 the effective per-client limit can be that many times `AMLPRO_API_RATE_LIMIT_PER_MINUTE`; the server logs a hardening warning at start-up (`app/hardening.py`).
+- The general API limit is kept in each worker's memory and, when `WEB_CONCURRENCY` is above 1 (or `AMLPRO_RATE_LIMIT_SHARED=1`), also counted in a shared SQLite file in one-minute windows, so spreading requests across workers does not multiply the limit (`app/shared_rate_limit.py`). The file stores only a hash of the client address. Turning sharing off with `AMLPRO_RATE_LIMIT_SHARED=0` brings back the start-up warning.
 - Production runs one worker today. **Owner decision:** before scaling out, move the API limiter to a shared store (database or Redis).
 
 ## Alert deduplication
