@@ -78,13 +78,56 @@ def record_assessment(network: str, address: str, tenant_id: str, assessment: di
                     str(assessment.get("methodology_version") or "unknown"),
                     float(score) if isinstance(score, (int, float)) else None,
                     str(assessment.get("band") or "Insufficient data"), serialized, created_at, scope))
+        previous_band = None
+        if previous is not None:
+            try:
+                previous_band = json.loads(previous["assessment_json"]).get("band")
+            except (TypeError, ValueError):
+                previous_band = None
         audit.record(db, "risk.assessment_recorded",
                      actor={"email": "system:risk-assessment", "role": "system", "tenant_id": tenant_id},
                      tenant_id=tenant_id, target_type=f"{scope}_risk_assessment", target_id=assessment_id,
                      details={"network": network, "subject_key": address_key, "scope": scope,
                               "methodology_version": assessment.get("methodology_version"),
                               "score": score, "band": assessment.get("band")})
+        if scope == "wallet":
+            raise_band_increase_alerts(db, network, address, address_key, str(tenant_id or "default"),
+                                       previous_band, assessment, assessment_id)
     return assessment_id
+
+
+BAND_ORDER = {"Low": 1, "Medium": 2, "High": 3, "Critical": 4}
+
+
+def raise_band_increase_alerts(db, network: str, address: str, address_key: str, tenant_id: str,
+                               previous_band, assessment: dict, assessment_id: str) -> int:
+    """S6.11: when a new assessment puts a watched wallet in a higher band than its previous assessment, alert every
+    watch of that wallet in the organisation. 'Insufficient data' is never treated as a band, so missing data cannot
+    trigger (or hide) a change. Best effort: an alerting problem never blocks recording the assessment."""
+    before, after = BAND_ORDER.get(previous_band), BAND_ORDER.get(assessment.get("band"))
+    if not before or not after or after <= before:
+        return 0
+    raised = 0
+    try:
+        from app.intel import monitoring
+        monitoring.ensure_schema(db)
+        watches = db.execute("SELECT * FROM watchlist WHERE tenant_id=? AND network=? AND kind='watch'",
+                             (tenant_id, network)).fetchall()
+        for watch in watches:
+            if norm(network, watch["address"]) != address_key or not monitoring._rules(db, watch["id"])["enabled"]:
+                continue
+            factors = [f.get("factor") for f in assessment.get("factors", []) if isinstance(f, dict) and f.get("contribution")]
+            raised += monitoring._raise_alert(
+                db, watch, "risk_band_increased",
+                f"Risk band rose from {previous_band} to {assessment.get('band')}",
+                {"from_band": previous_band, "to_band": assessment.get("band"), "score": assessment.get("score"),
+                 "methodology_version": assessment.get("methodology_version"), "assessment_id": assessment_id,
+                 "contributing_factors": factors[:10],
+                 "note": "A risk band is an investigative lead built from the evidence listed in the assessment, not proof."},
+                "risk:" + assessment_id)
+    except Exception:  # noqa: BLE001
+        return raised
+    return raised
 
 
 def _load(row) -> dict[str, Any]:

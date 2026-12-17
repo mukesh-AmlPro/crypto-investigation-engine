@@ -4755,10 +4755,11 @@
         {
           "id": "S6.11",
           "title": "Risk-change alert when new evidence moves a watched wallet to a higher band",
-          "status": "NOT STARTED",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Re-score watched wallets after label or list updates"
+          "next": "Owner production check on a watched wallet whose risk band rises",
+          "evidence": "2026-12-18: when a new wallet assessment puts a watched wallet in a higher band (Low < Medium < High < Critical) than its previous assessment, every enabled watch of that wallet in the organisation gets a high-severity risk_band_increased alert with the bands, score, methodology version, assessment id and contributing factors ('Insufficient data' never counts as a band; alerting never blocks recording). Tests: backend/tests/test_risk_band_alert.py"
         },
         {
           "id": "S6.12",
@@ -10326,16 +10327,16 @@
     "updated": "2026-12-17",
     "total_entries": 540,
     "parent_tasks": 211,
-    "parent_weighted_completion_pct": 43.98,
+    "parent_weighted_completion_pct": 44.27,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 22.24,
+    "v2_parent_weighted_completion_pct": 22.63,
     "subtasks": 329,
     "subtask_weighted_completion_pct": 4.41,
     "parent_status_counts": {
       "ACCEPTED": 60,
-      "CODE COMPLETE": 32,
+      "CODE COMPLETE": 33,
       "IN PROGRESS": 32,
-      "NOT STARTED": 82,
+      "NOT STARTED": 81,
       "TESTING": 5
     },
     "subtask_status_counts": {

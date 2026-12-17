@@ -8,11 +8,11 @@ Expanded V2 strategy and acceptance gates: [V2 mission](docs/roadmap/V2_MISSION.
 
 100 researched future-crypto-crime features mapped to existing granular tracker IDs: [feature coverage crosswalk](docs/roadmap/FUTURE_THREAT_FEATURE_COVERAGE.md).
 
-## Overall: 43.98% ▓▓▓▓░░░░░░
+## Overall: 44.27% ▓▓▓▓░░░░░░
 
 Monochrome progress bars and percentages; status labels indicate verification stage.
 
-ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 32 · IN PROGRESS: 32 · BLOCKED: 0 · NOT STARTED: 82 · total items: 211
+ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 33 · IN PROGRESS: 32 · BLOCKED: 0 · NOT STARTED: 81 · total items: 211
 
 Percentages are calculated from status weights, not estimated: NOT STARTED = 0.00%, IN PROGRESS = 30.00%, BLOCKED = 0.00%, CODE COMPLETE = 60.00%, TESTING = 80.00%, ACCEPTED = 100.00%. Code being complete is not the same as being accepted: ACCEPTED needs CI tests plus a production check with real data.
 
@@ -21,7 +21,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | Wave | Meaning | Items | Progress | Stage |
 |---|---|---|---|---|
 | v1 | Original roadmap: built and accepted in production. | 59 | 100.00% ▓▓▓▓▓▓▓▓▓▓ | Done (accepted in production) |
-| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 152 | 22.24% ▓▓░░░░░░░░ | Started |
+| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 152 | 22.63% ▓▓░░░░░░░░ | Started |
 
 ## Sections
 
@@ -32,7 +32,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | [S3 AMLPro Trace](#s3) | 45.45% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 25.00% ▓▓░░░░░░░░ | Started | 6 | 2 | 3 | 2 | 0 | 9 |
 | [S4 AMLPro Explorer](#s4) | 43.33% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 15.00% ▓▓░░░░░░░░ | Started | 5 | 0 | 1 | 3 | 0 | 6 |
 | [S5 AMLPro DeFi](#s5) | 42.50% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 23.33% ▓▓░░░░░░░░ | Started | 3 | 0 | 3 | 1 | 0 | 5 |
-| [S6 AMLPro Monitor](#s6) | 48.42% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 24.62% ▓▓░░░░░░░░ | Started | 6 | 1 | 4 | 0 | 0 | 8 |
+| [S6 AMLPro Monitor](#s6) | 51.58% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 29.23% ▓▓▓░░░░░░░ | Started | 6 | 1 | 5 | 0 | 0 | 7 |
 | [S7 AMLPro Risk](#s7) | 46.09% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 22.50% ▓▓░░░░░░░░ | Started | 7 | 0 | 5 | 2 | 0 | 9 |
 | [S8 AMLPro Cases and workspace](#s8) | 38.50% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 18.00% ▓▓░░░░░░░░ | Started | 5 | 0 | 3 | 3 | 0 | 9 |
 | [S9 AMLPro Assistant and LLM engine](#s9) | 45.71% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 24.00% ▓▓░░░░░░░░ | Started | 4 | 0 | 4 | 0 | 0 | 6 |
@@ -276,7 +276,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S5.12.08 | v2 | P2 | ↳ DAO treasury reconciliation report | **NOT STARTED** | — | Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
 
 <a id="s6"></a>
-## S6 AMLPro Monitor: 48.42% · v1 100.00% · v2 24.62% (Started)
+## S6 AMLPro Monitor: 51.58% · v1 100.00% · v2 29.23% (Started)
 
 | ID | Wave | Priority | Item | Status | Evidence | Next step | Expanded V2 acceptance / UI requirements |
 |---|---|---|---|---|---|---|---|
@@ -295,7 +295,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S6.9.03 | v2 | P1 | ↳ Analyst override | **IN PROGRESS** | PR #483 exact head a73552d24633845b2900fea371826431fddcf7ce implements audited analyst override APIs; dependent UI PR #456 exact head c78987ffe5d181028a558101d204929c5c958897 exposes the bounded override flow and rationale. Both PRs have six successful exact-head workflows; focused backend/UI tests pass. Both remain unmerged, so subtask remains IN PROGRESS. 2026-12-16 exact-head CI refresh for PR #483 (a73552d24633845b2900fea371826431fddcf7ce): live network success (run 49089898025), frontend success (run 49089897963), commercial success (run 49089897967), browser success (run 49089898018), security success (run 49089898006), backend success (run 49089898082). 2026-12-16 exact-head CI refresh for PR #456 (c78987ffe5d181028a558101d204929c5c958897): commercial success (run 49095853697), frontend success (run 49095853771), security success (run 49095853696), browser success (run 49095853745), live network success (run 49095853811), backend success (run 49095853795). Live PR reconciliation 2026-12-17: backend PR #483 remains open at exact head 480fcae7e09287f856afb2a6745849c52b367008 with all six hosted workflows passed. Dependent UI PR #456 remains open at exact head c78987ffe5d181028a558101d204929c5c958897 with all six hosted workflows passed. Integration and tenant-isolation/case-link verification remain; status stays IN PROGRESS. | Integrate the API/UI changes and verify tenant isolation and case linkage before considering acceptance. | — |
 | S6.9.04 | v2 | P1 | ↳ Alert suppression and exception expiry | **NOT STARTED** | — | Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
 | S6.10 | v2 | P1 | Sanctions-change alert: a new designation matches a watched or previously screened address | **CODE COMPLETE** | 2026-12-18: after each sanctions update that adds addresses, monitoring.rescreen_after_sanctions_update compares the new designations with every enabled watched wallet and its recorded counterparties, using AMLPro's own records only (no provider calls), and raises an immediate sanctions_match or a new critical counterparty_designated alert through the normal alert lifecycle (idempotent, audited). Tests: backend/tests/test_kyt_rescreen.py. Covers watched wallets and their counterparties; addresses screened once without a watch are not yet re-checked; 2026-12-18: the same rescreen now also covers addresses handled without a watch: a case whose subject address or linked wallet is newly designated gets a sanctions_designation_found timeline event, and an address with an earlier risk assessment gets a tenant-scoped notice listed on the monitoring page until reviewed (backend/app/intel/designation_notices.py, backend/tests/test_kyt_rescreen.py, scripts/tests/test_digest_ui.cjs) | Owner production check after the next OFAC update that adds an address | — |
-| S6.11 | v2 | P1 | Risk-change alert when new evidence moves a watched wallet to a higher band | **NOT STARTED** | — | Re-score watched wallets after label or list updates | — |
+| S6.11 | v2 | P1 | Risk-change alert when new evidence moves a watched wallet to a higher band | **CODE COMPLETE** | 2026-12-18: when a new wallet assessment puts a watched wallet in a higher band (Low < Medium < High < Critical) than its previous assessment, every enabled watch of that wallet in the organisation gets a high-severity risk_band_increased alert with the bands, score, methodology version, assessment id and contributing factors ('Insufficient data' never counts as a band; alerting never blocks recording). Tests: backend/tests/test_risk_band_alert.py | Owner production check on a watched wallet whose risk band rises | — |
 | S6.12 | v2 | P1 | Measured alert latency per network (block time to alert time) | **NOT STARTED** | — | Store block time on each alert; show median and p95 | — |
 | S6.13 | v2 | P1 | Expanded watch targets | **NOT STARTED** | — | Entity, bridge, token, NFT, stablecoin, contract, approvals and protocol events | — |
 | S6.13.01 | v2 | P1 | ↳ Supported pre-confirmation monitoring | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |
