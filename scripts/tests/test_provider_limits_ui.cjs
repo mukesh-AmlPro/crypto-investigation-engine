@@ -1,0 +1,29 @@
+'use strict';
+// S11.7.01: Control centre shows provider quota alerts from the server; values are escaped.
+const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const { join } = require('node:path');
+const { test } = require('node:test');
+
+const src = readFileSync(join(__dirname, '../../frontend/controlcentre.js'), 'utf8');
+const start = src.indexOf('  function providerLimitsHtml(');
+const end = src.indexOf('  async function load()');
+const escapeHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const table = (head, rows) => '<table>' + head.join('|') + rows.map(r => '<tr>' + r.join('|') + '</tr>').join('') + '</table>';
+const providerLimitsHtml = new Function('escapeHtml', 'table', 'const e = s => escapeHtml(s);\n' + src.slice(start, end) + '; return providerLimitsHtml;')(escapeHtml, table);
+
+test('alerts are shown by level with advice, and hosts are tabulated', () => {
+  const html = providerLimitsHtml({window_hours: 24, note: 'n', alerts: [
+    {host: 'a.test', level: 'exhausted', message: 'a.test refused <b>x</b>', advice: 'Add a free key'},
+    {host: 'b.test', level: 'warning', message: 'paused', advice: 'retrying'}],
+    hosts: [{host: 'a.test', rate_limited: 7, circuit_open: 0, budget_exhausted: 1, circuit_open_now: true}]});
+  assert.match(html, /<div class="message error" role="status"><b>a\.test refused &lt;b&gt;x&lt;\/b&gt;<\/b>/);
+  assert.match(html, /<div class="notice" role="status"><b>paused<\/b>/);
+  assert.match(html, /<tr>a\.test\|7\|0\|1\|yes<\/tr>/);
+});
+
+test('quiet periods and missing data are stated plainly', () => {
+  assert.match(providerLimitsHtml({window_hours: 24, alerts: [], hosts: []}), /No provider refused requests or was paused/);
+  assert.equal(providerLimitsHtml(undefined), '');
+  assert.match(providerLimitsHtml({alerts: [], hosts: [], error: 'OSError'}), /Provider limit records unavailable \(OSError\)/);
+});
