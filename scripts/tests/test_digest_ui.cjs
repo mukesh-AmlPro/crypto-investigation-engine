@@ -42,3 +42,13 @@ test('designation notices for earlier-assessed addresses are listed with a revie
   assert.match(out, /data-dn-ack="n1">Reviewed<\/button>/);
   assert.match(html, /<div id="dnNotices" aria-live="polite"><\/div>/);
 });
+
+test('alert delivery verification is summarised per channel (S6.18)', () => {
+  const s4 = src.slice(src.indexOf('  function deliverySummary('), src.indexOf('  async function alertAction('));
+  const deliverySummary = new Function(s4 + '; return deliverySummary;')();
+  assert.match(deliverySummary({deliveries: []}), /No channel delivery for this alert/);
+  assert.equal(deliverySummary({deliveries: [{channel: 'Slack', delivered_at: 't', attempts: 2},
+    {channel: 'Hook', next_retry_at: 'r', attempts: 1}, {channel: 'TG', status: 'error: HTTP 404', attempts: 1}]}),
+    'Slack: delivered after 2 attempt(s) · Hook: failed, retry at r after 1 attempt(s) · TG: failed (error: HTTP 404) after 1 attempt(s)');
+  assert.match(src, /data-act="deliveries">Delivery<\/button>/);
+});
