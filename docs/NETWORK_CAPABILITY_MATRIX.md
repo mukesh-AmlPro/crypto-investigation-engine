@@ -13,3 +13,9 @@ The matrix separates two kinds of evidence:
 ## Live verifier classification safeguards (S2.7, partial)
 
 The live network verifier reports LIVE only when balance, history and transaction lookups return with source provenance, the history sample contains transfers with transaction identifiers and provenance, and both pages of any tested pagination sample have source provenance with no detected overlap or cursor failure. Empty or unattributable history, missing provenance, and incomplete pagination remain PARTIAL. This is a bounded sample check, not a claim of complete chain history or support for every capability in the UI matrix.
+
+## Offline adapter contract evidence
+
+The all-registered-network CI job also runs `backend/scripts/capability_contracts.py` and uploads `all-registered-capability-contracts.json` with the live matrix artifact. Its unit contract is exercised by `backend/tests/test_capability_contracts.py` across the complete 40-network registry, including the three default-disabled adapters.
+
+A `PASS` in that report means only that a declared capability maps to a callable adapter method (and non-validation methods override the generic `ChainAdapter` stub). It does not prove provider availability or successful end-to-end behavior. Live balance, history, and transaction observations remain in the separate network matrix; block, tokens, tracing, call trace, decoding, cross-chain correlation, and monitoring are not promoted to live-verified by this artifact.
