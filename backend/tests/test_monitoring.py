@@ -1,6 +1,7 @@
 """Monitoring and alerts (section 28). All chain data here is TEST FIXTURE data."""
 import asyncio
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
 from threading import Event
 
 import pytest
@@ -494,3 +495,152 @@ def test_no_alert_for_activity_from_before_the_watch_was_added():
     assert client.post("/api/v1/monitoring/run").json()["alerts"] == 0
     FakeChain.rows.append(("newer", "tb1-later-peer", W, "9"))
     assert client.post("/api/v1/monitoring/run").json()["alerts"] == 2
+
+
+
+def test_per_watch_health_exposes_schedule_and_enforces_watch_ownership(monkeypatch):
+    as_user(INV)
+    client = TestClient(app)
+    wid = watch(client)
+    monkeypatch.setenv("AMLPRO_MONITOR_INTERVAL_MINUTES", "15")
+    assert client.post("/api/v1/monitoring/run").json()["results"][0]["status"] == "baseline"
+
+    health = client.get(f"/api/v1/monitoring/health/{wid}")
+    assert health.status_code == 200
+    body = health.json()
+    assert body["last_check_at"] and body["last_attempt_at"] and body["last_success_at"]
+    assert body["next_check_at"] and body["next_check_is_estimate"] is True
+    assert body["missed_runs"] == 0 and body["retry_state"] == "scheduled"
+    assert body["last_alert_delay_seconds"] is None and body["failure"] is None
+
+    as_user(INV2)
+    denied = client.get(f"/api/v1/monitoring/health/{wid}")
+    assert denied.status_code == 404
+    assert "last_success_at" not in denied.json()
+
+
+def test_per_watch_health_reports_measured_alert_delay(monkeypatch):
+    as_user(INV)
+    client = TestClient(app)
+    wid = watch(client)
+    monkeypatch.setenv("AMLPRO_MONITOR_INTERVAL_MINUTES", "15")
+    assert client.put(f"/api/v1/monitoring/rules/{wid}", json={
+        "alert_activity": True, "alert_new_counterparty": False,
+        "alert_high_risk": False, "alert_sanctions": False,
+    }).status_code == 200
+    assert client.post("/api/v1/monitoring/run").json()["results"][0]["status"] == "baseline"
+    stamp = (datetime.now(timezone.utc) - timedelta(seconds=42)).isoformat()
+    FakeChain.stamps["delay-tx"] = stamp
+    FakeChain.rows.append(("delay-tx", "tb1-peer", W, "1"))
+
+    result = client.post("/api/v1/monitoring/run").json()
+    assert result["alerts"] == 1
+    body = client.get(f"/api/v1/monitoring/health/{wid}").json()
+    assert 40 <= body["last_alert_delay_seconds"] <= 50
+    alert = next(a for a in alerts(client) if a["tx_hash"] == "delay-tx")
+    assert alert["details"]["alert_delay_basis"] == "observed transfer timestamp to AMLPro alert insertion"
+
+
+def test_per_watch_health_sanitizes_failure_details(monkeypatch):
+    from app.chains.base import ChainError
+
+    as_user(INV)
+    client = TestClient(app)
+    wid = watch(client)
+    monkeypatch.setenv("AMLPRO_MONITOR_INTERVAL_MINUTES", "15")
+
+    class Broken(FakeChain):
+        async def history(self, *args, **kwargs):
+            raise ChainError("provider timed out token=fixture-secret endpoint=https://example.invalid/?key=fixture-secret")
+
+    monkeypatch.setattr(monitoring, "get_adapter", lambda network: Broken())
+    assert client.post("/api/v1/monitoring/run").json()["results"][0]["status"] == "error"
+
+    body = client.get(f"/api/v1/monitoring/health/{wid}").json()
+    assert body["retry_state"] == "retry_on_next_poll"
+    assert body["failure"]["code"] == "provider_timeout"
+    assert "fixture-secret" not in str(body)
+    assert "example.invalid" not in str(body)
+    assert body["last_success_at"] is None
+
+
+
+def test_watch_health_uses_per_watch_due_time_after_a_stale_global_cycle(monkeypatch):
+    as_user(INV)
+    client = TestClient(app)
+    wid = watch(client)
+    monkeypatch.setenv("AMLPRO_MONITOR_INTERVAL_MINUTES", "15")
+    assert client.post("/api/v1/monitoring/run").json()["results"][0]["status"] == "baseline"
+    with connect() as db:
+        row = db.execute("SELECT last_attempt_at FROM monitor_rules WHERE watch_id=?", (wid,)).fetchone()
+        last_attempt = row["last_attempt_at"]
+        stale = (datetime.fromisoformat(last_attempt) - timedelta(minutes=5)).isoformat()
+    monkeypatch.setitem(monitoring.STATE, "next_run_at", stale)
+    monkeypatch.setitem(monitoring.STATE, "run_in_progress", False)
+    body = client.get(f"/api/v1/monitoring/health/{wid}").json()
+    expected = (datetime.fromisoformat(last_attempt) + timedelta(minutes=15)).isoformat()
+    assert body["next_check_at"] == expected
+    assert body["next_check_at"] > stale
+
+
+def test_watch_health_reports_overdue_poll_intervals_and_manual_retry(monkeypatch):
+    as_user(INV)
+    client = TestClient(app)
+    wid = watch(client)
+    assert client.post("/api/v1/monitoring/run").json()["results"][0]["status"] == "baseline"
+    monkeypatch.setenv("AMLPRO_MONITOR_INTERVAL_MINUTES", "15")
+    overdue = (datetime.now(timezone.utc) - timedelta(minutes=46)).isoformat()
+    with connect() as db:
+        db.execute("UPDATE monitor_rules SET last_attempt_at=?, last_error='TEST FIXTURE outage' WHERE watch_id=?",
+                   (overdue, wid))
+    monkeypatch.setitem(monitoring.STATE, "next_run_at", None)
+    monkeypatch.setitem(monitoring.STATE, "run_in_progress", False)
+    body = client.get(f"/api/v1/monitoring/health/{wid}").json()
+    assert body["missed_runs"] == 3
+    assert body["retry_state"] == "retry_overdue"
+    assert datetime.fromisoformat(body["next_check_at"]) >= datetime.now(timezone.utc) - timedelta(seconds=1)
+    assert body["check_state"] == "overdue"
+
+    monkeypatch.setenv("AMLPRO_MONITOR_INTERVAL_MINUTES", "0")
+    manual = client.get(f"/api/v1/monitoring/health/{wid}").json()
+    assert manual["next_check_at"] is None and manual["missed_runs"] == 0
+    assert manual["retry_state"] == "manual_retry_only"
+    assert manual["check_state"] == "manual_only"
+
+
+
+def test_watch_health_does_not_count_a_queued_current_cycle_as_missed(monkeypatch):
+    as_user(INV)
+    client = TestClient(app)
+    wid = watch(client)
+    assert client.post("/api/v1/monitoring/run").json()["results"][0]["status"] == "baseline"
+    monkeypatch.setenv("AMLPRO_MONITOR_INTERVAL_MINUTES", "15")
+    overdue_attempt = (datetime.now(timezone.utc) - timedelta(minutes=16)).isoformat()
+    started = (datetime.now(timezone.utc) - timedelta(seconds=1)).isoformat()
+    with connect() as db:
+        db.execute("UPDATE monitor_rules SET last_attempt_at=? WHERE watch_id=?", (overdue_attempt, wid))
+    monkeypatch.setitem(monitoring.STATE, "run_in_progress", True)
+    monkeypatch.setitem(monitoring.STATE, "run_started_at", started)
+    monkeypatch.setitem(monitoring.STATE, "next_run_at", None)
+
+    body = client.get(f"/api/v1/monitoring/health/{wid}").json()
+    assert body["check_state"] == "pending_current_cycle"
+    assert body["next_check_at"] is None
+    assert body["missed_runs"] == 0
+    assert body["retry_state"] == "check_in_progress"
+
+
+
+def test_network_scoped_monitoring_run_does_not_change_global_cycle_state(monkeypatch):
+    as_user(INV)
+    client = TestClient(app)
+    watch(client)
+    monkeypatch.setitem(monitoring.STATE, "next_run_at", "2026-12-13T00:15:00+00:00")
+    monkeypatch.setitem(monitoring.STATE, "run_in_progress", False)
+    monkeypatch.setitem(monitoring.STATE, "run_started_at", None)
+
+    result = asyncio.run(monitoring.run_monitoring(network_id="ethereum"))
+    assert result["checked"] == 0
+    assert monitoring.STATE["next_run_at"] == "2026-12-13T00:15:00+00:00"
+    assert monitoring.STATE["run_in_progress"] is False
+    assert monitoring.STATE["run_started_at"] is None
