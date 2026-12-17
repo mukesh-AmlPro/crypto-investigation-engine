@@ -112,6 +112,11 @@ async def screen_one(network: str, address: str, adapter, *, check_exposure=True
                                        "labels": [_label_view(l) for l in strong], "transactions": txs})
             if rules:
                 rule_hits = risk_rules.evaluate(rules, page.get("items", []), cp_categories)
+            try:  # S6.16: keep categorised transfers so draft rules can be backtested on recent screenings
+                with connect() as sample_db:
+                    risk_rules.record_sample(sample_db, tenant_id, network, address, page.get("items", []), cp_categories)
+            except Exception:  # noqa: BLE001  the sample is optional; screening must not fail because of it
+                pass
             if page.get("next_cursor"):
                 gaps.append("Exposure checked against the most recent ~50 transfers only.")
         except ChainError as exc:

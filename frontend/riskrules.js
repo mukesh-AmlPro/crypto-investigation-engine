@@ -52,7 +52,23 @@
       categories: [...el('rrCats').querySelectorAll('input:checked')].map(x => x.value)};
   }
 
+  // S6.16: how many recent screenings a draft rule would have flagged, next to the active rules.
+  function backtestHtml(r) {
+    const line = (label, x) => `<li><b>${e(label)}:</b> ${e(x.addresses_flagged)} of ${e(x.addresses_in_sample)} screened address(es) flagged ` +
+      `(${e(x.hits)} hit(s); critical ${e(x.hits_by_severity.critical)}, high ${e(x.hits_by_severity.high)}, medium ${e(x.hits_by_severity.medium)}, low ${e(x.hits_by_severity.low)})</li>`;
+    return '<ul>' + line('This draft', r.draft) + line('Active rules today', r.active_rules) + '</ul>' +
+      `<small>${e(r.draft.note)}${r.draft.sample_since ? ' Sample since ' + e(r.draft.sample_since) + '.' : ''}</small>`;
+  }
+
+  async function runBacktest() {
+    const body = formBody();
+    if (!body.name || !body.categories.length) return show('Give the rule a name and pick at least one category to test it.', 'error');
+    try { const r = await api('/api/v1/risk-rules/backtest', {method: 'POST', body: JSON.stringify({rule: body})}); el('rrMsg').className = 'message'; el('rrMsg').innerHTML = backtestHtml(r); }
+    catch (err) { show(err.message, 'error'); }
+  }
+
   async function click(ev) {
+    if (ev.target.closest('#rrBacktest')) return runBacktest();
     const t = ev.target.closest('[data-rr-template]');
     if (t) return save(state.templates[Number(t.dataset.rrTemplate)]);
     const b = ev.target.closest('[data-rr]');
@@ -85,5 +101,5 @@
     window.addEventListener('hashchange', onPage);
     const wait = setInterval(() => { if (typeof signedInUser !== 'undefined' && signedInUser) { clearInterval(wait); onPage(); } }, 500);
   });
-  globalThis.riskRulesUx = {describe, listHtml};
+  globalThis.riskRulesUx = {describe, listHtml, backtestHtml};
 }());

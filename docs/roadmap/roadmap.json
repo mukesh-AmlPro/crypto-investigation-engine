@@ -4925,10 +4925,10 @@
         {
           "id": "S6.16",
           "title": "Rule versioning and backtesting",
-          "status": "NOT STARTED",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Historical replay, alert volume simulation and reviewed effectiveness",
+          "next": "Owner production check: test a draft rule after some screenings; reviewed effectiveness from analyst dispositions",
           "subtasks": [
             {
               "id": "S6.16.01",
@@ -4951,7 +4951,8 @@
               "evidence": "—",
               "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             }
-          ]
+          ],
+          "evidence": "2026-12-18: every risk-rule add, update and delete is an append-only version (GET /api/v1/risk-rules/{id}/versions); screening keeps a bounded sample (90 days, 50,000 rows per organisation) of transfers with categorised counterparties, and POST /api/v1/risk-rules/backtest (Super Admin, audited) replays a draft rule and the active rules over it to simulate alert volume before the rule is added ('Test on recent screenings'). Tests: backend/tests/test_rule_versions_backtest.py, scripts/tests/test_risk_rules_ui.cjs"
         },
         {
           "id": "S6.17",
@@ -10330,16 +10331,16 @@
     "updated": "2026-12-17",
     "total_entries": 540,
     "parent_tasks": 211,
-    "parent_weighted_completion_pct": 45.12,
+    "parent_weighted_completion_pct": 45.4,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 23.82,
+    "v2_parent_weighted_completion_pct": 24.21,
     "subtasks": 329,
     "subtask_weighted_completion_pct": 4.59,
     "parent_status_counts": {
       "ACCEPTED": 60,
-      "CODE COMPLETE": 36,
+      "CODE COMPLETE": 37,
       "IN PROGRESS": 32,
-      "NOT STARTED": 78,
+      "NOT STARTED": 77,
       "TESTING": 5
     },
     "subtask_status_counts": {
