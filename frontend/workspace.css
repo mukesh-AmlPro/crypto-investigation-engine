@@ -106,3 +106,7 @@ body{font-feature-settings:"cv11","ss01";text-rendering:optimizeLegibility}
 @media (prefers-reduced-motion:no-preference){.notif-toast:not(.hidden){animation:notifIn .25s ease-out}}
 @keyframes notifIn{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
 .notif-item,.notif-item:hover{color:inherit!important;text-decoration:none!important}
+/* Overview: where each module lives */
+.modmap{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.modtile{border:1px solid var(--line,#e4e7ec);border-radius:12px;padding:10px 12px}
+.modlinks{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:6px;font-size:13px}
