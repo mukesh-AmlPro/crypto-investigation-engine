@@ -144,6 +144,10 @@ def _prompt(pack: list[dict]) -> str:
 def complete(pack: list[dict], client: httpx.Client | None = None) -> str:
     c = config()
     check_url(c["base_url"])
+    # S9.13.01: only a sanitised copy of the evidence reaches the model (hidden characters, forged citations and
+    # role markers removed; instruction-like items marked as untrusted data).
+    from app.intel.prompt_guard import prepare
+    pack = prepare(pack)[0]
     own = client is None
     client = client or httpx.Client(timeout=TIMEOUT, follow_redirects=False)
     try:
@@ -196,10 +200,13 @@ def ai_summary(case_id: str, user=Depends(get_current_user)):
     except (httpx.HTTPError, KeyError, IndexError, TypeError) as exc:
         raise HTTPException(status_code=502, detail=f"The AI provider did not answer ({type(exc).__name__}).")
     result = validate(raw, pack)
+    from app.intel.prompt_guard import prepare
+    injection = prepare(pack)[1]
     audit.record_standalone("case.ai_summary", actor=user, target_type="case", target_id=case_id,
                             details={"provider": config()["provider"], "kept": result["sentences_kept"],
-                                     "removed": len(result["sentences_removed"]), "flags": len(result["flags"])})
-    return result | {"evidence": pack, "provider": config()["provider"], "model": config()["model"],
+                                     "removed": len(result["sentences_removed"]), "flags": len(result["flags"]),
+                                     "instruction_like_evidence": len(injection)})
+    return result | {"prompt_injection_review": injection, "evidence": pack, "provider": config()["provider"], "model": config()["model"],
                      "note": "Draft from the evidence below. Check each citation before saving it as an Automated finding."}
 
 
