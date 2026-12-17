@@ -70,6 +70,9 @@ jobs:
       - name: Store HTML payloads through the API and inspect every rendering page
         run: NODE_PATH=/tmp/pw/node_modules node backend/scripts/browser_xss_check.js
 
+      - name: Verify public demo loader and unavailable-bundle fallback
+        run: NODE_PATH=/tmp/pw/node_modules node backend/scripts/browser_demo_loader.cjs
+
       - name: Verify private development dashboard access and disclosure
         run: NODE_PATH=/tmp/pw/node_modules node backend/scripts/browser_development_progress_check.cjs
 
