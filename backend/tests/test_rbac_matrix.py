@@ -19,6 +19,8 @@ SUPER_ADMIN_ONLY = {
     "GET /api/v1/audit/checkpoints", "POST /api/v1/audit/checkpoints", "GET /api/v1/audit/events", "GET /api/v1/audit/verify",
     "GET /api/v1/auth/users", "POST /api/v1/auth/users", "PATCH /api/v1/auth/users/{user_id}",
     "POST /api/v1/auth/users/{user_id}/mfa/reset", "POST /api/v1/auth/users/{user_id}/password/reset", "POST /api/v1/auth/email/test", "GET /api/v1/auth/signups", "POST /api/v1/auth/signups/{user_id}/approve", "POST /api/v1/auth/signups/{user_id}/reject", "POST /api/v1/auth/users/{user_id}/sessions/revoke",
+    # Organisation-wide unusual sign-in signals (roadmap S1.13.01).
+    "GET /api/v1/auth/admin/security-events",
     "DELETE /api/v1/cases/{case_id}/evidence/files/{file_id}",
     "PATCH /api/v1/cases/{case_id}/legal-hold", "POST /api/v1/cases/{case_id}/deletion-request",
     "PATCH /api/v1/workspace/investigations/{iid}/legal-hold",

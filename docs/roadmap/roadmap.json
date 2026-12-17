@@ -260,7 +260,7 @@
           "wave": "v2",
           "priority": "P0",
           "next": "S1.13.01 suspicious account activity detection; browser authenticator interoperability and production RP/origin check for passkeys (owner)",
-          "evidence": "Backend draft [PR #413](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/413), exact head `167c5461549cdaa05a7fba2d3473d0b20743febe`, adds fail-closed configured WebAuthn enrollment/session step-up; Linux/Windows each passed 1,140 tests/1 warning and frontend/security/browser/commercial/live checks passed. UI draft [PR #423](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/423), exact head `1cb742cfe0a46c646f43debe664f21b635cd260a`, is stacked on #413. Exact-head isolated checks passed: `node --check frontend/loginux.js` exit 0; `node --test scripts/tests/test_loginux_ui.cjs` 6 passed/0 failed. No GitHub workflows are attached to this feature-base PR. S1.13 remains IN PROGRESS pending #413 integration, browser authenticator interoperability and authorized production RP/origin validation. Draft UI follow-up [PR #429](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/429), exact head `5ca2ea8ee08ef6e8a26372699c3a843da5027aa1`, adds owner-scoped read-only token list/create/revoke controls and one-time secret disclosure safeguards on #423. Exact isolated Windows checks: `node --check frontend/loginux.js` exit 0; `node --test scripts/tests/test_loginux_ui.cjs` 9 passed/0 failed. No feature-base workflow is attached. Remains IN PROGRESS pending #412/#413 integration, browser authenticator interoperability and production configuration. 2026-12-16 exact-head CI refresh for PR #413 (167c5461549cdaa05a7fba2d3473d0b20743febe): commercial success (run 49009648123), browser success (run 49009648096), backend success (run 49009648024), frontend success (run 49009648021), security success (run 49009648067), live network success (run 49009648198). Current exact-head audit 2026-12-17: PR #423 (https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/423) head 1cb742cfe0a46c646f43debe664f21b635cd260a, base feat/s1-13-passkey-stepup, state open, merged false; CI no exact-head workflows. No exact-head run; base-branch results do not verify this commit. Current exact-head audit 2026-12-17: PR #429 (https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/429) head 5ca2ea8ee08ef6e8a26372699c3a843da5027aa1, base feat/s1-13-passkey-management-ui, state open, merged false; CI no exact-head workflows. No exact-head run; base-branch results do not verify this commit.; Merged to main 2026-12-17 via integration #492/#493: #412, #413, #423, #429; CI and full backend/UI suites green; 2026-12-17: #412/#413/#423/#429 merged to main via #492/#493. Recovery gap fixed: password recovery, administrator 'revoke all sessions', administrator MFA reset and offline Super Admin recovery now also revoke the user's scoped API tokens (audited with a count); deactivated users' tokens are rejected; other users' tokens are untouched (backend/tests/test_auth_recovery_revocation.py)",
+          "evidence": "Backend draft [PR #413](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/413), exact head `167c5461549cdaa05a7fba2d3473d0b20743febe`, adds fail-closed configured WebAuthn enrollment/session step-up; Linux/Windows each passed 1,140 tests/1 warning and frontend/security/browser/commercial/live checks passed. UI draft [PR #423](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/423), exact head `1cb742cfe0a46c646f43debe664f21b635cd260a`, is stacked on #413. Exact-head isolated checks passed: `node --check frontend/loginux.js` exit 0; `node --test scripts/tests/test_loginux_ui.cjs` 6 passed/0 failed. No GitHub workflows are attached to this feature-base PR. S1.13 remains IN PROGRESS pending #413 integration, browser authenticator interoperability and authorized production RP/origin validation. Draft UI follow-up [PR #429](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/429), exact head `5ca2ea8ee08ef6e8a26372699c3a843da5027aa1`, adds owner-scoped read-only token list/create/revoke controls and one-time secret disclosure safeguards on #423. Exact isolated Windows checks: `node --check frontend/loginux.js` exit 0; `node --test scripts/tests/test_loginux_ui.cjs` 9 passed/0 failed. No feature-base workflow is attached. Remains IN PROGRESS pending #412/#413 integration, browser authenticator interoperability and production configuration. 2026-12-16 exact-head CI refresh for PR #413 (167c5461549cdaa05a7fba2d3473d0b20743febe): commercial success (run 49009648123), browser success (run 49009648096), backend success (run 49009648024), frontend success (run 49009648021), security success (run 49009648067), live network success (run 49009648198). Current exact-head audit 2026-12-17: PR #423 (https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/423) head 1cb742cfe0a46c646f43debe664f21b635cd260a, base feat/s1-13-passkey-stepup, state open, merged false; CI no exact-head workflows. No exact-head run; base-branch results do not verify this commit. Current exact-head audit 2026-12-17: PR #429 (https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/429) head 5ca2ea8ee08ef6e8a26372699c3a843da5027aa1, base feat/s1-13-passkey-management-ui, state open, merged false; CI no exact-head workflows. No exact-head run; base-branch results do not verify this commit.; Merged to main 2026-12-17 via integration #492/#493: #412, #413, #423, #429; CI and full backend/UI suites green; 2026-12-17: #412/#413/#423/#429 merged to main via #492/#493. Recovery gap fixed: password recovery, administrator 'revoke all sessions', administrator MFA reset and offline Super Admin recovery now also revoke the user's scoped API tokens (audited with a count); deactivated users' tokens are rejected; other users' tokens are untouched (backend/tests/test_auth_recovery_revocation.py); 2026-12-17: S1.13.01 suspicious sign-in signals merged (see subtask)",
           "active_execution": {
             "agent_id": "/root/frontend_s68",
             "role": "Frontend Engineering",
@@ -281,9 +281,9 @@
             {
               "id": "S1.13.01",
               "title": "Suspicious account activity detection",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-17: backend/app/account_signals.py compares each full sign-in with the user's last 90 days (new browser/OS family, new /24 or /48 network, 3+ failed password/MFA attempts in 24 h, sessions from 3+ networks); first sign-in builds the baseline; signals go to the audit log and account_security_events (network prefix and device family only), are returned as sign_in_alert at sign-in, listed and acknowledged under /api/v1/auth/security-events, and visible organisation-wide to the Super Admin. Nothing is blocked automatically. Tests: backend/tests/test_account_signals.py",
+              "next": "Show sign_in_alert and the security events list in the workspace UI; then an owner production check"
             }
           ]
         },
@@ -10327,7 +10327,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 20.86,
     "subtasks": 329,
-    "subtask_weighted_completion_pct": 2.22,
+    "subtask_weighted_completion_pct": 2.4,
     "parent_status_counts": {
       "ACCEPTED": 60,
       "CODE COMPLETE": 29,
@@ -10336,8 +10336,8 @@
       "TESTING": 5
     },
     "subtask_status_counts": {
-      "NOT STARTED": 309,
-      "CODE COMPLETE": 1,
+      "NOT STARTED": 308,
+      "CODE COMPLETE": 2,
       "IN PROGRESS": 17,
       "TESTING": 2
     }
