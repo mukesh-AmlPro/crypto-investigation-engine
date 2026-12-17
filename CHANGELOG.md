@@ -46,6 +46,11 @@
 - Add three synthetic golden cases for a known path, incomplete history, and ambiguous shortest paths. These fixtures are not real investigations and do not establish statistical or provider accuracy.
 
 
+## 2026-12-12 — Monitoring confirmation depth (S2.10, partial)
+
+- Monitoring alerts now include evidence-qualified observed confirmation depth for EVM, UTXO and TRON transfers when provider data supplies confirmed status and numeric heights. The value is explicitly not a finality guarantee; unsupported or mismatched heights remain unknown.
+
+
 ## 2026-12-04 — Cinematic public home page
 
 - New hero, "See Beyond Transactions. Uncover the Hidden Flow.", with a lightweight rotating 3D dotted globe (canvas, no library). It is labelled as an illustration and respects reduced motion.
