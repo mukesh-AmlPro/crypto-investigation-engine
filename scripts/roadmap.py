@@ -61,22 +61,10 @@ def pct_cell(items: list[dict], weights: dict) -> str:
     return f"{percent(items, weights)}% {bar(percent(items, weights))}" if items else "—"
 
 
-GREEN, YELLOW = 80, 40  # percent thresholds for the colour of a progress bar
-
-
-STATUS_DOT = {"ACCEPTED": "🟢", "TESTING": "🟡", "CODE COMPLETE": "🟡", "IN PROGRESS": "🟡",
-              "BLOCKED": "🔴", "NOT STARTED": "🔴"}
-
-
-def colour(p: int) -> str:
-    """Traffic-light dot: green 80-100 %, yellow 40-79 %, red below 40 %."""
-    return "🟢" if p >= GREEN else "🟡" if p >= YELLOW else "🔴"
-
-
 def bar(p: int) -> str:
-    filled = round(p / 10)
-    block = "🟩" if p >= GREEN else "🟨" if p >= YELLOW else "🟥"
-    return colour(p) + " " + block * filled + "⬜" * (10 - filled)
+    """Colour-free ten-step bar; percentages remain the source of truth."""
+    filled = max(0, min(10, round(p / 10)))
+    return "▓" * filled + "░" * (10 - filled)
 
 
 def render(data: dict) -> str:
@@ -92,8 +80,7 @@ def render(data: dict) -> str:
         "",
         f"## Overall: {overall}% {bar(overall)}",
         "",
-        f"Colours: 🟢 {GREEN}–100% · 🟡 {YELLOW}–{GREEN - 1}% · 🔴 below {YELLOW}%. "
-        "Item status: 🟢 accepted · 🟡 in progress, built or testing · 🔴 not started or blocked",
+        "Monochrome view: percentages and bars show progress; status labels give the actual verification stage.",
         "",
         " · ".join(f"{s}: {counts.get(s, 0)}" for s in ORDER) + f" · total items: {len(all_items)}",
         "",
@@ -137,7 +124,7 @@ def render(data: dict) -> str:
         out += ["", f'<a id="{s["id"].lower()}"></a>', f"## {s['id']} {s['name']}: {p}%{sub}", "",
                 "| ID | Wave | Priority | Item | Status | Evidence | Next step |", "|---|---|---|---|---|---|---|"]
         for i in s["items"]:
-            cells = [i["id"], i.get("wave", "v1"), i.get("priority", "—"), i["title"], f"{STATUS_DOT[i['status']]} **{i['status']}**",
+            cells = [i["id"], i.get("wave", "v1"), i.get("priority", "—"), i["title"], f"**{i['status']}**",
                      i.get("evidence", "—"), i.get("next", "—")]
             out.append("| " + " | ".join(str(x).replace("|", "/") for x in cells) + " |")
     blocked = [i for i in all_items if i["status"] == "BLOCKED"]
