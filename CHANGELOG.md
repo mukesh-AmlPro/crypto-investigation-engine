@@ -39,6 +39,13 @@
 - The authenticated Data transparency centre now shows the latest stored per-network status, block, check time, and coarse capability-check results without exposing raw provider errors or initiating new requests. Historical source health and provider-lag telemetry remain outstanding.
 
 
+- S2.11 in progress: extend deterministic synthetic goldens to cover clustering evidence, ambiguity, missing history and excluded transfers.
+
+## 2026-12-12 — Trace accuracy goldens (S2.11, partial)
+
+- Add three synthetic golden cases for a known path, incomplete history, and ambiguous shortest paths. These fixtures are not real investigations and do not establish statistical or provider accuracy.
+
+
 ## 2026-12-04 — Cinematic public home page
 
 - New hero, "See Beyond Transactions. Uncover the Hidden Flow.", with a lightweight rotating 3D dotted globe (canvas, no library). It is labelled as an illustration and respects reduced motion.

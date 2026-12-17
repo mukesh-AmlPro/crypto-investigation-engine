@@ -1,0 +1,175 @@
+[
+  {
+    "id": "CLUSTER-GOLDEN-001",
+    "kind": "shared_native_funder",
+    "description": "Synthetic common externally owned account sends confirmed native ETH to a seed and one peer.",
+    "network": "ethereum",
+    "symbol": "ETH",
+    "seed": "0x1111111111111111111111111111111111111111",
+    "funder": "0x2222222222222222222222222222222222222222",
+    "seed_transfers": [
+      {
+        "tx": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "from": "0x2222222222222222222222222222222222222222",
+        "to": "0x1111111111111111111111111111111111111111",
+        "status": "success",
+        "asset": "ETH",
+        "kind": "native"
+      }
+    ],
+    "funder_transfers": [
+      {
+        "tx": "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "from": "0x2222222222222222222222222222222222222222",
+        "to": "0x3333333333333333333333333333333333333333",
+        "status": "success",
+        "asset": "ETH",
+        "kind": "native"
+      }
+    ],
+    "seed_complete": true,
+    "funder_complete": true,
+    "expected_coverage": "COMPLETE",
+    "expected": [
+      {
+        "address": "0x3333333333333333333333333333333333333333",
+        "confidence": "low",
+        "classification": "HEURISTIC",
+        "shared_funder_count": 1,
+        "evidence_count": 1
+      }
+    ]
+  },
+  {
+    "id": "CLUSTER-GOLDEN-002",
+    "kind": "missing_funder_history",
+    "description": "Partial funder history with no observed peer must remain partial and produce no candidate.",
+    "network": "ethereum",
+    "symbol": "ETH",
+    "seed": "0x1111111111111111111111111111111111111111",
+    "funder": "0x2222222222222222222222222222222222222222",
+    "seed_transfers": [
+      {
+        "tx": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "from": "0x2222222222222222222222222222222222222222",
+        "to": "0x1111111111111111111111111111111111111111",
+        "status": "success",
+        "asset": "ETH",
+        "kind": "native"
+      }
+    ],
+    "funder_transfers": [],
+    "seed_complete": true,
+    "funder_complete": false,
+    "funder_next_cursor": "cursor-2",
+    "expected_coverage": "PARTIAL",
+    "expected": []
+  },
+  {
+    "id": "CLUSTER-GOLDEN-003",
+    "kind": "ambiguous_shared_funder",
+    "description": "A shared distributor funds two peers; both are returned only as low-confidence heuristics.",
+    "network": "ethereum",
+    "symbol": "ETH",
+    "seed": "0x1111111111111111111111111111111111111111",
+    "funder": "0x2222222222222222222222222222222222222222",
+    "seed_transfers": [
+      {
+        "tx": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "from": "0x2222222222222222222222222222222222222222",
+        "to": "0x1111111111111111111111111111111111111111",
+        "status": "success",
+        "asset": "ETH",
+        "kind": "native"
+      }
+    ],
+    "funder_transfers": [
+      {
+        "tx": "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "from": "0x2222222222222222222222222222222222222222",
+        "to": "0x3333333333333333333333333333333333333333",
+        "status": "success",
+        "asset": "ETH",
+        "kind": "native"
+      },
+      {
+        "tx": "0xcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "from": "0x2222222222222222222222222222222222222222",
+        "to": "0x4444444444444444444444444444444444444444",
+        "status": "success",
+        "asset": "ETH",
+        "kind": "native"
+      }
+    ],
+    "seed_complete": true,
+    "funder_complete": true,
+    "expected_coverage": "COMPLETE",
+    "expected": [
+      {
+        "address": "0x3333333333333333333333333333333333333333",
+        "confidence": "low",
+        "classification": "HEURISTIC",
+        "shared_funder_count": 1,
+        "evidence_count": 1
+      },
+      {
+        "address": "0x4444444444444444444444444444444444444444",
+        "confidence": "low",
+        "classification": "HEURISTIC",
+        "shared_funder_count": 1,
+        "evidence_count": 1
+      }
+    ]
+  },
+  {
+    "id": "CLUSTER-GOLDEN-004",
+    "kind": "excluded_failed_token_and_contract",
+    "description": "Failed, token, and contract-origin transfers are not treated as confirmed native-funder relationships.",
+    "network": "ethereum",
+    "symbol": "ETH",
+    "seed": "0x1111111111111111111111111111111111111111",
+    "funder": "0x2222222222222222222222222222222222222222",
+    "seed_transfers": [
+      {
+        "tx": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "from": "0x2222222222222222222222222222222222222222",
+        "to": "0x1111111111111111111111111111111111111111",
+        "status": "success",
+        "asset": "ETH",
+        "kind": "native"
+      }
+    ],
+    "funder_transfers": [
+      {
+        "tx": "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "from": "0x2222222222222222222222222222222222222222",
+        "to": "0x3333333333333333333333333333333333333333",
+        "status": "failed",
+        "asset": "ETH",
+        "kind": "native"
+      },
+      {
+        "tx": "0xcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "from": "0x2222222222222222222222222222222222222222",
+        "to": "0x4444444444444444444444444444444444444444",
+        "status": "success",
+        "asset": "USDC",
+        "kind": "token",
+        "contract": "0x9999999999999999999999999999999999999999"
+      },
+      {
+        "tx": "0xdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "from": "0x2222222222222222222222222222222222222222",
+        "to": "0x5555555555555555555555555555555555555555",
+        "status": "success",
+        "asset": "ETH",
+        "kind": "native",
+        "contract": "0x8888888888888888888888888888888888888888"
+      }
+    ],
+    "seed_complete": true,
+    "funder_complete": true,
+    "expected_coverage": "COMPLETE",
+    "expected": []
+  }
+]
