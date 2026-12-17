@@ -233,3 +233,38 @@ def test_snapshot_rejects_lone_surrogate_with_validation_error(client_case):
                            headers={"content-type": "application/json"})
     assert response.status_code == 422
     assert list(vault_root().rglob("*.enc")) == []
+
+
+def test_tenant_storage_ceiling_refuses_before_writing_and_frees_on_delete(client_case, monkeypatch):
+    """S1.16 zero-spend: total live evidence per organisation is capped so the free volume never fills up."""
+    client, case_id = client_case
+    monkeypatch.setenv("AMLPRO_EVIDENCE_TENANT_MAX_BYTES", str(len(PAYLOAD) * 2))
+    first = _upload(client, case_id)
+    assert first.status_code == 201
+    assert _upload(client, case_id).status_code == 201
+    stored = len(list(vault_root().rglob("*.enc")))
+    refused = _upload(client, case_id)
+    assert refused.status_code == 413
+    detail = refused.json()["detail"]
+    assert detail["code"] == "evidence_storage_limit_reached"
+    assert detail["used_bytes"] == len(PAYLOAD) * 2 and detail["limit_bytes"] == len(PAYLOAD) * 2
+    assert len(list(vault_root().rglob("*.enc"))) == stored  # nothing written for the refused file
+    from app.db import connect
+    with connect() as db:
+        assert db.execute("SELECT COUNT(*) FROM audit_log WHERE action='evidence.storage_limit_reached'").fetchone()[0] == 1
+
+    # Deleting evidence that is past retention frees its space for new uploads.
+    with sqlite3.connect(os.environ["AMLPRO_CASES_DB_PATH"]) as db:
+        db.execute("UPDATE evidence_files SET retention_until='2000-01-01T00:00:00+00:00'")
+    assert client.delete(f"/api/v1/cases/{case_id}/evidence/files/{first.json()['id']}").status_code == 200
+    assert _upload(client, case_id).status_code == 201
+
+
+def test_tenant_storage_limit_setting_is_bounded(monkeypatch):
+    from app.evidence_vault import tenant_storage_limit_bytes
+    monkeypatch.delenv("AMLPRO_EVIDENCE_TENANT_MAX_BYTES", raising=False)
+    assert tenant_storage_limit_bytes() == 1024 ** 3
+    monkeypatch.setenv("AMLPRO_EVIDENCE_TENANT_MAX_BYTES", "0")
+    assert tenant_storage_limit_bytes() == 1
+    monkeypatch.setenv("AMLPRO_EVIDENCE_TENANT_MAX_BYTES", "plenty")
+    assert tenant_storage_limit_bytes() == 1024 ** 3

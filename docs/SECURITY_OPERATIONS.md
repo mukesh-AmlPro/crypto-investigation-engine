@@ -19,6 +19,7 @@ The service **refuses to start** in production (`ENVIRONMENT=production`) if a r
 | `AMLPRO_SESSION_HOURS` | optional | Session lifetime, default 8 |
 | `AMLPRO_API_RATE_LIMIT_PER_MINUTE` | optional | Default 600 per client IP in production; `0` disables |
 | `AMLPRO_PROVIDER_CALL_BUDGET_PER_REQUEST` | optional | Default 1000 (1–20000). Every outbound provider attempt in one API request, retries included, counts against it; when used up the request stops with 503 `provider_budget_exhausted`. Usage is in the `X-AMLPro-Provider-Calls` response header |
+| `AMLPRO_EVIDENCE_TENANT_MAX_BYTES` | optional | Default 1 GiB. Total live evidence per organisation; an upload that would exceed it is refused with 413 `evidence_storage_limit_reached` before anything is written, and the refusal is audited. Deleting evidence past retention frees space. Keep it below the free volume size |
 | `AMLPRO_EVIDENCE_MAX_BYTES` | optional | Default 26214400 (25 MB) |
 | `AMLPRO_EVIDENCE_RETENTION_DAYS` | optional | Default 2555 (~7 years) |
 | `AMLPRO_AUDIT_CHECKPOINT_INTERVAL` | optional | Automatic checkpoint every N audit entries, default 100 |

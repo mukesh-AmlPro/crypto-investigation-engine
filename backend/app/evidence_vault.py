@@ -38,6 +38,37 @@ def max_upload_bytes() -> int:
     return int(os.getenv("AMLPRO_EVIDENCE_MAX_BYTES", str(25 * 1024 * 1024)))
 
 
+def tenant_storage_limit_bytes() -> int:
+    """Zero-spend storage ceiling (S1.16): total live evidence per organisation, so the free volume never
+    fills up or forces a paid storage upgrade. Default 1 GiB; 0 or less is treated as 1 byte (uploads refused)."""
+    raw = os.getenv("AMLPRO_EVIDENCE_TENANT_MAX_BYTES", "").strip()
+    try:
+        value = int(raw) if raw else 1024 ** 3
+    except ValueError:
+        value = 1024 ** 3
+    return max(1, value)
+
+
+def tenant_storage_used(db: sqlite3.Connection, tenant_id: str) -> int:
+    return int(db.execute("SELECT COALESCE(SUM(size_bytes),0) FROM evidence_files WHERE tenant_id=? AND deleted_at IS NULL",
+                          (tenant_id,)).fetchone()[0])
+
+
+def _enforce_tenant_storage(db: sqlite3.Connection, tenant_id: str, incoming: int, user: dict, case_id: str,
+                            audit_refusal: bool = True) -> None:
+    limit, used = tenant_storage_limit_bytes(), tenant_storage_used(db, tenant_id)
+    if used + incoming > limit:
+        if audit_refusal:
+            audit.record_standalone("evidence.storage_limit_reached", actor=user, outcome="denied", target_type="case",
+                                    target_id=case_id, details={"used_bytes": used, "incoming_bytes": incoming,
+                                                                "limit_bytes": limit})
+        raise HTTPException(status_code=413, detail={
+            "code": "evidence_storage_limit_reached", "used_bytes": used, "incoming_bytes": incoming,
+            "limit_bytes": limit,
+            "message": "Your organisation's evidence storage is full. Delete evidence that is past retention or ask "
+                       "the Super Admin to raise AMLPRO_EVIDENCE_TENANT_MAX_BYTES within the free storage available."})
+
+
 def retention_days() -> int:
     return int(os.getenv("AMLPRO_EVIDENCE_RETENTION_DAYS", "2555"))  # ~7 years
 
@@ -191,6 +222,9 @@ async def upload_evidence_file(case_id: str, file: UploadFile = File(...),
         chunks.append(chunk)
     if size == 0:
         raise HTTPException(status_code=400, detail="Evidence file is empty")
+    with connect() as db:
+        ensure_vault_schema(db)
+        _enforce_tenant_storage(db, case["tenant_id"], size, user, case_id)
     data = b"".join(chunks)
     digest = hasher.hexdigest()
     filename = safe_filename(file.filename)
@@ -224,6 +258,8 @@ async def upload_evidence_file(case_id: str, file: UploadFile = File(...),
         with connect() as db:
             ensure_vault_schema(db)
             ensure_case(db, case_id, user)
+            # Recheck just before recording: another upload may have finished while this file was scanned.
+            _enforce_tenant_storage(db, case["tenant_id"], size, user, case_id, audit_refusal=False)
             insert_case_evidence(
                 db, evidence_id=evidence_id, case_id=case_id, evidence_type="file",
                 label=label or filename, reference=f"sha256:{digest}", description=description,
