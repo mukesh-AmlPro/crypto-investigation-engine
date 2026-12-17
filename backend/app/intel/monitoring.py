@@ -729,6 +729,11 @@ async def background_loop():
             await run_monitoring()
         except Exception as exc:
             log.warning("monitoring run failed: %s", type(exc).__name__)
+        try:  # S6.18: retry failed channel deliveries whose time has come
+            from app.intel.alert_channels import retry_due
+            await asyncio.to_thread(retry_due)
+        except Exception as exc:
+            log.warning("alert delivery retry failed: %s", type(exc).__name__)
         try:  # S6.19.03: once per UTC day, only for investigators who asked for it
             from app.intel import digest
             await asyncio.to_thread(digest.send_due)
@@ -1122,6 +1127,18 @@ def _get_alert(db, alert_id, user):
     if row is None:
         raise HTTPException(status_code=404, detail="Alert not found")
     return row
+
+
+@router.get("/alerts/{alert_id}/deliveries")
+def alert_deliveries(alert_id: str, user=Depends(get_current_user)):
+    """Delivery verification (S6.18): which channels received this alert, attempts and pending retries."""
+    from app.intel.alert_channels import deliveries_for
+    with connect() as db:
+        ensure_schema(db)
+        _get_alert(db, alert_id, user)
+        return {"alert_id": alert_id, "deliveries": deliveries_for(db, alert_id),
+                "note": "In-app alerts are always kept; channels are retried up to three times (1, 5 and 30 minutes) on "
+                        "network errors, rate limits and server errors."}
 
 
 @router.get("/alerts/{alert_id}")

@@ -8,11 +8,11 @@ Expanded V2 strategy and acceptance gates: [V2 mission](docs/roadmap/V2_MISSION.
 
 100 researched future-crypto-crime features mapped to existing granular tracker IDs: [feature coverage crosswalk](docs/roadmap/FUTURE_THREAT_FEATURE_COVERAGE.md).
 
-## Overall: 44.55% ▓▓▓▓░░░░░░
+## Overall: 44.83% ▓▓▓▓░░░░░░
 
 Monochrome progress bars and percentages; status labels indicate verification stage.
 
-ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 34 · IN PROGRESS: 32 · BLOCKED: 0 · NOT STARTED: 80 · total items: 211
+ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 35 · IN PROGRESS: 32 · BLOCKED: 0 · NOT STARTED: 79 · total items: 211
 
 Percentages are calculated from status weights, not estimated: NOT STARTED = 0.00%, IN PROGRESS = 30.00%, BLOCKED = 0.00%, CODE COMPLETE = 60.00%, TESTING = 80.00%, ACCEPTED = 100.00%. Code being complete is not the same as being accepted: ACCEPTED needs CI tests plus a production check with real data.
 
@@ -21,7 +21,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | Wave | Meaning | Items | Progress | Stage |
 |---|---|---|---|---|
 | v1 | Original roadmap: built and accepted in production. | 59 | 100.00% ▓▓▓▓▓▓▓▓▓▓ | Done (accepted in production) |
-| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 152 | 23.03% ▓▓░░░░░░░░ | Started |
+| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 152 | 23.42% ▓▓░░░░░░░░ | Started |
 
 ## Sections
 
@@ -32,7 +32,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | [S3 AMLPro Trace](#s3) | 45.45% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 25.00% ▓▓░░░░░░░░ | Started | 6 | 2 | 3 | 2 | 0 | 9 |
 | [S4 AMLPro Explorer](#s4) | 43.33% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 15.00% ▓▓░░░░░░░░ | Started | 5 | 0 | 1 | 3 | 0 | 6 |
 | [S5 AMLPro DeFi](#s5) | 42.50% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 23.33% ▓▓░░░░░░░░ | Started | 3 | 0 | 3 | 1 | 0 | 5 |
-| [S6 AMLPro Monitor](#s6) | 54.74% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 33.85% ▓▓▓░░░░░░░ | Building | 6 | 1 | 6 | 0 | 0 | 6 |
+| [S6 AMLPro Monitor](#s6) | 57.89% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 38.46% ▓▓▓▓░░░░░░ | Building | 6 | 1 | 7 | 0 | 0 | 5 |
 | [S7 AMLPro Risk](#s7) | 46.09% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 22.50% ▓▓░░░░░░░░ | Started | 7 | 0 | 5 | 2 | 0 | 9 |
 | [S8 AMLPro Cases and workspace](#s8) | 38.50% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 18.00% ▓▓░░░░░░░░ | Started | 5 | 0 | 3 | 3 | 0 | 9 |
 | [S9 AMLPro Assistant and LLM engine](#s9) | 45.71% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 24.00% ▓▓░░░░░░░░ | Started | 4 | 0 | 4 | 0 | 0 | 6 |
@@ -276,7 +276,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S5.12.08 | v2 | P2 | ↳ DAO treasury reconciliation report | **NOT STARTED** | — | Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
 
 <a id="s6"></a>
-## S6 AMLPro Monitor: 54.74% · v1 100.00% · v2 33.85% (Building)
+## S6 AMLPro Monitor: 57.89% · v1 100.00% · v2 38.46% (Building)
 
 | ID | Wave | Priority | Item | Status | Evidence | Next step | Expanded V2 acceptance / UI requirements |
 |---|---|---|---|---|---|---|---|
@@ -325,7 +325,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S6.17.01 | v2 | P1 | ↳ Threat feed freshness | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |
 | S6.17.02 | v2 | P1 | ↳ Campaign alert deduplication | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |
 | S6.17.03 | v2 | P1 | ↳ Early-warning lead time | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |
-| S6.18 | v2 | P1 | Response and delivery reliability | **NOT STARTED** | — | Alert-to-case, delivery verification, retries and authorised sharing | — |
+| S6.18 | v2 | P1 | Response and delivery reliability | **CODE COMPLETE** | 2026-12-18: every channel delivery of an alert is recorded per channel (attempts, status, delivered time); transient failures (network errors, timeouts, HTTP 429 and 5xx) are retried by the monitoring loop after 1, 5 and 30 minutes, permanent ones (refused targets, 4xx) are not; GET /api/v1/monitoring/alerts/{id}/deliveries (alert owner only) and a 'Delivery' button verify it. Alert-to-case (existing) and authorised sharing of saved investigations (existing /api/v1/shares) complete the scope. Tests: backend/tests/test_alert_delivery.py, scripts/tests/test_digest_ui.cjs | Owner production check with a real Slack, Discord, Telegram or webhook channel | — |
 | S6.18.01 | v2 | P1 | ↳ Alert acknowledgement and escalation | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |
 | S6.18.02 | v2 | P1 | ↳ Case-specific alert escalation | **NOT STARTED** | — | Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
 | S6.18.03 | v2 | P1 | ↳ Microsoft Teams integration | **NOT STARTED** | — | Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
