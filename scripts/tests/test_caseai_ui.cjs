@@ -22,3 +22,11 @@ test('citations render, removed sentences and flags are shown, text is escaped',
 test('no save button when nothing survived validation', () => {
   assert.doesNotMatch(ux.resultHtml({provider: 'p', model: 'm', summary: '', evidence: []}), /caiSave/);
 });
+
+test('instruction-like evidence is reported to the analyst and escaped (S9.13.01)', () => {
+  const html = ux.resultHtml({provider: 'p', model: 'm', summary: 'x [E1].', evidence: [],
+    prompt_injection_review: [{evidence_id: 'E3', reasons: ['override', '<script>']}]});
+  assert.match(html, /Instruction-like text was found in 1 evidence item\(s\)/);
+  assert.match(html, /E3 \(override, &lt;script>\)/);
+  assert.doesNotMatch(ux.resultHtml({provider: 'p', model: 'm', summary: 'x', evidence: []}), /Instruction-like/);
+});

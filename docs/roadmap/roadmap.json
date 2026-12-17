@@ -7760,7 +7760,7 @@
         {
           "id": "S9.13",
           "title": "AI governance and deterministic fallback",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
           "next": "Audit model and evidence, protect case data, test prompt injection and hallucinations; extend S9.4",
@@ -7768,9 +7768,9 @@
             {
               "id": "S9.13.01",
               "title": "Imported intelligence prompt-injection safeguards",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-18: backend/app/intel/prompt_guard.py sends the AI model only a sanitised copy of the evidence (invisible/control characters removed, forged [E#] citations turned into (E#), chat role markers and code fences defused) and marks items with instruction-like wording (override, role change, prompt/secret extraction, role markers, action requests, forged citations, hidden characters) as untrusted quoted data; the summary response lists them as prompt_injection_review, the audit records the count and the case AI panel tells the analyst. Stored evidence is never changed. Tests: backend/tests/test_prompt_guard.py, scripts/tests/test_caseai_ui.cjs",
+              "next": "Owner production check with a hosted free-tier model, once one is configured"
             },
             {
               "id": "S9.13.02",
@@ -7793,7 +7793,8 @@
               "evidence": "—",
               "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
             }
-          ]
+          ],
+          "evidence": "2026-12-18: S9.13.01 prompt-injection safeguards merged (see subtask)"
         },
         {
           "id": "S9.14",
@@ -10324,21 +10325,21 @@
     "updated": "2026-12-17",
     "total_entries": 540,
     "parent_tasks": 211,
-    "parent_weighted_completion_pct": 43.13,
+    "parent_weighted_completion_pct": 43.27,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 21.05,
+    "v2_parent_weighted_completion_pct": 21.25,
     "subtasks": 329,
-    "subtask_weighted_completion_pct": 2.95,
+    "subtask_weighted_completion_pct": 3.13,
     "parent_status_counts": {
       "ACCEPTED": 60,
       "CODE COMPLETE": 29,
-      "IN PROGRESS": 32,
-      "NOT STARTED": 85,
+      "IN PROGRESS": 33,
+      "NOT STARTED": 84,
       "TESTING": 5
     },
     "subtask_status_counts": {
-      "NOT STARTED": 305,
-      "CODE COMPLETE": 5,
+      "NOT STARTED": 304,
+      "CODE COMPLETE": 6,
       "IN PROGRESS": 17,
       "TESTING": 2
     }
