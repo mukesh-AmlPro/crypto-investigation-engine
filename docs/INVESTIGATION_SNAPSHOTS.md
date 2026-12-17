@@ -25,3 +25,9 @@ A successful response includes `snapshot_id` (the evidence file id), `evidence_i
 Snapshot bytes use the existing encrypted evidence vault, retention deadline, case authorization, integrity verification, and legal-hold controls. This endpoint does not modify a saved investigation in place and does not assert that graph relationships prove common ownership or wrongdoing. The investigator must review the graph before freezing it.
 
 The evidence ledger also records the snapshot source label, server retrieval time, snapshot capture time, digest integrity state, and limitations. Its `verification_status` describes vault hash integrity only; it does not validate the graph's provenance or assertions. See [CASE_EVIDENCE_PROVENANCE.md](CASE_EVIDENCE_PROVENANCE.md) for the complete metadata contract.
+
+## Investigator workflow
+
+From the Explorer flow canvas, choose **Freeze graph to case evidence**, enter an existing case ID, and confirm the current graph summary. The server remains authoritative for case visibility, edit permission, and case status; the UI does not create a case or bypass these checks. A successful response displays the returned snapshot ID, SHA-256 digest, and size when available.
+
+The frozen payload retains the current canvas nodes and retrieved transfer records. Transfers are labelled as observed transfer records; analyst bridge links and memos are stored in separate fields. This distinction preserves analyst annotations without presenting them as provider-observed transfers. The investigator should review the graph before submission. A snapshot records the submitted graph state and does not establish ownership, control, or wrongdoing.
