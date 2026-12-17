@@ -175,3 +175,6 @@ jobs:
 
       - name: Run trace-weighted exposure UI regressions
         run: node --test scripts/tests/test_trace_exposure_ui.cjs
+
+      - name: Run transaction execution replay UI regressions
+        run: node --test scripts/tests/test_execution_replay_ui.cjs
