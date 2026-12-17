@@ -112,6 +112,10 @@
 <form id="scForm" class="grid" style="gap:10px"><div class="formrow"><select class="field select" id="scNet" aria-label="Network"></select><label class="hint"><input type="checkbox" id="scExposure" checked> Check direct exposure (recent transfers)</label><label class="hint"><input type="checkbox" id="scIndirect"> Indirect exposure (2 hops, single address only)</label></div>
 <textarea class="field" id="scAddrs" rows="4" placeholder="Addresses, one per line" required style="font-family:ui-monospace,monospace"></textarea><div class="formrow"><button class="btn" type="submit" id="scGo">Screen</button><button class="btn secondary hidden" type="button" id="scCsv">Download CSV</button></div></form>
 <div class="notice">No direct match does not mean low risk. Matching is exact and network-aware; addresses are never fuzzy-matched.</div><div id="scResult" class="mt"></div></div>
+<div class="card mt" id="sdCard"><div class="sectionhead"><div><h2>Addresses from a document</h2><small>Find the blockchain addresses in a text, CSV, Word or Excel file, check them, then screen them.</small></div></div>
+<form id="sdForm" class="grid" style="gap:10px"><div class="formrow"><input class="field" id="sdFile" type="file" accept=".txt,.csv,.tsv,.docx,.xlsx" aria-label="Document"><button class="btn secondary" type="submit" id="sdGo">Find addresses</button></div>
+<label class="hint"><input type="checkbox" id="sdOk"> I am authorised to use this document</label></form>
+<p class="hint">Up to 2 MB. The file is read once and not saved. PDFs and pictures are not supported.</p><p class="hint" id="sdStatus" role="status" aria-live="polite"></p><div id="sdResult" class="mt"></div></div>
 <div class="card mt" id="sqCard"><div class="sectionhead"><div><h2>Screening queue</h2><small>Addresses you have screened, most serious result first. An entry leaves the queue when an analyst review is recorded and returns if new evidence appears.</small></div></div>
 <div class="formrow"><select class="field" id="sqState" aria-label="Queue view"><option value="open">Waiting for review</option><option value="reviewed">Reviewed</option><option value="all">All screened addresses</option></select><button class="btn secondary" type="button" id="sqRefresh">Refresh</button><span class="hint" id="sqCounts" role="status"></span></div>
 <div id="sqList" class="mt"></div><div class="formrow"><button class="btn secondary hidden" type="button" id="sqPrev">Previous</button><span class="hint" id="sqPage"></span><button class="btn secondary hidden" type="button" id="sqNext">Next</button></div><div id="sqReview" class="mt"></div><p class="hint" id="sqNote"></p></div>
@@ -245,6 +249,7 @@
 <script src="clusters.js" defer></script>
 <script src="screening.js" defer></script>
 <script src="screening-import.js" defer></script>
+<script src="screening-document.js" defer></script>
 <script src="screening-dispositions.js" defer></script>
 <script src="screening-queue.js" defer></script>
 <script src="utilities.js" defer></script>

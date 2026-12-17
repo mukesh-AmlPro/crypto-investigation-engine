@@ -1,7 +1,7 @@
 'use strict';
 (function () {
   const MAX_BYTES = 128 * 1024;
-  const MAX_ADDRESSES = 25; // Same batch size as ScreenIn on the address screening route.
+  const MAX_ADDRESSES = 200; // Same list size as MAX_LIST in screening.js, which sends it in batches.
   const addresses = document.getElementById('scAddrs');
   if (!addresses) return;
 
@@ -51,7 +51,7 @@
       const address = row[column]?.trim();
       if (!address || /[\s,;]/.test(address)) throw new Error('Each address cell must contain one address.');
       values.add(address);
-      if (values.size > MAX_ADDRESSES) throw new Error(`Screen up to ${MAX_ADDRESSES} addresses per batch.`);
+      if (values.size > MAX_ADDRESSES) throw new Error(`Screen up to ${MAX_ADDRESSES} addresses at a time.`);
     }
     if (!values.size) throw new Error('The CSV contains no addresses.');
     return [...values];

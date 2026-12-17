@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated": "2026-12-17",
+  "updated": "2026-12-18",
   "status_weights": {
     "NOT STARTED": 0,
     "IN PROGRESS": 30,
@@ -6059,7 +6059,7 @@
           "wave": "v2",
           "priority": "P0",
           "next": "Wallet, transaction, deposit and withdrawal screening with explainable factors, source/use categories, screening history, unknown-vs-low, case evidence, disposition and API quotas.",
-          "evidence": "#406 f14fc627 covers the unknown-result presentation for wallet and transaction screening. Broader KYT integration remains open. 2026-12-16 current-head verification: PR #406 remains open/draft at `f14fc627012fc1b5e5cf0137eb37f750ef6c2fe1`; all six exact-head workflows pass (backend 49122659808, live 49122659784, frontend 49122659816, commercial 49122659773, security 49122659718, browser 49122659730). PR remains unmerged; broader KYT integration remains open. Status unchanged. 2026-12-18: S7.21.13 risk-ranked screening queue merged, with saved address screening history (see subtask)",
+          "evidence": "#406 f14fc627 covers the unknown-result presentation for wallet and transaction screening. Broader KYT integration remains open. 2026-12-16 current-head verification: PR #406 remains open/draft at `f14fc627012fc1b5e5cf0137eb37f750ef6c2fe1`; all six exact-head workflows pass (backend 49122659808, live 49122659784, frontend 49122659816, commercial 49122659773, security 49122659718, browser 49122659730). PR remains unmerged; broader KYT integration remains open. Status unchanged. 2026-12-18: S7.21.13 risk-ranked screening queue merged, with saved address screening history (see subtask); 2026-12-18: S7.21.12 bulk screening from CSV and documents merged (see subtask)",
           "subtasks": [
             {
               "id": "S7.21.01",
@@ -6141,9 +6141,9 @@
             {
               "id": "S7.21.12",
               "title": "Bulk screening from CSV and authorised documents",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-18: backend/app/intel/document_addresses.py (POST /api/v1/intel/screen/document) reads one text, CSV, .docx or .xlsx file up to 2 MB in memory, after the investigator confirms authorisation, and lists up to 200 addresses with every network whose validator accepts them and the line, paragraph or cell; failed checksums, hash-shaped values and every limit reached are reported; the file is not stored and the audit record holds only type, size, SHA-256 and counts. The investigator picks the network and the rows; the screening form now takes up to 200 addresses in metered batches of 25 and keeps finished results and the unscreened rest when a batch fails. CSV import (address column) raised from 25 to 200. Not covered: PDF, pictures, named accounts, one list across several networks. Tests: backend/tests/test_document_addresses.py, scripts/tests/test_screening_document_ui.cjs, scripts/tests/test_screening_import_ui.cjs",
+              "next": "Owner production check: read a Word or Excel file with test addresses, use them on one network and confirm the batch results and the remaining search allowance"
             },
             {
               "id": "S7.21.13",
@@ -10328,14 +10328,14 @@
   },
   "subtask_policy": "Separate acceptance tracking; no double counting in parent weighted scores. NOT STARTED means granular verification not recorded, not proof of absent code. Preserve parent evidence and require applicable child acceptance before parent acceptance.",
   "progress_summary": {
-    "updated": "2026-12-17",
+    "updated": "2026-12-18",
     "total_entries": 540,
     "parent_tasks": 211,
     "parent_weighted_completion_pct": 45.55,
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 24.41,
     "subtasks": 329,
-    "subtask_weighted_completion_pct": 4.95,
+    "subtask_weighted_completion_pct": 5.14,
     "parent_status_counts": {
       "ACCEPTED": 60,
       "CODE COMPLETE": 38,
@@ -10344,8 +10344,8 @@
       "TESTING": 5
     },
     "subtask_status_counts": {
-      "NOT STARTED": 294,
-      "CODE COMPLETE": 16,
+      "NOT STARTED": 293,
+      "CODE COMPLETE": 17,
       "IN PROGRESS": 17,
       "TESTING": 2
     }
