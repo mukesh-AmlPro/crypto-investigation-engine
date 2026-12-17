@@ -4764,10 +4764,11 @@
         {
           "id": "S6.12",
           "title": "Measured alert latency per network (block time to alert time)",
-          "status": "NOT STARTED",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Store block time on each alert; show median and p95"
+          "next": "Owner production check: Control centre → Data shows Alert delay once alerts exist",
+          "evidence": "2026-12-18: per-network alert latency (count, median, 90th percentile, worst; unmeasurable alerts counted separately) over the stored alert_delay_seconds (observed transfer timestamp to alert insertion) at GET /api/v1/admin/alert-latency and in the Control centre Data card. Tests: backend/tests/test_alert_latency.py, scripts/tests/test_provider_limits_ui.cjs"
         },
         {
           "id": "S6.13",
@@ -10327,16 +10328,16 @@
     "updated": "2026-12-17",
     "total_entries": 540,
     "parent_tasks": 211,
-    "parent_weighted_completion_pct": 44.27,
+    "parent_weighted_completion_pct": 44.55,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 22.63,
+    "v2_parent_weighted_completion_pct": 23.03,
     "subtasks": 329,
     "subtask_weighted_completion_pct": 4.41,
     "parent_status_counts": {
       "ACCEPTED": 60,
-      "CODE COMPLETE": 33,
+      "CODE COMPLETE": 34,
       "IN PROGRESS": 32,
-      "NOT STARTED": 81,
+      "NOT STARTED": 80,
       "TESTING": 5
     },
     "subtask_status_counts": {

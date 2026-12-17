@@ -29,6 +29,17 @@
       (c.last_refused_at ? ' (last ' + e(c.last_refused_at) + ')' : '') + '</p><p class="hint">' + e(c.note || '') + '</p>';
   }
 
+  // S6.12: measured time from an observed transfer to AMLPro's alert, per network.
+  function latencyHtml(l) {
+    if (!l) return '';
+    const sec = v => v === null || v === undefined ? '—' : (v >= 120 ? (v / 60).toFixed(1) + ' min' : v + ' s');
+    return '<h3>Alert delay · last ' + e(l.window_days) + ' days</h3>' +
+      ((l.networks || []).length ? table(['Network', 'Measured alerts', 'Median', '90th percentile', 'Worst', 'Not measurable'],
+        l.networks.map(n => [e(n.network), e(n.measured), e(sec(n.median_seconds)), e(sec(n.p90_seconds)), e(sec(n.max_seconds)), e(n.unmeasured)]))
+        : '<p class="hint">No monitoring alerts in this period.</p>') +
+      '<p class="hint">' + e(l.basis || '') + '. ' + e(l.note || '') + '</p>';
+  }
+
   async function load() {
     if (!(signedInUser && signedInUser.role === 'super_admin')) return;
     try {
@@ -61,7 +72,7 @@
         sanctions_addresses: s.active_addresses, sanctions_last_update: s.last_successful_update ? fmtTime(s.last_successful_update) : 'never',
         sanctions_data_stale: s.stale ? 'yes — update from OFAC' : 'no', audit_entries: d.audit.entries,
         last_audit_checkpoint: d.audit.last_checkpoint_at ? fmtTime(d.audit.last_checkpoint_at) : 'none'}) +
-        '<p class="hint"><a class="link" href="#sanctions">Sanctions data →</a></p>' + providerLimitsHtml(d.provider_limits) + capacityHtml(d.capacity);
+        '<p class="hint"><a class="link" href="#sanctions">Sanctions data →</a></p>' + providerLimitsHtml(d.provider_limits) + capacityHtml(d.capacity) + latencyHtml(d.alert_latency);
       $('ccBackup').innerHTML = kv({backup_folder: b.folder, backups_found: b.found,
         latest_backup: b.latest ? `${b.latest.name} (${fmtTime(b.latest.created_at)}, integrity ${b.latest.integrity}, audit chain ${b.latest.audit_chain_valid ? 'valid' : 'not verified'})` : 'none',
         ...d.retention}) + `<p class="hint">${e(b.note)} Create a backup on the server with: py start_amlpro.py backup</p>`;
