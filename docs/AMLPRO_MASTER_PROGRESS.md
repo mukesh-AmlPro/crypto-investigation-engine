@@ -40,15 +40,15 @@ Progress is status-weighted from stable task IDs; it is not a product accuracy o
 
 | Register | Total | Weighted completion | Accepted | Testing | Code complete | In progress | Blocked | Not started |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Parent tasks | 212 | 42.64% | 60 | 5 | 28 | 32 | 0 | 87 |
+| Parent tasks | 211 | 42.84% | 60 | 5 | 28 | 32 | 0 | 86 |
 | V1 parents | 59 | 100.00% | 59 | 0 | 0 | 0 | 0 | 0 |
-| V2 parents | 153 | 20.52% | 1 | 5 | 28 | 32 | 0 | 87 |
+| V2 parents | 152 | 20.66% | 1 | 5 | 28 | 32 | 0 | 86 |
 | Subtasks | 329 | 2.04% | 0 | 2 | 0 | 17 | 0 | 310 |
 
 | Section | Parent tasks | Parent weighted completion | Subtasks | Subtask weighted completion |
 |---|---:|---:|---:|---:|
 | S1 | 17 | 61.18% | 15 | 0.00% |
-| S2 | 17 | 57.06% | 13 | 10.77% |
+| S2 | 16 | 60.62% | 13 | 10.77% |
 | S3 | 22 | 45.45% | 25 | 3.20% |
 | S4 | 15 | 43.33% | 26 | 1.15% |
 | S5 | 12 | 42.50% | 23 | 0.00% |
@@ -84,7 +84,7 @@ Progress is status-weighted from stable task IDs; it is not a product accuracy o
 | S7.14 - 2026-12-16T22:28:11+00:00 | `a8f9a9ce8336` | 3 | not_run: PR #481 targets feature branch feat/s7-14-source-category-divergence. No hosted workflows attach to exact head a8f9a9ce8336cb1ee9960198d7e09b6f255936fa. PR #480 dependency at exact head 402cb3be8037c7be2e49263499cc10f4fe2389d4 has six successful hosted workflows, recorded separately in task evidence. | Validated the S7.14 dependency stack. PR #481 UI head includes PR #480 backend exact head 402cb3be8037c7be2e49263499cc10f4fe2389d4 as an ancestor. Backend regressions passed 15/15 and UI tests passed 8/8; all six exact-head hosted workflows on backend PR #480 passed. PR #481 has no hosted workflows on its feature-base head. S7.14 remains IN PROGRESS pending main-targeted integrated checks, review and production verification. |
 | S7.13.01 - 2026-12-16T22:26:45+00:00 | `62dc45b7eb13` | 3 | not_run: PR #472 targets feature branch feature/s7-13-attribution-dispute-intake. No hosted workflows are attached to exact head 62dc45b7eb13ba793fa2025c363faea93227f375. | Verified dependent UI PR #472 against current backend base PR #464 at 8ec10b24b473856562b3e293084643e7bc8a66f6; the current backend base is an ancestor of the UI head. Dispute/label-usage backend regressions passed 13/13 and UI tests passed 12/12. PR #472 has no hosted workflow run on this feature-base head. Risk reevaluation, integration and production acceptance remain; subtask remains IN PROGRESS. |
 
-Tracked scope: 212 parents + 329 subtasks = 541 unique entries.
+Tracked scope: 211 parents + 329 subtasks = 540 unique entries.
 <!-- AUTO-GENERATED ROADMAP PROGRESS END -->
 
 ## Current Expanded V2 checkpoint · 2026-12-16 · PR #401
