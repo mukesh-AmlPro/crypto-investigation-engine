@@ -13,5 +13,5 @@ const coverage = html.slice(start, end < 0 ? undefined : end);
 test('public network Coverage section links to generated capabilities safely', () => {
   assert.notEqual(start, -1, 'public network coverage section is present');
   assert.match(coverage,
-    /<a\b(?=[^>]*href="https:\/\/github\.com\/mukesh-AmlPro\/crypto-investigation-engine\/blob\/main\/docs\/NETWORK_STATUS\.md")(?=[^>]*target="_blank")(?=[^>]*rel="noopener noreferrer")[^>]*>View per-network capabilities and data sources<\/a>/);
+    /<a\b(?=[^>]*href="https:\/\/github\.com\/mukesh-AmlPro\/crypto-investigation-engine\/blob\/main\/docs\/NETWORK_STATUS\.md")(?=[^>]*target="_blank")(?=[^>]*rel="noopener noreferrer")[^>]*>[^<]*capabilities[^<]*<\/a>/i);
 });

@@ -89,5 +89,7 @@ def test_potential_match_plus_partial_source_coverage_is_reproducible():
         coverage={"transfers": 50, "complete_history": False},
         last_seen=recent,
     )
-    assert result["score"] == pytest.approx(24.4, abs=0.1)
-    assert result["band"] == "Low"
+    # A possible sanctions match keeps a minimum score of 40 (Medium) until an analyst reviews it.
+    assert result["score"] == 40
+    assert result["band"] == "Medium"
+    assert any("minimum score of 40" in note for note in result["overrides"])

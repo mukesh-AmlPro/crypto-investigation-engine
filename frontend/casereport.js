@@ -56,6 +56,8 @@
     catch (err) { notify(err.message, 'error'); }
   }
 
+  globalThis.caseReportUi = {renderRiskHistory};
+
   function renderReportPreview(report) {
     const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
     const list = value => Array.isArray(value) ? value : [];
@@ -90,7 +92,6 @@
       '<p class="hint">Generated from stored case data; report generation is audit logged. Previewing does not perform live blockchain lookups. Provenance fields absent from the report response remain unavailable.</p>';
   }
 
-  globalThis.caseReportUi = {renderRiskHistory};
   document.addEventListener('DOMContentLoaded', () => {
     const original = openCase;
     openCase = async function (id) { if ($('crPreviewPanel')) { $('crPreviewPanel').classList.add('hidden'); $('crPreviewBtn').setAttribute('aria-expanded', 'false'); $('crPreviewBody').textContent = ''; } await original(id); if (selectedCaseId) await loadExtras(selectedCaseId); };
