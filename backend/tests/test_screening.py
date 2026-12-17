@@ -333,3 +333,41 @@ def test_transaction_investigation_releases_quota_for_invalid_hash(monkeypatch):
             "SELECT metric,status FROM search_usage WHERE user_id='admin-1'"
         ).fetchone()
     assert (row["metric"], row["status"]) == ("transaction_searches", "released")
+
+
+
+def test_sanctions_sync_freshness_does_not_change_screening_decision():
+    load_dataset()
+
+    def decision():
+        result = screen([SANCTIONED], check_exposure=False)["results"][0]
+        return result, {
+            "status": result["status"],
+            "classification": result["sanctions"]["classification"],
+            "confirmed": result["sanctions"]["confirmed"],
+            "potential": result["sanctions"]["potential"],
+        }
+
+    fresh, expected_decision = decision()
+    assert fresh["status"] == "Official Sanctions Match"
+    assert fresh["sanctions"]["sync_status"]["warning"] is None
+
+    failed_at = sanctions.now()
+    with connect() as db:
+        db.execute(
+            "INSERT INTO sanctions_versions (id,source,url,retrieved_at,status,error) VALUES "
+            "('v-fail','OFAC','test://',?,'failed','TEST FIXTURE error')",
+            (failed_at,),
+        )
+    failed, failed_decision = decision()
+    assert failed["sanctions"]["sync_status"]["last_failed_sync"] == failed_at
+    assert failed["sanctions"]["sync_status"]["warning"] is not None
+
+    stale_at = (datetime.now(timezone.utc) - timedelta(hours=49)).isoformat()
+    with connect() as db:
+        db.execute("DELETE FROM sanctions_versions WHERE status='failed'")
+        db.execute("UPDATE sanctions_versions SET retrieved_at=? WHERE id='v1'", (stale_at,))
+    stale, stale_decision = decision()
+    assert stale["sanctions"]["sync_status"]["warning"] is not None
+
+    assert failed_decision == stale_decision == expected_decision
