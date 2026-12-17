@@ -40,6 +40,9 @@ jobs:
       - name: Run pending transaction UI regressions
         run: node --test scripts/tests/test_pending_ui.cjs
 
+      - name: Run transaction views summary UI regressions
+        run: node --test scripts/tests/test_tx_views_ui.cjs
+
       - name: Run DeFi pool history UI regressions
         run: node --test scripts/tests/test_pool_history_ui.cjs
 
