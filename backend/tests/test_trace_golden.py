@@ -39,12 +39,16 @@ class GoldenAdapter(ChainAdapter):
 def test_trace_matches_golden_paths_and_coverage(case, monkeypatch):
     adapter = GoldenAdapter(case["histories"])
     monkeypatch.setattr(trace, "get_adapter", lambda _network: adapter)
-    result = asyncio.run(trace.trace(case["network"], case["seed"], direction="forward",
+    result = asyncio.run(trace.trace(case["network"], case["seed"], direction=case.get("direction", "forward"),
                                      max_hops=case["max_hops"], target=case["target"]))
     assert result["target_found"] is case["expected_target_found"]
     assert result["data_coverage"]["status"] == case["expected_coverage"]
     if case["expected_target_found"]:
         assert result["path_to_target"] in case["expected_paths"], case["id"]
+        assert len(result["path_to_target"]) - 1 == case["expected_hops"], case["id"]
         assert all(edge["source"] == "SYNTHETIC TEST FIXTURE" for edge in result["edges"])
+        assert all(edge["direction"] == ("backward" if case.get("direction") == "backward" else "forward")
+                   for edge in result["edges"])
     else:
+        assert case["expected_hops"] is None
         assert result["path_to_target"] is None
