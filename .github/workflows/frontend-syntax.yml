@@ -89,6 +89,8 @@ jobs:
 
       - name: Run overview UI regressions
         run: node --test scripts/tests/test_overview_ui.cjs
+      - name: Run source-health history overview regressions
+        run: node --test scripts/tests/test_overview_source_history_ui.cjs
 
       - name: Run module switch UI regressions
         run: node --test scripts/tests/test_features_ui.cjs
