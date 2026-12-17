@@ -9,6 +9,7 @@ check against its source succeeded; nothing is assumed from configuration.
 import asyncio
 import logging
 import os
+import re
 import json
 import sys
 import time
@@ -43,6 +44,89 @@ def ensure_health_schema(db) -> None:
     db.execute("""CREATE TABLE IF NOT EXISTS network_health (
         network TEXT PRIMARY KEY, status TEXT NOT NULL, latest_block TEXT, checked_at TEXT NOT NULL,
         latency_ms INTEGER, checks_json TEXT NOT NULL DEFAULT '{}', error TEXT)""")
+    columns = {row["name"] for row in db.execute("PRAGMA table_info(network_health)")}
+    if "last_success_at" not in columns:
+        db.execute("ALTER TABLE network_health ADD COLUMN last_success_at TEXT")
+    if "details_redacted" not in columns:
+        db.execute("ALTER TABLE network_health ADD COLUMN details_redacted INTEGER NOT NULL DEFAULT 0")
+    db.execute("""UPDATE network_health SET last_success_at=checked_at
+                  WHERE status='LIVE' AND last_success_at IS NULL""")
+    # One-time cleanup for rows written by older versions, which stored raw
+    # provider exception strings in checks_json/error.
+    for row in db.execute(
+        """SELECT network, status, checks_json FROM network_health
+           WHERE details_redacted=0"""
+    ).fetchall():
+        try:
+            old_checks = json.loads(row["checks_json"] or "{}")
+        except (TypeError, ValueError):
+            old_checks = {}
+        safe_checks = {str(k): _safe_check_state(v) for k, v in old_checks.items()}
+        status = {"UNAVAILABLE": "OFFLINE", "RATE_LIMITED": "DEGRADED"}.get(row["status"], row["status"])
+        error_code = _error_code({"status": status, "checks": old_checks})
+        db.execute(
+            """UPDATE network_health SET checks_json=?, error=?, details_redacted=1
+               WHERE network=?""",
+            (json.dumps(safe_checks), error_code, row["network"]),
+        )
+    db.execute("""CREATE TABLE IF NOT EXISTS source_health (
+        network TEXT NOT NULL, capability TEXT NOT NULL, source_id TEXT NOT NULL,
+        source_name TEXT, attribution TEXT NOT NULL, status TEXT NOT NULL,
+        checked_at TEXT NOT NULL, last_success_at TEXT, latency_ms INTEGER, error_code TEXT,
+        PRIMARY KEY(network, capability, source_id)
+    )""")
+    db.execute("""CREATE TABLE IF NOT EXISTS source_health_history (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, network TEXT NOT NULL, capability TEXT NOT NULL,
+        source_id TEXT NOT NULL, source_name TEXT, attribution TEXT NOT NULL, status TEXT NOT NULL,
+        checked_at TEXT NOT NULL, latency_ms INTEGER, error_code TEXT
+    )""")
+    db.execute("""CREATE INDEX IF NOT EXISTS idx_source_health_history_latest
+                  ON source_health_history(network, capability, source_id, id DESC)""")
+    db.execute("""CREATE TABLE IF NOT EXISTS network_health_history (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        network TEXT NOT NULL,
+        status TEXT NOT NULL,
+        checked_at TEXT NOT NULL,
+        latest_block TEXT,
+        latency_ms INTEGER,
+        error_code TEXT,
+        checks_json TEXT NOT NULL DEFAULT '{}'
+    )""")
+    db.execute("""CREATE INDEX IF NOT EXISTS idx_network_health_history_latest
+                  ON network_health_history(network, id DESC)""")
+
+
+def _safe_check_state(value) -> str:
+    """Reduce provider errors to a bounded status label before exposing health."""
+    if value == "ok":
+        return "ok"
+    text = str(value or "").lower()
+    if "rate limit" in text or "rate_limited" in text:
+        return "rate_limited"
+    if text.startswith("needs key"):
+        return "needs key: provider key required"
+    if text.startswith("partial"):
+        return "partial: limited coverage"
+    if text.startswith("not supported"):
+        return "not supported"
+    if text.startswith("failed"):
+        return "failed: provider request failed"
+    return "recorded"
+
+
+def _error_code(result: dict) -> str | None:
+    values = [str(v).lower() for v in (result.get("checks") or {}).values()]
+    if any("rate limit" in value or "rate_limited" in value for value in values):
+        return "rate_limited"
+    if any(value.startswith("failed") for value in values):
+        return "provider_error"
+    if any(value.startswith("needs key") for value in values):
+        return "provider_key_required"
+    if result.get("status") == "OFFLINE":
+        return "source_unreachable"
+    if result.get("status") != "LIVE":
+        return "partial_capability"
+    return None
 
 
 def _sample(network: str) -> str | None:
@@ -58,10 +142,79 @@ def _sample(network: str) -> str | None:
     return (VALID.get(network) or [None])[0]
 
 
+def _source_identity(adapter, result: dict, capability: str) -> tuple[str, str | None]:
+    """Return a declared static source name/id only when this response identifies its actual origin.
+
+    Never infer an upstream from adapter defaults or process-global fallback state. Configured
+    RPC endpoints and mixed-source balances are deliberately unknown.
+    """
+    if capability == "balance" and getattr(adapter, "family", "") == "EVM":
+        return "unknown", None
+    if result.get("token_balances_source") or result.get("tokens"):
+        return "unknown", None
+
+    observed_names = []
+    rpc_name = result.get("rpc_provider")
+    if isinstance(rpc_name, str) and rpc_name:
+        observed_names.append(rpc_name)
+    source_name = result.get("source")
+    if isinstance(source_name, str) and source_name:
+        observed_names.append(source_name)
+    if capability == "history":
+        item_names = {item.get("source") for item in result.get("items", [])
+                      if isinstance(item, dict) and isinstance(item.get("source"), str) and item.get("source")}
+        if len(item_names) == 1:
+            observed_names.extend(item_names)
+        elif len(item_names) > 1:
+            return "unknown", None
+
+    source_url = result.get("source_url")
+    if not isinstance(source_url, str):
+        return "unknown", None
+    try:
+        from urllib.parse import urlsplit
+        actual = urlsplit(source_url)
+        if actual.scheme.lower() != "https" or not actual.hostname or actual.username or actual.password:
+            return "unknown", None
+        actual_origin = (actual.scheme.lower(), actual.hostname.lower(), actual.port or 443)
+    except (TypeError, ValueError):
+        return "unknown", None
+
+    for entry in getattr(adapter, "sources", []) or []:
+        if not isinstance(entry, dict) or not isinstance(entry.get("name"), str) or not isinstance(entry.get("url"), str):
+            continue
+        if "configured" in str(entry.get("type", "")).lower():
+            continue
+        if entry["name"] not in observed_names:
+            continue
+        try:
+            declared = urlsplit(entry["url"])
+            if declared.scheme.lower() != "https" or not declared.hostname or declared.username or declared.password:
+                continue
+            declared_origin = (declared.scheme.lower(), declared.hostname.lower(), declared.port or 443)
+        except (TypeError, ValueError):
+            continue
+        if declared_origin != actual_origin:
+            continue
+        # IDs are derived only from repository-declared source names, never endpoint URLs.
+        import re
+        slug = re.sub(r"[^a-z0-9]+", "-", entry["name"].lower()).strip("-")[:48] or "source"
+        return slug, entry["name"]
+    return "unknown", None
+
+
+def _source_error_code(exc: Exception | None) -> str | None:
+    if exc is None:
+        return None
+    code = getattr(exc, "code", None)
+    return code if isinstance(code, str) and code.replace("_", "").isalnum() else "provider_error"
+
+
 async def check(network: str, deep: bool = True) -> dict:
     adapter = get_adapter(network)
     started = time.monotonic()
     checks, latest, error = {}, None, None
+    source_observations = []
     try:
         st = await adapter.status()
         latest = st.get("latest_block")
@@ -77,23 +230,39 @@ async def check(network: str, deep: bool = True) -> dict:
     sample = _sample(network)
     if deep and checks["status"] == "ok" and sample:
         for capability in ("balance", "history"):
+            capability_started = time.monotonic()
+            capability_result, capability_error, observation_status = None, None, "ok"
             try:
                 if capability == "history":
-                    page = await adapter.history(sample, 5)  # small page: verification, not bulk download
-                    if page.get("partial_source"):
-                        checks[capability] = "partial: " + (page.get("coverage_note") or "fallback source")
-                        continue
+                    capability_result = await adapter.history(sample, 5)  # small page: verification, not bulk download
+                    if capability_result.get("partial_source"):
+                        checks[capability] = "partial: " + (capability_result.get("coverage_note") or "fallback source")
+                        observation_status = "partial"
+                    else:
+                        checks[capability] = "ok"
                 else:
-                    await adapter.balance(sample)
-                checks[capability] = "ok"
+                    capability_result = await adapter.balance(sample)
+                    checks[capability] = "ok"
             except NotConfigured as exc:
+                capability_error, observation_status = exc, "needs_key"
                 checks[capability] = f"needs key: {exc}"
-            except NotSupported:
+            except NotSupported as exc:
+                capability_error, observation_status = exc, "not_supported"
                 checks[capability] = "not supported"
             except ChainError as exc:
+                capability_error, observation_status = exc, "failed"
                 checks[capability] = f"failed: {exc}"
             except Exception as exc:
+                capability_error, observation_status = exc, "failed"
                 checks[capability] = f"failed: {type(exc).__name__}"
+            source_id, safe_source_name = _source_identity(adapter, capability_result or {}, capability)
+            source_observations.append({
+                "capability": capability, "source_id": source_id, "source_name": safe_source_name,
+                "attribution": "identified" if safe_source_name else "unknown",
+                "status": observation_status, "checked_at": now_iso(),
+                "latency_ms": int((time.monotonic() - capability_started) * 1000),
+                "error_code": _source_error_code(capability_error),
+            })
     # Rate limits are temporary capability degradation, not proof that a
     # network is offline. Apply this before the status-endpoint failure check
     # because that endpoint itself can be rate-limited.
@@ -111,30 +280,164 @@ async def check(network: str, deep: bool = True) -> dict:
     else:
         status = "LIVE"
     return {"network": network, "status": status, "latest_block": latest, "checked_at": now_iso(),
-            "latency_ms": int((time.monotonic() - started) * 1000), "checks": checks, "error": error}
+            "latency_ms": int((time.monotonic() - started) * 1000), "checks": checks, "error": error,
+            "source_observations": source_observations}
 
 
 def store(results: list[dict]) -> None:
     with connect() as db:
         ensure_health_schema(db)
         for r in results:
-            db.execute("""INSERT INTO network_health (network,status,latest_block,checked_at,latency_ms,checks_json,error)
-                          VALUES (?,?,?,?,?,?,?) ON CONFLICT(network) DO UPDATE SET status=excluded.status,
+            checks = r.get("checks") or {}
+            safe_checks = {str(k): _safe_check_state(v) for k, v in checks.items()}
+            error_code = _error_code(r)
+            latest_block = str(r["latest_block"]) if r.get("latest_block") is not None else None
+            checked_at = r["checked_at"]
+            previous = db.execute(
+                "SELECT last_success_at FROM network_health WHERE network=?", (r["network"],)
+            ).fetchone()
+            last_success_at = checked_at if r.get("status") == "LIVE" else (previous["last_success_at"] if previous else None)
+            db.execute("""INSERT INTO network_health
+                          (network,status,latest_block,checked_at,latency_ms,checks_json,error,last_success_at,details_redacted)
+                          VALUES (?,?,?,?,?,?,?,?,1) ON CONFLICT(network) DO UPDATE SET status=excluded.status,
                           latest_block=excluded.latest_block, checked_at=excluded.checked_at, latency_ms=excluded.latency_ms,
-                          checks_json=excluded.checks_json, error=excluded.error""",
-                       (r["network"], r["status"], str(r["latest_block"]) if r["latest_block"] is not None else None,
-                        r["checked_at"], r["latency_ms"], json.dumps(r["checks"]), r["error"]))
+                          checks_json=excluded.checks_json, error=excluded.error,
+                          last_success_at=excluded.last_success_at, details_redacted=1""",
+                       (r["network"], r["status"], latest_block, checked_at, r.get("latency_ms"),
+                        json.dumps(safe_checks), error_code, last_success_at))
+            db.execute("""INSERT INTO network_health_history
+                          (network,status,checked_at,latest_block,latency_ms,error_code,checks_json)
+                          VALUES (?,?,?,?,?,?,?)""",
+                       (r["network"], r["status"], checked_at, latest_block, r.get("latency_ms"),
+                        error_code, json.dumps(safe_checks)))
+            for observation in r.get("source_observations") or []:
+                capability = observation.get("capability")
+                source_id = observation.get("source_id") or "unknown"
+                if capability not in ("balance", "history") or source_id != "unknown" and not re.fullmatch(r"[a-z0-9-]{1,48}", source_id):
+                    continue
+                source_name = observation.get("source_name") if source_id != "unknown" else None
+                if not isinstance(source_name, str) or len(source_name) > 80:
+                    source_name = None
+                    source_id = "unknown"
+                attribution = "identified" if source_name else "unknown"
+                checked_at = observation.get("checked_at") or r["checked_at"]
+                status = observation.get("status") if observation.get("status") in ("ok", "partial", "failed", "needs_key", "not_supported") else "failed"
+                latency_ms = observation.get("latency_ms")
+                if type(latency_ms) is not int or latency_ms < 0:
+                    latency_ms = None
+                error_code = observation.get("error_code")
+                if not isinstance(error_code, str) or not re.fullmatch(r"[a-z0-9_]{1,40}", error_code):
+                    error_code = None
+                previous_source = db.execute(
+                    "SELECT last_success_at FROM source_health WHERE network=? AND capability=? AND source_id=?",
+                    (r["network"], capability, source_id),
+                ).fetchone()
+                last_success_at = checked_at if status in ("ok", "partial") else (
+                    previous_source["last_success_at"] if previous_source else None
+                )
+                db.execute("""INSERT INTO source_health
+                              (network,capability,source_id,source_name,attribution,status,checked_at,last_success_at,latency_ms,error_code)
+                              VALUES (?,?,?,?,?,?,?,?,?,?)
+                              ON CONFLICT(network,capability,source_id) DO UPDATE SET
+                              source_name=excluded.source_name, attribution=excluded.attribution, status=excluded.status,
+                              checked_at=excluded.checked_at, last_success_at=excluded.last_success_at,
+                              latency_ms=excluded.latency_ms, error_code=excluded.error_code""",
+                           (r["network"], capability, source_id, source_name, attribution, status, checked_at,
+                            last_success_at, latency_ms, error_code))
+                db.execute("""INSERT INTO source_health_history
+                              (network,capability,source_id,source_name,attribution,status,checked_at,latency_ms,error_code)
+                              VALUES (?,?,?,?,?,?,?,?,?)""",
+                           (r["network"], capability, source_id, source_name, attribution, status, checked_at,
+                            latency_ms, error_code))
+                db.execute("""DELETE FROM source_health_history WHERE network=? AND capability=? AND source_id=?
+                              AND id NOT IN (SELECT id FROM source_health_history
+                                             WHERE network=? AND capability=? AND source_id=? ORDER BY id DESC LIMIT 100)""",
+                           (r["network"], capability, source_id, r["network"], capability, source_id))
+            # Keep a bounded recent history per network; the latest state remains
+            # in network_health even when older history rows are pruned.
+            db.execute("""DELETE FROM network_health_history
+                          WHERE network=? AND id NOT IN
+                            (SELECT id FROM network_health_history WHERE network=? ORDER BY id DESC LIMIT 100)""",
+                       (r["network"], r["network"]))
 
 
 def load() -> dict:
     with connect() as db:
         ensure_health_schema(db)
         rows = db.execute("SELECT * FROM network_health").fetchall()
-    # Normalise labels persisted by older releases so API clients only see
-    # the current status contract, even before each network is rechecked.
+        successful = {}
+        for record in rows:
+            successful[record["network"]] = record["last_success_at"]
+    # Normalize legacy status labels and expose coarse error/check categories only.
+    # Old installations may not yet have a history row for their latest LIVE check.
     legacy = {"UNAVAILABLE": "OFFLINE", "RATE_LIMITED": "DEGRADED"}
-    return {r["network"]: {**dict(r), "status": legacy.get(r["status"], r["status"]),
-                           "checks": json.loads(r["checks_json"] or "{}")} for r in rows}
+    items = {}
+    for row in rows:
+        item = dict(row)
+        item["status"] = legacy.get(item["status"], item["status"])
+        raw_checks = json.loads(item.pop("checks_json", "{}") or "{}")
+        item["checks"] = {str(k): _safe_check_state(v) for k, v in raw_checks.items()}
+        item["error"] = _error_code({"status": item["status"], "checks": raw_checks})
+        item.pop("details_redacted", None)
+        item["last_success_at"] = successful.get(item["network"])
+        if item["last_success_at"] is None and item["status"] == "LIVE":
+            item["last_success_at"] = item["checked_at"]
+        items[item["network"]] = item
+    return items
+
+
+def load_history(network: str | None = None, limit: int = 20) -> dict:
+    """Return bounded, provider-detail-free health history grouped by network."""
+    limit = max(1, min(int(limit), 50))
+    with connect() as db:
+        ensure_health_schema(db)
+        networks = [network] if network else [
+            row["network"] for row in db.execute(
+                "SELECT DISTINCT network FROM network_health_history ORDER BY network"
+            ).fetchall()
+        ]
+        result = {}
+        for name in networks:
+            rows = db.execute("""SELECT id, network, status, checked_at, latest_block, latency_ms,
+                                        error_code, checks_json FROM network_health_history
+                                 WHERE network=? ORDER BY id DESC LIMIT ?""", (name, limit)).fetchall()
+            if not rows:
+                continue
+            current = db.execute(
+                "SELECT last_success_at FROM network_health WHERE network=?", (name,)
+            ).fetchone()
+            last_success_at = current["last_success_at"] if current else None
+            events = []
+            for row in rows:
+                checks = json.loads(row["checks_json"] or "{}")
+                events.append({
+                    "network": row["network"],
+                    "status": row["status"],
+                    "checked_at": row["checked_at"],
+                    "latest_block": row["latest_block"],
+                    "latency_ms": row["latency_ms"],
+                    "error_code": row["error_code"],
+                    "checks": checks,
+                })
+            sources = {}
+            current_sources = db.execute(
+                "SELECT * FROM source_health WHERE network=? ORDER BY capability, source_id", (name,)
+            ).fetchall()
+            for source in current_sources:
+                source_events = db.execute("""SELECT source_id, source_name, attribution, status, checked_at,
+                                                     latency_ms, error_code FROM source_health_history
+                                              WHERE network=? AND capability=? AND source_id=?
+                                              ORDER BY id DESC LIMIT ?""",
+                                           (name, source["capability"], source["source_id"], limit)).fetchall()
+                sources.setdefault(source["capability"], []).append({
+                    "source_id": source["source_id"], "source_name": source["source_name"],
+                    "attribution": source["attribution"], "status": source["status"],
+                    "checked_at": source["checked_at"], "last_success_at": source["last_success_at"],
+                    "latency_ms": source["latency_ms"], "error_code": source["error_code"],
+                    "events": [dict(event) for event in source_events],
+                })
+            result[name] = {"last_success_at": last_success_at, "events": events, "sources": sources}
+    return result
 
 
 async def check_all(networks: list[str] | None = None, deep: bool = True, retry_offline: bool = False,

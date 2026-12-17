@@ -8,6 +8,10 @@
 - Add a link from the public Networks/Coverage section to the generated per-network capability and data-source register.
 - Add a Node regression that checks the link target, visible text and safe new-tab attributes; exact-head CI is pending.
 
+# S2.8 provider source observations
+- Persist bounded balance/history capability latency, status, safe error code and last-success timestamps. A provider is named only when response metadata matches a declared source and its HTTPS origin; configured RPC, mixed-source and ambiguous results remain `unknown`.
+- Extend the authenticated health history payload with bounded per-source observations; endpoint URLs, query values, credentials and raw errors are not stored or returned.
+
 # Changelog
 
 ## 2026-12-13 — Public adapter-contract matrix API (S2.7, partial)
@@ -72,6 +76,13 @@
 
 
 - S2.12 implementation in progress: bound each in-flight trace history request by the remaining trace budget and return explicit partial coverage on timeout.
+
+## 2026-12-12 — Bounded network health history (S2.8, partial)
+
+- Persist up to 100 recent coarse health events per network and retain the last successful LIVE check timestamp independently from history pruning.
+- Add an authenticated, bounded history endpoint. Persisted/public health summaries omit provider exception text and reduce checks to coarse states.
+- This is per-network health evidence, not upstream-provider attribution or complete chain-history coverage.
+
 
 ## 2026-12-04 — Cinematic public home page
 

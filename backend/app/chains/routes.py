@@ -7,7 +7,7 @@ from app.auth import get_current_user, require_roles
 from app.roles import SUPER_ADMIN
 from app.chains import capability_contracts, health
 from app.chains.base import ChainError
-from app.chains.registry import ORDER, UnknownNetwork, all_networks, describe, get_adapter
+from app.chains.registry import ALL_NETWORKS, ORDER, UnknownNetwork, all_networks, describe, get_adapter
 from app.chains.validation import FORMAT_ONLY, InvalidAddress, detect, validate
 
 router = APIRouter(prefix="/chains", tags=["Multi-chain investigation"])
@@ -71,6 +71,15 @@ def detect_networks(address: str = ADDRESS):
 @router.get("/health")
 def network_health():
     return {"items": health.load()}
+
+
+@router.get("/health/history")
+def network_health_history(network: str | None = Query(default=None, pattern=r"^[a-z0-9-]{2,40}$"),
+                           limit: int = Query(default=20, ge=1, le=50),
+                           _user=Depends(get_current_user)):
+    if network and network not in ALL_NETWORKS:
+        raise HTTPException(status_code=404, detail="Unsupported network")
+    return {"items": health.load_history(network, limit)}
 
 
 @router.post("/health/check")
