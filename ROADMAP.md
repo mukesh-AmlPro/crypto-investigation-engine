@@ -8,11 +8,11 @@ Expanded V2 strategy and acceptance gates: [V2 mission](docs/roadmap/V2_MISSION.
 
 100 researched future-crypto-crime features mapped to existing granular tracker IDs: [feature coverage crosswalk](docs/roadmap/FUTURE_THREAT_FEATURE_COVERAGE.md).
 
-## Overall: 43.25% ▓▓▓▓░░░░░░
+## Overall: 42.64% ▓▓▓▓░░░░░░
 
 Monochrome progress bars and percentages; status labels indicate verification stage.
 
-ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 28 · IN PROGRESS: 32 · BLOCKED: 0 · NOT STARTED: 84 · total items: 209
+ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 28 · IN PROGRESS: 32 · BLOCKED: 0 · NOT STARTED: 87 · total items: 212
 
 Percentages are calculated from status weights, not estimated: NOT STARTED = 0.00%, IN PROGRESS = 30.00%, BLOCKED = 0.00%, CODE COMPLETE = 60.00%, TESTING = 80.00%, ACCEPTED = 100.00%. Code being complete is not the same as being accepted: ACCEPTED needs CI tests plus a production check with real data.
 
@@ -21,25 +21,25 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | Wave | Meaning | Items | Progress | Stage |
 |---|---|---|---|---|
 | v1 | Original roadmap: built and accepted in production. | 59 | 100.00% ▓▓▓▓▓▓▓▓▓▓ | Done (accepted in production) |
-| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 150 | 20.93% ▓▓░░░░░░░░ | Started |
+| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 153 | 20.52% ▓▓░░░░░░░░ | Started |
 
 ## Sections
 
 | Section | Overall | v1 built | v2 blueprint | v2 stage | Accepted | Testing | Code complete | In progress | Blocked | Not started |
 |---|---|---|---|---|---|---|---|---|---|---|
 | [S1 Platform, security and access](#s1) | 61.18% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 26.67% ▓▓▓░░░░░░░ | Started | 8 | 0 | 1 | 6 | 0 | 2 |
-| [S2 Data engine and networks](#s2) | 60.62% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 42.73% ▓▓▓▓░░░░░░ | Building | 5 | 1 | 3 | 7 | 0 | 0 |
+| [S2 Data engine and networks](#s2) | 57.06% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 39.17% ▓▓▓▓░░░░░░ | Building | 5 | 1 | 3 | 7 | 0 | 1 |
 | [S3 AMLPro Trace](#s3) | 45.45% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 25.00% ▓▓░░░░░░░░ | Started | 6 | 2 | 3 | 2 | 0 | 9 |
 | [S4 AMLPro Explorer](#s4) | 43.33% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 15.00% ▓▓░░░░░░░░ | Started | 5 | 0 | 1 | 3 | 0 | 6 |
 | [S5 AMLPro DeFi](#s5) | 42.50% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 23.33% ▓▓░░░░░░░░ | Started | 3 | 0 | 3 | 1 | 0 | 5 |
 | [S6 AMLPro Monitor](#s6) | 42.11% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 15.38% ▓▓░░░░░░░░ | Started | 6 | 1 | 2 | 0 | 0 | 10 |
-| [S7 AMLPro Risk](#s7) | 48.18% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 24.00% ▓▓░░░░░░░░ | Started | 7 | 0 | 5 | 2 | 0 | 8 |
+| [S7 AMLPro Risk](#s7) | 46.09% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 22.50% ▓▓░░░░░░░░ | Started | 7 | 0 | 5 | 2 | 0 | 9 |
 | [S8 AMLPro Cases and workspace](#s8) | 38.50% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 18.00% ▓▓░░░░░░░░ | Started | 5 | 0 | 3 | 3 | 0 | 9 |
 | [S9 AMLPro Assistant and LLM engine](#s9) | 41.43% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 18.00% ▓▓░░░░░░░░ | Started | 4 | 0 | 3 | 0 | 0 | 7 |
 | [S10 OSINT engine](#s10) | 21.43% ▓▓░░░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 8.33% ▓░░░░░░░░░ | Started | 3 | 0 | 0 | 0 | 0 | 11 |
 | [S11 Admin control centre](#s11) | 47.78% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 6.00% ▓░░░░░░░░░ | Started | 4 | 0 | 0 | 1 | 0 | 4 |
 | [S12 Website, design and legal](#s12) | 46.67% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 31.43% ▓▓▓░░░░░░░ | Building | 4 | 1 | 4 | 4 | 0 | 5 |
-| [S13 Knowledge and research programme](#s13) | 8.18% ▓░░░░░░░░░ | — | 8.18% ▓░░░░░░░░░ | Started | 0 | 0 | 0 | 3 | 0 | 8 |
+| [S13 Knowledge and research programme](#s13) | 7.50% ▓░░░░░░░░░ | — | 7.50% ▓░░░░░░░░░ | Started | 0 | 0 | 0 | 3 | 0 | 9 |
 
 ## Deferred by the owner (not counted in the percentages)
 
@@ -99,7 +99,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S1.18.06 | v2 | P1 | ↳ Per-case investigation quotas | **NOT STARTED** | — | Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
 
 <a id="s2"></a>
-## S2 Data engine and networks: 60.62% · v1 100.00% · v2 42.73% (Building)
+## S2 Data engine and networks: 57.06% · v1 100.00% · v2 39.17% (Building)
 
 | ID | Wave | Priority | Item | Status | Evidence | Next step | Expanded V2 acceptance / UI requirements |
 |---|---|---|---|---|---|---|---|
@@ -132,6 +132,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S2.17.01 | v2 | P0 | ↳ Missing transaction reconciliation | **IN PROGRESS** | PR #490 exact head 2bf3ad68580e8de0a7c4bf1b1cf8a729498847ca adds a fetched-row reconciliation ledger: returned rows, malformed/non-object rows, page and cross-history duplicates, filtering, included movements, missing transaction hashes, and accounted/unaccounted rows. The UI limits counts to fetched provider pages and does not claim full chain-history coverage. Focused trace tests: 14 passed/19 deselected; combined backend tests: 42 passed; UI tests: 3 passed; all six exact-head hosted workflows passed. PR remains open/unmerged; production acceptance is pending. Checkpoint 2026-12-16T21:28:31+00:00: `2bf3ad68580e8de0a7c4bf1b1cf8a729498847ca`; 4 local checks passed; CI success: [AMLPro Browser Security Check](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49907195574), [AMLPro Live Network Smoke Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49907195532), [AMLPro Security Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49907195554), [AMLPro Commercial Entitlements Tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49907195730), [AMLPro Trace Backend Tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49907195588), [AMLPro Frontend Syntax Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49907195495). Added trace-level accounting for every row returned by fetched provider pages and exposed the reconciliation in the investigator UI. Counts distinguish malformed, filtered, overlapping-page, cross-history duplicate, included, and unaccounted records. This is not a claim of complete chain history or unique fund continuity. PR #490 remains open and unmerged. | Await PR #490 review/integration; retain fetched-page scope and verify against authorized production data before acceptance. | — |
 | S2.17.02 | v2 | P0 | ↳ Duplicate fund accounting | **IN PROGRESS** | PR #490 exact combined head 2bf3ad68580e8de0a7c4bf1b1cf8a729498847ca differentiates same-transaction transfers using contract, amount/raw amount, kind, and available event/output identifiers while deduplicating overlapping pages and repeated address histories. Combined focused trace tests: 14 passed/19 deselected; backend regression tests: 42 passed; UI tests: 3 passed; all six exact-head hosted workflows passed. PR remains open/unmerged; historical valuation and production verification remain outstanding. Checkpoint 2026-12-16T20:59:03+00:00: `622543d13be1f336a1cf382950f971fbea741920`; 3 local checks passed; CI pending: [Tier-1 end-to-end (BTC, ETH, TRON)](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49903261302), [Verify configured public blockchain sources](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49903261302), [entitlement-tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49903261176), [Verify all registered networks with public sources](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49903261302), [security-tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49903261260), [syntax](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49903261117), [test](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49903261120), [dependency-audit](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49903261260), [windows-regression](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49903261120), [Stored XSS (Chromium, real API)](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49903261018). Implemented a narrow duplicate-accounting correction: distinct transfer rows in one transaction are no longer collapsed solely because transaction, endpoints, and asset match. Existing overlapping-history de-duplication is retained. S2.17 remains in progress; no historical valuation or missing-history completeness claim is made. Checkpoint 2026-12-16T21:12:34+00:00: `622543d13be1f336a1cf382950f971fbea741920`; 3 local checks passed; CI success: [AMLPro Commercial Entitlements Tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49903261176), [AMLPro Frontend Syntax Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49903261117), [AMLPro Security Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49903261260), [AMLPro Browser Security Check](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49903261018), [AMLPro Live Network Smoke Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49903261302), [AMLPro Trace Backend Tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49903261120). All six hosted AMLPro workflows passed on the exact duplicate-accounting implementation head. This validates the submitted change only; S2.17 still lacks historical valuation and missing-transaction reconciliation, and the PR remains open/unmerged. Checkpoint 2026-12-16T21:28:53+00:00: `2bf3ad68580e8de0a7c4bf1b1cf8a729498847ca`; 4 local checks passed; CI success: [AMLPro Browser Security Check](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49907195574), [AMLPro Live Network Smoke Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49907195532), [AMLPro Security Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49907195554), [AMLPro Commercial Entitlements Tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49907195730), [AMLPro Trace Backend Tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49907195588), [AMLPro Frontend Syntax Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49907195495). Current PR #490 head retains distinct same-transaction transfers using amount, contract, kind, and available event/output identifiers while suppressing overlap across provider pages and address histories. Combined focused and regression suites pass; all six exact-head workflows pass. PR remains open/unmerged and historical valuation remains outstanding. | Await PR #490 review/integration; complete historical value provenance and production verification before acceptance. | — |
 | S2.17.03 | v2 | P0 | ↳ Source provenance | **TESTING** | Verified on current main c87ea5a2de791a212dc84a23b30e1ea34c21c407: the existing trace path preserves provider source, source URL, retrieval time, page boundaries and coverage limitations on address histories and edges. Exact-main feature tests passed 3/3 (partial wallet provenance across pages, traced-edge source provenance, and partial history cursor/provider coverage); changed modules compile. The seven exact-main push workflows passed (backend, security, commercial, frontend, browser security, project sync, and main guard). Production real-data verification remains outstanding; status TESTING, not ACCEPTED. Checkpoint 2026-12-16T21:21:06+00:00: `c87ea5a2de791a212dc84a23b30e1ea34c21c407`; 2 local checks passed; CI success: [Main guard](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48982833774), [AMLPro Commercial Entitlements Tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48982833794), [AMLPro Frontend Syntax Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48982833763), [AMLPro Security Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48982833894), [AMLPro Browser Security Check](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48982833826), [AMLPro Project Board Sync](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48982833835), [AMLPro Trace Backend Tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48982833748). Reconciled the existing provider provenance implementation on current main. Source, URL, retrieval time, page boundaries and incomplete-history metadata are retained in trace history and edges. Focused main tests and exact-main hosted workflows pass; production real-data verification remains outstanding. | Verify provider provenance in an authorized production trace with real data; retain explicit source/coverage limitations. | — |
+| S2.18 | v2 | P1 | Network expansion: at least 50 networks (40 registered on 2026-12-17) | **NOT STARTED** | Owner instruction package 'Network Expansion' (13–17 Dec 2026); docs/NETWORK_STATUS.md lists the current registry | Add networks only with a documented free public data source and their own adapter; each counts only after a passing app.chains.health check and tests; never mark LIVE without a real check. | — |
 
 <a id="s3"></a>
 ## S3 AMLPro Trace: 45.45% · v1 100.00% · v2 25.00% (Started)
@@ -336,7 +337,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S6.19.04 | v2 | P0 | ↳ Opt-in monitoring after screening | **NOT STARTED** | — | Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
 
 <a id="s7"></a>
-## S7 AMLPro Risk: 48.18% · v1 100.00% · v2 24.00% (Started)
+## S7 AMLPro Risk: 46.09% · v1 100.00% · v2 22.50% (Started)
 
 | ID | Wave | Priority | Item | Status | Evidence | Next step | Expanded V2 acceptance / UI requirements |
 |---|---|---|---|---|---|---|---|
@@ -409,6 +410,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S7.22.05 | v2 | P1 | ↳ Dated public regulatory references | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
 | S7.22.06 | v2 | P1 | ↳ Counterparty investigation dossier | **NOT STARTED** | — | Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
 | S7.22.07 | v2 | P1 | ↳ Granular sub-entity exposure | **NOT STARTED** | — | Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
+| S7.23 | v2 | P1 | AWRM and ATRM: versioned wallet and transaction risk models | **NOT STARTED** | Owner instruction package 'AWRM & ATRM Risk Model'; docs/QUALITY_BENCHMARK_REGISTER.md notes activation is owner-gated | Specify inputs, weights, calibration set and explanation per model; reproducible scores for frozen inputs; activation only after owner approval; scores stay investigative leads, not proof. | — |
 
 <a id="s8"></a>
 ## S8 AMLPro Cases and workspace: 38.50% · v1 100.00% · v2 18.00% (Started)
@@ -645,7 +647,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S12.20.07 | v2 | P0 | ↳ Eight-tool UI acceptance tests | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
 
 <a id="s13"></a>
-## S13 Knowledge and research programme: 8.18% · v1 0.00% · v2 8.18% (Started)
+## S13 Knowledge and research programme: 7.50% · v1 0.00% · v2 7.50% (Started)
 
 | ID | Wave | Priority | Item | Status | Evidence | Next step | Expanded V2 acceptance / UI requirements |
 |---|---|---|---|---|---|---|---|
@@ -675,6 +677,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S13.10.03 | v2 | P1 | ↳ Competitor matrix | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |
 | S13.11 | v2 | P1 | Independent investigator usability and customer-validation studies | **NOT STARTED** | — | Consented investigative workflow trials, sample report accuracy, time-to-first finding, repeat use and willingness-to-pay; report sample sizes and measured results, not hypothetical uplift. | — |
 | S13.11.01 | v2 | P1 | ↳ Investigator productivity benchmark | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
+| S13.12 | v2 | P1 | Address intelligence database: 50 lakh (5 million) minimum, 1 crore (10 million) target unique identities | **NOT STARTED** | Owner instruction packages 'Database Integration', 'BitcoinHeist Integration' and 'Database Expansion'; plan in docs/roadmap/ENHANCEMENT_AND_10M_ADDRESS_TARGET.md; rights review in docs/DATA_SOURCES.md | Import only sources with verified rights (e.g. BitcoinHeist CC BY 4.0, rows are not unique addresses); deduplicate per network; count observed, attributed, sanctioned and unknown separately; milestones 1 lakh, 5 lakh, 10 lakh, 50 lakh, 1 crore; measure storage and query cost before each step; no paid services. | — |
 
 ## Individual feature tracker
 

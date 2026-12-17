@@ -37,3 +37,10 @@
 - Batch roadmap updates. Preserve verified acceptance evidence and every tracking ID. Keep the checkpoint compact with base, branch, exact head, PR, issue, checks, unfinished work, blockers and next eligible task. Persist before any unavoidable interruption.
 - Continue across tasks, sprints, PRs and checkpoints without asking for NEXT, START or CONTINUE. Stop only when all eligible work is complete, the owner stops execution, or an actual permission, platform usage or safety restriction prevents further independent work.
 - Zero additional spending. No paid APIs, new repository, V3 or roadmap expansion. Never bypass permissions or usage limits. All existing security, review, owner approval, merge and deployment rules remain in force.
+
+## Single tracker (owner decision, 2026-12-17)
+
+- There is exactly one tracker: `docs/roadmap/roadmap.json` on `main`, rendered to `ROADMAP.md` and `docs/AMLPRO_MASTER_PROGRESS.md` by `python scripts/roadmap.py`. Do not create or maintain roadmap copies on other branches.
+- The expanded V2 branch `docs/expanded-v2-crime-prevention-2029` was merged through #401/#495. Do not commit to it or to any other merged branch; branch from current `origin/main` and open a PR to `main` for every change, including checkpoint and evidence updates.
+- Add new scope as items or subtasks in the matching section (S1–S13) of that file; never as a separate list.
+

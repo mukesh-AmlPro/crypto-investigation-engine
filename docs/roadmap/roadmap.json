@@ -2045,6 +2045,15 @@
               ]
             }
           ]
+        },
+        {
+          "id": "S2.18",
+          "title": "Network expansion: at least 50 networks (40 registered on 2026-12-17)",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P1",
+          "next": "Add networks only with a documented free public data source and their own adapter; each counts only after a passing app.chains.health check and tests; never mark LIVE without a real check.",
+          "evidence": "Owner instruction package 'Network Expansion' (13–17 Dec 2026); docs/NETWORK_STATUS.md lists the current registry"
         }
       ]
     },
@@ -6207,6 +6216,15 @@
               "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             }
           ]
+        },
+        {
+          "id": "S7.23",
+          "title": "AWRM and ATRM: versioned wallet and transaction risk models",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P1",
+          "next": "Specify inputs, weights, calibration set and explanation per model; reproducible scores for frozen inputs; activation only after owner approval; scores stay investigative leads, not proof.",
+          "evidence": "Owner instruction package 'AWRM & ATRM Risk Model'; docs/QUALITY_BENCHMARK_REGISTER.md notes activation is owner-gated"
         }
       ]
     },
@@ -10238,6 +10256,15 @@
               "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
             }
           ]
+        },
+        {
+          "id": "S13.12",
+          "title": "Address intelligence database: 50 lakh (5 million) minimum, 1 crore (10 million) target unique identities",
+          "status": "NOT STARTED",
+          "wave": "v2",
+          "priority": "P1",
+          "next": "Import only sources with verified rights (e.g. BitcoinHeist CC BY 4.0, rows are not unique addresses); deduplicate per network; count observed, attributed, sanctioned and unknown separately; milestones 1 lakh, 5 lakh, 10 lakh, 50 lakh, 1 crore; measure storage and query cost before each step; no paid services.",
+          "evidence": "Owner instruction packages 'Database Integration', 'BitcoinHeist Integration' and 'Database Expansion'; plan in docs/roadmap/ENHANCEMENT_AND_10M_ADDRESS_TARGET.md; rights review in docs/DATA_SOURCES.md"
         }
       ]
     }
@@ -10294,18 +10321,18 @@
   "subtask_policy": "Separate acceptance tracking; no double counting in parent weighted scores. NOT STARTED means granular verification not recorded, not proof of absent code. Preserve parent evidence and require applicable child acceptance before parent acceptance.",
   "progress_summary": {
     "updated": "2026-12-17",
-    "total_entries": 538,
-    "parent_tasks": 209,
-    "parent_weighted_completion_pct": 43.25,
+    "total_entries": 541,
+    "parent_tasks": 212,
+    "parent_weighted_completion_pct": 42.64,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 20.93,
+    "v2_parent_weighted_completion_pct": 20.52,
     "subtasks": 329,
     "subtask_weighted_completion_pct": 2.04,
     "parent_status_counts": {
       "ACCEPTED": 60,
       "CODE COMPLETE": 28,
       "IN PROGRESS": 32,
-      "NOT STARTED": 84,
+      "NOT STARTED": 87,
       "TESTING": 5
     },
     "subtask_status_counts": {
