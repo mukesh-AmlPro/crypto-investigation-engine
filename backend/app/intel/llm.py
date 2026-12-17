@@ -114,7 +114,7 @@ NUMBER = re.compile(r"\d[\d,]*\.?\d*")
 def validate(text: str, pack: list[dict]) -> dict:
     """Keep only sentences with valid citations; flag numbers not present in the evidence they cite."""
     known = {e["id"]: e["text"] for e in pack}
-    kept, dropped, flags = [], [], []
+    kept, dropped, flags, attributions = [], [], [], []
     for sentence in [s.strip() for s in re.split(r"(?<=[.!?])\s+(?=[A-Z\[])", text.strip()) if s.strip()]:
         cites = CITE.findall(sentence)
         if not cites or any(c not in known for c in cites):
@@ -129,9 +129,44 @@ def validate(text: str, pack: list[dict]) -> dict:
         if re.search(r"(?i)\brisk score\b", body) and not re.search(r"(?i)\brisk score\b", cited_text):
             dropped.append(sentence[:300])
             continue
+        # S9.13.02: an attribution ("belongs to X", "controlled by X") must name an entity the cited evidence names.
+        claimed = _attribution_target(body)
+        if claimed and claimed.casefold() not in cited_text.casefold():
+            dropped.append(sentence[:300])
+            attributions.append({"sentence": sentence[:300], "entity": claimed, "citations": cites,
+                                 "reason": f"'{claimed}' is not named in {', '.join(cites)}"})
+            continue
+        for name in _proper_names(body):
+            if name.casefold() not in cited_text.casefold():
+                flags.append(f"name '{name}' is not in {', '.join(cites)}")
         kept.append(sentence)
     return {"summary": " ".join(kept), "sentences_kept": len(kept), "sentences_removed": dropped, "flags": flags[:20],
+            "attributions_removed": attributions[:20],
             "citations": sorted({c for s in kept for c in CITE.findall(s)}, key=lambda x: int(x[1:]))}
+
+
+ATTRIBUTION = re.compile(r"(?i)\b(?:belongs? to|belonging to|owned by|controlled by|operated by|attributed to|"
+                         r"(?:is|are) (?:an? |the )?(?:wallet|address|account|deposit address|hot wallet) (?:of|at|for)|"
+                         r"(?:is|are) (?:linked|tied|connected) to)\s+(?:the\s+)?([A-Z0-9][\w.&-]*(?:\s+[A-Z0-9][\w.&-]*){0,3})")
+_PROPER = re.compile(r"(?<![.!?]\s)(?<!^)\b([A-Z][a-z0-9]+(?:\s+[A-Z][a-z0-9]+){0,3})\b")
+_COMMON = {"The", "This", "These", "Those", "Funds", "Case", "Wallet", "Saved", "Exposure", "Linked", "Recorded", "Rationale",
+           "Analyst", "Evidence", "Transaction", "Sanctions", "Hop", "Direct", "Indirect", "No", "None", "It", "They"}
+
+
+def _attribution_target(body: str) -> str | None:
+    m = ATTRIBUTION.search(body)
+    return m.group(1).strip(" .,;") if m else None
+
+
+def _proper_names(body: str) -> list[str]:
+    """Capitalised names after the first word (a sentence's first word is capitalised anyway)."""
+    rest = body.split(None, 1)[1] if len(body.split(None, 1)) > 1 else ""
+    names = []
+    for m in _PROPER.finditer(rest):
+        name = m.group(1)
+        if name.split()[0] not in _COMMON and name not in names:
+            names.append(name)
+    return names[:10]
 
 
 # ------------------------------------------------------------------ providers

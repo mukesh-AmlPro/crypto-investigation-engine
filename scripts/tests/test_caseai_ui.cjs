@@ -30,3 +30,9 @@ test('instruction-like evidence is reported to the analyst and escaped (S9.13.01
   assert.match(html, /E3 \(override, &lt;script>\)/);
   assert.doesNotMatch(ux.resultHtml({provider: 'p', model: 'm', summary: 'x', evidence: []}), /Instruction-like/);
 });
+
+test('removed attribution claims are shown to the analyst (S9.13.02)', () => {
+  const html = ux.resultHtml({provider: 'p', model: 'm', summary: 'x [E1].', evidence: [],
+    attributions_removed: [{entity: 'Lazarus <Group>', citations: ['E1'], reason: 'r'}]});
+  assert.match(html, /1 attribution claim\(s\) removed because the cited evidence does not name that entity: Lazarus &lt;Group> \(E1\)/);
+});

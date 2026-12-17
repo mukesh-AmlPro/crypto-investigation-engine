@@ -9,6 +9,7 @@
     const cite = t => e(t).replace(/\[(E\d+)\]/g, '<sup class="mono">[$1]</sup>');
     return `<div class="an-summary"><b>Draft summary</b> <span class="hint">(${e(r.provider)} · ${e(r.model)})</span><p>${cite(r.summary || 'The model gave no sentence with valid citations.')}</p>` +
       ((r.flags || []).length ? `<p class="hint">⚠ Check: ${e(r.flags.join('; '))}</p>` : '') +
+      ((r.attributions_removed || []).length ? `<p class="message error">${r.attributions_removed.length} attribution claim(s) removed because the cited evidence does not name that entity: ${e(r.attributions_removed.map(x => x.entity + ' (' + (x.citations || []).join(', ') + ')').join('; '))}.</p>` : '') +
       ((r.prompt_injection_review || []).length ? `<p class="notice">Instruction-like text was found in ${r.prompt_injection_review.length} evidence item(s) and sent to the model only as quoted data: ${e(r.prompt_injection_review.map(x => x.evidence_id + ' (' + (x.reasons || []).join(', ') + ')').join('; '))}. Check sentences citing them.</p>` : '') +
       ((r.sentences_removed || []).length ? `<details><summary class="hint">${r.sentences_removed.length} sentence(s) removed (no valid citation)</summary><p class="hint">${e(r.sentences_removed.join(' '))}</p></details>` : '') +
       `<details><summary class="hint">Evidence used (${(r.evidence || []).length})</summary><ol class="hint">${(r.evidence || []).map(x => `<li><b>${e(x.id)}</b> ${e(x.text)}</li>`).join('')}</ol></details>` +
