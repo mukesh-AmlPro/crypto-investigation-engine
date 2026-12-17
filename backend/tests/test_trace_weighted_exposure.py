@@ -1,4 +1,5 @@
 from app.intel import risk
+from app.intel.reports import _format_trace_sample_value
 
 
 def trace_fixture():
@@ -80,3 +81,16 @@ def test_wallet_profile_trace_option_attaches_risk_evidence():
     assert result["trace_exposure"]["findings"][0]["address"] == "indirect"
     factor = next(f for f in result["risk"]["factors"] if f["factor"] == "exposure")
     assert factor["score"] == 80
+
+
+
+def test_report_labels_terminal_sample_denominator_and_unweighted_fallback():
+    assert _format_trace_sample_value({
+        "amount": "8", "asset": "BTC", "seed_outgoing_sample": "10", "value_weight_pct": 80.0
+    }) == "8 BTC terminal-transfer sample / 10 BTC seed outgoing sample (80.0% per-asset sample weight)"
+    assert _format_trace_sample_value({
+        "amount": "8", "asset": "BTC", "seed_outgoing_sample": "10", "value_weight_pct": None
+    }) == "8 BTC terminal-transfer sample / 10 BTC seed outgoing sample (unweighted)"
+    assert _format_trace_sample_value({
+        "amount": "8", "asset": "BTC", "seed_outgoing_sample": None, "value_weight_pct": None
+    }) == "8 BTC terminal-transfer sample / seed outgoing sample unavailable (unweighted)"
