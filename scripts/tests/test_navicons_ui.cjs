@@ -22,3 +22,19 @@ test('licences for the icon set and the font are shipped', () => {
   assert.match(read('vendor-licenses/inter-OFL.txt'), /Open Font License/);
   assert.ok(fs.statSync(path.join(__dirname, '../../frontend/fonts/inter-latin-wght-normal.woff2')).size > 10000);
 });
+
+test('workspace guide is bilingual, expandable and keyboard-accessible', () => {
+  const shell = read('shell.js');
+  assert.match(shell, /<details id="workspaceGuide">/);
+  assert.match(shell, /<summary id="workspaceGuideSummary" aria-controls="workspaceGuideContent">/);
+  assert.match(shell, /id="workspaceGuideContent" role="region" aria-labelledby="workspaceGuideSummary"/);
+  assert.match(shell, /<section lang="en" aria-labelledby="guideEnglish">/);
+  assert.match(shell, /<section lang="hi" aria-labelledby="guideHindi">/);
+  assert.match(shell, /Press \/ to focus global search/);
+  assert.match(shell, /<span lang="en">Workspace guide<\/span> \/ <span lang="hi">[^<]+<\/span><\/summary>/);
+  assert.match(shell, /Press Escape to close an open transaction drawer/);
+  assert.match(shell, /tab to move between controls and Enter or Space to activate them/i);
+  assert.match(shell, /button to switch between light and dark themes/i);
+  assert.match(shell, /grid-template-columns:minmax\(0,1fr\)/);
+  assert.match(shell, /summary:focus-visible/);
+});
