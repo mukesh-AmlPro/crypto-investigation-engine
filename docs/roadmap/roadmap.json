@@ -8311,12 +8311,12 @@
             {
               "id": "S11.7.02",
               "title": "Free-tier capacity stress testing and admission control",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-18: backend/app/admission.py limits heavy requests (traces, cross-chain, canvas expansion, history export, wallet and case reports) to AMLPRO_MAX_CONCURRENT_HEAVY_REQUESTS per worker (default 4) with a short queue (default 5 s), then 503 server_busy with Retry-After before any provider call or quota use; light requests never queue; slots are released on errors; Control centre shows in-flight, admitted and refused counts. Burst test: 4 concurrent heavy + 3 light with limit 2 → 2 admitted, 2 refused, all light served (backend/tests/test_admission.py)",
+              "next": "Owner production check: Control centre → Data shows Heavy request capacity"
             }
           ],
-          "evidence": "2026-12-17: S11.7.01 provider quota exhaustion alerts merged (see subtask)"
+          "evidence": "2026-12-17: S11.7.01 provider quota exhaustion alerts merged (see subtask); 2026-12-18: S11.7.02 admission control merged (see subtask)"
         },
         {
           "id": "S11.8",
@@ -10328,7 +10328,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 21.05,
     "subtasks": 329,
-    "subtask_weighted_completion_pct": 2.77,
+    "subtask_weighted_completion_pct": 2.95,
     "parent_status_counts": {
       "ACCEPTED": 60,
       "CODE COMPLETE": 29,
@@ -10337,8 +10337,8 @@
       "TESTING": 5
     },
     "subtask_status_counts": {
-      "NOT STARTED": 306,
-      "CODE COMPLETE": 4,
+      "NOT STARTED": 305,
+      "CODE COMPLETE": 5,
       "IN PROGRESS": 17,
       "TESTING": 2
     }

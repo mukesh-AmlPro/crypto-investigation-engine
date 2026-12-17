@@ -130,6 +130,8 @@ app = FastAPI(
 
 # Middleware order: the last added runs first. Request context wraps everything
 # so audit events and logs carry the request ID.
+from app.admission import AdmissionMiddleware  # noqa: E402
+app.add_middleware(AdmissionMiddleware)  # innermost: after CSRF, rate limits and host checks (S11.7.02)
 app.add_middleware(CSRFMiddleware)
 app.add_middleware(RateLimitMiddleware, limit_per_minute=api_rate_limit())
 app.add_middleware(SecurityHeadersMiddleware)
