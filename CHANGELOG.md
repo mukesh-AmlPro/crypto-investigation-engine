@@ -57,6 +57,8 @@
 - Risk methodology version is now risk-0.4-trace-weighted-exposure. The score remains provisional and does not establish ownership, retained value, or exact fund attribution.
 
 
+- S3.11 implementation in progress: auto-trace edges expose source-backed transaction evidence; dashed markers make unresolved history coverage explicit without asserting transfers. Pending exact-head CI and acceptance verification.
+
 ## 2026-12-04 — Cinematic public home page
 
 - New hero, "See Beyond Transactions. Uncover the Hidden Flow.", with a lightweight rotating 3D dotted globe (canvas, no library). It is labelled as an illustration and respects reduced motion.

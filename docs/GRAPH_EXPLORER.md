@@ -18,6 +18,11 @@ Every node and edge comes from retrieved transfers. Nothing is inferred or inven
 
 ## Auto-trace graph coverage and provenance
 
+Interactive auto-trace edges open their observed transaction evidence, including transaction hash, block when supplied, time, amount, provider source, and retrieval time. Keyboard users can focus an edge and press Enter or Space.
+
+Dashed continuation markers identify an unexpanded trace frontier or partial, unknown, or failed provider history. They link only to the address whose coverage needs review. They carry no destination, transaction hash, or asserted fund movement and must not be interpreted as an observed transfer.
+
+
 The wallet auto-trace graph displays retrieved-page coverage and a per-address provider provenance table. The table includes the address, page coverage state, returned transfer count, whether another history page is available, source URL, and retrieval time. The transfer table also carries source and retrieval time. A saved graph created before this metadata was introduced is explicitly marked as having no captured provider coverage metadata.
 
 The COMPLETE label is scoped to the provider's returned address-history page and must not be read as complete blockchain history or a complete investigation. Partial, unknown, failed, and paginated history remain visible for analyst review.

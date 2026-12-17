@@ -724,17 +724,35 @@ $('txExecutionBtn').addEventListener('click', async () => {
 });
 
 // ------------------------------------------------------------------ graph
-const G = {network: null, seed: null, nodes: new Map(), edges: [], view: {x: 0, y: 0, k: 1}, selected: null, highlight: new Set(), direction: 'forward', trace: null};
+const G = {network: null, seed: null, nodes: new Map(), edges: [], view: {x: 0, y: 0, k: 1}, selected: null, highlight: new Set(), direction: 'forward', trace: null, gaps: []};
+// Dashed endpoints represent trace limitations only; they never represent an observed transfer.
+function traceGapRecords(nodes) {
+  return (nodes || []).filter(n => n && n.address && (
+    n.expanded === false || ['PARTIAL', 'ERROR', 'UNKNOWN'].includes(n.history_coverage)
+  )).map(n => ({
+    address: n.address,
+    coverage: n.history_coverage || 'UNKNOWN',
+    source: n.source || null,
+    source_url: /^https?:\/\//i.test(n.source_url || '') ? n.source_url : null,
+    retrieved_at: n.retrieved_at || null,
+    reason: n.error
+      ? 'The provider request failed for this address; no next transfer is asserted.'
+      : n.expanded === false
+        ? 'The trace stopped before this address was expanded; no next transfer is asserted.'
+        : 'Provider-indexed history is partial or unknown; no next transfer is asserted.'
+  }));
+}
 function mergeTrace(t, parentAddr) {
   G.network = t.network; G.trace = t;
   t.nodes.forEach(n => { const ex = G.nodes.get(n.address);
     if (!ex) G.nodes.set(n.address, {...n, parent: n.address === t.seed ? (parentAddr ?? null) : (parentAddr || t.seed), hop: parentAddr ? (G.nodes.get(parentAddr)?.hop || 0) + n.hop : n.hop});
-    else Object.assign(ex, {labels: n.labels, sanctions: n.sanctions, flagged: n.flagged,
+    else Object.assign(ex, {labels: n.labels, sanctions: n.sanctions, flagged: n.flagged, expanded: n.expanded,
       history_coverage: n.history_coverage, history_complete: n.history_complete, source: n.source,
       source_url: n.source_url, retrieved_at: n.retrieved_at, returned_transfers: n.returned_transfers,
-      next_page_available: n.next_page_available, coverage_note: n.coverage_note}); });
+      next_page_available: n.next_page_available, coverage_note: n.coverage_note, error: n.error}); });
   const keys = new Set(G.edges.map(e => e.tx_hash + e.from + e.to + e.asset));
   t.edges.forEach(e => { if (!keys.has(e.tx_hash + e.from + e.to + e.asset)) G.edges.push(e); });
+  G.gaps = traceGapRecords([...G.nodes.values()]);
 }
 $('traceForm').addEventListener('submit', async e => {
   e.preventDefault();
@@ -817,10 +835,16 @@ function renderGraph(fit) {
   const edges = G.edges.filter(visible), shown = new Set([G.seed]); edges.forEach(e => { shown.add(e.from); shown.add(e.to); });
   const q = $('gSearch').value.trim().toLowerCase();
   let out = '<defs><marker id="arrow" viewBox="0 0 10 10" refX="22" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#a07a40"/></marker></defs>';
-  edges.forEach((e, i) => { const a = G.nodes.get(e.from), b = G.nodes.get(e.to); if (!a || !b) return;
-    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 - 18;
+  edges.forEach(e => { const a = G.nodes.get(e.from), b = G.nodes.get(e.to); if (!a || !b) return;
+    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 - 18, idx = G.edges.indexOf(e);
     const hl = G.highlight.has(e.from) && G.highlight.has(e.to);
-    out += `<path class="gedge ${hl ? 'hl' : ''} ${G.highlight.size && !hl ? 'dim' : ''}" d="M${a.x},${a.y} Q${mx},${my} ${b.x},${b.y}" marker-end="url(#arrow)"><title>${esc(e.amount + ' ' + e.asset + ' · ' + (e.timestamp || '') + ' · ' + e.tx_hash)}</title></path>`; });
+    const label = `${e.amount} ${e.asset} · ${e.timestamp || 'time unavailable'} · ${e.tx_hash}`;
+    out += `<g class="gedge ${hl ? 'hl' : ''} ${G.highlight.size && !hl ? 'dim' : ''}" data-edge="${idx}" role="button" tabindex="0" aria-label="Open transaction evidence: ${esc(label)}" style="cursor:pointer"><path d="M${a.x},${a.y} Q${mx},${my} ${b.x},${b.y}" marker-end="url(#arrow)"><title>${esc(label)}</title></path></g>`; });
+  G.gaps.filter(g => shown.has(g.address)).forEach((gap, i) => {
+    const n = G.nodes.get(gap.address); if (!n) return;
+    const x = n.x + 42, y = n.y + 30 + (i % 4) * 13;
+    out += `<g class="ggap" data-gap="${esc(gap.address)}" role="button" tabindex="0" aria-label="Open unresolved trace coverage for ${esc(gap.address)}" style="cursor:pointer"><path d="M${n.x + 13},${n.y} Q${x},${y} ${x + 28},${y}" fill="none" stroke="#e3ae54" stroke-width="2" stroke-dasharray="5 4"/><circle cx="${x + 28}" cy="${y}" r="8" fill="#241409" stroke="#e3ae54"/><text x="${x + 28}" y="${y + 4}" text-anchor="middle" fill="#e3ae54" font-size="11">?</text></g>`;
+  });
   G.nodes.forEach((n, a) => { if (!shown.has(a)) return;
     const fill = a === G.seed ? '#433e15' : n.flagged ? '#5a1f2c' : (n.labels || []).length ? '#44361e' : '#492f17';
     const stroke = a === G.seed ? '#4fe0b3' : n.flagged ? '#ff8fa3' : (n.labels || []).length ? '#f5c66d' : '#f2b544';
@@ -842,8 +866,39 @@ function applyView(fit) {
   svg.addEventListener('mousedown', e => { if (!e.target.closest('[data-node]')) drag = {x: e.clientX - G.view.x, y: e.clientY - G.view.y}; });
   window.addEventListener('mousemove', e => { if (drag) { G.view.x = e.clientX - drag.x; G.view.y = e.clientY - drag.y; applyView(false); } });
   window.addEventListener('mouseup', () => drag = null);
-  svg.addEventListener('click', e => { const g = e.target.closest('[data-node]'); if (g) selectNode(g.dataset.node); });
+  const activate = e => {
+    const edge = e.target.closest('[data-edge]');
+    if (edge) { e.preventDefault(); return selectEdge(Number(edge.dataset.edge)); }
+    const gap = e.target.closest('[data-gap]');
+    if (gap) { e.preventDefault(); return selectTraceGap(gap.dataset.gap); }
+    const node = e.target.closest('[data-node]');
+    if (node) selectNode(node.dataset.node);
+  };
+  svg.addEventListener('click', activate);
+  svg.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    if (e.target.closest('[data-edge],[data-gap]')) { e.preventDefault(); activate(e); }
+  });
 })();
+function selectEdge(index) {
+  const e = G.edges[index]; if (!e) return;
+  const p = $('nodePanel'); p.classList.remove('hidden');
+  const sourceUrl = /^https?:\/\//i.test(e.source_url || '') ? `<a href="${esc(e.source_url)}" target="_blank" rel="noopener noreferrer">${esc(e.source || 'Source')}</a>` : esc(e.source || 'Unknown');
+  p.innerHTML = `<b>Observed transaction evidence</b><p>${esc(e.from)} → ${esc(e.to)}</p>` +
+    table(['Field', 'Evidence'], [
+      ['Transaction', txLink(G.network, e.tx_hash)], ['Block', esc(String(e.block ?? e.block_number ?? 'Unverified'))],
+      ['Time', esc(fmtTime(e.timestamp))], ['Amount', esc(String(e.amount ?? 'Unverified') + ' ' + String(e.asset || ''))],
+      ['Source', sourceUrl], ['Retrieved', esc(fmtTime(e.retrieved_at))]
+    ]) + '<p class="hint">This edge represents a retrieved transfer. It does not establish address ownership or control.</p>';
+}
+function selectTraceGap(address) {
+  const gap = G.gaps.find(g => g.address === address); if (!gap) return;
+  const p = $('nodePanel'); p.classList.remove('hidden');
+  const sourceUrl = gap.source_url ? `<a href="${esc(gap.source_url)}" target="_blank" rel="noopener noreferrer">${esc(gap.source || 'Provider source')}</a>` : esc(gap.source || 'Unknown');
+  p.innerHTML = `<b>Unresolved trace continuation</b><p class="mono">${esc(address)}</p><p>${esc(gap.reason)}</p>` +
+    table(['Coverage', 'Source', 'Last retrieved'], [[esc(gap.coverage), sourceUrl, esc(fmtTime(gap.retrieved_at))]]) +
+    '<p class="hint">Dashed marker only: no destination address, transaction hash, or fund movement is asserted.</p>';
+}
 function selectNode(a) {
   const n = G.nodes.get(a); G.selected = a; const p = $('nodePanel'); p.classList.remove('hidden');
   const inE = G.edges.filter(e => e.to === a).length, outE = G.edges.filter(e => e.from === a).length;

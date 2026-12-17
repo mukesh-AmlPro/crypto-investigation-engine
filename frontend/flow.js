@@ -463,8 +463,8 @@ function fcSelectEdge(key) {
   const fn = FC.nodes.get(e.from), tn = FC.nodes.get(e.to);
   p.innerHTML = `<div class="sectionhead"><div><h2 style="font-size:15px">${escapeHtml(fcTitle(fn))} → ${escapeHtml(fcTitle(tn))}</h2><small>${e.txs.length} transfer(s) on canvas · ${escapeHtml(netName(fn.net))}</small></div><button class="btn secondary" data-fc="close">✕</button></div>` +
     table(['Asset', 'Total', 'Count'], Object.entries(e.assets).map(([s, v]) => [escapeHtml(s), escapeHtml(fcAmt(v.sum)), v.count])) +
-    `<div class="mt">${table(['Time', 'Amount', 'Transaction', 'Source', 'Retrieved', ''], e.txs.map(t => [
-      escapeHtml(fmtTime(t.timestamp)), escapeHtml(t.amount + ' ' + t.asset), txLink(tNet(t), t.tx_hash),
+    `<div class="mt">${table(['Time', 'Block', 'Amount', 'Transaction', 'Source', 'Retrieved', ''], e.txs.map(t => [
+      escapeHtml(fmtTime(t.timestamp)), escapeHtml(String(t.block ?? t.block_number ?? 'Unverified')), escapeHtml(t.amount + ' ' + t.asset), txLink(tNet(t), t.tx_hash),
       escapeHtml(t.source || 'Unverified'), escapeHtml(t.retrieved_at ? fmtTime(t.retrieved_at) : 'Unverified'), `<button class="btn secondary" data-fcrmtx="${escapeHtml(fcKey(t))}">✕</button>`]))}</div>` +
     `<div class="formrow mt"><button class="btn secondary" data-fc="rmedge">Remove edge</button></div><p class="hint">Edges show retrieved transfers only. A transfer does not establish ownership or control.</p>`;
 }
