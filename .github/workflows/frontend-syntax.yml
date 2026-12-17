@@ -198,3 +198,6 @@ jobs:
 
       - name: Run history coverage UI regressions
         run: node --test scripts/tests/test_history_coverage_ui.cjs
+
+      - name: Run wallet label evidence regressions
+        run: node --test scripts/tests/test_label_evidence_ui.cjs
