@@ -1,0 +1,61 @@
+'use strict';
+const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const { join } = require('node:path');
+const { test } = require('node:test');
+
+const src = readFileSync(join(__dirname, '../../frontend/casereport.js'), 'utf8');
+const start = src.indexOf('  function renderReportPreview');
+const end = src.indexOf('  document.addEventListener');
+assert.ok(start >= 0 && end > start, 'report preview renderer anchors exist');
+const renderReportPreview = new Function(src.slice(start, end) + '; return renderReportPreview;')();
+
+test('report preview renders returned report provenance and limitations', () => {
+  const html = renderReportPreview({
+    report_id: 'RPT-20261213-ABCD1234', generated_at: '2026-12-13T10:00:00Z', generated_by: 'analyst@example.test',
+    content_sha256: 'f'.repeat(64), case: {id:'case-1',title:'Wallet review'},
+    transactions: [{network:'ethereum',tx_hash:'0xdeadbeef',note:'Provider receipt checked'}],
+    findings: { 'Verified fact': [{text:'Observed transfer',by:'analyst@example.test',at:'2026-12-12T09:00:00Z'}] },
+    evidence_references: [{type:'transaction',label:'Incident transfer',reference:'0xdeadbeef',added_by:'analyst@example.test',at:'2026-12-12T09:00:00Z'}],
+    evidence_files: [{name:'receipt.json',sha256:'a'.repeat(64),uploaded_by:'analyst@example.test',at:'2026-12-12T09:00:00Z'}],
+    investigations: [{id:'inv-1',title:'Trace snapshot',snapshot_sha256:'b'.repeat(64),graph:{edges:[{tx_hash:'0xdeadbeef'}]}}],
+    timeline: [{event_type:'finding_added',actor:'analyst@example.test',created_at:'2026-12-12T09:00:00Z'}],
+    sanctions_dataset:'2026-12-12T00:00:00Z',limitations:['Built only from stored case records.']
+  });
+  for (const value of ['RPT-20261213-ABCD1234','analyst@example.test','f'.repeat(64),'0xdeadbeef',
+    'Verified fact','receipt.json','snapshot SHA-256','finding_added','2026-12-12T00:00:00Z',
+    'Built only from stored case records.']) assert.ok(html.includes(value), 'missing ' + value);
+  assert.match(html, /does not perform live blockchain lookups/i);
+  assert.match(html, /no editable executive-summary field/i);
+});
+
+test('untrusted case narrative is escaped before preview insertion', () => {
+  const html = renderReportPreview({
+    report_id:'r', case:{title:'<img src=x onerror=alert(1)>'},
+    findings:{Hypothesis:[{text:'<script>alert(1)</script>',by:'<b>actor</b>'}]},
+    limitations:['<svg onload=alert(1)>']
+  });
+  assert.ok(!html.includes('<script>'));
+  assert.ok(!html.includes('<img'));
+  assert.ok(!html.includes('<svg'));
+  assert.ok(html.includes('&lt;script&gt;'));
+  assert.ok(html.includes('&lt;img'));
+});
+
+test('missing report sections have explicit empty states', () => {
+  const html = renderReportPreview({case:{id:'case-2'}});
+  assert.match(html, /No transactions linked to the case/);
+  assert.match(html, /No typed findings recorded/);
+  assert.match(html, /No evidence references recorded/);
+  assert.match(html, /No saved investigations linked/);
+  assert.match(html, /No case events returned/);
+  assert.match(html, /No sanctions snapshot available/);
+});
+
+test('preview fetch is case-scoped, reuses JSON report provenance, and exposes loading and failure states', () => {
+  assert.match(src, /\/api\/v1\/cases\/.*\/report\?format=json/);
+  assert.match(src, /Loading report evidence/);
+  assert.match(src, /Report preview unavailable/);
+  assert.match(src, /selectedCaseId !== caseId/);
+  assert.match(src, /crPreviewBtn/);
+});

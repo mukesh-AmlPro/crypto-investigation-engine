@@ -27,9 +27,43 @@
     catch (err) { notify(err.message, 'error'); }
   }
 
+  function renderReportPreview(report) {
+    const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+    const list = value => Array.isArray(value) ? value : [];
+    const itemList = (items, render, empty) => items.length
+      ? '<ul>' + items.map(render).join('') + '</ul>'
+      : '<p class="hint">' + esc(empty) + '</p>';
+    const c = report && report.case || {};
+    const tx = list(report && report.transactions);
+    const refs = list(report && report.evidence_references);
+    const files = list(report && report.evidence_files);
+    const investigations = list(report && report.investigations);
+    const events = list(report && report.timeline);
+    const limits = list(report && report.limitations);
+    const findingGroups = report && report.findings && typeof report.findings === 'object' ? report.findings : {};
+    const findings = Object.entries(findingGroups).flatMap(([kind, rows]) =>
+      list(rows).map(row => ({kind, ...row})));
+    return '<div class="formrow"><div><h4>' + esc(c.title || 'Untitled case') + '</h4><p class="hint">Report ' + esc(report.report_id || 'ID unavailable') +
+      ' · generated ' + esc(report.generated_at || 'time unavailable') + ' by ' + esc(report.generated_by || 'actor unavailable') +
+      ' · case ' + esc(c.id || 'ID unavailable') + '</p></div><div class="hint">Content SHA-256: <code>' + esc(report.content_sha256 || 'unavailable') + '</code></div></div>' +
+      '<p class="message">The report API currently has no editable executive-summary field. No summary is inferred or added by this preview.</p>' +
+      '<h4>Transactions (' + tx.length + ')</h4>' + itemList(tx, row => '<li>' + esc(row.network || 'Network unavailable') + ' · <code>' + esc(row.tx_hash || 'Transaction hash unavailable') + '</code>' + (row.note ? ' · ' + esc(row.note) : '') + '</li>', 'No transactions linked to the case.') +
+      '<h4>Findings (' + findings.length + ')</h4>' + itemList(findings, row => '<li><b>' + esc(row.kind) + '</b> · ' + esc(row.text || '') + ' · ' + esc(row.by || 'author unavailable') + ', ' + esc(row.at || 'time unavailable') + '</li>', 'No typed findings recorded.') +
+      '<h4>Evidence references (' + refs.length + ') and files (' + files.length + ')</h4>' +
+      itemList(refs, row => '<li><b>' + esc(row.type || 'Evidence') + '</b> · ' + esc(row.label || row.reference || 'Reference unavailable') + (row.description ? ' · ' + esc(row.description) : '') +
+        ' · ' + esc(row.added_by || 'actor unavailable') + ', ' + esc(row.at || 'time unavailable') + '</li>', 'No evidence references recorded.') +
+      (files.length ? '<ul>' + files.map(row => '<li><b>' + esc(row.name || 'File name unavailable') + '</b> · SHA-256 <code>' + esc(row.sha256 || 'unavailable') + '</code> · ' + esc(row.uploaded_by || 'actor unavailable') + ', ' + esc(row.at || 'time unavailable') + '</li>').join('') + '</ul>' : '<p class="hint">No evidence files recorded.</p>') +
+      '<h4>Saved investigation snapshots (' + investigations.length + ')</h4>' + itemList(investigations, inv => '<li><b>' + esc(inv.title || inv.id || 'Saved investigation') + '</b> · ' +
+        'snapshot SHA-256 <code>' + esc(inv.snapshot_sha256 || 'unavailable') + '</code>' + (inv.graph && Array.isArray(inv.graph.edges) ? ' · ' + inv.graph.edges.length + ' stored edge references' : '') + (inv.missing ? ' · unavailable' : '') + '</li>', 'No saved investigations linked.') +
+      '<h4>Case events (' + events.length + ')</h4>' + itemList(events, row => '<li>' + esc(row.event_type || 'Event type unavailable') + ' · ' + esc(row.actor || 'actor unavailable') + ' · ' + esc(row.created_at || 'time unavailable') + '</li>', 'No case events returned.') +
+      '<h4>Sanctions snapshot</h4><p>' + esc(report.sanctions_dataset || 'No sanctions snapshot available at report generation.') + '</p>' +
+      '<h4>Limitations</h4>' + itemList(limits, value => '<li>' + esc(value) + '</li>', 'No limitations were returned.') +
+      '<p class="hint">Generated from stored case data; report generation is audit logged. Previewing does not perform live blockchain lookups. Provenance fields absent from the report response remain unavailable.</p>';
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     const original = openCase;
-    openCase = async function (id) { await original(id); if (selectedCaseId) await loadExtras(selectedCaseId); };
+    openCase = async function (id) { if ($('crPreviewPanel')) { $('crPreviewPanel').classList.add('hidden'); $('crPreviewBtn').setAttribute('aria-expanded', 'false'); $('crPreviewBody').textContent = ''; } await original(id); if (selectedCaseId) await loadExtras(selectedCaseId); };
     $('clKind').addEventListener('change', () => { $('clNet').disabled = $('clKind').value === 'investigation'; });
     $('clForm').addEventListener('submit', ev => { ev.preventDefault(); act(() => api(`/api/v1/cases/${encodeURIComponent(selectedCaseId)}/links`, {method: 'POST',
       body: JSON.stringify({kind: $('clKind').value, network: $('clKind').value === 'investigation' ? '' : $('clNet').value, reference: $('clRef').value.trim(), note: $('clNote').value})}),
@@ -39,6 +73,32 @@
       body: JSON.stringify({kind: $('cfKind').value, body: $('cfBody').value})}), 'Finding added').then(() => { $('cfBody').value = ''; }); });
     $('cdForm').addEventListener('submit', ev => { ev.preventDefault(); act(() => api(`/api/v1/cases/${encodeURIComponent(selectedCaseId)}/decision`, {method: 'POST',
       body: JSON.stringify({decision: $('cdDecision').value, rationale: $('cdRationale').value})}), 'Decision recorded'); });
+    const reportActions = $('crPdf').parentElement;
+    const reportHeader = reportActions.closest('.sectionhead');
+    const previewButton = document.createElement('button');
+    previewButton.type = 'button'; previewButton.className = 'btn secondary'; previewButton.id = 'crPreviewBtn';
+    previewButton.textContent = 'Preview report evidence'; previewButton.setAttribute('aria-expanded', 'false');
+    reportActions.insertBefore(previewButton, $('crPdf'));
+    const previewPanel = document.createElement('section');
+    previewPanel.id = 'crPreviewPanel'; previewPanel.className = 'card mt hidden';
+    previewPanel.setAttribute('aria-labelledby', 'crPreviewTitle');
+    previewPanel.innerHTML = '<div class="sectionhead"><div><h3 id="crPreviewTitle">Case report preview</h3><small>Stored case evidence and provenance</small></div><button type="button" class="btn secondary" id="crPreviewClose">Close preview</button></div><div id="crPreviewBody" aria-live="polite"></div>';
+    if (reportHeader) reportHeader.after(previewPanel);
+    previewButton.addEventListener('click', async () => {
+      if (!previewPanel.classList.contains('hidden')) { previewPanel.classList.add('hidden'); previewButton.setAttribute('aria-expanded', 'false'); return; }
+      const caseId = selectedCaseId;
+      if (!caseId) { notify('Open a case before previewing its report', 'error'); return; }
+      previewPanel.classList.remove('hidden'); previewButton.setAttribute('aria-expanded', 'true');
+      const body = $('crPreviewBody'); body.textContent = 'Loading report evidence…'; previewButton.disabled = true;
+      try {
+        const report = await api('/api/v1/cases/' + encodeURIComponent(caseId) + '/report?format=json');
+        if (selectedCaseId !== caseId) return;
+        body.innerHTML = renderReportPreview(report);
+      } catch (err) {
+        body.textContent = 'Report preview unavailable: ' + (err && err.message ? err.message : 'request failed');
+      } finally { previewButton.disabled = false; }
+    });
+    $('crPreviewClose').addEventListener('click', () => { previewPanel.classList.add('hidden'); previewButton.setAttribute('aria-expanded', 'false'); });
     $('crPdf').addEventListener('click', () => downloadGet(`/api/v1/cases/${encodeURIComponent(selectedCaseId)}/report?format=pdf`, `case-report-${selectedCaseId}.pdf`).catch(err => notify(err.message, 'error')));
     $('crStr').addEventListener('click', () => downloadGet(`/api/v1/cases/${encodeURIComponent(selectedCaseId)}/report?format=str-facts`, `str-facts-${selectedCaseId}.md`).catch(err => notify(err.message, 'error')));
     $('crJson').addEventListener('click', () => downloadGet(`/api/v1/cases/${encodeURIComponent(selectedCaseId)}/report?format=json`, `case-report-${selectedCaseId}.json`).catch(err => notify(err.message, 'error')));
