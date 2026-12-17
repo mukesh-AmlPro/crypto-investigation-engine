@@ -165,3 +165,6 @@ jobs:
 
       - name: Run public network coverage link regression
         run: node --test scripts/tests/test_public_coverage_link.cjs
+
+      - name: Run network source health UI regressions
+        run: node --test scripts/tests/test_source_health_ui.cjs

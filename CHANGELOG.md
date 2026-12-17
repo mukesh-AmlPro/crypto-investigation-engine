@@ -34,6 +34,11 @@
 - Added deterministic synthetic contract cases for risk band boundaries, missing data, overrides, label reliability and recency. They characterize the provisional formula and are not empirical calibration evidence.
 
 
+## 2026-12-12 — Network source health centre (S2.8, partial)
+
+- The authenticated Data transparency centre now shows the latest stored per-network status, block, check time, and coarse capability-check results without exposing raw provider errors or initiating new requests. Historical source health and provider-lag telemetry remain outstanding.
+
+
 ## 2026-12-04 — Cinematic public home page
 
 - New hero, "See Beyond Transactions. Uncover the Hidden Flow.", with a lightweight rotating 3D dotted globe (canvas, no library). It is labelled as an illustration and respects reduced motion.
