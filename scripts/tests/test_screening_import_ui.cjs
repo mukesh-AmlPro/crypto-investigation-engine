@@ -45,8 +45,8 @@ test('enforces the file limit before reading and the screening batch size before
   page.input.files = [{ size: 128 * 1024 + 1, text: async () => { throw new Error('must not read'); } }];
   await page.input.change();
   assert.match(page.status.textContent, /128 KB/);
-  await page.import('address\n' + Array.from({ length: 26 }, (_, number) => 'wallet' + number).join('\n'));
-  assert.match(page.status.textContent, /25 addresses/);
+  await page.import('address\n' + Array.from({ length: 201 }, (_, number) => 'wallet' + number).join('\n'));
+  assert.match(page.status.textContent, /200 addresses/);
   assert.equal(page.addresses.value, 'pasted-address');
 });
 

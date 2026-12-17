@@ -237,16 +237,46 @@
     finally { button.disabled = false; button.textContent = 'Screen transaction'; }
   }
 
+  const BATCH = 25, MAX_LIST = 200; // BATCH is the server's limit for one request.
+
+  function merge(total, part) {
+    if (!total) return part;
+    const counts = {...total.counts};
+    for (const [k, n] of Object.entries(part.counts)) counts[k] = (counts[k] || 0) + n;
+    return {...part, counts, results: total.results.concat(part.results), invalid: total.invalid.concat(part.invalid),
+      queue: total.queue && total.queue.status !== 'saved' ? total.queue : part.queue};
+  }
+
   async function go(ev) {
     ev.preventDefault();
     last = null; $('scCsv').classList.add('hidden');
-    const addresses = $('scAddrs').value.split(/[\s,;]+/).map(x => x.trim()).filter(Boolean);
+    const addresses = [...new Set($('scAddrs').value.split(/[\s,;]+/).map(x => x.trim()).filter(Boolean))];
+    const network = $('scNet').value, exposure = $('scExposure').checked;
+    if (addresses.length > MAX_LIST) {
+      $('scResult').innerHTML = `<div class="message error">Screen up to ${MAX_LIST} addresses at a time. This list has ${addresses.length}. Nothing was screened.</div>`;
+      return;
+    }
     const b = $('scGo'); b.disabled = true; b.textContent = 'Screening…';
+    let done = 0, merged = null, failure = null;
     try {
-      last = await api('/api/v1/intel/screen', {method: 'POST', body: JSON.stringify({network: $('scNet').value, addresses,
-        check_exposure: $('scExposure').checked, include_indirect: $('scIndirect').checked})});
-      render(last); $('scCsv').classList.remove('hidden');
-      if (last.queue && last.queue.status !== 'saved') $('scResult').insertAdjacentHTML('afterbegin', `<div class="message error">${e(last.queue.warning || 'These results could not be saved to your screening queue.')}</div>`);
+      while (done < addresses.length) {
+        if (addresses.length > BATCH) b.textContent = `Screening ${done + 1}–${Math.min(done + BATCH, addresses.length)} of ${addresses.length}…`;
+        merged = merge(merged, await api('/api/v1/intel/screen', {method: 'POST', body: JSON.stringify({network, addresses: addresses.slice(done, done + BATCH),
+          check_exposure: exposure, include_indirect: $('scIndirect').checked && addresses.length === 1})}));
+        done += BATCH;
+      }
+    } catch (err) { failure = err; }
+    try {
+      if (!merged) { $('scResult').innerHTML = `<div class="message error">${e(failure ? failure.message : 'Add at least one address.')}</div>`; return; }
+      render(merged);
+      last = merged; $('scCsv').classList.remove('hidden');
+      if (last.queue && last.queue.status !== 'saved') $('scResult').insertAdjacentHTML('afterbegin', `<div class="message error">${e(last.queue.warning || 'Some results could not be saved to your screening queue.')}</div>`);
+      if (failure) {
+        const left = addresses.slice(done);
+        $('scAddrs').value = left.join('\n');
+        $('scResult').insertAdjacentHTML('afterbegin', `<div class="message error"><b>Stopped after ${done} of ${addresses.length} addresses.</b> ${e(failure.message)} ` +
+          `The ${left.length} not screened ${left.length === 1 ? 'is' : 'are'} still in the list above.</div>`);
+      }
       globalThis.screeningQueue?.refresh();
     } catch (err) { $('scResult').innerHTML = `<div class="message error">${e(err.message)}</div>`; }
     finally { b.disabled = false; b.textContent = 'Screen'; }

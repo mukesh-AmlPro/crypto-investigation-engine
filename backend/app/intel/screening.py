@@ -23,13 +23,14 @@ from app.chains.registry import ORDER, get_adapter
 from app.chains.validation import InvalidAddress
 from app.db import connect
 from app.intel import sanctions
-from app.intel import org_lists, risk_rules, screening_queue
+from app.intel import document_addresses, org_lists, risk_rules, screening_queue
 from app.intel.labels import labels_for
 from app.entitlements import reserve as reserve_search, finish as finish_search
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/intel/screen", tags=["Address screening"])
 router.include_router(screening_queue.router)
+router.include_router(document_addresses.router)
 METHODOLOGY = "screening-0.1"
 ILLICIT = {"sanctioned", "scam", "ransomware", "darknet", "hack", "mixer", "law-enforcement-seizure"}
 VERIFIED = {"OFFICIALLY CONFIRMED", "INDEPENDENTLY VERIFIED"}
