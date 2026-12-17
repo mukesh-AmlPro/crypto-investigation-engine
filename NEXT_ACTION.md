@@ -4,8 +4,8 @@ Single source of status: [`ROADMAP.md`](ROADMAP.md) (generated from `docs/roadma
 Order and reasons: [`docs/roadmap/ANALYSIS.md`](docs/roadmap/ANALYSIS.md).
 
 1. **Owner (5 minutes):** sign in → Control centre → "Back up now and test restore", then download that backup to an encrypted drive (ROADMAP S1.7).
-2. **Owner:** production checks for the 28 items now marked CODE COMPLETE (merged 2026-12-17 via #492/#493; listed in ROADMAP.md). Each passes to ACCEPTED only after a signed-in production check with real data.
-3. **Developer (any AI agent or person; read `AGENTS.md` first):** the open-PR backlog was cleared on 2026-12-17 (overall 67%). What is left:
+2. **Owner:** production checks for the items marked CODE COMPLETE (merged 2026-12-17 via #492/#493; listed in ROADMAP.md). Each passes to ACCEPTED only after a signed-in production check with real data.
+3. **Developer (any AI agent or person; read `AGENTS.md` first):** the open-PR backlog was cleared on 2026-12-17; the expanded V2 tracker (#401) is now the single tracker. Progress figures live only in ROADMAP.md. What is left:
    - Production checks with a signed-in owner for the TESTING items: Solana timing (S2.3), Ethereum new-block feed (S6.5),
      flagged-inflow alert (S6.6), module switch (S11.4), incident examples (S4.5).
    - Page-by-page polish with Playwright screenshots (S12.6).
