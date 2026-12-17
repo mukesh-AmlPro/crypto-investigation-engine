@@ -195,7 +195,7 @@ A workstream is complete only when its end-to-end acceptance tests pass and supp
 AMLPro is being engineered as a commercial SaaS product from the beginning. The initial public access period is free and quota-limited; paid checkout and collection remain disabled until the commercial launch decision. Do not introduce a temporary architecture that must be replaced to monetize later.
 
 ### Plans and entitlements
-- Define server-authoritative plans such as Free, Pro, Business, and Enterprise, with plan names, status, feature entitlements, quotas, and effective dates stored as data/configuration rather than scattered frontend constants.
+- (Owner decision 2026-12-17: only Free and Pro are offered for now; Business and Enterprise are removed until the system is ready for them.) Define server-authoritative plans such as Free, Pro, Business, and Enterprise, with plan names, status, feature entitlements, quotas, and effective dates stored as data/configuration rather than scattered frontend constants.
 - Initial Free access must have separate configurable monthly quotas for wallet-profile searches and transaction-detail searches. The initial numeric limits are deployment configuration and must be changeable by an authorized Super Admin without a code release.
 - Count successful billable searches according to an explicit policy; validation failures, malformed identifiers, provider outages, and internal errors must not silently consume quota.
 - Define idempotent usage events and a durable usage ledger with user/tenant, feature, request reference, outcome, timestamp, and billing period. Prevent duplicate counting on retries.

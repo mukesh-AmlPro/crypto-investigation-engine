@@ -423,7 +423,7 @@
           "wave": "v2",
           "priority": "P1",
           "next": "Free/trial/per-case/investigator/agency plans with hard quotas, usage display, cancellation, organisation seats, auditable permissions and commercial-source gates; no actual charges or provider setup without approval.",
-          "evidence": "—",
+          "evidence": "Owner decision 2026-12-17: only Free and Pro plans are offered; Business and Enterprise removed from the API and Control centre, existing assignments moved to Pro with an audit entry (backend/tests/test_entitlements.py)",
           "subtasks": [
             {
               "id": "S1.18.01",
