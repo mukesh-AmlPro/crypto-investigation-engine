@@ -40,6 +40,8 @@ jobs:
         run: |
           python scripts/roadmap.py
           git diff --exit-code -- ROADMAP.md
+      - name: Run stored label source divergence UI regressions
+        run: node --test scripts/tests/test_label_divergence_ui.cjs
       - name: Run screening CSV import regressions
         run: node --test scripts/tests/test_screening_import_ui.cjs
       - name: Check production smoke markers still exist in public pages
