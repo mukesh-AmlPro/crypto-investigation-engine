@@ -385,6 +385,20 @@ $('wMore').addEventListener('click', async () => {
   }
 });
 $('wWatch').addEventListener('click', () => addToWatch(W.profile.network, W.profile.address, 'watch'));
+// S2.16.01: do two independent history sources agree on this wallet's newest page?
+function agreementText(r) {
+  if (r.status === 'AGREE') return `Sources agree: ${r.common} transfer(s) match between ${r.source_a.host} and ${r.source_b.host} since ${r.window_from || 'the start of both pages'}.`;
+  if (r.status === 'DISAGREE') return `Sources disagree (${r.source_a.host} vs ${r.source_b.host}): ${r.only_in_a.length} only in the first, ` +
+    `${r.only_in_b.length} only in the second, ${r.amount_mismatch.length} with different amounts. Neither source is presumed right.`;
+  return r.note || r.status;
+}
+$('wCompare').addEventListener('click', async () => {
+  const b = $('wCompare'); b.disabled = true;
+  try { const r = await api(`/api/v1/intel/provider-agreement/${encodeURIComponent(W.profile.network)}/${encodeURIComponent(W.profile.address)}`);
+    notify(agreementText(r), r.status === 'AGREE' ? 'success' : r.status === 'DISAGREE' || r.status === 'UNAVAILABLE' ? 'error' : 'info'); }
+  catch (err) { notify(err.message, 'error'); }
+  finally { b.disabled = false; }
+});
 $('wBookmark').addEventListener('click', () => addToWatch(W.profile.network, W.profile.address, 'bookmark'));
 $('wAssistant').addEventListener('click', async event => {
   const button = event.target.closest('[data-save-assistant]');
