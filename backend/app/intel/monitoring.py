@@ -16,6 +16,7 @@ Alerts can be acknowledged, assigned, resolved and turned into cases.
 import asyncio
 import base64
 import binascii
+import hashlib
 import json
 import logging
 import os
@@ -48,6 +49,8 @@ ALERT_TYPES = {
     "safe_pending_high_risk": "high", "safe_pending_transaction": "medium", "safe_executed": "low",
     "safe_execution_failed": "medium", "safe_config_changed": "high", "safe_sanctions_counterparty": "critical",
 }
+MONITOR_NOISE_FLAGS = {"zero_value", "lookalike_address", "lookalike_token", "dust_token"}
+SUPPRESSION_AUDIT_PREVIEW_LIMIT = 50
 STATE = {"last_run_at": None, "last_run_summary": None, "next_run_at": None,
          "run_in_progress": False, "run_started_at": None}
 # Raised when a check could not reach already-seen activity: transfers between checks may be missing.
@@ -403,6 +406,8 @@ async def check_watch(watch_id: str) -> dict:
     except ChainError as exc:
         page, error = {"items": [], "pages": 0, "gap": False, "gap_reason": None}, str(exc)
     raised = 0
+    suppressed_noise_alerts = 0
+    suppressed_noise_records = []
     with connect() as db:
         ensure_schema(db)
         rules = _rules(db, watch_id)
@@ -474,6 +479,9 @@ async def check_watch(watch_id: str) -> dict:
                     "confirmation": confirmation_by_tx.get(
                         key, {"status": "not_checked", "confirmations": None,
                               "note": "No confirmation-depth observation was recorded for this alert."})}
+            raw_noise_flags = t.get("flags")
+            noise_flags = sorted({flag for flag in raw_noise_flags if isinstance(flag, str)} & MONITOR_NOISE_FLAGS) \
+                if isinstance(raw_noise_flags, (list, tuple, set)) else []
             if rules["alert_sanctions"] and cp:
                 s = sanctions.screen_address(db, watch["network"], cp)
                 if s["classification"] == "Confirmed sanctions address match":
@@ -495,11 +503,50 @@ async def check_watch(watch_id: str) -> dict:
                 raised += _raise_alert(db, watch, "large_transaction",
                                        f"Large {t['direction'] == 'in' and 'incoming' or 'outgoing'} transfer: {t.get('amount')} {t.get('asset')}",
                                        {**info, "threshold": str(threshold)}, t["tx_hash"])
+            suppressed_types = []
             if rules["alert_new_counterparty"] and is_new_cp:
-                raised += _raise_alert(db, watch, "new_counterparty", "Transfer with a new counterparty", info, t["tx_hash"])
+                if noise_flags:
+                    suppressed_types.append("new_counterparty")
+                else:
+                    raised += _raise_alert(db, watch, "new_counterparty", "Transfer with a new counterparty", info, t["tx_hash"])
             if rules["alert_activity"]:
-                raised += _raise_alert(db, watch, "activity", f"New {t['direction'] == 'in' and 'incoming' or 'outgoing'} transfer",
-                                       info, t["tx_hash"])
+                if noise_flags:
+                    suppressed_types.append("activity")
+                else:
+                    raised += _raise_alert(db, watch, "activity", f"New {t['direction'] == 'in' and 'incoming' or 'outgoing'} transfer",
+                                           info, t["tx_hash"])
+            if suppressed_types:
+                suppressed_noise_alerts += len(suppressed_types)
+                suppressed_noise_records.append({
+                    "tx_hash": str(t.get("tx_hash") or "")[:160],
+                    "flags": noise_flags,
+                    "suppressed_alert_types": suppressed_types,
+                })
+        if suppressed_noise_records:
+            canonical = json.dumps(suppressed_noise_records, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
+            fingerprint = hashlib.sha256(canonical.encode("ascii")).hexdigest()
+            audit.ensure_audit_schema(db)
+            already_audited = db.execute(
+                "SELECT 1 FROM audit_log WHERE action=? AND target_type=? AND target_id=? LIMIT 1",
+                ("monitoring.noise_alerts_suppressed", "monitor_alert_suppression", fingerprint),
+            ).fetchone()
+            if not already_audited:
+                audit.record(
+                    db, "monitoring.noise_alerts_suppressed", actor={"email": "system:monitoring"},
+                    tenant_id=watch["tenant_id"], target_type="monitor_alert_suppression", target_id=fingerprint,
+                    details={
+                        "watch_id": watch_id,
+                        "network": watch["network"],
+                        "suppressed_alert_count": suppressed_noise_alerts,
+                        "transfer_count": len(suppressed_noise_records),
+                        "transfers": suppressed_noise_records[:SUPPRESSION_AUDIT_PREVIEW_LIMIT],
+                        "omitted_transfer_count": max(0, len(suppressed_noise_records) - SUPPRESSION_AUDIT_PREVIEW_LIMIT),
+                        "coverage_complete": not bool(page.get("gap")),
+                        "scope": ["activity", "new_counterparty"],
+                        "method": "existing adapter poisoning flags; heuristic suppression only",
+                        "limitations": "No sanctions, flagged-inflow, high-risk-counterparty, or threshold alerts are suppressed.",
+                    },
+                )
         checked_at = now_iso()
         if page.get("gap") and not baseline:
             # Always raised (not a rule toggle): the investigator must know this window is incomplete.
@@ -525,6 +572,7 @@ async def check_watch(watch_id: str) -> dict:
     if pending:
         raised += pending["alerts"]
     return {"watch_id": watch_id, "status": "baseline" if baseline else "checked", "alerts": raised,
+            "suppressed_noise_alerts": suppressed_noise_alerts,
             "transfers_seen": len(items), "pages_read": page.get("pages", 0), "coverage_gap": bool(page.get("gap")),
             **({"pending": pending} if pending else {})}
 
@@ -592,6 +640,7 @@ async def run_monitoring(owner_user_id: str | None = None, network_id: str | Non
             except Exception as exc:
                 log.warning("safe monitoring run failed: %s", type(exc).__name__)
         summary = {"checked": len(results), "alerts": sum(x.get("alerts", 0) for x in results),
+                   "suppressed_noise_alerts": sum(x.get("suppressed_noise_alerts", 0) for x in results),
                    "errors": sum(x.get("status") == "error" for x in results),
                    "coverage_gaps": sum(bool(x.get("coverage_gap")) for x in results), "finished_at": now_iso()}
         if owner_user_id is None:
