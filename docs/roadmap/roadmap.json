@@ -282,8 +282,8 @@
               "id": "S1.13.01",
               "title": "Suspicious account activity detection",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-17: backend/app/account_signals.py compares each full sign-in with the user's last 90 days (new browser/OS family, new /24 or /48 network, 3+ failed password/MFA attempts in 24 h, sessions from 3+ networks); first sign-in builds the baseline; signals go to the audit log and account_security_events (network prefix and device family only), are returned as sign_in_alert at sign-in, listed and acknowledged under /api/v1/auth/security-events, and visible organisation-wide to the Super Admin. Nothing is blocked automatically. Tests: backend/tests/test_account_signals.py",
-              "next": "Show sign_in_alert and the security events list in the workspace UI; then an owner production check"
+              "evidence": "2026-12-17: backend/app/account_signals.py compares each full sign-in with the user's last 90 days (new browser/OS family, new /24 or /48 network, 3+ failed password/MFA attempts in 24 h, sessions from 3+ networks); first sign-in builds the baseline; signals go to the audit log and account_security_events (network prefix and device family only), are returned as sign_in_alert at sign-in, listed and acknowledged under /api/v1/auth/security-events, and visible organisation-wide to the Super Admin. Nothing is blocked automatically. Tests: backend/tests/test_account_signals.py; UI 2026-12-17: the workspace shows the sign-in alert after password or MFA sign-in and lists recent unusual sign-ins with a 'This was me' action in Account security (scripts/tests/test_sign_in_alert_ui.cjs)",
+              "next": "Owner production check: sign in from a second browser and confirm the alert and the event list"
             }
           ]
         },
