@@ -327,7 +327,9 @@ function renderWallet(p) {
   $('fAsset').innerHTML = '<option value="">All assets</option>' + assets.map(a => `<option>${esc(a)}</option>`).join('');
   $('wMore').disabled = !W.cursor; renderTxRows();
 }
-const SPAM_FLAGS = {zero_value: 'Zero-value transfer (common in address-poisoning spam)', lookalike_address: 'Counterparty imitates another counterparty address (possible address poisoning)', lookalike_token: 'Token symbol uses hidden or look-alike characters (possible fake token)', dust_token: 'Incoming token dust below 0.000001 (common in spam-token airdrops)'};
+const SPAM_FLAGS = {zero_value: 'Zero-value transfer (common in address-poisoning spam)', lookalike_address: 'Counterparty imitates another counterparty address (possible address poisoning)', lookalike_token: 'Token symbol uses hidden or look-alike characters (possible fake token)', dust_token: 'Incoming token dust below 0.000001 (common in spam-token airdrops)', unlisted_token_contract: 'Token uses the symbol of an issuer-listed asset on this network but comes from a different contract (possible impostor token)'};
+// S2.16.03: the provider gave no usable decimals, so the amount cannot be shown in whole tokens.
+function amountCell(t) { return (t.data_quality || []).includes('decimals_unknown') && t.amount == null ? 'unknown decimals (' + (t.raw_amount ?? '?') + ' base units)' : t.amount; }
 function filteredRows() {
   const d = $('fDir').value, a = $('fAsset').value, hideSpam = $('fSpam').checked, f = $('fFrom').value, to = $('fTo').value, min = parseFloat($('fMin').value), q = $('fText').value.trim().toLowerCase();
   return W.rows.filter(t => (!hideSpam || !(t.flags || []).length) && (!d || t.direction === d) && (!a || t.asset === a) && (!f || (t.timestamp || '') >= f) && (!to || (t.timestamp || '').slice(0, 10) <= to) &&
@@ -348,7 +350,7 @@ function renderTxRows() {
   const slice = rows.slice(W.page * PAGE_SIZE, (W.page + 1) * PAGE_SIZE);
   $('wTxRows').innerHTML = slice.length ? slice.map((t, i) => {
     const cp = t.direction === 'out' ? t.to_address : t.from_address;
-    return `<tr><td>${esc(fmtTime(t.timestamp))}</td><td>${esc(t.direction || '—')}</td><td>${addrLink(net, cp)}</td><td>${esc(t.asset)}</td><td>${esc(t.amount)}</td><td>${esc(nftIdentityLabel(t))}</td><td>${esc(t.status || '—')}${(t.flags || []).length ? ` <span class="badge warn" title="${esc(t.flags.map(f => SPAM_FLAGS[f] || f).join('; '))}">possible spam</span>` : ''}</td><td>${txLink(net, t.tx_hash)}</td><td><button class="btn secondary" type="button" data-addtx="${esc(t.tx_hash)}">+ Case</button></td></tr>`;
+    return `<tr><td>${esc(fmtTime(t.timestamp))}</td><td>${esc(t.direction || '—')}</td><td>${addrLink(net, cp)}</td><td>${esc(t.asset)}</td><td>${esc(amountCell(t))}</td><td>${esc(nftIdentityLabel(t))}</td><td>${esc(t.status || '—')}${(t.flags || []).length ? ` <span class="badge warn" title="${esc(t.flags.map(f => SPAM_FLAGS[f] || f).join('; '))}">possible spam</span>` : ''}</td><td>${txLink(net, t.tx_hash)}</td><td><button class="btn secondary" type="button" data-addtx="${esc(t.tx_hash)}">+ Case</button></td></tr>`;
   }).join('') : '<tr><td colspan="9" class="empty">No transfers match the filters.</td></tr>';
   $('wPageInfo').textContent = `${rows.length} of ${W.rows.length} transfers · page ${W.page + 1}/${pages}`;
   $('wTxCaption').textContent = W.cursor ? 'More history is available from the source' : 'All retrieved history shown';

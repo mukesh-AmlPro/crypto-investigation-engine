@@ -179,6 +179,35 @@ def scaled(raw: Any, decimals: int) -> str | None:
     return format(value.normalize(), "f") if value else "0"
 
 
+MAX_TOKEN_DECIMALS = 36
+
+
+def token_decimals(*candidates: Any) -> int | None:
+    """The first provider-reported decimals value that is a whole number from 0 to 36, else None (S2.16.03).
+
+    Providers sometimes omit decimals or return text; treating a missing value as 0 would silently show raw
+    base units as whole tokens (a 6-decimal USDT transfer of 1 would read as 1,000,000)."""
+    for value in candidates:
+        if value is None or value == "" or isinstance(value, bool):
+            continue
+        try:
+            number = Decimal(str(value).strip())
+        except InvalidOperation:
+            continue
+        if number == number.to_integral_value() and 0 <= number <= MAX_TOKEN_DECIMALS:
+            return int(number)
+    return None
+
+
+def token_transfer_quality(item: dict, raw: Any, decimals: int | None) -> dict:
+    """Mark a token row whose amount could not be scaled: amount stays empty and the raw base units are kept."""
+    if decimals is None and raw not in (None, ""):
+        item["amount"] = None
+        item["raw_amount"] = str(raw)
+        item["data_quality"] = ["decimals_unknown"]
+    return item
+
+
 def transfer(network: str, tx_hash: str, *, from_address: str | None, to_address: str | None,
              amount: str | None, asset: str, timestamp: str | None = None, block: Any = None,
              contract: str | None = None, fee: str | None = None, status: str | None = None,
