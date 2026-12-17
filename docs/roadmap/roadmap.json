@@ -2045,15 +2045,6 @@
               ]
             }
           ]
-        },
-        {
-          "id": "S2.18",
-          "title": "Network expansion: at least 50 networks (40 registered on 2026-12-17)",
-          "status": "NOT STARTED",
-          "wave": "v2",
-          "priority": "P1",
-          "next": "Add networks only with a documented free public data source and their own adapter; each counts only after a passing app.chains.health check and tests; never mark LIVE without a real check.",
-          "evidence": "Owner instruction package 'Network Expansion' (13–17 Dec 2026); docs/NETWORK_STATUS.md lists the current registry"
         }
       ]
     },
@@ -10312,6 +10303,15 @@
       "next": "Owner engages an external reviewer with docs/SECURITY_REVIEW.md as the brief",
       "section": "S1",
       "deferred_reason": "Owner decision 2026-12-12: external security review later. Brief ready in docs/SECURITY_REVIEW.md."
+    },
+    {
+      "id": "S2.18",
+      "title": "Network expansion beyond 40 networks",
+      "status": "BLOCKED",
+      "evidence": "Owner decision 2026-12-17 (chat): keep the registry at 40 networks maximum",
+      "next": "Only if the owner reopens it: add a network with a free public source, adapter, tests and a passing health check",
+      "section": "S2",
+      "deferred_reason": "Owner decision 2026-12-17: 40 networks is the maximum; finish the remaining work first."
     }
   ],
   "wave_meaning": {
@@ -10321,18 +10321,18 @@
   "subtask_policy": "Separate acceptance tracking; no double counting in parent weighted scores. NOT STARTED means granular verification not recorded, not proof of absent code. Preserve parent evidence and require applicable child acceptance before parent acceptance.",
   "progress_summary": {
     "updated": "2026-12-17",
-    "total_entries": 541,
-    "parent_tasks": 212,
-    "parent_weighted_completion_pct": 42.64,
+    "total_entries": 540,
+    "parent_tasks": 211,
+    "parent_weighted_completion_pct": 42.84,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 20.52,
+    "v2_parent_weighted_completion_pct": 20.66,
     "subtasks": 329,
     "subtask_weighted_completion_pct": 2.04,
     "parent_status_counts": {
       "ACCEPTED": 60,
       "CODE COMPLETE": 28,
       "IN PROGRESS": 32,
-      "NOT STARTED": 87,
+      "NOT STARTED": 86,
       "TESTING": 5
     },
     "subtask_status_counts": {
