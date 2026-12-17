@@ -1,3 +1,8 @@
+# S1.10 case and investigation retention
+- Reuse the existing evidence retention setting to add UTC retention deadlines and legal-hold metadata to cases and saved investigations, including legacy-row backfill.
+- Add audited legal-hold controls and gated pending-deletion requests; linked investigations inherit case holds and deadlines. Requests do not purge case or investigation contents/files.
+- Document that generated case reports are ephemeral and downloaded copies are outside server retention control. S1.10 remains IN PROGRESS.
+
 # Changelog
 
 ## 2026-12-12 — Evidence-gated live network status (S2.7, partial)
