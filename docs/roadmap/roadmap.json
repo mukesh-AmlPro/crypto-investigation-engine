@@ -8295,7 +8295,7 @@
         {
           "id": "S11.7",
           "title": "Operational cost and licence command centre",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
           "next": "Hard limits, provider permissions, security, backups and feature release gates",
@@ -8304,9 +8304,9 @@
             {
               "id": "S11.7.01",
               "title": "Provider quota exhaustion alerts",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. Benchmark extension (Chain Trace Labs): Configurable quota warnings."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-17: backend/app/provider_limits.py records provider 429/430 answers after retries, circuit-breaker pauses and per-request call-ceiling hits per host (host name only, at most one row per host/kind/minute, never breaks a call); GET /api/v1/admin/provider-limits and the Control centre overview turn the last 24 hours into exhausted/warning/info alerts with free-tier advice. Tests: backend/tests/test_provider_limits.py, scripts/tests/test_provider_limits_ui.cjs",
+              "next": "Owner production check: Control centre → Data shows the Provider limits section"
             },
             {
               "id": "S11.7.02",
@@ -8315,7 +8315,8 @@
               "evidence": "—",
               "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
             }
-          ]
+          ],
+          "evidence": "2026-12-17: S11.7.01 provider quota exhaustion alerts merged (see subtask)"
         },
         {
           "id": "S11.8",
@@ -10323,21 +10324,21 @@
     "updated": "2026-12-17",
     "total_entries": 540,
     "parent_tasks": 211,
-    "parent_weighted_completion_pct": 42.99,
+    "parent_weighted_completion_pct": 43.13,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 20.86,
+    "v2_parent_weighted_completion_pct": 21.05,
     "subtasks": 329,
-    "subtask_weighted_completion_pct": 2.58,
+    "subtask_weighted_completion_pct": 2.77,
     "parent_status_counts": {
       "ACCEPTED": 60,
       "CODE COMPLETE": 29,
-      "IN PROGRESS": 31,
-      "NOT STARTED": 86,
+      "IN PROGRESS": 32,
+      "NOT STARTED": 85,
       "TESTING": 5
     },
     "subtask_status_counts": {
-      "NOT STARTED": 307,
-      "CODE COMPLETE": 3,
+      "NOT STARTED": 306,
+      "CODE COMPLETE": 4,
       "IN PROGRESS": 17,
       "TESTING": 2
     }

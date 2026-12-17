@@ -98,7 +98,7 @@ def test_api_request_reports_usage_and_fails_closed(provider, monkeypatch):
 
     base.CACHE.items.clear()
     monkeypatch.setattr(base, "provider_call_budget_limit", lambda: 0 or 1)
-    monkeypatch.setattr(base.ProviderCallBudget, "consume", lambda self, name: (_ for _ in ()).throw(
+    monkeypatch.setattr(base.ProviderCallBudget, "consume", lambda self, name, host=None: (_ for _ in ()).throw(
         base.ProviderBudgetExceeded("limit reached")))
     refused = client.get("/api/v1/chains/bitcoin/block/8")
     assert refused.status_code == 503

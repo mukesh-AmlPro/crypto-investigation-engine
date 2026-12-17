@@ -8,11 +8,11 @@ Expanded V2 strategy and acceptance gates: [V2 mission](docs/roadmap/V2_MISSION.
 
 100 researched future-crypto-crime features mapped to existing granular tracker IDs: [feature coverage crosswalk](docs/roadmap/FUTURE_THREAT_FEATURE_COVERAGE.md).
 
-## Overall: 42.99% ▓▓▓▓░░░░░░
+## Overall: 43.13% ▓▓▓▓░░░░░░
 
 Monochrome progress bars and percentages; status labels indicate verification stage.
 
-ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 29 · IN PROGRESS: 31 · BLOCKED: 0 · NOT STARTED: 86 · total items: 211
+ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 29 · IN PROGRESS: 32 · BLOCKED: 0 · NOT STARTED: 85 · total items: 211
 
 Percentages are calculated from status weights, not estimated: NOT STARTED = 0.00%, IN PROGRESS = 30.00%, BLOCKED = 0.00%, CODE COMPLETE = 60.00%, TESTING = 80.00%, ACCEPTED = 100.00%. Code being complete is not the same as being accepted: ACCEPTED needs CI tests plus a production check with real data.
 
@@ -21,7 +21,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | Wave | Meaning | Items | Progress | Stage |
 |---|---|---|---|---|
 | v1 | Original roadmap: built and accepted in production. | 59 | 100.00% ▓▓▓▓▓▓▓▓▓▓ | Done (accepted in production) |
-| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 152 | 20.86% ▓▓░░░░░░░░ | Started |
+| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 152 | 21.05% ▓▓░░░░░░░░ | Started |
 
 ## Sections
 
@@ -37,7 +37,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | [S8 AMLPro Cases and workspace](#s8) | 38.50% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 18.00% ▓▓░░░░░░░░ | Started | 5 | 0 | 3 | 3 | 0 | 9 |
 | [S9 AMLPro Assistant and LLM engine](#s9) | 41.43% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 18.00% ▓▓░░░░░░░░ | Started | 4 | 0 | 3 | 0 | 0 | 7 |
 | [S10 OSINT engine](#s10) | 21.43% ▓▓░░░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 8.33% ▓░░░░░░░░░ | Started | 3 | 0 | 0 | 0 | 0 | 11 |
-| [S11 Admin control centre](#s11) | 47.78% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 6.00% ▓░░░░░░░░░ | Started | 4 | 0 | 0 | 1 | 0 | 4 |
+| [S11 Admin control centre](#s11) | 51.11% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 12.00% ▓░░░░░░░░░ | Started | 4 | 0 | 0 | 2 | 0 | 3 |
 | [S12 Website, design and legal](#s12) | 46.67% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 31.43% ▓▓▓░░░░░░░ | Building | 4 | 1 | 4 | 4 | 0 | 5 |
 | [S13 Knowledge and research programme](#s13) | 7.50% ▓░░░░░░░░░ | — | 7.50% ▓░░░░░░░░░ | Started | 0 | 0 | 0 | 3 | 0 | 9 |
 
@@ -565,7 +565,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S10.15.08 | v2 | P1 | ↳ Business counterparty risk comparison | **NOT STARTED** | — | Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
 
 <a id="s11"></a>
-## S11 Admin control centre: 47.78% · v1 100.00% · v2 6.00% (Started)
+## S11 Admin control centre: 51.11% · v1 100.00% · v2 12.00% (Started)
 
 | ID | Wave | Priority | Item | Status | Evidence | Next step | Expanded V2 acceptance / UI requirements |
 |---|---|---|---|---|---|---|---|
@@ -580,8 +580,8 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S11.6.01 | v2 | P2 | ↳ Accuracy and false-positive registers | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |
 | S11.6.02 | v2 | P2 | ↳ Capacity limits register | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |
 | S11.6.03 | v2 | P2 | ↳ Rule effectiveness dashboard | **NOT STARTED** | — | Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
-| S11.7 | v2 | P0 | Operational cost and licence command centre | **NOT STARTED** | — | Hard limits, provider permissions, security, backups and feature release gates | User quotas, provider/data licences, support capacity, pricing/entitlement readiness and zero-spend monitoring. Report real backup history, restore-drill outcome, database/volume capacity and observed usage, provider quotas, and permission-gated export controls. Do not configure paid Railway schedules or R2 unless a hard zero-spend ceiling is verified. |
-| S11.7.01 | v2 | P0 | ↳ Provider quota exhaustion alerts | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. Benchmark extension (Chain Trace Labs): Configurable quota warnings. | — |
+| S11.7 | v2 | P0 | Operational cost and licence command centre | **IN PROGRESS** | 2026-12-17: S11.7.01 provider quota exhaustion alerts merged (see subtask) | Hard limits, provider permissions, security, backups and feature release gates | User quotas, provider/data licences, support capacity, pricing/entitlement readiness and zero-spend monitoring. Report real backup history, restore-drill outcome, database/volume capacity and observed usage, provider quotas, and permission-gated export controls. Do not configure paid Railway schedules or R2 unless a hard zero-spend ceiling is verified. |
+| S11.7.01 | v2 | P0 | ↳ Provider quota exhaustion alerts | **CODE COMPLETE** | 2026-12-17: backend/app/provider_limits.py records provider 429/430 answers after retries, circuit-breaker pauses and per-request call-ceiling hits per host (host name only, at most one row per host/kind/minute, never breaks a call); GET /api/v1/admin/provider-limits and the Control centre overview turn the last 24 hours into exhausted/warning/info alerts with free-tier advice. Tests: backend/tests/test_provider_limits.py, scripts/tests/test_provider_limits_ui.cjs | Owner production check: Control centre → Data shows the Provider limits section | — |
 | S11.7.02 | v2 | P0 | ↳ Free-tier capacity stress testing and admission control | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |
 | S11.8 | v2 | P1 | Independent quality and impact dashboard | **NOT STARTED** | — | Publish trace accuracy, false positives, latency median/p95, evidence and verified outcomes; extend S11.6 | — |
 | S11.9 | v2 | P1 | Investigator home, membership and operational analytics | **NOT STARTED** | — | Cases, saved search, alerts, recent work, quality/coverage, entitled quota meters, support issues, provider licensing and infrastructure cost monitoring; no fabricated impact claims. | — |
@@ -683,7 +683,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 
 Separate acceptance tracking; no double counting in parent weighted scores. NOT STARTED means granular verification not recorded, not proof of absent code. Preserve parent evidence and require applicable child acceptance before parent acceptance.
 
-Tracked subfeatures: 329 · verification progress: 2.58%
+Tracked subfeatures: 329 · verification progress: 2.77%
 
 Every granular task is listed **inline beneath its V2 parent task** in the corresponding S1–S13 section above; the index below links to each section.
 

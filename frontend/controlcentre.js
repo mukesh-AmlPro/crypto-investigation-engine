@@ -7,6 +7,20 @@
   const stat = (name, value, note, warn) => `<div class="card" data-ic="${ICON[name] || '•'}"><div class="statlabel">${e(name)}</div><div class="statvalue" style="${warn ? 'color:var(--amber)' : ''}">${e(value)}</div><div class="statnote">${e(note || '')}</div></div>`;
   const kv = obj => table(['Item', 'Value'], Object.entries(obj).map(([k, v]) => [e(label(k)), e(v === null || v === undefined ? '—' : v)]));
 
+  // S11.7.01: free-tier quota exhaustion and paused provider hosts, from AMLPro's own records.
+  function providerLimitsHtml(pl) {
+    if (!pl) return '';
+    const alerts = Array.isArray(pl.alerts) ? pl.alerts : [];
+    const cls = level => level === 'exhausted' ? 'message error' : level === 'warning' ? 'notice' : 'message';
+    return '<h3>Provider limits · last ' + e(pl.window_hours || 24) + ' hours</h3>' +
+      (pl.error ? '<div class="message error">Provider limit records unavailable (' + e(pl.error) + ').</div>' : '') +
+      (alerts.length ? alerts.map(a => '<div class="' + cls(a.level) + '" role="status"><b>' + e(a.message) + '</b><br><small>' + e(a.advice) + '</small></div>').join('')
+        : '<p class="hint">No provider refused requests or was paused in this period.</p>') +
+      ((pl.hosts || []).length ? table(['Provider host', 'Rate-limited (min)', 'Paused (min)', 'Call ceiling (min)', 'Paused now'],
+        pl.hosts.map(h => [e(h.host), e(h.rate_limited), e(h.circuit_open), e(h.budget_exhausted), h.circuit_open_now ? 'yes' : 'no'])) : '') +
+      '<p class="hint">' + e(pl.note || '') + '</p>';
+  }
+
   async function load() {
     if (!(signedInUser && signedInUser.role === 'super_admin')) return;
     try {
@@ -39,7 +53,7 @@
         sanctions_addresses: s.active_addresses, sanctions_last_update: s.last_successful_update ? fmtTime(s.last_successful_update) : 'never',
         sanctions_data_stale: s.stale ? 'yes — update from OFAC' : 'no', audit_entries: d.audit.entries,
         last_audit_checkpoint: d.audit.last_checkpoint_at ? fmtTime(d.audit.last_checkpoint_at) : 'none'}) +
-        '<p class="hint"><a class="link" href="#sanctions">Sanctions data →</a></p>';
+        '<p class="hint"><a class="link" href="#sanctions">Sanctions data →</a></p>' + providerLimitsHtml(d.provider_limits);
       $('ccBackup').innerHTML = kv({backup_folder: b.folder, backups_found: b.found,
         latest_backup: b.latest ? `${b.latest.name} (${fmtTime(b.latest.created_at)}, integrity ${b.latest.integrity}, audit chain ${b.latest.audit_chain_valid ? 'valid' : 'not verified'})` : 'none',
         ...d.retention}) + `<p class="hint">${e(b.note)} Create a backup on the server with: py start_amlpro.py backup</p>`;

@@ -124,12 +124,22 @@ class ProviderCallBudget:
         self.limit = int(limit)
         self.used = 0
 
-    def consume(self, name: str) -> None:
+    def consume(self, name: str, host: str | None = None) -> None:
         if self.used >= self.limit:
+            _limit_event(host or name, "budget_exhausted")
             raise ProviderBudgetExceeded(
                 f"This request reached its limit of {self.limit} provider calls before {name} could be asked; "
                 "narrow the search (fewer hops or pages) and try again. Nothing was billed.")
         self.used += 1
+
+
+def _limit_event(host: str, kind: str) -> None:
+    """Record a provider quota event for the Control centre (S11.7.01); never raises."""
+    try:
+        from app import provider_limits
+        provider_limits.record(host, kind)
+    except Exception:  # noqa: BLE001
+        pass
 
 
 _CALL_BUDGET: ContextVar[ProviderCallBudget | None] = ContextVar("amlpro_provider_call_budget", default=None)
@@ -296,6 +306,7 @@ def _breaker_record(host: str, ok: bool) -> None:
     state[0] += 1
     if state[0] >= BREAKER_THRESHOLD:
         state[1] = time.monotonic() + BREAKER_COOLDOWN
+        _limit_event(host, "circuit_open")
 
 
 def history_coverage_confidence(complete_history: Any, next_cursor: Any) -> dict:
@@ -401,7 +412,7 @@ class ChainAdapter:
         budget = _CALL_BUDGET.get()
         for attempt in range(attempts):
             if budget is not None:
-                budget.consume(name)
+                budget.consume(name, host)
             await _pace(host, interval)
             try:
                 async with httpx.AsyncClient(timeout=timeout or self.timeout, transport=TRANSPORT,
@@ -417,6 +428,7 @@ class ChainAdapter:
                 await asyncio.sleep(min(delay, 8) * RETRY_DELAY_SCALE)
                 continue
             if response.status_code in (429, 430):
+                _limit_event(host, "rate_limited")
                 raise RateLimited(f"{name}: rate limit reached or IP temporarily blocked (HTTP {response.status_code}); retry later or add an API key")
             if response.status_code == 404:
                 if not_found_ok:

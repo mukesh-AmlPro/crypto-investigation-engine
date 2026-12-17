@@ -80,6 +80,20 @@ def backup_status() -> dict:
             "note": "Encryption keys are never included in backups; keep them separately."}
 
 
+def _provider_limits() -> dict:
+    from app import provider_limits
+    try:
+        return provider_limits.summary()
+    except Exception as exc:  # the overview must still load
+        return {"window_hours": 24, "hosts": [], "alerts": [], "error": type(exc).__name__}
+
+
+@router.get("/provider-limits")
+def provider_limit_alerts(user=Depends(require_roles(SUPER_ADMIN))):
+    """Free-tier quota exhaustion, paused hosts and per-request ceilings in the last 24 hours (S11.7.01)."""
+    return _provider_limits()
+
+
 @router.get("/overview")
 def overview(user=Depends(require_roles(SUPER_ADMIN))):
     from app import hardening
@@ -168,6 +182,7 @@ def overview(user=Depends(require_roles(SUPER_ADMIN))):
                       "audit_trail": "Append-only and hash-chained; entries are never deleted by AMLPro.",
                       "error_log": "Last 5,000 error events kept (type and path only)."},
         "errors_last_7_days": {"count": errors7, "recent": recent_errors},
+        "provider_limits": _provider_limits(),
         "audit": {"entries": audit_entries, "last_checkpoint_at": last_checkpoint[0] if last_checkpoint else None},
         "configuration": {"environment": os.getenv("ENVIRONMENT", "development"), "errors": config["errors"],
                           "warnings": config["warnings"]},
