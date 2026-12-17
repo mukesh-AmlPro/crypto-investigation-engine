@@ -5026,7 +5026,7 @@
           "wave": "v2",
           "priority": "P0",
           "next": "Wallet and transaction re-screening, poisoning/dust safeguards, missed-transfer replay, new risk/bridge/exchange signals, analyst disposition and measured latency.",
-          "evidence": "2026-12-18: S6.19.01 KYT rescreening merged (see subtask)",
+          "evidence": "2026-12-18: S6.19.01 KYT rescreening merged (see subtask); 2026-12-18: S6.19.03 daily wallet digest merged (see subtask)",
           "subtasks": [
             {
               "id": "S6.19.01",
@@ -5045,9 +5045,9 @@
             {
               "id": "S6.19.03",
               "title": "Daily wallet digest",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-18: backend/app/intel/digest.py summarises the last 24 hours on an investigator's watched wallets (new alerts by severity, newest five, open alerts, failing watch checks) from AMLPro's own records; GET /api/v1/monitoring/digest is owner-scoped and shown under Notification preferences; an opt-in 'daily digest' e-mail is sent at most once per UTC day and only when there is something to report. Tests: backend/tests/test_digest.py, scripts/tests/test_digest_ui.cjs",
+              "next": "Owner production check once e-mail delivery is configured"
             },
             {
               "id": "S6.19.04",
@@ -10330,7 +10330,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 21.84,
     "subtasks": 329,
-    "subtask_weighted_completion_pct": 3.86,
+    "subtask_weighted_completion_pct": 4.04,
     "parent_status_counts": {
       "ACCEPTED": 60,
       "CODE COMPLETE": 30,
@@ -10339,8 +10339,8 @@
       "TESTING": 5
     },
     "subtask_status_counts": {
-      "NOT STARTED": 300,
-      "CODE COMPLETE": 10,
+      "NOT STARTED": 299,
+      "CODE COMPLETE": 11,
       "IN PROGRESS": 17,
       "TESTING": 2
     }

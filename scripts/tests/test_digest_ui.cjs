@@ -1,0 +1,27 @@
+'use strict';
+// S6.19.03: daily digest preference and summary in the monitoring page.
+const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const { join } = require('node:path');
+const { test } = require('node:test');
+
+const src = readFileSync(join(__dirname, '../../frontend/monitoring.js'), 'utf8');
+const html = readFileSync(join(__dirname, '../../frontend/index.html'), 'utf8');
+const start = src.indexOf('  function digestHtml(');
+const end = src.indexOf('  async function loadPrefs()');
+const escapeHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const digestHtml = new Function('escapeHtml', src.slice(start, end) + '; return digestHtml;')(escapeHtml);
+
+test('digest summary shows counts, failing checks and the caveat, escaped', () => {
+  const out = digestHtml({period_hours: 24, new_alerts: 3, new_by_severity: {critical: 1, high: 2}, watches: 4, open_alerts: 5,
+    failing_watches: [{}], note: 'Quiet <day>'});
+  assert.match(out, /3 new alert\(s\) \(critical 1, high 2, medium 0, low 0\) on 4 watched wallet\(s\); 5 open\. 1 watch check\(s\) failing\./);
+  assert.match(out, /Quiet &lt;day&gt;/);
+  assert.equal(digestHtml(null), '');
+});
+
+test('the digest preference is a real checkbox that is loaded and saved', () => {
+  assert.match(html, /<input type="checkbox" id="npDigest"> Email me a daily digest<\/label>/);
+  assert.match(src, /digest_enabled: !!\(\$\('npDigest'\) && \$\('npDigest'\)\.checked\)/);
+  assert.match(src, /\$\('npDigest'\)\.checked = !!p\.digest_enabled/);
+});

@@ -338,17 +338,30 @@
     finally { b.disabled = false; b.textContent = 'Check now'; loadAlerts(); loadStatus(); }
   }
 
+  // S6.19.03: the last 24 hours on the caller's watched wallets, from AMLPro's own records.
+  function digestHtml(d) {
+    if (!d) return '';
+    const s = d.new_by_severity || {};
+    return '<b>Last ' + escapeHtml(d.period_hours) + ' hours:</b> ' + escapeHtml(d.new_alerts) + ' new alert(s) (critical ' + escapeHtml(s.critical || 0) +
+      ', high ' + escapeHtml(s.high || 0) + ', medium ' + escapeHtml(s.medium || 0) + ', low ' + escapeHtml(s.low || 0) + ') on ' +
+      escapeHtml(d.watches) + ' watched wallet(s); ' + escapeHtml(d.open_alerts) + ' open.' +
+      ((d.failing_watches || []).length ? ' ' + escapeHtml(d.failing_watches.length) + ' watch check(s) failing.' : '') +
+      ' <span>' + escapeHtml(d.note || '') + '</span>';
+  }
+
   async function loadPrefs() {
     try {
       const p = await api('/api/v1/monitoring/preferences');
       $('npEmail').checked = p.email_enabled; $('npSeverity').value = p.min_severity; $('npNote').textContent = p.note;
+      if ($('npDigest')) $('npDigest').checked = !!p.digest_enabled;
     } catch (err) { $('npNote').textContent = err.message; }
+    try { if ($('npDigestView')) $('npDigestView').innerHTML = digestHtml(await api('/api/v1/monitoring/digest')); } catch (err) { /* the digest is optional */ }
   }
 
   async function savePrefs(ev) {
     ev.preventDefault();
     try {
-      const p = await api('/api/v1/monitoring/preferences', {method: 'PUT', body: JSON.stringify({email_enabled: $('npEmail').checked, min_severity: $('npSeverity').value})});
+      const p = await api('/api/v1/monitoring/preferences', {method: 'PUT', body: JSON.stringify({email_enabled: $('npEmail').checked, min_severity: $('npSeverity').value, digest_enabled: !!($('npDigest') && $('npDigest').checked)})});
       $('npNote').textContent = 'Saved. ' + p.note;
     } catch (err) { notify(err.message, 'error'); }
   }
