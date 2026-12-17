@@ -846,14 +846,55 @@ $('lbImport').addEventListener('click', async () => { const f = $('lbFile').file
   catch (err) { msg($('lbImportMsg'), err.message, 'error'); } });
 
 // ------------------------------------------------------------------ network centre
+function renderNetworkCentre(d, contractMap, contractState) {
+  const live = d.networks.filter(n => n.runtime_status === 'LIVE').length;
+  const known = [...d.networks];
+  const ids = new Set(known.map(n => n.id));
+  (d.disabled || []).forEach(n => {
+    if (ids.has(n.id)) return;
+    ids.add(n.id);
+    known.push({...n, symbol: '—', family: 'Unknown', implementation_status: 'Unknown',
+      runtime_status: 'DISABLED', capabilities: [], sources: [], health: null, limitations: n.reason});
+  });
+  for (const row of contractMap?.values?.() || []) {
+    if (ids.has(row.network)) continue;
+    ids.add(row.network);
+    known.push({id: row.network, name: row.network, symbol: '—', family: 'Unknown',
+      implementation_status: 'Unknown', runtime_status: 'UNVERIFIED', capabilities: row.declared_capabilities || [],
+      sources: [], health: null, limitations: 'Network metadata and live checks are unavailable from the current network registry response.'});
+  }
+  const structuralEvidence = contractState === 'available'
+    ? `${contractMap.size} network contract record(s) · runtime structural inspection only`
+    : contractState === 'loading' ? 'Adapter contract inspection is loading'
+      : 'Adapter contract inspection unavailable';
+  $('ncCaption').textContent = `${known.length} registered networks · ${live} LIVE at latest real source check · ${structuralEvidence}`;
+  const sb = s => `<span class="badge ${s === 'LIVE' ? 'b-ok' : s === 'OFFLINE' || s === 'DEGRADED' ? 'b-bad' : 'b-warn'}">${esc(s)}</span>`;
+  $('ncTable').innerHTML = table(['Network', 'Default setting', 'Family', 'Implementation', 'Live status', 'Latest block', 'Last check', 'Latency', 'Capabilities', 'Sources', 'Notes'], known.map(n => {
+    const h = n.health || {}, contract = contractMap?.get(n.id) || null;
+    const capabilities = window.AMLProNetworkCapabilities
+      ? window.AMLProNetworkCapabilities.matrixHtml(n, contract, contractState)
+      : esc((n.capabilities || []).join(', '));
+    return [`<b>${esc(n.name)}</b><br><span class="hint">${esc(n.symbol)}</span>`,
+      contract?.default_enabled === false ? 'Disabled by default' : contract?.default_enabled === true ? 'Enabled by default' : 'Unknown',
+      esc(n.family || 'Unknown'), esc(n.implementation_status || 'Unknown'), sb(n.runtime_status || 'UNVERIFIED'),
+      esc(h.latest_block || '—'), esc(fmtTime(h.checked_at)), h.latency_ms ? h.latency_ms + ' ms' : '—',
+      capabilities, (n.sources || []).filter(s => s && /^https?:\/\//i.test(s.url || '')).map(s => `<a class="link" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.name || 'Source')}</a>`).join('<br>') || 'Source metadata unavailable',
+      esc([n.requires_key ? `${n.requires_key.capability} needs key/configuration` : '', n.limitations || '', h.checks ? Object.entries(h.checks).filter(([, v]) => v !== 'ok').map(([k, v]) => k + ': ' + v).join('; ') : ''].filter(Boolean).join(' · ') || '—')];
+  }));
+}
 async function loadNetworks() {
-  const d = await api('/api/v1/chains'); const live = d.networks.filter(n => n.runtime_status === 'LIVE').length;
-  $('ncCaption').textContent = `${d.count} networks · ${live} LIVE · status from real source checks only`;
-  const sb = s => `<span class="badge ${s === 'LIVE' ? 'b-ok' : s === 'UNAVAILABLE' || s === 'DEGRADED' ? 'b-bad' : 'b-warn'}">${esc(s)}</span>`;
-  $('ncTable').innerHTML = table(['Network', 'Family', 'Implementation', 'Live status', 'Latest block', 'Last check', 'Latency', 'Capabilities', 'Sources', 'Notes'], d.networks.map(n => {
-    const h = n.health || {}; return [`<b>${esc(n.name)}</b><br><span class="hint">${esc(n.symbol)}</span>`, esc(n.family), esc(n.implementation_status), sb(n.runtime_status), esc(h.latest_block || '—'), esc(fmtTime(h.checked_at)),
-      h.latency_ms ? h.latency_ms + ' ms' : '—', window.AMLProNetworkCapabilities ? window.AMLProNetworkCapabilities.matrixHtml(n) : esc(n.capabilities.join(', ')), n.sources.map(s => `<a class="link" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a>`).join('<br>'),
-      esc([n.requires_key ? `${n.requires_key.capability} needs ${n.requires_key.env}` : '', n.limitations || '', h.checks ? Object.entries(h.checks).filter(([, v]) => v !== 'ok').map(([k, v]) => k + ': ' + v).join('; ') : ''].filter(Boolean).join(' · ') || '—')]; }));
+  const d = await api('/api/v1/chains');
+  const emptyContractMap = new Map();
+  renderNetworkCentre(d, emptyContractMap, 'loading');
+  try {
+    const result = await api('/api/v1/chains/capability-contracts');
+    if (result?.evidence_kind !== 'adapter_contract' || result?.verification !== 'runtime_structural_inspection' ||
+        !Array.isArray(result.networks) || !Number.isInteger(result.registered_network_count)) throw new Error('Contract response unavailable');
+    const contractMap = new Map(result.networks.filter(row => row && typeof row.network === 'string').map(row => [row.network, row]));
+    renderNetworkCentre(d, contractMap, 'available');
+  } catch {
+    renderNetworkCentre(d, null, 'unavailable');
+  }
 }
 $('ncCheck').addEventListener('click', async () => { $('ncCheck').disabled = true; msg($('ncMessage'), 'Checking every enabled network against its real sources (a minute or two)…', '');
   try { const r = await api('/api/v1/chains/health/check', {method: 'POST'}); msg($('ncMessage'), `${r.items.filter(i => i.status === 'LIVE').length} of ${r.items.length} networks LIVE`, 'success'); loadNetworks(); }
