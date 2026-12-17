@@ -15,6 +15,8 @@ from app.chains.validation import InvalidAddress
 from app.db import connect
 from app.intel import account_clustering, clustering, crosschain, incidents, reports, risk, sanctions
 from app.intel.labels import labels_for
+from app.intel.label_usage import (label_ids_from_nodes,
+                                   profile_label_ids, record_label_usage)
 from app.intel.profile import build_profile, summarise
 from app.intel.trace import trace as run_trace
 from app.intel.evm_execution import trace_evm_execution
@@ -42,6 +44,8 @@ async def wallet_intelligence(network: str = NET, address: str = Path(..., min_l
     reservation = reserve_search(user, "wallet_searches")
     try:
         result = await _guard(build_profile(network, address, pages, user.get("tenant_id", "default")))
+        with connect() as db:
+            record_label_usage(db, profile_label_ids(result), user=user, surface="wallet_profile")
     except Exception:
         finish_search(reservation, False)
         raise
@@ -172,18 +176,20 @@ async def transaction_investigation(network: str = NET, tx_hash: str = Path(...,
     except Exception:
         finish_search(reservation, False)
         raise
-    finish_search(reservation, True)
     parties = sorted({p for t in tx["transfers"] for p in (t.get("from_address"), t.get("to_address")) if p} |
                      ({tx["from"]} if tx.get("from") else set()) | ({tx["to"]} if tx.get("to") else set()))
     with connect() as db:
         screens = {p: sanctions.screen_address(db, network, p) for p in parties}
         labels = labels_for(db, network, parties, user.get("tenant_id", "default"))
+        used_label_ids = {str(label["id"]) for rows in labels.values() for label in rows if label.get("id")}
+        record_label_usage(db, used_label_ids, user=user, surface="transaction_investigation")
         dataset = sanctions.dataset_available(db)
         matches = incidents.accepted_for_tx_hash(db, network, tx_hash) + incidents.accepted_for_addresses(db, network, parties)
     tx["incident_matches"] = list({m["id"]: m for m in matches}.values())
     tx["parties"] = [{"address": p, "sanctions": screens[p]["classification"], "labels": labels.get(p, [])} for p in parties]
     tx["risk"] = risk.transaction_risk(tx["transfers"], screens, participants=parties) if dataset else {
         "band": "Insufficient data", "explanation": "No sanctions dataset ingested yet.", "disclaimer": risk.DISCLAIMER}
+    finish_search(reservation, True)
     return tx
 
 
@@ -222,6 +228,13 @@ async def flow_node(network: str = NET, address: str = Path(..., min_length=2, m
     except Exception:
         finish_search(reservation, False)
         raise
+    flow_labels = list((result.get("labels") or []))
+    for counterparty in result.get("counterparties") or []:
+        if isinstance(counterparty, dict):
+            flow_labels.extend(counterparty.get("labels") or [])
+    with connect() as db:
+        record_label_usage(db, {str(x["id"]) for x in flow_labels if isinstance(x, dict) and x.get("id")},
+                           user=user, surface="fund_flow")
     finish_search(reservation, True)
     return result
 
@@ -280,6 +293,8 @@ async def trace_funds(payload: TraceIn, user=Depends(get_current_user)):
     except Exception:
         finish_search(reservation, False)
         raise
+    with connect() as db:
+        record_label_usage(db, label_ids_from_nodes(result.get("nodes")), user=user, surface="trace")
     finish_search(reservation, True)
     return result
 
@@ -379,7 +394,6 @@ async def wallet_report(payload: ReportIn, user=Depends(get_current_user)):
     except Exception:
         finish_search(reservation, False)
         raise
-    finish_search(reservation, True)
     tr = None
     if payload.include_trace:
         trace_reservation = reserve_search(user, "wallet_searches")
@@ -389,8 +403,14 @@ async def wallet_report(payload: ReportIn, user=Depends(get_current_user)):
         except BaseException:
             finish_search(trace_reservation, False)
             raise
+        with connect() as db:
+            record_label_usage(db, label_ids_from_nodes(tr.get("nodes")), user=user, surface="trace")
         finish_search(trace_reservation, True)
     pdf, meta = reports.build_pdf(profile, trace=tr, notes=payload.notes, analyst=user["email"])
+    with connect() as db:
+        report_labels = profile_label_ids(profile) | (label_ids_from_nodes(tr.get("nodes")) if tr else set())
+        record_label_usage(db, report_labels, user=user, surface="wallet_report")
+    finish_search(reservation, True)
     audit.record_standalone("report.generated", actor=user, target_type="address", target_id=f"{payload.network}:{profile['address']}",
                             details=meta)
     return Response(pdf, media_type="application/pdf", headers={
