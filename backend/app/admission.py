@@ -28,6 +28,7 @@ HEAVY = [
     ("GET", re.compile(r"^/api/v1/cases/[^/]+/report$")),
     ("POST", re.compile(r"^/api/v1/monitoring/watches/[^/]+/reconcile$")),
     ("GET", re.compile(r"^/api/v1/intel/provider-agreement/")),
+    ("GET", re.compile(r"^/api/v1/intel/completeness/")),
 ]
 
 

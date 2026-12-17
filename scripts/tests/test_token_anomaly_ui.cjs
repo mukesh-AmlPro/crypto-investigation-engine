@@ -30,3 +30,13 @@ test('provider agreement results read as plain sentences (S2.16.01)', () => {
     /1 only in the first, 0 only in the second, 2 with different amounts\. Neither source is presumed right\./);
   assert.equal(agreementText({status: 'SINGLE_SOURCE', note: 'Only one source'}), 'Only one source');
 });
+
+test('history coverage results read as plain sentences (S2.16.02)', () => {
+  const s0 = src.indexOf('function completenessText(');
+  const s1 = src.indexOf("$('wCompleteness')", s0);
+  const completenessText = new Function(src.slice(s0, s1) + '; return completenessText;')();
+  assert.equal(completenessText({status: 'PARTIAL', transactions_read: 3, pages_read: 2, provider_reported_transactions: 10, percent_read: 30}),
+    'History partial: 3 transaction(s) read in 2 page(s) of 10 reported by the provider (30%).');
+  assert.match(completenessText({status: 'COMPLETE', transactions_read: 3, pages_read: 1, provider_reported_transactions: null}), /the provider has no further page/);
+  assert.match(completenessText({status: 'UNVERIFIED', transactions_read: 5, pages_read: 5, history_error: 'x'}), /Coverage unverified/);
+});
