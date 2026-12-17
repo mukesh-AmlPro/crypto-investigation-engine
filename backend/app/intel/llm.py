@@ -27,6 +27,7 @@ from app import audit
 from app.auth import get_current_user
 from app.db import connect
 from app.provider_config import private_provider_urls_allowed, private_url_host
+from app.zero_spend import require_free_llm_url
 
 router = APIRouter(prefix="/case-ai", tags=["Case assistant (LLM)"])
 TIMEOUT = 60.0
@@ -64,6 +65,8 @@ def check_url(url: str) -> None:
         raise ValueError("LLM base URL points to a private host; set AMLPRO_ALLOW_PRIVATE_PROVIDER_URLS=1 for a local model")
     if parts.scheme == "http" and not private_url_host(parts.hostname):
         raise ValueError("A hosted LLM must use https")
+    # Zero-spend (S1.16): a hosted endpoint whose cost cannot be bounded is refused before any request.
+    require_free_llm_url(url, private_host=private_url_host(parts.hostname))
 
 
 # ------------------------------------------------------------------ evidence pack

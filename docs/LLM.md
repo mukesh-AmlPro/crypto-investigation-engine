@@ -30,3 +30,15 @@ The provider request contains a system instruction and a separate user message c
 Case descriptions, analyst notes and other evidence are untrusted content and may contain instructions aimed at the model. The system prompt asks the model to treat that text as data, but prompt-injection resistance is not guaranteed. Citation and number checks are mechanical and do not prove that a claim is true or fairly attributed. Do not treat generated text as a decision or proof of wrongdoing.
 
 A hosted endpoint receives the evidence pack. Before enabling one, the operator must review its current terms, privacy, retention and jurisdiction, and ensure the account is on an authorized zero-cost tier. AMLPro does not verify a provider's billing plan or enforce free-tier credits; there is no paid fallback. Disable the hosted provider when its permitted free quota or data permissions are unclear.
+
+## Zero-spend rule (S1.16)
+
+A hosted AI endpoint is accepted only if its host is on the free-tier list in `backend/app/zero_spend.py`
+(`api.groq.com`, `generativelanguage.googleapis.com`) or is a local Ollama on a private address. Any other host
+is refused before a request is sent, so a paid endpoint cannot be switched on from the Control centre by mistake.
+Keep the provider account itself on its free tier: AMLPro cannot see or change the provider's billing.
+
+Every other external host named in backend code is listed in the same register with its cost class
+(keyless, free with an optional key, owner-configured free tier, or reference link only).
+`backend/tests/test_zero_spend.py` fails if a new host appears without an entry.
+
