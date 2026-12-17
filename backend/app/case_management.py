@@ -8,6 +8,7 @@ import os
 import sqlite3
 import uuid
 from datetime import datetime, timezone
+from urllib.parse import urlsplit
 from pathlib import Path
 from typing import Any
 
@@ -17,7 +18,7 @@ from app.auth import get_current_user, require_recent_authentication, require_ro
 from app.roles import SUPER_ADMIN
 from app.retention import retention_deadline, retention_expired
 from app.db import connect as _shared_connect
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 router = APIRouter(prefix="/api/v1/cases", tags=["Case Management"])
 DEFAULT_DB = Path(__file__).resolve().parents[2] / "data" / "amlpro_cases.sqlite3"
@@ -33,6 +34,24 @@ def db_path() -> Path:
 
 def connect() -> sqlite3.Connection:
     return _shared_connect()
+
+
+def ensure_evidence_metadata_schema(db: sqlite3.Connection) -> None:
+    """Additive migration for provenance metadata on legacy case evidence rows."""
+    columns = {row["name"] for row in db.execute("PRAGMA table_info(case_evidence)")}
+    additions = {
+        "source": "TEXT NOT NULL DEFAULT ''",
+        "source_url": "TEXT NOT NULL DEFAULT ''",
+        "captured_at": "TEXT",
+        "retrieved_at": "TEXT",
+        "published_at": "TEXT",
+        "verification_status": "TEXT NOT NULL DEFAULT 'unverified'",
+        "limitations": "TEXT NOT NULL DEFAULT ''",
+        "linked_findings_json": "TEXT NOT NULL DEFAULT '[]'",
+    }
+    for name, declaration in additions.items():
+        if name not in columns:
+            db.execute(f"ALTER TABLE case_evidence ADD COLUMN {name} {declaration}")
 
 
 def initialize_case_store() -> None:
@@ -61,6 +80,7 @@ def initialize_case_store() -> None:
             details_json TEXT NOT NULL, created_at TEXT NOT NULL
         );
         """)
+        ensure_evidence_metadata_schema(db)
         columns = {row["name"] for row in db.execute("PRAGMA table_info(cases)")}
         migrations = {
             "tenant_id": "TEXT NOT NULL DEFAULT 'default'",
@@ -138,7 +158,103 @@ class EvidenceCreate(BaseModel):
     label: str = Field(min_length=1, max_length=180)
     reference: str = Field(default="", max_length=2000)
     description: str = Field(default="", max_length=5000)
+    # Retained for request compatibility; the server always records the authenticated analyst.
     created_by: str = Field(default="", max_length=160)
+    source: str = Field(default="", max_length=300)
+    source_url: str = Field(default="", max_length=1000)
+    captured_at: datetime | None = None
+    published_at: datetime | None = None
+    limitations: str = Field(default="", max_length=3000)
+    linked_findings: list[str] = Field(default_factory=list, max_length=50)
+
+    @field_validator("source", "limitations")
+    @classmethod
+    def normalize_provenance_text(cls, value: str) -> str:
+        return " ".join("".join(ch if ch.isprintable() else " " for ch in value).split())
+
+    @field_validator("source_url")
+    @classmethod
+    def safe_source_url(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            return value
+        try:
+            parsed = urlsplit(value)
+            safe = (parsed.scheme.lower() in {"http", "https"} and bool(parsed.hostname)
+                    and parsed.username is None and parsed.password is None
+                    and not parsed.query and not parsed.fragment)
+        except ValueError:
+            safe = False
+        if not safe:
+            raise ValueError("source_url must be an HTTP(S) URL without credentials, query, or fragment")
+        return value
+
+    @field_validator("captured_at", "published_at")
+    @classmethod
+    def source_times_require_timezone(cls, value: datetime | None) -> datetime | None:
+        if value is not None and value.utcoffset() is None:
+            raise ValueError("source-reported timestamps must include a timezone")
+        return value
+
+    @field_validator("linked_findings")
+    @classmethod
+    def finding_ids_are_bounded_identifiers(cls, values: list[str]) -> list[str]:
+        import re
+        cleaned = []
+        for value in values:
+            if not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9._:-]{1,160}", value):
+                raise ValueError("linked_findings must contain bounded finding identifiers")
+            if value not in cleaned:
+                cleaned.append(value)
+        return cleaned
+
+
+
+def _evidence_timestamp(value: datetime | None) -> str | None:
+    return value.astimezone(timezone.utc).isoformat() if value is not None else None
+
+
+def insert_case_evidence(db: sqlite3.Connection, *, evidence_id: str, case_id: str,
+                         evidence_type: str, label: str, reference: str = "",
+                         description: str = "", created_by: str = "", created_at: str | None = None,
+                         source: str = "", source_url: str = "", captured_at: str | None = None,
+                         retrieved_at: str | None = None, published_at: str | None = None,
+                         verification_status: str = "unverified", limitations: str = "",
+                         linked_findings: list[str] | None = None) -> None:
+    now = created_at or utc_now()
+    db.execute(
+        """INSERT INTO case_evidence
+           (id,case_id,evidence_type,label,reference,description,created_by,created_at,
+            source,source_url,captured_at,retrieved_at,published_at,verification_status,
+            limitations,linked_findings_json)
+           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+        (evidence_id, case_id, evidence_type, label, reference, description, created_by, now,
+         source, source_url, captured_at, retrieved_at or now, published_at, verification_status,
+         limitations, json.dumps(linked_findings or [], separators=(",", ":"))),
+    )
+
+
+def case_evidence_payload(row: sqlite3.Row) -> dict[str, Any]:
+    item = dict(row)
+    try:
+        linked = json.loads(item.pop("linked_findings_json", "[]"))
+    except (TypeError, ValueError):
+        linked = []
+    item["linked_findings"] = linked if isinstance(linked, list) else []
+    return item
+
+
+def _finding_belongs_to_case(db: sqlite3.Connection, case_id: str, finding_id: str) -> bool:
+    tables = {row["name"] for row in db.execute(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('case_assistant_runs','case_assistant_reviews')")}
+    if tables != {"case_assistant_runs", "case_assistant_reviews"}:
+        return False
+    return db.execute(
+        """SELECT 1 FROM case_assistant_reviews r
+           JOIN case_assistant_runs a ON a.id=r.run_id
+           WHERE r.finding_id=? AND r.case_id=? AND a.case_id=? AND r.decision='accepted' LIMIT 1""",
+        (finding_id, case_id, case_id),
+    ).fetchone() is not None
 
 
 def record_event(db: sqlite3.Connection, case_id: str, event_type: str,
@@ -261,7 +377,7 @@ def get_case(case_id: str, user=Depends(get_current_user)):
         files = list_case_files(db, case_id)
     result = case_payload(row)
     result.update({"can_edit": can_edit_case(row, user), "notes": [dict(x) for x in notes], "evidence_files": files,
-                   "evidence": [dict(x) for x in evidence],
+                   "evidence": [case_evidence_payload(x) for x in evidence],
                    "events": [{**dict(x), "details": json.loads(x["details_json"])} for x in events]})
     return result
 
@@ -356,13 +472,23 @@ def add_evidence(case_id: str, payload: EvidenceCreate, user=Depends(get_current
     now, evidence_id = utc_now(), str(uuid.uuid4())
     with connect() as db:
         ensure_case(db, case_id, user)
-        db.execute("INSERT INTO case_evidence VALUES (?,?,?,?,?,?,?,?)",
-                   (evidence_id, case_id, payload.evidence_type, payload.label,
-                    payload.reference, payload.description, user["email"], now))
+        for finding_id in payload.linked_findings:
+            if not _finding_belongs_to_case(db, case_id, finding_id):
+                raise HTTPException(status_code=422, detail="One or more linked findings are unavailable for this case")
+        insert_case_evidence(
+            db, evidence_id=evidence_id, case_id=case_id, evidence_type=payload.evidence_type,
+            label=payload.label, reference=payload.reference, description=payload.description,
+            created_by=user["email"], created_at=now, source=payload.source,
+            source_url=payload.source_url, captured_at=_evidence_timestamp(payload.captured_at),
+            retrieved_at=now, published_at=_evidence_timestamp(payload.published_at),
+            verification_status="unverified", limitations=payload.limitations,
+            linked_findings=payload.linked_findings)
         db.execute("UPDATE cases SET updated_at=? WHERE id=?", (now, case_id))
         record_event(db, case_id, "evidence_added", user["email"],
-                     {"evidence_id": evidence_id, "evidence_type": payload.evidence_type}, user=user)
-        return dict(db.execute("SELECT * FROM case_evidence WHERE id=?", (evidence_id,)).fetchone())
+                     {"evidence_id": evidence_id, "evidence_type": payload.evidence_type,
+                      "source": payload.source, "linked_findings_count": len(payload.linked_findings)}, user=user)
+        return case_evidence_payload(db.execute(
+            "SELECT * FROM case_evidence WHERE id=?", (evidence_id,)).fetchone())
 
 
 @router.get("/{case_id}/events")

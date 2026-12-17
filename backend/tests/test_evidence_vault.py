@@ -52,7 +52,9 @@ def test_upload_is_encrypted_hashed_and_downloadable(client_case):
 
     detail = client.get(f"/api/v1/cases/{case_id}").json()
     assert detail["evidence_files"][0]["id"] == item["id"]
-    assert any(e["reference"] == "sha256:" + item["sha256"] for e in detail["evidence"])
+    ledger_item = next(e for e in detail["evidence"] if e["reference"] == "sha256:" + item["sha256"])
+    assert ledger_item["verification_status"] == "integrity_verified"
+    assert ledger_item["linked_findings"] == []
     assert "evidence_file_uploaded" in [e["event_type"] for e in detail["events"]]
 
 
@@ -65,6 +67,8 @@ def test_tampered_ciphertext_is_detected_and_not_released(client_case):
     path.write_bytes(bytes(raw))
     verify = client.get(f"/api/v1/cases/{case_id}/evidence/files/{item['id']}/verify")
     assert verify.status_code == 200 and verify.json()["intact"] is False
+    detail = client.get(f"/api/v1/cases/{case_id}").json()
+    assert detail["evidence"][0]["verification_status"] == "integrity_failed"
     download = client.get(f"/api/v1/cases/{case_id}/evidence/files/{item['id']}/download")
     assert download.status_code == 409
 
@@ -85,6 +89,8 @@ def test_missing_file_is_reported(client_case):
     next(vault_root().rglob("*.enc")).unlink()
     result = client.get(f"/api/v1/cases/{case_id}/evidence/files/{item['id']}/verify").json()
     assert result["status"] == "missing" and result["intact"] is False
+    detail = client.get(f"/api/v1/cases/{case_id}").json()
+    assert detail["evidence"][0]["verification_status"] == "integrity_unavailable"
 
 
 def test_empty_case_does_not_claim_evidence_was_verified(client_case):
@@ -179,6 +185,9 @@ def test_graph_snapshot_is_canonical_encrypted_evidence_with_atomic_ledger_event
     detail = client.get(f"/api/v1/cases/{case_id}").json()
     entry = next(item for item in detail["evidence"] if item["id"] == result["evidence_id"])
     assert entry["evidence_type"] == "investigation_snapshot"
+    assert entry["source"] == "AMLPro graph snapshot"
+    assert entry["captured_at"] and entry["retrieved_at"]
+    assert entry["verification_status"] == "integrity_verified"
     assert entry["reference"] == "sha256:" + result["sha256"]
     assert "investigation_snapshot_frozen" in [event["event_type"] for event in detail["events"]]
     frozen_event = next(event for event in detail["events"]
