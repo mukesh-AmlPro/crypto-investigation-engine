@@ -4811,10 +4811,10 @@
         {
           "id": "S6.14",
           "title": "Behavioural and multi-event detection",
-          "status": "NOT STARTED",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Baseline, velocity, aggregation, dormant activation, new counterparties and correlated alerts",
+          "next": "Owner production check on an active watched wallet; tune thresholds from analyst feedback",
           "acceptance_expansion_2026_12_13": "Dormant wallet, velocity, exchange deposit, risky new counterparty, bridge and privileged-role behavioural alerts.",
           "subtasks": [
             {
@@ -4901,7 +4901,8 @@
               "evidence": "—",
               "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             }
-          ]
+          ],
+          "evidence": "2026-12-18: backend/app/intel/monitor_behaviour.py adds pattern alerts over transfers monitoring already read: dormant_reactivated (first transfer after AMLPRO_DORMANT_DAYS, default 90, idle), velocity_spike (daily transfers reach max(20, 5x the average active day of the last 30 days, after 7 baseline days), possible_structuring (3+ same-direction transfers at 80-100% of the large-transfer threshold in one check) and correlated_alerts (3+ distinct medium-or-higher alert types within an hour); new counterparties were already covered. Poisoning noise is ignored and each alert says it is a lead, not evidence. Tests: backend/tests/test_monitor_behaviour.py"
         },
         {
           "id": "S6.15",
@@ -10329,16 +10330,16 @@
     "updated": "2026-12-17",
     "total_entries": 540,
     "parent_tasks": 211,
-    "parent_weighted_completion_pct": 44.83,
+    "parent_weighted_completion_pct": 45.12,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 23.42,
+    "v2_parent_weighted_completion_pct": 23.82,
     "subtasks": 329,
     "subtask_weighted_completion_pct": 4.59,
     "parent_status_counts": {
       "ACCEPTED": 60,
-      "CODE COMPLETE": 35,
+      "CODE COMPLETE": 36,
       "IN PROGRESS": 32,
-      "NOT STARTED": 79,
+      "NOT STARTED": 78,
       "TESTING": 5
     },
     "subtask_status_counts": {

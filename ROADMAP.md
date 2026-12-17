@@ -8,11 +8,11 @@ Expanded V2 strategy and acceptance gates: [V2 mission](docs/roadmap/V2_MISSION.
 
 100 researched future-crypto-crime features mapped to existing granular tracker IDs: [feature coverage crosswalk](docs/roadmap/FUTURE_THREAT_FEATURE_COVERAGE.md).
 
-## Overall: 44.83% ▓▓▓▓░░░░░░
+## Overall: 45.12% ▓▓▓▓░░░░░░
 
 Monochrome progress bars and percentages; status labels indicate verification stage.
 
-ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 35 · IN PROGRESS: 32 · BLOCKED: 0 · NOT STARTED: 79 · total items: 211
+ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 36 · IN PROGRESS: 32 · BLOCKED: 0 · NOT STARTED: 78 · total items: 211
 
 Percentages are calculated from status weights, not estimated: NOT STARTED = 0.00%, IN PROGRESS = 30.00%, BLOCKED = 0.00%, CODE COMPLETE = 60.00%, TESTING = 80.00%, ACCEPTED = 100.00%. Code being complete is not the same as being accepted: ACCEPTED needs CI tests plus a production check with real data.
 
@@ -21,7 +21,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | Wave | Meaning | Items | Progress | Stage |
 |---|---|---|---|---|
 | v1 | Original roadmap: built and accepted in production. | 59 | 100.00% ▓▓▓▓▓▓▓▓▓▓ | Done (accepted in production) |
-| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 152 | 23.42% ▓▓░░░░░░░░ | Started |
+| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 152 | 23.82% ▓▓░░░░░░░░ | Started |
 
 ## Sections
 
@@ -32,7 +32,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | [S3 AMLPro Trace](#s3) | 45.45% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 25.00% ▓▓░░░░░░░░ | Started | 6 | 2 | 3 | 2 | 0 | 9 |
 | [S4 AMLPro Explorer](#s4) | 43.33% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 15.00% ▓▓░░░░░░░░ | Started | 5 | 0 | 1 | 3 | 0 | 6 |
 | [S5 AMLPro DeFi](#s5) | 42.50% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 23.33% ▓▓░░░░░░░░ | Started | 3 | 0 | 3 | 1 | 0 | 5 |
-| [S6 AMLPro Monitor](#s6) | 57.89% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 38.46% ▓▓▓▓░░░░░░ | Building | 6 | 1 | 7 | 0 | 0 | 5 |
+| [S6 AMLPro Monitor](#s6) | 61.05% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 43.08% ▓▓▓▓░░░░░░ | Building | 6 | 1 | 8 | 0 | 0 | 4 |
 | [S7 AMLPro Risk](#s7) | 46.09% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 22.50% ▓▓░░░░░░░░ | Started | 7 | 0 | 5 | 2 | 0 | 9 |
 | [S8 AMLPro Cases and workspace](#s8) | 38.50% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 18.00% ▓▓░░░░░░░░ | Started | 5 | 0 | 3 | 3 | 0 | 9 |
 | [S9 AMLPro Assistant and LLM engine](#s9) | 45.71% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 24.00% ▓▓░░░░░░░░ | Started | 4 | 0 | 4 | 0 | 0 | 6 |
@@ -276,7 +276,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S5.12.08 | v2 | P2 | ↳ DAO treasury reconciliation report | **NOT STARTED** | — | Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
 
 <a id="s6"></a>
-## S6 AMLPro Monitor: 57.89% · v1 100.00% · v2 38.46% (Building)
+## S6 AMLPro Monitor: 61.05% · v1 100.00% · v2 43.08% (Building)
 
 | ID | Wave | Priority | Item | Status | Evidence | Next step | Expanded V2 acceptance / UI requirements |
 |---|---|---|---|---|---|---|---|
@@ -302,7 +302,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S6.13.02 | v2 | P1 | ↳ Smart-account delegation alerts | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |
 | S6.13.03 | v2 | P1 | ↳ Governance proposal risk alerts | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |
 | S6.13.04 | v2 | P1 | ↳ Shared team watchlists | **NOT STARTED** | — | Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
-| S6.14 | v2 | P1 | Behavioural and multi-event detection | **NOT STARTED** | — | Baseline, velocity, aggregation, dormant activation, new counterparties and correlated alerts | Dormant wallet, velocity, exchange deposit, risky new counterparty, bridge and privileged-role behavioural alerts. |
+| S6.14 | v2 | P1 | Behavioural and multi-event detection | **CODE COMPLETE** | 2026-12-18: backend/app/intel/monitor_behaviour.py adds pattern alerts over transfers monitoring already read: dormant_reactivated (first transfer after AMLPRO_DORMANT_DAYS, default 90, idle), velocity_spike (daily transfers reach max(20, 5x the average active day of the last 30 days, after 7 baseline days), possible_structuring (3+ same-direction transfers at 80-100% of the large-transfer threshold in one check) and correlated_alerts (3+ distinct medium-or-higher alert types within an hour); new counterparties were already covered. Poisoning noise is ignored and each alert says it is a lead, not evidence. Tests: backend/tests/test_monitor_behaviour.py | Owner production check on an active watched wallet; tune thresholds from analyst feedback | Dormant wallet, velocity, exchange deposit, risky new counterparty, bridge and privileged-role behavioural alerts. |
 | S6.14.01 | v2 | P1 | ↳ Exchange endpoint alerts | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
 | S6.14.02 | v2 | P1 | ↳ Dormant wallet reactivation | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
 | S6.14.03 | v2 | P1 | ↳ Risky new counterparty | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |

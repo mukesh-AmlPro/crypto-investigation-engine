@@ -1,0 +1,124 @@
+"""Behavioural and multi-event detection for watched wallets (roadmap S6.14).
+
+Single-transfer rules (sanctions, labels, size, new counterparty) live in app.intel.monitoring. This module looks at
+patterns across transfers and alerts, using only transfers monitoring already read and alerts it already raised:
+
+  dormant_reactivated   first new transfer after at least AMLPRO_DORMANT_DAYS (default 90) without activity
+  velocity_spike        today's transfers reach max(20, 5 x the wallet's average active day over the last 30 days),
+                        once at least 7 earlier active days give a baseline
+  possible_structuring  3 or more transfers in one check, same direction, each between 80% and 100% of the
+                        investigator's large-transfer threshold
+  correlated_alerts     3 or more different medium-or-higher alert types on the wallet within one hour
+
+Each is labelled a lead, never a finding. Transfers flagged as address-poisoning noise are ignored. Day buckets are
+UTC dates of the provider-reported transfer timestamps.
+"""
+from __future__ import annotations
+
+import os
+from datetime import datetime, timedelta, timezone
+from decimal import Decimal
+
+NOTE = "Behavioural pattern from observed transfers; a lead for review, not evidence of wrongdoing."
+
+
+def ensure_schema(db) -> None:
+    db.execute("""CREATE TABLE IF NOT EXISTS monitor_behaviour_state (
+        watch_id TEXT PRIMARY KEY, last_activity_at TEXT)""")
+    db.execute("""CREATE TABLE IF NOT EXISTS monitor_daily_activity (
+        watch_id TEXT NOT NULL, day TEXT NOT NULL, transfers INTEGER NOT NULL, PRIMARY KEY (watch_id, day))""")
+
+
+def dormant_days() -> int:
+    try:
+        return max(7, int(os.getenv("AMLPRO_DORMANT_DAYS", "90")))
+    except ValueError:
+        return 90
+
+
+def _stamp(value):
+    try:
+        return datetime.fromisoformat(str(value).replace("Z", "+00:00")) if value else None
+    except ValueError:
+        return None
+
+
+def note_activity(db, watch_id: str, items: list[dict]) -> str | None:
+    """Remember the newest transfer time (also during the baseline); return the previous value."""
+    ensure_schema(db)
+    row = db.execute("SELECT last_activity_at FROM monitor_behaviour_state WHERE watch_id=?", (watch_id,)).fetchone()
+    previous = row["last_activity_at"] if row else None
+    stamps = [s for s in (_stamp(t.get("timestamp")) for t in items) if s]
+    if previous and _stamp(previous):
+        stamps.append(_stamp(previous))
+    if stamps:
+        db.execute("INSERT INTO monitor_behaviour_state (watch_id, last_activity_at) VALUES (?,?) "
+                   "ON CONFLICT(watch_id) DO UPDATE SET last_activity_at=excluded.last_activity_at",
+                   (watch_id, max(stamps).isoformat()))
+    return previous
+
+
+def analyse(db, watch, events: list[tuple[dict, dict]], previous_activity: str | None, threshold, now=None) -> int:
+    """events: (transfer, info) pairs for new, non-noise transfers of this check. Returns alerts raised."""
+    from app.intel.monitoring import _raise_alert
+    ensure_schema(db)
+    raised = 0
+    now = now or datetime.now(timezone.utc)
+    ordered = sorted(events, key=lambda e: _stamp(e[0].get("timestamp")) or now)
+    if ordered and previous_activity and _stamp(previous_activity):
+        first, info = ordered[0]
+        first_at = _stamp(first.get("timestamp")) or now
+        idle = first_at - _stamp(previous_activity)
+        if idle >= timedelta(days=dormant_days()):
+            raised += _raise_alert(db, watch, "dormant_reactivated",
+                                   f"Wallet active again after {idle.days} days without transfers",
+                                   {**info, "idle_days": idle.days, "previous_activity": previous_activity, "note": NOTE},
+                                   first["tx_hash"])
+    per_day: dict[str, int] = {}
+    for t, _ in ordered:
+        day = (_stamp(t.get("timestamp")) or now).date().isoformat()
+        per_day[day] = per_day.get(day, 0) + 1
+    for day, count in per_day.items():
+        db.execute("INSERT INTO monitor_daily_activity (watch_id, day, transfers) VALUES (?,?,?) "
+                   "ON CONFLICT(watch_id, day) DO UPDATE SET transfers=transfers+excluded.transfers",
+                   (watch["id"], day, count))
+        history = [r[0] for r in db.execute(
+            "SELECT transfers FROM monitor_daily_activity WHERE watch_id=? AND day<? AND day>=? ORDER BY day DESC",
+            (watch["id"], day, (datetime.fromisoformat(day) - timedelta(days=30)).date().isoformat()))]
+        total = db.execute("SELECT transfers FROM monitor_daily_activity WHERE watch_id=? AND day=?",
+                           (watch["id"], day)).fetchone()[0]
+        if len(history) >= 7:
+            average = sum(history) / len(history)
+            limit = max(20, 5 * average)
+            if total >= limit:
+                raised += _raise_alert(db, watch, "velocity_spike", f"Unusual activity: {total} transfers on {day}",
+                                       {"day": day, "transfers": total, "average_active_day": round(average, 1),
+                                        "limit": round(limit, 1), "note": NOTE}, f"velocity:{day}")
+    if threshold is not None:
+        low = Decimal(threshold) * Decimal("0.8")
+        for direction in ("in", "out"):
+            near = []
+            for t, info in ordered:
+                try:
+                    amount = Decimal(str(t.get("amount")))
+                except Exception:  # noqa: BLE001
+                    continue
+                if t.get("direction") == direction and low <= amount < Decimal(threshold):
+                    near.append(t)
+            if len(near) >= 3:
+                raised += _raise_alert(db, watch, "possible_structuring",
+                                       f"{len(near)} {'incoming' if direction == 'in' else 'outgoing'} transfers just under "
+                                       f"the {threshold} threshold",
+                                       {"direction": direction, "transfers": [t["tx_hash"] for t in near][:20],
+                                        "threshold": str(threshold), "band": "80-100% of threshold", "note": NOTE},
+                                       f"struct:{near[0]['tx_hash']}")
+    hour_ago = (now - timedelta(hours=1)).isoformat()
+    # Low-severity alerts (activity, new counterparty) are routine and never count towards a correlation.
+    types = [r[0] for r in db.execute(
+        "SELECT DISTINCT alert_type FROM monitor_alerts WHERE watch_id=? AND created_at>=? AND severity<>'low' "
+        "AND alert_type NOT IN ('coverage_gap','correlated_alerts')", (watch["id"], hour_ago))]
+    if len(types) >= 3:
+        raised += _raise_alert(db, watch, "correlated_alerts", f"{len(types)} different alert types within one hour",
+                               {"alert_types": sorted(types), "window": "60 minutes", "note": NOTE},
+                               "corr:" + now.strftime("%Y-%m-%dT%H"))
+    return raised

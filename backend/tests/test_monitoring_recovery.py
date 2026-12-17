@@ -57,6 +57,8 @@ def client(monkeypatch):
     monkeypatch.setattr(monitoring, "get_adapter", lambda n: PagedChain())
     monkeypatch.setattr("app.intel.workspace.validate", lambda n, a: a)
     monkeypatch.delenv("AMLPRO_MONITOR_CATCHUP_PAGES", raising=False)
+    # The baseline here is dated 2025; dormancy (S6.14) is tested in test_monitor_behaviour.py, not in recovery tests.
+    monkeypatch.setenv("AMLPRO_DORMANT_DAYS", "100000")
     PagedChain.rows, PagedChain.fail_on_page, PagedChain.calls = rows("old", 3, "2025-01-01T00:00:00+00:00"), None, []
     with connect() as db:
         db.execute("INSERT OR IGNORE INTO users (id,email,display_name,password_salt,password_hash,role,is_active,created_at,updated_at) "
