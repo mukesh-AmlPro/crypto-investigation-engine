@@ -456,6 +456,8 @@ async function investigateTx(network, hash) {
   $('txLookup').disabled = true; msg($('txMessage'), `Retrieving transaction from ${netName(network)}…`, '');
   try {
     const t = await api(`/api/v1/intel/tx/${encodeURIComponent(network)}/${encodeURIComponent(hash)}`); TX = t;
+    $('txContractOutput').textContent = '';
+    $('txContractBtn').disabled = false;
     $('txExecutionBtn').classList.toggle('hidden', NET_BY[network]?.family !== 'EVM');
     $('txDefiBtn').disabled = false;
     $('txDefiBtn').textContent = 'Decode DeFi events';
@@ -994,3 +996,86 @@ async function loadDataSources() {
     s.terms && /^https?:/.test(s.terms) ? `<a class="link" href="${esc(s.terms)}" target="_blank" rel="noopener">terms</a>` : esc(s.terms || '—'), esc(s.coverage || s.notes || '—'), esc(s.update_frequency), esc(fmtTime(s.last_update)), esc(s.status)]));
   $('dsMethod').textContent = `${d.statement} Methodology: risk ${d.methodology.risk}, behaviour ${d.methodology.behaviour}. Documents: ${d.methodology.documents.join(', ')}.`;
 }
+
+
+function contractInspectionText(data, proxy) {
+  if (!data || typeof data !== 'object') return 'Contract metadata is unavailable.';
+  const clean = (value, max = 160) => String(value == null || value === '' ? 'not supplied' : value).replace(/\s+/g, ' ').slice(0, max);
+  const verified = data.provider_verified === true ? 'Provider reports verified ABI'
+    : data.provider_verified === false ? 'Provider reports unverified ABI'
+      : 'Provider verification status not supplied';
+  const implementations = Array.isArray(data.implementations)
+    ? data.implementations.slice(0, 10).map(x => clean(typeof x === 'string' ? x : JSON.stringify(x), 200)).join('; ') || 'not supplied'
+    : 'not supplied';
+  const functions = Array.isArray(data.abi)
+    ? data.abi.filter(x => x && x.type === 'function').slice(0, 8)
+      .map(x => clean(x.signature || x.name, 120)).join('; ') || 'no function entries returned'
+    : 'ABI unavailable';
+  const entries = Number.isSafeInteger(data.abi_entries) && data.abi_entries >= 0 ? data.abi_entries : 'unavailable';
+  const creation = data.creation_evidence && typeof data.creation_evidence === 'object' ? data.creation_evidence : {};
+  const creator = /^0x[0-9a-f]{40}$/i.test(creation.creator_address || '') ? creation.creator_address : 'not supplied';
+  const creationHash = /^0x[0-9a-f]{64}$/i.test(creation.creation_transaction_hash || '')
+    ? creation.creation_transaction_hash : 'not supplied';
+  const proxyEvidence = proxy && proxy.is_contract === true
+    ? [
+      'On-chain standard proxy inspection: ' + (proxy.is_proxy ? clean(proxy.proxy_type) : 'no recognized standard proxy pattern detected') + '.',
+      'Decoded standard slot addresses: ' + (proxy.slots && typeof proxy.slots === 'object'
+        ? Object.entries(proxy.slots).slice(0, 6).map(([name, address]) => name + '=' + clean(address, 80)).join('; ')
+        : 'not supplied') + '.',
+      'On-chain evidence: ' + (Array.isArray(proxy.evidence) && proxy.evidence.length
+        ? proxy.evidence.slice(0, 6).map(x => clean(x, 180)).join('; ')
+        : 'no matching standard-slot evidence returned') + '.',
+      'Proxy source: ' + clean(proxy.source) + '; retrieved: ' + clean(proxy.retrieved_at) + '.'
+    ]
+    : ['On-chain proxy inspection unavailable; no proxy conclusion is available.'];
+  return [
+    'Provider verification: ' + verified + '.',
+    'Contract name: ' + clean(data.contract_name) + '. Compiler: ' + clean(data.compiler_version) + '.',
+    'Provider proxy type: ' + clean(data.proxy_type) + '. Provider-listed implementation metadata: ' + implementations + '.',
+    'ABI: ' + entries + ' entries' + (data.abi_truncated ? ' (truncated)' : '') + '. Functions shown: ' + functions + '.',
+    'Source: ' + clean(data.verification_source || data.source) + '; retrieved: ' + clean(data.retrieved_at) + '.',
+    'Provider-reported contract creator: ' + clean(creator) + '; creation transaction: ' + clean(creationHash)
+      + '; source: ' + clean(creation.source) + '; source URL: ' + clean(creation.source_url)
+      + '; retrieved: ' + clean(creation.retrieved_at) + '. Creator attribution is not beneficial ownership.',
+    ...proxyEvidence,
+    'Creator and creation transaction are provider-reported deployment metadata, may be absent, and do not establish beneficial ownership. Raw storage words and contract owner/admin role calls are not supplied or inferred.',
+    clean(data.verification_note || 'Provider metadata is not an independent source-code audit.')
+  ].join(' ');
+}
+$('txContractBtn').addEventListener('click', async () => {
+  const output = $('txContractOutput'), button = $('txContractBtn');
+  if (!TX || button.disabled) return;
+  const transaction = TX;
+  if (NET_BY[TX.network]?.family !== 'EVM') {
+    output.textContent = 'Contract ABI inspection is currently available only for EVM networks with a configured Blockscout source.';
+    return;
+  }
+  if (!TX.to) {
+    output.textContent = 'The transaction response has no destination address to inspect; no contract is inferred.';
+    return;
+  }
+  button.disabled = true;
+  output.textContent = 'Loading provider contract metadata…';
+  try {
+    const address = encodeURIComponent(TX.to), network = encodeURIComponent(TX.network);
+    const [metadata, proxy] = await Promise.allSettled([
+      api('/api/v1/intel/contract/' + network + '/' + address),
+      api('/api/v1/intel/proxy/' + network + '/' + address)
+    ]);
+    if (TX === transaction) {
+      if (metadata.status === 'rejected' && proxy.status === 'rejected') {
+        output.textContent = 'Provider contract and on-chain proxy evidence are unavailable for this request. No verification, proxy, owner, creator, or creation-transaction conclusion is available.';
+      } else {
+        output.textContent = contractInspectionText(
+          metadata.status === 'fulfilled' ? metadata.value : {},
+          proxy.status === 'fulfilled' ? proxy.value : null
+        );
+      }
+    }
+  } catch {
+    if (TX !== transaction) return;
+    output.textContent = 'Provider contract metadata is unavailable for this request. No verification, proxy, owner, creator, or creation-transaction conclusion is available.';
+  } finally {
+    if (TX === transaction) button.disabled = false;
+  }
+});
