@@ -114,6 +114,7 @@ def test_analyst_case_ownership_and_tenant_isolation(client):
         "tenant_id": "default", "is_active": True,
     }
     assert client.get(f"/api/v1/cases/{owned_id}").status_code == 404
+    assert client.get(f"/api/v1/case-ai/{owned_id}/handover").status_code == 404
     listing = client.get("/api/v1/cases")
     assert listing.status_code == 200
     assert listing.json()["total"] == 0

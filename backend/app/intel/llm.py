@@ -15,6 +15,7 @@ unless AMLPRO_ALLOW_PRIVATE_PROVIDER_URLS=1 (for a local Ollama).
 """
 from __future__ import annotations
 
+import json
 import os
 import re
 from urllib.parse import urlsplit
@@ -187,3 +188,71 @@ def ai_summary(case_id: str, user=Depends(get_current_user)):
                                      "removed": len(result["sentences_removed"]), "flags": len(result["flags"])})
     return result | {"evidence": pack, "provider": config()["provider"], "model": config()["model"],
                      "note": "Draft from the evidence below. Check each citation before saving it as an Automated finding."}
+
+
+def handover_summary(report: dict) -> dict:
+    """Build a deterministic handover from stored case records; this makes no chain lookups or inferences."""
+    case = report.get("case") or {}
+    evidence: list[dict] = []
+
+    def add(source: str, text: str) -> str:
+        if len(evidence) >= MAX_EVIDENCE:
+            return ""
+        evidence_id = f"E{len(evidence) + 1}"
+        evidence.append({"id": evidence_id, "source": source, "text": str(text)[:600]})
+        return evidence_id
+
+    case_ref = add("stored case record", f"Case {case.get('id')}: {case.get('title')}; status {case.get('status')}; updated {case.get('updated_at')}.")
+    recorded = []
+    for event in (report.get("timeline") or [])[-40:]:
+        ref = add("case activity log", f"{event.get('event_type')} by {event.get('actor')} at {event.get('created_at')}.")
+        if not ref:
+            break
+        recorded.append({"activity": str(event.get("event_type") or "Recorded case activity"), "evidence_ids": [ref]})
+
+    for label, rows in (("Finding", [n for group in (report.get("findings") or {}).values() for n in group]),
+                        ("Evidence reference", report.get("evidence_references") or []),
+                        ("Evidence file", report.get("evidence_files") or []),
+                        ("Wallet", report.get("wallets") or []),
+                        ("Transaction", report.get("transactions") or []),
+                        ("Investigation", [i for i in (report.get("investigations") or []) if not i.get("missing")])):
+        for row in rows[:40]:
+            ref = add(f"stored {label.lower()}", json.dumps(row, ensure_ascii=True, sort_keys=True, default=str))
+            if not ref:
+                break
+            recorded.append({"activity": f"{label} recorded or linked", "evidence_ids": [ref]})
+
+    questions = []
+    if not (report.get("final_decision") or {}).get("decision"):
+        questions.append({"question": "Does this handover need an analyst disposition, or is the decision intentionally pending?",
+                          "evidence_ids": [case_ref]})
+    if not report.get("evidence_references") and not report.get("evidence_files"):
+        questions.append({"question": "Are source references or evidence files needed to support the recorded findings?",
+                          "evidence_ids": [case_ref]})
+    if not report.get("investigations") or all(i.get("missing") for i in report.get("investigations") or []):
+        questions.append({"question": "Is a saved investigation snapshot needed for this case?",
+                          "evidence_ids": [case_ref]})
+
+    return {
+        "case_id": str(case.get("id") or ""),
+        "recorded_activity": recorded,
+        "open_questions": questions,
+        "next_steps": [{"action": f"Review: {item['question']}", "evidence_ids": item["evidence_ids"]} for item in questions],
+        "evidence": evidence,
+        "limitations": ["Generated only from stored case records; no live blockchain lookup was performed.",
+                        "Recorded activity is not proof of the underlying allegation or wallet ownership.",
+                        "Open questions and next steps are prompts for an analyst, not findings or risk decisions."],
+    }
+
+
+@router.get("/{case_id}/handover")
+def case_handover(case_id: str, user=Depends(get_current_user)):
+    """Return a stored-evidence handover for an authorized case reader, even when LLM service is disabled."""
+    from app.case_report import build_report
+    with connect() as db:
+        report = build_report(db, case_id, user)
+    result = handover_summary(report)
+    audit.record_standalone("case.handover_summary", actor=user, target_type="case", target_id=case_id,
+                            details={"activities": len(result["recorded_activity"]),
+                                     "questions": len(result["open_questions"])})
+    return result
