@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Public, read-only entry points to AMLPro tools for checking suspicious blockchain activity and preserving evidence safely.">
+<meta name="theme-color" content="#08090d">
+<title>Public safety portal · AMLPro</title>
+<link rel="icon" type="image/svg+xml" href="/dashboard/favicon.svg">
+<link rel="stylesheet" href="/dashboard/site-light.css">
+<style>
+:root{color-scheme:dark;--bg:#08090d;--panel:#11141c;--line:#29303d;--text:#eef2f8;--muted:#aab4c4;--accent:#e5a748}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:#f4c267}a:focus-visible{outline:3px solid currentColor;outline-offset:3px}.wrap{width:min(1080px,calc(100% - 32px));margin:auto}
+header{border-bottom:1px solid var(--line);padding:16px 0}.bar{display:flex;align-items:center;gap:20px}.brand{font-weight:800;color:var(--text);text-decoration:none}.links{margin-left:auto;display:flex;gap:16px}
+main{padding:34px 0 70px}h1{font-size:clamp(2rem,6vw,3.4rem);line-height:1.08;letter-spacing:-.04em;margin:.35em 0}h2{font-size:1.35rem;margin:0 0 .5rem}p{margin:.45rem 0 1rem}.muted{color:var(--muted)}.kicker{text-transform:uppercase;letter-spacing:.14em;color:var(--accent);font-size:.78rem;font-weight:750}
+.notice{border:1px solid #8b682f;background:#2b2112;padding:16px;border-radius:12px;margin:22px 0}.grid{display:grid;gap:14px;margin:18px 0}.cards{grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr))}.card{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}.card p{color:var(--muted);font-size:.95rem}.card a{font-weight:700;margin-top:auto}.tag{display:inline-block;width:max-content;border:1px solid var(--line);border-radius:999px;padding:2px 9px;font-size:.8rem;color:var(--muted);margin-bottom:8px}
+ol,ul{padding-left:1.25rem}.card li{margin:.5rem 0}.actions{display:flex;gap:12px;flex-wrap:wrap;margin:22px 0}.btn{display:inline-flex;align-items:center;justify-content:center;padding:10px 15px;border-radius:9px;border:1px solid #866738;background:#2b2112;font-weight:750;text-decoration:none}
+footer{border-top:1px solid var(--line);padding:20px 0 30px;color:var(--muted);font-size:.9rem}
+@media(max-width:600px){.bar{align-items:flex-start;flex-wrap:wrap}.links{width:100%;margin:0;flex-wrap:wrap}.grid.two{grid-template-columns:1fr}}
+.skip{position:absolute;left:1rem;top:1rem;transform:translateY(calc(-100% - 2rem));background:var(--panel);padding:.75rem 1rem;z-index:1}
+.skip:focus{transform:none}
+main:focus-visible{outline:2px solid currentColor;outline-offset:4px}
+</style>
+</head>
+<body>
+<a class="skip" href="#safetyContent">Skip to safety guidance</a>
+<header><div class="wrap bar"><a class="brand" href="/">AMLPro</a><nav class="links" aria-label="Public navigation"><a href="/products/trace">Products</a><a href="/dashboard/">Sign in</a></nav></div></header>
+<main class="wrap" id="safetyContent" tabindex="-1">
+<p class="kicker">Public safety portal · read-only investigation tools</p>
+<h1>Check the evidence. Choose a safe next step.</h1>
+<p class="muted">Start with a wallet, transaction, token, website, approval, or monitoring question. The portal links to existing AMLPro tools; it does not run a lookup or display simulated intelligence on this public page.</p>
+<aside class="notice" aria-label="Safety and limitations">
+<strong>Safety:</strong> AMLPro is read-only. Never share a seed phrase or private key. AMLPro cannot sign transactions, freeze funds, contact law enforcement on your behalf, or promise recovery. For an immediate personal safety emergency, contact local emergency services. A blockchain indicator alone is not proof of a person's identity or criminal conduct.
+</aside>
+
+<section aria-labelledby="quickStart">
+<h2 id="quickStart">Choose an investigation entry point</h2>
+<div class="grid cards">
+<article class="card"><span class="tag">Wallet</span><h3>Check an address</h3><p>Review wallet activity and source coverage in AMLPro Explorer and Risk.</p><a href="/dashboard/#wallet">Open wallet intelligence</a></article>
+<article class="card"><span class="tag">Transaction and token</span><h3>Inspect a transfer</h3><p>Review transaction status, asset movements and available decoded events.</p><a href="/dashboard/#transaction">Open transaction explorer</a></article>
+<article class="card"><span class="tag">Website</span><h3>Review a domain</h3><p>Open public-source domain intelligence. Domain context is not proof of wallet ownership.</p><a href="/dashboard/#osint">Open website intelligence</a></article>
+<article class="card"><span class="tag">Approvals and preview</span><h3>Check a transaction before signing elsewhere</h3><p>Inspect available token approval evidence or use the read-only EVM simulation tools. AMLPro never signs or broadcasts the transaction.</p><a href="/dashboard/#transaction">Open transaction tools</a><a href="/dashboard/#safe">Review Safe multisig</a></article>
+<article class="card"><span class="tag">Fund flow</span><h3>Follow supported transfers</h3><p>Trace observed transaction links and review history coverage gaps.</p><a href="/dashboard/#flow">Open AMLPro Trace</a></article>
+<article class="card"><span class="tag">Sanctions and risk</span><h3>Screen a blockchain address</h3><p>Review source-backed address screening and its freshness limitations.</p><a href="/dashboard/#screen">Open AMLPro Risk</a></article>
+<article class="card"><span class="tag">Monitoring</span><h3>Watch an address</h3><p>Configure address monitoring and review alerts. Checks may be periodic; they are not always real-time.</p><a href="/dashboard/#watchlist">Open AMLPro Monitor</a></article>
+<article class="card"><span class="tag">Case and evidence</span><h3>Preserve investigation context</h3><p>Organize evidence and analyst notes in a case workspace.</p><a href="/dashboard/#cases">Open AMLPro Cases</a></article>
+<article class="card"><span class="tag">Scam report</span><h3>Report a suspicious blockchain address</h3><p>Public reports enter quarantine as unverified. A report is not a confirmed fact and is not automatically used for risk decisions.</p><a href="/report">Open the public scam-report form</a></article>
+</div>
+</section>
+
+<section aria-labelledby="tools">
+<h2 id="tools">The eight integrated AMLPro tools</h2>
+<div class="grid cards">
+<article class="card"><h3>AMLPro Trace</h3><p>Follow evidenced fund movements and expose missing history.</p><a href="/products/trace">Trace overview</a></article>
+<article class="card"><h3>AMLPro Explorer</h3><p>Inspect addresses, transactions and decoded chain evidence.</p><a href="/products/explorer">Explorer overview</a></article>
+<article class="card"><h3>AMLPro DeFi</h3><p>Review supported protocol events with attribution sources.</p><a href="/products/defi">DeFi overview</a></article>
+<article class="card"><h3>AMLPro Monitor</h3><p>Review watchlists and evidence-linked alerts.</p><a href="/products/monitor">Monitor overview</a></article>
+<article class="card"><h3>AMLPro Risk</h3><p>Screen blockchain addresses and inspect evidence and limitations.</p><a href="/products/risk">Risk overview</a></article>
+<article class="card"><h3>AMLPro Cases</h3><p>Organize investigations and preserve case evidence.</p><a href="/products/cases">Cases overview</a></article>
+<article class="card"><h3>AMLPro Assistant</h3><p>Review explainable, evidence-linked investigation leads.</p><a href="/products/ai">Assistant overview</a></article>
+<article class="card"><h3>AMLPro OSINT</h3><p>Review public website and domain sources with timestamps.</p><a href="/dashboard/#osint">Open AMLPro OSINT in the workspace</a></article>
+</div>
+</section>
+
+<section class="grid two">
+<article class="card"><h2>Public-data limitations</h2><ul><li>Provider availability, rate limits and history depth vary by network.</li><li>A missing result may reflect source coverage or indexing delays.</li><li>Address relationships are investigative leads; they do not by themselves establish identity or intent.</li></ul><p>Source-specific coverage and freshness are shown with each lookup in the workspace.</p></article>
+<article class="card"><h2>Need to report a concern?</h2><p>Use the public scam-report form only for blockchain-address intelligence. Do not submit credentials, seed phrases or unrelated personal information. Reports are reviewed before any intelligence is accepted.</p><div class="actions"><a class="btn" href="/report">Report a blockchain address</a><a class="btn" href="/legal">Privacy and terms</a></div></article>
+</section>
+</main>
+<footer><div class="wrap">AMLPro is read-only. This portal contains no live blockchain findings. <a href="/">Home</a></div></footer>
+</body>
+</html>
