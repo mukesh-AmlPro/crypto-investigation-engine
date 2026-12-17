@@ -5,6 +5,8 @@ import os
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
+HOME_MARKER = b'id="searchForm"'  # structural id on the public homepage (not copy that may be reworded)
+
 API = "https://api.github.com/repos/mukesh-AmlPro/crypto-investigation-engine"
 WEB = "https://github.com/mukesh-AmlPro/crypto-investigation-engine"
 PRODUCTION = "https://amlpro-intelligence.up.railway.app"
@@ -95,7 +97,7 @@ def observe_production(read=urlopen):
                     outcome = "Unverified · redirected"
                 else:
                     body = response.read(65536)
-                    matched = json.loads(body).get("status") == expected if expected else b"Follow the Funds" in body
+                    matched = json.loads(body).get("status") == expected if expected else HOME_MARKER in body
                     outcome = "Observed · passed" if matched else "Unverified · unexpected response"
         except HTTPError as exc:
             outcome = f"Observed · HTTP {exc.code}"

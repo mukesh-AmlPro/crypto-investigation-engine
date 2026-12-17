@@ -11,7 +11,9 @@ import sys
 import urllib.request
 
 BASE = os.getenv("AMLPRO_PUBLIC_URL", "https://amlpro-intelligence.up.railway.app").rstrip("/")
-PAGES = {"/": "Follow the Funds", "/report": 'id="reportForm"', "/legal": 'id="limitations"', "/products/trace": "products.js",
+# Markers are structural ids or asset names, not marketing copy, so rewording a page does not break the check.
+HOME_MARKER = 'id="searchForm"'
+PAGES = {"/": HOME_MARKER, "/report": 'id="reportForm"', "/legal": 'id="limitations"', "/products/trace": "products.js",
          "/dashboard/": "AMLPro", "/dashboard/fundflow3d.bundle.js": "three"}
 
 
