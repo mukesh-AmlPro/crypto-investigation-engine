@@ -113,5 +113,8 @@ After deploying risk-0.3, the same addresses were scored again on production on 
 
 All 11 addresses fall within their expected bands. The Bybit exploiter is not on the FBI list and carries no label, so it stays Medium. Its counterparties lead to High-labelled addresses.
 
+## Regression characterization
+The synthetic scoring contract fixtures are documented in [Risk calibration case register](RISK_CALIBRATION_CASES.md) and tested in `backend/tests/test_risk_calibration_cases.py`. They are not real-world labels and do not validate predictive performance or justify weight changes.
+
 ## Before production use
 Test known examples, review false positives and negatives, test indirect exposure, missing data and stale labels, record results in TEST_RESULTS.md and version any change to weights here.

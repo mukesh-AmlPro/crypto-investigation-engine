@@ -24,6 +24,11 @@
 - The matrix remains incomplete until CI-derived coverage is generated for every listed capability and network.
 
 
+## 2026-12-11 — S7.4 risk-score characterization
+
+- Added deterministic synthetic contract cases for risk band boundaries, missing data, overrides, label reliability and recency. They characterize the provisional formula and are not empirical calibration evidence.
+
+
 ## 2026-12-04 — Cinematic public home page
 
 - New hero, "See Beyond Transactions. Uncover the Hidden Flow.", with a lightweight rotating 3D dotted globe (canvas, no library). It is labelled as an illustration and respects reduced motion.

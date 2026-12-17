@@ -40,3 +40,7 @@
 - Focused verification: Node 22 test — 9 passed; `node --check` — passed. Local Python unavailable, so full backend tests and roadmap generator could not be run locally. PR CI is required for exact-head checks.
 - S4.5 remains IN PROGRESS pending PR CI, owner review/merge and authorized production real-data verification. Project 4 could not be inspected/edited through the available GitHub connector. `FEATURE_REGISTER.md` and `NETWORK_STATUS.md` are not present at this `main` snapshot.
 - Next eligible roadmap task after S4.5 PR verification: S2.5 network capability register. Recheck latest `main` and existing docs first.
+
+
+## 2026-12-11 S7.4 checkpoint
+- Branch `test/s7-4-risk-score-contract-cases` adds seven synthetic risk scoring contract tests and `docs/RISK_CALIBRATION_CASES.md`; no risk weights or production risk code changed. Local Python unavailable; exact-head CI pending. The tests are not empirical golden-case evidence. S7.4 remains IN PROGRESS until the 30–50 source-backed, analyst-reviewed outcome set is assembled and reviewed. Do not claim calibrated risk or tune weights from these fixtures.
