@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-12 — Evidence-gated live network status (S2.7, partial)
+
+- The live verifier no longer classifies a network as LIVE solely because balance, history and transaction calls returned. It also requires source provenance, attributable transfer samples and non-conflicting pagination evidence.
+- Empty, unattributable, provenance-free or conflicting samples remain PARTIAL. This bounded check does not imply complete history or universal feature support.
+
+
+## 2026-12-12 — Network capability matrix (S2.7, partial)
+
+- Public network cards now show the adapter-declared capability summary.
+- The authenticated Network centre separates adapter declarations from the latest live balance/history check results. Undeclared or unchecked capabilities are not described as unsupported.
+- The matrix remains incomplete until CI-derived coverage is generated for every listed capability and network.
+
+
 ## 2026-12-04 — Cinematic public home page
 
 - New hero, "See Beyond Transactions. Uncover the Hidden Flow.", with a lightweight rotating 3D dotted globe (canvas, no library). It is labelled as an illustration and respects reduced motion.
