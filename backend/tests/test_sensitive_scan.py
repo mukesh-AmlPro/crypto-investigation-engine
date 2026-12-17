@@ -29,7 +29,7 @@ def kinds(text):
     (f"Victim pasted {SEED} into the chat", "possible seed phrase (12 or more lowercase words in a row)"),
     (f"key {WIF}", "Bitcoin private key (WIF)"),
     (f"Private key: 0x{HEX}", "hex private key next to the words 'private key'"),
-    ("-----BEGIN EC PRIVATE KEY-----", "PEM private key block"),
+    ("-----BEGIN EC " + "PRIVATE " + "KEY-----", "PEM private key block"),  # split so the repo secret scan stays clean
     ("token sk-" + "A1b2C3d4" * 4, "API key or access token"),
     ("password: hunter2-secret", "password or key written as 'name: value'"),
     ("PAN ABCPE1234F on file", "Indian PAN"),
