@@ -3,6 +3,11 @@
 - Add audited legal-hold controls and gated pending-deletion requests; linked investigations inherit case holds and deadlines. Requests do not purge case or investigation contents/files.
 - Document that generated case reports are ephemeral and downloaded copies are outside server retention control. S1.10 remains IN PROGRESS.
 
+## 2026-12-11 — Public network capability link
+
+- Add a link from the public Networks/Coverage section to the generated per-network capability and data-source register.
+- Add a Node regression that checks the link target, visible text and safe new-tab attributes; exact-head CI is pending.
+
 # Changelog
 
 ## 2026-12-13 — Public adapter-contract matrix API (S2.7, partial)

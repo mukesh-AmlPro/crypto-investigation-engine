@@ -44,3 +44,11 @@
 
 ## 2026-12-11 S7.4 checkpoint
 - Branch `test/s7-4-risk-score-contract-cases` adds seven synthetic risk scoring contract tests and `docs/RISK_CALIBRATION_CASES.md`; no risk weights or production risk code changed. Local Python unavailable; exact-head CI pending. The tests are not empirical golden-case evidence. S7.4 remains IN PROGRESS until the 30–50 source-backed, analyst-reviewed outcome set is assembled and reviewed. Do not claim calibrated risk or tune weights from these fixtures.
+
+
+## Current S2.5 checkpoint — 2026-12-11
+
+- Current verified base: main `d27f119b775c91fcb3b9fa1eb323b148b11af347` (S6.5 event-assisted monitoring merged by owner as #332). Recheck main before next change.
+- Branch `feat/s2-5-public-coverage-link`: adds public landing-page link to `docs/NETWORK_STATUS.md`, Node UI regression, frontend workflow step, and docs/status note. PR creation and exact-head CI pending.
+- S2.5 status remains TESTING. The live all-registered matrix `48810871409` at `1876cfdec9641427dbd02ff286d0f84a773615e7` succeeded, but it predates this UI change and does not establish production website behavior.
+- Superseded PRs #320 (manual root-level register) and #324 (Ethereum-only subscription) were closed with their branches retained after current-main reconciliation. No branch was deleted, and no merge or deployment was performed.

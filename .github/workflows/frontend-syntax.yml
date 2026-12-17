@@ -159,3 +159,6 @@ jobs:
 
       - name: Run network capability matrix UI regressions
         run: node --test scripts/tests/test_network_capabilities_ui.cjs
+
+      - name: Run public network coverage link regression
+        run: node --test scripts/tests/test_public_coverage_link.cjs
