@@ -2,12 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="AMLPro: read-only blockchain intelligence, crypto investigation and financial crime compliance across 37 blockchain networks.">
+<meta name="description" content="AMLPro: read-only blockchain investigation, screening and evidence-led cases, with per-network data coverage disclosed.">
 <meta name="theme-color" content="#050505">
 <title>AMLPro — Crypto Investigation &amp; Blockchain Intelligence</title>
 <meta property="og:type" content="website"><meta property="og:site_name" content="AMLPro">
 <meta property="og:title" content="AMLPro — Crypto Investigation &amp; Blockchain Intelligence">
-<meta property="og:description" content="Trace crypto funds across 37 blockchains, screen sanctions exposure and build cases you can defend. Read-only and evidence-first.">
+<meta property="og:description" content="Investigate crypto transfers across supported networks, screen sanctions exposure and build evidence-led cases. Read-only and evidence-first.">
 <meta property="og:image" content="https://amlpro-intelligence.up.railway.app/dashboard/og-image.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://amlpro-intelligence.up.railway.app/dashboard/og-image.jpg">
 <link rel="icon" type="image/svg+xml" href="/dashboard/favicon.svg"><meta name="theme-color" content="#0b0705">
@@ -238,7 +238,7 @@ body{background:var(--bg)}h1,h2,h3,.brand{font-family:"Space Grotesk",Inter,ui-s
 .mod:hover{transform:translateY(-4px);border-color:var(--acc);box-shadow:0 18px 40px #0007}
 .mod b{display:block;font-size:16px;margin-bottom:6px}.mod span{color:var(--muted);font-size:13.5px}
 .mod:after{content:"Learn more →";display:block;margin-top:12px;color:var(--acc);font-size:13px;font-weight:600}
-@media(max-width:1060px){.mods{grid-template-columns:1fr 1fr}.tour{grid-template-columns:1fr}.ttabs{flex-direction:row;overflow-x:auto;padding-bottom:4px}.ttab{flex:0 0 180px}.screen{transform:none}}
+@media(max-width:1060px){.mods{grid-template-columns:1fr 1fr}.tour{grid-template-columns:minmax(0,1fr)}.ttabs{flex-direction:row;overflow-x:auto;padding:4px;scroll-padding:4px}.ttab{flex:0 0 180px}.screen{transform:none}}
 @media(max-width:700px){.mods{grid-template-columns:1fr}.riskrow{grid-template-columns:1fr}.gauge{max-width:180px;margin:0 auto}.ev{grid-template-columns:1fr}.call.l1{margin-left:12px}.call.l2{margin-left:24px}.scene{padding:16px 14px 54px}.screen{min-height:0}}
 @media(prefers-reduced-motion:reduce){.n,.amts text,.call,.ev,.al,.factors li,.rl,.hash{opacity:1}.e{stroke-dashoffset:0}.gval{stroke-dashoffset:44}.report .rbar i{width:100%}}
 @media(max-width:900px){nav.main{display:none;position:absolute;top:100%;left:0;right:0;flex-direction:column;background:#050505f2;border-bottom:1px solid #ffffff14;padding:10px 20px 18px}nav.main.open{display:flex}nav.main a{padding:12px 4px;border-bottom:1px solid #ffffff0b}.navbtn{display:block;margin-left:auto}.acts .ghost{display:none}header{background:#050505d9;backdrop-filter:blur(14px)}}
@@ -314,6 +314,9 @@ body{background:radial-gradient(1200px 600px at 50% -120px,rgba(242,181,68,.16),
 .cardmarq{overflow:hidden;margin-top:26px;-webkit-mask:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
 .cardmarq .mtrack{gap:18px;animation-duration:70s;align-items:stretch}
 .cardmarq .card{width:360px;flex:none;margin:0;background:linear-gradient(160deg,rgba(242,181,68,.08),rgba(255,255,255,.015) 55%,rgba(0,0,0,.25));border-color:rgba(242,181,68,.16)}
+.resources-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-top:26px}.resources-grid .card{height:100%;background:linear-gradient(160deg,rgba(242,181,68,.08),rgba(255,255,255,.015) 55%,rgba(0,0,0,.25));border-color:rgba(242,181,68,.16)}
+@media(max-width:1000px){.resources-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.resources-grid{grid-template-columns:1fr}}
 @media (max-width:600px){.cardmarq .card{width:280px}}
 /* scroll-driven 3D */
 .s3d{perspective:1600px;perspective-origin:50% 30%}
@@ -332,13 +335,13 @@ body{background:radial-gradient(1200px 600px at 50% -120px,rgba(242,181,68,.16),
 <section id="home" class="hero h3sec"><div class="wrap h3grid">
 <div class="h3copy">
 <span class="h3badge in"><i></i>Early access · read-only blockchain intelligence</span>
-<h1 class="in d1">Trace crypto funds across <span class="g"><b data-count="netTotal">37</b> blockchains</span>.<br>Build cases you can defend.</h1>
+<h1 class="in d1">Trace crypto funds across <span class="g">supported networks</span>.<br>Build cases you can defend.</h1>
 <p class="lead in d2">AMLPro gives investigators, compliance officers and incident responders one evidence-first workspace: multi-hop fund tracing, sanctions and risk screening, DeFi decoding and tamper-evident case reports. Every result links back to its public source.</p>
 <form id="searchForm" class="omni in d3" autocomplete="off" role="search"><span class="omni-ic" aria-hidden="true">⌕</span><input class="field" id="q" placeholder="Paste a wallet address or transaction hash" maxlength="160" aria-label="Wallet address or transaction hash" aria-describedby="omniPills"><button class="btn" type="submit">Investigate</button></form>
 <div class="omni-row in d3"><div id="omniPills" class="omni-pills" aria-live="polite"></div><div class="omni-chips"><button class="chip" type="button" data-demo-trace>▶ Try demo trace</button><a class="chip" href="#tour-section">Product tour</a></div></div>
 <p class="muted omni-hint" id="searchHint">AMLPro recognises the network as you type. Sign in to run the full investigation.</p>
-<div class="h3ctas in d3"><a class="btn primary" href="/dashboard/#signup">Request free access</a><a class="btn ghost" href="#demo3d">See a live 3D trace ↓</a></div>
-<div class="h3trust in d4"><div><b data-count="netTotal">37</b><span>blockchains supported</span></div><div><b>OFAC</b><span>sanctions list, refreshed automatically each day</span></div><div><b>Read-only</b><span>never holds funds or keys</span></div></div>
+<div class="h3ctas in d3"><a class="btn primary" href="/dashboard/#signup">Request free access</a><a class="btn ghost" href="#demo3d">Explore the illustrative 3D demo ↓</a></div>
+<div class="h3trust in d4"><div><b data-count="netTotal">—</b><span>registered networks</span></div><div><b>OFAC</b><span>sanctions list, refreshed automatically each day</span></div><div><b>Read-only</b><span>never holds funds or keys</span></div></div>
 </div>
 <div class="h3vis in d2" aria-hidden="true"><div class="h3stage" data-hero3d></div>
 <div class="h3legend"><span><i style="background:#ffa63d"></i>Fund flow</span><span><i style="background:#ff3b5c"></i>Flagged funds</span><span><i style="background:#2ee59d"></i>Exchange deposit</span></div>
@@ -373,17 +376,19 @@ body{background:radial-gradient(1200px 600px at 50% -120px,rgba(242,181,68,.16),
 <section id="tour-section" class="reveal"><div class="wrap"><div class="center"><span class="kicker">Product tour</span><h2>From first alert to finished case file</h2><p class="sub">Follow a complete investigation through the AMLPro workspace, one module at a time. The scenes use illustrative data; inside the product, every figure comes from a public blockchain source and cites it.</p></div>
 <div class="tour" id="tour">
 <div class="ttabs" role="tablist" aria-label="Product tour">
-<button class="ttab" role="tab" type="button"><b>01 · Trace</b><span>Multi-hop fund flow</span><i></i></button>
-<button class="ttab" role="tab" type="button"><b>02 · Explorer</b><span>Transaction decoding</span><i></i></button>
-<button class="ttab" role="tab" type="button"><b>03 · DeFi &amp; mixers</b><span>Protocol activity with evidence</span><i></i></button>
-<button class="ttab" role="tab" type="button"><b>04 · Monitor</b><span>Watchlists and alerts</span><i></i></button>
-<button class="ttab" role="tab" type="button"><b>05 · Risk</b><span>Sanctions and risk factors</span><i></i></button>
-<button class="ttab" role="tab" type="button"><b>06 · Cases</b><span>Evidence and hashed reports</span><i></i></button>
+<button class="ttab" role="tab" type="button" data-module="trace"><b>01 · Trace</b><span>Multi-hop fund flow</span><i></i></button>
+<button class="ttab" role="tab" type="button" data-module="explorer"><b>02 · Explorer</b><span>Transaction decoding</span><i></i></button>
+<button class="ttab" role="tab" type="button" data-module="defi"><b>03 · DeFi &amp; mixers</b><span>Protocol activity with evidence</span><i></i></button>
+<button class="ttab" role="tab" type="button" data-module="monitor"><b>04 · Monitor</b><span>Watchlists and alerts</span><i></i></button>
+<button class="ttab" role="tab" type="button" data-module="risk"><b>05 · Risk</b><span>Sanctions and risk factors</span><i></i></button>
+<button class="ttab" role="tab" type="button" data-module="cases"><b>06 · Cases</b><span>Evidence and hashed reports</span><i></i></button>
+<button class="ttab" role="tab" type="button" data-module="assistant"><b>07 · Assistant</b><span>Evidence-based leads and playbooks</span><i></i></button>
+<button class="ttab" role="tab" type="button" data-module="utilities"><b>08 · Utilities</b><span>Decoding, approval review and contract inspection</span><i></i></button>
 </div>
-<div class="screen" role="tabpanel" aria-live="off">
+<div class="screen" aria-live="off">
 <div class="chrome"><i></i><i></i><i></i><span>amlpro · investigator workspace</span><button class="tpause" id="tourPause" type="button" aria-pressed="false">❚❚ Pause</button></div>
 
-<div class="scene sc-trace"><div class="shead"><b>Fund flow · backward + forward trace</b><span class="chip">Ethereum → Arbitrum</span></div>
+<div class="scene sc-trace" data-module="trace"><div class="shead"><b>Fund flow · backward + forward trace</b><span class="chip">Ethereum → Arbitrum</span></div>
 <svg viewBox="0 0 640 300" class="tsvg" aria-hidden="true">
 <g class="edges"><path class="e e1" d="M90 150 C150 150 160 80 230 80"/><path class="e e2" d="M90 150 C150 150 160 220 230 220"/><path class="e e3" d="M290 80 L390 80"/><path class="e e4 x" d="M290 220 C340 220 340 150 390 150"/><path class="e e5" d="M450 80 C500 80 500 150 550 150"/><path class="e e6 x" d="M450 150 L550 150"/></g>
 <g class="nodes"><g class="n n1"><circle cx="60" cy="150" r="26" class="c-victim"/><text x="60" y="194">Victim</text></g>
@@ -395,7 +400,7 @@ body{background:radial-gradient(1200px 600px at 50% -120px,rgba(242,181,68,.16),
 <g class="amts"><text x="160" y="100">2.50 ETH</text><text x="335" y="70">2.48 ETH</text><text x="490" y="105">1.90 ETH</text><text x="490" y="168">0.57 ETH</text></g></svg>
 <div class="sfoot"><span class="pill ok">5 hops · 6 addresses</span><span class="pill warn">1 gap listed, not guessed</span><span class="pill">labels show their source</span></div></div>
 
-<div class="scene sc-explorer"><div class="shead"><b>Transaction 0x9c4e…d21a</b><span class="chip ok">Success</span></div>
+<div class="scene sc-explorer" data-module="explorer"><div class="shead"><b>Transaction 0x9c4e…d21a</b><span class="chip ok">Success</span></div>
 <div class="calls">
 <div class="call l0"><span class="op">CALL</span> Router.<b>execute</b>(commands, inputs) <em>value 0</em></div>
 <div class="call l1"><span class="op">CALL</span> Pool.<b>swap</b>(recipient, zeroForOne, amount) </div>
@@ -406,7 +411,7 @@ body{background:radial-gradient(1200px 600px at 50% -120px,rgba(242,181,68,.16),
 </div>
 <div class="sfoot"><span class="pill">method ids decoded</span><span class="pill">internal transfers</span><span class="pill">event logs</span></div></div>
 
-<div class="scene sc-defi"><div class="shead"><b>DeFi &amp; mixer activity</b><span class="chip">3 events decoded</span></div>
+<div class="scene sc-defi" data-module="defi"><div class="shead"><b>DeFi &amp; mixer activity</b><span class="chip">3 events decoded</span></div>
 <div class="evs">
 <div class="ev"><span class="act swap">swap</span><div><b>Uniswap V3</b> · 5,000 USDC → 2.0 WETH<small>Pool's factory checked on-chain</small></div><span class="lvl fv">FACTORY VERIFIED</span></div>
 <div class="ev"><span class="act sup">supply</span><div><b>Aave V3 Pool</b> · 25,000 USDC<small>Address from the official address book</small></div><span class="lvl oc">OFFICIAL CONTRACT</span></div>
@@ -414,7 +419,7 @@ body{background:radial-gradient(1200px 600px at 50% -120px,rgba(242,181,68,.16),
 </div>
 <div class="sfoot"><span class="pill">signature-only events are never attributed</span></div></div>
 
-<div class="scene sc-monitor"><div class="shead"><b>Watchlist · 12 addresses</b><span class="chip ok">checking on schedule</span></div>
+<div class="scene sc-monitor" data-module="monitor"><div class="shead"><b>Watchlist · 12 addresses</b><span class="chip ok">checking on schedule</span></div>
 <div class="alerts">
 <div class="al hi"><b>Large outgoing transfer</b><span>0x51f0…9b07 sent 48.2 ETH · rule: amount &gt; 10 ETH</span></div>
 <div class="al md"><b>New counterparty</b><span>TRON · TQ7x…4kPa received from an unlabelled address</span></div>
@@ -422,15 +427,27 @@ body{background:radial-gradient(1200px 600px at 50% -120px,rgba(242,181,68,.16),
 </div>
 <div class="sfoot"><span class="pill">open a case from any alert</span><span class="pill">polling, not real-time</span></div></div>
 
-<div class="scene sc-risk"><div class="shead"><b>Risk assessment · 0x2d91…a7f3</b><span class="chip">methodology v3</span></div>
+<div class="scene sc-risk" data-module="risk"><div class="shead"><b>Risk assessment · 0x2d91…a7f3</b><span class="chip">methodology v3</span></div>
 <div class="riskrow"><div class="gauge"><svg viewBox="0 0 120 70" aria-hidden="true"><path d="M10 64 A50 50 0 0 1 110 64" class="gtrack"/><path d="M10 64 A50 50 0 0 1 110 64" class="gval"/></svg><b>72</b><span>HIGH</span></div>
 <ul class="factors"><li><i class="r"></i>Direct exposure to an OFAC-listed address <em>+35</em></li><li><i class="a"></i>Funds received from a mixer contract <em>+20</em></li><li><i class="a"></i>Peel-chain pattern over 4 hops <em>+12</em></li><li><i class="g"></i>No exchange deposit found <em>+5</em></li></ul></div>
 <div class="sfoot"><span class="pill">every factor shows its evidence</span><span class="pill warn">"no match" never means safe</span></div></div>
 
-<div class="scene sc-cases"><div class="shead"><b>Case AML-2026-0142 · Approval phishing</b><span class="chip">4 findings</span></div>
+<div class="scene sc-cases" data-module="cases"><div class="shead"><b>Case AML-2026-0142 · Approval phishing</b><span class="chip">4 findings</span></div>
 <div class="report"><div class="rl">Wallets linked <b>6</b></div><div class="rl">Transactions <b>14</b></div><div class="rl">Evidence files <b>3</b></div><div class="rl">Audit entries <b>27</b></div>
 <div class="rbar"><i></i></div><div class="hash">SHA-256 · 9f2c71e0a4b5…c83d1e</div></div>
 <div class="sfoot"><span class="pill ok">PDF · CSV · JSON</span><span class="pill">tamper-evident audit trail</span></div></div>
+
+<div class="scene sc-assistant" data-module="assistant"><div class="shead"><b>Assistant · evidence-based investigation leads</b><span class="chip">Illustrative workflow</span></div>
+<div class="evs">
+<div class="ev"><span class="act swap">FACT</span><div><b>Observed record</b><small>Keep source and retrieval context beside the blockchain fact.</small></div><span class="lvl oc">SOURCE-BACKED</span></div>
+<div class="ev"><span class="act sup">NEXT</span><div><b>Suggested verification</b><small>Check the counterparty's history and record any missing coverage.</small></div><span class="lvl fv">ANALYST REVIEW</span></div>
+</div><div class="sfoot"><span class="pill">Leads support review; they do not establish guilt.</span><span class="pill warn">Illustrative fields · not live findings</span></div></div>
+
+<div class="scene sc-utilities" data-module="utilities"><div class="shead"><b>Utilities · read-only investigation helpers</b><span class="chip">Illustrative workflow</span></div>
+<div class="evs">
+<div class="ev"><span class="act swap">DECODE</span><div><b>Call data</b><small>Inspect method and parameter details where supported.</small></div><span class="lvl oc">EVIDENCE CONTEXT</span></div>
+<div class="ev"><span class="act sup">REVIEW</span><div><b>Token approval</b><small>Review the approval and spender in the selected network context.</small></div><span class="lvl fv">READ-ONLY</span></div>
+</div><div class="sfoot"><span class="pill">No signing, custody or transaction submission.</span><span class="pill warn">Illustrative fields · not live findings</span></div></div>
 
 <span class="demo">Illustrative demo data · not live</span>
 </div></div></div></section>
@@ -449,9 +466,9 @@ body{background:radial-gradient(1200px 600px at 50% -120px,rgba(242,181,68,.16),
 
 <span id="investigate"></span>
 
-<section id="platform" class="reveal"><div class="wrap"><div class="center"><span class="kicker">The AMLPro ecosystem</span><h2>Three intelligence engines, built for regulated work</h2><p class="sub">Every capability below is live in the investigator workspace today. Where coverage depends on a network's public data source, AMLPro states it instead of guessing.</p></div>
+<section id="platform" class="reveal"><div class="wrap"><div class="center"><span class="kicker">The AMLPro ecosystem</span><h2>Three intelligence engines, built for regulated work</h2><p class="sub">Investigation, screening and case tools are available in the workspace. Data coverage and provider health vary by network; see the network centre for current status.</p></div>
 <div class="pillars">
-<div class="panel pillar" id="intelligence" style="--acc:#f2b544"><span class="no">A · INVESTIGATION</span><h3>Blockchain Investigation Engine</h3><p class="muted" style="margin:0">Follow funds from the first transfer to the last known hop, across 37 blockchain networks.</p>
+<div class="panel pillar" id="intelligence" style="--acc:#f2b544"><span class="no">A · INVESTIGATION</span><h3>Blockchain Investigation Engine</h3><p class="muted" style="margin:0">Trace supported transaction paths from the first observed transfer to the last available hop. Network history and capabilities vary.</p>
 <ul><li>Multi-chain address investigation</li><li>Transaction tracing, forward and backward</li><li>Wallet balances and transaction history</li><li>Interactive fund-flow canvas</li><li>Cross-chain bridge correlation</li><li>Transaction decoding: contract calls and internal call trace (EVM)</li><li>DeFi and mixer activity: swaps, liquidity, lending and Tornado Cash deposits and withdrawals, each with its attribution evidence</li><li>Investigation case management</li></ul><div class="where">In the app: Wallet intelligence · Transaction (DeFi &amp; mixer activity) · Fund flow canvas · Auto trace · Cross-chain · Cases</div></div>
 <div class="panel pillar" id="risk" style="--acc:#fa7185"><span class="no">B · RISK</span><h3>Sanctions &amp; Risk Intelligence</h3><p class="muted" style="margin:0">Screen with official sanctions data, and evidence-backed labels that always show their source.</p>
 <ul><li>OFAC sanctions screening, single or batch</li><li>High-risk wallet identification</li><li>Address intelligence with reviewed labels</li><li>Rule-based behavioural risk indicators</li><li>Suspicious-pattern detection with evidence</li><li>Token approval and allowance risk (EVM)</li><li>Mixer interaction flags with official contract sources (a flag is not a sanctions designation)</li></ul><div class="where">In the app: Screening · Address labels · Sanctions data · Scam network · Token approvals</div></div>
@@ -510,26 +527,12 @@ body{background:radial-gradient(1200px 600px at 50% -120px,rgba(242,181,68,.16),
 <div class="netgrid" id="netGrid"><div class="muted">Loading networks…</div></div>
 <p class="statement" id="netStatement"></p></div></section>
 
-<section id="resources" class="reveal"><div class="wrap"><span class="kicker">Resources</span><h2>Guides, awareness and primary sources</h2></div><div class="cardmarq"><div class="mtrack">
+<section id="resources" class="reveal"><div class="wrap"><span class="kicker">Resources</span><h2>Guides, awareness and primary sources</h2>
+<div class="resources-grid">
 <div class="card"><h3>Investigation guides</h3><p class="muted">Step-by-step playbooks cover approval phishing, rug pulls, exchange hacks, bridge laundering, mixer exposure, dust and zero-transfer scams, ransomware, scam networks, stolen funds and suspicious exchange withdrawals.</p></div>
 <div class="card"><h3>Scam and phishing awareness</h3><ul class="muted" style="margin:0;padding-left:18px"><li>Never share a seed phrase or private key — no genuine service will ask for it.</li><li>Check the whole address before sending; scammers plant look-alike addresses with zero-value transfers.</li><li>Review and revoke token approvals you no longer need.</li><li>"Recovery services" that demand upfront fees are a common follow-up scam.</li></ul></div>
 <div class="card"><h3>Official sources</h3><ul class="muted" style="margin:0;padding-left:18px"><li><a href="https://sanctionssearch.ofac.treas.gov/" rel="noopener" target="_blank">OFAC sanctions list search</a></li><li><a href="https://cybercrime.gov.in/" rel="noopener" target="_blank">India: National Cyber Crime Reporting Portal</a></li><li><a href="https://www.ic3.gov/" rel="noopener" target="_blank">USA: FBI Internet Crime Complaint Center</a></li></ul></div>
 <div class="card"><h3>How to read results</h3><p class="muted" style="margin:0">Movement of funds does not prove who controls an address, and "no match" never means "safe". Every label shows its source and reliability. Automated indicators are leads for an investigator, not conclusions.</p></div>
-
-<div class="card" aria-hidden="true" inert><h3>Investigation guides</h3><p class="muted">Step-by-step playbooks cover approval phishing, rug pulls, exchange hacks, bridge laundering, mixer exposure, dust and zero-transfer scams, ransomware, scam networks, stolen funds and suspicious exchange withdrawals.</p></div>
-<div class="card" aria-hidden="true" inert><h3>Scam and phishing awareness</h3><ul class="muted" style="margin:0;padding-left:18px"><li>Never share a seed phrase or private key — no genuine service will ask for it.</li><li>Check the whole address before sending; scammers plant look-alike addresses with zero-value transfers.</li><li>Review and revoke token approvals you no longer need.</li><li>"Recovery services" that demand upfront fees are a common follow-up scam.</li></ul></div>
-<div class="card" aria-hidden="true" inert><h3>Official sources</h3><ul class="muted" style="margin:0;padding-left:18px"><li><a href="https://sanctionssearch.ofac.treas.gov/" rel="noopener" target="_blank">OFAC sanctions list search</a></li><li><a href="https://cybercrime.gov.in/" rel="noopener" target="_blank">India: National Cyber Crime Reporting Portal</a></li><li><a href="https://www.ic3.gov/" rel="noopener" target="_blank">USA: FBI Internet Crime Complaint Center</a></li></ul></div>
-<div class="card" aria-hidden="true" inert><h3>How to read results</h3><p class="muted" style="margin:0">Movement of funds does not prove who controls an address, and "no match" never means "safe". Every label shows its source and reliability. Automated indicators are leads for an investigator, not conclusions.</p></div>
-
-<div class="card" aria-hidden="true" inert><h3>Investigation guides</h3><p class="muted">Step-by-step playbooks cover approval phishing, rug pulls, exchange hacks, bridge laundering, mixer exposure, dust and zero-transfer scams, ransomware, scam networks, stolen funds and suspicious exchange withdrawals.</p></div>
-<div class="card" aria-hidden="true" inert><h3>Scam and phishing awareness</h3><ul class="muted" style="margin:0;padding-left:18px"><li>Never share a seed phrase or private key — no genuine service will ask for it.</li><li>Check the whole address before sending; scammers plant look-alike addresses with zero-value transfers.</li><li>Review and revoke token approvals you no longer need.</li><li>"Recovery services" that demand upfront fees are a common follow-up scam.</li></ul></div>
-<div class="card" aria-hidden="true" inert><h3>Official sources</h3><ul class="muted" style="margin:0;padding-left:18px"><li><a href="https://sanctionssearch.ofac.treas.gov/" rel="noopener" target="_blank">OFAC sanctions list search</a></li><li><a href="https://cybercrime.gov.in/" rel="noopener" target="_blank">India: National Cyber Crime Reporting Portal</a></li><li><a href="https://www.ic3.gov/" rel="noopener" target="_blank">USA: FBI Internet Crime Complaint Center</a></li></ul></div>
-<div class="card" aria-hidden="true" inert><h3>How to read results</h3><p class="muted" style="margin:0">Movement of funds does not prove who controls an address, and "no match" never means "safe". Every label shows its source and reliability. Automated indicators are leads for an investigator, not conclusions.</p></div>
-
-<div class="card" aria-hidden="true" inert><h3>Investigation guides</h3><p class="muted">Step-by-step playbooks cover approval phishing, rug pulls, exchange hacks, bridge laundering, mixer exposure, dust and zero-transfer scams, ransomware, scam networks, stolen funds and suspicious exchange withdrawals.</p></div>
-<div class="card" aria-hidden="true" inert><h3>Scam and phishing awareness</h3><ul class="muted" style="margin:0;padding-left:18px"><li>Never share a seed phrase or private key — no genuine service will ask for it.</li><li>Check the whole address before sending; scammers plant look-alike addresses with zero-value transfers.</li><li>Review and revoke token approvals you no longer need.</li><li>"Recovery services" that demand upfront fees are a common follow-up scam.</li></ul></div>
-<div class="card" aria-hidden="true" inert><h3>Official sources</h3><ul class="muted" style="margin:0;padding-left:18px"><li><a href="https://sanctionssearch.ofac.treas.gov/" rel="noopener" target="_blank">OFAC sanctions list search</a></li><li><a href="https://cybercrime.gov.in/" rel="noopener" target="_blank">India: National Cyber Crime Reporting Portal</a></li><li><a href="https://www.ic3.gov/" rel="noopener" target="_blank">USA: FBI Internet Crime Complaint Center</a></li></ul></div>
-<div class="card" aria-hidden="true" inert><h3>How to read results</h3><p class="muted" style="margin:0">Movement of funds does not prove who controls an address, and "no match" never means "safe". Every label shows its source and reliability. Automated indicators are leads for an investigator, not conclusions.</p></div>
 </div></div></section>
 
 <section id="docs" class="reveal"><div class="wrap"><span class="kicker">Docs</span><h2>Get up and running</h2></div><div class="cardmarq"><div class="mtrack">
