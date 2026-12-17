@@ -60,6 +60,8 @@ ALERT_TYPES["pending_transaction"] = "medium"
 # Flagged funds arriving (app.intel.flagged_inflow): sender is flagged, or (opt-in) the sender recently received from one.
 ALERT_TYPES["flagged_inflow"] = "high"
 ALERT_TYPES["flagged_inflow_indirect"] = "medium"
+# KYT rescreening (S6.19.01): a counterparty of a watched wallet appears in a new sanctions designation.
+ALERT_TYPES["counterparty_designated"] = "critical"
 PAGE_SIZE = 50
 BSC_EVENT_NETWORK = "bnb-smart-chain"
 BSC_WS_DEFAULT = "wss://bsc-rpc.publicnode.com"
@@ -384,6 +386,52 @@ def _raise_alert(db, watch, alert_type: str, title: str, details: dict, tx_hash:
                      details={"type": alert_type, "address": f"{watch['network']}:{watch['address']}", "tx": tx_hash})
         _notify(db, watch["owner_user_id"], alert)
     return bool(cur.rowcount)
+
+
+# ------------------------------------------------------------------ KYT rescreening after a sanctions update
+
+def rescreen_after_sanctions_update(version_id: str) -> dict:
+    """Re-check watched wallets and their known counterparties against addresses newly designated in a sanctions
+    version (S6.19.01 / S6.10). Runs right after the update, without waiting for the next activity check and without
+    any provider call: only AMLPro's own records are compared. Alerts reuse the normal lifecycle and are idempotent."""
+    started = datetime.now(timezone.utc)
+    raised = {"sanctions_match": 0, "counterparty_designated": 0}
+    with connect() as db:
+        ensure_schema(db)
+        sanctions.ensure_schema(db)
+        added = db.execute("SELECT address, currency_code, entity_name FROM sanctions_changes WHERE version_id=? AND change='added'",
+                           (version_id,)).fetchall()
+        if not added:
+            return {"version_id": version_id, "designations_checked": 0, "alerts": raised}
+        designated: dict[tuple[str, str], dict] = {}
+        for row in added:
+            for net in sanctions.networks_for(row["address"], row["currency_code"]):
+                designated[(net, sanctions.key_for(row["address"]))] = dict(row)
+        watches = db.execute("SELECT * FROM watchlist WHERE kind='watch'").fetchall()
+        for watch in watches:
+            rules = _rules(db, watch["id"])
+            if not rules["enabled"] or not rules["alert_sanctions"]:
+                continue
+            hit = designated.get((watch["network"], sanctions.key_for(watch["address"])))
+            if hit:
+                raised["sanctions_match"] += _raise_alert(
+                    db, watch, "sanctions_match", "Watched address was added to an official sanctions list",
+                    {"matches": [hit], "sanctions_version": version_id, "found_by": "rescreening after sanctions update"},
+                    "self")
+            for (cp,) in db.execute("SELECT address FROM monitor_counterparties WHERE watch_id=?", (watch["id"],)):
+                hit = designated.get((watch["network"], sanctions.key_for(cp)))
+                if hit:
+                    raised["counterparty_designated"] += _raise_alert(
+                        db, watch, "counterparty_designated",
+                        "A past counterparty of this wallet was added to an official sanctions list",
+                        {"counterparty": cp, "designation": hit, "sanctions_version": version_id,
+                         "found_by": "rescreening after sanctions update",
+                         "note": "Earlier transfers with this counterparty happened before the designation; review them."},
+                        "cp:" + cp)
+        audit.record(db, "monitoring.kyt_rescreened", actor={"email": "system:monitoring"}, target_type="dataset",
+                     target_id=version_id, details={"designations": len(added), "watches": len(watches), **raised})
+    return {"version_id": version_id, "designations_checked": len(added), "watches_checked": len(watches),
+            "alerts": raised, "seconds": round((datetime.now(timezone.utc) - started).total_seconds(), 3)}
 
 
 # ------------------------------------------------------------------ the check

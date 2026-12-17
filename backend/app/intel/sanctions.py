@@ -190,6 +190,12 @@ def ingest(data: bytes, url: str = OFAC_URL) -> dict:
         result["watchlist_rescreen"] = rescreen_watchlists()
     except Exception as exc:  # watchlist module optional during ingestion
         result["watchlist_rescreen"] = {"error": str(exc)[:200]}
+    if added:
+        try:
+            from app.intel.monitoring import rescreen_after_sanctions_update
+            result["kyt_rescreen"] = rescreen_after_sanctions_update(version_id)
+        except Exception as exc:  # the dataset update itself has already succeeded
+            result["kyt_rescreen"] = {"error": type(exc).__name__}
     return result
 
 
