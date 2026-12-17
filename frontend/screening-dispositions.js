@@ -97,6 +97,7 @@
         historyButton.disabled = false;
         history.innerHTML = '<p class="hint">Reload history to see the recorded disposition.</p>';
         form.reset();
+        globalThis.screeningQueue?.refresh();
       } catch (error) {
         setStatus(error.message || 'Could not save disposition.', true);
       } finally {
@@ -214,7 +215,7 @@
     }
   }
 
-  const publicApi = {buildPayload, historyUrl, renderHistory, formMarkup, install};
+  const publicApi = {buildPayload, historyUrl, renderHistory, formMarkup, mount, install};
   globalThis.screeningDispositions = publicApi;
   if (typeof document !== 'undefined') {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install, {once: true});
