@@ -513,7 +513,7 @@ async def check_watch(watch_id: str) -> dict:
             if rules.get("alert_flagged_inflow", 1) and not baseline else {}
         hop_candidates = []
         behaviour_events = []
-        from app.intel import behaviour
+        from app.intel import monitor_behaviour as behaviour
         previous_activity = behaviour.note_activity(db, watch_id, items)
         watch_started = _parse_time(watch["created_at"])
         for t, cp in zip(items, cps):

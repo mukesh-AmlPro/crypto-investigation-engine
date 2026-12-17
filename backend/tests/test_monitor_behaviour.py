@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 from fastapi.testclient import TestClient
 
 from app.db import connect
-from app.intel import behaviour
+from app.intel import monitor_behaviour as behaviour
 from test_monitoring import INV, W, FakeChain, alerts, as_user, watch  # noqa: F401
 from test_monitoring import setup as monitoring_setup  # noqa: F401
 from app.main import app

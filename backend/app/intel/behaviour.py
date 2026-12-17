@@ -1,124 +1,225 @@
-"""Behavioural and multi-event detection for watched wallets (roadmap S6.14).
+"""Rule-based behavioural indicators over a normalised transfer sample.
 
-Single-transfer rules (sanctions, labels, size, new counterparty) live in app.intel.monitoring. This module looks at
-patterns across transfers and alerts, using only transfers monitoring already read and alerts it already raised:
-
-  dormant_reactivated   first new transfer after at least AMLPRO_DORMANT_DAYS (default 90) without activity
-  velocity_spike        today's transfers reach max(20, 5 x the wallet's average active day over the last 30 days),
-                        once at least 7 earlier active days give a baseline
-  possible_structuring  3 or more transfers in one check, same direction, each between 80% and 100% of the
-                        investigator's large-transfer threshold
-  correlated_alerts     3 or more different medium-or-higher alert types on the wallet within one hour
-
-Each is labelled a lead, never a finding. Transfers flagged as address-poisoning noise are ignored. Day buckets are
-UTC dates of the provider-reported transfer timestamps.
+Every indicator reports the triggering transactions, the rule, the
+calculation, the time period, evidence and limitations. Indicators describe
+patterns; they never classify activity as criminal.
 """
-from __future__ import annotations
+from collections import Counter, defaultdict
+from datetime import datetime, timedelta
+from decimal import Decimal, InvalidOperation
+from statistics import median
 
-import os
-from datetime import datetime, timedelta, timezone
-from decimal import Decimal
-
-NOTE = "Behavioural pattern from observed transfers; a lead for review, not evidence of wrongdoing."
-
-
-def ensure_schema(db) -> None:
-    db.execute("""CREATE TABLE IF NOT EXISTS monitor_behaviour_state (
-        watch_id TEXT PRIMARY KEY, last_activity_at TEXT)""")
-    db.execute("""CREATE TABLE IF NOT EXISTS monitor_daily_activity (
-        watch_id TEXT NOT NULL, day TEXT NOT NULL, transfers INTEGER NOT NULL, PRIMARY KEY (watch_id, day))""")
+LIMITATION = ("Computed only over the retrieved transaction sample; patterns can have legitimate explanations "
+              "(exchange hot wallets, payroll, DeFi). Not evidence of wrongdoing.")
 
 
-def dormant_days() -> int:
+def _dt(value):
     try:
-        return max(7, int(os.getenv("AMLPRO_DORMANT_DAYS", "90")))
-    except ValueError:
-        return 90
-
-
-def _stamp(value):
-    try:
-        return datetime.fromisoformat(str(value).replace("Z", "+00:00")) if value else None
+        return datetime.fromisoformat(value) if value else None
     except ValueError:
         return None
 
 
-def note_activity(db, watch_id: str, items: list[dict]) -> str | None:
-    """Remember the newest transfer time (also during the baseline); return the previous value."""
-    ensure_schema(db)
-    row = db.execute("SELECT last_activity_at FROM monitor_behaviour_state WHERE watch_id=?", (watch_id,)).fetchone()
-    previous = row["last_activity_at"] if row else None
-    stamps = [s for s in (_stamp(t.get("timestamp")) for t in items) if s]
-    if previous and _stamp(previous):
-        stamps.append(_stamp(previous))
-    if stamps:
-        db.execute("INSERT INTO monitor_behaviour_state (watch_id, last_activity_at) VALUES (?,?) "
-                   "ON CONFLICT(watch_id) DO UPDATE SET last_activity_at=excluded.last_activity_at",
-                   (watch_id, max(stamps).isoformat()))
-    return previous
+def _amt(value):
+    try:
+        return Decimal(str(value)) if value not in (None, "") else None
+    except InvalidOperation:
+        return None
 
 
-def analyse(db, watch, events: list[tuple[dict, dict]], previous_activity: str | None, threshold, now=None) -> int:
-    """events: (transfer, info) pairs for new, non-noise transfers of this check. Returns alerts raised."""
-    from app.intel.monitoring import _raise_alert
-    ensure_schema(db)
-    raised = 0
-    now = now or datetime.now(timezone.utc)
-    ordered = sorted(events, key=lambda e: _stamp(e[0].get("timestamp")) or now)
-    if ordered and previous_activity and _stamp(previous_activity):
-        first, info = ordered[0]
-        first_at = _stamp(first.get("timestamp")) or now
-        idle = first_at - _stamp(previous_activity)
-        if idle >= timedelta(days=dormant_days()):
-            raised += _raise_alert(db, watch, "dormant_reactivated",
-                                   f"Wallet active again after {idle.days} days without transfers",
-                                   {**info, "idle_days": idle.days, "previous_activity": previous_activity, "note": NOTE},
-                                   first["tx_hash"])
-    per_day: dict[str, int] = {}
-    for t, _ in ordered:
-        day = (_stamp(t.get("timestamp")) or now).date().isoformat()
-        per_day[day] = per_day.get(day, 0) + 1
-    for day, count in per_day.items():
-        db.execute("INSERT INTO monitor_daily_activity (watch_id, day, transfers) VALUES (?,?,?) "
-                   "ON CONFLICT(watch_id, day) DO UPDATE SET transfers=transfers+excluded.transfers",
-                   (watch["id"], day, count))
-        history = [r[0] for r in db.execute(
-            "SELECT transfers FROM monitor_daily_activity WHERE watch_id=? AND day<? AND day>=? ORDER BY day DESC",
-            (watch["id"], day, (datetime.fromisoformat(day) - timedelta(days=30)).date().isoformat()))]
-        total = db.execute("SELECT transfers FROM monitor_daily_activity WHERE watch_id=? AND day=?",
-                           (watch["id"], day)).fetchone()[0]
-        if len(history) >= 7:
-            average = sum(history) / len(history)
-            limit = max(20, 5 * average)
-            if total >= limit:
-                raised += _raise_alert(db, watch, "velocity_spike", f"Unusual activity: {total} transfers on {day}",
-                                       {"day": day, "transfers": total, "average_active_day": round(average, 1),
-                                        "limit": round(limit, 1), "note": NOTE}, f"velocity:{day}")
-    if threshold is not None:
-        low = Decimal(threshold) * Decimal("0.8")
-        for direction in ("in", "out"):
-            near = []
-            for t, info in ordered:
-                try:
-                    amount = Decimal(str(t.get("amount")))
-                except Exception:  # noqa: BLE001
-                    continue
-                if t.get("direction") == direction and low <= amount < Decimal(threshold):
-                    near.append(t)
-            if len(near) >= 3:
-                raised += _raise_alert(db, watch, "possible_structuring",
-                                       f"{len(near)} {'incoming' if direction == 'in' else 'outgoing'} transfers just under "
-                                       f"the {threshold} threshold",
-                                       {"direction": direction, "transfers": [t["tx_hash"] for t in near][:20],
-                                        "threshold": str(threshold), "band": "80-100% of threshold", "note": NOTE},
-                                       f"struct:{near[0]['tx_hash']}")
-    hour_ago = (now - timedelta(hours=1)).isoformat()
-    # Low-severity alerts (activity, new counterparty) are routine and never count towards a correlation.
-    types = [r[0] for r in db.execute(
-        "SELECT DISTINCT alert_type FROM monitor_alerts WHERE watch_id=? AND created_at>=? AND severity<>'low' "
-        "AND alert_type NOT IN ('coverage_gap','correlated_alerts')", (watch["id"], hour_ago))]
-    if len(types) >= 3:
-        raised += _raise_alert(db, watch, "correlated_alerts", f"{len(types)} different alert types within one hour",
-                               {"alert_types": sorted(types), "window": "60 minutes", "note": NOTE},
-                               "corr:" + now.strftime("%Y-%m-%dT%H"))
-    return raised
+def _ind(id_, title, triggered, rule, calculation, period, evidence, limitations=LIMITATION):
+    return {"id": id_, "title": title, "triggered": triggered, "rule": rule, "calculation": calculation,
+            "time_period": period, "evidence": evidence[:20], "evidence_truncated": len(evidence) > 20,
+            "limitations": limitations}
+
+
+_TRANSACTION_REF_KEYS = {
+    "tx", "tx_hash", "in_tx", "out_tx", "after_incoming_tx", "reactivation_tx",
+    "prior_activity_tx", "transaction_hashes", "incoming_txs", "outgoing_txs",
+}
+
+
+def _transaction_hashes(evidence) -> list[str]:
+    """Collect explicit transaction references from evidence without guessing from addresses."""
+    found = []
+
+    def visit(value):
+        if isinstance(value, dict):
+            for key, item in value.items():
+                if key in _TRANSACTION_REF_KEYS or key.endswith("_txs"):
+                    candidates = item if isinstance(item, (list, tuple, set)) else [item]
+                    found.extend(candidate for candidate in candidates if isinstance(candidate, str) and candidate)
+                elif key.endswith("_tx") or key == "tx_hash":
+                    if isinstance(item, str) and item:
+                        found.append(item)
+                    elif isinstance(item, (list, tuple, set)):
+                        found.extend(candidate for candidate in item if isinstance(candidate, str) and candidate)
+                elif isinstance(item, (dict, list, tuple)):
+                    visit(item)
+        elif isinstance(value, (list, tuple)):
+            for item in value:
+                visit(item)
+
+    visit(evidence)
+    return list(dict.fromkeys(found))
+
+
+def _findings(indicators: list[dict]) -> list[dict]:
+    """Expose triggered pattern indicators as transaction-linked, explicitly provisional findings."""
+    findings = []
+    for indicator in indicators:
+        if not indicator["triggered"]:
+            continue
+        hashes = _transaction_hashes(indicator["evidence"])
+        findings.append({
+            "id": indicator["id"],
+            "type": "behavior_pattern",
+            "title": indicator["title"],
+            "rule": indicator["rule"],
+            "calculation": indicator["calculation"],
+            "time_period": indicator["time_period"],
+            "transactions": [{"tx_hash": tx_hash} for tx_hash in hashes[:100]],
+            "transactions_truncated": indicator["evidence_truncated"] or len(hashes) > 100,
+            "confidence": "not_assessed",
+            "coverage": "retrieved dated transfer sample only",
+            "limitations": indicator["limitations"],
+        })
+    return findings
+
+
+def analyse(transfers: list[dict], address: str, family: str = "") -> dict:
+    rows = [t for t in transfers if t.get("direction") in ("in", "out") and _dt(t.get("timestamp"))]
+    rows.sort(key=lambda t: t["timestamp"])
+    times = [_dt(t["timestamp"]) for t in rows]
+    period = f"{rows[0]['timestamp']} to {rows[-1]['timestamp']}" if rows else "no dated transfers"
+    inc = [t for t in rows if t["direction"] == "in"]
+    out = [t for t in rows if t["direction"] == "out"]
+    indicators = []
+
+    # 1 Rapid movement: incoming then outgoing of >=90% of the same asset within 60 minutes.
+    pairs = []
+    for i in inc:
+        ti, ai = _dt(i["timestamp"]), _amt(i["amount"])
+        if not ai:
+            continue
+        for o in out:
+            to, ao = _dt(o["timestamp"]), _amt(o["amount"])
+            if o["asset"] == i["asset"] and ao and ti <= to <= ti + timedelta(minutes=60) and ao >= ai * Decimal("0.9"):
+                pairs.append({"in_tx": i["tx_hash"], "out_tx": o["tx_hash"], "asset": i["asset"], "in_amount": i["amount"],
+                              "out_amount": o["amount"], "minutes": round((to - ti).total_seconds() / 60, 1)})
+                break
+    indicators.append(_ind("rapid_movement", "Rapid movement of funds", len(pairs) >= 2,
+                           "Incoming transfer followed by an outgoing transfer of >=90% of the same asset within 60 minutes; triggered at >=2 occurrences.",
+                           f"{len(pairs)} matching in/out pairs", period, pairs))
+
+    # 2 Splitting: one transaction paying >=5 distinct counterparties, or >=5 outgoing within 60 min after an incoming.
+    by_tx = defaultdict(set)
+    for o in out:
+        by_tx[o["tx_hash"]].add(o.get("to_address"))
+    split_tx = [{"tx": h, "recipients": len(r)} for h, r in by_tx.items() if len(r) >= 5]
+    bursts = []
+    for i in inc:
+        ti = _dt(i["timestamp"])
+        window = {o.get("to_address") for o in out if ti <= _dt(o["timestamp"]) <= ti + timedelta(minutes=60)}
+        if len(window) >= 5:
+            outgoing_txs = sorted({o["tx_hash"] for o in out
+                                   if o.get("to_address") in window and
+                                   ti <= _dt(o["timestamp"]) <= ti + timedelta(minutes=60) and o.get("tx_hash")})
+            bursts.append({"after_incoming_tx": i["tx_hash"], "distinct_recipients_60min": len(window),
+                           "outgoing_txs": outgoing_txs})
+    indicators.append(_ind("splitting", "Splitting into many recipients", bool(split_tx or bursts),
+                           "A transaction with >=5 distinct recipients, or >=5 distinct recipients within 60 minutes after an incoming transfer.",
+                           f"{len(split_tx)} multi-recipient transactions; {len(bursts)} post-receipt bursts", period, split_tx + bursts))
+
+    # 3 Consolidation: >=5 distinct senders within 24h followed by an outgoing transfer within 24h.
+    cons = []
+    for o in out:
+        to = _dt(o["timestamp"])
+        eligible_inputs = [i for i in inc if to - timedelta(hours=24) <= _dt(i["timestamp"]) <= to and i["asset"] == o["asset"]]
+        senders = {i.get("from_address") for i in eligible_inputs}
+        if len(senders) >= 5:
+            cons.append({"out_tx": o["tx_hash"], "distinct_senders_24h": len(senders), "asset": o["asset"],
+                          "incoming_txs": sorted({i["tx_hash"] for i in eligible_inputs if i.get("tx_hash")})})
+    indicators.append(_ind("consolidation", "Consolidation of funds", bool(cons),
+                           ">=5 distinct senders of an asset within 24 hours before an outgoing transfer of that asset.",
+                           f"{len(cons)} consolidation events", period, cons))
+
+    # 4 Peel-chain-like (UTXO): outgoing transactions with one small (<10%) and one large external output, >=3 times.
+    peel = []
+    if family == "UTXO":
+        for h, recips in by_tx.items():
+            amounts = sorted((_amt(o["amount"]) or Decimal(0)) for o in out if o["tx_hash"] == h)
+            if len(amounts) == 2 and amounts[1] > 0 and amounts[0] < amounts[1] * Decimal("0.1"):
+                peel.append({"tx": h, "small": str(amounts[0]), "large": str(amounts[1])})
+    indicators.append(_ind("peel_chain_like", "Peel-chain-like spending", len(peel) >= 3,
+                           "UTXO only: >=3 spends with exactly two external outputs where one is <10% of the other.",
+                           f"{len(peel)} peel-like spends" if family == "UTXO" else "not applicable (account-based chain)", period, peel,
+                           LIMITATION + " Address-level view; change detection is heuristic."))
+
+    # 5 Dormant activation: gap >=180 days between consecutive activity.
+    gaps = []
+    for a, b, ta, tb in zip(rows, rows[1:], times, times[1:]):
+        if tb - ta >= timedelta(days=180):
+            gaps.append({"dormant_from": a["timestamp"], "reactivated_at": b["timestamp"], "days": (tb - ta).days,
+                         "prior_activity_tx": a.get("tx_hash"), "reactivation_tx": b.get("tx_hash")})
+    indicators.append(_ind("dormant_activation", "Dormant wallet re-activated", bool(gaps),
+                           "A gap of >=180 days between consecutive transfers in the sample.", f"{len(gaps)} dormancy gaps", period, gaps))
+
+    # 6 Unusual frequency: >=20 transfers within any 24h window.
+    peak, peak_start, peak_start_index = 0, None, 0
+    j = 0
+    for i, t in enumerate(times):
+        while times[j] < t - timedelta(hours=24):
+            j += 1
+        if i - j + 1 > peak:
+            peak, peak_start, peak_start_index = i - j + 1, times[j], j
+    indicators.append(_ind("unusual_frequency", "Unusually high activity frequency", peak >= 20,
+                           ">=20 transfers within a rolling 24-hour window.", f"peak {peak} transfers in 24h",
+                           period, [{"window_start": peak_start.isoformat() if peak_start else None, "transfers": peak,
+                                     "transaction_hashes": [t.get("tx_hash") for t in rows[peak_start_index:peak_start_index + peak]
+                                                           if t.get("tx_hash")]}]
+                           if peak >= 20 else []))
+
+    # 7 Repeated counterparty: >=5 interactions with the same counterparty.
+    counterparty_rows = defaultdict(list)
+    for transfer_row in rows:
+        counterparty = (transfer_row.get("to_address") if transfer_row["direction"] == "out"
+                        else transfer_row.get("from_address"))
+        if counterparty:
+            counterparty_rows[counterparty].append(transfer_row)
+    cps = Counter({counterparty: len(items) for counterparty, items in counterparty_rows.items()})
+    repeated = [{"counterparty": c, "interactions": n,
+                 "transaction_hashes": [row.get("tx_hash") for row in counterparty_rows[c] if row.get("tx_hash")]}
+                for c, n in cps.most_common(10) if n >= 5]
+    indicators.append(_ind("repeated_counterparty", "Repeated counterparty relationships", bool(repeated),
+                           ">=5 transfers with the same counterparty.", f"{len(repeated)} counterparties with >=5 interactions", period, repeated))
+
+    # 8 High relative volume: single transfer >=10x the median transfer of the same asset (needs >=5 transfers).
+    high = []
+    by_asset = defaultdict(list)
+    for t in rows:
+        if (a := _amt(t["amount"])) is not None:
+            by_asset[t["asset"]].append((a, t))
+    for asset, vals in by_asset.items():
+        if len(vals) >= 5:
+            med = median(v for v, _ in vals)
+            high += [{"tx": t["tx_hash"], "asset": asset, "amount": t["amount"], "median": str(med)} for v, t in vals if med > 0 and v >= med * 10]
+    indicators.append(_ind("high_volume", "High-value movement relative to the wallet's own activity", bool(high),
+                           "A transfer >=10x the median transfer of the same asset (requires >=5 transfers of that asset).",
+                           f"{len(high)} outsized transfers", period, high))
+
+    rapid = indicators[0]["triggered"]
+    split = indicators[1]["triggered"]
+    layering_evidence = []
+    if rapid:
+        layering_evidence.extend(indicators[0]["evidence"])
+    if split:
+        layering_evidence.extend(indicators[1]["evidence"])
+    indicators.append(_ind("possible_layering", "Possible layering pattern", rapid and split,
+                           "Both rapid movement and splitting indicators triggered in the same sample.",
+                           f"rapid_movement={rapid}, splitting={split}", period, layering_evidence,
+                           LIMITATION + " Combination indicator only; requires analyst review."))
+    triggered = [i for i in indicators if i["triggered"]]
+    findings = _findings(indicators)
+    return {"sample_transfers": len(rows), "period": period, "indicators": indicators, "triggered_count": len(triggered),
+            "triggered": [i["id"] for i in triggered], "findings": findings, "methodology_version": "behaviour-0.2"}
