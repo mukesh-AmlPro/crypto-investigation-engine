@@ -7760,10 +7760,10 @@
         {
           "id": "S9.13",
           "title": "AI governance and deterministic fallback",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P0",
-          "next": "Audit model and evidence, protect case data, test prompt injection and hallucinations; extend S9.4",
+          "next": "Owner production check with a configured free-tier model (or confirm AI stays off and the handover is used)",
           "subtasks": [
             {
               "id": "S9.13.01",
@@ -7789,12 +7789,12 @@
             {
               "id": "S9.13.04",
               "title": "Analyst feedback rule improvement",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-18: analysts rate each deterministic AI check (missing number or name, removed attribution, instruction-like evidence) right or wrong from the case AI panel (POST /api/v1/case-ai/{case}/feedback, case access required, audited); the Super Admin sees per-rule right/wrong counts, false-alarm share and recent wrong examples (GET /api/v1/admin/ai-feedback). Rules change only through a reviewed code change. Tests: backend/tests/test_ai_feedback.py, scripts/tests/test_caseai_ui.cjs",
+              "next": "Owner production check: rate one check and see it in the admin summary"
             }
           ],
-          "evidence": "2026-12-18: S9.13.01 prompt-injection safeguards merged (see subtask); 2026-12-18: S9.13.02 false attribution detection merged (see subtask); 2026-12-18: S9.13.03 uncertainty explanation merged (see subtask)"
+          "evidence": "2026-12-18: S9.13.01 prompt-injection safeguards merged (see subtask); 2026-12-18: S9.13.02 false attribution detection merged (see subtask); 2026-12-18: S9.13.03 uncertainty explanation merged (see subtask); 2026-12-18: S9.13.04 analyst feedback merged; all four S9.13 subtasks are code complete, together with the zero-spend AI host gate (#498), hosted-AI refusal on case secrets (#508) and the deterministic handover that works with AI off"
         },
         {
           "id": "S9.14",
@@ -10325,21 +10325,21 @@
     "updated": "2026-12-17",
     "total_entries": 540,
     "parent_tasks": 211,
-    "parent_weighted_completion_pct": 43.27,
+    "parent_weighted_completion_pct": 43.41,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 21.25,
+    "v2_parent_weighted_completion_pct": 21.45,
     "subtasks": 329,
-    "subtask_weighted_completion_pct": 3.5,
+    "subtask_weighted_completion_pct": 3.68,
     "parent_status_counts": {
       "ACCEPTED": 60,
-      "CODE COMPLETE": 29,
-      "IN PROGRESS": 33,
+      "CODE COMPLETE": 30,
+      "IN PROGRESS": 32,
       "NOT STARTED": 84,
       "TESTING": 5
     },
     "subtask_status_counts": {
-      "NOT STARTED": 302,
-      "CODE COMPLETE": 8,
+      "NOT STARTED": 301,
+      "CODE COMPLETE": 9,
       "IN PROGRESS": 17,
       "TESTING": 2
     }

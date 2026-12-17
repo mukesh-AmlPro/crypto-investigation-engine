@@ -12,9 +12,21 @@
       ((r.attributions_removed || []).length ? `<p class="message error">${r.attributions_removed.length} attribution claim(s) removed because the cited evidence does not name that entity: ${e(r.attributions_removed.map(x => x.entity + ' (' + (x.citations || []).join(', ') + ')').join('; '))}.</p>` : '') +
       ((r.prompt_injection_review || []).length ? `<p class="notice">Instruction-like text was found in ${r.prompt_injection_review.length} evidence item(s) and sent to the model only as quoted data: ${e(r.prompt_injection_review.map(x => x.evidence_id + ' (' + (x.reasons || []).join(', ') + ')').join('; '))}. Check sentences citing them.</p>` : '') +
       ((r.sentences_removed || []).length ? `<details><summary class="hint">${r.sentences_removed.length} sentence(s) removed (no valid citation)</summary><p class="hint">${e(r.sentences_removed.join(' '))}</p></details>` : '') +
-      uncertaintyHtml(r.uncertainty) +
+      uncertaintyHtml(r.uncertainty) + feedbackHtml(r) +
       `<details><summary class="hint">Evidence used (${(r.evidence || []).length})</summary><ol class="hint">${(r.evidence || []).map(x => `<li><b>${e(x.id)}</b> ${e(x.text)}</li>`).join('')}</ol></details>` +
       (r.summary ? '<div class="formrow mt"><button class="btn" type="button" id="caiSave">Save as Automated finding</button><span class="hint">Only after you have checked the citations.</span></div>' : '') + '</div>';
+  }
+
+  // S9.13.04: let the analyst say whether each deterministic check was right, so noisy rules can be fixed.
+  function feedbackHtml(r) {
+    const items = [...(r.flags || []).map(t => ['flag', t]),
+      ...(r.attributions_removed || []).map(x => ['attribution_removed', x.reason || x.entity]),
+      ...(r.prompt_injection_review || []).map(x => ['prompt_injection', x.evidence_id + ' (' + (x.reasons || []).join(', ') + ')'])];
+    if (!items.length) return '';
+    const btn = (kind, item, verdict, label) => `<button class="btn secondary" type="button" data-fb-kind="${e(kind)}" data-fb-verdict="${verdict}" data-fb-item="${e(item)}">${label}</button>`;
+    return `<details><summary class="hint">Rate these checks (${items.length})</summary><ul class="hint">` +
+      items.map(([kind, item]) => `<li>${e(item)} ${btn(kind, item, 'correct', 'Right')} ${btn(kind, item, 'wrong', 'Wrong')}</li>`).join('') +
+      '</ul></details>';
   }
 
   // S9.13.03: what the case does not establish, counted from stored records (no model involved).
@@ -58,6 +70,14 @@
         try { last = await api(`/api/v1/case-ai/${encodeURIComponent(selectedCaseId)}/summary`, {method: 'POST'}); el('caiOut').innerHTML = resultHtml(last); }
         catch (err) { el('caiOut').innerHTML = `<div class="message error">${e(err.message)}</div>`; }
         finally { b.disabled = false; b.textContent = '✦ AI draft summary'; }
+      } else if (ev.target.closest('[data-fb-kind]')) {
+        const b = ev.target.closest('[data-fb-kind]');
+        try {
+          await api(`/api/v1/case-ai/${encodeURIComponent(selectedCaseId)}/feedback`, {method: 'POST',
+            body: JSON.stringify({kind: b.dataset.fbKind, item: b.dataset.fbItem, verdict: b.dataset.fbVerdict})});
+          b.parentElement.querySelectorAll('[data-fb-kind]').forEach(x => { x.disabled = true; });
+          b.textContent = b.dataset.fbVerdict === 'correct' ? 'Marked right' : 'Marked wrong';
+        } catch (err) { if (typeof notify === 'function') notify(err.message, 'error'); }
       } else if (ev.target.closest('#caiSave') && last && last.summary) {
         try {
           await api(`/api/v1/cases/${encodeURIComponent(selectedCaseId)}/findings`, {method: 'POST', body: JSON.stringify({kind: 'automated',

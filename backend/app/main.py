@@ -36,6 +36,7 @@ from app.intel.risk_rules import router as risk_rules_router
 from app.intel.osint import router as osint_router
 from app.intel.usd_value import router as usd_router
 from app.intel.llm import router as llm_router
+from app.intel.ai_feedback import router as ai_feedback_router, admin_router as ai_feedback_admin_router
 from app.intel.customers import router as customers_router
 from app.intel.scam_network import router as scam_router
 from app.intel.approvals import router as approvals_router
@@ -170,6 +171,8 @@ app.include_router(risk_rules_router, prefix=settings.API_PREFIX, dependencies=[
 app.include_router(osint_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("osint")])
 app.include_router(usd_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(llm_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("case_ai")])
+app.include_router(ai_feedback_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("case_ai")])
+app.include_router(ai_feedback_admin_router)
 app.include_router(customers_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("customers")])
 app.include_router(scam_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("scam_network")])
 app.include_router(approvals_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)

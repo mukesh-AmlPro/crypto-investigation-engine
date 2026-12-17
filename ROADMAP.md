@@ -8,11 +8,11 @@ Expanded V2 strategy and acceptance gates: [V2 mission](docs/roadmap/V2_MISSION.
 
 100 researched future-crypto-crime features mapped to existing granular tracker IDs: [feature coverage crosswalk](docs/roadmap/FUTURE_THREAT_FEATURE_COVERAGE.md).
 
-## Overall: 43.27% ▓▓▓▓░░░░░░
+## Overall: 43.41% ▓▓▓▓░░░░░░
 
 Monochrome progress bars and percentages; status labels indicate verification stage.
 
-ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 29 · IN PROGRESS: 33 · BLOCKED: 0 · NOT STARTED: 84 · total items: 211
+ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 30 · IN PROGRESS: 32 · BLOCKED: 0 · NOT STARTED: 84 · total items: 211
 
 Percentages are calculated from status weights, not estimated: NOT STARTED = 0.00%, IN PROGRESS = 30.00%, BLOCKED = 0.00%, CODE COMPLETE = 60.00%, TESTING = 80.00%, ACCEPTED = 100.00%. Code being complete is not the same as being accepted: ACCEPTED needs CI tests plus a production check with real data.
 
@@ -21,7 +21,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | Wave | Meaning | Items | Progress | Stage |
 |---|---|---|---|---|
 | v1 | Original roadmap: built and accepted in production. | 59 | 100.00% ▓▓▓▓▓▓▓▓▓▓ | Done (accepted in production) |
-| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 152 | 21.25% ▓▓░░░░░░░░ | Started |
+| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 152 | 21.45% ▓▓░░░░░░░░ | Started |
 
 ## Sections
 
@@ -35,7 +35,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | [S6 AMLPro Monitor](#s6) | 42.11% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 15.38% ▓▓░░░░░░░░ | Started | 6 | 1 | 2 | 0 | 0 | 10 |
 | [S7 AMLPro Risk](#s7) | 46.09% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 22.50% ▓▓░░░░░░░░ | Started | 7 | 0 | 5 | 2 | 0 | 9 |
 | [S8 AMLPro Cases and workspace](#s8) | 38.50% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 18.00% ▓▓░░░░░░░░ | Started | 5 | 0 | 3 | 3 | 0 | 9 |
-| [S9 AMLPro Assistant and LLM engine](#s9) | 43.57% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 21.00% ▓▓░░░░░░░░ | Started | 4 | 0 | 3 | 1 | 0 | 6 |
+| [S9 AMLPro Assistant and LLM engine](#s9) | 45.71% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 24.00% ▓▓░░░░░░░░ | Started | 4 | 0 | 4 | 0 | 0 | 6 |
 | [S10 OSINT engine](#s10) | 21.43% ▓▓░░░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 8.33% ▓░░░░░░░░░ | Started | 3 | 0 | 0 | 0 | 0 | 11 |
 | [S11 Admin control centre](#s11) | 51.11% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 12.00% ▓░░░░░░░░░ | Started | 4 | 0 | 0 | 2 | 0 | 3 |
 | [S12 Website, design and legal](#s12) | 46.67% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 31.43% ▓▓▓░░░░░░░ | Building | 4 | 1 | 4 | 4 | 0 | 5 |
@@ -482,7 +482,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S8.20.06 | v2 | P2 | ↳ Message-level evidence fingerprinting | **NOT STARTED** | — | Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
 
 <a id="s9"></a>
-## S9 AMLPro Assistant and LLM engine: 43.57% · v1 100.00% · v2 21.00% (Started)
+## S9 AMLPro Assistant and LLM engine: 45.71% · v1 100.00% · v2 24.00% (Started)
 
 | ID | Wave | Priority | Item | Status | Evidence | Next step | Expanded V2 acceptance / UI requirements |
 |---|---|---|---|---|---|---|---|
@@ -507,11 +507,11 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S9.11.01 | v2 | P1 | ↳ Evidence contradiction checker | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |
 | S9.11.02 | v2 | P1 | ↳ Independent hypothesis reviewer | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |
 | S9.12 | v2 | P1 | Alert triage and victim guidance | **NOT STARTED** | — | Safe response checklist, evidence preservation and multilingual explanations | — |
-| S9.13 | v2 | P0 | AI governance and deterministic fallback | **IN PROGRESS** | 2026-12-18: S9.13.01 prompt-injection safeguards merged (see subtask); 2026-12-18: S9.13.02 false attribution detection merged (see subtask); 2026-12-18: S9.13.03 uncertainty explanation merged (see subtask) | Audit model and evidence, protect case data, test prompt injection and hallucinations; extend S9.4 | — |
+| S9.13 | v2 | P0 | AI governance and deterministic fallback | **CODE COMPLETE** | 2026-12-18: S9.13.01 prompt-injection safeguards merged (see subtask); 2026-12-18: S9.13.02 false attribution detection merged (see subtask); 2026-12-18: S9.13.03 uncertainty explanation merged (see subtask); 2026-12-18: S9.13.04 analyst feedback merged; all four S9.13 subtasks are code complete, together with the zero-spend AI host gate (#498), hosted-AI refusal on case secrets (#508) and the deterministic handover that works with AI off | Owner production check with a configured free-tier model (or confirm AI stays off and the handover is used) | — |
 | S9.13.01 | v2 | P0 | ↳ Imported intelligence prompt-injection safeguards | **CODE COMPLETE** | 2026-12-18: backend/app/intel/prompt_guard.py sends the AI model only a sanitised copy of the evidence (invisible/control characters removed, forged [E#] citations turned into (E#), chat role markers and code fences defused) and marks items with instruction-like wording (override, role change, prompt/secret extraction, role markers, action requests, forged citations, hidden characters) as untrusted quoted data; the summary response lists them as prompt_injection_review, the audit records the count and the case AI panel tells the analyst. Stored evidence is never changed. Tests: backend/tests/test_prompt_guard.py, scripts/tests/test_caseai_ui.cjs | Owner production check with a hosted free-tier model, once one is configured | — |
 | S9.13.02 | v2 | P0 | ↳ False attribution detection | **CODE COMPLETE** | 2026-12-18: llm.validate removes any AI sentence that attributes an address or funds to an entity (belongs to, owned/controlled/operated by, attributed/linked to, wallet of …) the cited evidence items do not name, lists them as attributions_removed, and flags other capitalised names absent from the cited items; the case AI panel shows the removals. Tests: backend/tests/test_false_attribution.py, scripts/tests/test_caseai_ui.cjs | Owner production check with a hosted free-tier model, once one is configured | — |
 | S9.13.03 | v2 | P0 | ↳ Uncertainty explanation | **CODE COMPLETE** | 2026-12-18: llm.uncertainty builds, from stored case records only and without any model, the list of what a case does not establish (unverified findings, hypotheses, automated findings, missing sanctions data, wallets with no attribution label - unknown is not low risk -, missing investigation snapshots, no source evidence, no decision, partial free-source coverage); returned with the AI summary and the deterministic handover and shown as 'What is not established'. Tests: backend/tests/test_uncertainty.py, scripts/tests/test_caseai_ui.cjs | Owner production check: open a case handover and confirm the section | — |
-| S9.13.04 | v2 | P0 | ↳ Analyst feedback rule improvement | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |
+| S9.13.04 | v2 | P0 | ↳ Analyst feedback rule improvement | **CODE COMPLETE** | 2026-12-18: analysts rate each deterministic AI check (missing number or name, removed attribution, instruction-like evidence) right or wrong from the case AI panel (POST /api/v1/case-ai/{case}/feedback, case access required, audited); the Super Admin sees per-rule right/wrong counts, false-alarm share and recent wrong examples (GET /api/v1/admin/ai-feedback). Rules change only through a reviewed code change. Tests: backend/tests/test_ai_feedback.py, scripts/tests/test_caseai_ui.cjs | Owner production check: rate one check and see it in the admin summary | — |
 | S9.14 | v2 | P1 | Guided investigator workflow and report quality review | **NOT STARTED** | — | Evidence gap checklist, cross-tool next actions, contradiction/hypothesis review, analyst-approved case summary and deterministic low-cost fallback; read-only. | — |
 | S9.14.01 | v2 | P1 | ↳ Investigation checklist | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
 | S9.14.02 | v2 | P1 | ↳ Alternative hypotheses | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
@@ -683,7 +683,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 
 Separate acceptance tracking; no double counting in parent weighted scores. NOT STARTED means granular verification not recorded, not proof of absent code. Preserve parent evidence and require applicable child acceptance before parent acceptance.
 
-Tracked subfeatures: 329 · verification progress: 3.50%
+Tracked subfeatures: 329 · verification progress: 3.68%
 
 Every granular task is listed **inline beneath its V2 parent task** in the corresponding S1–S13 section above; the index below links to each section.
 
