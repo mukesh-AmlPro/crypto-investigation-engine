@@ -541,3 +541,115 @@ def test_balancer_pool_history_includes_balance_changes():
     out = asyncio.run(defi.pool_history("ethereum", "balancer-v2", POOL_ID, 1_000, rpc))
     assert len(rpc.ranges[0]) == 4 and out["actions"] == {"swap": 1, "liquidity_change": 1}
     assert any(e["event"] == "PoolBalanceChanged" for e in out["events"])
+
+
+# ---------------------------------------------------------------- ERC-4337 receipt normalization (S2.14)
+ENTRY_POINT_LOOKALIKE = "0x" + "ee" * 20
+
+
+def aa_log(signature, indexed, data=()):
+    return {"address": ENTRY_POINT_LOOKALIKE, "logIndex": "0x7",
+            "topics": [defi.topic(signature), *indexed],
+            "data": "0x" + "".join(word(v) for v in data)}
+
+
+def test_erc4337_user_operation_event_has_normalized_receipt_evidence_without_sponsorship_claim():
+    signature = "UserOperationEvent(bytes32,address,address,uint256,bool,uint256,uint256)"
+    user_hash = "0x" + "ab" * 32
+    paymaster = "0x" + "55" * 20
+    event = defi.decode_log(aa_log(signature, [user_hash, addr_topic(USER), addr_topic(paymaster)],
+                                   [42, 1, 120000, 80000]))
+    assert event["action"] == "user_operation"
+    assert event["fields"] == {"user_op_hash": user_hash, "sender": USER, "paymaster": paymaster,
+                               "nonce": "42", "success": True, "actual_gas_cost": "120000",
+                               "actual_gas_used": "80000"}
+    assert event["normalized"]["paymaster_indicated"] is True
+    assert event["normalized"]["contract_attribution_verified"] is False
+    assert "not necessarily free" in event["normalized"]["gas_payment_note"]
+    false_result = defi.decode_log(aa_log(signature, [user_hash, addr_topic(USER), addr_topic("0x" + "00" * 20)],
+                                          [43, 0, 900, 600]))
+    assert false_result["fields"]["success"] is False
+    assert false_result["normalized"]["paymaster_indicated"] is False
+
+
+def test_erc4337_deployment_and_eip7702_events_normalize_only_reported_fields():
+    deployed = defi.decode_log(aa_log("AccountDeployed(bytes32,address,address,address)",
+        ["0x" + "ab" * 32, addr_topic(USER)], [int(TOKEN0, 16), 0]))
+    assert deployed["normalized"]["observation"] == "account_deployed"
+    assert deployed["normalized"]["factory"] == TOKEN0
+    ignored = defi.decode_log(aa_log("IgnoredInitCode(bytes32,address,address)",
+        ["0x" + "ab" * 32, addr_topic(USER)], [int(TOKEN1, 16)]))
+    assert ignored["normalized"]["unused_factory"] == TOKEN1
+    initialized = defi.decode_log(aa_log("EIP7702AccountInitialized(bytes32,address,address)",
+        ["0x" + "ab" * 32, addr_topic(USER), addr_topic(TOKEN1)]))
+    assert initialized["normalized"]["delegate"] == TOKEN1
+    prefund_log = aa_log("UserOperationPrefundTooLow(bytes32,address,uint256)",
+        ["0x" + "ab" * 32, addr_topic(USER)], [8])
+    prefund = defi.decode_log(prefund_log)
+    assert prefund["normalized"]["nonce"] == "8"
+    assert defi.decode_log({**prefund_log, "topics": prefund_log["topics"][:-1]}) is None
+
+
+@pytest.mark.parametrize("invalid", [2, 255, 1 << 255])
+def test_erc4337_noncanonical_abi_bool_is_not_decoded(invalid):
+    signature = "UserOperationEvent(bytes32,address,address,uint256,bool,uint256,uint256)"
+    log = aa_log(signature, ["0x" + "ab" * 32, addr_topic(USER), addr_topic("0x" + "00" * 20)],
+                 [1, invalid, 2, 3])
+    assert defi.decode_log(log) is None
+
+
+@pytest.mark.asyncio
+async def test_erc4337_signature_never_attributes_emitter_as_protocol(packs):
+    signature = "UserOperationEvent(bytes32,address,address,uint256,bool,uint256,uint256)"
+    log = aa_log(signature, ["0x" + "ab" * 32, addr_topic(USER), addr_topic("0x" + "00" * 20)],
+                 [1, 1, 2, 3])
+    out = await defi.decode_receipt("ethereum", receipt(log), FakeAdapter())
+    event = out["events"][0]
+    assert event["attribution"]["level"] == "SIGNATURE ONLY"
+    assert event["attribution"]["protocol"] is None
+    assert out["protocols"] == []
+    assert any("No generic ERC-7683 settlement" in limit for limit in out["limitations"])
+
+
+
+def test_uniswapx_fill_signature_normalizes_as_unattributed_intent_observation():
+    signature = "Fill(bytes32,address,address,uint256)"
+    order_hash = "0x" + "cd" * 32
+    log = aa_log(signature, [order_hash, addr_topic(USER), addr_topic(TOKEN0)], [17])
+    event = defi.decode_log(log)
+    assert event["action"] == "intent_fill"
+    assert event["fields"] == {"order_hash": order_hash, "filler": USER, "swapper": TOKEN0, "nonce": "17"}
+    assert event["normalized"]["observation"] == "protocol_specific_intent_fill_signature"
+    assert event["normalized"]["contract_attribution_verified"] is False
+    assert event["normalized"]["cross_chain_settlement_verified"] is False
+    assert "Signature-only" in event["normalized"]["note"]
+    assert defi.decode_log({**log, "topics": log["topics"][:-1]}) is None
+    assert defi.decode_log({**log, "data": "0x"}) is None
+
+
+@pytest.mark.parametrize("bad_topic", ["0x1234", "0x" + "gg" * 32, "0x" + "11" * 33])
+def test_uniswapx_fill_rejects_malformed_indexed_topic_values(bad_topic):
+    log = aa_log("Fill(bytes32,address,address,uint256)",
+                 ["0x" + "cd" * 32, addr_topic(USER), addr_topic(TOKEN0)], [17])
+    malformed = list(log["topics"])
+    malformed[2] = bad_topic
+    assert defi.decode_log({**log, "topics": malformed}) is None
+
+
+@pytest.mark.parametrize("bad_data", ["0x" + "00" * 31, "0x" + "zz" * 32, "0x" + "00" * 33])
+def test_uniswapx_fill_rejects_malformed_uint256_data(bad_data):
+    log = aa_log("Fill(bytes32,address,address,uint256)",
+                 ["0x" + "cd" * 32, addr_topic(USER), addr_topic(TOKEN0)], [17])
+    assert defi.decode_log({**log, "data": bad_data}) is None
+
+
+@pytest.mark.asyncio
+async def test_uniswapx_fill_lookalike_remains_signature_only(packs):
+    log = aa_log("Fill(bytes32,address,address,uint256)",
+                 ["0x" + "cd" * 32, addr_topic(USER), addr_topic(TOKEN0)], [17])
+    out = await defi.decode_receipt("ethereum", receipt(log), FakeAdapter())
+    event = out["events"][0]
+    assert event["attribution"]["level"] == "SIGNATURE ONLY"
+    assert event["attribution"]["protocol"] is None
+    assert out["protocols"] == []
+    assert out["actions"] == {"intent_fill": 1}
