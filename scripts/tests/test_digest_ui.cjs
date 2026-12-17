@@ -31,3 +31,14 @@ test('an open coverage-gap alert offers reading the missed transfers (S6.19.02)'
   assert.match(src, /api\(`\/api\/v1\/monitoring\/watches\/\$\{encodeURIComponent\(button\.dataset\.reconcile\)\}\/reconcile`, \{method: 'POST'\}\)/);
   assert.match(src, /const reconcileBtn = ev\.target\.closest\('\[data-reconcile\]'\);\n      if \(reconcileBtn\) return reconcileWatch\(reconcileBtn\);/);
 });
+
+test('designation notices for earlier-assessed addresses are listed with a review action (S6.10)', () => {
+  const s2 = src.slice(src.indexOf('  function noticesHtml('), src.indexOf('  async function loadNotices()'));
+  const noticesHtml = new Function('e', s2 + '; return noticesHtml;')(escapeHtml);
+  assert.equal(noticesHtml([]), '');
+  const out = noticesHtml([{id: 'n1', network: 'bitcoin', address: '<a>', entity_name: 'X', last_assessed_at: 't'}]);
+  assert.match(out, /Newly sanctioned addresses your organisation assessed earlier \(1\)/);
+  assert.match(out, /&lt;a&gt;/);
+  assert.match(out, /data-dn-ack="n1">Reviewed<\/button>/);
+  assert.match(html, /<div id="dnNotices" aria-live="polite"><\/div>/);
+});
