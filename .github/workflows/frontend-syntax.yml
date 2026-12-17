@@ -161,6 +161,11 @@ jobs:
       - name: Run case decision log UI regressions
         run: node --test scripts/tests/test_case_decision_log_ui.cjs
 
+      - name: Run transaction evidence assistant UI regressions
+        run: node --test scripts/tests/test_transaction_assistant_ui.cjs
+      - name: Run selected path explanation UI regressions
+        run: node --test scripts/tests/test_selected_path_explanation_ui.cjs
+
       - name: Run read-only simulation UI regressions
         run: node --test scripts/tests/test_simulate_ui.cjs
 

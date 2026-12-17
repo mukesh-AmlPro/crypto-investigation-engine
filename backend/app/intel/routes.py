@@ -13,7 +13,7 @@ from app.chains.base import ChainError, now_iso
 from app.chains.registry import ORDER, UnknownNetwork, all_networks, get_adapter
 from app.chains.validation import InvalidAddress
 from app.db import connect
-from app.intel import account_clustering, clustering, crosschain, incidents, reports, risk, sanctions
+from app.intel import account_clustering, assistant, clustering, crosschain, incidents, reports, risk, sanctions
 from app.intel.labels import labels_for
 from app.intel.label_usage import (label_ids_from_nodes,
                                    profile_label_ids, record_label_usage)
@@ -227,6 +227,7 @@ async def transaction_investigation(network: str = NET, tx_hash: str = Path(...,
     tx["parties"] = [{"address": p, "sanctions": screens[p]["classification"], "labels": labels.get(p, [])} for p in parties]
     tx["risk"] = risk.transaction_risk(tx["transfers"], screens, participants=parties) if dataset else {
         "band": "Insufficient data", "explanation": "No sanctions dataset ingested yet.", "disclaimer": risk.DISCLAIMER}
+    tx["assistant"] = assistant.explain_transaction(tx)
     finish_search(reservation, True)
     return tx
 
@@ -334,6 +335,7 @@ async def trace_funds(payload: TraceIn, user=Depends(get_current_user)):
     with connect() as db:
         record_label_usage(db, label_ids_from_nodes(result.get("nodes")), user=user, surface="trace")
     finish_search(reservation, True)
+    result["path_explanation"] = assistant.explain_selected_path(result) if result.get("target") else None
     return result
 
 

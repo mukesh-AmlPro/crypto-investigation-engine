@@ -493,6 +493,15 @@ function renderTxSummary(tx, decoded = null) {
 }
 
 $('txForm').addEventListener('submit', e => { e.preventDefault(); investigateTx($('txNetwork').value, $('txHash').value.trim()); });
+function renderTransactionAssistant(assistant) {
+  const findings = assistant?.findings || [], evidence = new Map((assistant?.evidence || []).map(item => [item.id, item]));
+  $('txAssistant').innerHTML = '<div class="sectionhead"><div><h2>Evidence-grounded transaction summary</h2>' +
+    '<small>Deterministic summary of provider-returned fields; it does not infer ownership, intent, guilt or risk.</small></div></div>' +
+    (findings.length ? findings.map(f => `<div class="message"><b>${esc(f.title)}</b><p>${esc(f.statement)}</p>` +
+      `<small>Evidence: ${(f.evidence_ids || []).map(id => { const item = evidence.get(id); return item ? `${esc(id)} · ${esc(item.source)} · ${esc(item.network)} · ${esc(item.tx_hash)}` : esc(id); }).join('<br>')}</small></div>`).join('') :
+      '<p class="hint">No transaction explanation is available because the provider response did not contain sufficient network and transaction evidence.</p>') +
+    (assistant?.data_gaps || []).map(gap => `<p class="hint">Data limitation: ${esc(gap)}</p>`).join('');
+}
 async function investigateTx(network, hash) {
   location.hash = '#transaction'; $('txNetwork').value = network; $('txHash').value = hash;
   $('txLookup').disabled = true; msg($('txMessage'), `Retrieving transaction from ${netName(network)}…`, '');
@@ -525,6 +534,7 @@ async function investigateTx(network, hash) {
     $('txParties').insertAdjacentHTML('beforeend', '<h3 style="font-size:12px;margin-top:12px">Reviewed incident reports</h3>' + incidentTable(network, t.incident_matches, 'No accepted incident reports match this transaction or its parties.'));
     $('txRiskText').textContent = (t.risk.explanation || '') + ' ' + (t.risk.disclaimer || '');
     renderTxSummary(t);
+    renderTransactionAssistant(t.assistant);
     $('txRaw').textContent = JSON.stringify(t, null, 2); $('txRaw').classList.add('hidden');
   } catch (err) { msg($('txMessage'), err.message, 'error'); $('txResult').classList.add('hidden'); }
   finally { $('txLookup').disabled = false; }
@@ -860,7 +870,23 @@ function landedHtml(d) {
     (d.unlabelled_endpoints ? `<p class="hint">${esc(d.unlabelled_endpoints)} unlabelled end address(es) were not expanded; trace them further or add labels.</p>` : '') +
     `<p class="hint">${esc(d.note)}</p>`;
 }
+function pathExplanationHtml(explanation) {
+  if (!explanation) return '<p class="hint">Select a target address when running a trace to see path evidence.</p>';
+  const evidence = new Map((explanation.evidence || []).map(item => [item.id, item]));
+  const findings = (explanation.findings || []).map(f => {
+    const cited = (f.evidence_ids || []).map(id => evidence.get(id)).filter(Boolean);
+    const refs = cited.map(e => `<li><b>${esc(e.id)}</b> · ${esc(e.network)} · ${esc(e.tx_hash || 'transaction hash unavailable')} · ${esc(e.from_address || 'unknown sender')} → ${esc(e.to_address || 'unknown recipient')} · ${esc(e.amount ?? 'amount unavailable')} ${esc(e.asset || '')} · source: ${esc(e.source || 'unknown source')}</li>`).join('');
+    return `<div class="ind"><b>${esc(f.title)}</b><p>${esc(f.statement)}</p>${refs ? `<ul>${refs}</ul>` : '<p class="hint">No linked transfer evidence.</p>'}</div>`;
+  }).join('');
+  const withheld = (explanation.withheld || []).map(item => `<li>${esc(item.id)}: ${esc(item.reason)}</li>`).join('');
+  const gaps = (explanation.data_gaps || []).map(gap => `<li>${esc(gap)}</li>`).join('');
+  const empty = explanation.status === 'no_path_found'
+    ? '<p class="hint">No path was returned within the requested trace bounds. This is not proof that no connection exists.</p>'
+    : explanation.status === 'insufficient_evidence' ? '<p class="hint">No evidence-supported selected path is available.</p>' : '';
+  return `${empty}${findings}${withheld ? `<p><b>Withheld steps</b></p><ul>${withheld}</ul>` : ''}${gaps ? `<p><b>Coverage and data gaps</b></p><ul>${gaps}</ul>` : ''}<p class="hint">Observed value movement does not establish common ownership, control, intent, or criminality.</p>`;
+}
 function renderTraceTables(t) {
+  if ($('gPathExplanation')) $('gPathExplanation').innerHTML = pathExplanationHtml(t.path_explanation);
   if ($('gLanded')) $('gLanded').innerHTML = landedHtml(t.destinations);
   $('gExposure').innerHTML = t.exposures.length ? table(['Address', 'Exposure', 'Hop', 'Reason', 'Path'], t.exposures.map(x => [addrLink(G.network, x.address), `<span class="badge b-bad">${esc(x.exposure)}</span>`, x.hop, esc(x.sanctions + (x.labels.length ? ' · ' + x.labels.join(', ') : '')), esc((x.path || []).map(short).join(' → '))]))
     : `<p class="hint">No sanctioned or high-risk-labelled address reached${t.summary.sanctions_dataset ? '' : ' (no sanctions dataset loaded — screening incomplete)'}. No match does not mean safe.</p>`;
