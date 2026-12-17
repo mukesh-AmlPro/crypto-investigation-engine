@@ -25,7 +25,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0%,
 | [S2 Data engine and networks](#s2) | 70% ▓▓▓▓▓▓▓░░░ | 100% ▓▓▓▓▓▓▓▓▓▓ | 40% ▓▓▓▓░░░░░░ | Building | 5 | 1 | 0 | 4 | 0 | 0 |
 | [S3 AMLPro Trace](#s3) | 68% ▓▓▓▓▓▓▓░░░ | 100% ▓▓▓▓▓▓▓▓▓▓ | 40% ▓▓▓▓░░░░░░ | Building | 6 | 2 | 0 | 4 | 0 | 1 |
 | [S4 AMLPro Explorer](#s4) | 70% ▓▓▓▓▓▓▓░░░ | 100% ▓▓▓▓▓▓▓▓▓▓ | 20% ▓▓░░░░░░░░ | Started | 5 | 0 | 0 | 2 | 0 | 1 |
-| [S5 AMLPro DeFi](#s5) | 56% ▓▓▓▓▓▓░░░░ | 100% ▓▓▓▓▓▓▓▓▓▓ | 23% ▓▓░░░░░░░░ | Started | 3 | 0 | 0 | 3 | 0 | 1 |
+| [S5 AMLPro DeFi](#s5) | 56% ▓▓▓▓▓▓░░░░ | 100% ▓▓▓▓▓▓▓▓▓▓ | 22% ▓▓░░░░░░░░ | Started | 3 | 0 | 0 | 3 | 0 | 1 |
 | [S6 AMLPro Monitor](#s6) | 59% ▓▓▓▓▓▓░░░░ | 100% ▓▓▓▓▓▓▓▓▓▓ | 18% ▓▓░░░░░░░░ | Started | 6 | 1 | 0 | 1 | 0 | 4 |
 | [S7 AMLPro Risk](#s7) | 54% ▓▓▓▓▓░░░░░ | 100% ▓▓▓▓▓▓▓▓▓▓ | 9% ▓░░░░░░░░░ | Started | 7 | 0 | 0 | 2 | 0 | 5 |
 | [S8 AMLPro Cases and workspace](#s8) | 54% ▓▓▓▓▓░░░░░ | 100% ▓▓▓▓▓▓▓▓▓▓ | 21% ▓▓░░░░░░░░ | Started | 5 | 0 | 0 | 5 | 0 | 2 |
@@ -121,7 +121,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0%,
 | S4.8 | v2 | P2 | NFT transfers (ERC-721/1155) in transaction and wallet views | **NOT STARTED** | — | Decode TransferSingle/TransferBatch and ERC-721 Transfer |
 
 <a id="s5"></a>
-## S5 AMLPro DeFi: 56% · v1 100% · v2 23% (Started)
+## S5 AMLPro DeFi: 56% · v1 100% · v2 22% (Started)
 
 | ID | Wave | Priority | Item | Status | Evidence | Next step |
 |---|---|---|---|---|---|---|
