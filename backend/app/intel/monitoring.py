@@ -63,6 +63,8 @@ ALERT_TYPES["flagged_inflow"] = "high"
 ALERT_TYPES["flagged_inflow_indirect"] = "medium"
 # KYT rescreening (S6.19.01): a counterparty of a watched wallet appears in a new sanctions designation.
 ALERT_TYPES["counterparty_designated"] = "critical"
+# S6.11: a new assessment moved a watched wallet into a higher risk band.
+ALERT_TYPES["risk_band_increased"] = "high"
 PAGE_SIZE = 50
 BSC_EVENT_NETWORK = "bnb-smart-chain"
 BSC_WS_DEFAULT = "wss://bsc-rpc.publicnode.com"
