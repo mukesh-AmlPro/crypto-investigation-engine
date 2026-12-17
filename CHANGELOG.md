@@ -59,6 +59,20 @@
 
 - S3.11 implementation in progress: auto-trace edges expose source-backed transaction evidence; dashed markers make unresolved history coverage explicit without asserting transfers. Pending exact-head CI and acceptance verification.
 
+## 2026-12-12 — Cross-platform trace timeout classification (S2.12, partial)
+
+- Use the history request task's cancellation state to distinguish trace-budget expiry from a provider-raised timeout across operating systems.
+- Add a regression for provider-originated timeout classification after Windows CI exposed an event-loop timing race.
+
+
+## 2026-12-12 — Trace overlap identity (S2.12, partial)
+
+- Cross-page trace deduplication now includes available log, event and output indexes, preserving distinct indexed movements that share a transaction and transfer fields.
+- Added regressions for overlapping pages with distinct indexed outputs and distinct token IDs, plus repeated outputs. Providers that omit stable identifiers can still make identical-looking rows ambiguous.
+
+
+- S2.12 implementation in progress: bound each in-flight trace history request by the remaining trace budget and return explicit partial coverage on timeout.
+
 ## 2026-12-04 — Cinematic public home page
 
 - New hero, "See Beyond Transactions. Uncover the Hidden Flow.", with a lightweight rotating 3D dotted globe (canvas, no library). It is labelled as an illustration and respects reduced motion.

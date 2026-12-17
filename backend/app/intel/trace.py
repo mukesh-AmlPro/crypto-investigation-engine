@@ -7,6 +7,7 @@ sanctioned or labelled addresses. Movement between addresses does not
 establish ownership; for UTXO chains this is an address-level (not
 outpoint-exact) view.
 """
+import asyncio
 from collections import deque
 from decimal import Decimal, InvalidOperation
 import time
@@ -56,8 +57,25 @@ async def _collect_history_pages(adapter, address, *, page_budget, deadline):
 
         page_budget["remaining"] -= 1
         requests += 1
+        request_task = None
         try:
-            page = await adapter.history(address, HISTORY_PAGE_SIZE, cursor)
+            remaining = max(0.001, deadline - time.monotonic())
+            request_task = asyncio.create_task(adapter.history(address, HISTORY_PAGE_SIZE, cursor))
+            page = await asyncio.wait_for(request_task, timeout=remaining)
+        except asyncio.TimeoutError:
+            # wait_for raises the same TimeoutError as an adapter. Its own
+            # timeout cancels the task; a provider timeout completes it with an
+            # exception. Use that distinction instead of a clock-edge comparison
+            # that can vary with event-loop scheduling across operating systems.
+            provider_timed_out = bool(request_task and request_task.done() and not request_task.cancelled())
+            budget_expired = not provider_timed_out
+            code = "provider_timeout" if provider_timed_out else "trace_time_budget_exhausted"
+            message = ("Provider history request timed out" if provider_timed_out
+                       else "Trace time budget expired while fetching provider history")
+            errors.append({"error": message, "code": code, "status_code": 504,
+                           "page": len(pages) + 1})
+            truncation_reasons.append("trace_time_budget_exhausted" if budget_expired else "provider_error")
+            break
         except ChainError as exc:
             errors.append({"error": str(exc), "code": exc.code, "status_code": exc.status_code,
                            "page": len(pages) + 1})
@@ -92,8 +110,11 @@ async def _collect_history_pages(adapter, address, *, page_budget, deadline):
             # Offset-paged providers shift when new transactions arrive, so a transfer can reappear on a later
             # page. Drop only repeats of an earlier page (two identical movements inside one page can be real),
             # and count them so the overlap is visible.
-            key = (item.get("tx_hash"), item.get("from_address"), item.get("to_address"), item.get("asset"),
-                   item.get("contract"), item.get("amount"), item.get("kind"))
+            key = (item.get("tx_hash"), item.get("log_index"), item.get("event_index"),
+                   item.get("output_index"), item.get("transfer_id"), item.get("event_id"),
+                   item.get("token_id"), item.get("token_standard"), item.get("from_address"),
+                   item.get("to_address"), item.get("asset"), item.get("contract"),
+                   item.get("amount"), item.get("kind"))
             if key in seen_items:
                 duplicates_removed += 1
                 continue

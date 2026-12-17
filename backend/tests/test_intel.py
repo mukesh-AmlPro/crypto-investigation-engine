@@ -515,6 +515,46 @@ def test_trace_history_collector_enforces_address_and_global_page_budgets():
     assert global_cap["next_page_available"] is True
 
 
+def test_trace_history_collector_cancels_inflight_request_when_budget_expires():
+    class SlowBTC(FakeBTC):
+        def __init__(self):
+            self.calls = 0
+            self.cancelled = False
+
+        async def history(self, address, limit=50, cursor=None):
+            self.calls += 1
+            try:
+                await asyncio.sleep(0.25)
+            except asyncio.CancelledError:
+                self.cancelled = True
+                raise
+            return self.history_result(address, [], complete=True)
+
+    adapter = SlowBTC()
+    result = asyncio.run(trace._collect_history_pages(
+        adapter, SEED, page_budget={"remaining": 10}, deadline=trace.time.monotonic() + 0.02
+    ))
+    assert adapter.calls == 1
+    assert adapter.cancelled is True
+    assert result["requests"] == 1
+    assert result["pages"] == []
+    assert result["errors"][0]["code"] == "trace_time_budget_exhausted"
+    assert result["truncation_reasons"] == ["trace_time_budget_exhausted"]
+    assert result["complete_history"] is None
+
+
+def test_trace_history_collector_preserves_provider_timeout_classification():
+    class TimedOutBTC(FakeBTC):
+        async def history(self, address, limit=50, cursor=None):
+            raise asyncio.TimeoutError("provider request timeout")
+
+    result = asyncio.run(trace._collect_history_pages(
+        TimedOutBTC(), SEED, page_budget={"remaining": 10}, deadline=trace.time.monotonic() + 10
+    ))
+    assert result["errors"][0]["code"] == "provider_timeout"
+    assert result["truncation_reasons"] == ["provider_error"]
+
+
 def test_trace_history_collector_honors_expired_time_budget_without_request():
     class NeverCalledBTC(FakeBTC):
         async def history(self, address, limit=50, cursor=None):
@@ -580,6 +620,55 @@ def test_trace_history_collector_drops_cross_page_repeats_but_keeps_same_page_tw
     collected = asyncio.run(trace._collect_history_pages(
         ShiftingBTC(), SEED, page_budget={"remaining": 10}, deadline=trace.time.monotonic() + 10))
     assert [t["tx_hash"] for t in collected["items"]] == ["a", "a", "b", "c"]
+    assert collected["duplicates_removed"] == 1
+
+
+def test_trace_history_deduplicates_by_event_identity_and_keeps_distinct_outputs():
+    from app.chains.base import transfer
+
+    def movement(output_index):
+        row = transfer("bitcoin", "same-tx", from_address=SEED, to_address="bc1qdest",
+                       amount="1", asset="BTC", address=SEED)
+        row["output_index"] = output_index
+        return row
+
+    class IndexedBTC(FakeBTC):
+        async def history(self, address, limit=50, cursor=None):
+            if cursor is None:
+                return self.history_result(address, [movement(0), movement(1)],
+                                           next_cursor="page-2", complete=False)
+            return self.history_result(address, [movement(1), movement(2)],
+                                       next_cursor=None, complete=True)
+
+    collected = asyncio.run(trace._collect_history_pages(
+        IndexedBTC(), SEED, page_budget={"remaining": 10}, deadline=trace.time.monotonic() + 10))
+    assert [item["output_index"] for item in collected["items"]] == [0, 1, 2]
+    assert collected["duplicates_removed"] == 1
+
+
+def test_trace_history_deduplicates_token_ids_when_event_indexes_are_missing():
+    from app.chains.base import transfer
+
+    def movement(token_id):
+        row = transfer("ethereum", "same-token-tx", from_address=SEED, to_address="0x" + "2" * 40,
+                       amount="1", asset="NFT", contract="0x" + "3" * 40,
+                       kind="token", address=SEED)
+        row["token_id"] = token_id
+        row["token_standard"] = "ERC-721"
+        return row
+
+    class IndexedTokenHistory(FakeBTC):
+        async def history(self, address, limit=50, cursor=None):
+            if cursor is None:
+                return self.history_result(address, [movement("10"), movement("11")],
+                                           next_cursor="page-2", complete=False)
+            return self.history_result(address, [movement("11"), movement("12")],
+                                       next_cursor=None, complete=True)
+
+    collected = asyncio.run(trace._collect_history_pages(
+        IndexedTokenHistory(), SEED, page_budget={"remaining": 10}, deadline=trace.time.monotonic() + 10
+    ))
+    assert [item["token_id"] for item in collected["items"]] == ["10", "11", "12"]
     assert collected["duplicates_removed"] == 1
 
 

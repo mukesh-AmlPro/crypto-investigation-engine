@@ -27,6 +27,8 @@ The wallet auto-trace graph displays retrieved-page coverage and a per-address p
 
 The COMPLETE label is scoped to the provider's returned address-history page and must not be read as complete blockchain history or a complete investigation. Partial, unknown, failed, and paginated history remain visible for analyst review.
 
+A trace-wide 45-second budget now applies to an in-flight provider history request as well as to pagination between requests. If the remaining budget expires, the request is cancelled and the trace returns explicit partial coverage with a timeout reason; it does not claim that unreturned history was empty. Timeout classification uses whether the in-flight request task was cancelled, rather than comparing wall-clock scheduling at the deadline, so platform event-loop timing does not reclassify budget exhaustion as a provider timeout. Cross-page overlap removal includes available log, event and output indexes plus token and provider transfer identifiers in movement identity, preserving distinct indexed/tokenized movements in one transaction. When providers omit stable event indexes, identical-looking movements remain intrinsically ambiguous; the output does not establish that they are separate transfers.
+
 ## Path ranking and relationship types
 Ranking: directed flows first, then fewer hops, then paths whose weakest step has more transfers. Each step lists its transactions (hash, amount, time), and the intermediate wallets are named. Types:
 - **Direct transfer**: one directed hop.
