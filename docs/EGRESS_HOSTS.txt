@@ -11,6 +11,7 @@ allo.info
 amlpro-intelligence.up.railway.app
 andromeda-explorer.metis.io
 andromeda.metis.io
+api-docs.defillama.com
 api.avax.network
 api.blockchair.com
 api.blockcypher.com
@@ -57,13 +58,13 @@ cloudflare-dns.com
 coins.llama.fi
 cosmos-rest.publicnode.com
 crt.sh
-defillama.com
 dev.blockscout.com
 developers.cloudflare.com
 developers.google.com
 discord.com
 docs.chaingate.dev
 docs.hyperlane.xyz
+enterprise.defillama.com
 eth.blockscout.com
 eth.drpc.org
 eth.llamarpc.com

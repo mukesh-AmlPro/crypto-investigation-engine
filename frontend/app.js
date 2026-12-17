@@ -65,7 +65,20 @@ async function addReferenceToCase(type,label,reference,description){
   notify('Added to case '+selectedCaseId+': '+short(reference),'success');await openCase(selectedCaseId);}
  catch(e){notify(e.message,'error');}
 }
-function download(name,content,type){const blob=new Blob([content],{type});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);}
+async function downloadBlob(blob,name,exportKind='general_investigation_export',itemCount=null){
+ const mime=(blob.type||'').split(';')[0].toLowerCase(),formats={'application/json':'json','text/csv':'csv','image/png':'png'},format=formats[mime];
+ if(!format){notify('This export format cannot be audited, so it was not downloaded.','error');return false;}
+ try{
+  const bytes=await blob.arrayBuffer(),digest=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
+  const contentSha256=Array.from(digest,x=>x.toString(16).padStart(2,'0')).join('');
+  await api('/api/v1/audit/client-exports',{method:'POST',body:JSON.stringify({client_event_id:crypto.randomUUID(),
+   export_kind:exportKind,format,mime_type:mime,content_sha256:contentSha256,byte_count:blob.size,item_count:itemCount})});
+ }catch(err){notify('Export was not downloaded because its audit record could not be saved. '+err.message,'error');return false;}
+ const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);return true;
+}
+function download(name,content,type,exportKind='general_investigation_export',itemCount=null){
+ return downloadBlob(new Blob([content],{type}),name,exportKind,itemCount);
+}
 // Authentication bootstraps the workspace after a valid session is confirmed.
 let selectedCaseId=null;
 function caseDate(v){try{return new Date(v).toLocaleString();}catch{return v||'—';}}
@@ -356,3 +369,9 @@ $('resetForm').addEventListener('submit',async e=>{e.preventDefault();
  catch(err){msg($('loginMessage'),err.message,'error');}});
 if(resetToken){showAuth('none');$('resetForm').classList.remove('hidden');}
 else bootAuthenticatedWorkspace();
+
+// Load the static, provenance-checked incident examples panel for Explorer.
+const incidentExamplesScript = document.createElement('script');
+incidentExamplesScript.src = 'incident-examples.js';
+incidentExamplesScript.async = true;
+document.head.appendChild(incidentExamplesScript);

@@ -4,7 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.auth import hash_password, initialize_auth_store, get_current_user
-from app.case_management import initialize_case_store
+from app.case_management import ensure_evidence_metadata_schema, initialize_case_store
 from app.main import app
 
 
@@ -114,6 +114,7 @@ def test_analyst_case_ownership_and_tenant_isolation(client):
         "tenant_id": "default", "is_active": True,
     }
     assert client.get(f"/api/v1/cases/{owned_id}").status_code == 404
+    assert client.get(f"/api/v1/case-ai/{owned_id}/handover").status_code == 404
     listing = client.get("/api/v1/cases")
     assert listing.status_code == 200
     assert listing.json()["total"] == 0
@@ -173,3 +174,90 @@ def test_designated_reviewer_can_read_export_and_download_without_edit_access(cl
     monkeypatch.setitem(app.dependency_overrides, get_current_user, lambda: reviewer)
     assert client.get(url).status_code == 404
     assert client.get("/api/v1/cases").json()["total"] == 0
+
+
+def test_evidence_ledger_migrates_legacy_rows_idempotently():
+    db = sqlite3.connect(":memory:")
+    db.row_factory = sqlite3.Row
+    db.execute("""CREATE TABLE case_evidence (
+        id TEXT PRIMARY KEY, case_id TEXT NOT NULL, evidence_type TEXT NOT NULL, label TEXT NOT NULL,
+        reference TEXT NOT NULL DEFAULT '', description TEXT NOT NULL DEFAULT '',
+        created_by TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL)""")
+    db.execute("INSERT INTO case_evidence VALUES (?,?,?,?,?,?,?,?)",
+               ("legacy-1", "case-1", "transaction", "Legacy evidence", "tx-1",
+                "Pre-migration row", "analyst@example.test", "2026-01-01T00:00:00+00:00"))
+
+    ensure_evidence_metadata_schema(db)
+    first_columns = [row["name"] for row in db.execute("PRAGMA table_info(case_evidence)")]
+    ensure_evidence_metadata_schema(db)
+    second_columns = [row["name"] for row in db.execute("PRAGMA table_info(case_evidence)")]
+    row = db.execute("SELECT * FROM case_evidence WHERE id='legacy-1'").fetchone()
+
+    assert first_columns == second_columns
+    assert {"source", "source_url", "captured_at", "retrieved_at", "published_at",
+            "verification_status", "limitations", "linked_findings_json"} <= set(second_columns)
+    assert row["label"] == "Legacy evidence" and row["created_by"] == "analyst@example.test"
+    assert row["source"] == row["source_url"] == row["limitations"] == ""
+    assert row["verification_status"] == "unverified"
+    assert row["linked_findings_json"] == "[]"
+    db.close()
+
+
+def test_evidence_ledger_stores_bounded_provenance_and_same_case_findings(client, tmp_path):
+    from app.case_assistant import ensure_schema
+
+    first = client.post("/api/v1/cases", json={"title": "Evidence provenance case"}).json()["id"]
+    second = client.post("/api/v1/cases", json={"title": "Other evidence case"}).json()["id"]
+    with sqlite3.connect(tmp_path / "cases.sqlite3") as db:
+        ensure_schema(db)
+        db.execute("INSERT INTO case_assistant_runs VALUES (?,?,?,?,?,?,?,?,?)",
+                   ("run-a", first, "ethereum", "0x1", "ok", "{}", "hash-a", "admin@example.test", "2026-01-01T00:00:00+00:00"))
+        db.execute("INSERT INTO case_assistant_runs VALUES (?,?,?,?,?,?,?,?,?)",
+                   ("run-b", second, "ethereum", "0x2", "ok", "{}", "hash-b", "admin@example.test", "2026-01-01T00:00:00+00:00"))
+        db.execute("INSERT INTO case_assistant_reviews VALUES (?,?,?,?,?,?,?,?,?)",
+                   ("review-a", "run-a", first, "finding-a", "accepted", "", None, "admin@example.test", "2026-01-01T00:00:00+00:00"))
+        db.execute("INSERT INTO case_assistant_reviews VALUES (?,?,?,?,?,?,?,?,?)",
+                   ("review-b", "run-b", second, "finding-b", "accepted", "", None, "admin@example.test", "2026-01-01T00:00:00+00:00"))
+
+    response = client.post(f"/api/v1/cases/{first}/evidence", json={
+        "evidence_type": "source_document", "label": "Official report",
+        "reference": "report-1", "created_by": "Forged Name",
+        "source": "Public agency report",
+        "source_url": "https://agency.example/reports/1",
+        "captured_at": "2026-12-01T10:30:00+05:30",
+        "published_at": "2026-11-30T00:00:00Z",
+        "limitations": "Address attribution is not stated.",
+        "linked_findings": ["finding-a"],
+    })
+    assert response.status_code == 201, response.text
+    row = response.json()
+    assert row["created_by"] == "admin@example.test"
+    assert row["source"] == "Public agency report"
+    assert row["source_url"] == "https://agency.example/reports/1"
+    assert row["captured_at"] == "2026-12-01T05:00:00+00:00"
+    assert row["published_at"] == "2026-11-30T00:00:00+00:00"
+    assert row["retrieved_at"].endswith("+00:00")
+    assert row["verification_status"] == "unverified"
+    assert row["linked_findings"] == ["finding-a"]
+    assert row["limitations"] == "Address attribution is not stated."
+
+    for finding_id in ("finding-b", "unknown"):
+        rejected = client.post(f"/api/v1/cases/{first}/evidence", json={
+            "evidence_type": "source_document", "label": "Linked finding check",
+            "linked_findings": [finding_id],
+        })
+        assert rejected.status_code == 422
+
+
+@pytest.mark.parametrize("source_url", [
+    "https://analyst:secret@agency.example/report",
+    "https://agency.example/report?token=secret",
+    "https://agency.example/report#private",
+    "file:///private/report",
+])
+def test_evidence_source_url_rejects_credentials_query_fragment_and_non_http(source_url, client):
+    case_id = client.post("/api/v1/cases", json={"title": "Unsafe source URL"}).json()["id"]
+    response = client.post(f"/api/v1/cases/{case_id}/evidence", json={
+        "evidence_type": "source", "label": "Unsafe source", "source_url": source_url,
+    })
+    assert response.status_code == 422

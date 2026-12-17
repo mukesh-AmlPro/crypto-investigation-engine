@@ -7,7 +7,7 @@ from app.auth import get_current_user, require_roles
 from app.roles import SUPER_ADMIN
 from app.chains import capability_contracts, health
 from app.chains.base import ChainError
-from app.chains.registry import ORDER, UnknownNetwork, all_networks, describe, get_adapter
+from app.chains.registry import ALL_NETWORKS, ORDER, UnknownNetwork, all_networks, describe, get_adapter
 from app.chains.validation import FORMAT_ONLY, InvalidAddress, detect, validate
 
 router = APIRouter(prefix="/chains", tags=["Multi-chain investigation"])
@@ -73,12 +73,22 @@ def network_health():
     return {"items": health.load()}
 
 
+@router.get("/health/history")
+def network_health_history(network: str | None = Query(default=None, pattern=r"^[a-z0-9-]{2,40}$"),
+                           limit: int = Query(default=20, ge=1, le=50),
+                           _user=Depends(get_current_user)):
+    if network and network not in ALL_NETWORKS:
+        raise HTTPException(status_code=404, detail="Unsupported network")
+    return {"items": health.load_history(network, limit), "jobs": health.load_job_history(limit)}
+
+
 @router.post("/health/check")
 async def run_health_check(network: str | None = Query(default=None, pattern=r"^[a-z0-9-]{2,40}$"),
                            user=Depends(require_roles(SUPER_ADMIN))):
     if network and network not in ORDER:
         raise HTTPException(status_code=404, detail="Unsupported network")
-    results = await health.check_all([network] if network else None, retry_offline=True, retry_delay=5)
+    results = await health.run_check_job("admin_manual", [network] if network else None,
+                                           retry_offline=True, retry_delay=5)
     audit.record_standalone("network.health_check", actor=user, details={"networks": len(results),
                                                                           "live": sum(r["status"] == "LIVE" for r in results)})
     return {"items": results}

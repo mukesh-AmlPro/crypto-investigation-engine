@@ -234,6 +234,72 @@ def test_trace_target_search_reports_unreachable_and_hop_bounded_targets(fake_ch
     assert beyond_budget["path_to_target"] is None
 
 
+def test_trace_keeps_distinct_same_transaction_movements_and_same_page_twins(monkeypatch):
+    class MultiTransferBTC(FakeBTC):
+        async def history(self, address, limit=50, cursor=None):
+            from app.chains.base import transfer
+            if address != SEED:
+                return self.history_result(address, [], complete=True)
+            first = transfer("bitcoin", "same-tx", from_address=SEED, to_address=HOP1, amount="1",
+                             asset="BTC", source="TEST", address=address)
+            second = transfer("bitcoin", "same-tx", from_address=SEED, to_address=HOP1, amount="2",
+                              asset="BTC", source="TEST", address=address)
+            twin_a = transfer("bitcoin", "multi-event-tx", from_address=SEED, to_address=HOP1, amount="3",
+                              asset="TOKEN", contract="contract", kind="token", source="TEST", address=address)
+            twin_b = {**twin_a, "log_index": 9}
+            twin_c = {**twin_a, "log_index": 10}
+            return self.history_result(address, [first, second, twin_b, twin_c], complete=True)
+
+    monkeypatch.setattr(trace, "get_adapter", lambda n: MultiTransferBTC())
+    result = asyncio.run(trace.trace("bitcoin", SEED, direction="forward", max_hops=1))
+    assert len(result["edges"]) == 4
+    assert [(edge["tx_hash"], edge["amount"]) for edge in result["edges"]] == [
+        ("same-tx", "1"), ("same-tx", "2"), ("multi-event-tx", "3"), ("multi-event-tx", "3")]
+
+
+def test_trace_record_reconciliation_accounts_for_returned_filtered_and_duplicate_rows(monkeypatch):
+    class ReconcileBTC(FakeBTC):
+        async def history(self, address, limit=50, cursor=None):
+            from app.chains.base import transfer
+            valid = transfer("bitcoin", "valid-tx", from_address=SEED, to_address=HOP1, amount="1",
+                             asset="BTC", timestamp="2026-01-02T00:00:00+00:00", source="TEST", address=address)
+            if cursor is not None:
+                return {"items": [valid], "complete_history": True, "source": "TEST FIXTURE"}
+            wrong_direction = transfer("bitcoin", "incoming-tx", from_address=HOP1, to_address=SEED, amount="1",
+                                       asset="BTC", timestamp="2026-01-02T00:00:00+00:00", address=address)
+            wrong_asset = transfer("bitcoin", "asset-tx", from_address=SEED, to_address=HOP1, amount="1",
+                                   asset="ETH", timestamp="2026-01-02T00:00:00+00:00", address=address)
+            below_minimum = transfer("bitcoin", "small-tx", from_address=SEED, to_address=HOP1, amount="0.1",
+                                     asset="BTC", timestamp="2026-01-02T00:00:00+00:00", address=address)
+            outside_date = transfer("bitcoin", "old-tx", from_address=SEED, to_address=HOP1, amount="1",
+                                    asset="BTC", timestamp="2025-12-31T00:00:00+00:00", address=address)
+            no_endpoint = transfer("bitcoin", "coinbase-tx", from_address=SEED, to_address="coinbase", amount="1",
+                                   asset="BTC", timestamp="2026-01-02T00:00:00+00:00", address=address)
+            malformed = transfer("bitcoin", "related-tx", from_address=HOP1, to_address=BAD, amount="1",
+                                 asset="BTC", timestamp="2026-01-02T00:00:00+00:00", address=address)
+            return {"items": [valid, wrong_direction, wrong_asset, below_minimum,
+                               outside_date, no_endpoint, malformed, None], "next_cursor": "next",
+                    "complete_history": False, "source": "TEST FIXTURE"}
+
+    monkeypatch.setattr(trace, "get_adapter", lambda n: ReconcileBTC())
+    result = asyncio.run(trace.trace("bitcoin", SEED, direction="forward", max_hops=1, asset="BTC",
+                                     min_amount="0.5", date_from="2026-01-01"))
+    r = result["record_reconciliation"]
+    assert r["provider_records_returned"] == 9
+    assert r["non_object_records_skipped"] == 1
+    assert r["overlapping_page_duplicates_removed"] == 1
+    assert r["malformed_direction_records"] == 1
+    assert r["direction_filtered_records"] == 1
+    assert r["asset_filtered_records"] == 1
+    assert r["amount_filtered_records"] == 1
+    assert r["date_filtered_records"] == 1
+    assert r["endpoint_filtered_records"] == 1
+    assert r["movement_records_included"] == 1
+    assert r["reconciled_records"] == 9 and r["unaccounted_records"] == 0 and r["complete"] is True
+    assert result["data_coverage"]["status"] == "COMPLETE"
+    assert "not establish complete chain history" in r["note"]
+
+
 def test_trace_exposes_partial_history_cursor_and_provider_coverage(monkeypatch):
     class PartialBTC(FakeBTC):
         async def history(self, address, limit=50, cursor=None):
@@ -515,6 +581,46 @@ def test_trace_history_collector_enforces_address_and_global_page_budgets():
     assert global_cap["next_page_available"] is True
 
 
+def test_trace_history_collector_cancels_inflight_request_when_budget_expires():
+    class SlowBTC(FakeBTC):
+        def __init__(self):
+            self.calls = 0
+            self.cancelled = False
+
+        async def history(self, address, limit=50, cursor=None):
+            self.calls += 1
+            try:
+                await asyncio.sleep(0.25)
+            except asyncio.CancelledError:
+                self.cancelled = True
+                raise
+            return self.history_result(address, [], complete=True)
+
+    adapter = SlowBTC()
+    result = asyncio.run(trace._collect_history_pages(
+        adapter, SEED, page_budget={"remaining": 10}, deadline=trace.time.monotonic() + 0.02
+    ))
+    assert adapter.calls == 1
+    assert adapter.cancelled is True
+    assert result["requests"] == 1
+    assert result["pages"] == []
+    assert result["errors"][0]["code"] == "trace_time_budget_exhausted"
+    assert result["truncation_reasons"] == ["trace_time_budget_exhausted"]
+    assert result["complete_history"] is None
+
+
+def test_trace_history_collector_preserves_provider_timeout_classification():
+    class TimedOutBTC(FakeBTC):
+        async def history(self, address, limit=50, cursor=None):
+            raise asyncio.TimeoutError("provider request timeout")
+
+    result = asyncio.run(trace._collect_history_pages(
+        TimedOutBTC(), SEED, page_budget={"remaining": 10}, deadline=trace.time.monotonic() + 10
+    ))
+    assert result["errors"][0]["code"] == "provider_timeout"
+    assert result["truncation_reasons"] == ["provider_error"]
+
+
 def test_trace_history_collector_honors_expired_time_budget_without_request():
     class NeverCalledBTC(FakeBTC):
         async def history(self, address, limit=50, cursor=None):
@@ -580,6 +686,55 @@ def test_trace_history_collector_drops_cross_page_repeats_but_keeps_same_page_tw
     collected = asyncio.run(trace._collect_history_pages(
         ShiftingBTC(), SEED, page_budget={"remaining": 10}, deadline=trace.time.monotonic() + 10))
     assert [t["tx_hash"] for t in collected["items"]] == ["a", "a", "b", "c"]
+    assert collected["duplicates_removed"] == 1
+
+
+def test_trace_history_deduplicates_by_event_identity_and_keeps_distinct_outputs():
+    from app.chains.base import transfer
+
+    def movement(output_index):
+        row = transfer("bitcoin", "same-tx", from_address=SEED, to_address="bc1qdest",
+                       amount="1", asset="BTC", address=SEED)
+        row["output_index"] = output_index
+        return row
+
+    class IndexedBTC(FakeBTC):
+        async def history(self, address, limit=50, cursor=None):
+            if cursor is None:
+                return self.history_result(address, [movement(0), movement(1)],
+                                           next_cursor="page-2", complete=False)
+            return self.history_result(address, [movement(1), movement(2)],
+                                       next_cursor=None, complete=True)
+
+    collected = asyncio.run(trace._collect_history_pages(
+        IndexedBTC(), SEED, page_budget={"remaining": 10}, deadline=trace.time.monotonic() + 10))
+    assert [item["output_index"] for item in collected["items"]] == [0, 1, 2]
+    assert collected["duplicates_removed"] == 1
+
+
+def test_trace_history_deduplicates_token_ids_when_event_indexes_are_missing():
+    from app.chains.base import transfer
+
+    def movement(token_id):
+        row = transfer("ethereum", "same-token-tx", from_address=SEED, to_address="0x" + "2" * 40,
+                       amount="1", asset="NFT", contract="0x" + "3" * 40,
+                       kind="token", address=SEED)
+        row["token_id"] = token_id
+        row["token_standard"] = "ERC-721"
+        return row
+
+    class IndexedTokenHistory(FakeBTC):
+        async def history(self, address, limit=50, cursor=None):
+            if cursor is None:
+                return self.history_result(address, [movement("10"), movement("11")],
+                                           next_cursor="page-2", complete=False)
+            return self.history_result(address, [movement("11"), movement("12")],
+                                       next_cursor=None, complete=True)
+
+    collected = asyncio.run(trace._collect_history_pages(
+        IndexedTokenHistory(), SEED, page_budget={"remaining": 10}, deadline=trace.time.monotonic() + 10
+    ))
+    assert [item["token_id"] for item in collected["items"]] == ["10", "11", "12"]
     assert collected["duplicates_removed"] == 1
 
 

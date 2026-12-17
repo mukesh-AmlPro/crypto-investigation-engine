@@ -54,6 +54,7 @@
   async function collect() {
     const out = [];
     let alertsOpen = 0, signups = 0, corrections = 0;
+    const unavailable = {alerts: false, signups: false};
     try {
       const d = await api('/api/v1/monitoring/alerts?status=open&limit=8');
       alertsOpen = (d.counts && d.counts.open) || 0;
@@ -62,7 +63,7 @@
           title: a.title, sub: `${(a.severity || '').toUpperCase()} · ${a.network} · ${fmtTime(a.created_at)}`,
           href: `?alert=${encodeURIComponent(a.id)}#watchlist` });
       }
-    } catch (e) { /* monitoring unavailable for this role: show nothing */ }
+    } catch (e) { unavailable.alerts = true; }
     try {
       const d = await api('/api/v1/labels/notifications?limit=8');
       corrections = d.count || 0;
@@ -82,10 +83,29 @@
           out.push({ key: 's:' + u.id, sev: 'info', rank: 0, at: u.created_at, title: `Sign-up request: ${u.display_name}`,
             sub: `${u.email} · waiting for approval`, href: '#userAdmin' });
         }
-      } catch (e) { /* not an admin */ }
+      } catch (e) { unavailable.signups = true; }
     }
     out.sort((x, y) => String(y.at || '').localeCompare(String(x.at || '')));
-    return { out, total: alertsOpen + signups + corrections, alertsOpen, signups, corrections };
+    return { out, total: alertsOpen + signups + corrections, alertsOpen, signups, corrections, unavailable };
+  }
+
+  function notificationBadgeState(total, unavailable) {
+    const failed = !!(unavailable && (unavailable.alerts || unavailable.signups));
+    const count = Number.isSafeInteger(total) && total > 0 ? total : 0;
+    if (failed) return {text: '?', hidden: false, label: 'Notifications: one or more sources are unavailable; results may be incomplete'};
+    return {text: count > 99 ? '99+' : String(count), hidden: count === 0,
+      label: count ? 'Notifications: ' + count + ' need attention' : 'Notifications'};
+  }
+
+  function notificationListContent(out, parts, unavailable) {
+    const failures = [];
+    if (unavailable && unavailable.alerts) failures.push('Open alert notifications could not be loaded.');
+    if (unavailable && unavailable.signups) failures.push('Pending sign-up requests could not be loaded.');
+    if (out.length) return parts.join('') + out.map(item).join('') +
+      (failures.length ? '<div class="notif-sum" role="status">' + failures.map(escapeHtml).join(' ') + '</div>' : '');
+    if (failures.length) return '<div class="notif-empty" role="status">' + failures.map(escapeHtml).join(' ') +
+      ' The notification list may be incomplete. Try again shortly.</div>';
+    return '<div class="notif-empty" role="status">You are all caught up. New alerts appear here and, if enabled, by email.</div>';
   }
 
   function showToast(text, href) {
@@ -98,17 +118,17 @@
   async function refresh() {
     if (!signedIn()) return;
     mount();
-    const { out, total, alertsOpen, signups, corrections } = await collect();
+    const { out, total, alertsOpen, signups, corrections, unavailable } = await collect();
     const c = byId('notifCount');
-    c.textContent = total > 99 ? '99+' : String(total);
-    c.classList.toggle('hidden', !total);
-    byId('notifBell').setAttribute('aria-label', total ? `Notifications: ${total} need attention` : 'Notifications');
+    const badge = notificationBadgeState(total, unavailable);
+    c.textContent = badge.text;
+    c.classList.toggle('hidden', badge.hidden);
+    byId('notifBell').setAttribute('aria-label', badge.label);
     const parts = [];
     if (alertsOpen) parts.push(`<div class="notif-sum">${alertsOpen} open alert${alertsOpen === 1 ? '' : 's'}${alertsOpen > 8 ? ' · latest 8 shown' : ''}</div>`);
     if (signups) parts.push(`<div class="notif-sum">${signups} sign-up request${signups === 1 ? '' : 's'} waiting</div>`);
     if (corrections) parts.push(`<div class="notif-sum">${corrections} reviewed intelligence label change${corrections === 1 ? '' : 's'}</div>`);
-    byId('notifList').innerHTML = out.length ? parts.join('') + out.map(item).join('')
-      : '<div class="notif-empty">You are all caught up. New alerts appear here and, if enabled, by email.</div>';
+    byId('notifList').innerHTML = notificationListContent(out, parts, unavailable);
     const keys = new Set(out.map(n => n.key));
     if (seen) {
       const fresh = out.filter(n => !seen.has(n.key));

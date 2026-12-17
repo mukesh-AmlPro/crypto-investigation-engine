@@ -3,6 +3,15 @@
 - Add audited legal-hold controls and gated pending-deletion requests; linked investigations inherit case holds and deadlines. Requests do not purge case or investigation contents/files.
 - Document that generated case reports are ephemeral and downloaded copies are outside server retention control. S1.10 remains IN PROGRESS.
 
+## 2026-12-11 — Public network capability link
+
+- Add a link from the public Networks/Coverage section to the generated per-network capability and data-source register.
+- Add a Node regression that checks the link target, visible text and safe new-tab attributes; exact-head CI is pending.
+
+# S2.8 provider source observations
+- Persist bounded balance/history capability latency, status, safe error code and last-success timestamps. A provider is named only when response metadata matches a declared source and its HTTPS origin; configured RPC, mixed-source and ambiguous results remain `unknown`.
+- Extend the authenticated health history payload with bounded per-source observations; endpoint URLs, query values, credentials and raw errors are not stored or returned.
+
 # Changelog
 
 ## 2026-12-13 — Public adapter-contract matrix API (S2.7, partial)
@@ -23,6 +32,92 @@
 - The authenticated Network centre separates adapter declarations from the latest live balance/history check results. Undeclared or unchecked capabilities are not described as unsupported.
 - The matrix remains incomplete until CI-derived coverage is generated for every listed capability and network.
 
+
+## 2026-12-11 — S7.4 risk-score characterization
+
+- Added deterministic synthetic contract cases for risk band boundaries, missing data, overrides, label reliability and recency. They characterize the provisional formula and are not empirical calibration evidence.
+
+
+## 2026-12-12 — Network source health centre (S2.8, partial)
+
+- The authenticated Data transparency centre now shows the latest stored per-network status, block, check time, and coarse capability-check results without exposing raw provider errors or initiating new requests. Historical source health and provider-lag telemetry remain outstanding.
+
+
+## 2026-12-13 — Explicit trace hop goldens (S2.11, partial)
+
+- Record expected hop counts for every trace fixture and add a deterministic two-hop backward-trace case.
+- Keep all results labelled synthetic; no statistical, provider, real-world or production accuracy claim is made.
+
+
+- S2.11 in progress: extend deterministic synthetic goldens to cover clustering evidence, ambiguity, missing history and excluded transfers.
+
+## 2026-12-12 — Trace accuracy goldens (S2.11, partial)
+
+- Add three synthetic golden cases for a known path, incomplete history, and ambiguous shortest paths. These fixtures are not real investigations and do not establish statistical or provider accuracy.
+
+
+## 2026-12-13 — Reorg orphan-activity regression fixtures (S2.10, partial)
+
+- Add deterministic EVM and TRON indexer tests showing that orphaned transfer/activity rows are removed after a block-hash replacement and canonical replacement activity remains.
+- This verifies index-store rollback behavior, not protocol finality or production-chain reorg frequency.
+
+
+## 2026-12-12 — Monitoring confirmation depth (S2.10, partial)
+
+- Monitoring alerts now include evidence-qualified observed confirmation depth for EVM, UTXO and TRON transfers when provider data supplies confirmed status and numeric heights. The value is explicitly not a finality guarantee; unsupported or mismatched heights remain unknown.
+
+
+## 2026-12-12 — Trace-weighted exposure (S3.8, partial)
+
+- Wallet profiles can optionally run a bounded trace and apply a per-asset sampled value-weighted indirect exposure factor. Direct evidence remains separately scored; unsupported amounts and partial trace coverage remain explicit.
+- Risk methodology version is now risk-0.4-trace-weighted-exposure. The score remains provisional and does not establish ownership, retained value, or exact fund attribution.
+
+
+- S3.11 implementation in progress: auto-trace edges expose source-backed transaction evidence; dashed markers make unresolved history coverage explicit without asserting transfers. Pending exact-head CI and acceptance verification.
+
+## 2026-12-12 — Cross-platform trace timeout classification (S2.12, partial)
+
+- Use the history request task's cancellation state to distinguish trace-budget expiry from a provider-raised timeout across operating systems.
+- Add a regression for provider-originated timeout classification after Windows CI exposed an event-loop timing race.
+
+
+## 2026-12-12 — Trace overlap identity (S2.12, partial)
+
+- Cross-page trace deduplication now includes available log, event and output indexes, preserving distinct indexed movements that share a transaction and transfer fields.
+- Added regressions for overlapping pages with distinct indexed outputs and distinct token IDs, plus repeated outputs. Providers that omit stable identifiers can still make identical-looking rows ambiguous.
+
+
+- S2.12 implementation in progress: bound each in-flight trace history request by the remaining trace budget and return explicit partial coverage on timeout.
+
+## 2026-12-12 — Health job history and observation ages (S2.8, partial)
+- Record bounded scheduled and administrator-triggered health runs with coarse result counts and safe error codes.
+- Expose health-check and per-source observation ages; these measure AMLPro check freshness, not blockchain block lag.
+
+## 2026-12-12 — Bounded network health history (S2.8, partial)
+
+- Persist up to 100 recent coarse health events per network and retain the last successful LIVE check timestamp independently from history pruning.
+- Add an authenticated, bounded history endpoint. Persisted/public health summaries omit provider exception text and reduce checks to coarse states.
+- This is per-network health evidence, not upstream-provider attribution or complete chain-history coverage.
+
+
+## 2026-12-13 — Transaction-linked behavioural findings (S3.9, partial)
+
+- Triggered behaviour indicators now have typed finding projections with explicit transaction-hash references, sample coverage, and unassessed confidence.
+- Evidence remains capped and reports truncation. Rules remain provisional investigation leads, not attribution or proof of wrongdoing.
+- Added deterministic synthetic tests for splitting, rapid-movement/layering links, and empty samples.
+
+## 2026-12-13 — Case evidence provenance metadata (S8.6, partial)
+
+- Additive case-ledger migration for source, source URL, capture/retrieval/publication times, vault-integrity status, limitations, and linked finding IDs.
+- Restrict linked findings to accepted records in the same case; normalize source-reported timestamps and keep analyst identity server-authoritative.
+- Project vault integrity verification results into the evidence ledger without claiming source authenticity.
+- Add legacy migration, case API, assistant, and vault regression coverage. S8.6 remains IN PROGRESS.
+
+## 2026-12-13 — Frozen case graph snapshots (S3.12, partial)
+
+- Add a bounded canonical JSON endpoint that freezes a graph into encrypted case evidence with SHA-256 integrity metadata.
+- Reuse case edit authorization, evidence vault retention/legal hold, download verification, and case/audit event recording.
+- Add focused endpoint tests; this is a partial implementation and is not production accepted.
 
 ## 2026-12-04 — Cinematic public home page
 
@@ -196,3 +291,10 @@
 
 ## Earlier
 - Authentication/RBAC, case management, tenant isolation, password recovery, multi-chain adapters for BTC/ETH/EVM/TRON/Solana (PR #1–#23).
+
+## 2026-12-11 — Explorer incident example transactions (S4.5)
+
+- Added a curated educational list with three Ethereum transaction examples across the Euler Finance and Ronin Bridge incidents. Investigators open hashes in the existing transaction investigation workflow.
+- Each entry displays incident source, hash reference, public transaction record, relevance and limitations. The UI makes no identity, culpability, risk or sanctions assertion from inclusion in the list.
+- Added Node UI regression coverage for hash/source validation, unsupported networks, safe HTTPS links and navigation into the existing Explorer.
+- Local focused verification: 9 UI tests passed and the incident-example JavaScript syntax check passed. Full backend and browser/production verification remain pending; S4.5 is not accepted.

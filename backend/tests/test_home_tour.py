@@ -4,9 +4,26 @@ from pathlib import Path
 FRONTEND = Path(__file__).resolve().parents[2] / "frontend"
 
 
-def test_tour_scenes_match_tabs_and_are_labelled_illustrative():
+def test_tour_scenes_match_tabs_and_all_product_modules():
     html = (FRONTEND / "home.html").read_text(encoding="utf-8")
-    assert html.count('class="ttab"') == html.count('<div class="scene ') == 6
+    expected = {
+        "trace": "trace",
+        "explorer": "explorer",
+        "defi": "defi",
+        "monitor": "monitor",
+        "risk": "risk",
+        "cases": "cases",
+        "ai": "assistant",
+        "suite": "utilities",
+    }
+    tabs = re.findall(r'<button class="ttab"[^>]*data-module="([a-z]+)"', html)
+    scenes = re.findall(r'<div class="scene [^"]+" data-module="([a-z]+)"', html)
+    assert len(tabs) == len(set(tabs)) == 8
+    assert len(scenes) == len(set(scenes)) == 8
+    assert tabs == scenes == list(expected.values())
+    links = re.findall(r'class="mod" href="/products/([a-z]+)"', html)
+    assert len(links) == len(set(links)) == 8
+    assert set(links) == set(expected)
     assert "Illustrative demo data" in html
     assert '<script src="/dashboard/tour.js" defer></script>' in html
 
@@ -15,6 +32,24 @@ def test_module_cards_link_to_every_product_page():
     from app.main import PRODUCT_PAGES
     links = re.findall(r'class="mod" href="/products/([a-z]+)"', (FRONTEND / "home.html").read_text(encoding="utf-8"))
     assert sorted(links) == sorted(PRODUCT_PAGES)
+
+
+def test_public_network_claims_disclose_variable_coverage():
+    html = (FRONTEND / "home.html").read_text(encoding="utf-8")
+    assert "37 blockchain networks" not in html and "37 blockchains" not in html
+    assert 'data-count="netTotal">37' not in html
+    assert "registered networks" in html and "blockchains supported" not in html
+    assert "Trace crypto funds across <span class=\"g\">supported networks</span>" in html
+    assert "Every capability below is live" not in html
+    assert "Data coverage and provider health vary by network" in html
+    assert "first observed transfer to the last available hop" in html
+
+
+def test_illustrative_3d_demo_is_not_described_as_live():
+    html = (FRONTEND / "home.html").read_text(encoding="utf-8")
+    assert "Explore the illustrative 3D demo" in html
+    assert "See a live 3D trace" not in html
+    assert "Illustrative visualisation · not live data" in html
 
 
 def test_cinematic_hero_has_headline_badge_3d_scene_and_safe_fallbacks():
@@ -80,9 +115,25 @@ def test_report_page_serves_the_form():
     assert r.status_code == 200 and 'id="reportForm"' in r.text and "/dashboard/report.js" in r.text
 
 
+def test_resources_are_one_semantic_collection_with_unique_cards():
+    html = (FRONTEND / "home.html").read_text(encoding="utf-8")
+    sections = re.findall(r'<section\b[^>]*id="resources"[^>]*>(.*?)</section>', html, re.S)
+    assert len(sections) == 1
+    headings = re.findall(r'<h3>(.*?)</h3>', sections[0])
+    assert headings == [
+        "Investigation guides",
+        "Scam and phishing awareness",
+        "Official sources",
+        "How to read results",
+    ]
+    assert len(set(headings)) == 4
+    assert 'class="resources-grid"' in sections[0]
+    assert 'aria-hidden="true" inert' not in sections[0]
+
+
 def test_moving_rows_duplicate_items_without_extra_focus_targets():
     html = (FRONTEND / "home.html").read_text(encoding="utf-8")
-    assert html.count('class="cardmarq"') == 2 and 'aria-hidden="true" inert' in html
+    assert html.count('class="cardmarq"') == 1 and 'aria-hidden="true" inert' in html
     assert 'id="chainRow"' in html
 
 

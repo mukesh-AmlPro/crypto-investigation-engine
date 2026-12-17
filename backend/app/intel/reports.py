@@ -37,6 +37,19 @@ def _table(rows, widths, styles):
     return t
 
 
+def _format_trace_sample_value(value: dict) -> str:
+    asset = value.get("asset") or "asset"
+    amount = value.get("amount")
+    terminal = (f"{amount} {asset} terminal-transfer sample"
+                if amount is not None else f"terminal amount unavailable for {asset}")
+    seed = value.get("seed_outgoing_sample")
+    denominator = (f"{seed} {asset} seed outgoing sample"
+                   if seed not in (None, "") else "seed outgoing sample unavailable")
+    percentage = value.get("value_weight_pct")
+    weight = f"{percentage}% per-asset sample weight" if percentage is not None else "unweighted"
+    return f"{terminal} / {denominator} ({weight})"
+
+
 def build_pdf(profile: dict, *, trace: dict | None = None, notes: str = "", analyst: str = "", reference: str | None = None) -> tuple[bytes, dict]:
     reference = reference or "RPT-" + datetime.now(timezone.utc).strftime("%Y%m%d") + "-" + uuid.uuid4().hex[:8].upper()
     evidence = {"profile": profile, "trace": trace}
@@ -92,6 +105,23 @@ def build_pdf(profile: dict, *, trace: dict | None = None, notes: str = "", anal
         rows.append(["Note", sc["note"]])
     for d in (profile.get("exposure") or {}).get("direct_sanctioned", []):
         rows.append(["Direct exposure", f"{d['address']} ({d['classification']}: {', '.join(d['entities'])})"])
+    trace_exposure = profile.get("trace_exposure") or {}
+    for item in trace_exposure.get("findings", []):
+        values = "; ".join(
+            _format_trace_sample_value(v)
+            for v in item.get("value_by_asset", [])
+        ) or "No comparable terminal amount"
+        evidence_txs = ", ".join(tx for v in item.get("value_by_asset", []) for tx in v.get("tx_hashes", []))
+        rows.append([f"Indirect exposure (hop {item.get('hop')})",
+                     f"{item.get('address')} | {item.get('classification')} | path {' → '.join(item.get('path') or [])} | "
+                     f"{values} | evidence tx: {evidence_txs or 'not available'}"])
+    if trace_exposure:
+        rows.append(["Trace sources", "; ".join(
+            f"{src.get('source')}: {src.get('source_url')}" if src.get("source_url") else str(src.get("source") or "source metadata unavailable")
+            for src in trace_exposure.get("sources", [])
+        ) or "Source metadata unavailable"])
+        rows.append(["Trace coverage", f"{trace_exposure.get('status')} · up to {trace_exposure.get('max_hops')} hops. "
+                     + str(trace_exposure.get('note') or "")])
     s.append(_table([["Item", "Detail"]] + rows, [40 * mm, W - 40 * mm], styles))
 
     s.append(_p("4. Risk factors", h2))

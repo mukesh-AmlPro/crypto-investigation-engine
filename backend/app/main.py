@@ -23,10 +23,12 @@ from app.chains.routes import router as chains_router
 from app.intel.routes import router as intel_router
 from app.intel.labels import router as labels_router
 from app.intel.asset_registry import router as asset_registry_router
+from app.intel.label_divergence import router as label_divergence_router
 from app.intel.workspace import router as workspace_router
 from app.intel.history_export import router as history_router
 from app.intel.playbooks import router as playbooks_router
 from app.intel.monitoring import router as monitoring_router
+from app.intel.monitoring_groups import router as monitoring_groups_router
 from app.intel.alert_channels import router as alert_channels_router
 from app.intel.analytics import router as analytics_router
 from app.intel.org_lists import router as org_lists_router
@@ -58,8 +60,10 @@ from app.platform_settings import router as settings_router
 from app.case_management import router as case_router, initialize_case_store
 from app.auth import router as auth_router, initialize_auth_store
 from app.api_tokens import router as api_tokens_router
+from app.passkeys import router as passkeys_router
 from app.audit import initialize_audit_store
 from app.audit_routes import router as audit_router
+from app.client_export_audit import router as client_export_audit_router
 from app.development_progress import router as development_progress_router
 from app.entitlements import router as entitlements_router, admin_router as entitlements_admin_router, initialize_entitlements
 from app.evidence_vault import router as evidence_router, initialize_vault_store
@@ -151,10 +155,12 @@ app.include_router(chains_router, prefix=settings.API_PREFIX, dependencies=block
 app.include_router(intel_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(labels_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(asset_registry_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
+app.include_router(label_divergence_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(workspace_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(history_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(playbooks_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("playbooks")])
 app.include_router(monitoring_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
+app.include_router(monitoring_groups_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(alert_channels_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("alert_channels")])
 app.include_router(analytics_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("analytics")])
 app.include_router(org_lists_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
@@ -189,9 +195,11 @@ app.include_router(evidence_router)
 app.include_router(case_router)
 app.include_router(auth_router)
 app.include_router(api_tokens_router)
+app.include_router(passkeys_router)
 from app.signup import router as signup_router  # noqa: E402
 app.include_router(signup_router)
 app.include_router(audit_router)
+app.include_router(client_export_audit_router)
 app.include_router(development_progress_router)
 app.include_router(entitlements_router)
 app.include_router(entitlements_admin_router)

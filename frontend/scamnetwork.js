@@ -43,7 +43,7 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     $('snForm').addEventListener('submit', go);
-    $('snJson').addEventListener('click', () => last && download(`amlpro-scam-network-${last.network}.json`, JSON.stringify(last, null, 2), 'application/json'));
+    $('snJson').addEventListener('click', () => last && download(`amlpro-scam-network-${last.network}.json`, JSON.stringify(last, null, 2), 'application/json', 'scam_analysis'));
     const onPage = () => { if ((location.hash || '').slice(1) === 'scam' && !$('snNet').options.length) fillNetworkSelect('snNet', false); };
     window.addEventListener('hashchange', onPage);
     const wait = setInterval(() => { if (typeof NETS !== 'undefined' && NETS.length) { clearInterval(wait); onPage(); } }, 500);

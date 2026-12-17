@@ -18,9 +18,16 @@ Every node and edge comes from retrieved transfers. Nothing is inferred or inven
 
 ## Auto-trace graph coverage and provenance
 
+Interactive auto-trace edges open their observed transaction evidence, including transaction hash, block when supplied, time, amount, provider source, and retrieval time. Keyboard users can focus an edge and press Enter or Space.
+
+Dashed continuation markers identify an unexpanded trace frontier or partial, unknown, or failed provider history. They link only to the address whose coverage needs review. They carry no destination, transaction hash, or asserted fund movement and must not be interpreted as an observed transfer.
+
+
 The wallet auto-trace graph displays retrieved-page coverage and a per-address provider provenance table. The table includes the address, page coverage state, returned transfer count, whether another history page is available, source URL, and retrieval time. The transfer table also carries source and retrieval time. A saved graph created before this metadata was introduced is explicitly marked as having no captured provider coverage metadata.
 
 The COMPLETE label is scoped to the provider's returned address-history page and must not be read as complete blockchain history or a complete investigation. Partial, unknown, failed, and paginated history remain visible for analyst review.
+
+A trace-wide 45-second budget now applies to an in-flight provider history request as well as to pagination between requests. If the remaining budget expires, the request is cancelled and the trace returns explicit partial coverage with a timeout reason; it does not claim that unreturned history was empty. Timeout classification uses whether the in-flight request task was cancelled, rather than comparing wall-clock scheduling at the deadline, so platform event-loop timing does not reclassify budget exhaustion as a provider timeout. Cross-page overlap removal includes available log, event and output indexes plus token and provider transfer identifiers in movement identity, preserving distinct indexed/tokenized movements in one transaction. When providers omit stable event indexes, identical-looking movements remain intrinsically ambiguous; the output does not establish that they are separate transfers.
 
 ## Path ranking and relationship types
 Ranking: directed flows first, then fewer hops, then paths whose weakest step has more transfers. Each step lists its transactions (hash, amount, time), and the intermediate wallets are named. Types:

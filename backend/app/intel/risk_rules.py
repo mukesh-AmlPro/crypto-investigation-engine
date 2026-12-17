@@ -171,3 +171,7 @@ def delete_rule(rule_id: str, user=Depends(require_roles(SUPER_ADMIN))):
             raise HTTPException(status_code=404, detail="Rule not found")
         db.execute("DELETE FROM risk_rules WHERE id=?", (rule_id,))
         audit.record(db, "risk_rule.deleted", actor=user, target_type="risk_rule", target_id=rule_id)
+
+
+from app.intel.risk_history import router as risk_history_router
+router.include_router(risk_history_router)

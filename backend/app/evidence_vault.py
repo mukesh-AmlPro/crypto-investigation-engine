@@ -10,6 +10,7 @@
   Deletion removes the ciphertext but keeps the metadata and hash for the record.
 """
 import hashlib
+import json
 import os
 import re
 import sqlite3
@@ -18,7 +19,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import Response
 from pydantic import BaseModel
@@ -26,7 +27,7 @@ from pydantic import BaseModel
 from app import audit, malware, upload_safety
 from app.auth import get_current_user, require_recent_authentication, require_roles
 from app.roles import SUPER_ADMIN
-from app.case_management import connect, ensure_case, record_event, utc_now
+from app.case_management import connect, ensure_case, insert_case_evidence, record_event, utc_now
 from app.crypto_utils import data_dir, decrypt_bytes, encrypt_bytes
 
 router = APIRouter(prefix="/api/v1/cases", tags=["Evidence Vault"])
@@ -158,6 +159,11 @@ def _read_and_verify(row: sqlite3.Row) -> tuple[bytes | None, dict[str, Any]]:
 def _record_verification(db: sqlite3.Connection, row: sqlite3.Row, result: dict[str, Any], user: dict, action: str):
     db.execute("UPDATE evidence_files SET last_verified_at=?, last_verification_result=? WHERE id=?",
                (utc_now(), result["status"], row["id"]))
+    verification_status = ("integrity_verified" if result["intact"] is True else
+                           "integrity_unavailable" if result["intact"] is None or result["status"] in {"missing", "deleted"}
+                           else "integrity_failed")
+    db.execute("UPDATE case_evidence SET verification_status=? WHERE id=?",
+               (verification_status, row["evidence_id"]))
     audit.record(db, action, actor=user, outcome="success" if result["intact"] is True else "failure",
                  target_type="evidence_file", target_id=row["id"],
                  details={"case_id": row["case_id"], "status": result["status"], "sha256": row["sha256"]})
@@ -218,9 +224,11 @@ async def upload_evidence_file(case_id: str, file: UploadFile = File(...),
         with connect() as db:
             ensure_vault_schema(db)
             ensure_case(db, case_id, user)
-            db.execute("INSERT INTO case_evidence VALUES (?,?,?,?,?,?,?,?)",
-                       (evidence_id, case_id, "file", label or filename, f"sha256:{digest}",
-                        description, user["email"], now))
+            insert_case_evidence(
+                db, evidence_id=evidence_id, case_id=case_id, evidence_type="file",
+                label=label or filename, reference=f"sha256:{digest}", description=description,
+                created_by=user["email"], created_at=now, retrieved_at=now,
+                verification_status="integrity_verified_at_capture")
             db.execute("""INSERT INTO evidence_files (id,case_id,evidence_id,tenant_id,original_filename,
                           declared_content_type,size_bytes,sha256,storage_key,uploaded_by,uploaded_by_user_id,
                           uploaded_at,retention_until,legal_hold,last_verified_at,last_verification_result,
@@ -330,3 +338,82 @@ def delete_evidence_file(case_id: str, file_id: str, user=Depends(require_roles(
         record_event(db, case_id, "evidence_file_deleted", user["email"],
                      {"file_id": file_id, "sha256": row["sha256"]}, user=user)
     return {"status": "deleted", "file_id": file_id, "metadata_retained": True}
+
+
+@router.post("/{case_id}/evidence/snapshots", status_code=201)
+async def create_investigation_snapshot(case_id: str, request: Request,
+                                        user=Depends(get_current_user)):
+    """Freeze a bounded canonical graph JSON document as encrypted case evidence."""
+    limit = max_upload_bytes()
+    content_length = request.headers.get("content-length", "")
+    if content_length.isdigit() and int(content_length) > limit:
+        raise HTTPException(status_code=413, detail="Investigation snapshot exceeds the configured size limit")
+    if request.headers.get("content-type", "").split(";", 1)[0].strip().lower() != "application/json":
+        raise HTTPException(status_code=415, detail="Investigation snapshot must use application/json")
+    with connect() as db:
+        case = ensure_case(db, case_id, user)
+        if case["status"] == "closed":
+            raise HTTPException(status_code=409, detail="Closed cases must be reopened before adding evidence")
+
+    chunks, size = [], 0
+    async for chunk in request.stream():
+        size += len(chunk)
+        if size > limit:
+            raise HTTPException(status_code=413, detail="Investigation snapshot exceeds the configured size limit")
+        chunks.append(chunk)
+    if not size:
+        raise HTTPException(status_code=400, detail="Investigation snapshot body is empty")
+    try:
+        payload = json.loads(b"".join(chunks))
+        graph = payload.get("graph") if isinstance(payload, dict) else None
+        if (not isinstance(payload, dict) or set(payload) != {"schema_version", "graph"} or
+                type(payload.get("schema_version")) is not int or payload["schema_version"] != 1 or
+                not isinstance(graph, dict) or not isinstance(graph.get("nodes"), list) or
+                not isinstance(graph.get("edges"), list)):
+            raise ValueError("invalid snapshot shape")
+        data = json.dumps({"schema_version": 1, "graph": graph}, sort_keys=True,
+                          separators=(",", ":"), ensure_ascii=False, allow_nan=False).encode("utf-8")
+    except (UnicodeDecodeError, UnicodeEncodeError, json.JSONDecodeError, TypeError, ValueError, RecursionError):
+        raise HTTPException(status_code=422, detail="Snapshot must contain schema_version 1 and a graph with nodes and edges") from None
+    if len(data) > limit:
+        raise HTTPException(status_code=413, detail="Canonical investigation snapshot exceeds the configured size limit")
+
+    digest = hashlib.sha256(data).hexdigest()
+    file_id, evidence_id = str(uuid.uuid4()), str(uuid.uuid4())
+    tenant = re.sub(r"[^A-Za-z0-9_-]", "_", case["tenant_id"]) or "default"
+    storage_key = f"{tenant}/{uuid.uuid4().hex[:2]}/{uuid.uuid4().hex}.enc"
+    path = _storage_path(storage_key)
+    _write_atomic(path, encrypt_bytes(data))
+    now = utc_now()
+    retention_until = (datetime.now(timezone.utc) + timedelta(days=retention_days())).isoformat()
+    try:
+        with connect() as db:
+            ensure_vault_schema(db)
+            case = ensure_case(db, case_id, user)
+            if case["status"] == "closed":
+                raise HTTPException(status_code=409, detail="Closed cases must be reopened before adding evidence")
+            insert_case_evidence(
+                db, evidence_id=evidence_id, case_id=case_id, evidence_type="investigation_snapshot",
+                label="Investigation snapshot", reference=f"sha256:{digest}",
+                description="Canonical graph snapshot (schema_version 1); download by evidence file id.",
+                created_by=user["email"], created_at=now, source="AMLPro graph snapshot",
+                captured_at=now, retrieved_at=now, verification_status="integrity_verified_at_capture",
+                limitations="Preserves the submitted graph; does not establish ownership or wrongdoing.")
+            db.execute("""INSERT INTO evidence_files (id,case_id,evidence_id,tenant_id,original_filename,
+                          declared_content_type,size_bytes,sha256,storage_key,uploaded_by,uploaded_by_user_id,
+                          uploaded_at,retention_until,legal_hold,last_verified_at,last_verification_result,
+                          scan_status,scanner)
+                          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,0,?,'intact','not_required','canonical_json')""",
+                       (file_id, case_id, evidence_id, case["tenant_id"], "investigation-snapshot.json",
+                        "application/json", len(data), digest, storage_key, user["email"], user["id"],
+                        now, retention_until, now))
+            db.execute("UPDATE cases SET updated_at=? WHERE id=?", (now, case_id))
+            record_event(db, case_id, "investigation_snapshot_frozen", user["email"],
+                         {"file_id": file_id, "evidence_id": evidence_id, "sha256": digest,
+                          "size_bytes": len(data), "schema_version": 1}, user=user)
+            row = db.execute("SELECT * FROM evidence_files WHERE id=?", (file_id,)).fetchone()
+    except Exception:
+        path.unlink(missing_ok=True)
+        raise
+    return {"snapshot_id": file_id, "evidence_id": evidence_id, "sha256": digest,
+            "size_bytes": len(data), "file": public_file(row)}

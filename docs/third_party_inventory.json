@@ -119,6 +119,15 @@
       "review_status": "UNREVIEWED",
       "evidence_url": null,
       "notes": "License and exact resolved version have not been independently recorded; do not treat this dependency as cleared."
+    },
+    {
+      "name": "webauthn",
+      "requirement": "webauthn==3.0.1",
+      "version_status": "PINNED",
+      "license_expression": null,
+      "review_status": "UNREVIEWED",
+      "evidence_url": null,
+      "notes": "Added for passkey step-up (S1.13). The requirement comment states BSD-3-Clause; licence not independently recorded here, do not treat as cleared."
     }
   ],
   "vendored_assets": [

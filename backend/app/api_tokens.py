@@ -209,7 +209,7 @@ async def token_wallet(network: str = Path(..., pattern=r"^[a-z0-9-]{2,40}$"),
                        address: str = Path(..., min_length=2, max_length=130),
                        pages: int = Query(default=2, ge=1, le=6),
                        user=Depends(require_scope("wallet:read"))):
-    result = await intel_routes.wallet_intelligence(network, address, pages, user)
+    result = await intel_routes.wallet_intelligence(network, address, pages, trace_hops=0, user=user)
     audit.record_standalone(
         "auth.api_token_wallet_read", actor=user, target_type="address",
         target_id=f"{network}:{address}",

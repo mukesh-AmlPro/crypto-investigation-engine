@@ -1,4 +1,4 @@
-# Risk Methodology (risk-0.3-real-case-calibration)
+# Risk Methodology (risk-0.4-trace-weighted-exposure)
 
 **Status: provisional design assumptions, not a validated scientific or regulatory standard.** A score is a triage indicator, never proof of wrongdoing.
 
@@ -7,7 +7,7 @@
 | Factor | Weight | How it is scored (0–100) |
 |---|---:|---|
 | Sanctions / confirmed illicit exposure | 25% | Confirmed match 100, potential match 70, historical (delisted) 40, none 0 |
-| Direct / indirect fund exposure | 20% | Direct transfer with sanctioned counterparty 100; with high-risk-labelled counterparty 60 |
+| Direct / indirect fund exposure | 20% | Direct sanctioned counterparty 100; direct high-risk-labelled counterparty 60; explicit trace findings use the highest supported base signal multiplied by sampled terminal transfer value divided by sampled seed outflow for the same asset. Indirect scores require numeric comparable amounts. |
 | Transaction behaviour | 15% | 20 per triggered behavioural indicator (+30 for possible layering), max 100; needs ≥5 dated transfers |
 | Address attribution | 15% | Highest label category risk × classification reliability |
 | Source reliability | 10% | 0 if complete history; 30 if ≥50 transfers sampled; 60 otherwise (uncertainty) |
@@ -17,6 +17,12 @@
 Label category risk: sanctioned 100, ransomware 95, darknet/hack 90, scam 85, mixer 80, law-enforcement seizure 60, gambling 30. Classification reliability: OFFICIALLY CONFIRMED 1.0, INDEPENDENTLY VERIFIED 0.9, PUBLICLY REPORTED 0.7, COMMUNITY LABEL 0.5, HEURISTIC 0.4, UNVERIFIED 0.25, USER-ADDED NOTE 0.
 
 Score = Σ(factor score × weight) rescaled over the factors that have data.
+
+### Trace-weighted indirect exposure (provisional)
+
+The wallet profile only performs the additional trace when the investigator requests it. For each indirect flagged path, AMLPro calculates a per-asset share using the amount on the terminal sampled transfer divided by the seed wallet's sampled outgoing amount for that same asset. The maximum supported signal score multiplied by that share is used for the exposure factor; direct exposure scoring remains unchanged and takes precedence. Confirmed sanctions match = 100, potential match = 70, historical exposure = 40; verified label signals use category score × label reliability. Amounts are deduplicated by transaction and asset, and percentages are capped at 100%.
+
+This is a bounded sample heuristic. It does not account for mixing, UTXO coin selection, fee changes, intermediate retained balances, swaps, price conversion, or shared liquidity. It must not be described as exact fund attribution or proof of control. Missing comparable amounts produce no weighted indirect score; partial trace coverage is disclosed.
 
 ## Overrides
 - Confirmed sanctions match → minimum 90 (Critical).
@@ -112,6 +118,9 @@ After deploying risk-0.3, the same addresses were scored again on production on 
 | Binance BTC cold wallet | Low (3) |
 
 All 11 addresses fall within their expected bands. The Bybit exploiter is not on the FBI list and carries no label, so it stays Medium. Its counterparties lead to High-labelled addresses.
+
+## Regression characterization
+The synthetic scoring contract fixtures are documented in [Risk calibration case register](RISK_CALIBRATION_CASES.md) and tested in `backend/tests/test_risk_calibration_cases.py`. They are not real-world labels and do not validate predictive performance or justify weight changes.
 
 ## Before production use
 Test known examples, review false positives and negatives, test indirect exposure, missing data and stale labels, record results in TEST_RESULTS.md and version any change to weights here.

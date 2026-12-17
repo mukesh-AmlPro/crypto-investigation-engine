@@ -463,8 +463,8 @@ function fcSelectEdge(key) {
   const fn = FC.nodes.get(e.from), tn = FC.nodes.get(e.to);
   p.innerHTML = `<div class="sectionhead"><div><h2 style="font-size:15px">${escapeHtml(fcTitle(fn))} → ${escapeHtml(fcTitle(tn))}</h2><small>${e.txs.length} transfer(s) on canvas · ${escapeHtml(netName(fn.net))}</small></div><button class="btn secondary" data-fc="close">✕</button></div>` +
     table(['Asset', 'Total', 'Count'], Object.entries(e.assets).map(([s, v]) => [escapeHtml(s), escapeHtml(fcAmt(v.sum)), v.count])) +
-    `<div class="mt">${table(['Time', 'Amount', 'Transaction', 'Source', 'Retrieved', ''], e.txs.map(t => [
-      escapeHtml(fmtTime(t.timestamp)), escapeHtml(t.amount + ' ' + t.asset), txLink(tNet(t), t.tx_hash),
+    `<div class="mt">${table(['Time', 'Block', 'Amount', 'Transaction', 'Source', 'Retrieved', ''], e.txs.map(t => [
+      escapeHtml(fmtTime(t.timestamp)), escapeHtml(String(t.block ?? t.block_number ?? 'Unverified')), escapeHtml(t.amount + ' ' + t.asset), txLink(tNet(t), t.tx_hash),
       escapeHtml(t.source || 'Unverified'), escapeHtml(t.retrieved_at ? fmtTime(t.retrieved_at) : 'Unverified'), `<button class="btn secondary" data-fcrmtx="${escapeHtml(fcKey(t))}">✕</button>`]))}</div>` +
     `<div class="formrow mt"><button class="btn secondary" data-fc="rmedge">Remove edge</button></div><p class="hint">Edges show retrieved transfers only. A transfer does not establish ownership or control.</p>`;
 }
@@ -805,7 +805,7 @@ function fcExportObject() {
     nodes: [...FC.nodes.values()], transfers: [...FC.tx.values()], links: FC.links, memos: FC.memos, view: FC.view, collapsed: [...FC.collapsed],
     statement: 'Transfer source and retrieval time are recorded when available. Imported records require independent verification. Bridge links require bridge-contract evidence. Fund movement does not establish ownership or control.'};
 }
-$('fcJson').addEventListener('click', () => FC.seed && download(`amlpro-canvas-${FC.net}-${short(splitId(FC.seed)[1])}.json`, JSON.stringify(fcExportObject(), null, 2), 'application/json'));
+$('fcJson').addEventListener('click', () => FC.seed && download(`amlpro-canvas-${FC.net}-${short(splitId(FC.seed)[1])}.json`, JSON.stringify(fcExportObject(), null, 2), 'application/json', 'fund_flow_canvas'));
 $('fcImport').addEventListener('click', () => $('fcFile').click());
 $('fcFile').addEventListener('change', async () => {
   const f = $('fcFile').files[0]; if (!f) return;
@@ -856,7 +856,7 @@ $('fcPng').addEventListener('click', () => {
     const who = (typeof signedInUser !== 'undefined' && signedInUser && signedInUser.email) ? ` · exported by ${signedInUser.email}` : '';
     const digest = ($('fcDigest') && $('fcDigest').textContent) ? ' · ' + $('fcDigest').textContent.replace(/ \(same in.*$/, '') : '';
     ctx.fillStyle = '#8fa6c4'; ctx.font = '20px sans-serif'; ctx.fillText(`AMLPro · ${netName(FC.net)} · ${new Date().toISOString()}${who}${digest} · retrieved records only`, 20, h - 20);
-    c.toBlob(b => { const u = URL.createObjectURL(b); const a = document.createElement('a'); a.href = u; a.download = `amlpro-canvas-${FC.net}.png`; a.click(); URL.revokeObjectURL(u); }); };
+    c.toBlob(b => { if (b) downloadBlob(b, `amlpro-canvas-${FC.net}.png`, 'fund_flow_canvas_image'); }); };
   img.src = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(new XMLSerializer().serializeToString(svg))));
 });
 $('fcTransfers').addEventListener('click', e => { const f = e.target.closest('[data-fcfocus]'); if (f && FC.nodes.has(f.dataset.fcfocus)) { const n = FC.nodes.get(f.dataset.fcfocus);

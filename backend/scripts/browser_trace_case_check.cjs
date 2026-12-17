@@ -48,13 +48,17 @@ async function checkTraceReport() {
       };
       W = {profile, rows: [], page: 0, cursor: null};
       location.hash = '#' + document.getElementById('wAssistant').closest('[data-page]').dataset.page;
+      await openCase(caseId);
       renderWallet(profile);
     }, id);
 
-    await page.getByText('Browser fixture lead', {exact: false}).click();
+    assert.equal(await page.evaluate(() => selectedCaseId), id, 'The browser fixture must have an active case before saving the finding');
+    await page.locator('#wAssistant details.ind > summary').filter({hasText: 'Browser fixture lead'}).click();
+    const addFinding = page.getByRole('button', {name: 'Add finding to case'});
+    assert.equal(await addFinding.isEnabled(), true, 'The evidence-backed finding action must be enabled');
     const posted = page.waitForResponse(response => response.request().method() === 'POST' &&
       new URL(response.url()).pathname === '/api/v1/cases/' + id + '/findings');
-    await page.getByRole('button', {name: 'Add finding to case'}).click();
+    await addFinding.click();
     assert.equal((await posted).status(), 201);
     const report = await page.request.get(base + '/api/v1/cases/' + id + '/report?format=json');
     assert.equal(report.status(), 200);

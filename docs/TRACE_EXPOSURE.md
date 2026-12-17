@@ -1,0 +1,7 @@
+# Trace-weighted wallet exposure (S3.8 partial)
+
+The wallet investigation page provides an explicit optional “Calculate indirect exposure (2-hop trace)” action. It triggers a second, metered read-only trace request and then recalculates the wallet exposure risk factor using the returned trace evidence. Wallet profiles and ordinary search remain unchanged unless the investigator requests this trace. PDF reports that include tracing use the same summary and risk factor.
+
+Direct exposure remains separately scored. Indirect findings retain their path, hop count, classification, source trace, and evidence transaction hashes. The per-asset sampled value weight compares the sum of unique terminal transfer amounts with the seed wallet's sampled outgoing amount for the same asset, capped at 100%. The factor uses the highest supported signal score multiplied by that per-asset share. No price conversion or cross-asset aggregation is performed.
+
+The result is a bounded triage estimate, not proof of ownership, control, retained balance, or exact fungible flow. It does not model mixing, UTXO selection, fees, swaps, shared liquidity, or asset price changes. Partial or unknown provider coverage remains visible, and flagged paths without comparable numeric amounts are not given a weighted score. S3.8 remains in progress pending broader calibration, value-weighting validation, and end-to-end acceptance.

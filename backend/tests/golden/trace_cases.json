@@ -1,0 +1,185 @@
+[
+  {
+    "id": "TRACE-GOLDEN-001",
+    "kind": "known_path_complete",
+    "description": "Synthetic two-hop path with complete fixture histories.",
+    "network": "bitcoin",
+    "seed": "test:seed",
+    "target": "test:target",
+    "max_hops": 2,
+    "histories": {
+      "test:seed": {
+        "complete": true,
+        "items": [
+          {
+            "tx": "fixture-001",
+            "from": "test:seed",
+            "to": "test:middle",
+            "amount": "10"
+          }
+        ]
+      },
+      "test:middle": {
+        "complete": true,
+        "items": [
+          {
+            "tx": "fixture-002",
+            "from": "test:middle",
+            "to": "test:target",
+            "amount": "9"
+          }
+        ]
+      }
+    },
+    "expected_paths": [
+      [
+        "test:seed",
+        "test:middle",
+        "test:target"
+      ]
+    ],
+    "expected_target_found": true,
+    "expected_coverage": "COMPLETE",
+    "expected_hops": 2
+  },
+  {
+    "id": "TRACE-GOLDEN-002",
+    "kind": "missing_history",
+    "description": "Incomplete provider history must not be reported as a complete trace.",
+    "network": "bitcoin",
+    "seed": "test:seed",
+    "target": "test:missing-target",
+    "max_hops": 2,
+    "histories": {
+      "test:seed": {
+        "complete": false,
+        "next_cursor": "fixture-next",
+        "items": [
+          {
+            "tx": "fixture-003",
+            "from": "test:seed",
+            "to": "test:middle",
+            "amount": "5"
+          }
+        ]
+      },
+      "test:middle": {
+        "complete": true,
+        "items": []
+      }
+    },
+    "expected_paths": [],
+    "expected_target_found": false,
+    "expected_coverage": "PARTIAL",
+    "expected_hops": null
+  },
+  {
+    "id": "TRACE-GOLDEN-003",
+    "kind": "ambiguous_paths",
+    "description": "Two evidence-supported routes reach the same target; either shortest route is acceptable.",
+    "network": "bitcoin",
+    "seed": "test:seed",
+    "target": "test:target",
+    "max_hops": 2,
+    "histories": {
+      "test:seed": {
+        "complete": true,
+        "items": [
+          {
+            "tx": "fixture-004",
+            "from": "test:seed",
+            "to": "test:left",
+            "amount": "7"
+          },
+          {
+            "tx": "fixture-005",
+            "from": "test:seed",
+            "to": "test:right",
+            "amount": "6"
+          }
+        ]
+      },
+      "test:left": {
+        "complete": true,
+        "items": [
+          {
+            "tx": "fixture-006",
+            "from": "test:left",
+            "to": "test:target",
+            "amount": "4"
+          }
+        ]
+      },
+      "test:right": {
+        "complete": true,
+        "items": [
+          {
+            "tx": "fixture-007",
+            "from": "test:right",
+            "to": "test:target",
+            "amount": "3"
+          }
+        ]
+      }
+    },
+    "expected_paths": [
+      [
+        "test:seed",
+        "test:left",
+        "test:target"
+      ],
+      [
+        "test:seed",
+        "test:right",
+        "test:target"
+      ]
+    ],
+    "expected_target_found": true,
+    "expected_coverage": "COMPLETE",
+    "expected_hops": 2
+  },
+  {
+    "id": "TRACE-GOLDEN-004",
+    "kind": "known_backward_path_complete",
+    "description": "Synthetic two-hop backward path with complete fixture histories.",
+    "network": "bitcoin",
+    "direction": "backward",
+    "seed": "test:seed",
+    "target": "test:origin",
+    "max_hops": 2,
+    "histories": {
+      "test:seed": {
+        "complete": true,
+        "items": [
+          {
+            "tx": "fixture-008",
+            "from": "test:middle",
+            "to": "test:seed",
+            "amount": "8"
+          }
+        ]
+      },
+      "test:middle": {
+        "complete": true,
+        "items": [
+          {
+            "tx": "fixture-009",
+            "from": "test:origin",
+            "to": "test:middle",
+            "amount": "7"
+          }
+        ]
+      }
+    },
+    "expected_paths": [
+      [
+        "test:seed",
+        "test:middle",
+        "test:origin"
+      ]
+    ],
+    "expected_hops": 2,
+    "expected_target_found": true,
+    "expected_coverage": "COMPLETE"
+  }
+]

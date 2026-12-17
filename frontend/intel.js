@@ -141,7 +141,7 @@ $('quickForm').addEventListener('submit', async e => {
 
 // ------------------------------------------------------------------ wallet intelligence
 $('walletForm').addEventListener('submit', e => { e.preventDefault(); investigateWallet($('walletNetwork').value, $('walletAddress').value.trim()); });
-async function investigateWallet(network, address) {
+async function investigateWallet(network, address, traceHops = 0) {
   location.hash = '#wallet'; $('walletAddress').value = address;
   if (!network) {
     const d = await api('/api/v1/chains/detect/' + encodeURIComponent(address)).catch(e => ({candidates: [], error: e.message}));
@@ -153,7 +153,7 @@ async function investigateWallet(network, address) {
   $('walletGo').disabled = true; $('walletGo').textContent = 'Investigating…';
   msg($('walletMessage'), `Retrieving ${netName(network)} data, screening and analysing…`, '');
   try {
-    const p = await api(`/api/v1/intel/wallet/${encodeURIComponent(network)}/${encodeURIComponent(address)}?pages=${$('walletPages').value}`);
+    const p = await api(`/api/v1/intel/wallet/${encodeURIComponent(network)}/${encodeURIComponent(address)}?pages=${$('walletPages').value}&trace_hops=${traceHops}`);
     W = {profile: p, rows: p.transfers || [], page: 0, cursor: p.coverage.next_cursor};
     renderWallet(p); $('walletMessage').classList.add('hidden');
   } catch (err) { msg($('walletMessage'), err.message, 'error'); $('walletResult').classList.add('hidden'); }
@@ -188,6 +188,35 @@ async function stablecoinFreezeFor(network, address) {
     box.innerHTML = `<p class="hint">Stablecoin freeze status unavailable: ${esc(e.message || e)}</p>`;
   }
 }
+function formatTraceSampleValue(v) {
+  const amount = v && v.amount != null ? `${v.amount} ${v.asset || 'asset'}` : 'amount unavailable';
+  const denominator = v && v.seed_outgoing_sample != null && v.seed_outgoing_sample !== ''
+    ? `${v.seed_outgoing_sample} ${v.asset || 'asset'} seed outgoing sample`
+    : 'seed outgoing sample unavailable';
+  const weight = v && v.value_weight_pct != null ? ` · ${v.value_weight_pct}% per-asset sample weight` : ' · unweighted';
+  return `${amount} terminal-transfer sample / ${denominator}${weight}`;
+}
+function renderTraceExposure(network, trace) {
+  const findings = Array.isArray(trace.findings) ? trace.findings : [];
+  const rows = findings.map(f => [
+    addrLink(network, f.address),
+    esc([f.classification, ...(f.labels || [])].filter(Boolean).join(' · ') || 'Flagged in trace sample'),
+    esc(f.hop),
+    esc((f.value_by_asset || []).map(formatTraceSampleValue).join('; ') || 'No comparable amount'),
+    (f.value_by_asset || []).flatMap(v => v.tx_hashes || []).map(hash => txLink(network, hash)).join(', ') || '—'
+  ]);
+  const sources = (trace.sources || []).map(s => {
+    const name = esc(s.source || 'Provider');
+    return s.source_url && /^https:\/\//i.test(s.source_url)
+      ? `<a class="link" href="${esc(s.source_url)}" target="_blank" rel="noopener noreferrer">${name}</a>` : name;
+  }).join(', ') || 'Source metadata unavailable';
+  return '<section class="mt"><h3 style="font-size:12px">Indirect trace exposure</h3>' +
+    `<p class="hint">Trace coverage: ${esc(trace.status)} · up to ${esc(trace.max_hops)} hops. ${esc(trace.note || '')}</p>` +
+    `<p class="hint">Trace sources: ${sources}</p>` +
+    (findings.length ? table(['Address', 'Observed indicator', 'Hops', 'Sample value weight', 'Evidence transactions'], rows) :
+      '<p class="notice">No flagged indirect counterparties were found in this retrieved trace sample. Partial coverage can omit paths.</p>') +
+    '</section>';
+}
 function renderWallet(p) {
   $('walletResult').classList.remove('hidden');
   $('wTitle').textContent = `${p.network_name} wallet`; $('wAddress').textContent = p.address;
@@ -200,7 +229,7 @@ function renderWallet(p) {
   // Risk
   const r = p.risk; $('wRiskBadge').className = badgeClass(r.band);
   $('wRiskBadge').textContent = r.band + (r.score != null ? ` · ${r.score}` : '');
-  const FACTOR = {sanctions: 'Sanctions', exposure: 'Direct exposure', behaviour: 'Behaviour', attribution: 'Attribution',
+  const FACTOR = {sanctions: 'Sanctions', exposure: 'Direct / trace exposure', behaviour: 'Behaviour', attribution: 'Attribution',
     source_reliability: 'Data coverage', relationships: 'Relationships', recency: 'Recency'};
   $('wRisk').innerHTML = table(['Factor', 'Weight', 'Score', 'Explanation'], r.factors.map(f =>
     [esc(FACTOR[f.factor] || f.factor), f.weight + '%', f.available ? esc(f.score) : 'n/a', esc(String(f.explanation).replace(/\b([a-z]+)_([a-z_]+)\b/g, (m) => m.replace(/_/g, ' ')))])) +
@@ -220,7 +249,11 @@ function renderWallet(p) {
       : `<span class="${sancClass(ex.classification)}">${esc(ex.classification)}</span>`) + `</p>` +
     (ex.direct_sanctioned.length ? table(['Counterparty', 'Result', 'Entity'], ex.direct_sanctioned.map(d => [addrLink(p.network, d.address), esc(d.classification), esc(d.entities.join(', '))])) : '') +
     (ex.direct_high_risk.length ? '<p class="hint">High-risk labelled counterparties:</p>' + table(['Counterparty', 'Labels'], ex.direct_high_risk.map(d => [addrLink(p.network, d.address), esc(d.labels.join(', '))])) : '') +
-    `<p class="hint">${esc(ex.indirect)}</p>` + '<div id="wFreeze" aria-live="polite"></div>';
+    `<p class="hint">${esc(ex.indirect)}</p>` +
+    (p.trace_exposure ? renderTraceExposure(p.network, p.trace_exposure) :
+      '<button class="btn secondary" type="button" id="wTraceExposure">Calculate indirect exposure (2-hop trace)</button><p class="hint">Optional additional public-source history queries. This does not establish ownership or complete history.</p>') +
+    '<div id="wFreeze" aria-live="polite"></div>';
+  if (!p.trace_exposure) $('wTraceExposure').addEventListener('click', () => investigateWallet(p.network, p.address, 2));
   stablecoinFreezeFor(p.network, p.address);
   // Balances & volumes
   $('wBalSource').textContent = bal.source ? `${bal.source} · ${fmtTime(bal.retrieved_at)}` : '';
@@ -271,14 +304,19 @@ function renderWallet(p) {
   if ($('wApprovalsOut')) $('wApprovalsOut').textContent = 'Press Check approvals (EVM networks only).';
   if ($('wClusterOut')) $('wClusterOut').textContent = 'Press Find related wallets (UTXO and EVM networks).';
   // Labels & coverage
-  $('wLabels').innerHTML = p.labels.length ? table(['Label', 'Classification', 'Source', 'Confidence'], p.labels.map(l => [esc(l.label), esc(l.classification), l.source_url ? `<a class="link" href="${esc(l.source_url)}" target="_blank" rel="noopener">${esc(l.source)}</a>` : esc(l.source), esc(l.confidence)])) : '<p class="hint">No labels. Absence of a label is not evidence of low risk.</p>';
+  $('wLabels').innerHTML = window.AMLProLabelEvidence
+    ? window.AMLProLabelEvidence.render(p.labels)
+    : (p.labels.length ? table(['Label', 'Classification', 'Source', 'Confidence'], p.labels.map(l => [esc(l.label), esc(l.classification), l.source_url ? `<a class="link" href="${esc(l.source_url)}" target="_blank" rel="noopener">${esc(l.source)}</a>` : esc(l.source), esc(l.confidence)])) : '<p class="hint">No labels. Absence of a label is not evidence of low risk.</p>');
   const freshness = p.data_freshness || {};
   const retrievalRows = (freshness.source_retrievals || []).map(x => [
     esc(x.data_kind || '—'),
     x.source_url ? `<a class="link" href="${esc(x.source_url)}" target="_blank" rel="noopener">${esc(x.source || x.source_url)}</a>` : esc(x.source || '—'),
     esc(fmtTime(x.retrieved_at))
   ]);
-  $('wCoverage').innerHTML = `<p><b>History:</b> ${cov.complete_history ? 'complete' : 'partial'} · ${cov.pages_fetched} page(s) · ${cov.transfers} transfers${cov.more_available ? ' · more available' : ''}</p>` +
+  const historyState = cov.history_error ? 'retrieval error'
+    : cov.more_available || cov.next_cursor || cov.complete_history === false ? 'partial'
+    : cov.complete_history === true ? 'provider-reported complete' : 'completeness unknown';
+  $('wCoverage').innerHTML = `<p><b>Initial history:</b> ${historyState} · ${cov.pages_fetched} page(s) · ${cov.transfers} transfers${cov.more_available ? ' · more available' : ''}</p>` +
     (cov.history_error ? `<div class="message error">${esc(cov.history_error)}</div>` : '') + `<p class="hint">${esc(cov.coverage_note)}</p>` +
     `<p><b>Report assembled:</b> ${esc(fmtTime(freshness.assembled_at || p.generated_at))}</p>` +
     `<p><b>Latest provider retrieval:</b> ${esc(fmtTime(freshness.retrieved_at))} · Cache TTL: ${esc(freshness.cache_ttl_seconds ?? '—')}s</p>` +
@@ -320,11 +358,29 @@ $('wPrev').addEventListener('click', () => { W.page = Math.max(0, W.page - 1); r
 $('wNext').addEventListener('click', () => { W.page += 1; renderTxRows(); });
 $('wTxRows').addEventListener('click', e => { const b = e.target.closest('[data-addtx]'); if (b) addReferenceToCase('transaction_hash', W.profile.network + ' transaction', b.dataset.addtx, 'From wallet investigation of ' + W.profile.address); });
 $('wMore').addEventListener('click', async () => {
-  if (!W.cursor) return; $('wMore').disabled = true;
+  const wallet = W, cursor = wallet.cursor, button = $('wMore');
+  if (!cursor || button.disabled) return;
+  button.disabled = true;
   try {
-    const d = await api(`/api/v1/chains/${W.profile.network}/address/${encodeURIComponent(W.profile.address)}/history?limit=50&cursor=${encodeURIComponent(W.cursor)}`);
-    W.rows = W.rows.concat(d.items); W.cursor = d.next_cursor; renderTxRows(); notify(`Loaded ${d.items.length} more transfers`, 'success');
-  } catch (e) { notify(e.message, 'error'); } finally { $('wMore').disabled = !W.cursor; }
+    const d = await api(`/api/v1/chains/${wallet.profile.network}/address/${encodeURIComponent(wallet.profile.address)}/history?limit=50&cursor=${encodeURIComponent(cursor)}`);
+    if (wallet !== W || wallet.cursor !== cursor) return;
+    if (!Array.isArray(d?.items) || d.items.some(item => !item || typeof item !== 'object' || Array.isArray(item))) {
+      notify('Invalid history page. The previous transfers were retained.', 'error');
+      return;
+    }
+    const next = d.next_cursor;
+    const invalid = next != null && (typeof next !== 'string' || !next.trim() || next === cursor);
+    if (window.AMLProHistoryCoverage) window.AMLProHistoryCoverage.attachPage($('wCoverage'), d);
+    wallet.rows = wallet.rows.concat(d.items);
+    wallet.cursor = invalid ? null : next;
+    renderTxRows();
+    if (invalid) notify('History pagination stopped because the continuation cursor was invalid or repeated. Coverage remains uncertain.', 'error');
+    else notify(`Loaded ${d.items.length} more transfers`, 'success');
+  } catch (e) {
+    if (wallet === W) notify(e.message, 'error');
+  } finally {
+    if (wallet === W) button.disabled = !wallet.cursor;
+  }
 });
 $('wWatch').addEventListener('click', () => addToWatch(W.profile.network, W.profile.address, 'watch'));
 $('wBookmark').addEventListener('click', () => addToWatch(W.profile.network, W.profile.address, 'bookmark'));
@@ -388,7 +444,7 @@ $('wPdf').addEventListener('click', async () => {
   catch (e) { notify(e.message, 'error'); } finally { $('wPdf').disabled = false; $('wPdf').textContent = 'PDF report'; }
 });
 $('wCsv').addEventListener('click', () => downloadGet(`/api/v1/intel/wallet/${W.profile.network}/${encodeURIComponent(W.profile.address)}/transfers.csv?pages=${$('walletPages').value}`, 'amlpro-transfers.csv').catch(e => notify(e.message, 'error')));
-$('wJson').addEventListener('click', () => download(`amlpro-${W.profile.network}-${short(W.profile.address)}.json`, JSON.stringify(W.profile, null, 2), 'application/json'));
+$('wJson').addEventListener('click', () => download(`amlpro-${W.profile.network}-${short(W.profile.address)}.json`, JSON.stringify(W.profile, null, 2), 'application/json', 'wallet_snapshot'));
 $('wLabelForm').addEventListener('submit', async e => {
   e.preventDefault();
   try { await api('/api/v1/labels', {method: 'POST', body: JSON.stringify({network: W.profile.network, address: W.profile.address, label: $('wLabelText').value})});
@@ -460,6 +516,15 @@ function renderTxSummary(tx, decoded = null) {
 }
 
 $('txForm').addEventListener('submit', e => { e.preventDefault(); investigateTx($('txNetwork').value, $('txHash').value.trim()); });
+function renderTransactionAssistant(assistant) {
+  const findings = assistant?.findings || [], evidence = new Map((assistant?.evidence || []).map(item => [item.id, item]));
+  $('txAssistant').innerHTML = '<div class="sectionhead"><div><h2>Evidence-grounded transaction summary</h2>' +
+    '<small>Deterministic summary of provider-returned fields; it does not infer ownership, intent, guilt or risk.</small></div></div>' +
+    (findings.length ? findings.map(f => `<div class="message"><b>${esc(f.title)}</b><p>${esc(f.statement)}</p>` +
+      `<small>Evidence: ${(f.evidence_ids || []).map(id => { const item = evidence.get(id); return item ? `${esc(id)} · ${esc(item.source)} · ${esc(item.network)} · ${esc(item.tx_hash)}` : esc(id); }).join('<br>')}</small></div>`).join('') :
+      '<p class="hint">No transaction explanation is available because the provider response did not contain sufficient network and transaction evidence.</p>') +
+    (assistant?.data_gaps || []).map(gap => `<p class="hint">Data limitation: ${esc(gap)}</p>`).join('');
+}
 async function investigateTx(network, hash) {
   location.hash = '#transaction'; $('txNetwork').value = network; $('txHash').value = hash;
   $('txLookup').disabled = true; msg($('txMessage'), `Retrieving transaction from ${netName(network)}…`, '');
@@ -492,6 +557,10 @@ async function investigateTx(network, hash) {
     $('txParties').insertAdjacentHTML('beforeend', '<h3 style="font-size:12px;margin-top:12px">Reviewed incident reports</h3>' + incidentTable(network, t.incident_matches, 'No accepted incident reports match this transaction or its parties.'));
     $('txRiskText').textContent = (t.risk.explanation || '') + ' ' + (t.risk.disclaimer || '');
     renderTxSummary(t);
+    renderTransactionAssistant(t.assistant);
+    if (globalThis.riskHistoryUi && typeof globalThis.riskHistoryUi.attachTransaction === 'function') {
+      globalThis.riskHistoryUi.attachTransaction(t);
+    }
     $('txRaw').textContent = JSON.stringify(t, null, 2); $('txRaw').classList.add('hidden');
   } catch (err) { msg($('txMessage'), err.message, 'error'); $('txResult').classList.add('hidden'); }
   finally { $('txLookup').disabled = false; }
@@ -641,6 +710,74 @@ $('txDefiBtn').addEventListener('click', async () => {
     }
   }
 });
+function executionReplayMarkup(data, network) {
+  const payload = data && typeof data === 'object' ? data : {};
+  const frames = Array.isArray(payload.calls) ? payload.calls : [];
+  const native = Array.isArray(payload.internal_transfers) ? payload.internal_transfers : [];
+  const tokens = Array.isArray(payload.token_transfers) ? payload.token_transfers : [];
+  const frameByIndex = new Map();
+  for (const frame of frames) {
+    if (!frame || !Number.isSafeInteger(frame.index) || frame.index < 0) continue;
+    // Keep repeated indexes ambiguous even if a later frame looks valid.
+    frameByIndex.set(frame.index, frameByIndex.has(frame.index) ? null : frame);
+  }
+  const nativeByIndex = new Map(), tokenByIndex = new Map();
+  let excluded = 0;
+  function attach(source, target) {
+    for (const transfer of source) {
+      const index = transfer && transfer.call_index;
+      const frame = Number.isInteger(index) ? frameByIndex.get(index) : null;
+      if (!frame || frame.reverted === true || transfer.reverted === true) { excluded += 1; continue; }
+      if (!target.has(index)) target.set(index, []);
+      target.get(index).push(transfer);
+    }
+  }
+  attach(native, nativeByIndex);
+  attach(tokens, tokenByIndex);
+  const link = address => address && network ? addrLink(network, address) : esc(address || 'unavailable');
+  const transferItems = (index) => {
+    const items = [];
+    for (const movement of nativeByIndex.get(index) || []) {
+      items.push('<li>Provider-reported effective internal native movement: ' + link(movement.from_address) + ' → ' +
+        link(movement.to_address) + ' · ' + esc(movement.amount ?? 'unavailable') + ' native</li>');
+    }
+    for (const transfer of tokenByIndex.get(index) || []) {
+      items.push('<li>Provider-reported ' + esc(transfer.standard || 'token Transfer event') + ' (raw amount): ' +
+        link(transfer.from_address) + ' → ' + link(transfer.to_address) + ' · ' + link(transfer.contract) +
+        ' · ' + esc(transfer.raw_amount ?? 'unavailable') + '</li>');
+    }
+    return items.length ? '<ul>' + items.join('') + '</ul>' : '';
+  };
+  const allIndexesAvailable = frames.every(frame => Number.isInteger(frame && frame.index));
+  const ordered = frames.slice();
+  if (allIndexesAvailable) ordered.sort((a, b) => a.index - b.index);
+  const steps = ordered.map(frame => {
+    const index = Number.isInteger(frame && frame.index) ? frame.index : 'unavailable';
+    const depth = Number.isInteger(frame && frame.depth) ? Math.max(0, Math.min(8, frame.depth)) : 0;
+    const reverted = frame && frame.reverted === true;
+    const status = reverted ? 'Reverted frame — effects did not take effect' : frame && frame.error ? 'Provider reported call error' : 'Provider trace frame';
+    const method = frame && frame.method_id ? esc(frame.method_id) : 'method unavailable';
+    const nativeValue = frame && frame.value_native != null && !/^0+(?:\.0+)?$/.test(String(frame.value_native))
+      ? '<span class="hint">· value ' + esc(frame.value_native) + ' native</span>' : '';
+    const error = frame && (frame.error || frame.revert_reason)
+      ? '<p class="hint">Provider error/revert: ' + esc([frame.error, frame.revert_reason].filter(Boolean).join(': ')) + '</p>' : '';
+    const logs = Number.isInteger(frame && frame.log_count) ? frame.log_count : null;
+    const logText = logs == null ? 'log count unavailable' : logs + ' provider log(s) attached';
+    const movements = reverted ? '' : transferItems(index);
+    return '<li class="execution-replay-step" data-call-index="' + esc(index) + '" style="margin-inline-start:' + (depth * 14) + 'px">' +
+      '<b>Frame ' + esc(index) + '</b> · parent ' + esc(frame && frame.parent_index != null ? frame.parent_index : '—') +
+      ' · depth ' + depth + ' · ' + esc(frame && frame.type || 'CALL') + ' · ' + esc(status) + '<br>' +
+      link(frame && frame.from) + ' → ' + link(frame && frame.to) + ' · method ' + method + ' ' + nativeValue +
+      '<p class="hint">' + esc(logText) + '</p>' + error + movements + '</li>';
+  }).join('');
+  const empty = !steps ? '<p class="hint">No provider call frames were returned. No execution replay or intermediate state is available.</p>' : '<ol>' + steps + '</ol>';
+  const limited = payload.truncated === true ? '<p class="message">Provider trace was truncated; the view contains only returned frames and movements.</p>' : '';
+  const excludedNote = excluded ? '<p class="hint">' + excluded + ' movement record(s) had no safe, non-reverted call-frame match and were excluded from the replay.</p>' : '';
+  return '<section class="execution-replay" aria-label="Provider execution evidence replay"><h3 style="font-size:14px;margin-top:14px">Observed execution steps</h3>' +
+    '<p class="hint">' + (allIndexesAvailable ? 'Ordered by provider call-frame index. ' : 'Provider frame order shown; one or more frame indexes are unavailable. ') + 'This is execution evidence, not a simulation. No intermediate balance/state snapshots are supplied; the state diff below is transaction-wide before/after only. Nested frames are not timestamps.</p>' +
+    limited + excludedNote + empty + '</section>';
+}
+
 $('txExecutionBtn').addEventListener('click', async () => {
   if (!TX) return;
   const button = $('txExecutionBtn'), panel = $('txExecution');
@@ -669,6 +806,7 @@ $('txExecutionBtn').addEventListener('click', async () => {
           x.index, x.parent_index == null ? '—' : x.parent_index, x.depth, esc(x.type), addrLink(TX.network, x.to),
           esc(x.method_id || '—'), Number(x.gas_used).toLocaleString(), x.gas_limit == null ? '—' : Number(x.gas_limit).toLocaleString()
         ])) + '</div>' + `<p class="hint">${esc(d.gas_profile_note)}</p>` : '<p class="hint">No provider-reported per-frame gas values are available.</p>') +
+      executionReplayMarkup(d, net) +
       '<div class="tablewrap">' + table(['#', 'Parent', 'Depth', 'Type', 'From', 'To', 'Native value', 'Gas used', 'Method', 'Error / revert'], rows) + '</div>' +
       (d.internal_transfers.length ? '<h3 style="font-size:14px;margin-top:14px">Internal native-value movements</h3>' +
         '<div class="tablewrap">' + table(['From', 'To', 'Amount', 'Call type', 'Method'], d.internal_transfers.map(x => [addrLink(TX.network, x.from_address), addrLink(TX.network, x.to_address), esc(x.amount), esc(x.type), esc(x.method_id || '—')])) + '</div>' : '') +
@@ -699,17 +837,35 @@ $('txExecutionBtn').addEventListener('click', async () => {
 });
 
 // ------------------------------------------------------------------ graph
-const G = {network: null, seed: null, nodes: new Map(), edges: [], view: {x: 0, y: 0, k: 1}, selected: null, highlight: new Set(), direction: 'forward', trace: null};
+const G = {network: null, seed: null, nodes: new Map(), edges: [], view: {x: 0, y: 0, k: 1}, selected: null, highlight: new Set(), direction: 'forward', trace: null, gaps: []};
+// Dashed endpoints represent trace limitations only; they never represent an observed transfer.
+function traceGapRecords(nodes) {
+  return (nodes || []).filter(n => n && n.address && (
+    n.expanded === false || ['PARTIAL', 'ERROR', 'UNKNOWN'].includes(n.history_coverage)
+  )).map(n => ({
+    address: n.address,
+    coverage: n.history_coverage || 'UNKNOWN',
+    source: n.source || null,
+    source_url: /^https?:\/\//i.test(n.source_url || '') ? n.source_url : null,
+    retrieved_at: n.retrieved_at || null,
+    reason: n.error
+      ? 'The provider request failed for this address; no next transfer is asserted.'
+      : n.expanded === false
+        ? 'The trace stopped before this address was expanded; no next transfer is asserted.'
+        : 'Provider-indexed history is partial or unknown; no next transfer is asserted.'
+  }));
+}
 function mergeTrace(t, parentAddr) {
   G.network = t.network; G.trace = t;
   t.nodes.forEach(n => { const ex = G.nodes.get(n.address);
     if (!ex) G.nodes.set(n.address, {...n, parent: n.address === t.seed ? (parentAddr ?? null) : (parentAddr || t.seed), hop: parentAddr ? (G.nodes.get(parentAddr)?.hop || 0) + n.hop : n.hop});
-    else Object.assign(ex, {labels: n.labels, sanctions: n.sanctions, flagged: n.flagged,
+    else Object.assign(ex, {labels: n.labels, sanctions: n.sanctions, flagged: n.flagged, expanded: n.expanded,
       history_coverage: n.history_coverage, history_complete: n.history_complete, source: n.source,
       source_url: n.source_url, retrieved_at: n.retrieved_at, returned_transfers: n.returned_transfers,
-      next_page_available: n.next_page_available, coverage_note: n.coverage_note}); });
+      next_page_available: n.next_page_available, coverage_note: n.coverage_note, error: n.error}); });
   const keys = new Set(G.edges.map(e => e.tx_hash + e.from + e.to + e.asset));
   t.edges.forEach(e => { if (!keys.has(e.tx_hash + e.from + e.to + e.asset)) G.edges.push(e); });
+  G.gaps = traceGapRecords([...G.nodes.values()]);
 }
 $('traceForm').addEventListener('submit', async e => {
   e.preventDefault();
@@ -740,7 +896,44 @@ function landedHtml(d) {
     (d.unlabelled_endpoints ? `<p class="hint">${esc(d.unlabelled_endpoints)} unlabelled end address(es) were not expanded; trace them further or add labels.</p>` : '') +
     `<p class="hint">${esc(d.note)}</p>`;
 }
+function pathExplanationHtml(explanation) {
+  if (!explanation) return '<p class="hint">Select a target address when running a trace to see path evidence.</p>';
+  const evidence = new Map((explanation.evidence || []).map(item => [item.id, item]));
+  const findings = (explanation.findings || []).map(f => {
+    const cited = (f.evidence_ids || []).map(id => evidence.get(id)).filter(Boolean);
+    const refs = cited.map(e => `<li><b>${esc(e.id)}</b> · ${esc(e.network)} · ${esc(e.tx_hash || 'transaction hash unavailable')} · ${esc(e.from_address || 'unknown sender')} → ${esc(e.to_address || 'unknown recipient')} · ${esc(e.amount ?? 'amount unavailable')} ${esc(e.asset || '')} · source: ${esc(e.source || 'unknown source')}</li>`).join('');
+    return `<div class="ind"><b>${esc(f.title)}</b><p>${esc(f.statement)}</p>${refs ? `<ul>${refs}</ul>` : '<p class="hint">No linked transfer evidence.</p>'}</div>`;
+  }).join('');
+  const withheld = (explanation.withheld || []).map(item => `<li>${esc(item.id)}: ${esc(item.reason)}</li>`).join('');
+  const gaps = (explanation.data_gaps || []).map(gap => `<li>${esc(gap)}</li>`).join('');
+  const empty = explanation.status === 'no_path_found'
+    ? '<p class="hint">No path was returned within the requested trace bounds. This is not proof that no connection exists.</p>'
+    : explanation.status === 'insufficient_evidence' ? '<p class="hint">No evidence-supported selected path is available.</p>' : '';
+  return `${empty}${findings}${withheld ? `<p><b>Withheld steps</b></p><ul>${withheld}</ul>` : ''}${gaps ? `<p><b>Coverage and data gaps</b></p><ul>${gaps}</ul>` : ''}<p class="hint">Observed value movement does not establish common ownership, control, intent, or criminality.</p>`;
+}
+function recordReconciliationHtml(r) {
+  if (!r) return '<p class="hint">Record reconciliation metadata is unavailable in this saved trace.</p>';
+  const rows = [
+    ['Provider records returned', r.provider_records_returned],
+    ['Non-object rows skipped', r.non_object_records_skipped],
+    ['Overlapping-page duplicates removed', r.overlapping_page_duplicates_removed],
+    ['Malformed direction rows', r.malformed_direction_records],
+    ['Rows excluded by trace direction', r.direction_filtered_records],
+    ['Rows excluded by asset', r.asset_filtered_records],
+    ['Rows excluded by amount', r.amount_filtered_records],
+    ['Rows excluded by date', r.date_filtered_records],
+    ['Rows excluded by endpoint', r.endpoint_filtered_records],
+    ['Repeated movements suppressed across histories', r.cross_history_duplicates_suppressed],
+    ['Movement rows included', r.movement_records_included],
+    ['Included rows without transaction hash', r.included_records_missing_transaction_hash],
+    ['Reconciled returned rows', r.reconciled_records],
+    ['Unaccounted returned rows', r.unaccounted_records],
+  ].map(([label, count]) => [esc(label), esc(count ?? 'Unavailable')]);
+  const state = r.complete === true ? 'Returned rows reconciled' : 'Returned rows not fully reconciled';
+  return `<details><summary>${esc(state)}</summary>${table(['Record accounting', 'Count'], rows)}<p class="hint">${esc(r.note || 'Counts cover fetched provider pages only; they do not establish complete chain history or unique fund continuity.')}</p></details>`;
+}
 function renderTraceTables(t) {
+  if ($('gPathExplanation')) $('gPathExplanation').innerHTML = pathExplanationHtml(t.path_explanation);
   if ($('gLanded')) $('gLanded').innerHTML = landedHtml(t.destinations);
   $('gExposure').innerHTML = t.exposures.length ? table(['Address', 'Exposure', 'Hop', 'Reason', 'Path'], t.exposures.map(x => [addrLink(G.network, x.address), `<span class="badge b-bad">${esc(x.exposure)}</span>`, x.hop, esc(x.sanctions + (x.labels.length ? ' · ' + x.labels.join(', ') : '')), esc((x.path || []).map(short).join(' → '))]))
     : `<p class="hint">No sanctioned or high-risk-labelled address reached${t.summary.sanctions_dataset ? '' : ' (no sanctions dataset loaded — screening incomplete)'}. No match does not mean safe.</p>`;
@@ -767,7 +960,7 @@ function renderTraceTables(t) {
             p.returned_transfers, p.next_page_available ? 'Yes' : 'No', esc(stopReasons(p)), source, esc(fmtTime(p.retrieved_at))];
         })) + '</details>' : '')
     : '<p class="hint">Provider coverage metadata is not present in this saved graph snapshot.</p>';
-  $('gSummary').innerHTML = `<div class="kv" style="grid-template-columns:repeat(2,1fr)"><div><small>Addresses</small><b>${s.addresses}</b></div><div><small>Transfers</small><b>${s.transfers}</b></div><div><small>Expanded</small><b>${s.expanded}</b></div><div><small>Truncated</small><b>${s.truncated ? 'Yes' : 'No'}</b></div></div>` + coverageHtml +
+  $('gSummary').innerHTML = `<div class="kv" style="grid-template-columns:repeat(2,1fr)"><div><small>Addresses</small><b>${s.addresses}</b></div><div><small>Transfers</small><b>${s.transfers}</b></div><div><small>Expanded</small><b>${s.expanded}</b></div><div><small>Truncated</small><b>${s.truncated ? 'Yes' : 'No'}</b></div></div>` + coverageHtml + recordReconciliationHtml(t.record_reconciliation) +
     (t.errors.length ? `<div class="message error">${t.errors.length} address(es) could not be queried: ${esc(t.errors[0].error)}</div>` : '') + t.limitations.map(l => `<p class="hint">• ${esc(l)}</p>`).join('');
   $('gEdges').innerHTML = table(['Hop', 'From', 'To', 'Asset', 'Amount', 'Time', 'Transaction', 'Source', 'Retrieved'], G.edges.map(e => [e.hop, addrLink(G.network, e.from), addrLink(G.network, e.to), esc(e.asset), esc(e.amount), esc(fmtTime(e.timestamp)), txLink(G.network, e.tx_hash), esc(e.source || 'Unknown'), esc(fmtTime(e.retrieved_at))]));
   const assets = [...new Set(G.edges.map(e => e.asset))];
@@ -792,10 +985,16 @@ function renderGraph(fit) {
   const edges = G.edges.filter(visible), shown = new Set([G.seed]); edges.forEach(e => { shown.add(e.from); shown.add(e.to); });
   const q = $('gSearch').value.trim().toLowerCase();
   let out = '<defs><marker id="arrow" viewBox="0 0 10 10" refX="22" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#a07a40"/></marker></defs>';
-  edges.forEach((e, i) => { const a = G.nodes.get(e.from), b = G.nodes.get(e.to); if (!a || !b) return;
-    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 - 18;
+  edges.forEach(e => { const a = G.nodes.get(e.from), b = G.nodes.get(e.to); if (!a || !b) return;
+    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 - 18, idx = G.edges.indexOf(e);
     const hl = G.highlight.has(e.from) && G.highlight.has(e.to);
-    out += `<path class="gedge ${hl ? 'hl' : ''} ${G.highlight.size && !hl ? 'dim' : ''}" d="M${a.x},${a.y} Q${mx},${my} ${b.x},${b.y}" marker-end="url(#arrow)"><title>${esc(e.amount + ' ' + e.asset + ' · ' + (e.timestamp || '') + ' · ' + e.tx_hash)}</title></path>`; });
+    const label = `${e.amount} ${e.asset} · ${e.timestamp || 'time unavailable'} · ${e.tx_hash}`;
+    out += `<g class="gedge ${hl ? 'hl' : ''} ${G.highlight.size && !hl ? 'dim' : ''}" data-edge="${idx}" role="button" tabindex="0" aria-label="Open transaction evidence: ${esc(label)}" style="cursor:pointer"><path d="M${a.x},${a.y} Q${mx},${my} ${b.x},${b.y}" marker-end="url(#arrow)"><title>${esc(label)}</title></path></g>`; });
+  G.gaps.filter(g => shown.has(g.address)).forEach((gap, i) => {
+    const n = G.nodes.get(gap.address); if (!n) return;
+    const x = n.x + 42, y = n.y + 30 + (i % 4) * 13;
+    out += `<g class="ggap" data-gap="${esc(gap.address)}" role="button" tabindex="0" aria-label="Open unresolved trace coverage for ${esc(gap.address)}" style="cursor:pointer"><path d="M${n.x + 13},${n.y} Q${x},${y} ${x + 28},${y}" fill="none" stroke="#e3ae54" stroke-width="2" stroke-dasharray="5 4"/><circle cx="${x + 28}" cy="${y}" r="8" fill="#241409" stroke="#e3ae54"/><text x="${x + 28}" y="${y + 4}" text-anchor="middle" fill="#e3ae54" font-size="11">?</text></g>`;
+  });
   G.nodes.forEach((n, a) => { if (!shown.has(a)) return;
     const fill = a === G.seed ? '#433e15' : n.flagged ? '#5a1f2c' : (n.labels || []).length ? '#44361e' : '#492f17';
     const stroke = a === G.seed ? '#4fe0b3' : n.flagged ? '#ff8fa3' : (n.labels || []).length ? '#f5c66d' : '#f2b544';
@@ -817,8 +1016,39 @@ function applyView(fit) {
   svg.addEventListener('mousedown', e => { if (!e.target.closest('[data-node]')) drag = {x: e.clientX - G.view.x, y: e.clientY - G.view.y}; });
   window.addEventListener('mousemove', e => { if (drag) { G.view.x = e.clientX - drag.x; G.view.y = e.clientY - drag.y; applyView(false); } });
   window.addEventListener('mouseup', () => drag = null);
-  svg.addEventListener('click', e => { const g = e.target.closest('[data-node]'); if (g) selectNode(g.dataset.node); });
+  const activate = e => {
+    const edge = e.target.closest('[data-edge]');
+    if (edge) { e.preventDefault(); return selectEdge(Number(edge.dataset.edge)); }
+    const gap = e.target.closest('[data-gap]');
+    if (gap) { e.preventDefault(); return selectTraceGap(gap.dataset.gap); }
+    const node = e.target.closest('[data-node]');
+    if (node) selectNode(node.dataset.node);
+  };
+  svg.addEventListener('click', activate);
+  svg.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    if (e.target.closest('[data-edge],[data-gap]')) { e.preventDefault(); activate(e); }
+  });
 })();
+function selectEdge(index) {
+  const e = G.edges[index]; if (!e) return;
+  const p = $('nodePanel'); p.classList.remove('hidden');
+  const sourceUrl = /^https?:\/\//i.test(e.source_url || '') ? `<a href="${esc(e.source_url)}" target="_blank" rel="noopener noreferrer">${esc(e.source || 'Source')}</a>` : esc(e.source || 'Unknown');
+  p.innerHTML = `<b>Observed transaction evidence</b><p>${esc(e.from)} → ${esc(e.to)}</p>` +
+    table(['Field', 'Evidence'], [
+      ['Transaction', txLink(G.network, e.tx_hash)], ['Block', esc(String(e.block ?? e.block_number ?? 'Unverified'))],
+      ['Time', esc(fmtTime(e.timestamp))], ['Amount', esc(String(e.amount ?? 'Unverified') + ' ' + String(e.asset || ''))],
+      ['Source', sourceUrl], ['Retrieved', esc(fmtTime(e.retrieved_at))]
+    ]) + '<p class="hint">This edge represents a retrieved transfer. It does not establish address ownership or control.</p>';
+}
+function selectTraceGap(address) {
+  const gap = G.gaps.find(g => g.address === address); if (!gap) return;
+  const p = $('nodePanel'); p.classList.remove('hidden');
+  const sourceUrl = gap.source_url ? `<a href="${esc(gap.source_url)}" target="_blank" rel="noopener noreferrer">${esc(gap.source || 'Provider source')}</a>` : esc(gap.source || 'Unknown');
+  p.innerHTML = `<b>Unresolved trace continuation</b><p class="mono">${esc(address)}</p><p>${esc(gap.reason)}</p>` +
+    table(['Coverage', 'Source', 'Last retrieved'], [[esc(gap.coverage), sourceUrl, esc(fmtTime(gap.retrieved_at))]]) +
+    '<p class="hint">Dashed marker only: no destination address, transaction hash, or fund movement is asserted.</p>';
+}
 function selectNode(a) {
   const n = G.nodes.get(a); G.selected = a; const p = $('nodePanel'); p.classList.remove('hidden');
   const inE = G.edges.filter(e => e.to === a).length, outE = G.edges.filter(e => e.from === a).length;
@@ -852,7 +1082,7 @@ function shortestPath(from, to) {
 function highlightPath(path) { G.highlight = new Set(path || []); renderGraph(false); if (!path) notify('No path between these nodes in the current graph', 'error'); }
 ['gAsset', 'gMin', 'gHop', 'gSearch'].forEach(id => $(id).addEventListener('input', () => G.seed && renderGraph(false)));
 $('gFit').addEventListener('click', () => G.seed && renderGraph(true));
-$('gJson').addEventListener('click', () => G.seed && download('amlpro-graph.json', JSON.stringify({network: G.network, seed: G.seed, nodes: [...G.nodes.values()], edges: G.edges, exported_at: new Date().toISOString()}, null, 2), 'application/json'));
+$('gJson').addEventListener('click', () => G.seed && download('amlpro-graph.json', JSON.stringify({network: G.network, seed: G.seed, nodes: [...G.nodes.values()], edges: G.edges, exported_at: new Date().toISOString()}, null, 2), 'application/json', 'investigation_graph'));
 $('gPng').addEventListener('click', () => {
   if (!G.seed) return; const svg = $('graphSvg').cloneNode(true); const w = $('graphWrap').clientWidth, h = $('graphWrap').clientHeight;
   svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); svg.setAttribute('width', w); svg.setAttribute('height', h);
@@ -860,7 +1090,7 @@ $('gPng').addEventListener('click', () => {
   style.textContent = '.gedge{stroke:#a07a40;stroke-width:1.4;fill:none}.gnode text{fill:#dcecff;font:10px sans-serif}.gnode circle{stroke-width:2}.hl circle,.gedge.hl{stroke:#ffd166}.dim{opacity:.18}';
   svg.insertBefore(style, svg.firstChild);
   const img = new Image(); img.onload = () => { const c = document.createElement('canvas'); c.width = w; c.height = h; const ctx = c.getContext('2d'); ctx.fillStyle = '#0d0b07'; ctx.fillRect(0, 0, w, h); ctx.drawImage(img, 0, 0);
-    c.toBlob(b => { const u = URL.createObjectURL(b); const a = document.createElement('a'); a.href = u; a.download = 'amlpro-graph.png'; a.click(); URL.revokeObjectURL(u); }); };
+    c.toBlob(b => { if (b) downloadBlob(b, 'amlpro-graph.png', 'investigation_graph'); }); };
   img.src = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(new XMLSerializer().serializeToString(svg))));
 });
 $('gSave').addEventListener('click', async () => {
@@ -956,7 +1186,7 @@ $('invDetail').addEventListener('click', async e => {
   try {
     if (b.dataset.invact === 'save') { await api('/api/v1/workspace/investigations/' + i.id, {method: 'PATCH', body: JSON.stringify({notes: $('invNotes').value})}); notify('Notes saved', 'success'); }
     if (b.dataset.invact === 'graph') { if (i.graph.kind === 'canvas') openCanvasFromInvestigation(i); else loadGraph(i.network, i.graph); }
-    if (b.dataset.invact === 'json') download(i.id + '.json', JSON.stringify(i, null, 2), 'application/json');
+    if (b.dataset.invact === 'json') download(i.id + '.json', JSON.stringify(i, null, 2), 'application/json', 'investigation_snapshot');
     if (b.dataset.invact === 'delete' && confirm('Request deletion of this saved investigation?')) {
       const response = await api('/api/v1/workspace/investigations/' + i.id, {method: 'DELETE'});
       if (applySavedInvestigationDeletionResponse($('invDetail'), response)) {
@@ -1063,6 +1293,13 @@ $('snScreenForm').addEventListener('submit', async e => { e.preventDefault();
 
 // ------------------------------------------------------------------ data transparency
 async function loadDataSources() {
+  $('dsHealth').innerHTML = '<p class="notice">Loading latest recorded network checks…</p>';
+  try {
+    const health = await api('/api/v1/chains/health');
+    $('dsHealth').innerHTML = window.AMLProSourceHealth.render(health.items);
+  } catch (_error) {
+    $('dsHealth').innerHTML = '<p class="notice">Network source health is unavailable right now.</p>';
+  }
   const d = await api('/api/v1/intel/data-sources');
   $('dsTable').innerHTML = table(['Source', 'Category', 'Network', 'Type', 'Terms / licence', 'Coverage', 'Update frequency', 'Last update', 'Status'], d.items.map(s => [s.url ? `<a class="link" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a>` : esc(s.name), esc(s.category), esc(s.network), esc(s.type),
     s.terms && /^https?:/.test(s.terms) ? `<a class="link" href="${esc(s.terms)}" target="_blank" rel="noopener">terms</a>` : esc(s.terms || '—'), esc(s.coverage || s.notes || '—'), esc(s.update_frequency), esc(fmtTime(s.last_update)), esc(s.status)]));

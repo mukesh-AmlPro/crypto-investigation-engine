@@ -1,5 +1,6 @@
 """Investigation intelligence API: wallet profile, transaction investigation,
 tracing, cross-chain correlation, sanctions, reports and data transparency."""
+import logging
 import re
 
 from fastapi import APIRouter, Depends, File, HTTPException, Path, Query, UploadFile
@@ -13,7 +14,7 @@ from app.chains.base import ChainError, now_iso
 from app.chains.registry import ORDER, UnknownNetwork, all_networks, get_adapter
 from app.chains.validation import InvalidAddress
 from app.db import connect
-from app.intel import account_clustering, clustering, crosschain, incidents, reports, risk, sanctions
+from app.intel import account_clustering, assistant, clustering, crosschain, incidents, reports, risk, risk_history, sanctions
 from app.intel.labels import labels_for
 from app.intel.label_usage import (label_ids_from_nodes,
                                    profile_label_ids, record_label_usage)
@@ -38,9 +39,37 @@ async def _guard(coro):
         raise HTTPException(status_code=exc.status_code, detail={"code": exc.code, "message": str(exc)})
 
 
+def _apply_trace_exposure(profile: dict, trace_result: dict) -> dict:
+    summary = risk.summarize_trace_exposure(trace_result)
+    if summary is None:
+        return profile
+    exposure = profile.setdefault("exposure", {})
+    exposure["trace"] = summary
+    if summary["findings"]:
+        if exposure.get("classification") == "No direct exposure found in sample":
+            exposure["classification"] = "Indirect exposure in retrieved trace sample"
+        exposure["indirect"] = (f"{len(summary['findings'])} indirect flagged counterparty finding(s) "
+                                f"in a {summary.get('status', 'unknown')} trace sample.")
+    profile["trace_exposure"] = summary
+    counterparties = profile.get("counterparties") or []
+    profile["risk"] = risk.wallet_risk(
+        sanctions=profile.get("sanctions") or {},
+        exposure=exposure,
+        behaviour=profile.get("behaviour"),
+        labels=profile.get("labels") or [],
+        counterparty_labels={c.get("address"): c.get("labels") or [] for c in counterparties},
+        coverage=profile.get("coverage") or {},
+        counterparties=counterparties,
+        last_seen=profile.get("last_seen_in_sample"),
+        trace_exposure=summary,
+    )
+    return profile
+
+
 @router.get("/wallet/{network}/{address}")
 async def wallet_intelligence(network: str = NET, address: str = Path(..., min_length=2, max_length=130),
-                              pages: int = Query(default=2, ge=1, le=6), user=Depends(get_current_user)):
+                              pages: int = Query(default=2, ge=1, le=6),
+                              trace_hops: int = Query(default=0, ge=0, le=4), user=Depends(get_current_user)):
     reservation = reserve_search(user, "wallet_searches")
     try:
         result = await _guard(build_profile(network, address, pages, user.get("tenant_id", "default")))
@@ -50,6 +79,16 @@ async def wallet_intelligence(network: str = NET, address: str = Path(..., min_l
         finish_search(reservation, False)
         raise
     finish_search(reservation, True)
+    if trace_hops:
+        trace_reservation = reserve_search(user, "wallet_searches")
+        try:
+            traced = await _guard(run_trace(network, address, direction="both", max_hops=trace_hops,
+                                            max_addresses=15, tenant_id=user.get("tenant_id", "default")))
+        except BaseException:
+            finish_search(trace_reservation, False)
+            raise
+        finish_search(trace_reservation, True)
+        result = _apply_trace_exposure(result, traced)
     return result
 
 
@@ -189,6 +228,15 @@ async def transaction_investigation(network: str = NET, tx_hash: str = Path(...,
     tx["parties"] = [{"address": p, "sanctions": screens[p]["classification"], "labels": labels.get(p, [])} for p in parties]
     tx["risk"] = risk.transaction_risk(tx["transfers"], screens, participants=parties) if dataset else {
         "band": "Insufficient data", "explanation": "No sanctions dataset ingested yet.", "disclaimer": risk.DISCLAIMER}
+    try:
+        risk_history.record_assessment(network, tx_hash, str(user.get("tenant_id") or "default"),
+                                       tx["risk"], scope="transaction")
+        tx["risk_history"] = {"status": "recorded", "scope": "transaction"}
+    except Exception:
+        logging.getLogger(__name__).exception("Transaction risk history could not be recorded")
+        tx["risk_history"] = {"status": "unavailable", "scope": "transaction",
+                              "note": "The transaction risk result is available; history could not be saved."}
+    tx["assistant"] = assistant.explain_transaction(tx)
     finish_search(reservation, True)
     return tx
 
@@ -296,6 +344,7 @@ async def trace_funds(payload: TraceIn, user=Depends(get_current_user)):
     with connect() as db:
         record_label_usage(db, label_ids_from_nodes(result.get("nodes")), user=user, surface="trace")
     finish_search(reservation, True)
+    result["path_explanation"] = assistant.explain_selected_path(result) if result.get("target") else None
     return result
 
 
@@ -406,6 +455,7 @@ async def wallet_report(payload: ReportIn, user=Depends(get_current_user)):
         with connect() as db:
             record_label_usage(db, label_ids_from_nodes(tr.get("nodes")), user=user, surface="trace")
         finish_search(trace_reservation, True)
+        profile = _apply_trace_exposure(profile, tr)
     pdf, meta = reports.build_pdf(profile, trace=tr, notes=payload.notes, analyst=user["email"])
     with connect() as db:
         report_labels = profile_label_ids(profile) | (label_ids_from_nodes(tr.get("nodes")) if tr else set())

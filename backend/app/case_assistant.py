@@ -22,7 +22,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from app.auth import get_current_user
-from app.case_management import ensure_case, record_event, utc_now
+from app.case_management import ensure_case, insert_case_evidence, record_event, utc_now
 from app.chains.registry import ORDER
 from app.chains.validation import InvalidAddress, validate
 from app.db import connect
@@ -273,10 +273,14 @@ def review_run(case_id: str, run_id: str, payload: ReviewIn, user=Depends(get_cu
                 if not e or e["tx_hash"] in have:
                     continue
                 have.add(e["tx_hash"])
-                db.execute("INSERT INTO case_evidence VALUES (?,?,?,?,?,?,?,?)",
-                           (str(uuid.uuid4()), case_id, "transaction", f"{e['network']} transaction ({eid}, run {run_id})",
-                            e["tx_hash"], f"Cited by accepted assistant finding '{f['title']}'. Source {e['source']}, "
-                                          f"retrieved {e['retrieved_at']}.", user["email"], now))
+                insert_case_evidence(
+                    db, evidence_id=str(uuid.uuid4()), case_id=case_id, evidence_type="transaction",
+                    label=f"{e['network']} transaction ({eid}, run {run_id})", reference=e["tx_hash"],
+                    description=f"Cited by accepted assistant finding '{f['title']}'. Source {e['source']}, "
+                                f"retrieved {e['retrieved_at']}.", created_by=user["email"], created_at=now,
+                    source=e["source"], retrieved_at=run["created_at"], verification_status="unverified",
+                    limitations="Provider-retrieved transaction evidence; source coverage and attribution are not independently verified.",
+                    linked_findings=[fid])
                 added += 1
             db.execute("INSERT INTO case_assistant_reviews VALUES (?,?,?,?,?,?,?,?,?)",
                        (str(uuid.uuid4()), run_id, case_id, fid, "accepted", "", note_id, user["email"], now))

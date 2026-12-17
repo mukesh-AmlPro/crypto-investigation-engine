@@ -23,7 +23,7 @@ async function fixture(role, denied = false) {
   vm.runInNewContext(script, {
     $: node, signedInUser: {role}, escapeHtml: String, fmtTime: String,
     table: (_, rows) => JSON.stringify(rows), window: {addEventListener() {}},
-    document: {addEventListener(_, callback) { callback(); }}, setInterval() {},
+    document: {addEventListener(_, callback) { callback(); }, querySelector: () => null}, setInterval() {},
     notify: (message, kind) => notifications.push([message, kind]),
     api: async (url, options) => {
       if (options) {
