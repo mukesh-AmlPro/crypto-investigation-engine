@@ -19,7 +19,9 @@ from app.roles import SUPER_ADMIN
 router = APIRouter(prefix="/api/v1/entitlements", tags=["Plans and usage"])
 admin_router = APIRouter(prefix="/api/v1/admin/entitlements", tags=["Plan administration"])
 
-PLANS = ("free", "pro", "business", "enterprise")
+# Owner decision 2026-12-17: only Free and Pro are offered until the system is ready for larger customers.
+PLANS = ("free", "pro")
+RETIRED_PLANS = ("business", "enterprise")
 METRICS = ("wallet_searches", "transaction_searches")
 
 
@@ -30,7 +32,7 @@ def period_key():
 def ensure_schema(db):
     db.executescript("""
     CREATE TABLE IF NOT EXISTS plan_entitlements (
-      plan TEXT PRIMARY KEY CHECK(plan IN ('free','pro','business','enterprise')),
+      plan TEXT PRIMARY KEY CHECK(plan IN ('free','pro')),
       wallet_searches INTEGER NOT NULL CHECK(wallet_searches >= 0),
       transaction_searches INTEGER NOT NULL CHECK(transaction_searches >= 0),
       updated_at TEXT NOT NULL
@@ -58,17 +60,36 @@ def ensure_schema(db):
     defaults = {
       "free": (int(os.getenv("AMLPRO_FREE_WALLET_SEARCHES", "10")), int(os.getenv("AMLPRO_FREE_TRANSACTION_SEARCHES", "20"))),
       "pro": (int(os.getenv("AMLPRO_PRO_WALLET_SEARCHES", "500")), int(os.getenv("AMLPRO_PRO_TRANSACTION_SEARCHES", "1000"))),
-      "business": (int(os.getenv("AMLPRO_BUSINESS_WALLET_SEARCHES", "5000")), int(os.getenv("AMLPRO_BUSINESS_TRANSACTION_SEARCHES", "10000"))),
-      "enterprise": (int(os.getenv("AMLPRO_ENTERPRISE_WALLET_SEARCHES", "20000")), int(os.getenv("AMLPRO_ENTERPRISE_TRANSACTION_SEARCHES", "50000"))),
     }
     for plan, (wallet, tx) in defaults.items():
         db.execute("INSERT OR IGNORE INTO plan_entitlements VALUES (?,?,?,?)", (plan,wallet,tx,now))
 
 
+def retire_unoffered_plans(db) -> list[dict]:
+    """Move investigators on a retired plan to Pro (audited) and drop the retired plan rows.
+
+    Databases created before 2026-12-17 still allow the old plan names in their CHECK constraint; this
+    keeps them in step with PLANS without rebuilding the tables."""
+    moved = [dict(r) for r in db.execute(
+        "SELECT a.user_id, a.plan, u.email, u.tenant_id FROM user_plan_assignments a LEFT JOIN users u ON u.id=a.user_id "
+        f"WHERE a.plan IN ({','.join('?' * len(RETIRED_PLANS))})", RETIRED_PLANS)]
+    now = datetime.now(timezone.utc).isoformat()
+    for row in moved:
+        db.execute("UPDATE user_plan_assignments SET plan='pro', updated_at=?, updated_by='system: plan retired' WHERE user_id=?",
+                   (now, row["user_id"]))
+        audit.record(db, "entitlements.user_plan_assigned", target_type="user", target_id=row["user_id"],
+                     tenant_id=row.get("tenant_id") or "default",
+                     details={"email": row.get("email"), "from": row["plan"], "to": "pro",
+                              "reason": "Business and Enterprise plans are not offered (owner decision 2026-12-17)"})
+    db.execute(f"DELETE FROM plan_entitlements WHERE plan IN ({','.join('?' * len(RETIRED_PLANS))})", RETIRED_PLANS)
+    return moved
+
+
 def initialize_entitlements():
-    """Create plan and usage tables during application startup."""
+    """Create plan and usage tables during application startup and retire plans that are no longer offered."""
     with connect() as db:
         ensure_schema(db)
+        retire_unoffered_plans(db)
 
 
 def reserve(user: dict, metric: str) -> str:
@@ -83,6 +104,8 @@ def reserve(user: dict, metric: str) -> str:
         db.execute("BEGIN IMMEDIATE")
         assignment = db.execute("SELECT plan FROM user_plan_assignments WHERE user_id=?", (user["id"],)).fetchone()
         plan = assignment["plan"] if assignment else "free"
+        if plan not in PLANS:  # retired before start-up migration ran: same limits as the migration gives
+            plan = "pro"
         limit_col = metric
         limit_row = db.execute(f"SELECT {limit_col} AS quota FROM plan_entitlements WHERE plan=?", (plan,)).fetchone()
         used = db.execute("SELECT COUNT(*) FROM search_usage WHERE tenant_id=? AND user_id=? AND period=? AND metric=? AND status IN ('reserved','consumed')",
@@ -113,6 +136,8 @@ def snapshot(user: dict):
         ensure_schema(db)
         assignment = db.execute("SELECT plan FROM user_plan_assignments WHERE user_id=?", (user["id"],)).fetchone()
         plan = assignment["plan"] if assignment else "free"
+        if plan not in PLANS:  # retired before start-up migration ran: same limits as the migration gives
+            plan = "pro"
         limits = db.execute("SELECT * FROM plan_entitlements WHERE plan=?", (plan,)).fetchone()
         usage = {}
         for metric in METRICS:
@@ -140,7 +165,7 @@ class PlanLimits(BaseModel):
 
 
 class UserPlan(BaseModel):
-    plan: str = Field(pattern="^(free|pro|business|enterprise)$")
+    plan: str = Field(pattern="^(free|pro)$")
 
 
 @router.get("/me")
@@ -152,7 +177,7 @@ def my_entitlements(user=Depends(get_current_user)):
 def list_entitlements(user=Depends(require_roles(SUPER_ADMIN))):
     with connect() as db:
         ensure_schema(db)
-        plans = [dict(r) for r in db.execute("SELECT * FROM plan_entitlements ORDER BY CASE plan WHEN 'free' THEN 0 WHEN 'pro' THEN 1 WHEN 'business' THEN 2 ELSE 3 END")]
+        plans = [dict(r) for r in db.execute("SELECT * FROM plan_entitlements ORDER BY CASE plan WHEN 'free' THEN 0 ELSE 1 END")]
         assignments = [dict(r) for r in db.execute(
             "SELECT a.user_id,u.email,a.plan,a.updated_at,a.updated_by FROM user_plan_assignments a "
             "JOIN users u ON u.id=a.user_id WHERE u.tenant_id=? ORDER BY u.email",

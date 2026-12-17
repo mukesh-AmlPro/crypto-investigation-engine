@@ -58,11 +58,11 @@ def test_admin_plan_changes_are_tenant_scoped_and_audited(make_user):
         assign_user_plan("admin-1", UserPlan(plan="pro"), admin, True)
     assert admin_exc.value.status_code == 404
 
-    assigned = assign_user_plan(same_tenant_user["id"], UserPlan(plan="business"), admin, True)
-    assert assigned["plan"] == "business"
+    assigned = assign_user_plan(same_tenant_user["id"], UserPlan(plan="pro"), admin, True)
+    assert assigned["plan"] == "pro"
     user_snapshot = snapshot(same_tenant_user)
-    assert user_snapshot["plan"] == "business"
-    assert "Business plan assigned" in user_snapshot["message"]
+    assert user_snapshot["plan"] == "pro"
+    assert "Pro plan assigned" in user_snapshot["message"]
 
     changed = update_plan("pro", PlanLimits(wallet_searches=750, transaction_searches=1500), admin, True)
     assert changed["wallet_searches"] == 750
@@ -130,3 +130,45 @@ def test_super_admin_is_recorded_but_never_blocked(monkeypatch, make_user):
     snap = snapshot(admin)
     assert snap["unlimited"] is True and snap["usage"]["wallet_searches"]["used"] == 3
     assert snap["usage"]["wallet_searches"]["remaining"] is None
+
+
+def test_only_free_and_pro_are_offered(make_user):
+    """Owner decision 2026-12-17: Business and Enterprise are not offered until the system is ready."""
+    from pydantic import ValidationError
+    from app.entitlements import PLANS, list_entitlements
+    admin = {"id": "admin-1", "email": "admin@example.test", "role": "super_admin", "tenant_id": "default"}
+    assert PLANS == ("free", "pro")
+    assert [p["plan"] for p in list_entitlements(admin)["plans"]] == ["free", "pro"]
+    for retired in ("business", "enterprise"):
+        with pytest.raises(ValidationError):
+            UserPlan(plan=retired)
+        with pytest.raises(HTTPException) as exc:
+            update_plan(retired, PlanLimits(wallet_searches=1, transaction_searches=1), admin, True)
+        assert exc.value.status_code == 404
+
+
+def test_existing_business_and_enterprise_assignments_move_to_pro_with_audit(make_user):
+    from app.entitlements import ensure_schema, retire_unoffered_plans
+    user = make_user("legacy-business", "legacy@example.test", "StrongPassword123!")
+    with connect() as db:
+        ensure_schema(db)
+        # A database created before 2026-12-17: rebuild the table with the old CHECK and old plan rows.
+        db.executescript("""
+        PRAGMA foreign_keys=OFF;
+        DROP TABLE plan_entitlements;
+        CREATE TABLE plan_entitlements (
+          plan TEXT PRIMARY KEY CHECK(plan IN ('free','pro','business','enterprise')),
+          wallet_searches INTEGER NOT NULL, transaction_searches INTEGER NOT NULL, updated_at TEXT NOT NULL);
+        INSERT INTO plan_entitlements VALUES ('free',10,20,'x'),('pro',500,1000,'x'),
+                                             ('business',5000,10000,'x'),('enterprise',20000,50000,'x');
+        """)
+        db.execute("INSERT INTO user_plan_assignments VALUES (?,?,?,?)", (user["id"], "business", "x", "admin@example.test"))
+        moved = retire_unoffered_plans(db)
+        assert [m["plan"] for m in moved] == ["business"]
+        plans = [r[0] for r in db.execute("SELECT plan FROM plan_entitlements ORDER BY plan")]
+        assigned = db.execute("SELECT plan FROM user_plan_assignments WHERE user_id=?", (user["id"],)).fetchone()[0]
+        audit_row = db.execute("SELECT details_json FROM audit_log WHERE action='entitlements.user_plan_assigned' "
+                               "AND target_id=? ORDER BY seq DESC", (user["id"],)).fetchone()
+    assert plans == ["free", "pro"] and assigned == "pro"
+    assert '"from": "business"' in audit_row[0] and '"to": "pro"' in audit_row[0]
+    assert snapshot(user)["plan"] == "pro"
