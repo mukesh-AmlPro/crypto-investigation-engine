@@ -1,5 +1,6 @@
 """Investigation intelligence API: wallet profile, transaction investigation,
 tracing, cross-chain correlation, sanctions, reports and data transparency."""
+import logging
 import re
 
 from fastapi import APIRouter, Depends, File, HTTPException, Path, Query, UploadFile
@@ -13,7 +14,7 @@ from app.chains.base import ChainError, now_iso
 from app.chains.registry import ORDER, UnknownNetwork, all_networks, get_adapter
 from app.chains.validation import InvalidAddress
 from app.db import connect
-from app.intel import account_clustering, assistant, clustering, crosschain, incidents, reports, risk, sanctions
+from app.intel import account_clustering, assistant, clustering, crosschain, incidents, reports, risk, risk_history, sanctions
 from app.intel.labels import labels_for
 from app.intel.label_usage import (label_ids_from_nodes,
                                    profile_label_ids, record_label_usage)
@@ -227,6 +228,14 @@ async def transaction_investigation(network: str = NET, tx_hash: str = Path(...,
     tx["parties"] = [{"address": p, "sanctions": screens[p]["classification"], "labels": labels.get(p, [])} for p in parties]
     tx["risk"] = risk.transaction_risk(tx["transfers"], screens, participants=parties) if dataset else {
         "band": "Insufficient data", "explanation": "No sanctions dataset ingested yet.", "disclaimer": risk.DISCLAIMER}
+    try:
+        risk_history.record_assessment(network, tx_hash, str(user.get("tenant_id") or "default"),
+                                       tx["risk"], scope="transaction")
+        tx["risk_history"] = {"status": "recorded", "scope": "transaction"}
+    except Exception:
+        logging.getLogger(__name__).exception("Transaction risk history could not be recorded")
+        tx["risk_history"] = {"status": "unavailable", "scope": "transaction",
+                              "note": "The transaction risk result is available; history could not be saved."}
     tx["assistant"] = assistant.explain_transaction(tx)
     finish_search(reservation, True)
     return tx

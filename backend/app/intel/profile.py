@@ -6,7 +6,7 @@ from decimal import Decimal, InvalidOperation
 from app.chains.base import CACHE, ChainError, NotSupported, now_iso
 from app.chains.registry import get_adapter
 from app.db import connect
-from app.intel import assistant, behaviour, incidents, risk, sanctions
+from app.intel import assistant, behaviour, incidents, risk, risk_history, sanctions
 from app.intel.labels import labels_for
 
 HIGH_RISK = set(risk.HIGH_RISK_CATEGORIES) - {"gambling"}
@@ -203,4 +203,12 @@ async def build_profile(network: str, address: str, pages: int = 2, tenant_id: s
                         if not coverage.get("complete_history") else "Full history retrieved from the source.",
                         "Fund movement does not establish ownership or control of a wallet."],
     })
+    try:
+        result["risk_history"] = {"status": "recorded", "assessment_id": risk_history.record_assessment(
+            network, a, tenant_id, result["risk"])}
+    except Exception:
+        import logging
+        logging.getLogger(__name__).exception("Wallet risk assessment history could not be recorded")
+        result["risk_history"] = {"status": "unavailable",
+                                  "warning": "The risk assessment was calculated but could not be saved to history."}
     return result
