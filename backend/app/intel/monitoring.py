@@ -716,6 +716,11 @@ async def background_loop():
             await run_monitoring()
         except Exception as exc:
             log.warning("monitoring run failed: %s", type(exc).__name__)
+        try:  # S6.19.03: once per UTC day, only for investigators who asked for it
+            from app.intel import digest
+            await asyncio.to_thread(digest.send_due)
+        except Exception as exc:
+            log.warning("daily digest failed: %s", type(exc).__name__)
 
 
 async def _has_watches(network: str = BSC_EVENT_NETWORK) -> bool:
@@ -1182,28 +1187,43 @@ class PrefsIn(BaseModel):
     model_config = {"extra": "forbid"}
     email_enabled: bool = False
     min_severity: str = Field(default="high", pattern="^(low|medium|high|critical)$")
+    digest_enabled: bool = False
 
 
 @router.get("/preferences")
 def get_prefs(user=Depends(get_current_user)):
+    from app.intel import digest
     with connect() as db:
-        ensure_schema(db)
+        digest.ensure_schema(db)
         row = db.execute("SELECT * FROM notification_prefs WHERE user_id=?", (user["id"],)).fetchone()
     from app.auth import smtp_configured
     email_ready = smtp_configured()
     return {"in_app": True, "email_enabled": bool(row and row["email_enabled"]),
             "min_severity": row["min_severity"] if row else "high", "email_configured_on_server": email_ready,
+            "digest_enabled": bool(row and row["digest_enabled"]),
             "note": "In-app alerts are always on." + ("" if email_ready else " Email is not configured on this server, so no emails are sent.")}
+
+
+@router.get("/digest")
+def my_digest(hours: int = Query(default=24, ge=1, le=168), user=Depends(get_current_user)):
+    """Summary of the caller's watched wallets over the last hours (S6.19.03)."""
+    from app.intel import digest
+    with connect() as db:
+        digest.ensure_schema(db)
+        return digest.build(db, user["id"], hours)
 
 
 @router.put("/preferences")
 def put_prefs(payload: PrefsIn, user=Depends(get_current_user)):
+    from app.intel import digest
     with connect() as db:
-        ensure_schema(db)
-        db.execute("""INSERT INTO notification_prefs (user_id,email_enabled,min_severity,updated_at) VALUES (?,?,?,?)
+        digest.ensure_schema(db)
+        db.execute("""INSERT INTO notification_prefs (user_id,email_enabled,min_severity,updated_at,digest_enabled)
+                      VALUES (?,?,?,?,?)
                       ON CONFLICT(user_id) DO UPDATE SET email_enabled=excluded.email_enabled,
-                      min_severity=excluded.min_severity, updated_at=excluded.updated_at""",
-                   (user["id"], int(payload.email_enabled), payload.min_severity, now_iso()))
+                      min_severity=excluded.min_severity, updated_at=excluded.updated_at,
+                      digest_enabled=excluded.digest_enabled""",
+                   (user["id"], int(payload.email_enabled), payload.min_severity, now_iso(), int(payload.digest_enabled)))
         audit.record(db, "monitoring.preferences_updated", actor=user, target_type="user", target_id=user["id"],
                      details=payload.model_dump())
     return get_prefs(user)
