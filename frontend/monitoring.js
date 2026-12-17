@@ -66,6 +66,7 @@
         (a.status !== 'resolved' ? `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="resolved">Resolve</button>` :
           `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="open">Reopen</button>`) +
         `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="comments">Comments (${Number(a.comment_count || 0)})</button>` +
+        (a.alert_type === 'coverage_gap' && a.status !== 'resolved' && a.watch_id ? `<button class="btn secondary" type="button" data-reconcile="${e(a.watch_id)}">Read missed transfers</button>` : '') +
         (a.case_id ? `<button class="btn secondary" type="button" data-open-alert-case="${e(a.case_id)}">Open case</button>` :
           `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="case">Create case</button>`) + '</div>'
     ];
@@ -280,6 +281,17 @@
     } catch (err) { notify(err.message, 'error'); loadAlerts(); }
   }
 
+  // S6.19.02: read the window a coverage gap left incomplete; missed transfers go through the normal alert rules.
+  async function reconcileWatch(button) {
+    button.disabled = true; button.textContent = 'Reading…';
+    try {
+      const r = await api(`/api/v1/monitoring/watches/${encodeURIComponent(button.dataset.reconcile)}/reconcile`, {method: 'POST'});
+      notify(r.window_closed ? `Missed window read (${r.pages_read} page(s), ${r.alerts} new alert(s)); gap resolved.`
+        : (r.note || 'The missed window could not be read to its end yet.'), r.window_closed ? 'success' : 'error');
+      loadAlerts();
+    } catch (err) { notify(err.message, 'error'); button.disabled = false; button.textContent = 'Read missed transfers'; }
+  }
+
   async function alertAction(id, act) {
     if (act === 'comments') return toggleComments(id);
     try {
@@ -385,6 +397,8 @@
         openCase(linked.dataset.openAlertCase);
         return;
       }
+      const reconcileBtn = ev.target.closest('[data-reconcile]');
+      if (reconcileBtn) return reconcileWatch(reconcileBtn);
       const action = ev.target.closest('[data-al]');
       if (action) alertAction(action.dataset.al, action.dataset.act);
     });
