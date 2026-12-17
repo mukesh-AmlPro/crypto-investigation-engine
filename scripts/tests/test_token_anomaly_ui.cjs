@@ -20,3 +20,13 @@ test('the impostor-token flag has an explanation and the amount cell uses amount
   assert.match(src, /unlisted_token_contract: 'Token uses the symbol of an issuer-listed asset/);
   assert.match(src, /<td>\$\{esc\(amountCell\(t\)\)\}<\/td>/);
 });
+
+test('provider agreement results read as plain sentences (S2.16.01)', () => {
+  const s0 = src.indexOf('function agreementText(');
+  const s1 = src.indexOf("$('wCompare')", s0);
+  const agreementText = new Function(src.slice(s0, s1) + '; return agreementText;')();
+  assert.match(agreementText({status: 'AGREE', common: 4, source_a: {host: 'a'}, source_b: {host: 'b'}, window_from: 'w'}), /Sources agree: 4 transfer\(s\) match between a and b since w\./);
+  assert.match(agreementText({status: 'DISAGREE', source_a: {host: 'a'}, source_b: {host: 'b'}, only_in_a: [1], only_in_b: [], amount_mismatch: [1, 2]}),
+    /1 only in the first, 0 only in the second, 2 with different amounts\. Neither source is presumed right\./);
+  assert.equal(agreementText({status: 'SINGLE_SOURCE', note: 'Only one source'}), 'Only one source');
+});
