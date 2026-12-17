@@ -12,8 +12,14 @@
       ((r.attributions_removed || []).length ? `<p class="message error">${r.attributions_removed.length} attribution claim(s) removed because the cited evidence does not name that entity: ${e(r.attributions_removed.map(x => x.entity + ' (' + (x.citations || []).join(', ') + ')').join('; '))}.</p>` : '') +
       ((r.prompt_injection_review || []).length ? `<p class="notice">Instruction-like text was found in ${r.prompt_injection_review.length} evidence item(s) and sent to the model only as quoted data: ${e(r.prompt_injection_review.map(x => x.evidence_id + ' (' + (x.reasons || []).join(', ') + ')').join('; '))}. Check sentences citing them.</p>` : '') +
       ((r.sentences_removed || []).length ? `<details><summary class="hint">${r.sentences_removed.length} sentence(s) removed (no valid citation)</summary><p class="hint">${e(r.sentences_removed.join(' '))}</p></details>` : '') +
+      uncertaintyHtml(r.uncertainty) +
       `<details><summary class="hint">Evidence used (${(r.evidence || []).length})</summary><ol class="hint">${(r.evidence || []).map(x => `<li><b>${e(x.id)}</b> ${e(x.text)}</li>`).join('')}</ol></details>` +
       (r.summary ? '<div class="formrow mt"><button class="btn" type="button" id="caiSave">Save as Automated finding</button><span class="hint">Only after you have checked the citations.</span></div>' : '') + '</div>';
+  }
+
+  // S9.13.03: what the case does not establish, counted from stored records (no model involved).
+  function uncertaintyHtml(items) {
+    return (items || []).length ? `<h3>What is not established</h3><ul>${items.map(x => `<li>${e(x.statement)}</li>`).join('')}</ul>` : '';
   }
 
   function handoverHtml(r) {
@@ -22,7 +28,7 @@
     return `<div class="an-summary"><p class="notice">Generated from stored case records only. No live blockchain lookup, attribution or risk decision is made.</p>` +
       `<h3>Recorded activity</h3>${rows(r.recorded_activity || [], 'activity')}` +
       `<h3>Open questions</h3>${rows(r.open_questions || [], 'question')}` +
-      `<h3>Suggested next steps</h3>${rows(r.next_steps || [], 'action')}` +
+      `<h3>Suggested next steps</h3>${rows(r.next_steps || [], 'action')}` + uncertaintyHtml(r.uncertainty) +
       `<details><summary>Evidence used (${(r.evidence || []).length})</summary><ol>${(r.evidence || []).map(item => `<li><b>${e(item.id)}</b> (${e(item.source)}): ${e(item.text)}</li>`).join('')}</ol></details>` +
       `<ul class="hint">${(r.limitations || []).map(x => `<li>${e(x)}</li>`).join('')}</ul></div>`;
   }

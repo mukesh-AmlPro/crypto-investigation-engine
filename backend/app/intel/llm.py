@@ -241,7 +241,7 @@ def ai_summary(case_id: str, user=Depends(get_current_user)):
                             details={"provider": config()["provider"], "kept": result["sentences_kept"],
                                      "removed": len(result["sentences_removed"]), "flags": len(result["flags"]),
                                      "instruction_like_evidence": len(injection)})
-    return result | {"prompt_injection_review": injection, "evidence": pack, "provider": config()["provider"], "model": config()["model"],
+    return result | {"prompt_injection_review": injection, "uncertainty": uncertainty(report), "evidence": pack, "provider": config()["provider"], "model": config()["model"],
                      "note": "Draft from the evidence below. Check each citation before saving it as an Automated finding."}
 
 
@@ -300,6 +300,49 @@ def handover_summary(report: dict) -> dict:
     }
 
 
+def uncertainty(report: dict) -> list[dict]:
+    """What the case does not establish, counted from stored records only (S9.13.03). No model is involved."""
+    out: list[dict] = []
+    findings = report.get("findings") or {}
+    counts = {kind: len(rows or []) for kind, rows in findings.items()}
+    if counts.get("Source-backed but unverified"):
+        out.append({"topic": "unverified findings", "basis": "findings",
+                    "statement": f"{counts['Source-backed but unverified']} finding(s) are source-backed but not verified; "
+                                 "they should not be stated as fact."})
+    if counts.get("Hypothesis"):
+        out.append({"topic": "hypotheses", "basis": "findings",
+                    "statement": f"{counts['Hypothesis']} hypothesis/hypotheses recorded; each needs evidence before it "
+                                 "becomes a conclusion."})
+    if counts.get("Automated finding"):
+        out.append({"topic": "automated findings", "basis": "findings",
+                    "statement": f"{counts['Automated finding']} automated finding(s) are triage aids, not proof."})
+    if not report.get("sanctions_dataset"):
+        out.append({"topic": "sanctions data", "basis": "sanctions_dataset",
+                    "statement": "No sanctions dataset was loaded when the report was built, so sanctions results are "
+                                 "unknown, not negative."})
+    wallets = report.get("wallets") or []
+    unlabeled = [w for w in wallets if not w.get("labels")]
+    if unlabeled:
+        out.append({"topic": "unattributed wallets", "basis": "wallets",
+                    "statement": f"{len(unlabeled)} of {len(wallets)} wallet(s) have no attribution label; their owner is "
+                                 "unknown (unknown is not the same as low risk)."})
+    missing = [i for i in (report.get("investigations") or []) if i.get("missing")]
+    if missing:
+        out.append({"topic": "missing investigations", "basis": "investigations",
+                    "statement": f"{len(missing)} linked investigation snapshot(s) could not be found and are not reflected."})
+    if not report.get("evidence_references") and not report.get("evidence_files"):
+        out.append({"topic": "no source evidence", "basis": "evidence",
+                    "statement": "No evidence reference or file is attached; findings rest on analyst notes and "
+                                 "blockchain records only."})
+    if not (report.get("final_decision") or {}).get("decision"):
+        out.append({"topic": "no decision", "basis": "final_decision",
+                    "statement": "No analyst decision is recorded; the case outcome is open."})
+    out.append({"topic": "coverage", "basis": "limitations",
+                "statement": "Blockchain history comes from free public sources and may be partial; movement between "
+                             "addresses does not establish ownership or control."})
+    return out
+
+
 @router.get("/{case_id}/handover")
 def case_handover(case_id: str, user=Depends(get_current_user)):
     """Return a stored-evidence handover for an authorized case reader, even when LLM service is disabled."""
@@ -307,6 +350,7 @@ def case_handover(case_id: str, user=Depends(get_current_user)):
     with connect() as db:
         report = build_report(db, case_id, user)
     result = handover_summary(report)
+    result["uncertainty"] = uncertainty(report)
     audit.record_standalone("case.handover_summary", actor=user, target_type="case", target_id=case_id,
                             details={"activities": len(result["recorded_activity"]),
                                      "questions": len(result["open_questions"])})
