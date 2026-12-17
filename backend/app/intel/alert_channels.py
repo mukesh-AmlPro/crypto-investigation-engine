@@ -154,6 +154,77 @@ def send(kind: str, config: dict, alert: dict, client: httpx.Client | None = Non
             client.close()
 
 
+RETRY_DELAYS_SECONDS = (60, 300, 1800)   # S6.18: up to three retries after the first attempt
+
+
+def _ensure_delivery_schema(db) -> None:
+    db.execute("""CREATE TABLE IF NOT EXISTS alert_deliveries (
+        alert_id TEXT NOT NULL, channel_id TEXT NOT NULL, attempts INTEGER NOT NULL, status TEXT NOT NULL,
+        last_attempt_at TEXT NOT NULL, next_retry_at TEXT, delivered_at TEXT, PRIMARY KEY (alert_id, channel_id))""")
+    db.execute("CREATE INDEX IF NOT EXISTS idx_alert_deliveries_due ON alert_deliveries(next_retry_at)")
+
+
+def _transient(status: str) -> bool:
+    """Worth retrying: network errors, timeouts, rate limits and server errors; not refused or invalid targets."""
+    m = re.match(r"error: HTTP (\d{3})", status)
+    if m:
+        code = int(m.group(1))
+        return code == 429 or code >= 500
+    return status.startswith("error: ") and "does not resolve" not in status and "refused" not in status
+
+
+def _record_delivery(db, alert_id: str, channel_id: str, status: str) -> None:
+    _ensure_delivery_schema(db)
+    row = db.execute("SELECT attempts FROM alert_deliveries WHERE alert_id=? AND channel_id=?", (alert_id, channel_id)).fetchone()
+    attempts = (row["attempts"] if row else 0) + 1
+    stamp = now_iso()
+    retry_at = None
+    if status != "ok" and _transient(status) and attempts <= len(RETRY_DELAYS_SECONDS):
+        retry_at = time.strftime("%Y-%m-%dT%H:%M:%S+00:00", time.gmtime(time.time() + RETRY_DELAYS_SECONDS[attempts - 1]))
+    db.execute("""INSERT INTO alert_deliveries (alert_id, channel_id, attempts, status, last_attempt_at, next_retry_at, delivered_at)
+                  VALUES (?,?,?,?,?,?,?) ON CONFLICT(alert_id, channel_id) DO UPDATE SET attempts=excluded.attempts,
+                  status=excluded.status, last_attempt_at=excluded.last_attempt_at, next_retry_at=excluded.next_retry_at,
+                  delivered_at=COALESCE(alert_deliveries.delivered_at, excluded.delivered_at)""",
+               (alert_id, channel_id, attempts, status, stamp, retry_at, stamp if status == "ok" else None))
+
+
+def retry_due(client: httpx.Client | None = None, now: float | None = None) -> int:
+    """Re-send failed channel deliveries whose retry time has come. Called by the monitoring loop."""
+    stamp = time.strftime("%Y-%m-%dT%H:%M:%S+00:00", time.gmtime(time.time() if now is None else now))
+    resent = 0
+    with connect() as db:
+        ensure_schema(db)
+        _ensure_delivery_schema(db)
+        due = db.execute("""SELECT d.alert_id, d.channel_id FROM alert_deliveries d
+                            WHERE d.next_retry_at IS NOT NULL AND d.next_retry_at<=? AND d.delivered_at IS NULL
+                            LIMIT 100""", (stamp,)).fetchall()
+        for item in due:
+            channel = db.execute("SELECT * FROM alert_channels WHERE id=? AND enabled=1", (item["channel_id"],)).fetchone()
+            alert = db.execute("SELECT * FROM monitor_alerts WHERE id=?", (item["alert_id"],)).fetchone()
+            if channel is None or alert is None:
+                db.execute("UPDATE alert_deliveries SET next_retry_at=NULL, status='abandoned: channel or alert removed' "
+                           "WHERE alert_id=? AND channel_id=?", (item["alert_id"], item["channel_id"]))
+                continue
+            try:
+                status = send(channel["kind"], json.loads(decrypt_text(channel["config_enc"])), dict(alert), client)
+            except Exception as exc:  # noqa: BLE001
+                status = f"error: {type(exc).__name__}"
+            _record_delivery(db, item["alert_id"], item["channel_id"], status)
+            db.execute("UPDATE alert_channels SET last_status=?, last_sent_at=? WHERE id=?", (status, now_iso(), channel["id"]))
+            resent += status == "ok"
+    return resent
+
+
+def deliveries_for(db, alert_id: str) -> list[dict]:
+    _ensure_delivery_schema(db)
+    ensure_schema(db)
+    rows = db.execute("""SELECT d.*, c.kind, c.label FROM alert_deliveries d LEFT JOIN alert_channels c ON c.id=d.channel_id
+                         WHERE d.alert_id=? ORDER BY c.label""", (alert_id,)).fetchall()
+    return [{"channel": r["label"] or r["kind"] or "removed channel", "kind": r["kind"], "attempts": r["attempts"],
+             "status": r["status"], "last_attempt_at": r["last_attempt_at"], "next_retry_at": r["next_retry_at"],
+             "delivered_at": r["delivered_at"]} for r in rows]
+
+
 def deliver(db, owner_user_id: str, alert: dict, client: httpx.Client | None = None) -> int:
     """Send an alert to every enabled channel of its owner at or above the channel's severity."""
     ensure_schema(db)
@@ -174,6 +245,8 @@ def deliver(db, owner_user_id: str, alert: dict, client: httpx.Client | None = N
         else:
             log.warning("alert channel %s delivery failed: %s", row["id"], status)
         db.execute("UPDATE alert_channels SET last_status=?, last_sent_at=? WHERE id=?", (status, now_iso(), row["id"]))
+        if alert.get("id"):
+            _record_delivery(db, alert["id"], row["id"], status)
     return sent
 
 

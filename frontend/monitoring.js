@@ -66,6 +66,7 @@
         (a.status !== 'resolved' ? `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="resolved">Resolve</button>` :
           `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="open">Reopen</button>`) +
         `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="comments">Comments (${Number(a.comment_count || 0)})</button>` +
+        `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="deliveries">Delivery</button>` +
         (a.alert_type === 'coverage_gap' && a.status !== 'resolved' && a.watch_id ? `<button class="btn secondary" type="button" data-reconcile="${e(a.watch_id)}">Read missed transfers</button>` : '') +
         (a.case_id ? `<button class="btn secondary" type="button" data-open-alert-case="${e(a.case_id)}">Open case</button>` :
           `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="case">Create case</button>`) + '</div>'
@@ -308,8 +309,21 @@
     } catch (err) { notify(err.message, 'error'); button.disabled = false; button.textContent = 'Read missed transfers'; }
   }
 
+  // S6.18: which channels received the alert, attempts and pending retries.
+  function deliverySummary(d) {
+    const rows = d.deliveries || [];
+    if (!rows.length) return 'No channel delivery for this alert (in-app only, or below every channel\'s severity).';
+    return rows.map(x => x.channel + ': ' + (x.delivered_at ? 'delivered' : x.next_retry_at ? 'failed, retry at ' + x.next_retry_at : 'failed (' + x.status + ')') +
+      ' after ' + x.attempts + ' attempt(s)').join(' · ');
+  }
+
   async function alertAction(id, act) {
     if (act === 'comments') return toggleComments(id);
+    if (act === 'deliveries') {
+      try { const d = await api(`/api/v1/monitoring/alerts/${encodeURIComponent(id)}/deliveries`); notify(deliverySummary(d), (d.deliveries || []).every(x => x.delivered_at) ? 'success' : 'error'); }
+      catch (err) { notify(err.message, 'error'); }
+      return;
+    }
     try {
       if (act === 'case') {
         const r = await api(`/api/v1/monitoring/alerts/${id}/case`, {method: 'POST'});
