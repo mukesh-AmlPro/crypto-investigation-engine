@@ -35,3 +35,12 @@ test('heavy-request capacity is summarised from the server figures', () => {
   assert.match(capacityHtml({in_flight: 1, limit_per_worker: 4, admitted_since_start: 9, refused_since_start: 2, last_refused_at: 'T', note: '<n>'}),
     /1 of 4 running now · 9 admitted · 2 refused as busy \(last T\)<\/p><p class="hint">&lt;n&gt;/);
 });
+
+test('alert delay per network is tabulated in readable units (S6.12)', () => {
+  const s3 = src.slice(src.indexOf('  function latencyHtml('), src.indexOf('  async function load()'));
+  const latencyHtml = new Function('escapeHtml', 'table', 'const e = v => escapeHtml(v);\n' + s3 + '; return latencyHtml;')(escapeHtml, table);
+  const out = latencyHtml({window_days: 7, basis: 'b', note: 'n', networks: [{network: 'bitcoin', measured: 3, median_seconds: 45, p90_seconds: 600, max_seconds: 900, unmeasured: 1}]});
+  assert.match(out, /<tr>bitcoin\|3\|45 s\|10\.0 min\|15\.0 min\|1<\/tr>/);
+  assert.match(latencyHtml({window_days: 7, networks: []}), /No monitoring alerts in this period/);
+  assert.equal(latencyHtml(undefined), '');
+});

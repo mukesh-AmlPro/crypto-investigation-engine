@@ -88,6 +88,15 @@ def _provider_limits() -> dict:
         return {"window_hours": 24, "hosts": [], "alerts": [], "error": type(exc).__name__}
 
 
+def _alert_latency(tenant: str) -> dict:
+    from app.intel import alert_latency
+    try:
+        with connect() as db:
+            return alert_latency.summary(db, tenant)
+    except Exception as exc:  # the overview must still load
+        return {"window_days": 7, "networks": [], "error": type(exc).__name__}
+
+
 def _capacity() -> dict:
     from app import admission
     return admission.status()
@@ -189,6 +198,7 @@ def overview(user=Depends(require_roles(SUPER_ADMIN))):
         "errors_last_7_days": {"count": errors7, "recent": recent_errors},
         "provider_limits": _provider_limits(),
         "capacity": _capacity(),
+        "alert_latency": _alert_latency(tenant),
         "audit": {"entries": audit_entries, "last_checkpoint_at": last_checkpoint[0] if last_checkpoint else None},
         "configuration": {"environment": os.getenv("ENVIRONMENT", "development"), "errors": config["errors"],
                           "warnings": config["warnings"]},
