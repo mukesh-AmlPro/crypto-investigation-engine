@@ -45,3 +45,12 @@ test('summary and handover list what the case does not establish (S9.13.03)', ()
     /What is not established/);
   assert.doesNotMatch(ux.handoverHtml({recorded_activity: [], open_questions: [], next_steps: [], evidence: []}), /What is not established/);
 });
+
+test('each deterministic check can be rated right or wrong (S9.13.04)', () => {
+  const html = ux.resultHtml({provider: 'p', model: 'm', summary: 'x [E1].', evidence: [], flags: ["name 'X' is not in E1"],
+    attributions_removed: [{entity: 'Y', reason: "'Y' is not named in E2"}]});
+  assert.match(html, /Rate these checks \(2\)/);
+  assert.match(html, /data-fb-kind="flag" data-fb-verdict="wrong" data-fb-item="name 'X' is not in E1">Wrong<\/button>/);
+  assert.match(html, /data-fb-kind="attribution_removed" data-fb-verdict="correct"/);
+  assert.doesNotMatch(ux.resultHtml({provider: 'p', model: 'm', summary: 'x', evidence: []}), /Rate these checks/);
+});
