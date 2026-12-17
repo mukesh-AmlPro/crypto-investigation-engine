@@ -9,6 +9,7 @@ import asyncio
 import os
 import re
 import time
+from contextvars import ContextVar
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 from typing import Any
@@ -95,6 +96,54 @@ class NotSupported(ChainError):
 class NotConfigured(ChainError):
     status_code = 503
     code = "not_configured"
+
+
+class ProviderBudgetExceeded(SourceUnavailable):
+    """The request used its whole provider-call budget; it stops instead of calling providers without limit."""
+    status_code = 503
+    code = "provider_budget_exhausted"
+
+
+# Zero-spend ceiling (S1.16): every outbound provider attempt in one API request, retries included, counts
+# against one budget shared by all tasks of that request. When it is used up the work stops with a clear
+# error instead of calling free providers until they block AMLPro. Cache hits are free and not counted.
+DEFAULT_PROVIDER_CALL_BUDGET = 1000
+
+
+def provider_call_budget_limit() -> int:
+    raw = os.getenv("AMLPRO_PROVIDER_CALL_BUDGET_PER_REQUEST", "").strip()
+    try:
+        value = int(raw) if raw else DEFAULT_PROVIDER_CALL_BUDGET
+    except ValueError:
+        value = DEFAULT_PROVIDER_CALL_BUDGET
+    return max(1, min(value, 20000))
+
+
+class ProviderCallBudget:
+    def __init__(self, limit: int):
+        self.limit = int(limit)
+        self.used = 0
+
+    def consume(self, name: str) -> None:
+        if self.used >= self.limit:
+            raise ProviderBudgetExceeded(
+                f"This request reached its limit of {self.limit} provider calls before {name} could be asked; "
+                "narrow the search (fewer hops or pages) and try again. Nothing was billed.")
+        self.used += 1
+
+
+_CALL_BUDGET: ContextVar[ProviderCallBudget | None] = ContextVar("amlpro_provider_call_budget", default=None)
+
+
+def start_provider_call_budget(limit: int | None = None) -> ProviderCallBudget:
+    """Start a budget for the current request; child tasks and threads share the same object."""
+    budget = ProviderCallBudget(provider_call_budget_limit() if limit is None else limit)
+    _CALL_BUDGET.set(budget)
+    return budget
+
+
+def current_provider_call_budget() -> ProviderCallBudget | None:
+    return _CALL_BUDGET.get()
 
 
 def now_iso() -> str:
@@ -307,6 +356,8 @@ class ChainAdapter:
         try:
             data = await self._send(method, url, params, json, merged, host, interval, name, not_found_ok,
                                     timeout, max(1, min(int(attempts), 3)))
+        except ProviderBudgetExceeded:
+            raise  # our own ceiling, not a provider failure: the host's circuit breaker is not charged
         except (SourceUnavailable, RateLimited):
             _breaker_record(host, False)
             raise
@@ -318,7 +369,10 @@ class ChainAdapter:
     async def _send(self, method, url, params, json, merged, host, interval, name, not_found_ok,
                     timeout=None, attempts=3):
         last_error = None
+        budget = _CALL_BUDGET.get()
         for attempt in range(attempts):
+            if budget is not None:
+                budget.consume(name)
             await _pace(host, interval)
             try:
                 async with httpx.AsyncClient(timeout=timeout or self.timeout, transport=TRANSPORT,
