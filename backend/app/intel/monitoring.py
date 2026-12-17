@@ -14,6 +14,7 @@ How it works (disclosed to users in the dashboard and at /monitoring/status):
 Alerts can be acknowledged, assigned, resolved and turned into cases.
 """
 import asyncio
+from contextvars import ContextVar
 import base64
 import binascii
 import hashlib
@@ -90,8 +91,15 @@ SUBSCRIPTION_STATE = SUBSCRIPTION_STATES[BSC_EVENT_NETWORK]  # kept for the BNB-
 INDEXING_LAG = timedelta(minutes=30)
 
 
+RECONCILE_PAGES = 40
+_CATCHUP_OVERRIDE: ContextVar[int | None] = ContextVar("amlpro_monitor_catchup_override", default=None)
+
+
 def catchup_pages() -> int:
     """Pages read per check, at most, to reach activity seen by the previous check (missed-page recovery)."""
+    override = _CATCHUP_OVERRIDE.get()
+    if override:
+        return override
     try:
         return min(20, max(1, int(os.getenv("AMLPRO_MONITOR_CATCHUP_PAGES", "5"))))
     except ValueError:
@@ -833,6 +841,51 @@ def _own_watch(db, watch_id: str, user: dict):
     if w is None or w["owner_user_id"] != user["id"]:
         raise HTTPException(status_code=404, detail="Watched address not found")
     return w
+
+
+async def reconcile_watch(watch_id: str, max_pages: int = RECONCILE_PAGES) -> dict:
+    """Missed-transfer reconciliation (S6.19.02): re-run a watch's check with a deeper page budget so a window left
+    incomplete by a coverage gap is read to its end. Transfers found there go through the normal alert rules
+    (alerts are idempotent). When the window closes, open coverage-gap alerts of the watch are resolved with a note;
+    when it does not, they stay open and the result says how far the walk got."""
+    token = _CATCHUP_OVERRIDE.set(max(1, min(int(max_pages), RECONCILE_PAGES)))
+    try:
+        result = await check_watch(watch_id)
+    finally:
+        _CATCHUP_OVERRIDE.reset(token)
+    closed = result.get("status") == "checked" and not result.get("coverage_gap")
+    resolved = 0
+    with connect() as db:
+        ensure_schema(db)
+        watch = db.execute("SELECT * FROM watchlist WHERE id=?", (watch_id,)).fetchone()
+        if closed and watch is not None:
+            stamp = now_iso()
+            gaps = db.execute("SELECT id FROM monitor_alerts WHERE watch_id=? AND alert_type='coverage_gap' AND status!='resolved'",
+                              (watch_id,)).fetchall()
+            for (alert_id,) in gaps:
+                db.execute("UPDATE monitor_alerts SET status='resolved', resolved_at=?, updated_at=? WHERE id=?",
+                           (stamp, stamp, alert_id))
+                db.execute("INSERT INTO monitor_alert_comments (id,alert_id,tenant_id,user_id,body,created_at) VALUES (?,?,?,?,?,?)",
+                           (str(uuid.uuid4()), alert_id, watch["tenant_id"], "system:monitoring",
+                            f"Reconciled: the missed window was read to its end ({result.get('pages_read', 0)} page(s), "
+                            f"{result.get('transfers_seen', 0)} transfer(s)); alerts for missed transfers were raised by the normal rules.",
+                            stamp))
+                resolved += 1
+        if watch is not None:
+            audit.record(db, "monitoring.reconciled", actor={"email": "system:monitoring"}, tenant_id=watch["tenant_id"],
+                         target_type="watch", target_id=watch_id,
+                         details={"closed": closed, "pages_read": result.get("pages_read"), "alerts": result.get("alerts"),
+                                  "gaps_resolved": resolved})
+    return {**result, "window_closed": closed, "coverage_gaps_resolved": resolved,
+            "note": None if closed else "The missed window is still not fully read; the coverage-gap alert stays open."}
+
+
+@router.post("/watches/{watch_id}/reconcile")
+async def reconcile(watch_id: str, user=Depends(get_current_user)):
+    with connect() as db:
+        ensure_schema(db)
+        _own_watch(db, watch_id, user)
+    return await reconcile_watch(watch_id)
 
 
 @router.get("/status")

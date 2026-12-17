@@ -5022,11 +5022,11 @@
         {
           "id": "S6.19",
           "title": "KYT rescreening, low-noise alerts and evidence-first analyst loop",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P0",
-          "next": "Wallet and transaction re-screening, poisoning/dust safeguards, missed-transfer replay, new risk/bridge/exchange signals, analyst disposition and measured latency.",
-          "evidence": "2026-12-18: S6.19.01 KYT rescreening merged (see subtask); 2026-12-18: S6.19.03 daily wallet digest merged (see subtask); 2026-12-18: S6.19.04 opt-in monitoring after screening merged (see subtask)",
+          "next": "Owner production check of rescreening, digest, monitor-after-screening and reconciliation",
+          "evidence": "2026-12-18: S6.19.01 KYT rescreening merged (see subtask); 2026-12-18: S6.19.03 daily wallet digest merged (see subtask); 2026-12-18: S6.19.04 opt-in monitoring after screening merged (see subtask); 2026-12-18: S6.19.02 missed-transfer reconciliation merged; all four S6.19 subtasks are code complete alongside the existing poisoning/dust noise suppression, measured alert delay and alert disposition lifecycle",
           "subtasks": [
             {
               "id": "S6.19.01",
@@ -5038,9 +5038,9 @@
             {
               "id": "S6.19.02",
               "title": "Missed transfer reconciliation",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-18: monitoring.reconcile_watch re-runs a watch's check with a deeper page budget (up to 40 pages) so a window left incomplete by a coverage gap is read to its end; missed transfers go through the normal alert rules (idempotent); when the window closes, open coverage-gap alerts are resolved with an explanatory comment, otherwise they stay open and the result says so. POST /api/v1/monitoring/watches/{id}/reconcile is owner-only, admission-controlled and audited; the alert list offers 'Read missed transfers' on open gaps. Tests: backend/tests/test_reconcile.py, scripts/tests/test_digest_ui.cjs",
+              "next": "Owner production check on a busy watched address"
             },
             {
               "id": "S6.19.03",
@@ -10326,21 +10326,21 @@
     "updated": "2026-12-17",
     "total_entries": 540,
     "parent_tasks": 211,
-    "parent_weighted_completion_pct": 43.7,
+    "parent_weighted_completion_pct": 43.84,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 21.84,
+    "v2_parent_weighted_completion_pct": 22.04,
     "subtasks": 329,
-    "subtask_weighted_completion_pct": 4.22,
+    "subtask_weighted_completion_pct": 4.41,
     "parent_status_counts": {
       "ACCEPTED": 60,
-      "CODE COMPLETE": 30,
-      "IN PROGRESS": 34,
+      "CODE COMPLETE": 31,
+      "IN PROGRESS": 33,
       "NOT STARTED": 82,
       "TESTING": 5
     },
     "subtask_status_counts": {
-      "NOT STARTED": 298,
-      "CODE COMPLETE": 12,
+      "NOT STARTED": 297,
+      "CODE COMPLETE": 13,
       "IN PROGRESS": 17,
       "TESTING": 2
     }

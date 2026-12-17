@@ -25,3 +25,9 @@ test('the digest preference is a real checkbox that is loaded and saved', () => 
   assert.match(src, /digest_enabled: !!\(\$\('npDigest'\) && \$\('npDigest'\)\.checked\)/);
   assert.match(src, /\$\('npDigest'\)\.checked = !!p\.digest_enabled/);
 });
+
+test('an open coverage-gap alert offers reading the missed transfers (S6.19.02)', () => {
+  assert.match(src, /a\.alert_type === 'coverage_gap' && a\.status !== 'resolved' && a\.watch_id \? `<button class="btn secondary" type="button" data-reconcile="\$\{e\(a\.watch_id\)\}">Read missed transfers<\/button>`/);
+  assert.match(src, /api\(`\/api\/v1\/monitoring\/watches\/\$\{encodeURIComponent\(button\.dataset\.reconcile\)\}\/reconcile`, \{method: 'POST'\}\)/);
+  assert.match(src, /const reconcileBtn = ev\.target\.closest\('\[data-reconcile\]'\);\n      if \(reconcileBtn\) return reconcileWatch\(reconcileBtn\);/);
+});
