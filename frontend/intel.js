@@ -141,7 +141,7 @@ $('quickForm').addEventListener('submit', async e => {
 
 // ------------------------------------------------------------------ wallet intelligence
 $('walletForm').addEventListener('submit', e => { e.preventDefault(); investigateWallet($('walletNetwork').value, $('walletAddress').value.trim()); });
-async function investigateWallet(network, address) {
+async function investigateWallet(network, address, traceHops = 0) {
   location.hash = '#wallet'; $('walletAddress').value = address;
   if (!network) {
     const d = await api('/api/v1/chains/detect/' + encodeURIComponent(address)).catch(e => ({candidates: [], error: e.message}));
@@ -153,7 +153,7 @@ async function investigateWallet(network, address) {
   $('walletGo').disabled = true; $('walletGo').textContent = 'Investigating…';
   msg($('walletMessage'), `Retrieving ${netName(network)} data, screening and analysing…`, '');
   try {
-    const p = await api(`/api/v1/intel/wallet/${encodeURIComponent(network)}/${encodeURIComponent(address)}?pages=${$('walletPages').value}`);
+    const p = await api(`/api/v1/intel/wallet/${encodeURIComponent(network)}/${encodeURIComponent(address)}?pages=${$('walletPages').value}&trace_hops=${traceHops}`);
     W = {profile: p, rows: p.transfers || [], page: 0, cursor: p.coverage.next_cursor};
     renderWallet(p); $('walletMessage').classList.add('hidden');
   } catch (err) { msg($('walletMessage'), err.message, 'error'); $('walletResult').classList.add('hidden'); }
@@ -188,6 +188,27 @@ async function stablecoinFreezeFor(network, address) {
     box.innerHTML = `<p class="hint">Stablecoin freeze status unavailable: ${esc(e.message || e)}</p>`;
   }
 }
+function renderTraceExposure(network, trace) {
+  const findings = Array.isArray(trace.findings) ? trace.findings : [];
+  const rows = findings.map(f => [
+    addrLink(network, f.address),
+    esc([f.classification, ...(f.labels || [])].filter(Boolean).join(' · ') || 'Flagged in trace sample'),
+    esc(f.hop),
+    esc((f.value_by_asset || []).map(v => `${v.amount} ${v.asset} · ${v.value_weight_pct == null ? 'unweighted' : v.value_weight_pct + '% of sampled seed outflow'}`).join('; ') || 'No comparable amount'),
+    (f.value_by_asset || []).flatMap(v => v.tx_hashes || []).map(hash => txLink(network, hash)).join(', ') || '—'
+  ]);
+  const sources = (trace.sources || []).map(s => {
+    const name = esc(s.source || 'Provider');
+    return s.source_url && /^https:\/\//i.test(s.source_url)
+      ? `<a class="link" href="${esc(s.source_url)}" target="_blank" rel="noopener noreferrer">${name}</a>` : name;
+  }).join(', ') || 'Source metadata unavailable';
+  return '<section class="mt"><h3 style="font-size:12px">Indirect trace exposure</h3>' +
+    `<p class="hint">Trace coverage: ${esc(trace.status)} · up to ${esc(trace.max_hops)} hops. ${esc(trace.note || '')}</p>` +
+    `<p class="hint">Trace sources: ${sources}</p>` +
+    (findings.length ? table(['Address', 'Observed indicator', 'Hops', 'Sample value weight', 'Evidence transactions'], rows) :
+      '<p class="notice">No flagged indirect counterparties were found in this retrieved trace sample. Partial coverage can omit paths.</p>') +
+    '</section>';
+}
 function renderWallet(p) {
   $('walletResult').classList.remove('hidden');
   $('wTitle').textContent = `${p.network_name} wallet`; $('wAddress').textContent = p.address;
@@ -200,7 +221,7 @@ function renderWallet(p) {
   // Risk
   const r = p.risk; $('wRiskBadge').className = badgeClass(r.band);
   $('wRiskBadge').textContent = r.band + (r.score != null ? ` · ${r.score}` : '');
-  const FACTOR = {sanctions: 'Sanctions', exposure: 'Direct exposure', behaviour: 'Behaviour', attribution: 'Attribution',
+  const FACTOR = {sanctions: 'Sanctions', exposure: 'Direct / trace exposure', behaviour: 'Behaviour', attribution: 'Attribution',
     source_reliability: 'Data coverage', relationships: 'Relationships', recency: 'Recency'};
   $('wRisk').innerHTML = table(['Factor', 'Weight', 'Score', 'Explanation'], r.factors.map(f =>
     [esc(FACTOR[f.factor] || f.factor), f.weight + '%', f.available ? esc(f.score) : 'n/a', esc(String(f.explanation).replace(/\b([a-z]+)_([a-z_]+)\b/g, (m) => m.replace(/_/g, ' ')))])) +
@@ -220,7 +241,11 @@ function renderWallet(p) {
       : `<span class="${sancClass(ex.classification)}">${esc(ex.classification)}</span>`) + `</p>` +
     (ex.direct_sanctioned.length ? table(['Counterparty', 'Result', 'Entity'], ex.direct_sanctioned.map(d => [addrLink(p.network, d.address), esc(d.classification), esc(d.entities.join(', '))])) : '') +
     (ex.direct_high_risk.length ? '<p class="hint">High-risk labelled counterparties:</p>' + table(['Counterparty', 'Labels'], ex.direct_high_risk.map(d => [addrLink(p.network, d.address), esc(d.labels.join(', '))])) : '') +
-    `<p class="hint">${esc(ex.indirect)}</p>` + '<div id="wFreeze" aria-live="polite"></div>';
+    `<p class="hint">${esc(ex.indirect)}</p>` +
+    (p.trace_exposure ? renderTraceExposure(p.network, p.trace_exposure) :
+      '<button class="btn secondary" type="button" id="wTraceExposure">Calculate indirect exposure (2-hop trace)</button><p class="hint">Optional additional public-source history queries. This does not establish ownership or complete history.</p>') +
+    '<div id="wFreeze" aria-live="polite"></div>';
+  if (!p.trace_exposure) $('wTraceExposure').addEventListener('click', () => investigateWallet(p.network, p.address, 2));
   stablecoinFreezeFor(p.network, p.address);
   // Balances & volumes
   $('wBalSource').textContent = bal.source ? `${bal.source} · ${fmtTime(bal.retrieved_at)}` : '';

@@ -92,6 +92,24 @@ def build_pdf(profile: dict, *, trace: dict | None = None, notes: str = "", anal
         rows.append(["Note", sc["note"]])
     for d in (profile.get("exposure") or {}).get("direct_sanctioned", []):
         rows.append(["Direct exposure", f"{d['address']} ({d['classification']}: {', '.join(d['entities'])})"])
+    trace_exposure = profile.get("trace_exposure") or {}
+    for item in trace_exposure.get("findings", []):
+        values = "; ".join(
+            f"{v.get('amount')} {v.get('asset')} ({v.get('value_weight_pct')}% of sampled seed outflow)"
+            if v.get("value_weight_pct") is not None else f"{v.get('amount')} {v.get('asset')} (unweighted)"
+            for v in item.get("value_by_asset", [])
+        ) or "No comparable terminal amount"
+        evidence_txs = ", ".join(tx for v in item.get("value_by_asset", []) for tx in v.get("tx_hashes", []))
+        rows.append([f"Indirect exposure (hop {item.get('hop')})",
+                     f"{item.get('address')} | {item.get('classification')} | path {' → '.join(item.get('path') or [])} | "
+                     f"{values} | evidence tx: {evidence_txs or 'not available'}"])
+    if trace_exposure:
+        rows.append(["Trace sources", "; ".join(
+            f"{src.get('source')}: {src.get('source_url')}" if src.get("source_url") else str(src.get("source") or "source metadata unavailable")
+            for src in trace_exposure.get("sources", [])
+        ) or "Source metadata unavailable"])
+        rows.append(["Trace coverage", f"{trace_exposure.get('status')} · up to {trace_exposure.get('max_hops')} hops. "
+                     + str(trace_exposure.get('note') or "")])
     s.append(_table([["Item", "Detail"]] + rows, [40 * mm, W - 40 * mm], styles))
 
     s.append(_p("4. Risk factors", h2))

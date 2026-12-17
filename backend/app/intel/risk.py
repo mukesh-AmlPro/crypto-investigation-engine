@@ -6,8 +6,9 @@ A score is a triage indicator, never proof of wrongdoing. Missing data never
 becomes Low risk: it is reported as insufficient data.
 """
 from datetime import datetime, timezone
+from decimal import Decimal, InvalidOperation
 
-METHODOLOGY_VERSION = "risk-0.3-real-case-calibration"
+METHODOLOGY_VERSION = "risk-0.4-trace-weighted-exposure"
 WEIGHTS = {"sanctions": 25, "exposure": 20, "behaviour": 15, "attribution": 15,
            "source_reliability": 10, "relationships": 10, "recency": 5}
 BANDS = [(90, "Critical"), (60, "High"), (25, "Medium"), (0, "Low")]
@@ -41,8 +42,102 @@ def _factor(name, score, explanation, evidence=None, available=True):
             "available": available, "explanation": explanation, "evidence": evidence or []}
 
 
+def _amount(value):
+    try:
+        parsed = Decimal(str(value))
+        return parsed if parsed.is_finite() and parsed > 0 else None
+    except (InvalidOperation, TypeError, ValueError):
+        return None
+
+
+def summarize_trace_exposure(trace_result: dict | None) -> dict | None:
+    """Summarise evidence-qualified indirect exposure from one explicit trace.
+
+    Value weighting is per asset and compares unique terminal transfer amounts
+    with the seed's sampled outgoing amount. It is a triage estimate, not
+    fungible flow attribution or proof that value remains at the destination.
+    """
+    if not isinstance(trace_result, dict):
+        return None
+    nodes = {n.get("address"): n for n in trace_result.get("nodes", []) if isinstance(n, dict)}
+    edges = [e for e in trace_result.get("edges", []) if isinstance(e, dict)]
+    seed = trace_result.get("seed")
+    outgoing = {}
+    for edge in edges:
+        if edge.get("from") != seed:
+            continue
+        amount = _amount(edge.get("amount"))
+        asset = str(edge.get("asset") or "")
+        tx = edge.get("tx_hash")
+        if amount is not None and asset and tx:
+            outgoing[(asset, tx)] = max(outgoing.get((asset, tx), Decimal(0)), amount)
+    seed_totals = {}
+    for (asset, _tx), amount in outgoing.items():
+        seed_totals[asset] = seed_totals.get(asset, Decimal(0)) + amount
+
+    findings = []
+    weighted_scores = []
+    for exposure in trace_result.get("exposures", []):
+        if not isinstance(exposure, dict) or exposure.get("exposure") != "Indirect exposure":
+            continue
+        address = exposure.get("address")
+        path = exposure.get("path") if isinstance(exposure.get("path"), list) else []
+        labels = nodes.get(address, {}).get("labels", [])
+        base = {"Confirmed sanctions address match": 100, "Potential match": 70,
+                "Historical exposure": 40}.get(exposure.get("sanctions"), 0)
+        for label in labels:
+            category_score = HIGH_RISK_CATEGORIES.get(label.get("category"), 0)
+            reliability = CLASSIFICATION_WEIGHT.get(label.get("classification"), 0)
+            base = max(base, category_score * reliability)
+        terminal_from = path[-2] if len(path) > 1 else None
+        terminal_edges = [e for e in edges if e.get("from") == terminal_from and e.get("to") == address]
+        asset_values = {}
+        for edge in terminal_edges:
+            amount = _amount(edge.get("amount"))
+            asset, tx = str(edge.get("asset") or ""), edge.get("tx_hash")
+            if amount is None or not asset or not tx:
+                continue
+            key = (asset, tx)
+            asset_values[key] = max(asset_values.get(key, Decimal(0)), amount)
+        value_by_asset = []
+        for asset in sorted({key[0] for key in asset_values}):
+            amount = sum((v for (a, _tx), v in asset_values.items() if a == asset), Decimal(0))
+            denominator = seed_totals.get(asset)
+            share = min(Decimal(100), amount * Decimal(100) / denominator) if denominator else None
+            weighted = (Decimal(str(base)) * share / Decimal(100)) if share is not None else None
+            if weighted is not None:
+                weighted_scores.append(float(weighted))
+            value_by_asset.append({
+                "asset": asset, "amount": format(amount.normalize(), "f"),
+                "seed_outgoing_sample": format(denominator.normalize(), "f") if denominator else None,
+                "value_weight_pct": round(float(share), 2) if share is not None else None,
+                "weighted_score": round(float(weighted), 2) if weighted is not None else None,
+                "tx_hashes": sorted(tx for a, tx in asset_values if a == asset),
+            })
+        findings.append({
+            "address": address, "classification": exposure.get("sanctions"),
+            "labels": exposure.get("labels") or [], "hop": exposure.get("hop"),
+            "path": path, "base_signal_score": round(float(base), 2),
+            "value_by_asset": value_by_asset,
+            "source": trace_result.get("source"),
+        })
+    coverage = trace_result.get("data_coverage") or {}
+    status = coverage.get("status", "UNKNOWN")
+    return {
+        "status": status,
+        "max_hops": trace_result.get("max_hops"),
+        "findings": findings,
+        "value_weighted_score": round(max(weighted_scores), 2) if weighted_scores else None,
+        "successful_history_requests": coverage.get("successful_history_requests", 0),
+        "sources": coverage.get("unique_sources", []),
+        "note": ("Observed paths to flagged counterparties in the retrieved trace sample. Value shares compare "
+                 "terminal transfer amounts with sampled seed outflows per asset; they are not ownership, retained "
+                 "balance, or fungible fund attribution. Incomplete provider history can omit paths."),
+    }
+
+
 def wallet_risk(*, sanctions: dict, exposure: dict, behaviour: dict | None, labels: list, counterparty_labels: dict,
-                coverage: dict, counterparties: list, last_seen: str | None) -> dict:
+                coverage: dict, counterparties: list, last_seen: str | None, trace_exposure: dict | None = None) -> dict:
     factors = []
     # Sanctions
     cls = sanctions.get("classification")
@@ -50,13 +145,26 @@ def wallet_risk(*, sanctions: dict, exposure: dict, behaviour: dict | None, labe
     factors.append(_factor("sanctions", s, f"Screening result: {cls}.",
                            [m.get("entity_name") for m in sanctions.get("confirmed", []) + sanctions.get("potential", [])],
                            available=sanctions.get("dataset_available", True)))
-    # Exposure (direct counterparties in the sample)
+    # Direct exposure is based on the wallet sample; indirect exposure is included only
+    # when the caller explicitly requested a trace and the trace returned evidence.
     direct = exposure.get("direct_sanctioned", [])
     risky = exposure.get("direct_high_risk", [])
-    e = 100 if direct else (60 if risky else 0)
-    factors.append(_factor("exposure", e, f"{len(direct)} direct sanctioned counterparties, {len(risky)} direct high-risk-labelled "
-                                          "counterparties in the retrieved sample. Indirect exposure requires a fund-flow trace.",
-                           [d["address"] for d in direct + risky][:10], available=coverage.get("transfers", 0) > 0))
+    direct_score = 100 if direct else (60 if risky else 0)
+    trace_score = trace_exposure.get("value_weighted_score") if trace_exposure else None
+    e = max(direct_score, trace_score or 0)
+    indirect_count = len(trace_exposure.get("findings", [])) if trace_exposure else 0
+    coverage_note = trace_exposure.get("status") if trace_exposure else None
+    explanation = (f"{len(direct)} direct sanctioned and {len(risky)} direct high-risk-labelled counterparties; "
+                   f"{indirect_count} indirect flagged trace findings" +
+                   (f" ({coverage_note} coverage)." if coverage_note else ". Indirect exposure requires an explicit trace."))
+    evidence = [d["address"] for d in direct + risky][:10]
+    if trace_exposure:
+        evidence.extend({"address": item["address"], "hop": item["hop"], "path": item["path"],
+                         "value_by_asset": item["value_by_asset"], "classification": item["classification"],
+                         "labels": item["labels"]} for item in trace_exposure.get("findings", [])[:10])
+    trace_available = bool(trace_exposure and trace_exposure.get("successful_history_requests", 0))
+    factors.append(_factor("exposure", e, explanation, evidence,
+                           available=coverage.get("transfers", 0) > 0 or trace_available))
     # Behaviour
     service = next((l for l in labels if l.get("category") in SERVICE_CATEGORIES
                     and CLASSIFICATION_WEIGHT.get(l.get("classification"), 0) >= 0.9), None)

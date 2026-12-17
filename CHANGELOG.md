@@ -51,6 +51,12 @@
 - Monitoring alerts now include evidence-qualified observed confirmation depth for EVM, UTXO and TRON transfers when provider data supplies confirmed status and numeric heights. The value is explicitly not a finality guarantee; unsupported or mismatched heights remain unknown.
 
 
+## 2026-12-12 — Trace-weighted exposure (S3.8, partial)
+
+- Wallet profiles can optionally run a bounded trace and apply a per-asset sampled value-weighted indirect exposure factor. Direct evidence remains separately scored; unsupported amounts and partial trace coverage remain explicit.
+- Risk methodology version is now risk-0.4-trace-weighted-exposure. The score remains provisional and does not establish ownership, retained value, or exact fund attribution.
+
+
 ## 2026-12-04 — Cinematic public home page
 
 - New hero, "See Beyond Transactions. Uncover the Hidden Flow.", with a lightweight rotating 3D dotted globe (canvas, no library). It is labelled as an illustration and respects reduced motion.
