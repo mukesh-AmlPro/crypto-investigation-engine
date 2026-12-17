@@ -7775,9 +7775,9 @@
             {
               "id": "S9.13.02",
               "title": "False attribution detection",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-18: llm.validate removes any AI sentence that attributes an address or funds to an entity (belongs to, owned/controlled/operated by, attributed/linked to, wallet of …) the cited evidence items do not name, lists them as attributions_removed, and flags other capitalised names absent from the cited items; the case AI panel shows the removals. Tests: backend/tests/test_false_attribution.py, scripts/tests/test_caseai_ui.cjs",
+              "next": "Owner production check with a hosted free-tier model, once one is configured"
             },
             {
               "id": "S9.13.03",
@@ -7794,7 +7794,7 @@
               "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
             }
           ],
-          "evidence": "2026-12-18: S9.13.01 prompt-injection safeguards merged (see subtask)"
+          "evidence": "2026-12-18: S9.13.01 prompt-injection safeguards merged (see subtask); 2026-12-18: S9.13.02 false attribution detection merged (see subtask)"
         },
         {
           "id": "S9.14",
@@ -10329,7 +10329,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 21.25,
     "subtasks": 329,
-    "subtask_weighted_completion_pct": 3.13,
+    "subtask_weighted_completion_pct": 3.31,
     "parent_status_counts": {
       "ACCEPTED": 60,
       "CODE COMPLETE": 29,
@@ -10338,8 +10338,8 @@
       "TESTING": 5
     },
     "subtask_status_counts": {
-      "NOT STARTED": 304,
-      "CODE COMPLETE": 6,
+      "NOT STARTED": 303,
+      "CODE COMPLETE": 7,
       "IN PROGRESS": 17,
       "TESTING": 2
     }
