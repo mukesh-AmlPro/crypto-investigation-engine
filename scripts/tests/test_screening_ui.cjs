@@ -219,3 +219,70 @@ test('address and transaction screening never style unknown results as a direct 
     assert.match(html, /b-warn">Result unavailable</);
   }
 });
+
+const syncFixture = {
+  source: 'Synthetic source (test fixture only)',
+  version_id: 'fixture-v1',
+  last_successful_sync: '2026-12-12T00:00:00Z',
+  publication_date: '2026-12-10',
+  age_hours: 28,
+  last_failed_sync: '2026-12-12T01:00:00Z',
+  warning: 'The latest sync attempt failed; results use the previous successful version.',
+};
+
+test('address screening displays sanctions sync provenance and warning separately', async () => {
+  const { element, replies } = dashboard();
+  replies.push({
+    network: 'ethereum', counts: {'Suspicious / Under Review': 1}, invalid: [],
+    results: [{
+      ...row, network: 'ethereum', address: 'synthetic-wallet-fixture',
+      sanctions: {...row.sanctions, sync_status: {...syncFixture}},
+    }],
+    note: 'Synthetic test fixture only; no real sanctions intelligence.',
+    methodology_version: 'test-fixture-only',
+  });
+  await element('scForm').listeners.submit(submit);
+  const html = element('scResult').innerHTML;
+  assert.match(html, /Sanctions list source and freshness/);
+  assert.match(html, /Synthetic source \(test fixture only\)/);
+  assert.match(html, /fixture-v1/);
+  assert.match(html, /Publication date:<\/b> 2026-12-10/);
+  assert.match(html, /Last successful sync:<\/b> 2026-12-12T00:00:00Z/);
+  assert.match(html, /Age at screening:<\/b> 28 hours/);
+  assert.match(html, /Latest failed sync:<\/b> 2026-12-12T01:00:00Z/);
+  assert.match(html, /Freshness warning:<\/b> The latest sync attempt failed/);
+  assert.doesNotMatch(html, /raw failure detail|password|secret/i);
+});
+
+test('transaction screening displays participant sync provenance and warning', async () => {
+  const { element, replies } = dashboard();
+  replies.push({
+    network: 'ethereum', tx_hash: 'synthetic-transaction-fixture', counts: {},
+    transaction: {status: 'success', source: 'fixture provider'}, addresses_screened: 1,
+    invalid_addresses: [], note: 'Synthetic test fixture only; no real transaction evidence.',
+    results: [{
+      ...row, network: 'ethereum', address: 'synthetic-wallet-fixture',
+      sanctions: {...row.sanctions, sync_status: {...syncFixture, age_hours: 0.9}},
+    }],
+  });
+  await element('scTxForm').listeners.submit(submit);
+  const html = element('scTxResult').innerHTML;
+  assert.match(html, /Sanctions list source and freshness/);
+  assert.match(html, /Synthetic source \(test fixture only\)/);
+  assert.match(html, /2026-12-10/);
+  assert.ok(html.includes('Age at screening:</b> 0.9 hours'));
+  assert.match(html, /Freshness warning:/);
+});
+
+test('screening states unavailable freshness when sync metadata is absent', async () => {
+  const { element, replies } = dashboard();
+  replies.push({
+    network: 'bitcoin', counts: {'Insufficient Data': 1}, invalid: [],
+    results: [{...row, sanctions: {...row.sanctions, sync_status: undefined}}],
+    note: 'Legacy fixture without sync metadata.', methodology_version: 'test-fixture-only',
+  });
+  await element('scForm').listeners.submit(submit);
+  const html = element('scResult').innerHTML;
+  assert.match(html, /Sync metadata is unavailable in this API response/);
+  assert.doesNotMatch(html, /No freshness warning was reported by the API/);
+});
