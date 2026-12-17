@@ -195,7 +195,23 @@
   // A link in an alert email (?alert=<id>#watchlist) opens that one alert with its actions (acknowledge, assign,
   // comment, create or open its case). "Show all alerts" returns to the normal list.
   let focusAlert = /^[0-9a-f-]{36}$/i.test(new URLSearchParams(location.search).get('alert') || '') ? new URLSearchParams(location.search).get('alert') : null;
+  // S6.10: earlier-assessed addresses later added to a sanctions list (no watch needed).
+  function noticesHtml(items) {
+    if (!(items || []).length) return '';
+    return '<div class="message error" role="status"><b>Newly sanctioned addresses your organisation assessed earlier (' + items.length + ')</b>' +
+      '<ul>' + items.map(n => `<li>${e(n.network)} <span class="mono">${e(n.address)}</span> · ${e(n.entity_name || 'designated entity')} · last assessed ${e(n.last_assessed_at || 'unknown')} ` +
+        `<button class="btn secondary" type="button" data-dn-ack="${e(n.id)}">Reviewed</button></li>`).join('') +
+      '</ul><small>Re-screen them and review any decision based on the earlier result.</small></div>';
+  }
+
+  async function loadNotices() {
+    if (!$('dnNotices')) return;
+    try { $('dnNotices').innerHTML = noticesHtml((await api('/api/v1/monitoring/designation-notices')).items); }
+    catch (err) { $('dnNotices').innerHTML = ''; }
+  }
+
   async function loadAlerts(reset = false) {
+    loadNotices();
     try {
       if (focusAlert) {
         let one;
@@ -401,6 +417,12 @@
       if (reconcileBtn) return reconcileWatch(reconcileBtn);
       const action = ev.target.closest('[data-al]');
       if (action) alertAction(action.dataset.al, action.dataset.act);
+    });
+    if ($('dnNotices')) $('dnNotices').addEventListener('click', async ev => {
+      const b = ev.target.closest('[data-dn-ack]');
+      if (!b) return;
+      try { await api(`/api/v1/monitoring/designation-notices/${encodeURIComponent(b.dataset.dnAck)}/acknowledge`, {method: 'POST'}); loadNotices(); }
+      catch (err) { notify(err.message, 'error'); }
     });
     $('alTable').addEventListener('change', ev => {
       const sel = ev.target.closest && ev.target.closest('[data-assign]');
