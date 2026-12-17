@@ -52,3 +52,51 @@ def test_invalid_transaction_hash_releases_quota_without_consuming(monkeypatch):
             "SELECT metric,status FROM search_usage WHERE user_id='admin-1'"
         )]
     assert rows == [("transaction_searches", "released")]
+
+
+
+def test_network_qualified_block_lookups_consume_transaction_quota():
+    assert metric_for_path("/api/v1/chains/ethereum/block/19000000", "GET") == "transaction_searches"
+    assert metric_for_path("/api/v1/chains/bitcoin/block/800000", "GET") == "transaction_searches"
+    assert metric_for_path("/api/v1/chains/ethereum/block/19000000", "POST") is None
+    assert metric_for_path("/api/v1/chains/ethereum/block/19000000/extra", "GET") is None
+    assert metric_for_path("/api/v1/unrelated/block/19000000", "GET") is None
+
+
+def test_unrelated_or_unclassified_provider_routes_keep_existing_mapping():
+    assert metric_for_path("/api/v1/chains/ethereum/health", "GET") is None
+    # Network verification and admin fan-out do not represent a wallet or transaction
+    # search in the two existing buckets; they remain explicit S1.16 gaps.
+    assert metric_for_path("/api/v1/evm/1/verify", "GET") is None
+    assert metric_for_path("/api/v1/chains/health/check", "POST") is None
+
+
+
+def test_exhausted_transaction_quota_blocks_direct_block_provider_call(monkeypatch, make_user):
+    """An exhausted transaction allowance stops a direct block request before provider I/O."""
+    monkeypatch.setenv("AMLPRO_FREE_TRANSACTION_SEARCHES", "0")
+    user = make_user("block-quota-user", "block-quota@example.test", "StrongPassword123!")
+
+    from app.auth import get_current_user
+    from app.main import app
+    app.dependency_overrides[get_current_user] = lambda: user
+
+    provider_calls = []
+
+    class Adapter:
+        async def block(self, height):
+            provider_calls.append(height)
+            return {"height": height}
+
+    monkeypatch.setattr("app.chains.routes.get_adapter", lambda _network: Adapter())
+    response = TestClient(app).get("/api/v1/chains/ethereum/block/19000000")
+
+    assert response.status_code == 429
+    assert response.json()["detail"]["code"] == "monthly_search_limit_reached"
+    assert provider_calls == []
+    with connect() as db:
+        rows = list(db.execute(
+            "SELECT metric,status FROM search_usage WHERE user_id=?",
+            (user["id"],),
+        ))
+    assert rows == []

@@ -32,7 +32,7 @@ from fastapi.responses import StreamingResponse
 
 from app import audit
 from app.auth import require_recent_authentication, require_roles
-from app.backup import create_backup, verify_backup
+from app.backup import create_backup, materialize_backup_database, verify_backup
 from app.roles import SUPER_ADMIN
 
 log = logging.getLogger("amlpro.backup")
@@ -83,19 +83,25 @@ def restore_drill(target: Path) -> dict:
     result["problems"] = list(check.get("problems") or [])[:5]
     with tempfile.TemporaryDirectory(prefix="amlpro-drill-") as tmp:
         restored = Path(tmp) / "restored.sqlite3"
-        shutil.copy2(target / "amlpro.sqlite3", restored)
-        with closing(sqlite3.connect(f"file:{restored}?mode=ro", uri=True)) as db:
-            db.row_factory = sqlite3.Row
-            result["integrity"] = db.execute("PRAGMA integrity_check").fetchone()[0]
-            tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-            result["rows"] = {t: db.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] for t in KEY_TABLES if t in tables}
-            try:
-                chain = audit.verify_chain(db)
-                result["audit_chain_valid"] = bool(chain["valid"])
-            except Exception as exc:  # reported, not raised
-                result["audit_chain_valid"] = None
-                result["problems"].append(f"audit chain check failed: {type(exc).__name__}")
-    result["passed"] = result["manifest_valid"] and result["integrity"] == "ok" and result.get("audit_chain_valid") is not False \
+        try:
+            materialize_backup_database(target, restored)
+            with closing(sqlite3.connect(f"file:{restored}?mode=ro", uri=True)) as db:
+                db.row_factory = sqlite3.Row
+                result["integrity"] = db.execute("PRAGMA integrity_check").fetchone()[0]
+                tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+                result["rows"] = {t: db.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] for t in KEY_TABLES if t in tables}
+                try:
+                    chain = audit.verify_chain(db)
+                    result["audit_chain_valid"] = bool(chain["valid"])
+                except Exception as exc:  # reported, not raised
+                    result["audit_chain_valid"] = None
+                    result["problems"].append(f"audit chain check failed: {type(exc).__name__}")
+        except (OSError, sqlite3.Error, ValueError) as exc:
+            result["integrity"] = None
+            result["rows"] = {}
+            result["audit_chain_valid"] = None
+            result["problems"].append(f"database restore check failed: {type(exc).__name__}")
+    result["passed"] = result["manifest_valid"] and result["integrity"] == "ok" and result.get("audit_chain_valid") is True \
         and result["rows"].get("users", 0) > 0
     (target.parent / DRILL_FILE).write_text(json.dumps(result, indent=2))
     audit.record_standalone("backup.restore_drill", actor={"email": "system:backup"}, target_type="backup", target_id=target.name,

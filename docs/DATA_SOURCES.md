@@ -1,6 +1,6 @@
 # Data Sources
 
-AMLPro uses only publicly accessible sources, never PublicAML or commercial AML label databases. All sources are replaceable by self-hosted equivalents through environment variables (see `backend/.env.example`). Every record AMLPro returns carries `source`, `source_url` and `retrieved_at`.
+AMLPro uses only publicly accessible sources, never PublicAML or commercial AML label databases. All sources are replaceable by self-hosted equivalents through environment variables (see `backend/.env.example`). External provider records carry source, source_url and retrieved_at. Curated static registry metadata carries source_url and last_reviewed instead.
 
 ## Blockchain data
 
@@ -44,6 +44,16 @@ Rate limits: free public tiers are rate limited; AMLPro caches identical request
 | OFAC SDN List (U.S. Treasury) | https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/SDN.XML | U.S. Government work | Only `Digital Currency Address - <CODE>` identifiers explicitly published by OFAC |
 
 UN, EU and UK consolidated lists do not publish blockchain addresses as structured identifiers and are not ingested. Names are never converted into addresses.
+
+
+## Issuer asset and bridge metadata
+
+| Source | Type | URL | Terms / use | Notes |
+|---|---|---|---|---|
+| Circle USDC contract addresses | issuer documentation | https://developers.circle.com/stablecoins/usdc-contract-addresses | Public documentation; AMLPro stores a small factual address subset and links to the source | Reviewed 2026-12-13; not fetched at runtime |
+| Tether supported protocols | issuer documentation | https://tether.to/en/supported-protocols/ | Public documentation; AMLPro stores a small factual address subset and links to the source | Reviewed 2026-12-13; not fetched at runtime |
+| Hyperlane Mailbox interface | protocol documentation | https://docs.hyperlane.xyz/docs/protocol/core/mailbox | Public interface documentation; event metadata is attributed, not redistributed as a source dataset | Reviewed 2026-12-13; documentation link only, no runtime request |
+| Official bridge deployments | existing curated source pack | Individual URLs are returned from backend/app/intel/label_packs/official_bridges.json | Each record retains its upstream public source URL | Pack version supplies the recorded review date; deployment labels do not prove transaction use or cross-chain linkage |
 
 ## Address labels
 Analyst notes (USER-ADDED NOTE) and sourced labels added or imported by the Super Admin, each with source URL or evidence reference, classification, confidence, publication and retrieval dates. AMLPro ships no pre-filled label database.

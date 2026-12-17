@@ -6,12 +6,11 @@ Usage (from the backend directory):
     python -m app.backup verify /backups/amlpro-backup-20261203T101500Z
     python -m app.backup restore /backups/amlpro-backup-20261203T101500Z --force
 
-What is captured: the SQLite database (online backup API, consistent while the
-service runs), the encrypted evidence vault (files stay encrypted) and the
-external audit checkpoint file if configured. A manifest records the SHA-256 of
-every file. Encryption and signing keys are deliberately NOT included: store
-them in your secrets manager. A backup is useless without the encryption key,
-and a backup that contained the key would expose all evidence.
+What is captured: a consistent SQLite online snapshot encrypted with a dedicated
+AES-256-GCM key, the encrypted evidence vault and the optional external audit
+checkpoint. The manifest records each file SHA-256. The encryption key is never
+included: provision AMLPRO_BACKUP_ENCRYPTION_KEY through a separate secrets
+manager. New backups fail closed when that distinct key is absent.
 """
 import argparse
 import hashlib
@@ -24,6 +23,9 @@ import sys
 from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
+from tempfile import TemporaryDirectory
+
+from app.backup_crypto import BACKUP_KEY_ENV, DATABASE_ENCRYPTION, BackupEncryptionError, decrypt_file, encrypt_file, load_key
 
 from app.audit import CHECKPOINT_FILE, external_checkpoint_path, verify_chain
 from app.db import database_path
@@ -42,6 +44,8 @@ def _sha256(path: Path) -> str:
 
 
 def create_backup(output_dir: Path) -> Path:
+    # New snapshots fail closed unless a distinct backup-encryption key is configured.
+    load_key()
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
     target = Path(output_dir) / f"amlpro-backup-{stamp}"
     target.mkdir(parents=True, exist_ok=False)
@@ -50,9 +54,6 @@ def create_backup(output_dir: Path) -> Path:
     source_db = database_path()
     if not source_db.exists():
         raise FileNotFoundError(f"Database not found: {source_db}")
-    backup_db = target / "amlpro.sqlite3"
-    with closing(sqlite3.connect(str(source_db))) as src, closing(sqlite3.connect(str(backup_db))) as dst:
-        src.backup(dst)
 
     evidence_src = vault_root()
     if evidence_src.exists():
@@ -62,15 +63,28 @@ def create_backup(output_dir: Path) -> Path:
         (target / "checkpoints").mkdir()
         shutil.copy2(checkpoint_src, target / "checkpoints" / CHECKPOINT_FILE)
 
-    with closing(sqlite3.connect(str(backup_db))) as db:
-        db.row_factory = sqlite3.Row
-        integrity = db.execute("PRAGMA integrity_check").fetchone()[0]
+    # SQLite's online backup API produces a transactionally consistent snapshot.
+    # The plaintext staging file lives only in a private temporary directory and
+    # is removed before the backup is returned; only AES-GCM ciphertext persists.
+    with TemporaryDirectory(prefix="amlpro-db-snapshot-") as staging:
         try:
-            chain = verify_chain(db)
-            audit_summary = {"valid": chain["valid"], "entries": chain["entries_checked"],
-                             "head_hash": chain["head_hash"], "errors": chain["errors"][:5]}
-        except Exception as exc:  # pragma: no cover - reported, not fatal
-            audit_summary = {"valid": None, "error": str(exc)}
+            os.chmod(staging, 0o700)
+        except OSError:
+            pass
+        snapshot_db = Path(staging) / "amlpro.sqlite3"
+        with closing(sqlite3.connect(str(source_db))) as src, closing(sqlite3.connect(str(snapshot_db))) as dst:
+            src.backup(dst)
+
+        with closing(sqlite3.connect(str(snapshot_db))) as db:
+            db.row_factory = sqlite3.Row
+            integrity = db.execute("PRAGMA integrity_check").fetchone()[0]
+            try:
+                chain = verify_chain(db)
+                audit_summary = {"valid": chain["valid"], "entries": chain["entries_checked"],
+                                 "head_hash": chain["head_hash"], "errors": chain["errors"][:5]}
+            except Exception as exc:  # pragma: no cover - reported, not fatal
+                audit_summary = {"valid": None, "error": str(exc)}
+        encrypt_file(snapshot_db, target / "amlpro.sqlite3.enc")
 
     files = {}
     for path in sorted(p for p in target.rglob("*") if p.is_file() and p.name != MANIFEST):
@@ -80,6 +94,9 @@ def create_backup(output_dir: Path) -> Path:
         "created_at": datetime.now(timezone.utc).isoformat(),
         "source_database": str(source_db),
         "source_evidence_dir": str(evidence_src),
+        "database_file": "amlpro.sqlite3.enc",
+        "database_encryption": DATABASE_ENCRYPTION,
+        "encryption_key_env": BACKUP_KEY_ENV,
         "sqlite_integrity_check": integrity,
         "audit_chain": audit_summary,
         "keys_included": False,
@@ -90,11 +107,10 @@ def create_backup(output_dir: Path) -> Path:
         from app import audit
         audit.record_standalone("backup.created", actor={"email": "system:backup"}, target_type="backup",
                                 target_id=target.name, details={"integrity": integrity, "audit_chain_valid": audit_summary.get("valid"),
-                                                                "files": len(files)})
+                                                                "files": len(files), "database_encrypted": True})
     except Exception:  # pragma: no cover - auditing must not break a completed backup
         pass
     return target
-
 
 def verify_backup(backup_dir: Path) -> dict:
     backup_dir = Path(backup_dir).resolve()
@@ -107,8 +123,18 @@ def verify_backup(backup_dir: Path) -> dict:
         if not isinstance(manifest, dict) or manifest.get("format_version") != FORMAT_VERSION:
             raise ValueError("unsupported backup manifest format")
         files = manifest.get("files")
-        if not isinstance(files, dict) or "amlpro.sqlite3" not in files:
-            raise ValueError("manifest must list the SQLite database")
+        if not isinstance(files, dict):
+            raise ValueError("manifest file list is missing")
+        database_file = manifest.get("database_file", "amlpro.sqlite3")
+        database_encryption = manifest.get("database_encryption")
+        if database_file not in ("amlpro.sqlite3", "amlpro.sqlite3.enc") or database_file not in files:
+            raise ValueError("manifest must list a supported database snapshot")
+        if database_encryption not in (None, DATABASE_ENCRYPTION):
+            raise ValueError("unsupported database encryption format")
+        if database_encryption == DATABASE_ENCRYPTION and database_file != "amlpro.sqlite3.enc":
+            raise ValueError("encrypted database filename is inconsistent")
+        if database_encryption is None and database_file != "amlpro.sqlite3":
+            raise ValueError("legacy database filename is inconsistent")
         if not isinstance(manifest.get("created_at"), str):
             raise ValueError("manifest creation timestamp is missing")
     except (OSError, json.JSONDecodeError, ValueError, TypeError) as exc:
@@ -158,17 +184,46 @@ def verify_backup(backup_dir: Path) -> dict:
         problems.append(f"manifest file is not present under its listed name: {missing}")
     for extra in sorted(actual - listed):
         problems.append(f"unexpected file: {extra}")
-    db_file = backup_dir / "amlpro.sqlite3"
+    database_file = manifest.get("database_file", "amlpro.sqlite3")
+    db_file = backup_dir / database_file
     if db_file.is_file() and not db_file.is_symlink():
         try:
-            with closing(sqlite3.connect(str(db_file))) as db:
-                result = db.execute("PRAGMA integrity_check").fetchone()[0]
-                if result != "ok":
-                    problems.append(f"sqlite integrity_check: {result}")
-        except sqlite3.DatabaseError as exc:
+            with TemporaryDirectory(prefix="amlpro-db-verify-") as temp:
+                try:
+                    os.chmod(temp, 0o700)
+                except OSError:
+                    pass
+                materialized = Path(temp) / "amlpro.sqlite3"
+                materialize_backup_database(backup_dir, materialized)
+                with closing(sqlite3.connect(f"file:{materialized}?mode=ro", uri=True)) as db:
+                    result = db.execute("PRAGMA integrity_check").fetchone()[0]
+                    if result != "ok":
+                        problems.append(f"sqlite integrity_check: {result}")
+        except (OSError, sqlite3.DatabaseError, BackupEncryptionError, ValueError) as exc:
             problems.append(f"sqlite database unreadable: {exc}")
     return {"valid": not problems, "problems": problems, "files": len(files),
             "created_at": manifest["created_at"], "audit_chain_at_backup": manifest.get("audit_chain")}
+
+
+def materialize_backup_database(backup_dir: Path, destination: Path) -> Path:
+    """Write a verified-format database snapshot to a private recovery staging path."""
+    backup_dir = Path(backup_dir)
+    manifest = json.loads((backup_dir / MANIFEST).read_text(encoding="utf-8"))
+    database_file = manifest.get("database_file", "amlpro.sqlite3")
+    if database_file not in ("amlpro.sqlite3", "amlpro.sqlite3.enc"):
+        raise ValueError("unsupported database snapshot path")
+    source = backup_dir / database_file
+    if source.is_symlink() or not source.is_file():
+        raise ValueError("database snapshot is missing or unsafe")
+    destination = Path(destination)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    if manifest.get("database_encryption") == DATABASE_ENCRYPTION:
+        decrypt_file(source, destination)
+    elif manifest.get("database_encryption") is None and database_file == "amlpro.sqlite3":
+        shutil.copy2(source, destination)
+    else:
+        raise ValueError("database encryption metadata is inconsistent")
+    return destination
 
 
 def restore_backup(backup_dir: Path, force: bool = False) -> dict:
@@ -197,7 +252,7 @@ def restore_backup(backup_dir: Path, force: bool = False) -> dict:
     try:
         staged_db = target_db.with_name(target_db.name + f".restore-stage-{stamp}")
         staged_paths.append(staged_db)
-        shutil.copy2(backup_dir / "amlpro.sqlite3", staged_db)
+        materialize_backup_database(backup_dir, staged_db)
         staged[target_db] = staged_db
 
         staged_vault = target_vault.with_name(target_vault.name + f".restore-stage-{stamp}")

@@ -1,4 +1,6 @@
 """Monthly quota metering for legacy blockchain API routes."""
+import re
+
 from fastapi import Depends, Request, Response
 
 from app.auth import get_current_user
@@ -12,6 +14,10 @@ def metric_for_path(path: str, method: str) -> str | None:
     if method.upper() == "POST" and "/index/" in path and any(
         action in path for action in ("/blocks", "/native-transfers", "/next")
     ):
+        return "transaction_searches"
+    if method.upper() == "GET" and re.fullmatch(r"/api/v1/chains/[a-z0-9-]{2,40}/block/[0-9]+", path):
+        # A direct block fetch is transaction-context evidence, like the metered
+        # block-indexing routes above, and must consume the same transaction quota.
         return "transaction_searches"
     if method.upper() == "POST" and "/fund-flow" in path:
         return "wallet_searches"

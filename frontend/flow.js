@@ -4,7 +4,7 @@
 // an edge exists only for a retrieved transfer between the two addresses.
 'use strict';
 const FC = {net: null, seed: null, nodes: new Map(), tx: new Map(), links: [], memos: [], hl: null, timeline: false, cache: new Map(), view: {k: 1, x: 0, y: 0},
-  sel: null, selEdge: null, undo: [], invId: null, panelDir: 'addr', multi: new Set(), collapsed: new Set(), hidden: new Set(), hlMode: ''};
+  sel: null, selEdge: null, undo: [], invId: null, panelDir: 'addr', multi: new Set(), compareSelection: new Set(), compareResultVisible: false, collapsed: new Set(), hidden: new Set(), hlMode: ''};
 const FC_W = 200, FC_H = 58, FC_COL = 350, FC_ROW = 84;
 const FC_BAD_CATEGORIES = new Set(['sanctioned', 'mixer', 'darknet', 'darknet_market', 'scam', 'fraud', 'ransomware', 'hack', 'hacker', 'stolen_funds', 'terrorist_financing', 'phishing']);
 const FC_COLOURS = ['', '#7a4f1f', '#5b3a8a', '#7a5a1f', '#1f6b55', '#7a2a3a'];
@@ -176,6 +176,41 @@ function fcCurve(a, b, off) {
 }
 const bez = (t, p0, p1, p2, p3) => (1 - t) ** 3 * p0 + 3 * (1 - t) ** 2 * t * p1 + 3 * (1 - t) * t * t * p2 + t ** 3 * p3;
 
+// Compare only direct transfer adjacency already loaded on the canvas. Network-qualified
+// IDs keep equal-looking addresses on different chains distinct.
+function fcCompareEvidence(selectedIds, transfers, addressId) {
+  const selected = new Set(selectedIds);
+  if (selected.size < 2 || typeof addressId !== 'function') return [];
+  const byCounterparty = new Map();
+  for (const tx of transfers || []) {
+    const network = tx.net || tx.network;
+    if (!network || !tx.from_address || !tx.to_address) continue;
+    const from = addressId(network, tx.from_address), to = addressId(network, tx.to_address);
+    if (from === to) continue;
+    const endpoints = [[from, to], [to, from]];
+    for (const [wallet, counterparty] of endpoints) {
+      if (!selected.has(wallet) || selected.has(counterparty)) continue;
+      let group = byCounterparty.get(counterparty);
+      if (!group) byCounterparty.set(counterparty, group = new Map());
+      let records = group.get(wallet);
+      if (!records) group.set(wallet, records = []);
+      records.push({
+        network, wallet_id: wallet, counterparty_id: counterparty, direction: wallet === from ? 'outgoing' : 'incoming',
+        from_address: tx.from_address, to_address: tx.to_address,
+        tx_hash: tx.tx_hash || null, asset: tx.asset || null, amount: tx.amount ?? null,
+        timestamp: tx.timestamp || null, source: tx.source || null, retrieved_at: tx.retrieved_at || null
+      });
+    }
+  }
+  return [...byCounterparty.entries()]
+    .map(([counterparty_id, wallets]) => ({
+      counterparty_id, wallet_ids: [...wallets.keys()],
+      evidence: [...wallets.values()].flat()
+    }))
+    .filter(group => group.wallet_ids.length >= 2)
+    .sort((a, b) => b.wallet_ids.length - a.wallet_ids.length || a.counterparty_id.localeCompare(b.counterparty_id));
+}
+
 // ------------------------------------------------------------------ render
 function fcRender() {
   fcComputeHidden();
@@ -242,7 +277,7 @@ function fcRender() {
   FC.visible = visibleNodes;
   if (typeof fcAfterRender === 'function') fcAfterRender(visibleNodes);
   $('fcEmpty').classList.toggle('hidden', FC.nodes.size > 0);
-  fcApplyView(); fcRenderTable(); fcRefreshAssets();
+  fcApplyView(); fcRenderTable(); fcRefreshAssets(); fcRenderComparePicker();
   const bad = [...FC.nodes.values()].filter(n => fcNodeClass(n) === 'bad').length, nets = new Set([...FC.nodes.values()].map(n => n.net));
   $('fcStats').textContent = FC.nodes.size ? `${[...nets].map(netName).join(' + ')} · ${visibleNodes.size} addresses · ${fcVisibleTx().length} transfers` + (FC.links.length ? ` · ${FC.links.length} bridge link(s)` : '') + (bad ? ` · ${bad} sanctioned` : '') : '';
 }
@@ -826,4 +861,75 @@ $('fcPng').addEventListener('click', () => {
 });
 $('fcTransfers').addEventListener('click', e => { const f = e.target.closest('[data-fcfocus]'); if (f && FC.nodes.has(f.dataset.fcfocus)) { const n = FC.nodes.get(f.dataset.fcfocus);
   FC.view.x = $('fcWrap').clientWidth / 2 - n.x * FC.view.k; FC.view.y = $('fcWrap').clientHeight / 2 - n.y * FC.view.k; fcApplyView(); fcSelectNode(n.id); window.scrollTo({top: 0, behavior: 'smooth'}); } });
-function initFlowCanvas() { fillNetworkSelect('fcNet', true); }
+function fcInitCompare() {
+  if ($('fcCompareBtn')) return;
+  const toolbar = $('fcForm');
+  const anchor = $('fcFiltersBtn');
+  const button = document.createElement('button');
+  button.id = 'fcCompareBtn'; button.type = 'button'; button.className = 'btn secondary';
+  button.textContent = 'Compare wallets'; button.title = 'Compare direct transfer counterparties already loaded on this canvas';
+  if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(button, anchor);
+  const card = document.createElement('section');
+  card.id = 'fcCompareCard'; card.className = 'card mt hidden'; card.setAttribute('aria-labelledby', 'fcCompareTitle');
+  card.innerHTML = '<div class="formrow" style="justify-content:space-between"><div><h3 id="fcCompareTitle" style="margin:0">Compare wallets in this canvas</h3><p class="hint">Select 2–3 addresses. This compares direct transfer records already loaded here; it does not establish common control or causal linkage. Confidence is not assessed.</p></div><button id="fcCompareClose" type="button" class="btn secondary">Close</button></div><div id="fcCompareChoices" class="formrow mt" role="group" aria-label="Wallets to compare"></div><div class="formrow mt"><button id="fcCompareRun" type="button" class="btn" disabled>Find shared observed counterparties</button></div><div id="fcCompareResults" class="mt" aria-live="polite"></div>';
+  toolbar.after(card);
+  button.addEventListener('click', () => { card.classList.toggle('hidden'); fcRenderComparePicker(); });
+  $('fcCompareClose').addEventListener('click', () => card.classList.add('hidden'));
+  $('fcCompareChoices').addEventListener('change', e => {
+    const input = e.target.closest('[data-fc-compare-wallet]');
+    if (!input) return;
+    const id = input.dataset.fcCompareWallet;
+    if (input.checked) {
+      if (FC.compareSelection.size >= 3) { input.checked = false; return notify('Compare up to three wallets at a time', 'error'); }
+      FC.compareSelection.add(id);
+    } else FC.compareSelection.delete(id);
+    $('fcCompareResults').textContent = ''; FC.compareResultVisible = false;
+    $('fcCompareRun').disabled = FC.compareSelection.size < 2;
+  });
+  $('fcCompareRun').addEventListener('click', () => fcShowCompareResults());
+}
+function fcRenderComparePicker() {
+  const choices = $('fcCompareChoices');
+  if (!choices) return;
+  const output = $('fcCompareResults');
+  if (output && FC.compareResultVisible) {
+    output.textContent = 'The canvas changed after this comparison. Run it again to refresh the evidence.';
+    FC.compareResultVisible = false;
+  }
+  const nodes = [...FC.nodes.values()].filter(n => !FC.hidden.has(n.id) && FC.visible?.has(n.id));
+  const live = new Set(nodes.map(n => n.id));
+  FC.compareSelection = new Set([...FC.compareSelection].filter(id => live.has(id)));
+  choices.innerHTML = nodes.length ? nodes.map(n => {
+    const label = (n.alias || fcTitle(n)) + ' · ' + netName(n.net) + ' · ' + n.address;
+    return '<label class="hint" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" data-fc-compare-wallet="' + escapeHtml(n.id) + '"' +
+      (FC.compareSelection.has(n.id) ? ' checked' : '') + '> ' + escapeHtml(label) + '</label>';
+  }).join('') : '<p class="hint">Load transfer records onto the canvas before comparing wallets.</p>';
+  const run = $('fcCompareRun');
+  if (run) run.disabled = FC.compareSelection.size < 2;
+}
+function fcShowCompareResults() {
+  const output = $('fcCompareResults');
+  if (!output) return;
+  const selected = [...FC.compareSelection];
+  if (selected.length < 2 || selected.length > 3) { output.textContent = 'Select two or three visible wallets.'; return; }
+  const results = fcCompareEvidence(selected, FC.tx.values(), nid);
+  FC.compareResultVisible = true;
+  if (!results.length) {
+    output.innerHTML = '<p class="hint">No shared direct counterparty was observed among these wallets in the transfers currently loaded on this canvas. This does not establish that none exists outside this sample.</p>';
+    return;
+  }
+  const blocks = results.map(group => {
+    const [net, address] = splitId(group.counterparty_id);
+    const evidence = group.evidence.map(item => {
+      const wallet = FC.nodes.get(item.wallet_id);
+      const walletName = wallet ? (wallet.alias || fcTitle(wallet)) : splitId(item.wallet_id)[1];
+      const values = [item.amount == null ? null : String(item.amount), item.asset, item.timestamp ? fmtTime(item.timestamp) : 'Time unavailable',
+        item.source || 'Source unavailable', item.tx_hash || 'Transaction hash unavailable'].filter(Boolean);
+      return '<li><b>' + escapeHtml(walletName) + '</b> · ' + escapeHtml(item.direction === 'outgoing' ? 'sent to shared address' : 'received from shared address') + ' · ' + escapeHtml(values.join(' · ')) + '</li>';
+    }).join('');
+    return '<article class="card mt"><h4>' + escapeHtml(netName(net)) + ' shared observed address</h4><p><code>' + escapeHtml(address) +
+      '</code> · observed beside ' + group.wallet_ids.length + ' selected wallets · confidence not assessed</p><ul>' + evidence + '</ul></article>';
+  }).join('');
+  output.innerHTML = '<p class="hint">Coverage is limited to transfer records loaded in this graph. Shared address overlap is not evidence of common ownership or causal connection.</p>' + blocks;
+}
+function initFlowCanvas() { fillNetworkSelect('fcNet', true); fcInitCompare(); }

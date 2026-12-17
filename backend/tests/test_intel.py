@@ -217,6 +217,23 @@ def test_trace_forward_indirect_exposure_and_path(fake_chain):
     assert {e["direction"] for e in both["edges"]} == {"forward", "backward"}
 
 
+def test_trace_target_search_reports_unreachable_and_hop_bounded_targets(fake_chain):
+    sanctions.ingest(sdn_xml(V1))
+
+    unreachable = asyncio.run(trace.trace("bitcoin", SEED, direction="forward", max_hops=2,
+                                          target="unreachable-test-target"))
+    assert unreachable["target_found"] is False
+    assert unreachable["path_to_target"] is None
+
+    one_hop = asyncio.run(trace.trace("bitcoin", SEED, direction="forward", max_hops=1, target=HOP1))
+    assert one_hop["target_found"] is True
+    assert one_hop["path_to_target"] == [SEED, HOP1]
+
+    beyond_budget = asyncio.run(trace.trace("bitcoin", SEED, direction="forward", max_hops=1, target=BAD))
+    assert beyond_budget["target_found"] is False
+    assert beyond_budget["path_to_target"] is None
+
+
 def test_trace_exposes_partial_history_cursor_and_provider_coverage(monkeypatch):
     class PartialBTC(FakeBTC):
         async def history(self, address, limit=50, cursor=None):
@@ -313,7 +330,16 @@ def test_saved_investigation_integrity_and_search():
     upd = client.patch(f"/api/v1/workspace/investigations/{iid}", json={"notes": "updated", "graph": {"nodes": [1]}})
     assert upd.json()["notes"] == "updated" and upd.json()["graph"] == {"nodes": [1]}
     assert client.get("/api/v1/workspace/investigations?q=Wallet").json()["items"][0]["id"] == iid
-    assert client.delete(f"/api/v1/workspace/investigations/{iid}").status_code == 200
+    delete_url = f"/api/v1/workspace/investigations/{iid}"
+    assert client.delete(delete_url).status_code == 409  # within the configured retention period
+    with connect() as db:
+        db.execute("UPDATE investigations SET retention_until='2000-01-01T00:00:00+00:00' WHERE id=?", (iid,))
+    requested = client.delete(delete_url)
+    assert requested.status_code == 202
+    assert requested.json()["status"] == "deletion_requested"
+    assert requested.json()["physical_deletion"] is False
+    assert requested.json()["investigation"]["deletion_requested_at"]
+    assert client.get(f"/api/v1/workspace/investigations/{iid}").status_code == 200
 
 
 def test_pdf_report_and_csv(fake_chain):

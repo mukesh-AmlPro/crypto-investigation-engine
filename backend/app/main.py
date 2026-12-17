@@ -22,6 +22,7 @@ from app.blockchain.metering import meter_blockchain_search
 from app.chains.routes import router as chains_router
 from app.intel.routes import router as intel_router
 from app.intel.labels import router as labels_router
+from app.intel.asset_registry import router as asset_registry_router
 from app.intel.workspace import router as workspace_router
 from app.intel.history_export import router as history_router
 from app.intel.playbooks import router as playbooks_router
@@ -40,6 +41,7 @@ from app.intel.safe_monitor import router as safe_router
 from app.intel.screening import router as screening_router
 from app.intel.evm_execution import router as execution_router
 from app.intel.defi import router as defi_router
+from app.intel.protocol_registry import router as protocol_registry_router
 from app.intel.balance_changes import router as balance_changes_router
 from app.intel.mev_proxy import router as mev_proxy_router
 from app.intel.canvas_export import router as canvas_router
@@ -55,6 +57,7 @@ from app.public_site import admin_router as scam_admin_router, public_router as 
 from app.platform_settings import router as settings_router
 from app.case_management import router as case_router, initialize_case_store
 from app.auth import router as auth_router, initialize_auth_store
+from app.api_tokens import router as api_tokens_router
 from app.audit import initialize_audit_store
 from app.audit_routes import router as audit_router
 from app.development_progress import router as development_progress_router
@@ -147,6 +150,7 @@ app.include_router(investigation_router, prefix=settings.API_PREFIX, dependencie
 app.include_router(chains_router, prefix=settings.API_PREFIX, dependencies=blockchain_investigation_guard)
 app.include_router(intel_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(labels_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
+app.include_router(asset_registry_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(workspace_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(history_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(playbooks_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("playbooks")])
@@ -165,6 +169,7 @@ app.include_router(safe_router, prefix=settings.API_PREFIX, dependencies=[*inves
 app.include_router(screening_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(execution_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(defi_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("defi")])
+app.include_router(protocol_registry_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("defi")])
 app.include_router(balance_changes_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(mev_proxy_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(canvas_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("canvas_export")])
@@ -183,6 +188,7 @@ app.include_router(scam_admin_router)
 app.include_router(evidence_router)
 app.include_router(case_router)
 app.include_router(auth_router)
+app.include_router(api_tokens_router)
 from app.signup import router as signup_router  # noqa: E402
 app.include_router(signup_router)
 app.include_router(audit_router)

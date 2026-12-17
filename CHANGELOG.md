@@ -1,4 +1,28 @@
+# S1.10 case and investigation retention
+- Reuse the existing evidence retention setting to add UTC retention deadlines and legal-hold metadata to cases and saved investigations, including legacy-row backfill.
+- Add audited legal-hold controls and gated pending-deletion requests; linked investigations inherit case holds and deadlines. Requests do not purge case or investigation contents/files.
+- Document that generated case reports are ephemeral and downloaded copies are outside server retention control. S1.10 remains IN PROGRESS.
+
 # Changelog
+
+## 2026-12-13 — Public adapter-contract matrix API (S2.7, partial)
+
+- Reuse the offline adapter contract inspector for a bounded public endpoint; it exposes only structural adapter-contract fields and makes no provider calls.
+- Keep contract inspection distinct from CI test outcomes, live source checks, and advanced capability support.
+
+
+## 2026-12-12 — Evidence-gated live network status (S2.7, partial)
+
+- The live verifier no longer classifies a network as LIVE solely because balance, history and transaction calls returned. It also requires source provenance, attributable transfer samples and non-conflicting pagination evidence.
+- Empty, unattributable, provenance-free or conflicting samples remain PARTIAL. This bounded check does not imply complete history or universal feature support.
+
+
+## 2026-12-12 — Network capability matrix (S2.7, partial)
+
+- Public network cards now show the adapter-declared capability summary.
+- The authenticated Network centre separates adapter declarations from the latest live balance/history check results. Undeclared or unchecked capabilities are not described as unsupported.
+- The matrix remains incomplete until CI-derived coverage is generated for every listed capability and network.
+
 
 ## 2026-12-04 — Cinematic public home page
 

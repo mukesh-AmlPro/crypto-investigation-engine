@@ -95,6 +95,45 @@ def test_missing_sanctions_dataset_gives_insufficient_data():
     assert r["sanctions"]["dataset_stale"] is None
 
 
+def test_screening_results_include_sync_freshness_and_failure_warning():
+    load_dataset()
+    loaded = (datetime.now(timezone.utc) - timedelta(hours=3)).isoformat()
+    with connect() as db:
+        db.execute("UPDATE sanctions_versions SET retrieved_at=? WHERE id='v1'", (loaded,))
+    result = screen([CLEAN], check_exposure=False)["results"][0]["sanctions"]["sync_status"]
+    assert result["source"] == sanctions.SOURCE
+    assert result["version_id"] == "v1"
+    assert result["last_successful_sync"] == loaded
+    assert result["warning"] is None
+
+    failed_at = sanctions.now()
+    with connect() as db:
+        db.execute(
+            "INSERT INTO sanctions_versions (id,source,url,retrieved_at,status,error) VALUES "
+            "('v-fail','OFAC','test://',?,'failed','TEST FIXTURE error')",
+            (failed_at,),
+        )
+    result = screen([CLEAN], check_exposure=False)["results"][0]["sanctions"]["sync_status"]
+    assert result["last_failed_sync"] == failed_at
+    assert result["warning"] == "The latest sync attempt failed; results use the previous successful version."
+    assert "TEST FIXTURE error" not in str(result)
+
+    old = (datetime.now(timezone.utc) - timedelta(hours=49)).isoformat()
+    with connect() as db:
+        db.execute("DELETE FROM sanctions_versions WHERE status='failed'")
+        db.execute("UPDATE sanctions_versions SET retrieved_at=? WHERE id='v1'", (old,))
+    result = screen([CLEAN], check_exposure=False)["results"][0]["sanctions"]["sync_status"]
+    assert result["last_successful_sync"] == old
+    assert "more than 48 h" in result["warning"]
+
+
+def test_screening_without_dataset_reports_sync_warning():
+    load_dataset(with_data=False)
+    result = screen([CLEAN], check_exposure=False)["results"][0]["sanctions"]["sync_status"]
+    assert result["last_successful_sync"] is None
+    assert result["warning"] == "No sanctions list has been synced yet; official sanctions screening could not run."
+
+
 def test_last_success_stays_visible_after_many_failed_refreshes():
     load_dataset()
     loaded = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()
@@ -161,6 +200,7 @@ def test_transaction_screening_checks_all_distinct_participants():
     assert status[SCAMMER] == "Verified Illicit Attribution"
     assert status[REPORTED] == "Suspicious / Under Review"
     assert status[CLEAN] == "No Direct Match Found"
+    assert all(item["sanctions"]["sync_status"]["version_id"] == "v1" for item in data["results"])
     with connect() as db:
         usage = db.execute(
             "SELECT metric,status FROM search_usage WHERE user_id='admin-1' ORDER BY id"
@@ -293,3 +333,41 @@ def test_transaction_investigation_releases_quota_for_invalid_hash(monkeypatch):
             "SELECT metric,status FROM search_usage WHERE user_id='admin-1'"
         ).fetchone()
     assert (row["metric"], row["status"]) == ("transaction_searches", "released")
+
+
+
+def test_sanctions_sync_freshness_does_not_change_screening_decision():
+    load_dataset()
+
+    def decision():
+        result = screen([SANCTIONED], check_exposure=False)["results"][0]
+        return result, {
+            "status": result["status"],
+            "classification": result["sanctions"]["classification"],
+            "confirmed": result["sanctions"]["confirmed"],
+            "potential": result["sanctions"]["potential"],
+        }
+
+    fresh, expected_decision = decision()
+    assert fresh["status"] == "Official Sanctions Match"
+    assert fresh["sanctions"]["sync_status"]["warning"] is None
+
+    failed_at = sanctions.now()
+    with connect() as db:
+        db.execute(
+            "INSERT INTO sanctions_versions (id,source,url,retrieved_at,status,error) VALUES "
+            "('v-fail','OFAC','test://',?,'failed','TEST FIXTURE error')",
+            (failed_at,),
+        )
+    failed, failed_decision = decision()
+    assert failed["sanctions"]["sync_status"]["last_failed_sync"] == failed_at
+    assert failed["sanctions"]["sync_status"]["warning"] is not None
+
+    stale_at = (datetime.now(timezone.utc) - timedelta(hours=49)).isoformat()
+    with connect() as db:
+        db.execute("DELETE FROM sanctions_versions WHERE status='failed'")
+        db.execute("UPDATE sanctions_versions SET retrieved_at=? WHERE id='v1'", (stale_at,))
+    stale, stale_decision = decision()
+    assert stale["sanctions"]["sync_status"]["warning"] is not None
+
+    assert failed_decision == stale_decision == expected_decision

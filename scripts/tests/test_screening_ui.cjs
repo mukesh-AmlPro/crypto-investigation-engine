@@ -53,6 +53,64 @@ function dashboard() {
 }
 
 const submit = { preventDefault() {} };
+
+test('address screening shows sanctions match basis separately from analyst disposition', async () => {
+  const { element, replies } = dashboard();
+  const version = {id: 'test-snapshot', source: 'Synthetic test source', sha256: 'b'.repeat(64),
+    retrieved_at: '2026-12-10T00:00:00Z', publish_date: '2026-12-09'};
+  const makeResult = (address, classification, matches) => ({
+    ...row, network: 'ethereum', address, status: 'Suspicious / Under Review', status_rank: 4,
+    reasons: ['Synthetic fixture only'], sanctions: {classification, dataset_available: true,
+      dataset_stale: false, dataset_version: version, ...matches},
+    labels: [], direct_exposure: [], indirect_exposure: [], data_gaps: [],
+    freshness: {screened_at: '2026-12-10T01:00:00Z'},
+  });
+  replies.push({
+    network: 'ethereum', counts: {'Suspicious / Under Review': 4}, invalid: [],
+    results: [
+      makeResult('0xAbC0000000000000000000000000000000000001', 'Confirmed sanctions address match', {
+        confirmed: [{source: 'Synthetic test source', source_url: 'https://example.test/list',
+          address: '0xAbC0000000000000000000000000000000000001', entity_name: 'Synthetic test entity',
+          listed_networks: ['ethereum'], programs: ['TEST-ONLY']}], potential: [], historical: [],
+      }),
+      makeResult('0xabc0000000000000000000000000000000000002', 'Confirmed sanctions address match', {
+        confirmed: [{source: 'Synthetic test source', source_url: 'https://example.test/list',
+          address: '0xAbC0000000000000000000000000000000000002', entity_name: 'Synthetic normalized record',
+          listed_networks: ['ethereum'], programs: []}], potential: [], historical: [],
+      }),
+      makeResult('0xAbC0000000000000000000000000000000000003', 'Potential match', {
+        confirmed: [], potential: [{source: 'Synthetic test source', source_url: 'https://example.test/list',
+          address: '0xAbC0000000000000000000000000000000000003', entity_name: 'Synthetic possible record',
+          listed_networks: ['polygon'], programs: [], reason: 'Synthetic fixture: same address key is listed on a different EVM chain.'}],
+        historical: [],
+      }),
+      makeResult('0xAbC0000000000000000000000000000000000004', 'Historical exposure', {
+        confirmed: [], potential: [], historical: [{
+          address: '0xAbC0000000000000000000000000000000000004', entity_name: 'Synthetic historical record',
+          listed_networks: ['ethereum'], programs: [], removed_version: 'test-removed-snapshot'}],
+      }),
+    ],
+    note: 'Test-only synthetic fixture; no real address or attribution.', methodology_version: 'fixture-only',
+  });
+  await element('scForm').listeners.submit(submit);
+  const html = element('scResult').innerHTML;
+  assert.match(html, /Sanctions evidence \(separate from risk score\)/);
+  assert.match(html, /Exact address match for this network/);
+  assert.match(html, /Listed address:<\/b> 0xAbC0000000000000000000000000000000000001/);
+  assert.match(html, /Case-normalized address-key match for this network/);
+  assert.match(html, /Possible cross-network EVM address match/);
+  assert.match(html, /Synthetic fixture: same address key is listed on a different EVM chain/);
+  assert.match(html, /Historical address match; removed from the active snapshot/);
+  assert.ok(html.includes('Source:</b> unavailable'));
+  assert.match(html, /removed in snapshot test-removed-snapshot/);
+  assert.match(html, /published 2026-12-09/);
+  assert.match(html, /retrieved 2026-12-10T00:00:00Z/);
+  assert.match(html, /href="https:\/\/example\.test\/list"/);
+  assert.match(html, /Analyst disposition/);
+  assert.match(html, /no human review decision is recorded here/);
+  assert.match(html, /Potential match; analyst review is required/);
+  assert.doesNotMatch(html, /criminal|offender/i);
+});
 const row = {
   network: 'bitcoin',
   address: 'wallet',
@@ -68,6 +126,24 @@ const row = {
   data_gaps: ['Stale dataset'],
   freshness: { screened_at: '2026-12-08T00:00:00Z' },
 };
+
+test('missing sanctions snapshot is reported as unavailable rather than a clean result', async () => {
+  const { element, replies } = dashboard();
+  replies.push({
+    network: 'bitcoin', counts: { 'Insufficient Data': 1 }, invalid: [],
+    results: [{
+      ...row, status: 'Insufficient Data', status_rank: 6,
+      sanctions: {classification: 'Insufficient data', confirmed: [], potential: [], historical: [],
+        dataset_available: false, dataset_stale: null, dataset_version: {}},
+    }],
+    note: 'Test-only missing-snapshot fixture.', methodology_version: 'fixture-only',
+  });
+  await element('scForm').listeners.submit(submit);
+  const html = element('scResult').innerHTML;
+  assert.ok(html.includes('List snapshot:</b> unavailable'));
+  assert.match(html, /could not be assessed because no verified snapshot is available/);
+  assert.doesNotMatch(html, /No exact, potential or historical address match was returned in this list snapshot/);
+});
 
 test('transaction export has separate records, plain-text cells and data gaps', async () => {
   const { element, replies, downloads } = dashboard();
@@ -100,4 +176,113 @@ test('failed address screening invalidates the previous export', async () => {
   assert.equal(element('scCsv').classList.contains('hidden'), true);
   element('scCsv').listeners.click();
   assert.equal(downloads.length, 1);
+});
+
+test('empty sanctions evidence needs a current snapshot and complete match groups', async () => {
+  const { element, replies } = dashboard();
+  const snapshot = {classification:'No match found', confirmed:[], potential:[], historical:[],
+    dataset_version:{id:'fixture'}, dataset_available:true, dataset_stale:false};
+  async function screen(overrides) {
+    replies.push({network:'bitcoin', counts:{}, invalid:[],
+      results:[{...row, sanctions:{...snapshot, ...overrides}}], note:'Synthetic', methodology_version:'fixture'});
+    await element('scForm').listeners.submit(submit);
+    return element('scResult').innerHTML;
+  }
+  const empty = /No exact, potential or historical address match was returned/;
+  assert.match(await screen({}), empty);
+  for (const data of [{dataset_stale:true}, {dataset_stale:null}, {dataset_available:false},
+    {dataset_version:{}}, {classification:'Potential match'}, {historical:null}, {confirmed:[null]}]) {
+    assert.doesNotMatch(await screen(data), empty);
+  }
+  const mixed = await screen({classification:'Potential match', confirmed:'invalid',
+    potential:[null, {address:'synthetic-address'}]});
+  assert.match(mixed, /missing or malformed/);
+  assert.match(mixed, /synthetic-address/);
+});
+
+test('address and transaction screening never style unknown results as a direct non-match', async () => {
+  for (const transaction of [false, true]) {
+    const { element, replies } = dashboard();
+    const statuses = ['No Direct Match Found', 'Insufficient Data', 'Official Sanctions Match',
+      'constructor', '<new classification>', null];
+    replies.push({network:'bitcoin', invalid:[], invalid_addresses:[], tx_hash:'fixture',
+      counts:{'constructor':1, 'No Direct Match Found':1}, transaction:{source:'fixture'},
+      results:statuses.map(status => ({...row, status}))});
+    await element(transaction ? 'scTxForm' : 'scForm').listeners.submit(submit);
+    const html = element(transaction ? 'scTxResult' : 'scResult').innerHTML;
+    assert.equal((html.match(/class="badge b-ok"/g) || []).length, 2);
+    assert.match(html, /b-ok">No Direct Match Found</);
+    assert.match(html, /b-bad">Official Sanctions Match</);
+    assert.match(html, /b-warn">Insufficient Data</);
+    assert.match(html, /b-warn">Unrecognized result: constructor: 1</);
+    assert.match(html, /b-warn">Unrecognized result: &lt;new classification&gt;</);
+    assert.match(html, /b-warn">Result unavailable</);
+  }
+});
+
+const syncFixture = {
+  source: 'Synthetic source (test fixture only)',
+  version_id: 'fixture-v1',
+  last_successful_sync: '2026-12-12T00:00:00Z',
+  publication_date: '2026-12-10',
+  age_hours: 28,
+  last_failed_sync: '2026-12-12T01:00:00Z',
+  warning: 'The latest sync attempt failed; results use the previous successful version.',
+};
+
+test('address screening displays sanctions sync provenance and warning separately', async () => {
+  const { element, replies } = dashboard();
+  replies.push({
+    network: 'ethereum', counts: {'Suspicious / Under Review': 1}, invalid: [],
+    results: [{
+      ...row, network: 'ethereum', address: 'synthetic-wallet-fixture',
+      sanctions: {...row.sanctions, sync_status: {...syncFixture}},
+    }],
+    note: 'Synthetic test fixture only; no real sanctions intelligence.',
+    methodology_version: 'test-fixture-only',
+  });
+  await element('scForm').listeners.submit(submit);
+  const html = element('scResult').innerHTML;
+  assert.match(html, /Sanctions list source and freshness/);
+  assert.match(html, /Synthetic source \(test fixture only\)/);
+  assert.match(html, /fixture-v1/);
+  assert.match(html, /Publication date:<\/b> 2026-12-10/);
+  assert.match(html, /Last successful sync:<\/b> 2026-12-12T00:00:00Z/);
+  assert.match(html, /Age at screening:<\/b> 28 hours/);
+  assert.match(html, /Latest failed sync:<\/b> 2026-12-12T01:00:00Z/);
+  assert.match(html, /Freshness warning:<\/b> The latest sync attempt failed/);
+  assert.doesNotMatch(html, /raw failure detail|password|secret/i);
+});
+
+test('transaction screening displays participant sync provenance and warning', async () => {
+  const { element, replies } = dashboard();
+  replies.push({
+    network: 'ethereum', tx_hash: 'synthetic-transaction-fixture', counts: {},
+    transaction: {status: 'success', source: 'fixture provider'}, addresses_screened: 1,
+    invalid_addresses: [], note: 'Synthetic test fixture only; no real transaction evidence.',
+    results: [{
+      ...row, network: 'ethereum', address: 'synthetic-wallet-fixture',
+      sanctions: {...row.sanctions, sync_status: {...syncFixture, age_hours: 0.9}},
+    }],
+  });
+  await element('scTxForm').listeners.submit(submit);
+  const html = element('scTxResult').innerHTML;
+  assert.match(html, /Sanctions list source and freshness/);
+  assert.match(html, /Synthetic source \(test fixture only\)/);
+  assert.match(html, /2026-12-10/);
+  assert.ok(html.includes('Age at screening:</b> 0.9 hours'));
+  assert.match(html, /Freshness warning:/);
+});
+
+test('screening states unavailable freshness when sync metadata is absent', async () => {
+  const { element, replies } = dashboard();
+  replies.push({
+    network: 'bitcoin', counts: {'Insufficient Data': 1}, invalid: [],
+    results: [{...row, sanctions: {...row.sanctions, sync_status: undefined}}],
+    note: 'Legacy fixture without sync metadata.', methodology_version: 'test-fixture-only',
+  });
+  await element('scForm').listeners.submit(submit);
+  const html = element('scResult').innerHTML;
+  assert.match(html, /Sync metadata is unavailable in this API response/);
+  assert.doesNotMatch(html, /No freshness warning was reported by the API/);
 });

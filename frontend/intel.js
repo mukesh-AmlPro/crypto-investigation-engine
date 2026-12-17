@@ -293,7 +293,16 @@ const SPAM_FLAGS = {zero_value: 'Zero-value transfer (common in address-poisonin
 function filteredRows() {
   const d = $('fDir').value, a = $('fAsset').value, hideSpam = $('fSpam').checked, f = $('fFrom').value, to = $('fTo').value, min = parseFloat($('fMin').value), q = $('fText').value.trim().toLowerCase();
   return W.rows.filter(t => (!hideSpam || !(t.flags || []).length) && (!d || t.direction === d) && (!a || t.asset === a) && (!f || (t.timestamp || '') >= f) && (!to || (t.timestamp || '').slice(0, 10) <= to) &&
-    (isNaN(min) || parseFloat(t.amount) >= min) && (!q || [t.tx_hash, t.from_address, t.to_address].some(x => String(x || '').toLowerCase().includes(q))));
+    (isNaN(min) || parseFloat(t.amount) >= min) && (!q || [t.tx_hash, t.from_address, t.to_address, t.token_id, t.token_standard].some(x => String(x || '').toLowerCase().includes(q))));
+}
+function nftIdentityLabel(transfer) {
+  const item = transfer && typeof transfer === 'object' ? transfer : {};
+  const rawId = item.token_id;
+  const hasId = typeof rawId === 'string' ? rawId.trim() !== '' : Number.isSafeInteger(rawId) && rawId >= 0;
+  const standard = item.token_standard === 'ERC-721' || item.token_standard === 'ERC-1155' ? item.token_standard : null;
+  const kind = item.kind === 'nft' ? 'NFT' : item.kind === 'multi_token' ? 'Multi-token' : null;
+  if (!hasId) return kind ? kind + ' token ID unavailable' : '—';
+  return standard ? standard + ' #' + String(rawId) : (kind ? kind + ' token ID #' : 'Token ID #') + String(rawId);
 }
 function renderTxRows() {
   const rows = filteredRows(), pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
@@ -301,8 +310,8 @@ function renderTxRows() {
   const slice = rows.slice(W.page * PAGE_SIZE, (W.page + 1) * PAGE_SIZE);
   $('wTxRows').innerHTML = slice.length ? slice.map((t, i) => {
     const cp = t.direction === 'out' ? t.to_address : t.from_address;
-    return `<tr><td>${esc(fmtTime(t.timestamp))}</td><td>${esc(t.direction || '—')}</td><td>${addrLink(net, cp)}</td><td>${esc(t.asset)}</td><td>${esc(t.amount)}</td><td>${esc(t.status || '—')}${(t.flags || []).length ? ` <span class="badge warn" title="${esc(t.flags.map(f => SPAM_FLAGS[f] || f).join('; '))}">possible spam</span>` : ''}</td><td>${txLink(net, t.tx_hash)}</td><td><button class="btn secondary" type="button" data-addtx="${esc(t.tx_hash)}">+ Case</button></td></tr>`;
-  }).join('') : '<tr><td colspan="8" class="empty">No transfers match the filters.</td></tr>';
+    return `<tr><td>${esc(fmtTime(t.timestamp))}</td><td>${esc(t.direction || '—')}</td><td>${addrLink(net, cp)}</td><td>${esc(t.asset)}</td><td>${esc(t.amount)}</td><td>${esc(nftIdentityLabel(t))}</td><td>${esc(t.status || '—')}${(t.flags || []).length ? ` <span class="badge warn" title="${esc(t.flags.map(f => SPAM_FLAGS[f] || f).join('; '))}">possible spam</span>` : ''}</td><td>${txLink(net, t.tx_hash)}</td><td><button class="btn secondary" type="button" data-addtx="${esc(t.tx_hash)}">+ Case</button></td></tr>`;
+  }).join('') : '<tr><td colspan="9" class="empty">No transfers match the filters.</td></tr>';
   $('wPageInfo').textContent = `${rows.length} of ${W.rows.length} transfers · page ${W.page + 1}/${pages}`;
   $('wTxCaption').textContent = W.cursor ? 'More history is available from the source' : 'All retrieved history shown';
 }
@@ -394,13 +403,73 @@ async function addToWatch(network, address, kind) {
 
 // ------------------------------------------------------------------ transaction investigation
 let TX = null;
+// Plain-language summary uses only returned transaction fields and an optional receipt decoder result.
+function transactionSummary(tx, decoded = null) {
+  const clean = (value, max = 120) => String(value == null || value === '' ? 'unavailable' : value).replace(/\s+/g, ' ').slice(0, max);
+  const records = values => Array.isArray(values)
+    ? values.filter(item => item && typeof item === 'object' && !Array.isArray(item)) : [];
+  const transfers = records(tx?.transfers);
+  const parts = [];
+  parts.push('Provider-reported status: ' + clean(tx && tx.status) + '.');
+  if (Array.isArray(tx?.transfers) && transfers.length !== tx.transfers.length) {
+    parts.push('Malformed transfer entries were omitted.');
+  }
+  if (transfers.length) {
+    const shown = transfers.slice(0, 5).map(t =>
+      clean(t.from_address, 48) + ' → ' + clean(t.to_address, 48) + ': ' +
+      clean(t.amount, 48) + ' ' + clean(t.asset, 32) + ' (' + clean(t.kind, 32) + ')');
+    parts.push('Normalized transfer records (' + transfers.length + '): ' + shown.join('; ') +
+      (transfers.length > shown.length ? '; ' + (transfers.length - shown.length) + ' more not listed.' : '.'));
+  } else {
+    parts.push('No transfer records were returned; this does not establish that no value moved.');
+  }
+  if (decoded && typeof decoded === 'object') {
+    const events = records(decoded.events);
+    const validCount = n => Number.isSafeInteger(n) && n >= 0;
+    const count = validCount(decoded.decoded_count) ? decoded.decoded_count : null;
+    const logs = validCount(decoded.log_count) ? decoded.log_count : null;
+    if (count == null || count < events.length) {
+      parts.push('Receipt decoder count unavailable or inconsistent.');
+    } else {
+      parts.push('Receipt decoder result: ' + count + ' catalogued event(s)' +
+        (logs == null ? '.' : ' from ' + logs + ' log(s).'));
+    }
+    if (Array.isArray(decoded.events) && events.length !== decoded.events.length) {
+      parts.push('Malformed event entries were omitted.');
+    }
+    if (events.length) {
+      parts.push('Decoded event details: ' + events.slice(0, 5).map(e =>
+        clean(e.action, 48) + ' (' + clean(e.event, 80) + '; attribution ' +
+        clean(e.attribution && e.attribution.level, 40) + ')').join('; ') +
+        (events.length > 5 ? '; ' + (events.length - 5) + ' more not listed.' : '.'));
+    } else if (count === 0 && !decoded.truncated && decoded.events?.length === 0 && Array.isArray(decoded.events)) {
+      parts.push('No catalogued DeFi event was decoded; this does not mean no DeFi interaction occurred.');
+    } else {
+      parts.push('Decoded event details are unavailable.');
+    }
+    if (decoded.truncated) parts.push('The decoder reports truncated results.');
+  } else {
+    parts.push('Receipt event decoding has not been requested or is unavailable; no event detail is inferred.');
+  }
+  parts.push('Generated from observed response fields. This summary does not establish intent, ownership, or complete activity.');
+  return parts.join(' ');
+}
+function renderTxSummary(tx, decoded = null) {
+  const target = $('txSummary');
+  if (target) target.textContent = transactionSummary(tx, decoded);
+}
+
 $('txForm').addEventListener('submit', e => { e.preventDefault(); investigateTx($('txNetwork').value, $('txHash').value.trim()); });
 async function investigateTx(network, hash) {
   location.hash = '#transaction'; $('txNetwork').value = network; $('txHash').value = hash;
   $('txLookup').disabled = true; msg($('txMessage'), `Retrieving transaction from ${netName(network)}…`, '');
   try {
     const t = await api(`/api/v1/intel/tx/${encodeURIComponent(network)}/${encodeURIComponent(hash)}`); TX = t;
+    $('txContractOutput').textContent = '';
+    $('txContractBtn').disabled = false;
     $('txExecutionBtn').classList.toggle('hidden', NET_BY[network]?.family !== 'EVM');
+    $('txDefiBtn').disabled = false;
+    $('txDefiBtn').textContent = 'Decode DeFi events';
     $('txDefiBtn').classList.toggle('hidden', NET_BY[network]?.family !== 'EVM');
     $('txBalBtn').classList.toggle('hidden', NET_BY[network]?.family !== 'EVM');
     $('txMevBtn').classList.toggle('hidden', NET_BY[network]?.family !== 'EVM');
@@ -416,12 +485,13 @@ async function investigateTx(network, hash) {
       ['Source', t.source]];
     $('txKv').innerHTML = kv.map(([k, v]) => `<div><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join('') +
       (t.privacy_note ? `<div style="grid-column:1/-1"><small>Privacy</small><b>${esc(t.privacy_note)}</b></div>` : '');
-    $('txTransfers').innerHTML = table(['From', 'To', 'Asset', 'Amount', 'Type'], t.transfers.map(x => [addrLink(network, x.from_address), addrLink(network, x.to_address), esc(x.asset), esc(x.amount), esc(x.kind)])) +
+    $('txTransfers').innerHTML = table(['From', 'To', 'Asset', 'Amount', 'Type', 'Token standard / ID'], t.transfers.map(x => [addrLink(network, x.from_address), addrLink(network, x.to_address), esc(x.asset), esc(x.amount), esc(x.kind), esc(nftIdentityLabel(x))])) +
       (t.inputs ? '<p class="hint">UTXO inputs: ' + t.inputs.map(i => esc(short(i.address)) + ' ' + esc(i.amount)).join(', ') + '</p>' : '');
     if (typeof loadTxUsd === 'function') loadTxUsd(network, t.tx_hash);
     $('txParties').innerHTML = table(['Address', 'Sanctions', 'Labels'], t.parties.map(p => [addrLink(network, p.address, p.address), `<span class="${sancClass(p.sanctions)}">${esc(p.sanctions)}</span>`, esc(p.labels.map(l => l.label).join(', ') || '—')]));
     $('txParties').insertAdjacentHTML('beforeend', '<h3 style="font-size:12px;margin-top:12px">Reviewed incident reports</h3>' + incidentTable(network, t.incident_matches, 'No accepted incident reports match this transaction or its parties.'));
     $('txRiskText').textContent = (t.risk.explanation || '') + ' ' + (t.risk.disclaimer || '');
+    renderTxSummary(t);
     $('txRaw').textContent = JSON.stringify(t, null, 2); $('txRaw').classList.add('hidden');
   } catch (err) { msg($('txMessage'), err.message, 'error'); $('txResult').classList.add('hidden'); }
   finally { $('txLookup').disabled = false; }
@@ -439,6 +509,69 @@ function defiParties(e) {
   return ['sender', 'recipient', 'to', 'user', 'on_behalf_of', 'liquidator', 'initiator', 'owner', 'receiver', 'buyer', 'dst', 'src', 'token_in', 'token_out', 'token0', 'token1', 'reserve', 'asset', 'collateral_asset', 'debt_asset']
     .filter(k => f[k]).map(k => `${esc(k)}: ${addrLink(TX.network, f[k])}`).join('<br>');
 }
+function defiActivityNarrative(d) {
+  const events = Array.isArray(d && d.events) ? d.events : [];
+  if (!events.length) return '<p class="hint">No catalogued DeFi receipt event was decoded. This does not establish that the transaction had no DeFi activity.</p>';
+  const txReference = TX && TX.network && TX.tx_hash ? txLink(TX.network, TX.tx_hash) : 'transaction reference unavailable';
+  const entries = events.map(e => {
+    const item = e && typeof e === 'object' ? e : {};
+    const log = Number.isInteger(item.log_index) ? item.log_index : '—';
+    const event = esc(item.event || 'unnamed event');
+    const action = esc(String(item.action || 'event').replace(/_/g, ' '));
+    const contract = item.contract ? addrLink(TX.network, item.contract) : 'contract unavailable';
+    const attribution = item.attribution && typeof item.attribution === 'object' ? item.attribution : {};
+    const level = ['OFFICIAL CONTRACT', 'FACTORY VERIFIED', 'SIGNATURE ONLY'].includes(attribution.level) ? attribution.level : 'UNVERIFIED';
+    const verifiedName = (level === 'OFFICIAL CONTRACT' || level === 'FACTORY VERIFIED') && typeof attribution.protocol === 'string' && attribution.protocol;
+    const attributionText = verifiedName
+      ? `Attribution: ${esc(level)} — ${esc(attribution.protocol)}${attribution.contract_label ? ' (' + esc(attribution.contract_label) + ')' : ''}.`
+      : `Attribution: ${esc(level)}; no protocol attribution is stated.`;
+    const hasFields = item.fields && typeof item.fields === 'object';
+    const amounts = hasFields ? defiAmounts(item) : 'unavailable';
+    const parties = hasFields ? defiParties(item) : '';
+    return `<li><b>Log ${esc(log)}:</b> decoded ${event} event (action ${action}) was emitted by ${contract}. Transaction evidence: ${txReference}.<br><span class="hint">${attributionText}</span><br><span class="hint">Decoded amounts: ${amounts}</span>${parties ? '<br><span class="hint">Decoded parties: ' + parties + '</span>' : ''}</li>`;
+  }).join('');
+  return '<section class="defi-narrative" aria-label="Decoded DeFi activity narrative"><h3 style="font-size:14px;margin-top:12px">Observed activity narrative</h3><p class="hint">This summarizes decoded receipt logs. It is not a complete economic reconstruction, and event signatures alone do not identify a protocol.</p><ol>' + entries + '</ol></section>';
+}
+
+function defiSequenceTimeline(d) {
+  const events = Array.isArray(d && d.events) ? d.events : [];
+  const relevant = events.filter(e => e && ['flash_loan', 'borrow', 'repay', 'swap'].includes(e.action));
+  if (!relevant.length) return '<section class="defi-sequence" aria-label="Flash-loan and route sequence"><h3 style="font-size:14px;margin-top:12px">Flash-loan and route sequence</h3><p class="hint">No decoded flash-loan, borrow, swap, or repayment event was returned for this receipt. This does not establish that no DeFi activity occurred.</p></section>';
+  const hasLogIndexes = relevant.every(e => Number.isInteger(e.log_index));
+  const ordered = relevant.map((event, index) => ({event, index}));
+  if (hasLogIndexes) ordered.sort((a, b) => a.event.log_index - b.event.log_index || a.index - b.index);
+  const txReference = TX && TX.network && TX.tx_hash ? txLink(TX.network, TX.tx_hash) : 'transaction reference unavailable';
+  let swapIndex = 0;
+  const rows = ordered.map(({event: e}) => {
+    const f = e.fields && typeof e.fields === 'object' ? e.fields : {};
+    let label;
+    let route = '';
+    if (e.action === 'flash_loan') label = 'Flash-loan event';
+    else if (e.action === 'borrow') label = 'Borrow event; flash-loan relationship unavailable';
+    else if (e.action === 'repay') label = 'Repayment event; flash-loan relationship unavailable';
+    else {
+      swapIndex += 1;
+      label = 'Swap event; candidate route hop ' + swapIndex + ', continuity unverified';
+      const link = address => TX && TX.network ? addrLink(TX.network, address) : esc(address);
+      if (f.token_in && f.token_out) route = 'Observed token fields: ' + link(f.token_in) + ' → ' + link(f.token_out);
+      else if (f.token0 && f.token1) route = 'Observed pool token pair: ' + link(f.token0) + ' / ' + link(f.token1) + '; swap direction unavailable';
+      else route = 'Token route unavailable in decoded event fields';
+    }
+    const log = Number.isInteger(e.log_index) ? 'log ' + esc(e.log_index) : 'log index unavailable';
+    const eventName = esc(e.event || 'unnamed event');
+    const contract = e.contract ? (TX && TX.network ? addrLink(TX.network, e.contract) : esc(e.contract)) : 'contract unavailable';
+    const amounts = e.fields && typeof e.fields === 'object' ? defiAmounts(e) : 'unavailable';
+    return '<li><b>' + esc(log) + ' · ' + esc(label) + ':</b> ' + eventName + ' at ' + contract +
+      '. Evidence: ' + txReference + (route ? '<br><span class="hint">' + route + '</span>' : '') +
+      '<br><span class="hint">Decoded amounts: ' + amounts + '</span></li>';
+  }).join('');
+  const orderNote = hasLogIndexes
+    ? 'Selected events are ordered by receipt log index.'
+    : 'At least one selected event lacks a log index; the API event order is shown and exact positions are unavailable.';
+  return '<section class="defi-sequence" aria-label="Flash-loan and route sequence"><h3 style="font-size:14px;margin-top:12px">Flash-loan and route sequence</h3>' +
+    '<p class="hint">' + orderNote + ' Receipt order and shared transaction membership do not prove a borrow/use/repay relationship or a continuous aggregator route. The API does not supply those links.</p><ol>' + rows + '</ol></section>';
+}
+
 function balDelta(c) {
   const neg = String(c.raw_delta).startsWith('-');
   const amt = c.delta != null ? c.delta : c.raw_delta + ' (raw)';
@@ -482,12 +615,15 @@ $('txMevBtn').addEventListener('click', async () => {
 });
 $('txDefiBtn').addEventListener('click', async () => {
   if (!TX) return;
+  const transaction = TX;
   const button = $('txDefiBtn'), panel = $('txDefi');
   button.disabled = true; button.textContent = 'Decoding…';
   try {
     const d = await api(`/api/v1/intel/defi/${encodeURIComponent(TX.network)}/tx/${encodeURIComponent(TX.tx_hash)}`);
+    if (transaction !== TX) return;
+    renderTxSummary(TX, d);
     const acts = Object.entries(d.actions).map(([k, v]) => `${esc(k.replace('_', ' '))} × ${v}`).join(' · ') || 'none';
-    panel.innerHTML = `<p><b>${d.decoded_count}</b> DeFi event(s) of ${d.log_count} log(s) · ${acts}${d.protocols.length ? ' · Protocols: <b>' + d.protocols.map(esc).join(', ') + '</b>' : ''}${d.truncated ? ' · <b>Truncated by safety limits</b>' : ''}</p>` +
+    panel.innerHTML = defiActivityNarrative(d) + defiSequenceTimeline(d) + `<p><b>${d.decoded_count}</b> DeFi event(s) of ${d.log_count} log(s) · ${acts}${d.protocols.length ? ' · Protocols: <b>' + d.protocols.map(esc).join(', ') + '</b>' : ''}${d.truncated ? ' · <b>Truncated by safety limits</b>' : ''}</p>` +
       (d.mixer_interaction && d.mixer_interaction.detected ? `<div class="message ${d.mixer_interaction.attributed ? 'error' : ''}"><b>Mixer interaction${d.mixer_interaction.attributed ? ' (official mixer contract)' : ' (mixer-style event, contract not attributed)'}.</b> ${esc(d.mixer_interaction.note)}</div>` : '') +
       (d.events.length ? '<div class="tablewrap">' + table(['Log', 'Action', 'Contract', 'Attribution', 'Parties', 'Amounts'], d.events.map(e => [
         e.log_index ?? '—', esc(e.action.replace('_', ' ')) + `<br><span class="hint">${esc(e.event)}</span>`, addrLink(TX.network, e.contract),
@@ -496,8 +632,14 @@ $('txDefiBtn').addEventListener('click', async () => {
         defiParties(e), defiAmounts(e)])) + '</div>' : '<p class="hint">No catalogued DeFi event in this receipt. This does not mean no DeFi contract was called.</p>') +
       `<p class="hint">Source: ${esc(d.source)} · Retrieved: ${esc(fmtTime(d.retrieved_at))}</p>` + d.limitations.map(x => `<p class="hint">• ${esc(x)}</p>`).join('');
   } catch (err) {
+    if (transaction !== TX) return;
     panel.innerHTML = `<div class="message error">${esc(err.message)}</div>`;
-  } finally { button.disabled = false; button.textContent = 'Decode DeFi events'; }
+  } finally {
+    if (transaction === TX) {
+      button.disabled = false;
+      button.textContent = 'Decode DeFi events';
+    }
+  }
 });
 $('txExecutionBtn').addEventListener('click', async () => {
   if (!TX) return;
@@ -760,6 +902,42 @@ $('wlForm').addEventListener('submit', async e => { e.preventDefault();
 $('wlRescreen').addEventListener('click', async () => { const r = await api('/api/v1/workspace/watchlist/rescreen', {method: 'POST'}).catch(e => notify(e.message, 'error')); if (r) { notify(`${r.screened} screened · ${r.alerts} alerts · ${r.changed.length} changed`, r.alerts ? 'error' : 'success'); loadWatchlist(); } });
 
 // ------------------------------------------------------------------ saved investigations
+function pendingInvestigationDeletionHtml(investigation) {
+  if (!investigation || !investigation.deletion_requested_at) return '';
+  return '<p class="notice" role="status"><b>Deletion request pending</b> · requested ' +
+    esc(fmtTime(investigation.deletion_requested_at)) +
+    '. This investigation remains available; no records or files have been physically deleted.</p>';
+}
+function investigationDeletionButton(investigation) {
+  return investigation && investigation.deletion_requested_at
+    ? '<button class="btn secondary" type="button" disabled aria-disabled="true">Deletion request pending</button>'
+    : '<button class="btn secondary" type="button" data-invact="delete" data-id="' + esc(investigation.id) + '">Delete</button>';
+}
+function savedInvestigationDetailHtml(i) {
+  const snap = i.snapshot || {};
+  return '<h3>' + esc(i.title) + ' <span class="badge ' + (i.snapshot_integrity === 'intact' ? 'b-ok' : 'b-bad') +
+    '">snapshot ' + esc(i.snapshot_integrity) + '</span></h3>' +
+    pendingInvestigationDeletionHtml(i) +
+    '<p class="hint mono">SHA-256 ' + esc(i.snapshot_sha256) + '</p>' +
+    (snap.risk ? '<p>Risk at save: <span class="' + badgeClass(snap.risk.band) + '">' + esc(snap.risk.band) +
+      '</span> · Sanctions: ' + esc(snap.sanctions?.classification) + ' · Retrieved ' + esc(fmtTime(snap.generated_at)) + '</p>' : '') +
+    '<textarea class="field" id="invNotes" rows="5" style="width:100%">' + esc(i.notes) + '</textarea>' +
+    '<div class="formrow mt"><button class="btn" type="button" data-invact="save" data-id="' + esc(i.id) + '">Save notes</button>' +
+    (i.address ? '<button class="btn secondary" type="button" data-investigate="' + esc(i.address) + '" data-net="' + esc(i.network) + '">Re-run investigation</button>' : '') +
+    ((i.graph || {}).nodes?.length ? '<button class="btn secondary" type="button" data-invact="graph" data-id="' + esc(i.id) + '">Open graph</button>' : '') +
+    '<button class="btn secondary" type="button" data-invshare="' + esc(i.id) + '" data-title="' + esc(i.title) + '">Share…</button>' +
+    '<button class="btn secondary" type="button" data-invact="json" data-id="' + esc(i.id) + '">Download JSON</button>' +
+    investigationDeletionButton(i) + '</div>';
+}
+function applySavedInvestigationDeletionResponse(detail, response) {
+  if (!response || response.status !== 'deletion_requested' || response.physical_deletion !== false ||
+      !response.investigation || !response.investigation.deletion_requested_at) return false;
+  detail.classList.remove('hidden');
+  detail.invData = response.investigation;
+  detail.innerHTML = savedInvestigationDetailHtml(response.investigation);
+  return true;
+}
+
 async function loadInvestigations() {
   const q = $('invSearch').value.trim(); const d = await api('/api/v1/workspace/investigations' + (q ? '?q=' + encodeURIComponent(q) : ''));
   $('invTable').innerHTML = table(['Reference', 'Title', 'Network', 'Address', 'Updated', ''], d.items.map(i => [`<span class="mono">${esc(i.id)}</span>`, esc(i.title), esc(netName(i.network)), i.address ? addrLink(i.network, i.address) : '—', esc(fmtTime(i.updated_at)), `<button class="btn secondary" type="button" data-invopen="${esc(i.id)}">Open</button>`]));
@@ -767,14 +945,9 @@ async function loadInvestigations() {
 $('invSearch').addEventListener('input', () => loadInvestigations().catch(() => {}));
 $('invTable').addEventListener('click', async e => {
   const b = e.target.closest('[data-invopen]'); if (!b) return;
-  const i = await api('/api/v1/workspace/investigations/' + b.dataset.invopen); const snap = i.snapshot || {};
+  const i = await api('/api/v1/workspace/investigations/' + b.dataset.invopen);
   $('invDetail').classList.remove('hidden');
-  $('invDetail').innerHTML = `<h3>${esc(i.title)} <span class="badge ${i.snapshot_integrity === 'intact' ? 'b-ok' : 'b-bad'}">snapshot ${esc(i.snapshot_integrity)}</span></h3><p class="hint mono">SHA-256 ${esc(i.snapshot_sha256)}</p>` +
-    (snap.risk ? `<p>Risk at save: <span class="${badgeClass(snap.risk.band)}">${esc(snap.risk.band)}</span> · Sanctions: ${esc(snap.sanctions?.classification)} · Retrieved ${esc(fmtTime(snap.generated_at))}</p>` : '') +
-    `<textarea class="field" id="invNotes" rows="5" style="width:100%">${esc(i.notes)}</textarea><div class="formrow mt"><button class="btn" type="button" data-invact="save" data-id="${esc(i.id)}">Save notes</button>` +
-    (i.address ? `<button class="btn secondary" type="button" data-investigate="${esc(i.address)}" data-net="${esc(i.network)}">Re-run investigation</button>` : '') +
-    ((i.graph || {}).nodes?.length ? `<button class="btn secondary" type="button" data-invact="graph" data-id="${esc(i.id)}">Open graph</button>` : '') +
-    `<button class="btn secondary" type="button" data-invshare="${esc(i.id)}" data-title="${esc(i.title)}">Share…</button><button class="btn secondary" type="button" data-invact="json" data-id="${esc(i.id)}">Download JSON</button><button class="btn secondary" type="button" data-invact="delete" data-id="${esc(i.id)}">Delete</button></div>`;
+  $('invDetail').innerHTML = savedInvestigationDetailHtml(i);
   $('invDetail').dataset.current = JSON.stringify({id: i.id, network: i.network, graph: i.graph});
   $('invDetail').invData = i;
 });
@@ -784,7 +957,15 @@ $('invDetail').addEventListener('click', async e => {
     if (b.dataset.invact === 'save') { await api('/api/v1/workspace/investigations/' + i.id, {method: 'PATCH', body: JSON.stringify({notes: $('invNotes').value})}); notify('Notes saved', 'success'); }
     if (b.dataset.invact === 'graph') { if (i.graph.kind === 'canvas') openCanvasFromInvestigation(i); else loadGraph(i.network, i.graph); }
     if (b.dataset.invact === 'json') download(i.id + '.json', JSON.stringify(i, null, 2), 'application/json');
-    if (b.dataset.invact === 'delete' && confirm('Delete this saved investigation?')) { await api('/api/v1/workspace/investigations/' + i.id, {method: 'DELETE'}); $('invDetail').classList.add('hidden'); loadInvestigations(); }
+    if (b.dataset.invact === 'delete' && confirm('Request deletion of this saved investigation?')) {
+      const response = await api('/api/v1/workspace/investigations/' + i.id, {method: 'DELETE'});
+      if (applySavedInvestigationDeletionResponse($('invDetail'), response)) {
+        notify('Deletion request recorded. This investigation remains available while the request is pending.', 'success');
+        loadInvestigations();
+        return;
+      }
+      $('invDetail').classList.add('hidden'); loadInvestigations();
+    }
   } catch (err) { notify(err.message, 'error'); }
 });
 
@@ -807,14 +988,55 @@ $('lbImport').addEventListener('click', async () => { const f = $('lbFile').file
   catch (err) { msg($('lbImportMsg'), err.message, 'error'); } });
 
 // ------------------------------------------------------------------ network centre
+function renderNetworkCentre(d, contractMap, contractState) {
+  const live = d.networks.filter(n => n.runtime_status === 'LIVE').length;
+  const known = [...d.networks];
+  const ids = new Set(known.map(n => n.id));
+  (d.disabled || []).forEach(n => {
+    if (ids.has(n.id)) return;
+    ids.add(n.id);
+    known.push({...n, symbol: '—', family: 'Unknown', implementation_status: 'Unknown',
+      runtime_status: 'DISABLED', capabilities: [], sources: [], health: null, limitations: n.reason});
+  });
+  for (const row of contractMap?.values?.() || []) {
+    if (ids.has(row.network)) continue;
+    ids.add(row.network);
+    known.push({id: row.network, name: row.network, symbol: '—', family: 'Unknown',
+      implementation_status: 'Unknown', runtime_status: 'UNVERIFIED', capabilities: row.declared_capabilities || [],
+      sources: [], health: null, limitations: 'Network metadata and live checks are unavailable from the current network registry response.'});
+  }
+  const structuralEvidence = contractState === 'available'
+    ? `${contractMap.size} network contract record(s) · runtime structural inspection only`
+    : contractState === 'loading' ? 'Adapter contract inspection is loading'
+      : 'Adapter contract inspection unavailable';
+  $('ncCaption').textContent = `${known.length} registered networks · ${live} LIVE at latest real source check · ${structuralEvidence}`;
+  const sb = s => `<span class="badge ${s === 'LIVE' ? 'b-ok' : s === 'OFFLINE' || s === 'DEGRADED' ? 'b-bad' : 'b-warn'}">${esc(s)}</span>`;
+  $('ncTable').innerHTML = table(['Network', 'Default setting', 'Family', 'Implementation', 'Live status', 'Latest block', 'Last check', 'Latency', 'Capabilities', 'Sources', 'Notes'], known.map(n => {
+    const h = n.health || {}, contract = contractMap?.get(n.id) || null;
+    const capabilities = window.AMLProNetworkCapabilities
+      ? window.AMLProNetworkCapabilities.matrixHtml(n, contract, contractState)
+      : esc((n.capabilities || []).join(', '));
+    return [`<b>${esc(n.name)}</b><br><span class="hint">${esc(n.symbol)}</span>`,
+      contract?.default_enabled === false ? 'Disabled by default' : contract?.default_enabled === true ? 'Enabled by default' : 'Unknown',
+      esc(n.family || 'Unknown'), esc(n.implementation_status || 'Unknown'), sb(n.runtime_status || 'UNVERIFIED'),
+      esc(h.latest_block || '—'), esc(fmtTime(h.checked_at)), h.latency_ms ? h.latency_ms + ' ms' : '—',
+      capabilities, (n.sources || []).filter(s => s && /^https?:\/\//i.test(s.url || '')).map(s => `<a class="link" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.name || 'Source')}</a>`).join('<br>') || 'Source metadata unavailable',
+      esc([n.requires_key ? `${n.requires_key.capability} needs key/configuration` : '', n.limitations || '', h.checks ? Object.entries(h.checks).filter(([, v]) => v !== 'ok').map(([k, v]) => k + ': ' + v).join('; ') : ''].filter(Boolean).join(' · ') || '—')];
+  }));
+}
 async function loadNetworks() {
-  const d = await api('/api/v1/chains'); const live = d.networks.filter(n => n.runtime_status === 'LIVE').length;
-  $('ncCaption').textContent = `${d.count} networks · ${live} LIVE · status from real source checks only`;
-  const sb = s => `<span class="badge ${s === 'LIVE' ? 'b-ok' : s === 'UNAVAILABLE' || s === 'DEGRADED' ? 'b-bad' : 'b-warn'}">${esc(s)}</span>`;
-  $('ncTable').innerHTML = table(['Network', 'Family', 'Implementation', 'Live status', 'Latest block', 'Last check', 'Latency', 'Capabilities', 'Sources', 'Notes'], d.networks.map(n => {
-    const h = n.health || {}; return [`<b>${esc(n.name)}</b><br><span class="hint">${esc(n.symbol)}</span>`, esc(n.family), esc(n.implementation_status), sb(n.runtime_status), esc(h.latest_block || '—'), esc(fmtTime(h.checked_at)),
-      h.latency_ms ? h.latency_ms + ' ms' : '—', esc(n.capabilities.join(', ')), n.sources.map(s => `<a class="link" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a>`).join('<br>'),
-      esc([n.requires_key ? `${n.requires_key.capability} needs ${n.requires_key.env}` : '', n.limitations || '', h.checks ? Object.entries(h.checks).filter(([, v]) => v !== 'ok').map(([k, v]) => k + ': ' + v).join('; ') : ''].filter(Boolean).join(' · ') || '—')]; }));
+  const d = await api('/api/v1/chains');
+  const emptyContractMap = new Map();
+  renderNetworkCentre(d, emptyContractMap, 'loading');
+  try {
+    const result = await api('/api/v1/chains/capability-contracts');
+    if (result?.evidence_kind !== 'adapter_contract' || result?.verification !== 'runtime_structural_inspection' ||
+        !Array.isArray(result.networks) || !Number.isInteger(result.registered_network_count)) throw new Error('Contract response unavailable');
+    const contractMap = new Map(result.networks.filter(row => row && typeof row.network === 'string').map(row => [row.network, row]));
+    renderNetworkCentre(d, contractMap, 'available');
+  } catch {
+    renderNetworkCentre(d, null, 'unavailable');
+  }
 }
 $('ncCheck').addEventListener('click', async () => { $('ncCheck').disabled = true; msg($('ncMessage'), 'Checking every enabled network against its real sources (a minute or two)…', '');
   try { const r = await api('/api/v1/chains/health/check', {method: 'POST'}); msg($('ncMessage'), `${r.items.filter(i => i.status === 'LIVE').length} of ${r.items.length} networks LIVE`, 'success'); loadNetworks(); }
@@ -846,3 +1068,86 @@ async function loadDataSources() {
     s.terms && /^https?:/.test(s.terms) ? `<a class="link" href="${esc(s.terms)}" target="_blank" rel="noopener">terms</a>` : esc(s.terms || '—'), esc(s.coverage || s.notes || '—'), esc(s.update_frequency), esc(fmtTime(s.last_update)), esc(s.status)]));
   $('dsMethod').textContent = `${d.statement} Methodology: risk ${d.methodology.risk}, behaviour ${d.methodology.behaviour}. Documents: ${d.methodology.documents.join(', ')}.`;
 }
+
+
+function contractInspectionText(data, proxy) {
+  if (!data || typeof data !== 'object') return 'Contract metadata is unavailable.';
+  const clean = (value, max = 160) => String(value == null || value === '' ? 'not supplied' : value).replace(/\s+/g, ' ').slice(0, max);
+  const verified = data.provider_verified === true ? 'Provider reports verified ABI'
+    : data.provider_verified === false ? 'Provider reports unverified ABI'
+      : 'Provider verification status not supplied';
+  const implementations = Array.isArray(data.implementations)
+    ? data.implementations.slice(0, 10).map(x => clean(typeof x === 'string' ? x : JSON.stringify(x), 200)).join('; ') || 'not supplied'
+    : 'not supplied';
+  const functions = Array.isArray(data.abi)
+    ? data.abi.filter(x => x && x.type === 'function').slice(0, 8)
+      .map(x => clean(x.signature || x.name, 120)).join('; ') || 'no function entries returned'
+    : 'ABI unavailable';
+  const entries = Number.isSafeInteger(data.abi_entries) && data.abi_entries >= 0 ? data.abi_entries : 'unavailable';
+  const creation = data.creation_evidence && typeof data.creation_evidence === 'object' ? data.creation_evidence : {};
+  const creator = /^0x[0-9a-f]{40}$/i.test(creation.creator_address || '') ? creation.creator_address : 'not supplied';
+  const creationHash = /^0x[0-9a-f]{64}$/i.test(creation.creation_transaction_hash || '')
+    ? creation.creation_transaction_hash : 'not supplied';
+  const proxyEvidence = proxy && proxy.is_contract === true
+    ? [
+      'On-chain standard proxy inspection: ' + (proxy.is_proxy ? clean(proxy.proxy_type) : 'no recognized standard proxy pattern detected') + '.',
+      'Decoded standard slot addresses: ' + (proxy.slots && typeof proxy.slots === 'object'
+        ? Object.entries(proxy.slots).slice(0, 6).map(([name, address]) => name + '=' + clean(address, 80)).join('; ')
+        : 'not supplied') + '.',
+      'On-chain evidence: ' + (Array.isArray(proxy.evidence) && proxy.evidence.length
+        ? proxy.evidence.slice(0, 6).map(x => clean(x, 180)).join('; ')
+        : 'no matching standard-slot evidence returned') + '.',
+      'Proxy source: ' + clean(proxy.source) + '; retrieved: ' + clean(proxy.retrieved_at) + '.'
+    ]
+    : ['On-chain proxy inspection unavailable; no proxy conclusion is available.'];
+  return [
+    'Provider verification: ' + verified + '.',
+    'Contract name: ' + clean(data.contract_name) + '. Compiler: ' + clean(data.compiler_version) + '.',
+    'Provider proxy type: ' + clean(data.proxy_type) + '. Provider-listed implementation metadata: ' + implementations + '.',
+    'ABI: ' + entries + ' entries' + (data.abi_truncated ? ' (truncated)' : '') + '. Functions shown: ' + functions + '.',
+    'Source: ' + clean(data.verification_source || data.source) + '; retrieved: ' + clean(data.retrieved_at) + '.',
+    'Provider-reported contract creator: ' + clean(creator) + '; creation transaction: ' + clean(creationHash)
+      + '; source: ' + clean(creation.source) + '; source URL: ' + clean(creation.source_url)
+      + '; retrieved: ' + clean(creation.retrieved_at) + '. Creator attribution is not beneficial ownership.',
+    ...proxyEvidence,
+    'Creator and creation transaction are provider-reported deployment metadata, may be absent, and do not establish beneficial ownership. Raw storage words and contract owner/admin role calls are not supplied or inferred.',
+    clean(data.verification_note || 'Provider metadata is not an independent source-code audit.')
+  ].join(' ');
+}
+$('txContractBtn').addEventListener('click', async () => {
+  const output = $('txContractOutput'), button = $('txContractBtn');
+  if (!TX || button.disabled) return;
+  const transaction = TX;
+  if (NET_BY[TX.network]?.family !== 'EVM') {
+    output.textContent = 'Contract ABI inspection is currently available only for EVM networks with a configured Blockscout source.';
+    return;
+  }
+  if (!TX.to) {
+    output.textContent = 'The transaction response has no destination address to inspect; no contract is inferred.';
+    return;
+  }
+  button.disabled = true;
+  output.textContent = 'Loading provider contract metadata…';
+  try {
+    const address = encodeURIComponent(TX.to), network = encodeURIComponent(TX.network);
+    const [metadata, proxy] = await Promise.allSettled([
+      api('/api/v1/intel/contract/' + network + '/' + address),
+      api('/api/v1/intel/proxy/' + network + '/' + address)
+    ]);
+    if (TX === transaction) {
+      if (metadata.status === 'rejected' && proxy.status === 'rejected') {
+        output.textContent = 'Provider contract and on-chain proxy evidence are unavailable for this request. No verification, proxy, owner, creator, or creation-transaction conclusion is available.';
+      } else {
+        output.textContent = contractInspectionText(
+          metadata.status === 'fulfilled' ? metadata.value : {},
+          proxy.status === 'fulfilled' ? proxy.value : null
+        );
+      }
+    }
+  } catch {
+    if (TX !== transaction) return;
+    output.textContent = 'Provider contract metadata is unavailable for this request. No verification, proxy, owner, creator, or creation-transaction conclusion is available.';
+  } finally {
+    if (TX === transaction) button.disabled = false;
+  }
+});

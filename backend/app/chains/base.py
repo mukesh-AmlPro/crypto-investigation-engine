@@ -220,6 +220,47 @@ def _breaker_record(host: str, ok: bool) -> None:
         state[1] = time.monotonic() + BREAKER_COOLDOWN
 
 
+def history_coverage_confidence(complete_history: Any, next_cursor: Any) -> dict:
+    """Describe page-level history coverage from provider metadata without claiming full-chain completeness."""
+    cursor_present = isinstance(next_cursor, str) and bool(next_cursor.strip())
+    cursor_malformed = next_cursor is not None and not cursor_present
+    valid_complete = type(complete_history) is bool
+    evidence = []
+    warnings = []
+    if cursor_present:
+        evidence.append("next_cursor_present")
+    elif cursor_malformed:
+        evidence.append("next_cursor_malformed")
+        warnings.append("next_cursor is not a nonempty string")
+    if valid_complete:
+        evidence.append("provider_complete_history_true" if complete_history else "provider_complete_history_false")
+    elif complete_history is not None:
+        warnings.append("complete_history is not a boolean")
+
+    if valid_complete and complete_history and cursor_present:
+        status = "CONFLICTING_METADATA"
+        warnings.append("provider marked the page complete while also returning a continuation cursor")
+    elif valid_complete and complete_history and cursor_malformed:
+        status = "UNVERIFIED"
+    elif (valid_complete and not complete_history) or cursor_present:
+        status = "PARTIAL"
+    elif valid_complete and complete_history:
+        status = "PROVIDER_REPORTED_COMPLETE"
+    else:
+        status = "UNVERIFIED"
+
+    return {
+        "schema_version": 1,
+        "status": status,
+        "provider_complete_history": complete_history if valid_complete else None,
+        "next_cursor_present": cursor_present,
+        "next_cursor_state": "malformed" if cursor_malformed else "present" if cursor_present else "absent",
+        "evidence_basis": evidence,
+        "warnings": warnings,
+        "note": "Page-level provider evidence only; this does not establish complete blockchain history.",
+    }
+
+
 class ChainAdapter:
     id = ""
     name = ""
@@ -372,9 +413,10 @@ class ChainAdapter:
                        complete: bool | None = None, url: str | None = None, note: str = "") -> dict:
         from app.intel.poisoning import annotate  # local: keeps chains importable without intel
         flagged = annotate(address, items)
+        coverage_confidence = history_coverage_confidence(complete, next_cursor)
         return {"network": self.id, "address": address, "items": items, "count": len(items),
-                "next_cursor": next_cursor, "complete_history": complete, "flagged_spam": flagged,
-                "coverage_note": note or self.history_note, **self.provenance(url)}
+                "next_cursor": next_cursor, "complete_history": complete, "coverage_confidence": coverage_confidence,
+                "flagged_spam": flagged, "coverage_note": note or self.history_note, **self.provenance(url)}
 
     def tx_result(self, tx_hash: str, *, timestamp=None, block=None, status=None, fee=None,
                   transfers: list | None = None, url: str | None = None, extra: dict | None = None) -> dict:

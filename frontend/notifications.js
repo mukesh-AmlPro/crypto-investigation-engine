@@ -29,6 +29,10 @@
     toast.className = 'notif-toast hidden'; toast.id = 'notifToast'; toast.setAttribute('role', 'status'); toast.setAttribute('aria-live', 'polite');
     document.body.appendChild(toast);
     byId('notifBell').addEventListener('click', e => { e.stopPropagation(); toggle(!open); });
+    wrap.addEventListener('click', e => {
+      const notice = e.target.closest('[data-label-notice-id]');
+      if (notice) api(`/api/v1/labels/notifications/${encodeURIComponent(notice.dataset.labelNoticeId)}/read`, { method: 'POST' }).catch(() => {});
+    });
     byId('notifAll').addEventListener('click', () => toggle(false));
     document.addEventListener('click', e => { if (open && !wrap.contains(e.target)) toggle(false); });
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && open) toggle(false); });
@@ -42,13 +46,14 @@
   }
 
   function item(n) {
-    return `<a class="notif-item sev-${escapeHtml(n.sev)}" href="${escapeHtml(n.href)}"><span class="notif-dot" aria-hidden="true"></span>` +
+    const noticeId = n.noticeId ? ` data-label-notice-id="${escapeHtml(n.noticeId)}"` : '';
+    return `<a class="notif-item sev-${escapeHtml(n.sev)}"${noticeId} href="${escapeHtml(n.href)}"><span class="notif-dot" aria-hidden="true"></span>` +
       `<span class="notif-body"><b>${escapeHtml(n.title)}</b><small>${escapeHtml(n.sub)}</small></span></a>`;
   }
 
   async function collect() {
     const out = [];
-    let alertsOpen = 0, signups = 0;
+    let alertsOpen = 0, signups = 0, corrections = 0;
     try {
       const d = await api('/api/v1/monitoring/alerts?status=open&limit=8');
       alertsOpen = (d.counts && d.counts.open) || 0;
@@ -58,6 +63,16 @@
           href: `?alert=${encodeURIComponent(a.id)}#watchlist` });
       }
     } catch (e) { /* monitoring unavailable for this role: show nothing */ }
+    try {
+      const d = await api('/api/v1/labels/notifications?limit=8');
+      corrections = d.count || 0;
+      for (const n of d.items || []) {
+        out.push({ key: 'l:' + n.id, noticeId: n.id, sev: 'low', rank: SEV.low, at: n.created_at,
+          title: 'An intelligence label was withdrawn after review',
+          sub: `A label appeared in prior AMLPro output. This does not establish analyst reliance. ${fmtTime(n.created_at)}`,
+          href: '#labels' });
+      }
+    } catch (e) { /* label-correction notices unavailable for this account */ }
     if (isAdmin()) {
       try {
         const d = await api('/api/v1/auth/signups');
@@ -70,7 +85,7 @@
       } catch (e) { /* not an admin */ }
     }
     out.sort((x, y) => String(y.at || '').localeCompare(String(x.at || '')));
-    return { out, total: alertsOpen + signups, alertsOpen, signups };
+    return { out, total: alertsOpen + signups + corrections, alertsOpen, signups, corrections };
   }
 
   function showToast(text, href) {
@@ -83,7 +98,7 @@
   async function refresh() {
     if (!signedIn()) return;
     mount();
-    const { out, total, alertsOpen, signups } = await collect();
+    const { out, total, alertsOpen, signups, corrections } = await collect();
     const c = byId('notifCount');
     c.textContent = total > 99 ? '99+' : String(total);
     c.classList.toggle('hidden', !total);
@@ -91,6 +106,7 @@
     const parts = [];
     if (alertsOpen) parts.push(`<div class="notif-sum">${alertsOpen} open alert${alertsOpen === 1 ? '' : 's'}${alertsOpen > 8 ? ' · latest 8 shown' : ''}</div>`);
     if (signups) parts.push(`<div class="notif-sum">${signups} sign-up request${signups === 1 ? '' : 's'} waiting</div>`);
+    if (corrections) parts.push(`<div class="notif-sum">${corrections} reviewed intelligence label change${corrections === 1 ? '' : 's'}</div>`);
     byId('notifList').innerHTML = out.length ? parts.join('') + out.map(item).join('')
       : '<div class="notif-empty">You are all caught up. New alerts appear here and, if enabled, by email.</div>';
     const keys = new Set(out.map(n => n.key));

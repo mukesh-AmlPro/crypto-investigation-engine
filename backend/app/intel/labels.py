@@ -5,13 +5,14 @@ never inferred from names; user notes are always classified USER-ADDED NOTE.
 """
 from app.chains.evm_config import EVM_CONFIG
 import csv
+import hashlib
 import io
 import json
 import re
 import uuid
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Path, Query, UploadFile
 from pydantic import BaseModel, Field
 
 from app import audit
@@ -20,6 +21,10 @@ from app.roles import SUPER_ADMIN
 from app.chains.registry import ORDER
 from app.chains.validation import InvalidAddress, validate
 from app.db import connect
+from app.intel.label_usage import (ensure_correction_notice_schema,
+                                   list_label_correction_notices,
+                                   mark_label_correction_notice_read,
+                                   notify_label_consumers)
 
 router = APIRouter(prefix="/labels", tags=["Address intelligence"])
 
@@ -61,6 +66,18 @@ def ensure_schema(db) -> None:
         id INTEGER PRIMARY KEY AUTOINCREMENT, label_id TEXT NOT NULL, action TEXT NOT NULL, actor TEXT NOT NULL,
         at TEXT NOT NULL, comment TEXT NOT NULL DEFAULT '', details_json TEXT NOT NULL DEFAULT '{}')""")
     db.execute("CREATE INDEX IF NOT EXISTS idx_label_reviews ON label_reviews(label_id, id)")
+    db.execute("""CREATE TABLE IF NOT EXISTS address_label_versions (
+        id TEXT PRIMARY KEY, label_id TEXT NOT NULL, version INTEGER NOT NULL,
+        action TEXT NOT NULL, actor TEXT NOT NULL, recorded_at TEXT NOT NULL,
+        previous_hash TEXT NOT NULL, snapshot_json TEXT NOT NULL, content_hash TEXT NOT NULL,
+        UNIQUE(label_id, version))""")
+    db.execute("CREATE INDEX IF NOT EXISTS idx_address_label_versions ON address_label_versions(label_id, version)")
+    db.execute("""CREATE TRIGGER IF NOT EXISTS address_label_versions_no_update
+                  BEFORE UPDATE ON address_label_versions
+                  BEGIN SELECT RAISE(ABORT, 'address label versions are append-only'); END""")
+    db.execute("""CREATE TRIGGER IF NOT EXISTS address_label_versions_no_delete
+                  BEFORE DELETE ON address_label_versions
+                  BEGIN SELECT RAISE(ABORT, 'address label versions are append-only'); END""")
 
 
 # Section 16 record fields added to the original schema (existing rows count as approved, direct).
@@ -73,6 +90,7 @@ EXTRA_COLUMNS = {
     "removal_date": "TEXT",
     "relationship": "TEXT NOT NULL DEFAULT 'direct'",
     "analyst_notes": "TEXT NOT NULL DEFAULT ''",
+    "source_last_verified": "TEXT",
 }
 REVIEW_STATES = ("approved", "pending", "rejected")
 
@@ -80,6 +98,31 @@ REVIEW_STATES = ("approved", "pending", "rejected")
 def log_review(db, label_id: str, action: str, actor: str, comment: str = "", details: dict | None = None):
     db.execute("INSERT INTO label_reviews (label_id, action, actor, at, comment, details_json) VALUES (?,?,?,?,?,?)",
                (label_id, action, actor, now(), comment[:2000], json.dumps(details or {}, default=str)))
+
+
+def record_label_version(db, row, action: str, actor: str) -> dict:
+    """Append a canonical, tamper-evident snapshot of a label revision."""
+    label = dict(row)
+    prior = db.execute("SELECT version, content_hash FROM address_label_versions WHERE label_id=? "
+                       "ORDER BY version DESC LIMIT 1", (label["id"],)).fetchone()
+    version = int(prior["version"]) + 1 if prior else 1
+    previous_hash = prior["content_hash"] if prior else ""
+    recorded_at = now()
+    snapshot_json = json.dumps(label, sort_keys=True, separators=(",", ":"), ensure_ascii=False, default=str)
+    envelope = json.dumps({"label_id": label["id"], "version": version, "action": action,
+                           "actor": actor, "recorded_at": recorded_at,
+                           "previous_hash": previous_hash, "snapshot": json.loads(snapshot_json)},
+                          sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    content_hash = hashlib.sha256(envelope.encode("utf-8")).hexdigest()
+    result = {"id": str(uuid.uuid4()), "label_id": label["id"], "version": version,
+              "action": action, "actor": actor, "recorded_at": recorded_at,
+              "previous_hash": previous_hash, "snapshot_json": snapshot_json,
+              "content_hash": content_hash}
+    db.execute("INSERT INTO address_label_versions "
+               "(id,label_id,version,action,actor,recorded_at,previous_hash,snapshot_json,content_hash) "
+               "VALUES (:id,:label_id,:version,:action,:actor,:recorded_at,:previous_hash,:snapshot_json,:content_hash)",
+               result)
+    return result
 
 
 SAFE_URL = re.compile(r"^https?://[^\s<>\"']+$", re.IGNORECASE)
@@ -120,7 +163,7 @@ def labels_for(db, network: str, addresses: list[str], tenant_id: str = "default
 def add_label(db, *, network, address, label, category, classification, source, source_url="",
               publication_date=None, evidence_reference="", confidence="low", created_by="system",
               tenant_id=None, origin="manual", review_status="approved", entity="", first_identified=None,
-              effective_date=None, relationship="direct", analyst_notes="") -> dict:
+              effective_date=None, relationship="direct", analyst_notes="", source_last_verified=None) -> dict:
     ensure_schema(db)
     row = {"id": str(uuid.uuid4()), "network": network, "address": norm(network, address), "label": label[:200],
            "category": category, "classification": classification, "source": source[:200], "source_url": safe_source_url(source_url)[:500],
@@ -128,8 +171,10 @@ def add_label(db, *, network, address, label, category, classification, source, 
            "confidence": confidence, "last_reviewed": now(), "created_by": created_by, "tenant_id": tenant_id,
            "origin": origin, "active": 1, "review_status": review_status, "entity": (entity or "")[:200],
            "first_identified": first_identified, "effective_date": effective_date, "relationship": relationship,
-           "analyst_notes": (analyst_notes or "")[:4000], "reviewed_by": created_by if review_status == "approved" else None}
+           "analyst_notes": (analyst_notes or "")[:4000], "reviewed_by": created_by if review_status == "approved" else None,
+           "source_last_verified": source_last_verified}
     db.execute(f"INSERT INTO address_labels ({','.join(row)}) VALUES ({','.join('?' for _ in row)})", tuple(row.values()))
+    record_label_version(db, row, "created", created_by)
     log_review(db, row["id"], "submitted" if review_status == "pending" else "created", created_by,
                details={"classification": classification, "source": source, "origin": origin})
     return row
@@ -155,11 +200,20 @@ def load_official_packs(db) -> dict:
         origin = "pack:" + pack["pack"]
         for e in pack["entries"]:
             addr = norm(e["network"], e["address"])
-            if db.execute("SELECT 1 FROM address_labels WHERE network=? AND address=? AND origin=? AND label=?",
-                          (e["network"], addr, origin, e["label"])).fetchone():
+            existing = db.execute("SELECT id,source_last_verified FROM address_labels "
+                                  "WHERE network=? AND address=? AND origin=? AND label=?",
+                                  (e["network"], addr, origin, e["label"])).fetchone()
+            if existing:
                 if e.get("entity"):  # backfill the bridge identity on packs loaded before it was recorded
                     db.execute("UPDATE address_labels SET entity=? WHERE network=? AND address=? AND origin=? AND label=? "
                                "AND (entity IS NULL OR entity='')", (e["entity"], e["network"], addr, origin, e["label"]))
+                verified = e.get("last_verified", pack.get("last_verified"))
+                if verified and existing["source_last_verified"] != verified:
+                    db.execute("UPDATE address_labels SET source_last_verified=? WHERE id=?",
+                               (verified, existing["id"]))
+                    log_review(db, existing["id"], "source_verification_refreshed", "system:official-pack-loader",
+                              details={"pack": pack["pack"], "previous": existing["source_last_verified"],
+                                       "current": verified, "source_url": pack.get("source_url", "")})
                 skipped += 1
                 continue
             add_label(db, network=e["network"], address=e["address"], label=e["label"],
@@ -168,6 +222,7 @@ def load_official_packs(db) -> dict:
                       classification=e.get("classification", classification), source=e.get("source", pack.get("source", "")),
                       source_url=e.get("source_url", pack.get("source_url", "")),
                       publication_date=e.get("publication_date", pack.get("version")),
+                      source_last_verified=e.get("last_verified", pack.get("last_verified")),
                       confidence=e.get("confidence", confidence), origin=origin,
                       relationship=e.get("relationship", pack.get("relationship", "direct")),
                       analyst_notes=e.get("analyst_notes", pack.get("analyst_notes", "")),
@@ -254,6 +309,16 @@ def review_record(label_id: str, payload: ReviewIn, user=Depends(require_roles(S
         )
         if update.rowcount != 1:
             raise HTTPException(status_code=409, detail="The record changed during review")
+        if not db.execute("SELECT 1 FROM address_label_versions WHERE label_id=? LIMIT 1", (label_id,)).fetchone():
+            # Legacy labels receive an explicitly dated baseline immediately before their first new revision.
+            record_label_version(db, row, "legacy_baseline", user["email"])
+        revised = db.execute("SELECT * FROM address_labels WHERE id=?", (label_id,)).fetchone()
+        version = record_label_version(db, revised, f"review_{status}", user["email"])
+        if retracting:
+            notify_label_consumers(db, label_id=label_id, label_version=version["version"],
+                                   label_tenant_id=row["tenant_id"],
+                                   previous_classification=row["classification"],
+                                   current_classification=classification, created_at=version["recorded_at"])
         log_review(db, label_id, status, user["email"], payload.comment,
                    {"classification": classification, "previous_classification": row["classification"],
                     "previous_review_status": previous_status})
@@ -272,7 +337,32 @@ def record_history(label_id: str, user=Depends(get_current_user)):
             raise HTTPException(status_code=404, detail="Record not found")
         history = db.execute("SELECT action, actor, at, comment, details_json FROM label_reviews WHERE label_id=? ORDER BY id",
                              (label_id,)).fetchall()
-    return {"record": dict(row), "history": [{**dict(h), "details": json.loads(h["details_json"])} for h in history]}
+        versions = db.execute("SELECT version, action, actor, recorded_at, previous_hash, snapshot_json, content_hash "
+                              "FROM address_label_versions WHERE label_id=? ORDER BY version", (label_id,)).fetchall()
+    return {"record": dict(row), "history": [{**dict(h), "details": json.loads(h["details_json"])} for h in history],
+            "versions": [{**dict(v), "snapshot": json.loads(v["snapshot_json"])} for v in versions]}
+
+
+@router.get("/notifications")
+def label_correction_notifications(limit: int = Query(default=50, ge=1, le=100), user=Depends(get_current_user)):
+    """List only the signed-in user's notices for a reviewed label included in prior AMLPro output."""
+    with connect() as db:
+        ensure_correction_notice_schema(db)
+        items = list_label_correction_notices(db, user=user, limit=limit)
+    return {"items": items, "count": len(items),
+            "interpretation": "A label appeared in previously generated output; this does not establish analyst reliance."}
+
+
+@router.post("/notifications/{notice_id}/read")
+def acknowledge_label_correction_notification(
+    notice_id: str = Path(..., min_length=16, max_length=80), user=Depends(get_current_user)
+):
+    with connect() as db:
+        ensure_correction_notice_schema(db)
+        updated = mark_label_correction_notice_read(db, notice_id=notice_id, user=user)
+    if not updated:
+        raise HTTPException(status_code=404, detail="Notification not found")
+    return {"id": notice_id, "read": True}
 
 
 @router.get("/{network}/{address}")
@@ -335,6 +425,10 @@ def delete_label(label_id: str, user=Depends(get_current_user)):
         if user["role"] != SUPER_ADMIN and row["created_by"] != user["email"]:
             raise HTTPException(status_code=403, detail="You can remove only your own labels")
         db.execute("UPDATE address_labels SET active=0, last_reviewed=?, removal_date=? WHERE id=?", (now(), now(), label_id))
+        if not db.execute("SELECT 1 FROM address_label_versions WHERE label_id=? LIMIT 1", (label_id,)).fetchone():
+            record_label_version(db, row, "legacy_baseline", user["email"])
+        revised = db.execute("SELECT * FROM address_labels WHERE id=?", (label_id,)).fetchone()
+        record_label_version(db, revised, "removed", user["email"])
         log_review(db, label_id, "removed", user["email"])
         audit.record(db, "label.removed", actor=user, target_type="label", target_id=label_id)
     return {"status": "removed"}
@@ -367,3 +461,305 @@ async def import_labels(file: UploadFile = File(...), user=Depends(require_roles
                 errors.append({"row": i, "error": str(detail)[:200]})
         audit.record(db, "label.imported", actor=user, details={"imported": imported, "errors": len(errors), "file": file.filename})
     return {"imported": imported, "errors": errors[:50]}
+
+
+# Attribution correction reports are separate case records. They never silently
+# overwrite the source label or change risk/screening output.
+from typing import Literal as _DisputeLiteral
+from datetime import datetime as _DisputeDateTime, timezone as _DisputeTimezone, timedelta as _DisputeTimedelta
+
+
+class LabelDisputeIn(BaseModel):
+    model_config = {"extra": "forbid"}
+    report_type: _DisputeLiteral["incorrect_attribution", "outdated", "wrong_category", "other"]
+    rationale: str = Field(min_length=10, max_length=4000)
+    evidence_url: str = Field(default="", max_length=500)
+
+
+class LabelDisputeReviewIn(BaseModel):
+    model_config = {"extra": "forbid"}
+    decision: _DisputeLiteral["start_review", "dismiss", "correction_required"]
+    rationale: str = Field(min_length=10, max_length=2000)
+
+
+class LabelDisputeAppealIn(BaseModel):
+    model_config = {"extra": "forbid"}
+    rationale: str = Field(min_length=10, max_length=4000)
+    evidence_url: str = Field(default="", max_length=500)
+
+
+class LabelDisputeAppealReviewIn(BaseModel):
+    model_config = {"extra": "forbid"}
+    decision: _DisputeLiteral["reopen_review", "dismiss"]
+    rationale: str = Field(min_length=10, max_length=2000)
+
+
+def _ensure_dispute_schema(db):
+    db.execute("""CREATE TABLE IF NOT EXISTS label_disputes (
+        id TEXT PRIMARY KEY,
+        label_id TEXT NOT NULL,
+        tenant_id TEXT NOT NULL,
+        reporter_user_id TEXT NOT NULL,
+        reporter_email TEXT NOT NULL,
+        report_type TEXT NOT NULL CHECK(report_type IN ('incorrect_attribution','outdated','wrong_category','other')),
+        rationale TEXT NOT NULL,
+        evidence_url TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'new'
+            CHECK(status IN ('new','in_review','dismissed','correction_required')),
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        reviewed_by TEXT,
+        reviewed_at TEXT,
+        resolution_rationale TEXT NOT NULL DEFAULT ''
+    )""")
+    db.execute("CREATE INDEX IF NOT EXISTS idx_label_disputes_tenant ON label_disputes(tenant_id,status,created_at DESC)")
+    db.execute("""CREATE TABLE IF NOT EXISTS label_dispute_events (
+        id TEXT PRIMARY KEY, dispute_id TEXT NOT NULL, tenant_id TEXT NOT NULL,
+        actor_user_id TEXT NOT NULL, actor_email TEXT NOT NULL, action TEXT NOT NULL,
+        rationale TEXT NOT NULL, created_at TEXT NOT NULL
+    )""")
+    db.execute("CREATE INDEX IF NOT EXISTS idx_label_dispute_events ON label_dispute_events(tenant_id,dispute_id,created_at,id)")
+    db.execute("""CREATE TRIGGER IF NOT EXISTS label_dispute_events_no_update
+                  BEFORE UPDATE ON label_dispute_events
+                  BEGIN SELECT RAISE(ABORT, 'label dispute events are append-only'); END""")
+    db.execute("""CREATE TRIGGER IF NOT EXISTS label_dispute_events_no_delete
+                  BEFORE DELETE ON label_dispute_events
+                  BEGIN SELECT RAISE(ABORT, 'label dispute events are append-only'); END""")
+    db.execute("""CREATE TABLE IF NOT EXISTS label_dispute_appeals (
+        id TEXT PRIMARY KEY, dispute_id TEXT NOT NULL UNIQUE, tenant_id TEXT NOT NULL,
+        appellant_user_id TEXT NOT NULL, appellant_email TEXT NOT NULL,
+        rationale TEXT NOT NULL, evidence_url TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL
+    )""")
+    db.execute("CREATE INDEX IF NOT EXISTS idx_label_dispute_appeals_tenant ON label_dispute_appeals(tenant_id,created_at DESC)")
+    db.execute("""CREATE TRIGGER IF NOT EXISTS label_dispute_appeals_no_update
+                  BEFORE UPDATE ON label_dispute_appeals
+                  BEGIN SELECT RAISE(ABORT, 'label dispute appeals are append-only'); END""")
+    db.execute("""CREATE TRIGGER IF NOT EXISTS label_dispute_appeals_no_delete
+                  BEFORE DELETE ON label_dispute_appeals
+                  BEGIN SELECT RAISE(ABORT, 'label dispute appeals are append-only'); END""")
+
+
+def _visible_label(db, label_id: str, user: dict):
+    tenant_id = user.get("tenant_id", "default")
+    row = db.execute("SELECT * FROM address_labels WHERE id=? AND active=1", (label_id,)).fetchone()
+    if (row is None or row["tenant_id"] not in (None, tenant_id) or
+            (row["review_status"] != "approved" and user["role"] != SUPER_ADMIN
+             and row["created_by"] != user["email"])):
+        raise HTTPException(status_code=404, detail="Label not found")
+    return row
+
+
+def _dispute_event(db, dispute: dict, user: dict, action: str, rationale: str):
+    event_id = str(uuid.uuid4())
+    created_at = now()
+    tenant_id = user.get("tenant_id", "default")
+    db.execute("""INSERT INTO label_dispute_events
+                  (id,dispute_id,tenant_id,actor_user_id,actor_email,action,rationale,created_at)
+                  VALUES (?,?,?,?,?,?,?,?)""",
+               (event_id, dispute["id"], tenant_id, str(user.get("id") or ""),
+                str(user.get("email") or ""), action, rationale, created_at))
+    audit.record(db, "label.dispute_" + action, actor=user, tenant_id=tenant_id,
+                 target_type="label_dispute", target_id=dispute["id"],
+                 details={"label_id": dispute["label_id"], "action": action, "rationale": rationale})
+    return event_id, created_at
+
+
+@router.post("/records/{label_id}/disputes", status_code=201)
+def submit_label_dispute(label_id: str, payload: LabelDisputeIn, user=Depends(get_current_user)):
+    if payload.evidence_url and not safe_source_url(payload.evidence_url):
+        raise HTTPException(status_code=422, detail="Evidence URL must use http:// or https://")
+    rationale = payload.rationale.strip()
+    if len(rationale) < 10:
+        raise HTTPException(status_code=422, detail="Please provide a specific correction rationale")
+    tenant_id = str(user.get("tenant_id") or "default")
+    cutoff = (_DisputeDateTime.now(_DisputeTimezone.utc) - _DisputeTimedelta(hours=24)).isoformat()
+    dispute_id = str(uuid.uuid4())
+    timestamp = now()
+    with connect() as db:
+        ensure_schema(db)
+        _ensure_dispute_schema(db)
+        db.execute("BEGIN IMMEDIATE")
+        label = _visible_label(db, label_id, user)
+        recent = db.execute("SELECT COUNT(*) FROM label_disputes WHERE tenant_id=? AND reporter_user_id=? AND created_at>=?",
+                            (tenant_id, str(user.get("id") or ""), cutoff)).fetchone()[0]
+        if recent >= 10:
+            raise HTTPException(status_code=429, detail="Correction report limit reached; try again later")
+        db.execute("""INSERT INTO label_disputes
+                      (id,label_id,tenant_id,reporter_user_id,reporter_email,report_type,rationale,evidence_url,
+                       status,created_at,updated_at)
+                      VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
+                   (dispute_id, label_id, tenant_id, str(user.get("id") or ""),
+                    str(user.get("email") or ""), payload.report_type, rationale,
+                    payload.evidence_url, "new", timestamp, timestamp))
+        dispute = {"id": dispute_id, "label_id": label_id}
+        _dispute_event(db, dispute, user, "submitted", rationale)
+    return {"id": dispute_id, "label_id": label_id, "network": label["network"],
+            "address": label["address"], "status": "new", "created_at": timestamp,
+            "message": "Correction report recorded for human review; the current label and risk output were not changed."}
+
+
+@router.get("/disputes")
+def list_label_disputes(status: _DisputeLiteral["new", "in_review", "dismissed", "correction_required"] | None = None,
+                        limit: int = Query(default=100, ge=1, le=300),
+                        user=Depends(get_current_user)):
+    tenant_id = str(user.get("tenant_id") or "default")
+    with connect() as db:
+        ensure_schema(db)
+        _ensure_dispute_schema(db)
+        clauses, params = ["tenant_id=?"], [tenant_id]
+        if user["role"] != SUPER_ADMIN:
+            clauses.append("reporter_user_id=?")
+            params.append(str(user.get("id") or ""))
+        if status:
+            clauses.append("status=?")
+            params.append(status)
+        rows = db.execute("SELECT * FROM label_disputes WHERE " + " AND ".join(clauses) +
+                          " ORDER BY created_at DESC,id DESC LIMIT ?", (*params, limit)).fetchall()
+    return {"items": [dict(row) for row in rows]}
+
+
+@router.post("/disputes/{dispute_id}/review")
+def review_label_dispute(dispute_id: str, payload: LabelDisputeReviewIn,
+                         user=Depends(require_roles(SUPER_ADMIN))):
+    tenant_id = str(user.get("tenant_id") or "default")
+    rationale = payload.rationale.strip()
+    if len(rationale) < 10:
+        raise HTTPException(status_code=422, detail="A specific review rationale is required")
+    with connect() as db:
+        ensure_schema(db)
+        _ensure_dispute_schema(db)
+        db.execute("BEGIN IMMEDIATE")
+        row = db.execute("SELECT * FROM label_disputes WHERE id=? AND tenant_id=?",
+                         (dispute_id, tenant_id)).fetchone()
+        if row is None:
+            raise HTTPException(status_code=404, detail="Correction report not found")
+        if row["status"] in ("dismissed", "correction_required"):
+            raise HTTPException(status_code=409, detail="Correction report is already resolved")
+        if payload.decision == "start_review" and row["status"] != "new":
+            raise HTTPException(status_code=409, detail="Correction report is already under review")
+        new_status = {"start_review": "in_review", "dismiss": "dismissed",
+                      "correction_required": "correction_required"}[payload.decision]
+        reviewed_at = now()
+        db.execute("""UPDATE label_disputes SET status=?,updated_at=?,reviewed_by=?,reviewed_at=?,
+                      resolution_rationale=? WHERE id=? AND tenant_id=?""",
+                   (new_status, reviewed_at, user.get("email", ""), reviewed_at, rationale,
+                    dispute_id, tenant_id))
+        _dispute_event(db, {"id": dispute_id, "label_id": row["label_id"]},
+                       user, payload.decision, rationale)
+        result = dict(db.execute("SELECT * FROM label_disputes WHERE id=?", (dispute_id,)).fetchone())
+    result["label_changed"] = False
+    result["notice"] = ("The correction workflow records review only; apply any verified label correction through the "
+                        "existing label review process. No label or risk output was changed.")
+    return result
+
+
+@router.get("/disputes/{dispute_id}/events")
+def label_dispute_history(dispute_id: str, user=Depends(get_current_user)):
+    tenant_id = str(user.get("tenant_id") or "default")
+    with connect() as db:
+        ensure_schema(db)
+        _ensure_dispute_schema(db)
+        clauses = ["id=?", "tenant_id=?"]
+        params = [dispute_id, tenant_id]
+        if user["role"] != SUPER_ADMIN:
+            clauses.append("reporter_user_id=?")
+            params.append(str(user.get("id") or ""))
+        row = db.execute("SELECT * FROM label_disputes WHERE " + " AND ".join(clauses), params).fetchone()
+        if row is None:
+            raise HTTPException(status_code=404, detail="Correction report not found")
+        events = db.execute("""SELECT action,rationale,actor_email,created_at FROM label_dispute_events
+                               WHERE dispute_id=? AND tenant_id=? ORDER BY created_at,rowid""",
+                            (dispute_id, tenant_id)).fetchall()
+    return {"dispute": dict(row), "events": [dict(event) for event in events],
+            "label_changed": False}
+
+
+@router.post("/disputes/{dispute_id}/appeals", status_code=201)
+def submit_label_dispute_appeal(dispute_id: str, payload: LabelDisputeAppealIn,
+                                user=Depends(get_current_user)):
+    if payload.evidence_url and not safe_source_url(payload.evidence_url):
+        raise HTTPException(status_code=422, detail="Evidence URL must use http:// or https://")
+    rationale = payload.rationale.strip()
+    if len(rationale) < 10:
+        raise HTTPException(status_code=422, detail="Please provide a specific appeal rationale")
+    tenant_id = str(user.get("tenant_id") or "default")
+    user_id = str(user.get("id") or "")
+    appeal_id, timestamp = str(uuid.uuid4()), now()
+    with connect() as db:
+        ensure_schema(db)
+        _ensure_dispute_schema(db)
+        db.execute("BEGIN IMMEDIATE")
+        dispute = db.execute("SELECT * FROM label_disputes WHERE id=? AND tenant_id=?",
+                             (dispute_id, tenant_id)).fetchone()
+        if dispute is None or dispute["reporter_user_id"] != user_id:
+            raise HTTPException(status_code=404, detail="Correction report not found")
+        if dispute["status"] not in ("dismissed", "correction_required"):
+            raise HTTPException(status_code=409, detail="Only a resolved correction report can be appealed")
+        if db.execute("SELECT 1 FROM label_dispute_appeals WHERE dispute_id=?", (dispute_id,)).fetchone():
+            raise HTTPException(status_code=409, detail="An appeal has already been submitted for this report")
+        db.execute("""INSERT INTO label_dispute_appeals
+                      (id,dispute_id,tenant_id,appellant_user_id,appellant_email,rationale,evidence_url,created_at)
+                      VALUES (?,?,?,?,?,?,?,?)""",
+                   (appeal_id, dispute_id, tenant_id, user_id, str(user.get("email") or ""),
+                    rationale, payload.evidence_url, timestamp))
+        _dispute_event(db, {"id": dispute_id, "label_id": dispute["label_id"]},
+                       user, "appeal_submitted", rationale)
+    return {"id": appeal_id, "dispute_id": dispute_id, "status": "pending_review",
+            "created_at": timestamp, "label_changed": False,
+            "message": "Appeal recorded for independent human review; the source label and risk output were not changed."}
+
+
+@router.get("/disputes/{dispute_id}/appeals")
+def list_label_dispute_appeals(dispute_id: str, user=Depends(get_current_user)):
+    tenant_id = str(user.get("tenant_id") or "default")
+    with connect() as db:
+        ensure_schema(db)
+        _ensure_dispute_schema(db)
+        dispute = db.execute("SELECT * FROM label_disputes WHERE id=? AND tenant_id=?",
+                             (dispute_id, tenant_id)).fetchone()
+        if dispute is None or (user["role"] != SUPER_ADMIN and dispute["reporter_user_id"] != str(user.get("id") or "")):
+            raise HTTPException(status_code=404, detail="Correction report not found")
+        appeal = db.execute("SELECT * FROM label_dispute_appeals WHERE dispute_id=? AND tenant_id=?",
+                            (dispute_id, tenant_id)).fetchone()
+        events = db.execute("""SELECT action,rationale,actor_email,created_at FROM label_dispute_events
+                               WHERE dispute_id=? AND tenant_id=? AND action IN
+                               ('appeal_submitted','appeal_reopen_review','appeal_dismiss') ORDER BY rowid""",
+                            (dispute_id, tenant_id)).fetchall()
+    if appeal is None:
+        return {"appeal": None, "events": [], "label_changed": False}
+    terminal = next((event["action"] for event in reversed(events)
+                     if event["action"] in ("appeal_reopen_review", "appeal_dismiss")), None)
+    status = {"appeal_reopen_review": "reopened_for_review", "appeal_dismiss": "dismissed"}.get(terminal)
+    return {"appeal": dict(appeal), "status": "pending_review" if status is None else status,
+            "events": [dict(event) for event in events], "label_changed": False}
+
+
+@router.post("/disputes/{dispute_id}/appeals/review")
+def review_label_dispute_appeal(dispute_id: str, payload: LabelDisputeAppealReviewIn,
+                                user=Depends(require_roles(SUPER_ADMIN))):
+    tenant_id = str(user.get("tenant_id") or "default")
+    rationale = payload.rationale.strip()
+    if len(rationale) < 10:
+        raise HTTPException(status_code=422, detail="A specific appeal review rationale is required")
+    with connect() as db:
+        ensure_schema(db)
+        _ensure_dispute_schema(db)
+        db.execute("BEGIN IMMEDIATE")
+        dispute = db.execute("SELECT * FROM label_disputes WHERE id=? AND tenant_id=?",
+                             (dispute_id, tenant_id)).fetchone()
+        appeal = db.execute("SELECT * FROM label_dispute_appeals WHERE dispute_id=? AND tenant_id=?",
+                            (dispute_id, tenant_id)).fetchone()
+        if dispute is None or appeal is None:
+            raise HTTPException(status_code=404, detail="Appeal not found")
+        terminal = db.execute("""SELECT action FROM label_dispute_events WHERE dispute_id=? AND tenant_id=?
+                                  AND action IN ('appeal_reopen_review','appeal_dismiss') ORDER BY rowid DESC LIMIT 1""",
+                              (dispute_id, tenant_id)).fetchone()
+        if terminal:
+            raise HTTPException(status_code=409, detail="Appeal has already been reviewed")
+        action = "appeal_" + payload.decision
+        _dispute_event(db, {"id": dispute_id, "label_id": dispute["label_id"]}, user, action, rationale)
+    result_status = "reopened_for_review" if payload.decision == "reopen_review" else "dismissed"
+    return {"dispute_id": dispute_id, "appeal_id": appeal["id"], "status": result_status,
+            "label_changed": False,
+            "notice": ("Appeal disposition is recorded; the correction report must be reviewed separately. "
+                       "Source labels and risk outputs are unchanged.")}

@@ -63,6 +63,7 @@ developers.cloudflare.com
 developers.google.com
 discord.com
 docs.chaingate.dev
+docs.hyperlane.xyz
 eth.blockscout.com
 eth.drpc.org
 eth.llamarpc.com

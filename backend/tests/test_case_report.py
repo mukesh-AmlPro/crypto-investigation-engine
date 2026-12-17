@@ -1,4 +1,7 @@
 """Case links, typed findings, final decision and case report (sections 25, 27). TEST FIXTURE data."""
+import sqlite3
+
+import pytest
 from fastapi.testclient import TestClient
 
 from app.auth import get_current_user
@@ -7,6 +10,7 @@ from app.main import app
 ADDR = "bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq"
 INV = {"id": "inv-1", "email": "inv@example.test", "role": "investigator", "tenant_id": "default", "is_active": True}
 OTHER = {"id": "inv-2", "email": "inv2@example.test", "role": "investigator", "tenant_id": "default", "is_active": True}
+SUPER = {"id": "admin-1", "email": "admin@example.test", "role": "super_admin", "tenant_id": "default", "is_active": True}
 
 
 def setup():
@@ -72,7 +76,11 @@ def test_authorization_and_closed_cases():
     assert client.post(f"/api/v1/cases/{cid}/links", json={"kind": "investigation", "reference": other_inv}).status_code == 404
     client.patch(f"/api/v1/cases/{cid}", json={"status": "closed"})
     assert client.post(f"/api/v1/cases/{cid}/findings", json={"kind": "fact", "body": "late"}).status_code == 409
-    assert client.get(f"/api/v1/cases/{cid}/report?format=json").status_code == 200  # reports still available for closed cases
+    empty_report = client.get(f"/api/v1/cases/{cid}/report?format=json")
+    assert empty_report.status_code == 200  # reports still available for closed cases
+    assert empty_report.json()["decision_history"] == []
+    empty_pdf = client.get(f"/api/v1/cases/{cid}/report")
+    assert empty_pdf.status_code == 200 and empty_pdf.content.startswith(b"%PDF")
 
 
 def test_trace_assistant_finding_context_survives_report_exports(monkeypatch):
@@ -146,3 +154,303 @@ def test_str_facts_draft_uses_only_case_facts():
     assert "## 8. To complete before filing" in text and "Customer identity and KYC" in text and "Case opened" in text
     as_user(OTHER)
     assert client.get(f"/api/v1/cases/{cid}/report?format=str-facts").status_code == 404
+
+
+def test_decision_log_appends_and_designated_reviewer_signs_once():
+    setup()
+    as_user(INV)
+    client = TestClient(app)
+    cid = make_case(client)
+    from app.db import connect
+
+    with connect() as db:
+        db.execute(
+            "UPDATE cases SET reviewer_user_id=?, reviewer_email=? WHERE id=?",
+            (OTHER["id"], OTHER["email"], cid),
+        )
+
+    route = f"/api/v1/cases/{cid}"
+    assert client.post(
+        f"{route}/decisions",
+        json={"decision": "Monitor", "rationale": "     "},
+    ).status_code == 422
+    first = client.post(
+        f"{route}/decisions",
+        json={"decision": "Monitor", "rationale": "Continue observing verified flows"},
+    )
+    assert first.status_code == 201
+    first_id = first.json()["id"]
+    # The compatibility route also appends; it does not replace the prior record.
+    second = client.post(
+        f"{route}/decision",
+        json={"decision": "Escalate internally", "rationale": "New source evidence warrants escalation"},
+    )
+    assert second.status_code == 200
+    second_id = client.get(f"{route}/decisions").json()["current_decision_id"]
+    assert second_id != first_id
+
+    as_user(OTHER)
+    history = client.get(f"{route}/decisions")
+    assert history.status_code == 200
+    items = history.json()["items"]
+    assert [item["id"] for item in items] == [first_id, second_id]
+    assert items[0]["actor_user_id"] == INV["id"]
+    assert items[0]["actor_email"] == INV["email"]
+    assert items[0]["created_at"]
+    assert items[0]["review_status"] == "pending"
+    assert client.post(
+        f"{route}/decisions/{first_id}/review",
+        json={"outcome": "approved", "rationale": "Old decision is not current"},
+    ).status_code == 409
+
+    assert client.post(
+        f"{route}/decisions/{second_id}/review",
+        json={"outcome": "approved", "rationale": "     "},
+    ).status_code == 422
+    approved = client.post(
+        f"{route}/decisions/{second_id}/review",
+        json={"outcome": "approved", "rationale": "Evidence and rationale reviewed"},
+    )
+    assert approved.status_code == 201
+    assert approved.json()["review_status"] == "approved"
+    assert approved.json()["review"]["reviewer_user_id"] == OTHER["id"]
+    assert approved.json()["review"]["reviewer_email"] == OTHER["email"]
+    assert approved.json()["review"]["reviewed_at"]
+    assert client.post(
+        f"{route}/decisions/{second_id}/review",
+        json={"outcome": "returned", "rationale": "Cannot overwrite sign-off"},
+    ).status_code == 409
+
+    # The case owner cannot impersonate the designated reviewer.
+    as_user(INV)
+    assert client.post(
+        f"{route}/decisions/{second_id}/review",
+        json={"outcome": "approved", "rationale": "Self approval is not allowed"},
+    ).status_code == 403
+    report = client.get(f"{route}/report?format=json").json()
+    assert [item["id"] for item in report["decision_history"]] == [first_id, second_id]
+    assert report["decision_history"][1]["review"]["outcome"] == "approved"
+
+    # SQLite constraints make the API's append-only promise enforceable.
+    with pytest.raises(sqlite3.IntegrityError):
+        with connect() as db:
+            db.execute("UPDATE case_decisions SET rationale='rewritten' WHERE id=?", (first_id,))
+    with pytest.raises(sqlite3.IntegrityError):
+        with connect() as db:
+            db.execute("DELETE FROM case_decisions WHERE id=?", (first_id,))
+    with pytest.raises(sqlite3.IntegrityError):
+        with connect() as db:
+            db.execute("UPDATE case_decision_reviews SET rationale='rewritten' WHERE decision_id=?", (second_id,))
+
+
+def test_decision_log_rejects_self_review_and_hides_other_tenant_cases():
+    setup()
+    as_user(INV)
+    client = TestClient(app)
+    cid = make_case(client)
+    from app.db import connect
+
+    with connect() as db:
+        db.execute(
+            "UPDATE cases SET reviewer_user_id=?, reviewer_email=? WHERE id=?",
+            (INV["id"], INV["email"], cid),
+        )
+    route = f"/api/v1/cases/{cid}"
+    decision = client.post(
+        f"{route}/decisions",
+        json={"decision": "Monitor", "rationale": "Continue checking the evidence"},
+    ).json()
+
+    # A designated reviewer who authored the decision cannot sign it off.
+    assert client.post(
+        f"{route}/decisions/{decision['id']}/review",
+        json={"outcome": "approved", "rationale": "Cannot approve my own decision"},
+    ).status_code == 403
+
+    as_user(OTHER)
+    assert client.get(f"{route}/decisions").status_code == 404
+
+    other_tenant = {**OTHER, "id": "outside-tenant", "tenant_id": "other"}
+    as_user(other_tenant)
+    assert client.get(f"{route}/decisions").status_code == 404
+
+
+def test_legacy_materialized_decision_is_explicitly_unreviewed_snapshot():
+    setup()
+    as_user(INV)
+    client = TestClient(app)
+    cid = make_case(client)
+    from app.db import connect
+
+    from app.case_report import ensure_schema
+
+    with connect() as db:
+        ensure_schema(db)
+        db.execute(
+            """UPDATE cases SET reviewer_user_id=?, reviewer_email=?, final_decision=?,
+               decision_rationale=?, decision_by=?, decision_at=NULL WHERE id=?""",
+            (OTHER["id"], OTHER["email"], "Monitor", "Legacy decision rationale",
+             "legacy@example.test", cid),
+        )
+
+    route = f"/api/v1/cases/{cid}"
+    history = client.get(f"{route}/decisions")
+    assert history.status_code == 200
+    legacy = history.json()["items"]
+    assert len(legacy) == 1
+    assert history.json()["current_decision_id"] == legacy[0]["id"]
+    assert legacy[0]["origin"] == "legacy_snapshot"
+    assert legacy[0]["review_status"] == "not_recorded"
+    assert legacy[0]["review"] is None
+    assert legacy[0]["actor_user_id"] is None
+    assert legacy[0]["created_at"] is None
+    legacy_report = client.get(f"{route}/report?format=json").json()
+    assert legacy_report["decision_history"][0]["review_status"] == "not_recorded"
+    legacy_pdf = client.get(f"{route}/report")
+    assert legacy_pdf.status_code == 200 and legacy_pdf.content.startswith(b"%PDF")
+
+    as_user(OTHER)
+    blocked = client.post(
+        f"{route}/decisions/{legacy[0]['id']}/review",
+        json={"outcome": "approved", "rationale": "Legacy attribution is insufficient"},
+    )
+    assert blocked.status_code == 409
+
+    as_user(INV)
+    appended = client.post(
+        f"{route}/decisions",
+        json={"decision": "Escalate internally", "rationale": "New independently attributed record"},
+    )
+    assert appended.status_code == 201
+    items = client.get(f"{route}/decisions").json()["items"]
+    assert [item["origin"] for item in items] == ["legacy_snapshot", "analyst"]
+
+
+def test_super_admin_can_edit_but_cannot_replace_designated_reviewer_signoff():
+    setup()
+    as_user(INV)
+    client = TestClient(app)
+    cid = make_case(client)
+    from app.db import connect
+
+    with connect() as db:
+        db.execute(
+            "UPDATE cases SET reviewer_user_id=?, reviewer_email=? WHERE id=?",
+            (OTHER["id"], OTHER["email"], cid),
+        )
+    route = f"/api/v1/cases/{cid}"
+
+    as_user(SUPER)
+    assert client.get(f"{route}/decisions").status_code == 200
+    decision = client.post(
+        f"{route}/decisions",
+        json={"decision": "Monitor", "rationale": "Admin recorded a same-tenant review decision"},
+    )
+    assert decision.status_code == 201
+    assert client.post(
+        f"{route}/decisions/{decision.json()['id']}/review",
+        json={"outcome": "approved", "rationale": "Admin is not the designated reviewer"},
+    ).status_code == 403
+
+    as_user(OTHER)
+    approved = client.post(
+        f"{route}/decisions/{decision.json()['id']}/review",
+        json={"outcome": "approved", "rationale": "Designated reviewer approved"},
+    )
+    assert approved.status_code == 201
+
+
+def test_case_purge_cascade_removes_decision_and_review_rows():
+    setup()
+    as_user(INV)
+    client = TestClient(app)
+    cid = make_case(client)
+    from app.db import connect
+
+    with connect() as db:
+        db.execute(
+            "UPDATE cases SET reviewer_user_id=?, reviewer_email=? WHERE id=?",
+            (OTHER["id"], OTHER["email"], cid),
+        )
+    route = f"/api/v1/cases/{cid}"
+    decision = client.post(
+        f"{route}/decisions",
+        json={"decision": "Monitor", "rationale": "Stored before an authorized retention purge"},
+    ).json()
+    as_user(OTHER)
+    assert client.post(
+        f"{route}/decisions/{decision['id']}/review",
+        json={"outcome": "returned", "rationale": "The record is returned for further review"},
+    ).status_code == 201
+
+    # Database-level cascade supports a future authorized purge transaction;
+    # this fixture simulates only the storage deletion, not purge authorization.
+    with connect() as db:
+        # Other existing case tables are retained/deleted by their own purge
+        # policy. Remove their fixture rows to isolate this ledger's cascade.
+        for table in ("case_events", "case_notes", "case_evidence", "case_links"):
+            db.execute(f"DELETE FROM {table} WHERE case_id=?", (cid,))
+        db.execute("DELETE FROM cases WHERE id=?", (cid,))
+    with connect() as db:
+        assert db.execute("SELECT COUNT(*) FROM case_decisions WHERE case_id=?", (cid,)).fetchone()[0] == 0
+        assert db.execute(
+            "SELECT COUNT(*) FROM case_decision_reviews WHERE decision_id=?",
+            (decision["id"],),
+        ).fetchone()[0] == 0
+
+
+def test_decision_writes_hold_one_transaction_from_case_check_through_audit(monkeypatch):
+    from app import case_report
+    from app.db import connect
+
+    setup()
+    as_user(INV)
+    client = TestClient(app)
+    cid = make_case(client)
+    with connect() as db:
+        db.execute("UPDATE cases SET reviewer_user_id=?, reviewer_email=? WHERE id=?",
+                   (OTHER["id"], OTHER["email"], cid))
+
+    checked = []
+    original = case_report.ensure_case
+
+    def check_transaction(db, case_id, *args, **kwargs):
+        checked.append(db.in_transaction)
+        return original(db, case_id, *args, **kwargs)
+
+    monkeypatch.setattr(case_report, "ensure_case", check_transaction)
+    base = f"/api/v1/cases/{cid}"
+    decision = {"decision": "Monitor", "rationale": "Synthetic follow-up review."}
+    assert client.post(base + "/decision", json=decision).status_code == 200
+    current = client.post(base + "/decisions", json=decision)
+    assert current.status_code == 201
+    as_user(OTHER)
+    review = client.post(base + "/decisions/" + current.json()["id"] + "/review",
+                         json={"outcome": "approved", "rationale": "Supporting records reviewed."})
+    assert review.status_code == 201
+    assert len(checked) >= 3 and all(checked)
+
+
+def test_failed_audit_rolls_back_both_decision_and_current_case_snapshot(monkeypatch):
+    from app import case_report
+    from app.db import connect
+
+    setup()
+    as_user(INV)
+    client = TestClient(app, raise_server_exceptions=False)
+    cid = make_case(client)
+    base = f"/api/v1/cases/{cid}/decisions"
+    first = client.post(base, json={"decision": "Monitor", "rationale": "Original fixture rationale."})
+    assert first.status_code == 201
+
+    def fail_event(*args, **kwargs):
+        raise RuntimeError("Synthetic audit failure")
+
+    monkeypatch.setattr(case_report, "record_event", fail_event)
+    failed = client.post(base, json={"decision": "Monitor", "rationale": "This change must roll back."})
+    assert failed.status_code == 500
+    history = client.get(base).json()
+    assert [item["id"] for item in history["items"]] == [first.json()["id"]]
+    with connect() as db:
+        row = db.execute("SELECT decision_rationale FROM cases WHERE id=?", (cid,)).fetchone()
+        assert row["decision_rationale"] == "Original fixture rationale."

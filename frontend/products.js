@@ -88,6 +88,7 @@
   const p = PRODUCTS[key];
   const nav = document.getElementById('prodNav');
   nav.innerHTML = Object.entries(PRODUCTS).map(([k, v]) => `<a href="/products/${k}"${k === key ? ' class="on" aria-current="page"' : ''}>${esc(v.name.replace('AMLPro ', ''))}</a>`).join('');
+  nav.insertAdjacentHTML('beforeend', '<a href="/dashboard/public-safety.html" aria-label="Open AMLPro public safety portal">Safety portal</a>');
   const main = document.getElementById('prod');
   if (!p) { main.innerHTML = '<h1>Product not found</h1><p class="muted"><a href="/#modules">See all modules</a></p>'; return; }
   document.title = p.name + ' — AMLPro';

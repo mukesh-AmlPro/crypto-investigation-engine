@@ -1,3 +1,5 @@
+import base64
+import hashlib
 import json
 import os
 import sqlite3
@@ -10,10 +12,17 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app import audit
-from app.backup import create_backup, restore_backup, verify_backup
+from app.backup import create_backup, materialize_backup_database, restore_backup, verify_backup
+from app.backup_crypto import BACKUP_KEY_ENV, DATABASE_MAGIC, decrypt_file, encrypt_file
 from app.db import database_path
 from app.evidence_vault import vault_root
 from app.main import app
+
+
+@pytest.fixture(autouse=True)
+def backup_encryption_key(monkeypatch):
+    # Test-only key; production keys are managed outside source control.
+    monkeypatch.setenv(BACKUP_KEY_ENV, base64.urlsafe_b64encode(b"0" * 32).decode("ascii"))
 
 
 @pytest.fixture()
@@ -45,6 +54,79 @@ def test_backup_verify_and_restore_round_trip(populated, tmp_path):
     download = client.get(f"/api/v1/cases/{case_id}/evidence/files/{item['id']}/download")
     assert download.status_code == 200 and download.content == b"evidence-bytes"
     assert audit.verify_chain()["valid"] is True
+
+
+def test_database_snapshot_is_encrypted_and_key_is_not_in_backup(populated, tmp_path):
+    backup = create_backup(tmp_path / "backups")
+    encrypted = backup / "amlpro.sqlite3.enc"
+    assert encrypted.read_bytes().startswith(DATABASE_MAGIC)
+    assert not (backup / "amlpro.sqlite3").exists()
+    manifest = json.loads((backup / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["database_encryption"] == "AES-256-GCM-STREAM-v1"
+    assert manifest["encryption_key_env"] == BACKUP_KEY_ENV
+    test_key = base64.urlsafe_b64encode(b"0" * 32)
+    assert manifest["keys_included"] is False
+    assert all(test_key not in path.read_bytes() for path in backup.rglob("*") if path.is_file())
+    assert verify_backup(backup)["valid"] is True
+
+
+
+def test_encryption_helpers_preserve_existing_destination(populated, tmp_path):
+    source = tmp_path / "source.db"
+    source.write_bytes(b"database bytes")
+    encrypted = tmp_path / "snapshot.enc"
+    encrypt_file(source, encrypted)
+
+    encryption_target = tmp_path / "existing-encrypted"
+    encryption_target.write_bytes(b"keep-encryption-target")
+    with pytest.raises(FileExistsError):
+        encrypt_file(source, encryption_target)
+    assert encryption_target.read_bytes() == b"keep-encryption-target"
+
+    decryption_target = tmp_path / "existing-plaintext"
+    decryption_target.write_bytes(b"keep-decryption-target")
+    with pytest.raises(FileExistsError):
+        decrypt_file(encrypted, decryption_target)
+    assert decryption_target.read_bytes() == b"keep-decryption-target"
+
+
+def test_new_backup_fails_closed_without_encryption_key(populated, tmp_path, monkeypatch):
+    monkeypatch.delenv(BACKUP_KEY_ENV, raising=False)
+    output = tmp_path / "backups"
+    with pytest.raises(ValueError, match="must be configured"):
+        create_backup(output)
+    assert not output.exists()
+
+
+def test_wrong_key_rejects_encrypted_backup(populated, tmp_path, monkeypatch):
+    backup = create_backup(tmp_path / "backups")
+    monkeypatch.setenv(BACKUP_KEY_ENV, base64.urlsafe_b64encode(b"1" * 32).decode("ascii"))
+    result = verify_backup(backup)
+    assert result["valid"] is False
+    assert any("authentication failed" in problem for problem in result["problems"])
+    with pytest.raises(RuntimeError, match="verification failed"):
+        restore_backup(backup, force=True)
+
+
+def test_legacy_plaintext_backup_remains_verifiable_and_restorable(populated, tmp_path):
+    backup = create_backup(tmp_path / "backups")
+    manifest_path = backup / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    encrypted_path = backup / manifest["database_file"]
+    plaintext_path = backup / "amlpro.sqlite3"
+    materialize_backup_database(backup, plaintext_path)
+    encrypted_path.unlink()
+    manifest["files"].pop("amlpro.sqlite3.enc")
+    manifest["files"]["amlpro.sqlite3"] = {
+        "sha256": hashlib.sha256(plaintext_path.read_bytes()).hexdigest(),
+        "size": plaintext_path.stat().st_size,
+    }
+    manifest.pop("database_file")
+    manifest.pop("database_encryption")
+    manifest.pop("encryption_key_env")
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    assert verify_backup(backup)["valid"] is True
+    restore_backup(backup, force=True)
 
 
 def test_tampered_backup_is_rejected(populated, tmp_path):

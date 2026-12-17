@@ -167,6 +167,30 @@ def test_esplora_cursor_uses_last_confirmed_anchor_on_full_mempool_mixed_page(mo
     assert second["complete_history"] is True
 
 
+def test_litecoin_history_uses_esplora_schema_and_reports_provider_page_coverage(mock):
+    address = VALID["litecoin"][0]
+    txid = "ef" * 32
+    tx = {
+        "txid": txid,
+        "fee": 1000,
+        "status": {"confirmed": True, "block_height": 2500000, "block_time": 1700000000},
+        "vin": [{"prevout": {"scriptpubkey_address": "ltc1qsource", "value": 250000}}],
+        "vout": [{"scriptpubkey_address": address, "value": 249000}],
+    }
+    provider = mock([("GET", "/address/" + address + "/txs", None, [tx])])
+
+    result = run(get_adapter("litecoin").history(address, limit=25))
+
+    assert len(provider.calls) == 1
+    assert provider.calls[0][1].startswith("https://litecoinspace.org/api/")
+    assert result["network"] == "litecoin"
+    assert result["complete_history"] is True
+    assert result["coverage_confidence"]["status"] == "PROVIDER_REPORTED_COMPLETE"
+    assert result["items"][0]["tx_hash"] == txid
+    assert result["items"][0]["direction"] == "in"
+    assert result["items"][0]["amount"] == "0.00249"
+
+
 def test_utxo_outgoing_excludes_change(mock):
     tx = {**ESPLORA_TX, "vin": [{"prevout": {"scriptpubkey_address": BTC_ADDR, "value": 300000}}],
           "vout": [{"scriptpubkey_address": "1Payee", "value": 200000}, {"scriptpubkey_address": BTC_ADDR, "value": 99000}]}
@@ -989,6 +1013,9 @@ def test_evm_contract_inspection_returns_verified_abi_with_provenance(mock):
         "address_hash": CP, "is_verified": True, "name": "FixtureToken",
         "compiler_version": "0.8.24", "optimization_enabled": True,
         "proxy_type": "eip1967", "implementations": [{"address_hash": ETH}], "abi": abi,
+    }), ("GET", "/addresses/" + CP, None, {
+        "hash": CP, "is_contract": True, "creator_address_hash": ETH,
+        "creation_transaction_hash": "0x" + "d" * 64,
     })])
     result = run(get_adapter("ethereum").inspect_contract(CP))
     assert result["provider_verified"] is True and result["contract_name"] == "FixtureToken"
@@ -998,6 +1025,25 @@ def test_evm_contract_inspection_returns_verified_abi_with_provenance(mock):
     assert result["proxy_type"] == "eip1967" and result["source"] == "Blockscout"
     assert result["source_url"].endswith("/smart-contracts/" + CP)
     assert "not independently audited" in result["verification_note"]
+    creation = result["creation_evidence"]
+    assert creation["status"] == "available"
+    assert creation["creator_address"] == ETH
+    assert creation["creation_transaction_hash"] == "0x" + "d" * 64
+    assert creation["source"] == "Blockscout public address API"
+    assert "does not establish beneficial ownership" in creation["note"]
+
+
+def test_evm_contract_creation_metadata_is_validated_and_optional(mock):
+    mock([("GET", "/smart-contracts/" + CP, None, {
+        "address_hash": CP, "is_verified": True, "abi": [{"type": "function", "name": "f", "inputs": []}],
+    }), ("GET", "/addresses/" + CP, None, {
+        "hash": CP, "is_contract": True, "creator_address_hash": "not-an-address",
+        "creation_transaction_hash": "not-a-hash",
+    })])
+    result = run(get_adapter("ethereum").inspect_contract(CP))
+    assert result["creation_evidence"]["status"] == "unavailable"
+    assert result["creation_evidence"]["creator_address"] is None
+    assert result["creation_evidence"]["creation_transaction_hash"] is None
 
 
 def test_evm_contract_inspection_does_not_invent_unverified_abi(mock):

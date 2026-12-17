@@ -3,8 +3,22 @@
 (function () {
   const e = s => escapeHtml(s);
   let last = null, lastTx = null;
-  const cls = s => ({'Official Sanctions Match': 'b-bad', 'Verified Illicit Attribution': 'b-bad', 'High-Risk Exposure': 'b-bad',
-                     'Suspicious / Under Review': 'b-warn', 'Insufficient Data': 'b-warn'}[s] || 'b-ok');
+  const screeningStyles = new Map([
+    ['Official Sanctions Match', 'b-bad'],
+    ['Verified Illicit Attribution', 'b-bad'],
+    ['High-Risk Exposure', 'b-bad'],
+    ['Suspicious / Under Review', 'b-warn'],
+    ['Insufficient Data', 'b-warn'],
+    ['No Direct Match Found', 'b-ok']
+  ]);
+
+  function screeningBadge(status, count) {
+    const style = screeningStyles.get(status) || 'b-warn';
+    const label = screeningStyles.has(status) ? status :
+      (typeof status === 'string' && status.trim() ? 'Unrecognized result: ' + status : 'Result unavailable');
+    const suffix = count === undefined ? '' : ': ' + e(String(count));
+    return '<span class="badge ' + style + '">' + e(label) + suffix + '</span>';
+  }
 
   function sourceLink(label, url) {
     if (url) {
@@ -33,15 +47,111 @@
     return [version.id, version.source, version.sha256, version.retrieved_at, status];
   }
 
+  function matchBasis(address, match, kind) {
+    if (kind === 'potential') return 'Possible cross-network EVM address match';
+    if (kind === 'historical') return 'Historical address match; removed from the active snapshot';
+    const shown = String(address || ''), listed = String(match.address || '');
+    if (shown && shown === listed) return 'Exact address match for this network';
+    if (shown && listed && shown.toLowerCase() === listed.toLowerCase()) {
+      return 'Case-normalized address-key match for this network';
+    }
+    return 'Address-key match for this network';
+  }
+
+  function sanctionsEvidence(address, sanctions) {
+    const s = sanctions || {};
+    const version = s.dataset_version || {};
+    const groups = [
+      ['Address listed for this network', s.confirmed, 'confirmed'],
+      ['Potential match', s.potential, 'potential'],
+      ['Historical match', s.historical, 'historical'],
+    ];
+    const records = [];
+    let incomplete = false;
+    for (const [label, matches, kind] of groups) {
+      if (!Array.isArray(matches)) { incomplete = true; continue; }
+      for (const match of matches) {
+        if (!match || typeof match.address !== 'string' || !match.address.trim()) {
+          incomplete = true;
+          continue;
+        }
+        records.push({label, match, kind});
+      }
+    }
+    const listedDate = version.publish_date || version.publication_date;
+    const hasSnapshot = Boolean(version.id) && s.dataset_available !== false;
+    const canReportEmpty = hasSnapshot && s.dataset_stale === false && s.classification === 'No match found';
+    const snapshot = [
+      version.source,
+      listedDate ? 'published ' + listedDate : '',
+      version.retrieved_at ? 'retrieved ' + fmtTime(version.retrieved_at) : '',
+      version.id ? 'snapshot ' + version.id : '',
+    ].filter(Boolean).map(e).join(' · ');
+    const details = records.map(({label, match, kind}) => {
+      const networks = Array.isArray(match.listed_networks) ? match.listed_networks.join(', ') : '';
+      const programs = Array.isArray(match.programs) ? match.programs.join(', ') : '';
+      const removed = match.removed_version ? 'removed in snapshot ' + match.removed_version : '';
+      return '<article class="sanctions-match">' +
+        '<h4>' + e(label) + '</h4>' +
+        '<p><b>Basis:</b> ' + e(matchBasis(address, match, kind)) + '</p>' +
+        (match.address ? '<p><b>Listed address:</b> ' + e(match.address) + '</p>' : '') +
+        (match.entity_name ? '<p><b>Listed name (source text):</b> ' + e(match.entity_name) + '</p>' : '') +
+        (networks ? '<p><b>Networks listed:</b> ' + e(networks) + '</p>' : '') +
+        (match.reason ? '<p><b>Why potential:</b> ' + e(match.reason) + '</p>' : '') +
+        (programs ? '<p><b>Programs:</b> ' + e(programs) + '</p>' : '') +
+        (removed ? '<p>' + e(removed) + '</p>' : '') +
+        (match.source || match.source_url ? '<p><b>Source:</b> ' + sourceLink(match.source || 'Open source', match.source_url) + '</p>' : '<p><b>Source:</b> unavailable</p>') +
+        '</article>';
+    }).join('');
+    const review = records.some(record => record.kind === 'potential')
+      ? 'Potential match; analyst review is required. No analyst disposition is recorded in this screening result.'
+      : 'This automated match classification is not an analyst disposition; no human review decision is recorded here.';
+    return '<section class="sanctions-evidence" aria-label="Sanctions evidence">' +
+      '<h3>Sanctions evidence (separate from risk score)</h3>' +
+      '<p><b>Match classification:</b> ' + e(s.classification || 'Unavailable') + '</p>' +
+      '<p><b>Analyst disposition:</b> ' + e(review) + '</p>' +
+      (snapshot ? '<p><b>List snapshot:</b> ' + snapshot + '</p>' : '<p><b>List snapshot:</b> unavailable</p>') +
+      details +
+      (incomplete ? '<p class="message error">Some sanctions match records are missing or malformed. Review the source before relying on this result.</p>' : '') +
+      (!hasSnapshot ? '<p>A sanctions-list match could not be assessed because no verified snapshot is available.</p>'
+        : details || incomplete ? ''
+        : canReportEmpty ? '<p>No exact, potential or historical address match was returned in this list snapshot. No match does not establish safety.</p>'
+        : '<p>A current no-match determination is unavailable. Check list freshness and match details.</p>') +
+      '</section>';
+  }
+
+  function sanctionsSyncStatus(status) {
+    const s = status || {};
+    const hasStatus = Boolean(status && typeof status === 'object');
+    const ageValue = Number(s.age_hours);
+    const age = s.age_hours !== null && s.age_hours !== undefined && Number.isFinite(ageValue)
+      ? Math.max(0, ageValue) + (Math.max(0, ageValue) === 1 ? ' hour' : ' hours')
+      : 'unavailable';
+    const warning = s.warning
+      ? '<p class="notice" role="note"><b>Freshness warning:</b> ' + e(s.warning) + '</p>'
+      : '<p class="hint">No freshness warning was reported by the API.</p>';
+    return '<section class="sanctions-sync" aria-label="Sanctions list synchronization status">' +
+      '<h4>Sanctions list source and freshness</h4>' +
+      (hasStatus
+        ? '<p><b>Source:</b> ' + e(s.source || 'unavailable') +
+          ' · <b>Version:</b> ' + e(s.version_id || 'unavailable') + '</p>' +
+          '<p><b>Publication date:</b> ' + e(s.publication_date || 'unavailable') +
+          ' · <b>Last successful sync:</b> ' + e(s.last_successful_sync ? fmtTime(s.last_successful_sync) : 'unavailable') +
+          ' · <b>Age at screening:</b> ' + e(age) + '</p>' +
+          '<p><b>Latest failed sync:</b> ' + e(s.last_failed_sync ? fmtTime(s.last_failed_sync) : 'none recorded') + '</p>' + warning
+        : '<p class="hint">Sync metadata is unavailable in this API response; freshness cannot be verified.</p>') +
+      '</section>';
+  }
+
   function render(d) {
     const net = d.network;
-    const counts = Object.entries(d.counts).filter(([, n]) => n).map(([k, n]) => `<span class="badge ${cls(k)}">${e(k)}: ${n}</span>`).join(' ');
+    const counts = Object.entries(d.counts).filter(([, n]) => n).map(([k, n]) => screeningBadge(k, n)).join(' ');
     $('scResult').innerHTML = `<p>${counts || 'No valid addresses.'}</p>` +
       (d.invalid.length ? `<div class="message error">${d.invalid.map(i => `${e(i.address)}: ${e(i.reason)}`).join('<br>')}</div>` : '') +
-      d.results.map(r => `<details class="ind ${r.status_rank <= 3 ? 'on' : ''}"><summary>${addrLink(net, r.address, r.address)} <span class="badge ${cls(r.status)}">${e(r.status)}</span></summary>` +
+      d.results.map(r => `<details class="ind ${r.status_rank <= 3 ? 'on' : ''}"><summary>${addrLink(net, r.address, r.address)} ${screeningBadge(r.status)}</summary>` +
         `<p><b>Why:</b> ${e(r.reasons.join(' '))}</p>` +
-        `<p><b>Sanctions:</b> ${e(r.sanctions.classification)}` + (r.sanctions.confirmed.length ? ` — ${e(r.sanctions.confirmed.map(m => m.entity_name + ' (' + m.source + ')').join('; '))}` : '') +
-        (r.sanctions.dataset_version && r.sanctions.dataset_version.retrieved_at ? ` · dataset retrieved ${e(fmtTime(r.sanctions.dataset_version.retrieved_at))}` : '') + '</p>' +
+        sanctionsEvidence(r.address, r.sanctions) +
+        sanctionsSyncStatus(r.sanctions && r.sanctions.sync_status) +
         (r.labels.length ? '<p><b>Labels (with source reliability):</b></p>' + table(['Label', 'Category', 'Classification', 'Source', 'Reviewed'], r.labels.map(l => [e(l.label), e(l.category), e(l.classification),
           sourceLink(l.source, l.source_url), e(fmtTime(l.last_reviewed))])) : '<p class="hint">No labels for this address.</p>') +
         (r.direct_exposure.length ? '<p><b>Direct exposure:</b></p>' + table(['Counterparty', 'Sanctions', 'Labels', 'Transactions'], r.direct_exposure.map(x => [addrLink(net, x.address), e(x.sanctions),
@@ -87,7 +197,7 @@
       });
       lastTx = d; $('scTxCsv').classList.remove('hidden');
       const counts = Object.entries(d.counts).filter(([, n]) => n)
-        .map(([k, n]) => '<span class="badge ' + cls(k) + '">' + e(k) + ': ' + n + '</span>').join(' ');
+        .map(([k, n]) => screeningBadge(k, n)).join(' ');
       const txMeta = [d.transaction.status, d.transaction.block != null ? 'Block ' + d.transaction.block : '',
         d.transaction.timestamp ? fmtTime(d.transaction.timestamp) : '',
         d.transaction.fee != null ? 'Fee ' + d.transaction.fee + ' ' + (d.transaction.fee_asset || '') : ''].filter(Boolean).join(' · ');
@@ -97,9 +207,9 @@
         ' participants screened' + (d.addresses_truncated ? ' · <span class="badge b-warn">Participant cap reached</span>' : '') + '</p>' +
         '<p class="hint">' + e(txMeta) + ' · ' + txSource + '</p>' +
         '<p>' + (counts || 'No screening results') + '</p>' +
-        (d.results.length ? table(['Address', 'Screening result', 'Reason'], d.results.map(r => [
-          addrLink(network, r.address, r.address), '<span class="badge ' + cls(r.status) + '">' + e(r.status) + '</span>',
-          e(r.reasons.concat(r.data_gaps || []).join(' '))
+        (d.results.length ? table(['Address', 'Screening result', 'Reason', 'Sanctions source and freshness'], d.results.map(r => [
+          addrLink(network, r.address, r.address), screeningBadge(r.status),
+          e(r.reasons.concat(r.data_gaps || []).join(' ')), sanctionsSyncStatus(r.sanctions && r.sanctions.sync_status)
         ])) : '') +
         (d.invalid_addresses.length ? '<p class="hint">Skipped invalid participant addresses: ' +
           e(d.invalid_addresses.map(x => x.address).join(', ')) + '</p>' : '') +

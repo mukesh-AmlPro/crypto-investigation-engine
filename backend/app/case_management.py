@@ -13,8 +13,9 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from app import audit
-from app.auth import get_current_user, require_roles
+from app.auth import get_current_user, require_recent_authentication, require_roles
 from app.roles import SUPER_ADMIN
+from app.retention import retention_deadline, retention_expired
 from app.db import connect as _shared_connect
 from pydantic import BaseModel, Field
 
@@ -67,10 +68,20 @@ def initialize_case_store() -> None:
             "assigned_user_id": "TEXT",
             "reviewer_user_id": "TEXT",
             "reviewer_email": "TEXT NOT NULL DEFAULT ''",
+            "retention_until": "TEXT",
+            "legal_hold": "INTEGER NOT NULL DEFAULT 0",
+            "deletion_requested_at": "TEXT",
+            "deletion_requested_by": "TEXT",
         }
         for name, declaration in migrations.items():
             if name not in columns:
                 db.execute(f"ALTER TABLE cases ADD COLUMN {name} {declaration}")
+        for row in db.execute("SELECT id, created_at FROM cases WHERE retention_until IS NULL OR retention_until=''").fetchall():
+            try:
+                deadline = retention_deadline(row["created_at"])
+            except (TypeError, ValueError, OverflowError):
+                deadline = retention_deadline(utc_now())
+            db.execute("UPDATE cases SET retention_until=? WHERE id=?", (deadline, row["id"]))
         db.execute("CREATE INDEX IF NOT EXISTS idx_cases_tenant_updated ON cases(tenant_id, updated_at DESC)")
         db.execute("CREATE INDEX IF NOT EXISTS idx_cases_owner ON cases(tenant_id, owner_user_id)")
         db.execute("CREATE INDEX IF NOT EXISTS idx_cases_assignee ON cases(tenant_id, assigned_user_id)")
@@ -100,6 +111,10 @@ class CaseCreate(BaseModel):
     network: str = Field(default="", max_length=80)
     priority: str = Field(default="medium", pattern="^(low|medium|high|critical)$")
     assigned_to: str = Field(default="", max_length=254)
+
+
+class LegalHoldUpdate(BaseModel):
+    legal_hold: bool
 
 
 class CaseUpdate(BaseModel):
@@ -165,7 +180,9 @@ def ensure_case(db: sqlite3.Connection, case_id: str,
 
 
 def case_payload(row: sqlite3.Row) -> dict[str, Any]:
-    return dict(row)
+    item = dict(row)
+    item["legal_hold"] = bool(item.get("legal_hold"))
+    return item
 
 
 def resolve_assignee(db: sqlite3.Connection, email: str, tenant_id: str, *, role_name: str = "Assignee") -> sqlite3.Row | None:
@@ -195,11 +212,11 @@ def create_case(payload: CaseCreate, user=Depends(get_current_user)):
         db.execute("""
             INSERT INTO cases
             (id,title,description,subject_address,network,status,priority,assigned_to,
-             created_at,updated_at,tenant_id,owner_user_id,assigned_user_id)
-            VALUES (?,?,?,?,?,'open',?,?,?,?,?,?,?)
+             created_at,updated_at,tenant_id,owner_user_id,assigned_user_id,retention_until,legal_hold)
+            VALUES (?,?,?,?,?,'open',?,?,?,?,?,?,?,?,0)
         """, (case_id, payload.title, payload.description, payload.subject_address,
               payload.network, payload.priority, assignee["email"] if assignee else "",
-              now, now, tenant_id, user["id"], assignee["id"] if assignee else None))
+              now, now, tenant_id, user["id"], assignee["id"] if assignee else None, retention_deadline(now)))
         record_event(db, case_id, "case_created", user["email"],
                      {"title": payload.title, "priority": payload.priority,
                       "assigned_user_id": assignee["id"] if assignee else None}, user=user)
@@ -284,6 +301,42 @@ def update_case(case_id: str, payload: CaseUpdate, user=Depends(get_current_user
                          {"previous_user_id": old["reviewer_user_id"], "reviewer_user_id": changes["reviewer_user_id"]}, user=user)
         row = ensure_case(db, case_id, user)
     return case_payload(row)
+
+
+@router.patch("/{case_id}/legal-hold")
+def set_case_legal_hold(case_id: str, payload: LegalHoldUpdate,
+                        user=Depends(require_roles(SUPER_ADMIN)),
+                        _step_up=Depends(require_recent_authentication)):
+    with connect() as db:
+        case = ensure_case(db, case_id, user)
+        db.execute("UPDATE cases SET legal_hold=?, updated_at=? WHERE id=?",
+                   (int(payload.legal_hold), utc_now(), case_id))
+        record_event(db, case_id, "case_legal_hold_changed", user["email"],
+                     {"legal_hold": payload.legal_hold}, user=user)
+        row = ensure_case(db, case_id, user)
+    return case_payload(row)
+
+
+@router.post("/{case_id}/deletion-request", status_code=202)
+def request_case_deletion(case_id: str, user=Depends(require_roles(SUPER_ADMIN)),
+                          _step_up=Depends(require_recent_authentication)):
+    with connect() as db:
+        case = ensure_case(db, case_id, user)
+        if case["status"] != "closed":
+            raise HTTPException(status_code=409, detail="Only closed cases are eligible for a deletion request")
+        if case["legal_hold"]:
+            raise HTTPException(status_code=409, detail="Case is under legal hold")
+        if not case["retention_until"] or not retention_expired(case["retention_until"]):
+            raise HTTPException(status_code=409, detail="Case is still within its retention period")
+        if case["deletion_requested_at"]:
+            raise HTTPException(status_code=409, detail="A deletion request is already pending")
+        requested_at = utc_now()
+        db.execute("UPDATE cases SET deletion_requested_at=?, deletion_requested_by=?, updated_at=? WHERE id=?",
+                   (requested_at, user["email"], requested_at, case_id))
+        record_event(db, case_id, "case_deletion_requested", user["email"],
+                     {"retention_until": case["retention_until"], "physical_deletion": False}, user=user)
+        updated = ensure_case(db, case_id, user)
+    return {"status": "deletion_requested", "physical_deletion": False, "case": case_payload(updated)}
 
 
 @router.post("/{case_id}/notes", status_code=201)

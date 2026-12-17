@@ -39,7 +39,7 @@ def login_with_csrf(client, json):
 @pytest.fixture(autouse=True)
 def authenticated_api_test_context(request, isolated_storage):
     filename = str(request.node.fspath)
-    if filename.endswith(("test_auth.py", "test_security_perimeter.py", "test_mfa.py", "test_hardening.py", "test_sessions_stepup.py", "test_role_migration.py", "test_control_centre.py")) or request.node.name == "test_case_endpoints_require_authenticated_session":
+    if filename.endswith(("test_auth.py", "test_security_perimeter.py", "test_mfa.py", "test_hardening.py", "test_sessions_stepup.py", "test_role_migration.py", "test_control_centre.py")) or request.node.name in {"test_case_endpoints_require_authenticated_session", "test_registry_api_rejects_anonymous_access"}:
         yield
         return
 

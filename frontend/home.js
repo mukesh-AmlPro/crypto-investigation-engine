@@ -12,7 +12,7 @@
   const L2 = {'arbitrum-one': 'ARB', optimism: 'OP', scroll: 'SCR', 'zksync-era': 'ZK', unichain: 'UNI', ink: 'INK', soneium: 'SON',
     worldchain: 'WLD', 'manta-pacific': 'MNTA', boba: 'BOBA', shape: 'SHP'};
   const chainCode = n => L2[n.id] || String(n.symbol || n.name || '').slice(0, 4);
-  let nets = [];
+  let nets = [], contractByNetwork = Object.create(null), contractState = 'loading', networkFilter = '';
   function countTo(key, value) {
     document.querySelectorAll(`[data-count="${key}"]`).forEach(el => {
       if (reduced) { el.textContent = value; return; }
@@ -24,12 +24,26 @@
   // Customer-facing status names (the API keeps its technical values).
   const STATUS = {LIVE: 'Operational', PARTIAL: 'Limited', 'NOT CHECKED': 'Supported'};
   const statusName = s => STATUS[s] || 'Maintenance';
+  const capabilitySummary = n => window.AMLProNetworkCapabilities
+    ? window.AMLProNetworkCapabilities.cardSummary(n)
+    : (Array.isArray(n.capabilities) ? n.capabilities.join(' · ') : 'Capability metadata unavailable');
+  const contractSummary = n => window.AMLProNetworkCapabilities
+    ? window.AMLProNetworkCapabilities.cardContractSummary(contractByNetwork[n.id], contractState)
+    : 'Structural contract evidence unavailable';
+  function indexContractResult(result) {
+    if (result?.evidence_kind !== 'adapter_contract' || result?.verification !== 'runtime_structural_inspection' ||
+        !Array.isArray(result.networks) || !Number.isInteger(result.registered_network_count)) return null;
+    return Object.fromEntries(result.networks.filter(row => row && typeof row.network === 'string').map(row => [row.network, row]));
+  }
   function renderNets(filter) {
+    networkFilter = filter || '';
     const fam = n => String(n.family || '').toUpperCase();
     const list = nets.filter(n => !filter || (filter === 'NONEVM' ? !['EVM', 'UTXO'].includes(fam(n)) : fam(n) === filter));
     $('netGrid').innerHTML = list.length ? list.map(n => `<div class="panel net"><div class="top"><span class="chainico">${esc(chainCode(n))}</span>` +
       `<div class="nm"><h4>${esc(n.name)}</h4><span class="sym">${esc(n.symbol)} · ${esc(n.family || '')}</span></div>` +
-      `<span class="st ${stClass(n.live_status)}">${esc(statusName(n.live_status))}</span></div>` + '</div>').join('')
+      `<span class="st ${stClass(n.live_status)}">${esc(statusName(n.live_status))}</span></div>` +
+      `<small class="sym network-capability-summary">Adapter declaration: ${esc(capabilitySummary(n))}</small>` +
+      `<small class="sym network-contract-summary">Adapter contract: ${esc(contractSummary(n))}</small></div>`).join('')
       : '<div class="muted">No networks in this group right now.</div>';
   }
   fetch('/api/v1/public/networks', {credentials: 'omit'}).then(r => r.json()).then(d => {
@@ -38,12 +52,19 @@
     const live = nets.filter(n => n.live_status === 'LIVE').length, partial = nets.filter(n => n.live_status === 'PARTIAL').length;
     countTo('netTotal', nets.length); countTo('netLive', live); countTo('netPartial', partial); countTo('netOther', nets.length - live - partial);
     countTo('netFamilies', new Set(nets.map(n => String(n.family || '').toUpperCase()).filter(Boolean)).size);
-    renderNets('');
+    renderNets(networkFilter);
     const row = $('chainRow');
     if (row) {
       const icons = nets.map(n => `<span class="chainico"><b>${esc(chainCode(n))}</b><em>${esc(n.name)}</em></span>`).join('');
       row.innerHTML = icons + icons.replace(/class="chainico"/g, 'class="chainico" aria-hidden="true"');
     }
+    fetch('/api/v1/chains/capability-contracts', {credentials: 'omit'})
+      .then(response => { if (!response.ok) throw new Error('Contract endpoint unavailable'); return response.json(); })
+      .then(result => {
+        const indexed = indexContractResult(result);
+        if (!indexed) throw new Error('Contract response unavailable');
+        contractByNetwork = indexed; contractState = 'available'; renderNets(networkFilter);
+      }).catch(() => { contractByNetwork = Object.create(null); contractState = 'unavailable'; renderNets(networkFilter); });
   }).catch(() => { $('netGrid').innerHTML = '<div class="muted">Network status is unavailable right now.</div>'; });
   document.querySelectorAll('.nf').forEach(b => b.addEventListener('click', () => {
     document.querySelectorAll('.nf').forEach(x => x.classList.toggle('on', x === b)); renderNets(b.dataset.f);

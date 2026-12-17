@@ -1,0 +1,251 @@
+{
+  "schema_version": 1,
+  "scope": "First-party Python runtime requirements and tracked vendored/browser assets only. This is an inventory, not a complete transitive SBOM or permission clearance.",
+  "python_requirements_file": "backend/requirements.txt",
+  "python_direct": [
+    {
+      "name": "fastapi",
+      "requirement": "fastapi",
+      "version_status": "NOT_PINNED",
+      "license_expression": null,
+      "review_status": "UNREVIEWED",
+      "evidence_url": null,
+      "notes": "License and exact resolved version have not been independently recorded; do not treat this dependency as cleared."
+    },
+    {
+      "name": "uvicorn",
+      "requirement": "uvicorn[standard]",
+      "version_status": "NOT_PINNED",
+      "license_expression": null,
+      "review_status": "UNREVIEWED",
+      "evidence_url": null,
+      "notes": "License and exact resolved version have not been independently recorded; do not treat this dependency as cleared."
+    },
+    {
+      "name": "pydantic",
+      "requirement": "pydantic",
+      "version_status": "NOT_PINNED",
+      "license_expression": null,
+      "review_status": "UNREVIEWED",
+      "evidence_url": null,
+      "notes": "License and exact resolved version have not been independently recorded; do not treat this dependency as cleared."
+    },
+    {
+      "name": "pytest",
+      "requirement": "pytest",
+      "version_status": "NOT_PINNED",
+      "license_expression": null,
+      "review_status": "UNREVIEWED",
+      "evidence_url": null,
+      "notes": "License and exact resolved version have not been independently recorded; do not treat this dependency as cleared."
+    },
+    {
+      "name": "pytest-asyncio",
+      "requirement": "pytest-asyncio",
+      "version_status": "NOT_PINNED",
+      "license_expression": null,
+      "review_status": "UNREVIEWED",
+      "evidence_url": null,
+      "notes": "License and exact resolved version have not been independently recorded; do not treat this dependency as cleared."
+    },
+    {
+      "name": "httpx",
+      "requirement": "httpx",
+      "version_status": "NOT_PINNED",
+      "license_expression": null,
+      "review_status": "UNREVIEWED",
+      "evidence_url": null,
+      "notes": "License and exact resolved version have not been independently recorded; do not treat this dependency as cleared."
+    },
+    {
+      "name": "cryptography",
+      "requirement": "cryptography>=51.0.1",
+      "version_status": "NOT_PINNED",
+      "license_expression": null,
+      "review_status": "UNREVIEWED",
+      "evidence_url": null,
+      "notes": "License and exact resolved version have not been independently recorded; do not treat this dependency as cleared."
+    },
+    {
+      "name": "python-multipart",
+      "requirement": "python-multipart>=0.0.34",
+      "version_status": "NOT_PINNED",
+      "license_expression": null,
+      "review_status": "UNREVIEWED",
+      "evidence_url": null,
+      "notes": "License and exact resolved version have not been independently recorded; do not treat this dependency as cleared."
+    },
+    {
+      "name": "reportlab",
+      "requirement": "reportlab>=5.1.3",
+      "version_status": "NOT_PINNED",
+      "license_expression": null,
+      "review_status": "UNREVIEWED",
+      "evidence_url": null,
+      "notes": "License and exact resolved version have not been independently recorded; do not treat this dependency as cleared."
+    },
+    {
+      "name": "openpyxl",
+      "requirement": "openpyxl>=3.1.5",
+      "version_status": "NOT_PINNED",
+      "license_expression": null,
+      "review_status": "UNREVIEWED",
+      "evidence_url": null,
+      "notes": "License and exact resolved version have not been independently recorded; do not treat this dependency as cleared."
+    },
+    {
+      "name": "opentelemetry-api",
+      "requirement": "opentelemetry-api<1.46",
+      "version_status": "NOT_PINNED",
+      "license_expression": null,
+      "review_status": "UNREVIEWED",
+      "evidence_url": null,
+      "notes": "License and exact resolved version have not been independently recorded; do not treat this dependency as cleared."
+    },
+    {
+      "name": "websockets",
+      "requirement": "websockets>=17.4,<18",
+      "version_status": "NOT_PINNED",
+      "license_expression": null,
+      "review_status": "UNREVIEWED",
+      "evidence_url": null,
+      "notes": "License and exact resolved version have not been independently recorded; do not treat this dependency as cleared."
+    },
+    {
+      "name": "defusedxml",
+      "requirement": "defusedxml>=0.7.1",
+      "version_status": "NOT_PINNED",
+      "license_expression": null,
+      "review_status": "UNREVIEWED",
+      "evidence_url": null,
+      "notes": "License and exact resolved version have not been independently recorded; do not treat this dependency as cleared."
+    }
+  ],
+  "vendored_assets": [
+    {
+      "path": "frontend/vendor/qrcode-generator.js",
+      "component": "qrcode-generator",
+      "version_status": "UNKNOWN",
+      "license_expression": "MIT",
+      "license_file": null,
+      "license_header": "Licensed under the MIT license",
+      "source_url": "https://github.com/kazuhikoarase/qrcode-generator",
+      "review_status": "PARTIAL",
+      "notes": "The vendored header identifies MIT and the upstream project. The vendored release/tag or source commit is not recorded."
+    },
+    {
+      "path": "frontend/flowgraph3d.bundle.js",
+      "component": "3D visualization vendor bundle set",
+      "version_status": "UNKNOWN",
+      "license_expression": "MIT",
+      "license_file": "frontend/vendor-licenses/three.js-LICENSE.txt",
+      "license_header": null,
+      "source_url": "https://github.com/mrdoob/three.js",
+      "review_status": "PARTIAL",
+      "notes": "Three.js MIT notice is present; bundle composition, exact release and any bundled transitive components have not been verified."
+    },
+    {
+      "path": "frontend/fundflow3d.bundle.js",
+      "component": "3D visualization vendor bundle set",
+      "version_status": "UNKNOWN",
+      "license_expression": "MIT",
+      "license_file": "frontend/vendor-licenses/three.js-LICENSE.txt",
+      "license_header": null,
+      "source_url": "https://github.com/mrdoob/three.js",
+      "review_status": "PARTIAL",
+      "notes": "Three.js MIT notice is present; bundle composition, exact release and any bundled transitive components have not been verified."
+    },
+    {
+      "path": "frontend/hero3d.bundle.js",
+      "component": "3D visualization vendor bundle set",
+      "version_status": "UNKNOWN",
+      "license_expression": "MIT",
+      "license_file": "frontend/vendor-licenses/three.js-LICENSE.txt",
+      "license_header": null,
+      "source_url": "https://github.com/mrdoob/three.js",
+      "review_status": "PARTIAL",
+      "notes": "Three.js MIT notice is present; bundle composition, exact release and any bundled transitive components have not been verified."
+    },
+    {
+      "path": "frontend/fonts/inter-latin-wght-normal.woff2",
+      "component": "Inter font",
+      "version_status": "UNKNOWN",
+      "license_expression": "OFL-1.1",
+      "license_file": "frontend/vendor-licenses/inter-OFL.txt",
+      "license_header": null,
+      "source_url": "https://github.com/rsms/inter",
+      "review_status": "PARTIAL",
+      "notes": "License text is bundled; exact source release and font build revision are not recorded."
+    },
+    {
+      "path": "frontend/fonts/jetbrains-mono-latin-400-normal.woff2",
+      "component": "JetBrains Mono font",
+      "version_status": "UNKNOWN",
+      "license_expression": "OFL-1.1",
+      "license_file": "frontend/vendor-licenses/jetbrains-mono-OFL.txt",
+      "license_header": null,
+      "source_url": "https://github.com/JetBrains/JetBrainsMono",
+      "review_status": "PARTIAL",
+      "notes": "License text is bundled; exact source release and font build revision are not recorded."
+    },
+    {
+      "path": "frontend/fonts/jetbrains-mono-latin-600-normal.woff2",
+      "component": "JetBrains Mono font",
+      "version_status": "UNKNOWN",
+      "license_expression": "OFL-1.1",
+      "license_file": "frontend/vendor-licenses/jetbrains-mono-OFL.txt",
+      "license_header": null,
+      "source_url": "https://github.com/JetBrains/JetBrainsMono",
+      "review_status": "PARTIAL",
+      "notes": "License text is bundled; exact source release and font build revision are not recorded."
+    },
+    {
+      "path": "frontend/fonts/space-grotesk-latin-500-normal.woff2",
+      "component": "Space Grotesk font",
+      "version_status": "UNKNOWN",
+      "license_expression": "OFL-1.1",
+      "license_file": "frontend/vendor-licenses/space-grotesk-OFL.txt",
+      "license_header": null,
+      "source_url": "https://github.com/floriankarsten/space-grotesk",
+      "review_status": "PARTIAL",
+      "notes": "License text is bundled; exact source release and font build revision are not recorded."
+    },
+    {
+      "path": "frontend/fonts/space-grotesk-latin-700-normal.woff2",
+      "component": "Space Grotesk font",
+      "version_status": "UNKNOWN",
+      "license_expression": "OFL-1.1",
+      "license_file": "frontend/vendor-licenses/space-grotesk-OFL.txt",
+      "license_header": null,
+      "source_url": "https://github.com/floriankarsten/space-grotesk",
+      "review_status": "PARTIAL",
+      "notes": "License text is bundled; exact source release and font build revision are not recorded."
+    },
+    {
+      "path": "frontend/navicons.js",
+      "component": "Lucide inline icons",
+      "version_status": "UNKNOWN",
+      "license_expression": "ISC",
+      "license_file": "frontend/vendor-licenses/lucide-ISC.txt",
+      "license_header": null,
+      "source_url": "https://github.com/lucide-icons/lucide",
+      "review_status": "PARTIAL",
+      "notes": "License is present; exact upstream icon release and source-to-icon attribution inventory are not recorded."
+    },
+    {
+      "path": "frontend/globe-data.js",
+      "component": "Natural Earth-derived decorative globe data",
+      "version_status": "UNKNOWN",
+      "license_expression": null,
+      "license_file": null,
+      "license_header": null,
+      "source_url": "https://github.com/topojson/world-atlas",
+      "review_status": "UNREVIEWED",
+      "notes": "Source comment says coordinates were sampled from Natural Earth via world-atlas. Exact source version and applicable licence evidence are not recorded."
+    }
+  ],
+  "external_source_permissions": {
+    "status": "NOT_AUDITED",
+    "notes": "Provider terms, caching, redistribution, API usage and commercial permissions are out of scope for this file. Review docs/DATA_SOURCES.md and source-specific terms separately."
+  }
+}

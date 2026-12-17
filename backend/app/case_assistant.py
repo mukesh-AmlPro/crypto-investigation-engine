@@ -174,6 +174,7 @@ async def run_assistant(case_id: str, payload: RunIn, user=Depends(get_current_u
         if (payload.network, address) not in _case_wallets(db, case_id, case):
             raise HTTPException(status_code=422, detail="Link this wallet to the case before running the assistant on it")
     from app.intel.profile import build_profile
+    profile = None
     try:
         profile = await build_profile(payload.network, address, payload.pages, user.get("tenant_id", "default"))
         helper = profile.get("assistant")
@@ -185,6 +186,10 @@ async def run_assistant(case_id: str, payload: RunIn, user=Depends(get_current_u
     with connect() as db:
         ensure_schema(db)
         _editable(db, case_id, user)
+        if profile is not None:
+            from app.intel.label_usage import profile_label_ids, record_label_usage
+            record_label_usage(db, profile_label_ids(profile), user=user,
+                               surface="case_assistant", resource_id=case_id)
         db.execute("INSERT INTO case_assistant_runs VALUES (?,?,?,?,?,?,?,?,?)",
                    (run_id, case_id, payload.network, address, result["status"], json.dumps(result, sort_keys=True),
                     digest, user["email"], now))
