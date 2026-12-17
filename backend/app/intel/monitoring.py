@@ -65,6 +65,9 @@ ALERT_TYPES["flagged_inflow_indirect"] = "medium"
 ALERT_TYPES["counterparty_designated"] = "critical"
 # S6.11: a new assessment moved a watched wallet into a higher risk band.
 ALERT_TYPES["risk_band_increased"] = "high"
+# S6.14 behavioural and multi-event detection (app.intel.behaviour).
+ALERT_TYPES.update({"dormant_reactivated": "medium", "velocity_spike": "medium", "possible_structuring": "medium",
+                    "correlated_alerts": "high"})
 PAGE_SIZE = 50
 BSC_EVENT_NETWORK = "bnb-smart-chain"
 BSC_WS_DEFAULT = "wss://bsc-rpc.publicnode.com"
@@ -509,6 +512,9 @@ async def check_watch(watch_id: str) -> dict:
         flags = flagged_inflow.flagged(db, watch["tenant_id"], watch["network"], senders, watch["owner_user_id"]) \
             if rules.get("alert_flagged_inflow", 1) and not baseline else {}
         hop_candidates = []
+        behaviour_events = []
+        from app.intel import behaviour
+        previous_activity = behaviour.note_activity(db, watch_id, items)
         watch_started = _parse_time(watch["created_at"])
         for t, cp in zip(items, cps):
             key = _tx_key(t)
@@ -543,6 +549,8 @@ async def check_watch(watch_id: str) -> dict:
             raw_noise_flags = t.get("flags")
             noise_flags = sorted({flag for flag in raw_noise_flags if isinstance(flag, str)} & MONITOR_NOISE_FLAGS) \
                 if isinstance(raw_noise_flags, (list, tuple, set)) else []
+            if not noise_flags:
+                behaviour_events.append((t, info))
             if rules["alert_sanctions"] and cp:
                 s = sanctions.screen_address(db, watch["network"], cp)
                 if s["classification"] == "Confirmed sanctions address match":
@@ -608,6 +616,8 @@ async def check_watch(watch_id: str) -> dict:
                         "limitations": "No sanctions, flagged-inflow, high-risk-counterparty, or threshold alerts are suppressed.",
                     },
                 )
+        if not baseline and behaviour_events:
+            raised += behaviour.analyse(db, watch, behaviour_events, previous_activity, threshold)
         checked_at = now_iso()
         if page.get("gap") and not baseline:
             # Always raised (not a rule toggle): the investigator must know this window is incomplete.
