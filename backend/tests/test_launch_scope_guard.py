@@ -42,6 +42,9 @@ def test_screening_routes_are_blockchain_only():
                                     # Reviewed 2026-12-13: disposition records are keyed only by registered
                                     # network + address/transaction/monitor alert subject; they do not screen people.
                                     "/api/v1/intel/screen/dispositions",
+                                    # S7.21.13, 2026-12-18: read-only lists of the caller's own saved blockchain address
+                                    # screenings, keyed by network + address; no person field is stored or accepted.
+                                    "/api/v1/intel/screen/queue", "/api/v1/intel/screen/results",
                                     # Reviewed 2026-12-11: screens a customer's saved blockchain addresses via /intel/screen;
                                     # a customer record holds no identity data and no person is screened.
                                     "/api/v1/customers/{customer_id}/screen"])
