@@ -5,6 +5,12 @@
 
 # Changelog
 
+## 2026-12-13 — Public adapter-contract matrix API (S2.7, partial)
+
+- Reuse the offline adapter contract inspector for a bounded public endpoint; it exposes only structural adapter-contract fields and makes no provider calls.
+- Keep contract inspection distinct from CI test outcomes, live source checks, and advanced capability support.
+
+
 ## 2026-12-12 — Evidence-gated live network status (S2.7, partial)
 
 - The live verifier no longer classifies a network as LIVE solely because balance, history and transaction calls returned. It also requires source provenance, attributable transfer samples and non-conflicting pagination evidence.

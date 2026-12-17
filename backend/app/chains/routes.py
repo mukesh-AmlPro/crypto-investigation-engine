@@ -5,7 +5,7 @@ import re
 from app import audit
 from app.auth import get_current_user, require_roles
 from app.roles import SUPER_ADMIN
-from app.chains import health
+from app.chains import capability_contracts, health
 from app.chains.base import ChainError
 from app.chains.registry import ORDER, UnknownNetwork, all_networks, describe, get_adapter
 from app.chains.validation import FORMAT_ONLY, InvalidAddress, detect, validate
@@ -82,6 +82,12 @@ async def run_health_check(network: str | None = Query(default=None, pattern=r"^
     audit.record_standalone("network.health_check", actor=user, details={"networks": len(results),
                                                                           "live": sum(r["status"] == "LIVE" for r in results)})
     return {"items": results}
+
+
+@router.get("/capability-contracts")
+def network_capability_contracts():
+    """Public-safe structural adapter checks; no provider calls or secret material."""
+    return capability_contracts.public_contract_matrix()
 
 
 @router.get("/{network}")
