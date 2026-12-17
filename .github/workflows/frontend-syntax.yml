@@ -133,6 +133,8 @@ jobs:
 
       - name: Run case assistant review UI regressions
         run: node --test scripts/tests/test_case_assistant_ui.cjs
+      - name: Run case decision log UI regressions
+        run: node --test scripts/tests/test_case_decision_log_ui.cjs
 
       - name: Run read-only simulation UI regressions
         run: node --test scripts/tests/test_simulate_ui.cjs
