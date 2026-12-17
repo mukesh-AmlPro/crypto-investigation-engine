@@ -705,12 +705,21 @@ def _create_session(db: sqlite3.Connection, user_row, request: Request, scope: s
     timestamp = now()
     lifetime = timedelta(hours=SESSION_HOURS) if scope == SCOPE_FULL else timedelta(minutes=ENROLLMENT_SESSION_MINUTES)
     expires = timestamp + lifetime
+    ip, user_agent = _client_ip(request), (request.headers.get("user-agent") or "")[:300]
+    signals = []
+    if scope == SCOPE_FULL:
+        from app import account_signals
+        signals = account_signals.assess(db, user_row, ip, user_agent, timestamp)
     db.execute(
         "INSERT INTO auth_sessions (token_hash,user_id,expires_at,created_at,revoked_at,scope,mfa_method,ip,user_agent,last_seen_at,stepped_up_at) VALUES (?,?,?,?,NULL,?,?,?,?,?,?)",
         (hashlib.sha256(token.encode()).hexdigest(), user_row["id"], expires.isoformat(), timestamp.isoformat(),
          scope, mfa_method, _client_ip(request), (request.headers.get("user-agent") or "")[:300],
          timestamp.isoformat(), timestamp.isoformat() if scope == SCOPE_FULL else None),
     )
+    if signals:
+        from app import account_signals
+        event = account_signals.record(db, user_row, ip, user_agent, signals)
+        request.state.amlpro_sign_in_alert = [account_signals.SIGNAL_TEXT[s] for s in event["signals"]]
     return token, expires
 
 
@@ -756,6 +765,8 @@ def _session_response(db, user_row, request: Request, response: Response, scope:
         "expires_at": expires.isoformat(),
         "csrf_token": csrf_token,
         "mfa_enrollment_required": scope == SCOPE_MFA_ENROLLMENT,
+        # S1.13.01: shown to the person signing in; also listed under /auth/security-events.
+        "sign_in_alert": getattr(request.state, "amlpro_sign_in_alert", None),
     }
 
 
@@ -1320,6 +1331,45 @@ def list_my_sessions(user=Depends(get_session_user)):
                              ORDER BY created_at DESC""", (user["id"], now().isoformat())).fetchall()
     return {"items": [_public_session(r, user["_session_hash"]) for r in rows],
             "idle_timeout_minutes": idle_timeout_minutes()}
+
+
+@router.get("/security-events")
+def my_security_events(user=Depends(get_session_user)):
+    """Unusual sign-ins on the caller's account (S1.13.01), newest first."""
+    from app import account_signals
+    with db_connect() as db:
+        account_signals.ensure_schema(db)
+        rows = db.execute("SELECT * FROM account_security_events WHERE user_id=? ORDER BY created_at DESC LIMIT 50",
+                          (user["id"],)).fetchall()
+    return {"items": [account_signals.public_event(r) for r in rows],
+            "note": "Signals describe a sign-in; they are not proof of misuse. If you do not recognise one, revoke your "
+                    "other sessions and change your password."}
+
+
+@router.post("/security-events/{event_id}/acknowledge")
+def acknowledge_security_event(event_id: str, user=Depends(get_session_user)):
+    from app import account_signals
+    with db_connect() as db:
+        account_signals.ensure_schema(db)
+        result = db.execute("UPDATE account_security_events SET acknowledged_at=?, acknowledged_by=? "
+                            "WHERE id=? AND user_id=? AND acknowledged_at IS NULL",
+                            (now().isoformat(), user["email"], event_id, user["id"]))
+        if result.rowcount == 0:
+            raise HTTPException(status_code=404, detail="Security event not found or already acknowledged")
+        audit.record(db, "auth.security_event_acknowledged", actor=user, target_type="security_event", target_id=event_id)
+    return {"id": event_id, "status": "acknowledged"}
+
+
+@router.get("/admin/security-events")
+def organisation_security_events(current=Depends(require_roles(SUPER_ADMIN))):
+    """Unacknowledged unusual sign-ins across the Super Admin's organisation."""
+    from app import account_signals
+    with db_connect() as db:
+        account_signals.ensure_schema(db)
+        rows = db.execute("""SELECT e.*, u.email FROM account_security_events e JOIN users u ON u.id=e.user_id
+                             WHERE e.tenant_id=? AND e.acknowledged_at IS NULL ORDER BY e.created_at DESC LIMIT 200""",
+                          (current.get("tenant_id", "default"),)).fetchall()
+    return {"items": [account_signals.public_event(r) | {"email": r["email"]} for r in rows]}
 
 
 @router.delete("/sessions/{session_id}")
