@@ -1,0 +1,75 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+require('../../frontend/monitoring-health.js');
+
+const ui = globalThis.monitoringHealthUi;
+
+test('per-watch endpoint URL encodes the existing watch identifier', () => {
+  assert.equal(ui.healthUrl('watch/one ?'), '/api/v1/monitoring/health/watch%2Fone%20%3F');
+});
+
+test('renders returned timestamps, status and measured delay without changing their meaning', () => {
+  const html = ui.renderHealth({
+    watch_id: 'w-1',
+    last_check_at: '2026-12-13T01:00:00Z',
+    last_attempt_at: '2026-12-13T01:00:00Z',
+    last_success_at: '2026-12-13T01:00:00Z',
+    next_check_at: '2026-12-13T01:15:00Z',
+    next_check_is_estimate: true,
+    check_state: 'pending_current_cycle',
+    missed_runs: 0,
+    retry_state: 'scheduled',
+    retry_after: null,
+    last_alert_delay_seconds: 12.5,
+    last_alert_delay_measured_at: '2026-12-13T00:59:00Z',
+    last_alert_delay_basis: 'source timestamp to alert insertion; provider indexing affects measurement',
+    failure: null
+  });
+  assert.match(html, /Last successful check/);
+  assert.match(html, /2026-12-13T01:15:00Z · estimated from the polling cycle/);
+  assert.match(html, /Pending in current polling cycle/);
+  assert.match(html, /Missed runs<\/th><td>0/);
+  assert.match(html, /12\.5 seconds/);
+  assert.match(html, /provider indexing delay and source timestamp quality affect it/i);
+  assert.match(html, /does not claim a pure detection-latency measurement or real-time streaming/i);
+});
+
+test('missing values remain unavailable instead of being presented as zero or a schedule', () => {
+  const html = ui.renderHealth({
+    next_check_at: null, next_check_is_estimate: false, missed_runs: null,
+    last_alert_delay_seconds: null, retry_after: null
+  });
+  assert.equal((html.match(/Unavailable/g) || []).length >= 7, true);
+  assert.doesNotMatch(html, /Missed runs<\/th><td>0/);
+  assert.doesNotMatch(html, /0 seconds/);
+});
+
+test('failure details are limited to API-provided sanitized summary and escaped', () => {
+  const html = ui.renderHealth({
+    failure: {code: 'provider_timeout', summary: 'Timeout <script>alert(1)</script>', recorded_at: '2026-12-13T00:00:00Z'},
+    last_alert_delay_basis: 'Observed source time to alert creation'
+  });
+  assert.match(html, /provider_timeout/);
+  assert.match(html, /Timeout &lt;script&gt;alert\(1\)&lt;\/script&gt;/);
+  assert.doesNotMatch(html, /<script>/);
+  assert.doesNotMatch(html, /stack|token|secret/i);
+});
+
+test('unknown future check and retry states are shown explicitly without invented labels', () => {
+  const html = ui.renderHealth({check_state: 'future_state', retry_state: 'new_retry_state'});
+  assert.match(html, /future_state/);
+  assert.match(html, /new_retry_state/);
+});
+
+test('loading, success, and failure updates use accessible status semantics', () => {
+  assert.match(ui.renderHealthState('loading'), /role="status"[^>]*>Loading per-watch health/);
+  const success = ui.renderHealthState('success', {last_check_at:'2026-12-13T01:00:00Z'});
+  assert.match(success, /role="status"[^>]*>Health response received for this watch/);
+  assert.match(success, /Last check/);
+  assert.match(ui.renderHealthState('error'), /role="alert"[^>]*>Health details could not be loaded/);
+  const invalid = ui.renderHealthState('success', null);
+  assert.match(invalid, /role="alert"/);
+  assert.match(invalid, /API returned no health record/);
+  assert.match(ui.renderHealthState('unknown'), /role="alert"/);
+});

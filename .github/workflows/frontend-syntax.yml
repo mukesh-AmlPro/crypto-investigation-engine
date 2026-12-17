@@ -38,6 +38,9 @@ jobs:
       - name: Run transaction confirmation evidence UI regressions
         run: node --test scripts/tests/test_monitoring_grouping_ui.cjs
 
+      - name: Run per-watch monitoring health UI regressions
+        run: node --test scripts/tests/test_monitoring_health_ui.cjs
+
       - name: Run screening UI regressions
         run: node --test scripts/tests/test_screening_ui.cjs
 
