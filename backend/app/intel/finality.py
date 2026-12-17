@@ -4,19 +4,48 @@ Depth is an observed block-height delta, not a network finality guarantee or
 risk threshold. Unknown/non-monotonic height models remain explicitly unknown.
 """
 
+import re
+
+from app.chains.evm import EVM_CONFIG
+
+UTXO_HEIGHT_NETWORKS = frozenset({"bitcoin", "litecoin", "dogecoin", "bitcoin-cash", "cardano"})
+
 
 def _height(value):
-    if isinstance(value, bool) or value is None:
+    """Parse only exact, nonnegative integer height forms emitted by supported adapters.
+
+    Accepted forms are nonnegative Python integers, canonical decimal strings,
+    and canonical 0x-prefixed hexadecimal quantity strings. Booleans and floats
+    are rejected rather than being coerced into a block number.
+    """
+    if isinstance(value, bool):
         return None
-    try:
-        return int(value, 0) if isinstance(value, str) and value.lower().startswith("0x") else int(value)
-    except (TypeError, ValueError, OverflowError):
+    if isinstance(value, int):
+        return value if 0 <= value and value.bit_length() <= 256 else None
+    if not isinstance(value, str):
         return None
+    # Bound conversion work before regex matching or int(), even for hostile
+    # provider metadata. 78 decimal digits cover uint256; 64 hex nibbles cover
+    # its canonical quantity representation.
+    if len(value) > 78 and not value.startswith("0x"):
+        return None
+    if value.startswith("0x") and len(value) > 66:
+        return None
+    if re.fullmatch(r"(?:0|[1-9][0-9]*)", value):
+        parsed = int(value, 10)
+        return parsed if parsed.bit_length() <= 256 else None
+    if re.fullmatch(r"0x(?:0|[1-9a-fA-F][0-9a-fA-F]*)", value):
+        return int(value[2:], 16)
+    return None
 
 
 def supports_height_depth(network: str, family: str | None) -> bool:
-    """Networks with a verified monotonic block-height comparison in current adapters."""
-    return family in {"EVM", "UTXO"} or network == "tron"
+    """Only registered network/family pairs with a numeric monotonic height are supported."""
+    if network in EVM_CONFIG:
+        return family == "EVM"
+    if network in UTXO_HEIGHT_NETWORKS:
+        return family == "UTXO"
+    return network == "tron" and family == "Account"
 
 
 def confirmation_evidence(network: str, family: str | None, transfer: dict, latest_block=None) -> dict:
