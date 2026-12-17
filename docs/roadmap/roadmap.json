@@ -4746,11 +4746,11 @@
         {
           "id": "S6.10",
           "title": "Sanctions-change alert: a new designation matches a watched or previously screened address",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Re-check addresses from screening history (S7.21) that are not on a watch, then a production check",
-          "evidence": "2026-12-18: after each sanctions update that adds addresses, monitoring.rescreen_after_sanctions_update compares the new designations with every enabled watched wallet and its recorded counterparties, using AMLPro's own records only (no provider calls), and raises an immediate sanctions_match or a new critical counterparty_designated alert through the normal alert lifecycle (idempotent, audited). Tests: backend/tests/test_kyt_rescreen.py. Covers watched wallets and their counterparties; addresses screened once without a watch are not yet re-checked"
+          "next": "Owner production check after the next OFAC update that adds an address",
+          "evidence": "2026-12-18: after each sanctions update that adds addresses, monitoring.rescreen_after_sanctions_update compares the new designations with every enabled watched wallet and its recorded counterparties, using AMLPro's own records only (no provider calls), and raises an immediate sanctions_match or a new critical counterparty_designated alert through the normal alert lifecycle (idempotent, audited). Tests: backend/tests/test_kyt_rescreen.py. Covers watched wallets and their counterparties; addresses screened once without a watch are not yet re-checked; 2026-12-18: the same rescreen now also covers addresses handled without a watch: a case whose subject address or linked wallet is newly designated gets a sanctions_designation_found timeline event, and an address with an earlier risk assessment gets a tenant-scoped notice listed on the monitoring page until reviewed (backend/app/intel/designation_notices.py, backend/tests/test_kyt_rescreen.py, scripts/tests/test_digest_ui.cjs)"
         },
         {
           "id": "S6.11",
@@ -10326,15 +10326,15 @@
     "updated": "2026-12-17",
     "total_entries": 540,
     "parent_tasks": 211,
-    "parent_weighted_completion_pct": 43.84,
+    "parent_weighted_completion_pct": 43.98,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 22.04,
+    "v2_parent_weighted_completion_pct": 22.24,
     "subtasks": 329,
     "subtask_weighted_completion_pct": 4.41,
     "parent_status_counts": {
       "ACCEPTED": 60,
-      "CODE COMPLETE": 31,
-      "IN PROGRESS": 33,
+      "CODE COMPLETE": 32,
+      "IN PROGRESS": 32,
       "NOT STARTED": 82,
       "TESTING": 5
     },

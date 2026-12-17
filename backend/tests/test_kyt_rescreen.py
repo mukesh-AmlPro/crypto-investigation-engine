@@ -71,3 +71,26 @@ def test_sanctions_ingest_runs_the_rescreen_only_when_addresses_were_added(monke
     assert calls == [first["version_id"]] and first["kyt_rescreen"] == {"version_id": first["version_id"]}
     again = sanctions.ingest(sdn_xml(V1, "12/02/2026"))  # nothing new
     assert len(calls) == 1 and "kyt_rescreen" not in again
+
+
+def test_cases_and_screening_history_learn_about_new_designations(designate):
+    """S6.10: addresses handled without a watch (case subjects, linked wallets, earlier assessments)."""
+    from app.intel import risk_history
+    as_user(INV)
+    client = TestClient(app)
+    cid = client.post("/api/v1/cases", json={"title": "TEST FIXTURE", "subject_address": "tb1-case-subject",
+                                             "network": "bitcoin"}).json()["id"]
+    risk_history.record_assessment("bitcoin", "tb1-screened-once", "default", {"score": 10, "band": "Low"})
+    designate("v-test-6", "tb1-case-subject", "tb1-screened-once", "tb1-unrelated")
+    result = monitoring.rescreen_after_sanctions_update("v-test-6")
+    assert (result["case_events"], result["assessment_notices"]) == (1, 1)
+    timeline = client.get(f"/api/v1/cases/{cid}").json()
+    events = [e for e in (timeline.get("events") or timeline.get("timeline") or []) if e.get("event_type") == "sanctions_designation_found"]
+    assert len(events) == 1
+    notices = client.get("/api/v1/monitoring/designation-notices").json()["items"]
+    assert [n["address"] for n in notices] == ["tb1-screened-once"]
+    # Idempotent: running the same version again adds nothing.
+    again = monitoring.rescreen_after_sanctions_update("v-test-6")
+    assert (again["case_events"], again["assessment_notices"]) == (0, 0)
+    assert client.post(f"/api/v1/monitoring/designation-notices/{notices[0]['id']}/acknowledge").status_code == 200
+    assert client.get("/api/v1/monitoring/designation-notices").json()["items"] == []

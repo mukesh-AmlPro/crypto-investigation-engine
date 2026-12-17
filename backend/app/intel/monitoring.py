@@ -436,10 +436,13 @@ def rescreen_after_sanctions_update(version_id: str) -> dict:
                          "found_by": "rescreening after sanctions update",
                          "note": "Earlier transfers with this counterparty happened before the designation; review them."},
                         "cp:" + cp)
+        from app.intel import designation_notices
+        beyond_watches = designation_notices.scan(db, designated, version_id, sanctions.key_for)
         audit.record(db, "monitoring.kyt_rescreened", actor={"email": "system:monitoring"}, target_type="dataset",
-                     target_id=version_id, details={"designations": len(added), "watches": len(watches), **raised})
+                     target_id=version_id, details={"designations": len(added), "watches": len(watches), **raised,
+                                                    **beyond_watches})
     return {"version_id": version_id, "designations_checked": len(added), "watches_checked": len(watches),
-            "alerts": raised, "seconds": round((datetime.now(timezone.utc) - started).total_seconds(), 3)}
+            "alerts": raised, **beyond_watches, "seconds": round((datetime.now(timezone.utc) - started).total_seconds(), 3)}
 
 
 # ------------------------------------------------------------------ the check
