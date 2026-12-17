@@ -195,3 +195,6 @@ jobs:
 
       - name: Run transaction execution replay UI regressions
         run: node --test scripts/tests/test_execution_replay_ui.cjs
+
+      - name: Run history coverage UI regressions
+        run: node --test scripts/tests/test_history_coverage_ui.cjs
