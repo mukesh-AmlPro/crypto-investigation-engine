@@ -5026,7 +5026,7 @@
           "wave": "v2",
           "priority": "P0",
           "next": "Wallet and transaction re-screening, poisoning/dust safeguards, missed-transfer replay, new risk/bridge/exchange signals, analyst disposition and measured latency.",
-          "evidence": "2026-12-18: S6.19.01 KYT rescreening merged (see subtask); 2026-12-18: S6.19.03 daily wallet digest merged (see subtask)",
+          "evidence": "2026-12-18: S6.19.01 KYT rescreening merged (see subtask); 2026-12-18: S6.19.03 daily wallet digest merged (see subtask); 2026-12-18: S6.19.04 opt-in monitoring after screening merged (see subtask)",
           "subtasks": [
             {
               "id": "S6.19.01",
@@ -5052,9 +5052,9 @@
             {
               "id": "S6.19.04",
               "title": "Opt-in monitoring after screening",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-18: every address screening result offers 'Monitor this wallet', which adds a normal watch (existing watchlist API, same validation and ownership) so new activity, risky counterparties and new sanctions designations raise alerts; nothing is watched by default; an existing watch shows 'Already monitored'. Tests: scripts/tests/test_screening_monitor_ui.cjs",
+              "next": "Owner production check: screen an address and start monitoring it"
             }
           ]
         }
@@ -10330,7 +10330,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 21.84,
     "subtasks": 329,
-    "subtask_weighted_completion_pct": 4.04,
+    "subtask_weighted_completion_pct": 4.22,
     "parent_status_counts": {
       "ACCEPTED": 60,
       "CODE COMPLETE": 30,
@@ -10339,8 +10339,8 @@
       "TESTING": 5
     },
     "subtask_status_counts": {
-      "NOT STARTED": 299,
-      "CODE COMPLETE": 11,
+      "NOT STARTED": 298,
+      "CODE COMPLETE": 12,
       "IN PROGRESS": 17,
       "TESTING": 2
     }

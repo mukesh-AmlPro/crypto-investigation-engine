@@ -143,6 +143,25 @@
       '</section>';
   }
 
+  // S6.19.04: opt-in monitoring straight from a screening result (adds a normal watch; nothing is watched by default).
+  function monitorButton(net, address) {
+    return `<p><button class="btn secondary" type="button" data-sc-watch="${e(address)}" data-sc-net="${e(net)}">Monitor this wallet</button> ` +
+      '<span class="hint">Adds it to your watchlist: new activity, risky counterparties and new sanctions designations raise alerts.</span></p>';
+  }
+
+  async function startMonitoring(button) {
+    button.disabled = true;
+    try {
+      const r = await api('/api/v1/workspace/watchlist', {method: 'POST', body: JSON.stringify({network: button.dataset.scNet, address: button.dataset.scWatch, kind: 'watch'})});
+      button.textContent = 'Monitoring';
+      notify('Monitoring started · screening: ' + r.last_result, r.alert ? 'error' : 'success');
+    } catch (err) {
+      button.disabled = err.status === 409;
+      button.textContent = err.status === 409 ? 'Already monitored' : 'Monitor this wallet';
+      if (err.status !== 409) notify(err.message, 'error');
+    }
+  }
+
   function render(d) {
     const net = d.network;
     const counts = Object.entries(d.counts).filter(([, n]) => n).map(([k, n]) => screeningBadge(k, n)).join(' ');
@@ -161,7 +180,7 @@
         ((r.rule_hits || []).length ? '<p><b>Your risk rules matched:</b></p>' + table(['Rule', 'Severity', 'Counterparty', 'Amount', 'Transactions'], r.rule_hits.map(h => [e(h.rule), `<span class="badge ${h.severity === 'critical' || h.severity === 'high' ? 'b-bad' : 'b-warn'}">${e(h.severity)}</span>`, `${e(h.direction)} ${addrLink(net, h.counterparty)}<br><span class="hint">${e(h.categories.join(', '))}</span>`, `${e(h.amount)} ${e(h.asset)}`, h.transactions.map(x => txLink(net, x)).join(', ')])) : '') +
         ((r.blacklist_interactions || []).length ? '<p><b>Interactions with your blacklist:</b></p>' + table(['Counterparty', 'Reason', 'Transactions'], r.blacklist_interactions.map(x => [addrLink(net, x.address), e(x.reason || '—'), x.transactions.map(h => txLink(net, h)).join(', ')])) : '') +
         (r.data_gaps.length ? `<p class="hint"><b>Data gaps:</b> ${e(r.data_gaps.join(' '))}</p>` : '') +
-        `<p class="hint">Screened ${e(fmtTime(r.freshness.screened_at))}</p></details>`).join('') +
+        `<p class="hint">Screened ${e(fmtTime(r.freshness.screened_at))}</p>` + monitorButton(net, r.address) + `</details>`).join('') +
       `<p class="hint">${e(d.note)} ${e(d.indirect_note || '')} · ${e(d.methodology_version)}</p>`;
   }
 
@@ -236,6 +255,7 @@
     $('scTxForm').addEventListener('submit', goTransaction);
     $('scTxCsv').addEventListener('click', transactionCsv);
     $('scCsv').addEventListener('click', () => last && csv());
+    $('scResult').addEventListener('click', ev => { const b = ev.target.closest('[data-sc-watch]'); if (b) startMonitoring(b); });
     const onPage = () => {
       if ((location.hash || '').slice(1) === 'screen') {
         if (!$('scNet').options.length) fillNetworkSelect('scNet', false);
