@@ -413,7 +413,7 @@ $('wPdf').addEventListener('click', async () => {
   catch (e) { notify(e.message, 'error'); } finally { $('wPdf').disabled = false; $('wPdf').textContent = 'PDF report'; }
 });
 $('wCsv').addEventListener('click', () => downloadGet(`/api/v1/intel/wallet/${W.profile.network}/${encodeURIComponent(W.profile.address)}/transfers.csv?pages=${$('walletPages').value}`, 'amlpro-transfers.csv').catch(e => notify(e.message, 'error')));
-$('wJson').addEventListener('click', () => download(`amlpro-${W.profile.network}-${short(W.profile.address)}.json`, JSON.stringify(W.profile, null, 2), 'application/json'));
+$('wJson').addEventListener('click', () => download(`amlpro-${W.profile.network}-${short(W.profile.address)}.json`, JSON.stringify(W.profile, null, 2), 'application/json', 'wallet_snapshot'));
 $('wLabelForm').addEventListener('submit', async e => {
   e.preventDefault();
   try { await api('/api/v1/labels', {method: 'POST', body: JSON.stringify({network: W.profile.network, address: W.profile.address, label: $('wLabelText').value})});
@@ -932,7 +932,7 @@ function shortestPath(from, to) {
 function highlightPath(path) { G.highlight = new Set(path || []); renderGraph(false); if (!path) notify('No path between these nodes in the current graph', 'error'); }
 ['gAsset', 'gMin', 'gHop', 'gSearch'].forEach(id => $(id).addEventListener('input', () => G.seed && renderGraph(false)));
 $('gFit').addEventListener('click', () => G.seed && renderGraph(true));
-$('gJson').addEventListener('click', () => G.seed && download('amlpro-graph.json', JSON.stringify({network: G.network, seed: G.seed, nodes: [...G.nodes.values()], edges: G.edges, exported_at: new Date().toISOString()}, null, 2), 'application/json'));
+$('gJson').addEventListener('click', () => G.seed && download('amlpro-graph.json', JSON.stringify({network: G.network, seed: G.seed, nodes: [...G.nodes.values()], edges: G.edges, exported_at: new Date().toISOString()}, null, 2), 'application/json', 'investigation_graph'));
 $('gPng').addEventListener('click', () => {
   if (!G.seed) return; const svg = $('graphSvg').cloneNode(true); const w = $('graphWrap').clientWidth, h = $('graphWrap').clientHeight;
   svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); svg.setAttribute('width', w); svg.setAttribute('height', h);
@@ -940,7 +940,7 @@ $('gPng').addEventListener('click', () => {
   style.textContent = '.gedge{stroke:#a07a40;stroke-width:1.4;fill:none}.gnode text{fill:#dcecff;font:10px sans-serif}.gnode circle{stroke-width:2}.hl circle,.gedge.hl{stroke:#ffd166}.dim{opacity:.18}';
   svg.insertBefore(style, svg.firstChild);
   const img = new Image(); img.onload = () => { const c = document.createElement('canvas'); c.width = w; c.height = h; const ctx = c.getContext('2d'); ctx.fillStyle = '#0d0b07'; ctx.fillRect(0, 0, w, h); ctx.drawImage(img, 0, 0);
-    c.toBlob(b => { const u = URL.createObjectURL(b); const a = document.createElement('a'); a.href = u; a.download = 'amlpro-graph.png'; a.click(); URL.revokeObjectURL(u); }); };
+    c.toBlob(b => { if (b) downloadBlob(b, 'amlpro-graph.png', 'investigation_graph'); }); };
   img.src = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(new XMLSerializer().serializeToString(svg))));
 });
 $('gSave').addEventListener('click', async () => {
@@ -1036,7 +1036,7 @@ $('invDetail').addEventListener('click', async e => {
   try {
     if (b.dataset.invact === 'save') { await api('/api/v1/workspace/investigations/' + i.id, {method: 'PATCH', body: JSON.stringify({notes: $('invNotes').value})}); notify('Notes saved', 'success'); }
     if (b.dataset.invact === 'graph') { if (i.graph.kind === 'canvas') openCanvasFromInvestigation(i); else loadGraph(i.network, i.graph); }
-    if (b.dataset.invact === 'json') download(i.id + '.json', JSON.stringify(i, null, 2), 'application/json');
+    if (b.dataset.invact === 'json') download(i.id + '.json', JSON.stringify(i, null, 2), 'application/json', 'investigation_snapshot');
     if (b.dataset.invact === 'delete' && confirm('Request deletion of this saved investigation?')) {
       const response = await api('/api/v1/workspace/investigations/' + i.id, {method: 'DELETE'});
       if (applySavedInvestigationDeletionResponse($('invDetail'), response)) {

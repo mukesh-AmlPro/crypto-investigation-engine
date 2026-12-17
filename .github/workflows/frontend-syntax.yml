@@ -46,6 +46,8 @@ jobs:
         run: python3 -m unittest discover -s scripts/tests -p test_production_smoke_markers.py -v
       - name: Run trace edge evidence and gap regressions
         run: node --test scripts/tests/test_trace_edge_evidence_ui.cjs
+      - name: Run client export audit regressions
+        run: node --test scripts/tests/test_client_export_audit_ui.cjs
       - name: Check frontend JavaScript syntax
         run: |
           for file in frontend/*.js; do

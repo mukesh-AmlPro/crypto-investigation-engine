@@ -805,7 +805,7 @@ function fcExportObject() {
     nodes: [...FC.nodes.values()], transfers: [...FC.tx.values()], links: FC.links, memos: FC.memos, view: FC.view, collapsed: [...FC.collapsed],
     statement: 'Transfer source and retrieval time are recorded when available. Imported records require independent verification. Bridge links require bridge-contract evidence. Fund movement does not establish ownership or control.'};
 }
-$('fcJson').addEventListener('click', () => FC.seed && download(`amlpro-canvas-${FC.net}-${short(splitId(FC.seed)[1])}.json`, JSON.stringify(fcExportObject(), null, 2), 'application/json'));
+$('fcJson').addEventListener('click', () => FC.seed && download(`amlpro-canvas-${FC.net}-${short(splitId(FC.seed)[1])}.json`, JSON.stringify(fcExportObject(), null, 2), 'application/json', 'fund_flow_canvas'));
 $('fcImport').addEventListener('click', () => $('fcFile').click());
 $('fcFile').addEventListener('change', async () => {
   const f = $('fcFile').files[0]; if (!f) return;
@@ -856,7 +856,7 @@ $('fcPng').addEventListener('click', () => {
     const who = (typeof signedInUser !== 'undefined' && signedInUser && signedInUser.email) ? ` · exported by ${signedInUser.email}` : '';
     const digest = ($('fcDigest') && $('fcDigest').textContent) ? ' · ' + $('fcDigest').textContent.replace(/ \(same in.*$/, '') : '';
     ctx.fillStyle = '#8fa6c4'; ctx.font = '20px sans-serif'; ctx.fillText(`AMLPro · ${netName(FC.net)} · ${new Date().toISOString()}${who}${digest} · retrieved records only`, 20, h - 20);
-    c.toBlob(b => { const u = URL.createObjectURL(b); const a = document.createElement('a'); a.href = u; a.download = `amlpro-canvas-${FC.net}.png`; a.click(); URL.revokeObjectURL(u); }); };
+    c.toBlob(b => { if (b) downloadBlob(b, `amlpro-canvas-${FC.net}.png`, 'fund_flow_canvas_image'); }); };
   img.src = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(new XMLSerializer().serializeToString(svg))));
 });
 $('fcTransfers').addEventListener('click', e => { const f = e.target.closest('[data-fcfocus]'); if (f && FC.nodes.has(f.dataset.fcfocus)) { const n = FC.nodes.get(f.dataset.fcfocus);

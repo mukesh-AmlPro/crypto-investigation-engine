@@ -61,6 +61,7 @@ from app.api_tokens import router as api_tokens_router
 from app.passkeys import router as passkeys_router
 from app.audit import initialize_audit_store
 from app.audit_routes import router as audit_router
+from app.client_export_audit import router as client_export_audit_router
 from app.development_progress import router as development_progress_router
 from app.entitlements import router as entitlements_router, admin_router as entitlements_admin_router, initialize_entitlements
 from app.evidence_vault import router as evidence_router, initialize_vault_store
@@ -194,6 +195,7 @@ app.include_router(passkeys_router)
 from app.signup import router as signup_router  # noqa: E402
 app.include_router(signup_router)
 app.include_router(audit_router)
+app.include_router(client_export_audit_router)
 app.include_router(development_progress_router)
 app.include_router(entitlements_router)
 app.include_router(entitlements_admin_router)
