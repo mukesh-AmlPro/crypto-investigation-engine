@@ -4746,10 +4746,11 @@
         {
           "id": "S6.10",
           "title": "Sanctions-change alert: a new designation matches a watched or previously screened address",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Diff each OFAC refresh and raise alerts"
+          "next": "Re-check addresses from screening history (S7.21) that are not on a watch, then a production check",
+          "evidence": "2026-12-18: after each sanctions update that adds addresses, monitoring.rescreen_after_sanctions_update compares the new designations with every enabled watched wallet and its recorded counterparties, using AMLPro's own records only (no provider calls), and raises an immediate sanctions_match or a new critical counterparty_designated alert through the normal alert lifecycle (idempotent, audited). Tests: backend/tests/test_kyt_rescreen.py. Covers watched wallets and their counterparties; addresses screened once without a watch are not yet re-checked"
         },
         {
           "id": "S6.11",
@@ -5021,18 +5022,18 @@
         {
           "id": "S6.19",
           "title": "KYT rescreening, low-noise alerts and evidence-first analyst loop",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
           "next": "Wallet and transaction re-screening, poisoning/dust safeguards, missed-transfer replay, new risk/bridge/exchange signals, analyst disposition and measured latency.",
-          "evidence": "—",
+          "evidence": "2026-12-18: S6.19.01 KYT rescreening merged (see subtask)",
           "subtasks": [
             {
               "id": "S6.19.01",
               "title": "KYT rescreening",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-18: after each sanctions update that adds addresses, monitoring.rescreen_after_sanctions_update compares the new designations with every enabled watched wallet and its recorded counterparties, using AMLPro's own records only (no provider calls), and raises an immediate sanctions_match or a new critical counterparty_designated alert through the normal alert lifecycle (idempotent, audited). Tests: backend/tests/test_kyt_rescreen.py",
+              "next": "Owner production check after the next OFAC update that adds an address"
             },
             {
               "id": "S6.19.02",
@@ -10325,21 +10326,21 @@
     "updated": "2026-12-17",
     "total_entries": 540,
     "parent_tasks": 211,
-    "parent_weighted_completion_pct": 43.41,
+    "parent_weighted_completion_pct": 43.7,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 21.45,
+    "v2_parent_weighted_completion_pct": 21.84,
     "subtasks": 329,
-    "subtask_weighted_completion_pct": 3.68,
+    "subtask_weighted_completion_pct": 3.86,
     "parent_status_counts": {
       "ACCEPTED": 60,
       "CODE COMPLETE": 30,
-      "IN PROGRESS": 32,
-      "NOT STARTED": 84,
+      "IN PROGRESS": 34,
+      "NOT STARTED": 82,
       "TESTING": 5
     },
     "subtask_status_counts": {
-      "NOT STARTED": 301,
-      "CODE COMPLETE": 9,
+      "NOT STARTED": 300,
+      "CODE COMPLETE": 10,
       "IN PROGRESS": 17,
       "TESTING": 2
     }
