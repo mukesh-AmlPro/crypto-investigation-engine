@@ -108,8 +108,9 @@ def acceptance_matrix(data: dict) -> dict:
                 })
     parent_count = sum(row["parent"] is None for row in registered_rows)
     tracked_subtask_count = len(registered_rows) - parent_count
-    if (parent_count, tracked_subtask_count, len(registered_rows)) != (209, 329, 538):
-        raise ValueError("Expected 538 registered task records (209 parents and 329 subtasks)")
+    # The registered scope may grow (owner-approved additions) but never shrink below the 2026-12-16 baseline.
+    if parent_count < 209 or tracked_subtask_count < 329 or len({row["id"] for row in registered_rows}) != len(registered_rows):
+        raise ValueError("Registered scope must keep at least 209 parents and 329 subtasks with unique IDs")
     return {"source_commit": scope["source_commit"], "updated": data["updated"],
             "item_count": sum(row["parent"] is None for row in rows),
             "subtask_count": sum(row["parent"] is not None for row in rows),
