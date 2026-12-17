@@ -59,3 +59,24 @@ test('preview fetch is case-scoped, reuses JSON report provenance, and exposes l
   assert.match(src, /selectedCaseId !== caseId/);
   assert.match(src, /crPreviewBtn/);
 });
+
+test('report preview warns about masked sensitive findings before export and escapes them', () => {
+  const html = renderReportPreview({case: {id: 'case-9'}, sensitive_information_check: {
+    finding_count: 2, high_severity_count: 1, note: 'Warning only: nothing was removed.',
+    findings: [{location: 'Case description', kind: 'possible seed phrase', severity: 'high', sample: 'ab************yz'},
+               {location: 'finding 1', kind: 'Indian PAN', severity: 'medium', sample: '<b>AB</b>'}]}});
+  assert.match(html, /Check before sharing: 2 possible sensitive items \(1 wallet secret or credential\)/);
+  assert.match(html, /class="message error" role="alert"/);
+  assert.match(html, /Case description: possible seed phrase <code>ab\*+yz<\/code>/);
+  assert.match(html, /&lt;b&gt;AB&lt;\/b&gt;/);
+  assert.doesNotMatch(html, /<b>AB<\/b>/);
+});
+
+test('report preview states a clean or missing sensitive check plainly', () => {
+  assert.match(renderReportPreview({case: {id: 'c'}, sensitive_information_check: {finding_count: 0, findings: [], note: 'n'}}),
+    /Sensitive information check: nothing found/);
+  assert.match(renderReportPreview({case: {id: 'c'}}), /Sensitive information check unavailable/);
+  const medium = renderReportPreview({case: {id: 'c'}, sensitive_information_check: {finding_count: 1, high_severity_count: 0,
+    findings: [{location: 'x', kind: 'e-mail address', sample: 'ab***om'}]}});
+  assert.match(medium, /class="notice" role="alert"/);
+});

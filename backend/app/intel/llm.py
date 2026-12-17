@@ -178,6 +178,16 @@ def ai_summary(case_id: str, user=Depends(get_current_user)):
     from app.case_report import build_report
     with connect() as db:
         report = build_report(db, case_id, user)
+    check = report.get("sensitive_information_check") or {}
+    if config()["provider"] != "ollama" and check.get("high_severity_count"):
+        # S1.14.01: never send wallet secrets or credentials found in the case text to a hosted AI provider.
+        audit.record_standalone("case.ai_summary_blocked", actor=user, outcome="denied", target_type="case",
+                                target_id=case_id, details={"high_severity_findings": check["high_severity_count"]})
+        raise HTTPException(status_code=409, detail={
+            "code": "sensitive_information_in_case",
+            "message": f"The case text contains {check['high_severity_count']} possible wallet secret(s) or credential(s) "
+                       "(see the report preview). Remove them before asking the hosted AI provider for a summary; "
+                       "nothing was sent."})
     pack = evidence_pack(report)
     try:
         raw = complete(pack)

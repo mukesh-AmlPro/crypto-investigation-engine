@@ -77,6 +77,7 @@
     return '<div class="formrow"><div><h4>' + esc(c.title || 'Untitled case') + '</h4><p class="hint">Report ' + esc(report.report_id || 'ID unavailable') +
       ' · generated ' + esc(report.generated_at || 'time unavailable') + ' by ' + esc(report.generated_by || 'actor unavailable') +
       ' · case ' + esc(c.id || 'ID unavailable') + '</p></div><div class="hint">Content SHA-256: <code>' + esc(report.content_sha256 || 'unavailable') + '</code></div></div>' +
+      sensitiveCheck(report && report.sensitive_information_check, esc, list) +
       '<p class="message">The report API currently has no editable executive-summary field. No summary is inferred or added by this preview.</p>' +
       '<h4>Transactions (' + tx.length + ')</h4>' + itemList(tx, row => '<li>' + esc(row.network || 'Network unavailable') + ' · <code>' + esc(row.tx_hash || 'Transaction hash unavailable') + '</code>' + (row.note ? ' · ' + esc(row.note) : '') + '</li>', 'No transactions linked to the case.') +
       '<h4>Findings (' + findings.length + ')</h4>' + itemList(findings, row => '<li><b>' + esc(row.kind) + '</b> · ' + esc(row.text || '') + ' · ' + esc(row.by || 'author unavailable') + ', ' + esc(row.at || 'time unavailable') + '</li>', 'No typed findings recorded.') +
@@ -90,6 +91,18 @@
       '<h4>Sanctions snapshot</h4><p>' + esc(report.sanctions_dataset || 'No sanctions snapshot available at report generation.') + '</p>' +
       '<h4>Limitations</h4>' + itemList(limits, value => '<li>' + esc(value) + '</li>', 'No limitations were returned.') +
       '<p class="hint">Generated from stored case data; report generation is audit logged. Previewing does not perform live blockchain lookups. Provenance fields absent from the report response remain unavailable.</p>';
+  }
+
+  // S1.14.01: warning before export. Samples arrive masked from the server; nothing is removed from the report.
+  function sensitiveCheck(check, esc, list) {
+    if (!check || typeof check !== 'object') return '<p class="hint">Sensitive information check unavailable for this report.</p>';
+    const rows = list(check.findings);
+    if (!rows.length) return '<p class="hint">Sensitive information check: nothing found in the analyst-written text. ' + esc(check.note || '') + '</p>';
+    const high = Number(check.high_severity_count) || 0;
+    return '<div class="' + (high ? 'message error' : 'notice') + '" role="alert"><b>Check before sharing: ' + esc(check.finding_count) +
+      ' possible sensitive item' + (Number(check.finding_count) === 1 ? '' : 's') + (high ? ' (' + high + ' wallet secret or credential)' : '') + '.</b>' +
+      '<ul>' + rows.map(f => '<li>' + esc(f.location) + ': ' + esc(f.kind) + ' <code>' + esc(f.sample) + '</code></li>').join('') + '</ul>' +
+      '<small>' + esc(check.note || '') + '</small></div>';
   }
 
   document.addEventListener('DOMContentLoaded', () => {

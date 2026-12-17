@@ -470,6 +470,10 @@ def build_report(db, case_id: str, user: dict) -> dict:
     hashed = {k: v for k, v in report.items() if k not in ("report_id", "generated_at")}
     hashed["timeline"] = [e for e in events if e["event_type"] != "report_generated"]
     report["content_sha256"] = canonical_hash(hashed)
+    # S1.14.01: warn before export about secrets or personal identifiers in analyst-written text (not hashed:
+    # it describes the content, it is not part of it).
+    from app.sensitive_scan import scan_report
+    report["sensitive_information_check"] = scan_report(report)
     return report
 
 
@@ -660,8 +664,11 @@ def case_report(case_id: str, format: str = Query(default="pdf", pattern="^(pdf|
         report = build_report(db, case_id, user)
         record_event(db, case_id, "report_generated", user["email"], {"report_id": report["report_id"], "format": format,
                                                                       "content_sha256": report["content_sha256"]}, user=user)
+    check = report["sensitive_information_check"]
     audit.record_standalone("report.generated", actor=user, target_type="case", target_id=case_id,
-                            details={"report_id": report["report_id"], "format": format})
+                            details={"report_id": report["report_id"], "format": format,
+                                     "sensitive_findings": check["finding_count"],
+                                     "sensitive_high_severity": check["high_severity_count"]})
     if format == "json":
         body, media = json.dumps(report, indent=2, default=str).encode(), "application/json"
     elif format == "str-facts":
@@ -671,4 +678,5 @@ def case_report(case_id: str, format: str = Query(default="pdf", pattern="^(pdf|
         body, media = report_pdf(report), "application/pdf"
     return Response(body, media_type=media, headers={
         "Content-Disposition": f'attachment; filename="{report["report_id"]}-{case_id}.{format}"',
-        "X-Content-SHA256": report["content_sha256"]})
+        "X-Content-SHA256": report["content_sha256"],
+        "X-AMLPro-Sensitive-Findings": f'{check["finding_count"]};high={check["high_severity_count"]}'})
