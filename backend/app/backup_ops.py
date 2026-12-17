@@ -61,6 +61,23 @@ def keep() -> int:
         return 7
 
 
+class BackupSpaceLimit(RuntimeError):
+    """The next backup would not fit in the backup space ceiling; existing backups are kept."""
+
+
+def max_total_bytes() -> int:
+    """Zero-spend ceiling (S1.16) for all kept backups together, so backups never fill the free volume.
+    Default 2 GiB (AMLPRO_BACKUP_MAX_TOTAL_BYTES)."""
+    try:
+        return max(1, int(os.getenv("AMLPRO_BACKUP_MAX_TOTAL_BYTES", str(2 * 1024 ** 3))))
+    except ValueError:
+        return 2 * 1024 ** 3
+
+
+def size_bytes(path: Path) -> int:
+    return sum(f.stat().st_size for f in path.rglob("*") if f.is_file()) if path.exists() else 0
+
+
 def backups(folder: Path | None = None) -> list[Path]:
     folder = folder or backup_dir()
     return sorted((p for p in folder.glob("amlpro-backup-*") if p.is_dir() and NAME_RE.match(p.name)), reverse=True) \
@@ -68,8 +85,17 @@ def backups(folder: Path | None = None) -> list[Path]:
 
 
 def prune(folder: Path | None = None) -> list[str]:
+    """Keep the newest AMLPRO_BACKUP_KEEP backups, then drop the oldest until all kept backups fit in
+    AMLPRO_BACKUP_MAX_TOTAL_BYTES. The newest backup is never removed."""
     removed = []
-    for old in backups(folder)[keep():]:
+    kept = backups(folder)
+    for old in kept[keep():]:
+        shutil.rmtree(old, ignore_errors=True)
+        removed.append(old.name)
+    kept = kept[:keep()]
+    sizes = {p: size_bytes(p) for p in kept}
+    while len(kept) > 1 and sum(sizes[p] for p in kept) > max_total_bytes():
+        old = kept.pop()
         shutil.rmtree(old, ignore_errors=True)
         removed.append(old.name)
     return removed
@@ -112,6 +138,12 @@ def restore_drill(target: Path) -> dict:
 def backup_and_drill() -> dict:
     folder = backup_dir()
     folder.mkdir(parents=True, exist_ok=True)
+    existing = backups(folder)
+    if existing and size_bytes(existing[0]) > max_total_bytes():
+        # The next backup will be about as large as the last one: refuse before writing, keep what exists.
+        raise BackupSpaceLimit(f"The last backup is {size_bytes(existing[0])} bytes, above the backup space limit of "
+                               f"{max_total_bytes()} bytes (AMLPRO_BACKUP_MAX_TOTAL_BYTES). No new backup was written; "
+                               "download the latest backup and raise the limit only within the free volume size.")
     target = create_backup(folder)
     drill = restore_drill(target)
     removed = prune(folder)
@@ -158,6 +190,7 @@ def list_backups(user=admin):
         items.append({"name": b.name, "created_at": m.get("created_at"), "integrity": m.get("sqlite_integrity_check"),
                       "files": len(m.get("files", {}))})
     return {"items": items, "last_drill": last_drill(), "interval_hours": interval_hours(), "keep": keep(),
+            "space": {"used_bytes": sum(size_bytes(b) for b in backups()), "limit_bytes": max_total_bytes()},
             "note": "Backups live on the server volume. Download one regularly and keep it on an encrypted drive: "
                     "it contains account e-mails and password hashes. Encryption keys are never included."}
 
@@ -166,6 +199,10 @@ def list_backups(user=admin):
 def create_now(user=admin, _step_up=Depends(require_recent_authentication)):
     try:
         result = backup_and_drill()
+    except BackupSpaceLimit as exc:
+        audit.record_standalone("backup.space_limit_reached", actor=user, outcome="denied", target_type="backup",
+                                details={"limit_bytes": max_total_bytes()})
+        raise HTTPException(status_code=507, detail={"code": "backup_space_limit_reached", "message": str(exc)})
     except (OSError, sqlite3.Error, FileNotFoundError) as exc:
         raise HTTPException(status_code=500, detail=f"Backup failed: {type(exc).__name__}")
     audit.record_standalone("backup.requested", actor=user, target_type="backup", target_id=result["backup"],

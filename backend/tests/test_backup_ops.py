@@ -74,3 +74,29 @@ def test_admin_routes_create_list_and_download(folder):
     assert f"{made['backup']}/amlpro.sqlite3.enc" in names and f"{made['backup']}/manifest.json" in names
     assert client.get("/api/v1/admin/backups/..%2Fsecrets/download").status_code == 404
     assert client.get("/api/v1/admin/backups/not-a-backup/download").status_code == 404
+
+
+def test_prune_drops_oldest_until_backups_fit_the_space_limit(folder, monkeypatch):
+    """S1.16 zero-spend: kept backups never exceed AMLPRO_BACKUP_MAX_TOTAL_BYTES; the newest is always kept."""
+    monkeypatch.setenv("AMLPRO_BACKUP_KEEP", "7")
+    first = backup_ops.backup_and_drill()["backup"]
+    one = backup_ops.size_bytes(folder / first)
+    monkeypatch.setenv("AMLPRO_BACKUP_MAX_TOTAL_BYTES", str(int(one * 2.5)))
+    names = [first] + [backup_ops.backup_and_drill()["backup"] for _ in range(3)]
+    kept = [p.name for p in backup_ops.backups(folder)]
+    assert kept == sorted(names, reverse=True)[:len(kept)] and 1 <= len(kept) <= 2
+    assert sum(backup_ops.size_bytes(p) for p in backup_ops.backups(folder)) <= int(one * 2.5) + one // 10
+
+
+def test_backup_is_refused_before_writing_when_it_cannot_fit(folder, monkeypatch):
+    backup_ops.backup_and_drill()
+    monkeypatch.setenv("AMLPRO_BACKUP_MAX_TOTAL_BYTES", "1024")
+    before = [p.name for p in backup_ops.backups(folder)]
+    with pytest.raises(backup_ops.BackupSpaceLimit):
+        backup_ops.backup_and_drill()
+    assert [p.name for p in backup_ops.backups(folder)] == before  # existing backup kept, nothing new written
+    response = TestClient(app).post("/api/v1/admin/backups")
+    assert response.status_code == 507
+    assert response.json()["detail"]["code"] == "backup_space_limit_reached"
+    listing = TestClient(app).get("/api/v1/admin/backups").json()
+    assert listing["space"]["limit_bytes"] == 1024 and listing["space"]["used_bytes"] > 1024
