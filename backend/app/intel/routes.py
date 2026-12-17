@@ -408,15 +408,27 @@ def sanctions_changes(version_id: str | None = Query(default=None, max_length=60
     return {"items": [dict(r) for r in rows]}
 
 
+SANCTIONS_UPLOAD_MAX_BYTES = 200 * 1024 * 1024
+
+
 @router.post("/sanctions/update")
 async def sanctions_update(file: UploadFile | None = File(default=None), user=Depends(require_roles(SUPER_ADMIN))):
     try:
         if file is not None:
-            data = await file.read(200 * 1024 * 1024)
+            # Read one byte past the limit: a larger file is refused, never truncated, so a partial list
+            # cannot replace the current dataset (S1.16 upload limits).
+            data = await file.read(SANCTIONS_UPLOAD_MAX_BYTES + 1)
+            if len(data) > SANCTIONS_UPLOAD_MAX_BYTES:
+                raise HTTPException(status_code=413, detail=f"Sanctions file exceeds the {SANCTIONS_UPLOAD_MAX_BYTES} byte limit; "
+                                                            "previous dataset kept.")
+            if not data:
+                raise HTTPException(status_code=400, detail="Sanctions file is empty; previous dataset kept.")
             result = sanctions.ingest(data, f"upload:{file.filename}")
         else:
             import asyncio
             result = await asyncio.to_thread(sanctions.update_from_source)
+    except HTTPException:
+        raise
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"Sanctions update failed; previous dataset kept. {type(exc).__name__}: {str(exc)[:200]}")
     audit.record_standalone("sanctions.update_requested", actor=user, details={k: result[k] for k in ("addresses", "added", "removed", "amended")})
