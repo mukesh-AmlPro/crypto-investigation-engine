@@ -117,6 +117,10 @@ jobs:
       - name: Run navigation icon regressions
         run: node --test scripts/tests/test_navicons_ui.cjs
 
+      # Every UI regression file, including ones not listed by name above, so a new test cannot be left out of CI.
+      - name: Run all UI regression files
+        run: node --test scripts/tests/*.cjs
+
       - name: Run OSINT UI regressions
         run: node --test scripts/tests/test_osint_ui.cjs
 
