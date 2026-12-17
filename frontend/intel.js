@@ -533,6 +533,45 @@ function defiActivityNarrative(d) {
   return '<section class="defi-narrative" aria-label="Decoded DeFi activity narrative"><h3 style="font-size:14px;margin-top:12px">Observed activity narrative</h3><p class="hint">This summarizes decoded receipt logs. It is not a complete economic reconstruction, and event signatures alone do not identify a protocol.</p><ol>' + entries + '</ol></section>';
 }
 
+function defiSequenceTimeline(d) {
+  const events = Array.isArray(d && d.events) ? d.events : [];
+  const relevant = events.filter(e => e && ['flash_loan', 'borrow', 'repay', 'swap'].includes(e.action));
+  if (!relevant.length) return '<section class="defi-sequence" aria-label="Flash-loan and route sequence"><h3 style="font-size:14px;margin-top:12px">Flash-loan and route sequence</h3><p class="hint">No decoded flash-loan, borrow, swap, or repayment event was returned for this receipt. This does not establish that no DeFi activity occurred.</p></section>';
+  const hasLogIndexes = relevant.every(e => Number.isInteger(e.log_index));
+  const ordered = relevant.map((event, index) => ({event, index}));
+  if (hasLogIndexes) ordered.sort((a, b) => a.event.log_index - b.event.log_index || a.index - b.index);
+  const txReference = TX && TX.network && TX.tx_hash ? txLink(TX.network, TX.tx_hash) : 'transaction reference unavailable';
+  let swapIndex = 0;
+  const rows = ordered.map(({event: e}) => {
+    const f = e.fields && typeof e.fields === 'object' ? e.fields : {};
+    let label;
+    let route = '';
+    if (e.action === 'flash_loan') label = 'Flash-loan event';
+    else if (e.action === 'borrow') label = 'Borrow event; flash-loan relationship unavailable';
+    else if (e.action === 'repay') label = 'Repayment event; flash-loan relationship unavailable';
+    else {
+      swapIndex += 1;
+      label = 'Swap event; candidate route hop ' + swapIndex + ', continuity unverified';
+      const link = address => TX && TX.network ? addrLink(TX.network, address) : esc(address);
+      if (f.token_in && f.token_out) route = 'Observed token fields: ' + link(f.token_in) + ' → ' + link(f.token_out);
+      else if (f.token0 && f.token1) route = 'Observed pool token pair: ' + link(f.token0) + ' / ' + link(f.token1) + '; swap direction unavailable';
+      else route = 'Token route unavailable in decoded event fields';
+    }
+    const log = Number.isInteger(e.log_index) ? 'log ' + esc(e.log_index) : 'log index unavailable';
+    const eventName = esc(e.event || 'unnamed event');
+    const contract = e.contract ? (TX && TX.network ? addrLink(TX.network, e.contract) : esc(e.contract)) : 'contract unavailable';
+    const amounts = e.fields && typeof e.fields === 'object' ? defiAmounts(e) : 'unavailable';
+    return '<li><b>' + esc(log) + ' · ' + esc(label) + ':</b> ' + eventName + ' at ' + contract +
+      '. Evidence: ' + txReference + (route ? '<br><span class="hint">' + route + '</span>' : '') +
+      '<br><span class="hint">Decoded amounts: ' + amounts + '</span></li>';
+  }).join('');
+  const orderNote = hasLogIndexes
+    ? 'Selected events are ordered by receipt log index.'
+    : 'At least one selected event lacks a log index; the API event order is shown and exact positions are unavailable.';
+  return '<section class="defi-sequence" aria-label="Flash-loan and route sequence"><h3 style="font-size:14px;margin-top:12px">Flash-loan and route sequence</h3>' +
+    '<p class="hint">' + orderNote + ' Receipt order and shared transaction membership do not prove a borrow/use/repay relationship or a continuous aggregator route. The API does not supply those links.</p><ol>' + rows + '</ol></section>';
+}
+
 function balDelta(c) {
   const neg = String(c.raw_delta).startsWith('-');
   const amt = c.delta != null ? c.delta : c.raw_delta + ' (raw)';
@@ -584,7 +623,7 @@ $('txDefiBtn').addEventListener('click', async () => {
     if (transaction !== TX) return;
     renderTxSummary(TX, d);
     const acts = Object.entries(d.actions).map(([k, v]) => `${esc(k.replace('_', ' '))} × ${v}`).join(' · ') || 'none';
-    panel.innerHTML = defiActivityNarrative(d) + `<p><b>${d.decoded_count}</b> DeFi event(s) of ${d.log_count} log(s) · ${acts}${d.protocols.length ? ' · Protocols: <b>' + d.protocols.map(esc).join(', ') + '</b>' : ''}${d.truncated ? ' · <b>Truncated by safety limits</b>' : ''}</p>` +
+    panel.innerHTML = defiActivityNarrative(d) + defiSequenceTimeline(d) + `<p><b>${d.decoded_count}</b> DeFi event(s) of ${d.log_count} log(s) · ${acts}${d.protocols.length ? ' · Protocols: <b>' + d.protocols.map(esc).join(', ') + '</b>' : ''}${d.truncated ? ' · <b>Truncated by safety limits</b>' : ''}</p>` +
       (d.mixer_interaction && d.mixer_interaction.detected ? `<div class="message ${d.mixer_interaction.attributed ? 'error' : ''}"><b>Mixer interaction${d.mixer_interaction.attributed ? ' (official mixer contract)' : ' (mixer-style event, contract not attributed)'}.</b> ${esc(d.mixer_interaction.note)}</div>` : '') +
       (d.events.length ? '<div class="tablewrap">' + table(['Log', 'Action', 'Contract', 'Attribution', 'Parties', 'Amounts'], d.events.map(e => [
         e.log_index ?? '—', esc(e.action.replace('_', ' ')) + `<br><span class="hint">${esc(e.event)}</span>`, addrLink(TX.network, e.contract),
