@@ -100,6 +100,12 @@
 - This is per-network health evidence, not upstream-provider attribution or complete chain-history coverage.
 
 
+## 2026-12-13 — Transaction-linked behavioural findings (S3.9, partial)
+
+- Triggered behaviour indicators now have typed finding projections with explicit transaction-hash references, sample coverage, and unassessed confidence.
+- Evidence remains capped and reports truncation. Rules remain provisional investigation leads, not attribution or proof of wrongdoing.
+- Added deterministic synthetic tests for splitting, rapid-movement/layering links, and empty samples.
+
 ## 2026-12-04 — Cinematic public home page
 
 - New hero, "See Beyond Transactions. Uncover the Hidden Flow.", with a lightweight rotating 3D dotted globe (canvas, no library). It is labelled as an illustration and respects reduced motion.
