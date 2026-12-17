@@ -117,6 +117,9 @@ jobs:
       - name: Run risk rules UI regressions
         run: node --test scripts/tests/test_risk_rules_ui.cjs
 
+      - name: Run wallet risk history UI regressions
+        run: node --test scripts/tests/test_risk_history_ui.cjs
+
       - name: Run theme regressions
         run: node --test scripts/tests/test_theme_ui.cjs
 

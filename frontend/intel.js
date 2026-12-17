@@ -535,6 +535,9 @@ async function investigateTx(network, hash) {
     $('txRiskText').textContent = (t.risk.explanation || '') + ' ' + (t.risk.disclaimer || '');
     renderTxSummary(t);
     renderTransactionAssistant(t.assistant);
+    if (globalThis.riskHistoryUi && typeof globalThis.riskHistoryUi.attachTransaction === 'function') {
+      globalThis.riskHistoryUi.attachTransaction(t);
+    }
     $('txRaw').textContent = JSON.stringify(t, null, 2); $('txRaw').classList.add('hidden');
   } catch (err) { msg($('txMessage'), err.message, 'error'); $('txResult').classList.add('hidden'); }
   finally { $('txLookup').disabled = false; }
