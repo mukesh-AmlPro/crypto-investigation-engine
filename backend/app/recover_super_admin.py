@@ -17,7 +17,7 @@ import hashlib
 import sys
 
 from app import audit, mfa
-from app.auth import (_revoke_sessions, db_connect, hash_password, initialize_auth_store, now,
+from app.auth import (_revoke_api_tokens, _revoke_sessions, db_connect, hash_password, initialize_auth_store, now,
                       public_user, validate_new_password)
 from app.roles import SUPER_ADMIN
 
@@ -42,10 +42,11 @@ def recover(new_password: str | None = None) -> dict:
         email_key = hashlib.sha256(("email:" + row["email"].lower()).encode()).hexdigest()
         db.execute("DELETE FROM auth_rate_limits WHERE key_hash=?", (email_key,))
         _revoke_sessions(db, row["id"])
+        tokens_revoked = _revoke_api_tokens(db, row["id"])
         audit.record(db, "user.super_admin_recovered_offline", actor={"email": "server-console", "role": "system"},
                      target_type="user", target_id=row["id"],
                      details={"email": row["email"], "password_changed": new_password is not None,
-                              "mfa_reset": True, "sessions_revoked": "all"})
+                              "mfa_reset": True, "sessions_revoked": "all", "api_tokens_revoked": tokens_revoked})
         return public_user(row)
 
 

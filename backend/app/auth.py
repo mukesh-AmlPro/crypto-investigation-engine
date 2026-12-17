@@ -739,6 +739,15 @@ def _revoke_sessions(db: sqlite3.Connection, user_id: str, except_hash: str | No
                    (now().isoformat(), user_id))
 
 
+def _revoke_api_tokens(db: sqlite3.Connection, user_id: str) -> int:
+    """Revoke every active API token of a user (S1.13): used when the account's credentials are reset or an
+    administrator ends all access, so a token minted by someone who took over the account stops working too."""
+    if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='api_tokens'").fetchone() is None:
+        return 0
+    return db.execute("UPDATE api_tokens SET revoked_at=? WHERE user_id=? AND revoked_at IS NULL",
+                      (now().isoformat(), user_id)).rowcount
+
+
 def _session_response(db, user_row, request: Request, response: Response, scope: str, mfa_method: str | None = None):
     token, expires = _create_session(db, user_row, request, scope, mfa_method)
     csrf_token = _set_session_cookies(response, token, expires)
@@ -1119,10 +1128,12 @@ def complete_password_recovery(payload: PasswordRecoveryComplete):
         db.execute("UPDATE password_reset_tokens SET used_at=? WHERE user_id=? AND used_at IS NULL",
                    (timestamp.isoformat(), token_row["user_id"]))
         _revoke_sessions(db, token_row["user_id"])
+        tokens_revoked = _revoke_api_tokens(db, token_row["user_id"])
         user_row = _record_email_verification(db, token_row["user_id"], timestamp.isoformat(), "password_recovery")
         audit.record(db, "auth.password_reset_completed", actor=public_user(user_row), target_type="user",
-                     target_id=token_row["user_id"], details={"sessions_revoked": "all", "mfa_still_required": True})
-    return {"status": "password_reset", "sessions_revoked": "all"}
+                     target_id=token_row["user_id"], details={"sessions_revoked": "all", "mfa_still_required": True,
+                                                              "api_tokens_revoked": tokens_revoked})
+    return {"status": "password_reset", "sessions_revoked": "all", "api_tokens_revoked": tokens_revoked}
 
 
 @router.get("/me")
@@ -1252,9 +1263,10 @@ def admin_reset_mfa(user_id: str, current=Depends(require_roles(SUPER_ADMIN)),
         db.execute("DELETE FROM mfa_recovery_codes WHERE user_id=?", (user_id,))
         db.execute("DELETE FROM mfa_challenges WHERE user_id=?", (user_id,))
         _revoke_sessions(db, user_id)
+        tokens_revoked = _revoke_api_tokens(db, user_id)
         audit.record(db, "mfa.reset_by_admin", actor=current, target_type="user", target_id=user_id,
-                     details={"target_email": target["email"]})
-    return {"status": "mfa_reset", "sessions_revoked": "all",
+                     details={"target_email": target["email"], "api_tokens_revoked": tokens_revoked})
+    return {"status": "mfa_reset", "sessions_revoked": "all", "api_tokens_revoked": tokens_revoked,
             "notice": "The user must enroll MFA again at next sign-in if MFA is required for their role."}
 
 
@@ -1341,6 +1353,7 @@ def admin_revoke_user_sessions(user_id: str, current=Depends(require_roles(SUPER
         if target is None:
             raise HTTPException(status_code=404, detail="User not found")
         _revoke_sessions(db, user_id)
+        tokens_revoked = _revoke_api_tokens(db, user_id)
         audit.record(db, "auth.sessions_revoked_by_admin", actor=current, target_type="user", target_id=user_id,
-                     details={"target_email": target["email"]})
-    return {"status": "sessions_revoked", "user_id": user_id}
+                     details={"target_email": target["email"], "api_tokens_revoked": tokens_revoked})
+    return {"status": "sessions_revoked", "user_id": user_id, "api_tokens_revoked": tokens_revoked}
