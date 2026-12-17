@@ -11,7 +11,7 @@ import httpx
 
 from app.chains import chaingate
 from app.chains.base import (ChainError, ChainAdapter, InvalidCursor, NotConfigured, NotFound, RateLimited, SourceUnavailable,
-                             decode_json_cursor, now_iso, scaled, transfer, ts_iso)
+                             decode_json_cursor, now_iso, scaled, token_decimals, token_transfer_quality, transfer, ts_iso)
 from app.chains.abi import function_selector, function_signature
 from app.intel.evm_bridge import decode_hyperlane_message_logs
 
@@ -731,13 +731,15 @@ class EVMChain(ChainAdapter):
                                    source=src) or {}
             for t in d.get("items", []):
                 tok, total = t.get("token") or {}, t.get("total") or {}
-                items.append(transfer(self.id, t.get("transaction_hash") or t.get("tx_hash"),
-                                      from_address=(t.get("from") or {}).get("hash"), to_address=(t.get("to") or {}).get("hash"),
-                                      amount=scaled(total.get("value"), int(total.get("decimals") or tok.get("decimals") or 0)),
-                                      asset=tok.get("symbol") or "TOKEN",
-                                      contract=(tok.get("address") or tok.get("address_hash") or "").lower() or None,
-                                      kind="token", status="success", timestamp=ts_iso(t.get("timestamp")),
-                                      block=t.get("block_number"), source=src, address=a))
+                dec = token_decimals(total.get("decimals"), tok.get("decimals"))
+                items.append(token_transfer_quality(transfer(
+                    self.id, t.get("transaction_hash") or t.get("tx_hash"),
+                    from_address=(t.get("from") or {}).get("hash"), to_address=(t.get("to") or {}).get("hash"),
+                    amount=scaled(total.get("value"), dec) if dec is not None else None,
+                    asset=tok.get("symbol") or "TOKEN",
+                    contract=(tok.get("address") or tok.get("address_hash") or "").lower() or None,
+                    kind="token", status="success", timestamp=ts_iso(t.get("timestamp")),
+                    block=t.get("block_number"), source=src, address=a), total.get("value"), dec))
             nxt["tok"] = d.get("next_page_params") or False
         items.sort(key=lambda x: x["timestamp"] or "", reverse=True)
         more = any(v for v in nxt.values())
@@ -778,11 +780,13 @@ class EVMChain(ChainAdapter):
                                           fee=fee, status="failed" if t.get("isError") == "1" else "success",
                                           source=src, address=a))
                 else:
-                    items.append(transfer(self.id, t["hash"], from_address=t.get("from"), to_address=t.get("to"),
-                                          amount=scaled(t.get("value"), int(t.get("tokenDecimal") or 0)),
-                                          asset=t.get("tokenSymbol") or "TOKEN", contract=(t.get("contractAddress") or "").lower(),
-                                          kind="token", status="success", timestamp=ts_iso(t.get("timeStamp")),
-                                          block=int(t.get("blockNumber") or 0), source=src, address=a))
+                    dec = token_decimals(t.get("tokenDecimal"))
+                    items.append(token_transfer_quality(transfer(
+                        self.id, t["hash"], from_address=t.get("from"), to_address=t.get("to"),
+                        amount=scaled(t.get("value"), dec) if dec is not None else None,
+                        asset=t.get("tokenSymbol") or "TOKEN", contract=(t.get("contractAddress") or "").lower(),
+                        kind="token", status="success", timestamp=ts_iso(t.get("timeStamp")),
+                        block=int(t.get("blockNumber") or 0), source=src, address=a), t.get("value"), dec))
         items.sort(key=lambda x: x["timestamp"] or "", reverse=True)
         # Etherscan-compatible APIs answer at most 10,000 records per query (page x offset). Beyond that the history
         # is bounded, not complete: say so instead of requesting a page the API would refuse.

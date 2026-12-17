@@ -13,6 +13,9 @@ Three signals, all labelled "possible" because they are heuristics:
   other scripts (for example a Cyrillic "Р" inside "USDT"): a fake token made to look like a real one.
 - dust_token: an incoming token transfer worth less than 0.000001 of a token. Spam tokens are airdropped in such
   amounts to appear in a wallet's history; real stablecoins cannot move less than 0.000001 (6 decimals).
+- unlisted_token_contract (S2.16.03): the token's symbol (for example USDT) is listed by its issuer on this network
+  in the asset registry, but the transfer comes from a different contract. Only checked where the registry lists
+  that symbol on that network; elsewhere nothing is said.
 
 Rows are only annotated (``flags``), never removed: the analyst still sees everything. Clustering ignores flagged rows.
 """
@@ -25,7 +28,9 @@ from decimal import Decimal, InvalidOperation
 FLAGS = {"zero_value": "Zero-value transfer (common in address-poisoning spam)",
          "lookalike_address": "Counterparty imitates another counterparty's address (possible address poisoning)",
          "lookalike_token": "Token symbol uses hidden or look-alike characters (possible fake token)",
-         "dust_token": "Incoming token dust below 0.000001 (common in spam-token airdrops)"}
+         "dust_token": "Incoming token dust below 0.000001 (common in spam-token airdrops)",
+         "unlisted_token_contract": "Token uses the symbol of an issuer-listed asset on this network but comes from a "
+                                    "different contract (possible impostor token)"}
 
 DUST = Decimal("0.000001")
 
@@ -65,6 +70,31 @@ def _is_dust_token(t: dict) -> bool:
     return 0 < a < DUST
 
 
+def _listed_contracts() -> dict[tuple[str, str], set[str]]:
+    """(network, SYMBOL) -> issuer-listed contract identifiers, compared case-insensitively."""
+    global _LISTED
+    if _LISTED is None:
+        try:
+            from app.intel.asset_registry import issuer_asset_records
+            listed: dict[tuple[str, str], set[str]] = defaultdict(set)
+            for row in issuer_asset_records():
+                listed[(row["network"], row["symbol"].upper())].add(row["identifier"].lower())
+            _LISTED = dict(listed)
+        except Exception:  # a registry problem must never break history; the check is simply skipped
+            return {}
+    return _LISTED
+
+
+_LISTED: dict | None = None
+
+
+def _unlisted_contract(t: dict) -> bool:
+    if t.get("kind") != "token" or not isinstance(t.get("asset"), str) or not t.get("contract"):
+        return False
+    listed = _listed_contracts().get((t.get("network"), t["asset"].strip().upper()))
+    return bool(listed) and str(t["contract"]).lower() not in listed
+
+
 def annotate(address: str, items: list[dict]) -> int:
     """Add ``flags`` to suspicious rows in place; return how many rows were flagged."""
     own = (address or "").lower()
@@ -99,6 +129,8 @@ def annotate(address: str, items: list[dict]) -> int:
             flags.append("lookalike_token")
         if _is_dust_token(t) and "zero_value" not in flags:
             flags.append("dust_token")
+        if _unlisted_contract(t):
+            flags.append("unlisted_token_contract")
         if flags:
             t["flags"] = flags
             flagged += 1

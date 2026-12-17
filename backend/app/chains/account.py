@@ -10,7 +10,7 @@ from decimal import Decimal
 import httpx
 
 from app.chains.base import (_TTLCache, ChainAdapter, InvalidCursor, NotConfigured, NotFound, NotSupported, RateLimited, SourceUnavailable, decode_json_cursor,
-                             scaled, transfer, ts_iso)
+                             scaled, token_decimals, token_transfer_quality, transfer, ts_iso)
 from app.chains.validation import InvalidAddress, ss58_decode, v_tron
 
 
@@ -138,10 +138,12 @@ class Tron(ChainAdapter):
             d = await self.request("GET", f"{url}/trc20", params=params)
             for t in d.get("data", []):
                 info = t.get("token_info") or {}
-                items.append(transfer(self.id, t["transaction_id"], from_address=t.get("from"), to_address=t.get("to"),
-                                      amount=scaled(t.get("value"), int(info.get("decimals") or 0)),
-                                      asset=info.get("symbol") or "TRC20", contract=info.get("address"), kind="token",
-                                      timestamp=ts_iso(t.get("block_timestamp")), source=src, address=a))
+                dec = token_decimals(info.get("decimals"))
+                items.append(token_transfer_quality(transfer(
+                    self.id, t["transaction_id"], from_address=t.get("from"), to_address=t.get("to"),
+                    amount=scaled(t.get("value"), dec) if dec is not None else None,
+                    asset=info.get("symbol") or "TRC20", contract=info.get("address"), kind="token",
+                    timestamp=ts_iso(t.get("block_timestamp")), source=src, address=a), t.get("value"), dec))
             nxt["t"] = (d.get("meta") or {}).get("fingerprint") or False
         items.sort(key=lambda x: x["timestamp"] or "", reverse=True)
         more = any(nxt.values())
