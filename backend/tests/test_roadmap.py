@@ -201,7 +201,9 @@ def test_verified_checkpoint_updates_evidence_and_progress_without_changing_stat
     assert checkpoint_recorder.record(checkpoint, data) is True
     assert checkpoint_recorder.record(checkpoint, data) is False
     assert task["status"] == original_status
-    assert roadmap.progress_summary(data) == original_summary
+    # Recording moves the register's "updated" date to today (UTC); every other progress figure must stay the same.
+    today = task["verified_checkpoints"][0]["verified_at"][:10]
+    assert roadmap.progress_summary(data) == {**original_summary, "updated": today}
     assert len(task["verified_checkpoints"]) == 1
     assert task["verified_checkpoints"][0]["commit_sha"] == commit
     assert "S2.8 - " in roadmap.render_master_progress(data)

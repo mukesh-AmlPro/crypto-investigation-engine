@@ -246,6 +246,8 @@
       last = await api('/api/v1/intel/screen', {method: 'POST', body: JSON.stringify({network: $('scNet').value, addresses,
         check_exposure: $('scExposure').checked, include_indirect: $('scIndirect').checked})});
       render(last); $('scCsv').classList.remove('hidden');
+      if (last.queue && last.queue.status !== 'saved') $('scResult').insertAdjacentHTML('afterbegin', `<div class="message error">${e(last.queue.warning || 'These results could not be saved to your screening queue.')}</div>`);
+      globalThis.screeningQueue?.refresh();
     } catch (err) { $('scResult').innerHTML = `<div class="message error">${e(err.message)}</div>`; }
     finally { b.disabled = false; b.textContent = 'Screen'; }
   }

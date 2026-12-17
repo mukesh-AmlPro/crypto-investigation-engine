@@ -4749,7 +4749,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Re-check addresses from screening history (S7.21) that are not on a watch, then a production check",
+          "next": "Re-check saved address screenings (screening_results, S7.21.13) that are not on a watch, then a production check",
           "evidence": "2026-12-18: after each sanctions update that adds addresses, monitoring.rescreen_after_sanctions_update compares the new designations with every enabled watched wallet and its recorded counterparties, using AMLPro's own records only (no provider calls), and raises an immediate sanctions_match or a new critical counterparty_designated alert through the normal alert lifecycle (idempotent, audited). Tests: backend/tests/test_kyt_rescreen.py. Covers watched wallets and their counterparties; addresses screened once without a watch are not yet re-checked"
         },
         {
@@ -6054,7 +6054,7 @@
           "wave": "v2",
           "priority": "P0",
           "next": "Wallet, transaction, deposit and withdrawal screening with explainable factors, source/use categories, screening history, unknown-vs-low, case evidence, disposition and API quotas.",
-          "evidence": "#406 f14fc627 covers the unknown-result presentation for wallet and transaction screening. Broader KYT integration remains open. 2026-12-16 current-head verification: PR #406 remains open/draft at `f14fc627012fc1b5e5cf0137eb37f750ef6c2fe1`; all six exact-head workflows pass (backend 49122659808, live 49122659784, frontend 49122659816, commercial 49122659773, security 49122659718, browser 49122659730). PR remains unmerged; broader KYT integration remains open. Status unchanged.",
+          "evidence": "#406 f14fc627 covers the unknown-result presentation for wallet and transaction screening. Broader KYT integration remains open. 2026-12-16 current-head verification: PR #406 remains open/draft at `f14fc627012fc1b5e5cf0137eb37f750ef6c2fe1`; all six exact-head workflows pass (backend 49122659808, live 49122659784, frontend 49122659816, commercial 49122659773, security 49122659718, browser 49122659730). PR remains unmerged; broader KYT integration remains open. Status unchanged. 2026-12-18: S7.21.13 risk-ranked screening queue merged, with saved address screening history (see subtask)",
           "subtasks": [
             {
               "id": "S7.21.01",
@@ -6143,9 +6143,9 @@
             {
               "id": "S7.21.13",
               "title": "Risk-ranked screening queue",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-18: backend/app/intel/screening_queue.py saves every address screening as an append-only record private to the investigator and lists one entry per address in a fixed, explained order (screening result, escalated, longest wait) with no new score; Insufficient Data ranks above No Direct Match Found. A screening that did not read transactions cannot clear an earlier finding, and a review covers only the evidence known when it was recorded, so new evidence reopens the entry. GET /api/v1/intel/screen/queue and /results; Screening queue card on the Screening page with review and screen-again actions. Tests: backend/tests/test_screening_queue.py, scripts/tests/test_screening_queue_ui.cjs. Limit: transaction screenings are not saved to the queue",
+              "next": "Owner production check: screen several addresses, confirm the order, record a review and confirm the entry leaves the queue"
             }
           ]
         },
@@ -10330,7 +10330,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 22.04,
     "subtasks": 329,
-    "subtask_weighted_completion_pct": 4.41,
+    "subtask_weighted_completion_pct": 4.59,
     "parent_status_counts": {
       "ACCEPTED": 60,
       "CODE COMPLETE": 31,
@@ -10339,8 +10339,8 @@
       "TESTING": 5
     },
     "subtask_status_counts": {
-      "NOT STARTED": 297,
-      "CODE COMPLETE": 13,
+      "NOT STARTED": 296,
+      "CODE COMPLETE": 14,
       "IN PROGRESS": 17,
       "TESTING": 2
     }

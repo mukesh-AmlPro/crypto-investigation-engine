@@ -11,6 +11,8 @@ One result status per address, decided in this order (the first that applies):
 6. Insufficient Data             missing or stale sanctions dataset, or transactions could not be retrieved.
 Matching is exact and network-aware; addresses are never fuzzy-matched.
 """
+import logging
+
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
@@ -21,11 +23,13 @@ from app.chains.registry import ORDER, get_adapter
 from app.chains.validation import InvalidAddress
 from app.db import connect
 from app.intel import sanctions
-from app.intel import org_lists, risk_rules
+from app.intel import org_lists, risk_rules, screening_queue
 from app.intel.labels import labels_for
 from app.entitlements import reserve as reserve_search, finish as finish_search
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/intel/screen", tags=["Address screening"])
+router.include_router(screening_queue.router)
 METHODOLOGY = "screening-0.1"
 ILLICIT = {"sanctioned", "scam", "ransomware", "darknet", "hack", "mixer", "law-enforcement-seizure"}
 VERIFIED = {"OFFICIALLY CONFIRMED", "INDEPENDENTLY VERIFIED"}
@@ -232,8 +236,15 @@ async def screen(payload: ScreenIn, user=Depends(get_current_user)):
     counts = {s: sum(r["status"] == s for r in results) for s in STATUSES}
     audit.record_standalone("screening.run", actor=user, target_type="network", target_id=payload.network,
                             details={"addresses": len(results), "counts": {k: v for k, v in counts.items() if v}})
+    # Saving to the review queue must never hide or fail the screening itself.
+    try:
+        screening_queue.record(results, user, METHODOLOGY)
+        saved = {"status": "saved"}
+    except Exception:
+        logger.exception("screening results could not be saved")
+        saved = {"status": "unavailable", "warning": "These results could not be saved to your screening queue."}
     return {"methodology_version": METHODOLOGY, "network": payload.network, "results": results, "invalid": invalid,
-            "counts": counts, "note": NOTE,
+            "counts": counts, "note": NOTE, "queue": saved,
             "indirect_note": None if len(payload.addresses) == 1 else "Indirect exposure is checked only when screening one address."}
 
 
