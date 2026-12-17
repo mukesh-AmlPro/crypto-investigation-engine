@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated": "2026-12-12",
+  "updated": "2026-12-17",
   "status_weights": {
     "NOT STARTED": 0,
     "IN PROGRESS": 30,
@@ -78,19 +78,20 @@
         {
           "id": "S1.10",
           "title": "Retention controls for cases and reports (evidence vault already has retention and legal hold)",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "Evidence vault retention_until and legal hold exist",
-          "next": "Extend policy-based retention and deletion to cases, reports and saved investigations"
+          "evidence": "Evidence vault retention_until and legal hold exist; Merged to main 2026-12-17 via integration #492/#493: #407, #409; CI and full backend/UI suites green",
+          "next": "Production check with a signed-in owner"
         },
         {
           "id": "S1.11",
           "title": "Export audit: every PDF/JSON/CSV export logged with who, what and when",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Audit event on each export; show in case history"
+          "next": "Confirm every PDF/JSON/CSV export appears in case history",
+          "evidence": "Merged to main 2026-12-17 via integration #492/#493: #410, #418; CI and full backend/UI suites green"
         },
         {
           "id": "S1.12",
@@ -142,20 +143,20 @@
         {
           "id": "S2.7",
           "title": "Per-network capability matrix (address, balance, history, tokens, trace, call trace, decoding, cross-chain, monitoring) driven by tests",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "docs/NETWORK_STATUS.md exists in the repo",
-          "next": "Generate the matrix from test results and show it in the Network centre and on network cards"
+          "evidence": "docs/NETWORK_STATUS.md exists in the repo; Merged to main 2026-12-17 via integration #492/#493: #395, #422, #432, #433; CI and full backend/UI suites green",
+          "next": "Production check with a signed-in owner"
         },
         {
           "id": "S2.8",
           "title": "Data-quality and source-health centre: last successful sync, latest block, lag, provider errors, failed jobs",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "Health checks every 6 h exist",
-          "next": "One page with per-source freshness and error history"
+          "evidence": "Health checks every 6 h exist; Merged to main 2026-12-17 via integration #492/#493: #397, #404, #424, #425, #427; CI and full backend/UI suites green",
+          "next": "Production check with a signed-in owner"
         },
         {
           "id": "S2.9",
@@ -169,11 +170,11 @@
         {
           "id": "S2.10",
           "title": "Reorg and finality handling in history and monitoring (confirmations per network)",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "EVM and TRON indexers handle reorgs",
-          "next": "Confirmation depth per network in monitoring; reorg test fixtures"
+          "evidence": "EVM and TRON indexers handle reorgs; Merged to main 2026-12-17 via integration #492/#493: #399, #430; CI and full backend/UI suites green",
+          "next": "Production check with a signed-in owner"
         },
         {
           "id": "S2.11",
@@ -181,8 +182,8 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "Risk golden cases G1-G19 exist",
-          "next": "Add trace and clustering golden cases with expected hops; publish the pass rate"
+          "evidence": "Risk golden cases G1-G19 exist; Merged to main 2026-12-17 via integration #492/#493: #398, #428; CI and full backend/UI suites green",
+          "next": "Add missing-data and deliberately ambiguous golden cases"
         }
       ]
     },
@@ -241,11 +242,11 @@
         {
           "id": "S3.8",
           "title": "Exposure split: direct, indirect (n hops) and value-weighted exposure",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "Direct exposure is in the risk score",
-          "next": "Compute indirect exposure from the trace and show both in risk and report"
+          "evidence": "Direct exposure is in the risk score; Merged to main 2026-12-17 via integration #492/#493: #400, #435; CI and full backend/UI suites green",
+          "next": "Production check with a signed-in owner"
         },
         {
           "id": "S3.9",
@@ -253,8 +254,8 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "Behaviour rules cover splitting, consolidation and layering; dust flag added",
-          "next": "Return each pattern as a finding with its transactions"
+          "evidence": "Behaviour rules cover splitting, consolidation and layering; dust flag added; Merged to main 2026-12-17 via integration #492/#493: #436; CI and full backend/UI suites green",
+          "next": "Confirm peel chain, fan-in, fan-out and dusting are each returned as typed findings"
         },
         {
           "id": "S3.10",
@@ -268,28 +269,29 @@
         {
           "id": "S3.11",
           "title": "Every graph edge opens its evidence; unresolved hops drawn dashed",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "Edges carry tx hashes; gaps listed in the trace",
-          "next": "Edge click panel with hash, block, time, amount, source; dashed gap edges"
+          "evidence": "Edges carry tx hashes; gaps listed in the trace; Merged to main 2026-12-17 via integration #492/#493: #402; CI and full backend/UI suites green",
+          "next": "Production check with a signed-in owner"
         },
         {
           "id": "S3.12",
           "title": "Investigation snapshot: freeze graph plus evidence digest into a case",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "Evidence digest shown on the canvas; saved investigations exist",
-          "next": "Attach a frozen snapshot (graph JSON + digest) to the case evidence ledger"
+          "evidence": "Evidence digest shown on the canvas; saved investigations exist; Merged to main 2026-12-17 via integration #492/#493: #438, #469; CI and full backend/UI suites green",
+          "next": "Production check with a signed-in owner"
         },
         {
           "id": "S3.13",
           "title": "Compare several wallets or alternative paths side by side",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P2",
-          "next": "Batch compare view with shared counterparties and confidence"
+          "next": "Add side-by-side comparison of alternative paths",
+          "evidence": "Merged to main 2026-12-17 via integration #492/#493: #449; CI and full backend/UI suites green"
         }
       ]
     },
@@ -334,11 +336,11 @@
         {
           "id": "S4.6",
           "title": "Three views per transaction: plain-language summary, decoded technical view, raw provider response",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "Decoded and raw JSON views exist",
-          "next": "Add the plain-language summary built from decoded events"
+          "evidence": "Decoded and raw JSON views exist; Merged to main 2026-12-17 via integration #492/#493: #437; CI and full backend/UI suites green",
+          "next": "Production check with a signed-in owner"
         },
         {
           "id": "S4.7",
@@ -346,16 +348,17 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "Contract inspector exists (S4.2)",
-          "next": "Read EIP-1967 slots and owner() calls; show creator and creation tx"
+          "evidence": "Contract inspector exists (S4.2); Merged to main 2026-12-17 via integration #492/#493: #439; CI and full backend/UI suites green",
+          "next": "Add owner/admin roles, verification status and creation details"
         },
         {
           "id": "S4.8",
           "title": "NFT transfers (ERC-721/1155) in transaction and wallet views",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P2",
-          "next": "Decode TransferSingle/TransferBatch and ERC-721 Transfer"
+          "next": "Show NFT transfers in wallet views",
+          "evidence": "Merged to main 2026-12-17 via integration #492/#493: #440; CI and full backend/UI suites green"
         }
       ]
     },
@@ -386,19 +389,20 @@
         {
           "id": "S5.4",
           "title": "Versioned protocol registry: address, chain, type, deployment source, verification method, last reviewed, confidence",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "Label packs carry source and reliability",
-          "next": "Registry file with review dates and a check for stale entries"
+          "evidence": "Label packs carry source and reliability; Merged to main 2026-12-17 via integration #492/#493: #482; CI and full backend/UI suites green",
+          "next": "Production check with a signed-in owner"
         },
         {
           "id": "S5.5",
           "title": "DeFi activity narrative: technical events as a readable story with evidence references",
-          "status": "NOT STARTED",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Build from decoded swap, lending and bridge events"
+          "next": "Production check with a signed-in owner",
+          "evidence": "Merged to main 2026-12-17 via integration #492/#493: #442; CI and full backend/UI suites green"
         },
         {
           "id": "S5.6",
@@ -406,17 +410,17 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P2",
-          "evidence": "DeFi decoder recognises flash-loan events",
-          "next": "Show the borrow-use-repay sequence and each route hop"
+          "evidence": "DeFi decoder recognises flash-loan events; Merged to main 2026-12-17 via integration #492/#493: #443; CI and full backend/UI suites green",
+          "next": "Explain aggregator routes and flash-loan repayment"
         },
         {
           "id": "S5.7",
           "title": "Known exploit indicators (public exploit addresses and patterns)",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P2",
-          "evidence": "FBI Bybit pack and incident library exist",
-          "next": "Add more official exploit advisories with sources"
+          "evidence": "FBI Bybit pack and incident library exist; Merged to main 2026-12-17 via integration #492/#493: #459, #479; CI and full backend/UI suites green",
+          "next": "Production check with a signed-in owner"
         }
       ]
     },
@@ -478,19 +482,20 @@
         {
           "id": "S6.8",
           "title": "Monitoring health centre: last and next check, missed runs, retries, measured alert delay",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "Last run state and coverage-gap alerts exist",
-          "next": "One panel per watch with timings and failures"
+          "evidence": "Last run state and coverage-gap alerts exist; Merged to main 2026-12-17 via integration #492/#493: #444, #467; CI and full backend/UI suites green",
+          "next": "Production check with a signed-in owner"
         },
         {
           "id": "S6.9",
           "title": "Alert grouping and prioritisation (severity, evidence strength, exposure, freshness) with analyst override",
-          "status": "NOT STARTED",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Group repeats per watch and rule; priority score with audit of overrides"
+          "next": "Production check with a signed-in owner",
+          "evidence": "Merged to main 2026-12-17 via integration #492/#493: #456, #483; CI and full backend/UI suites green"
         },
         {
           "id": "S6.10",
@@ -572,11 +577,11 @@
         {
           "id": "S7.8",
           "title": "Sanctions result kept separate from the score: exact / normalised / possible match, basis, list date, review status",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "Separate sanctions card exists; exact address match",
-          "next": "Add match basis, list date and potential-vs-confirmed review state"
+          "evidence": "Separate sanctions card exists; exact address match; Merged to main 2026-12-17 via integration #492/#493: #406; CI and full backend/UI suites green",
+          "next": "Production check with a signed-in owner"
         },
         {
           "id": "S7.9",
@@ -589,18 +594,20 @@
         {
           "id": "S7.10",
           "title": "False-positive and disposition workflow: confirm, reject, escalate with reason (audited)",
-          "status": "NOT STARTED",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P0",
-          "next": "Disposition on screening results and alerts; feeds case decision log"
+          "next": "Production check with a signed-in owner",
+          "evidence": "Merged to main 2026-12-17 via integration #492/#493: #463, #465; CI and full backend/UI suites green"
         },
         {
           "id": "S7.11",
           "title": "Risk-change history: why and when a score changed",
-          "status": "NOT STARTED",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Store each assessment with methodology version; diff view"
+          "next": "Production check with a signed-in owner",
+          "evidence": "Merged to main 2026-12-17 via integration #492/#493: #466, #471; CI and full backend/UI suites green"
         },
         {
           "id": "S7.12",
@@ -608,24 +615,26 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "Playbooks and behaviour rules exist",
-          "next": "One page per typology with rule, examples and limits"
+          "evidence": "Playbooks and behaviour rules exist; Merged to main 2026-12-17 via integration #492/#493: #453; CI and full backend/UI suites green",
+          "next": "Document remaining typologies"
         },
         {
           "id": "S7.13",
           "title": "Attribution correction centre: report a wrong label, review queue, versioned labels, notify users who relied on it",
-          "status": "NOT STARTED",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P0",
-          "next": "Dispute table, review UI, label history; never overwrite silently"
+          "next": "Production check with a signed-in owner",
+          "evidence": "Merged to main 2026-12-17 via integration #492/#493: #464, #472; CI and full backend/UI suites green"
         },
         {
           "id": "S7.14",
           "title": "Source conflict detection: show both sources when they disagree",
-          "status": "NOT STARTED",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P2",
-          "next": "Detect conflicting categories for one address"
+          "next": "Production check with a signed-in owner",
+          "evidence": "Merged to main 2026-12-17 via integration #492/#493: #480, #481; CI and full backend/UI suites green"
         }
       ]
     },
@@ -670,29 +679,29 @@
         {
           "id": "S8.6",
           "title": "Evidence ledger: ID, type, source, capture/retrieval/publication time, raw snapshot, hash, analyst, verification status, limitations, linked findings",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "Vault stores hash, source and analyst",
-          "next": "Add the missing fields and a ledger table in the case"
+          "evidence": "Vault stores hash, source and analyst; Merged to main 2026-12-17 via integration #492/#493: #441, #468; CI and full backend/UI suites green",
+          "next": "Production check with a signed-in owner"
         },
         {
           "id": "S8.7",
           "title": "Unified case timeline: chain events, alerts, OSINT, analyst actions and decisions",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "Audit history and findings carry timestamps",
-          "next": "Merge them into one chronological view"
+          "evidence": "Audit history and findings carry timestamps; Merged to main 2026-12-17 via integration #492/#493: #447; CI and full backend/UI suites green",
+          "next": "Production check with a signed-in owner"
         },
         {
           "id": "S8.8",
           "title": "Decision log with disposition reasons and reviewer sign-off",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "Case status pending_review and reviewer exist",
-          "next": "Record each decision with reason; show in report"
+          "evidence": "Case status pending_review and reviewer exist; Merged to main 2026-12-17 via integration #492/#493: #474, #475; CI and full backend/UI suites green",
+          "next": "Production check with a signed-in owner"
         },
         {
           "id": "S8.9",
@@ -700,8 +709,8 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "PDF/JSON report and STR facts exist",
-          "next": "Section templates and investigator-editable summary"
+          "evidence": "PDF/JSON report and STR facts exist; Merged to main 2026-12-17 via integration #492/#493: #450; CI and full backend/UI suites green",
+          "next": "Build the full report: executive summary, methodology, graph"
         },
         {
           "id": "S8.10",
@@ -772,20 +781,20 @@
         {
           "id": "S9.6",
           "title": "Explain a wallet, transaction or selected graph path with evidence IDs",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "Evidence-grounded case summary exists (S9.3)",
-          "next": "Same guardrails for wallet, tx and path explanations"
+          "evidence": "Evidence-grounded case summary exists (S9.3); Merged to main 2026-12-17 via integration #492/#493: #462; CI and full backend/UI suites green",
+          "next": "Production check with a signed-in owner"
         },
         {
           "id": "S9.7",
           "title": "Next-step suggestions from evidence gaps",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "Rule-based playbooks exist",
-          "next": "Link suggestions to the specific missing evidence"
+          "evidence": "Rule-based playbooks exist; Merged to main 2026-12-17 via integration #492/#493: #460, #461; CI and full backend/UI suites green",
+          "next": "Production check with a signed-in owner"
         },
         {
           "id": "S9.8",
@@ -798,10 +807,11 @@
         {
           "id": "S9.9",
           "title": "Analyst handover summary (done, open questions, next steps)",
-          "status": "NOT STARTED",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P2",
-          "next": "Generated from case timeline and decision log"
+          "next": "Production check with a signed-in owner",
+          "evidence": "Merged to main 2026-12-17 via integration #492/#493: #488; CI and full backend/UI suites green"
         }
       ]
     },
@@ -910,8 +920,8 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "Overview has search, cases, alerts and health",
-          "next": "Add case-ID and domain search, my-tasks list"
+          "evidence": "Overview has search, cases, alerts and health; Merged to main 2026-12-17 via integration #492/#493: #451, #477; CI and full backend/UI suites green",
+          "next": "Add my tasks and priorities to the command centre"
         },
         {
           "id": "S11.6",
@@ -966,29 +976,29 @@
         {
           "id": "S12.8",
           "title": "Public methodology, data-source and limitations pages, plus \"How to read AMLPro findings\" panel",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P0",
-          "evidence": "docs/RISK_METHODOLOGY.md and docs/DATA_SOURCES.md exist in the repo",
-          "next": "Publish them as website pages linked from home and reports"
+          "evidence": "docs/RISK_METHODOLOGY.md and docs/DATA_SOURCES.md exist in the repo; Merged to main 2026-12-17 via integration #492/#493: #405; CI and full backend/UI suites green",
+          "next": "Production check with a signed-in owner"
         },
         {
           "id": "S12.9",
           "title": "Homepage consolidation: one resources block, one legend, tour shows all 8 modules",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "Duplicate counters and stats removed earlier",
-          "next": "Merge remaining repeated blocks; 8-module tour"
+          "evidence": "Duplicate counters and stats removed earlier; Merged to main 2026-12-17 via integration #492/#493: #411; CI and full backend/UI suites green",
+          "next": "Production check with a signed-in owner"
         },
         {
           "id": "S12.10",
           "title": "Demo clarity: 2D default, click node/edge for details, \"Timeline replay\" instead of \"4D\", illustrative label beside the graph",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "2D/3D toggle and illustrative label exist",
-          "next": "Rename 4D; detail panel in demo"
+          "evidence": "2D/3D toggle and illustrative label exist; Merged to main 2026-12-17 via integration #492/#493: #414; CI and full backend/UI suites green",
+          "next": "Production check with a signed-in owner"
         },
         {
           "id": "S12.11",
@@ -1009,10 +1019,11 @@
         {
           "id": "S12.13",
           "title": "Simpler navigation with three entry paths: Investigate, Screen, Build a case",
-          "status": "NOT STARTED",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Header with Platform, Solutions, Networks, Resources; three task buttons under the search"
+          "next": "Production check with a signed-in owner",
+          "evidence": "Merged to main 2026-12-17 via integration #492/#493: #473; CI and full backend/UI suites green"
         }
       ]
     },
@@ -1034,8 +1045,8 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "Bybit demo case and home-page screenshots from production 2026-12-12",
-          "next": "Step-by-step public walkthrough page"
+          "evidence": "Bybit demo case and home-page screenshots from production 2026-12-12; Merged to main 2026-12-17 via integration #492/#493: #416; CI and full backend/UI suites green",
+          "next": "Add further official-source case studies"
         },
         {
           "id": "S13.3",
