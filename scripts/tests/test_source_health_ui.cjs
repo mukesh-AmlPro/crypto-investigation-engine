@@ -56,7 +56,7 @@ test('health history displays bounded checks, freshness age, measured duration a
   assert.match(html, /456/);
   assert.match(html, /925 ms/);
   assert.match(html, /unknown attribution/);
-  assert.match(html, /background job execution status/i);
+  assert.match(html, /Health-check job history is unavailable in this response/);
   assert.match(html, /reference block height/);
   assert.match(html, /total measured balance\/history check/);
   assert.doesNotMatch(html, /https?:\/\//);
@@ -109,10 +109,11 @@ test('health history click uses authenticated API and shows a network event', as
     module: {exports: {}},
     document: {addEventListener(type, handler) { if (type === 'click') clickHandler = handler; }},
     window: {api: async url => { requested = url; return {items: {ethereum: {
-      last_success_at: '2026-12-13T00:00:00Z',
+      last_success_at: '2026-12-13T00:00:00Z', last_success_age_seconds: 1800,
+      checked_at: '2026-12-13T01:00:00Z', check_age_seconds: 60,
       events: [{status: 'LIVE', checked_at: '2026-12-13T01:00:00Z', latest_block: '123', latency_ms: 50}],
       sources: {}
-    }}}; }}
+    }}, jobs: [{kind: 'admin_manual', status: 'failed', duration_ms: 1000, error_code: 'internal_error'}]}; }}
   };
   vm.runInNewContext(source, context);
   const event = {target: {closest: () => button}};
@@ -122,5 +123,71 @@ test('health history click uses authenticated API and shows a network event', as
   assert.equal(panel.dataset.loaded, 'true');
   assert.match(panel.innerHTML, /123/);
   assert.match(panel.innerHTML, /50 ms/);
+  assert.match(panel.innerHTML, /Administrator-triggered check/);
+  assert.match(panel.innerHTML, /failed/);
+  assert.match(panel.innerHTML, /observation age 1 minute/);
+  assert.match(panel.innerHTML, /age 30 minutes/);
   assert.equal(button['aria-expanded'], 'true');
+});
+
+
+test('bounded job history displays fixed outcomes and scheduler limitations', () => {
+  const html = health.renderJobs([{
+    kind: 'scheduled_full', status: 'completed',
+    started_at: '2026-12-13T00:00:00Z', finished_at: '2026-12-13T00:06:00Z',
+    duration_ms: 360000, network_count: 40, live_count: 20, partial_count: 10,
+    degraded_count: 5, offline_count: 3, other_count: 2, error_code: null
+  }]);
+  assert.match(html, /Scheduled full check/);
+  assert.match(html, /completed/);
+  assert.match(html, /360000 ms/);
+  assert.match(html, /Total 40/);
+  assert.match(html, /LIVE 20/);
+  assert.match(html, /PARTIAL 10/);
+  assert.match(html, /DEGRADED 5/);
+  assert.match(html, /OFFLINE 3/);
+  assert.match(html, /does not prove that a production scheduler was configured or ran/);
+  assert.match(html, /monitoring was continuous/);
+});
+
+test('job history distinguishes empty and unavailable API states', () => {
+  assert.match(health.renderJobs([]), /No health-check job records are available/);
+  assert.match(health.renderJobs(null), /Health-check job history is unavailable/);
+  assert.match(health.renderJobs({}), /Health-check job history is unavailable/);
+});
+
+test('job history escapes values and never emits provider URLs or secrets', () => {
+  const html = health.renderJobs([{
+    kind: '<img src=x>', status: '<script>',
+    started_at: '<svg>', finished_at: 'bad-date', duration_ms: -1,
+    network_count: '<img>', live_count: 0, partial_count: 0, degraded_count: 0,
+    offline_count: 0, other_count: 0, error_code: 'https://rpc.example/?token=PRIVATE_SENTINEL'
+  }]);
+  assert.doesNotMatch(html, /<img|<script|<svg|rpc\.example|PRIVATE_SENTINEL/);
+  assert.match(html, /Unrecognized check type/);
+  assert.match(html, /&lt;script&gt;/);
+  assert.match(html, /Unavailable/);
+  assert.match(html, /Safe error code/);
+  assert.doesNotMatch(html, /https?:\/\//);
+});
+
+
+test('history loading error presents a clear message without provider details', async () => {
+  const fs = require('node:fs');
+  const vm = require('node:vm');
+  const source = fs.readFileSync(path.join(__dirname, '../../frontend/source-health.js'), 'utf8');
+  let clickHandler;
+  const panel = {hidden: true, dataset: {}, textContent: '', innerHTML: ''};
+  const button = {disabled: false, setAttribute(name, value) { this[name] = value; },
+    getAttribute() { return 'ethereum'; }, parentNode: {}, nextElementSibling: panel};
+  const context = {
+    module: {exports: {}},
+    document: {addEventListener(type, handler) { if (type === 'click') clickHandler = handler; }},
+    window: {api: async () => { const error = new Error('secret endpoint https://rpc.example/?token=private'); error.status = 503; throw error; }}
+  };
+  vm.runInNewContext(source, context);
+  await clickHandler({target: {closest: () => button}});
+  assert.match(panel.textContent, /Could not load saved health history/);
+  assert.doesNotMatch(panel.textContent, /rpc\.example|private/);
+  assert.equal(button.disabled, false);
 });
