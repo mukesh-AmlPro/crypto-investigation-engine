@@ -45,6 +45,7 @@
       loadManifest(id, panel);
       loadExports(id, panel);
       loadNarrative(id, panel);
+      loadIncident(id, panel);
       panel.querySelectorAll('[data-remove-member]').forEach(b => b.addEventListener('click', async () => {
         b.disabled = true;
         try { await api(url(id) + '/' + encodeURIComponent(b.dataset.removeMember), {method: 'DELETE'}); await load(id); }
@@ -348,6 +349,31 @@
     };
   }
 
+  // S8.15: one-step victim incident setup (links + response checklist as tasks).
+  function loadIncident(id, panel) {
+    let box = panel.querySelector('[data-role="incident"]');
+    if (!box) { box = document.createElement('div'); box.dataset.role = 'incident'; box.style.marginTop = '12px'; panel.append(box); }
+    box.innerHTML = '<details><summary>Set up as a victim incident</summary><form data-role="inc-form" style="display:grid;gap:6px;margin-top:6px">' +
+      '<input class="field" required pattern="[a-z0-9-]{2,40}" placeholder="Network, e.g. tron" aria-label="Network" data-role="inc-net">' +
+      '<textarea class="field" rows="2" placeholder="Victim loss transaction hashes, one per line" aria-label="Loss transactions" data-role="inc-tx"></textarea>' +
+      '<textarea class="field" rows="2" placeholder="Destination addresses, one per line" aria-label="Destination addresses" data-role="inc-dest"></textarea>' +
+      '<button type="submit">Create response checklist and links</button></form><div class="message hidden" data-role="inc-msg"></div></details>';
+    const f = box.querySelector('[data-role="inc-form"]');
+    f.onsubmit = async ev => {
+      ev.preventDefault();
+      const net = f.querySelector('[data-role="inc-net"]').value.trim();
+      const lines = r => f.querySelector(`[data-role="${r}"]`).value.split(/\s+/).map(x => x.trim()).filter(Boolean).map(reference => ({network: net, reference}));
+      const m = box.querySelector('[data-role="inc-msg"]');
+      try {
+        const d = await api('/api/v1/cases/' + encodeURIComponent(String(id)) + '/incident-setup', {method: 'POST',
+          body: JSON.stringify({loss_transactions: lines('inc-tx'), destination_addresses: lines('inc-dest')})});
+        m.className = 'message success';
+        m.textContent = `Linked ${d.linked}, created ${d.tasks_created} tasks${d.rejected.length ? `, rejected ${d.rejected.length}` : ''}. Next: ${d.next_steps.join('; ')}. ${d.note}`;
+        loadTasks(id, panel);
+      } catch (e) { m.className = 'message error'; m.textContent = e.message; }
+    };
+  }
+
   // S9.14: fixed quality checklist before sharing a report.
   function qualityHtml(d) {
     const mark = {pass: 'OK', warn: 'Check', fail: 'Fix'};
@@ -362,6 +388,12 @@
       box.innerHTML = qualityHtml(await api('/api/v1/cases/' + encodeURIComponent(String(id)) + '/quality-review')) +
         // S8.13: evidence dependency graph (recorded links only)
         `<p><a class="link" href="/api/v1/cases/${encodeURIComponent(String(id))}/evidence-graph?format=graphml" download>Download evidence dependency graph (GraphML)</a></p>`;
+      // S9.11: four fixed perspectives on the same evidence.
+      const mr = await api('/api/v1/cases/' + encodeURIComponent(String(id)) + '/multi-review');
+      box.innerHTML += '<h3 style="margin:8px 0 4px">Evidence review by perspective</h3>' + ['forensic', 'risk', 'threat', 'contradiction'].map(k =>
+        `<details${(mr[k] || []).some(f => f.severity !== 'info') ? ' open' : ''}><summary>${esc(k[0].toUpperCase() + k.slice(1))}</summary><ul style="margin:2px 0 4px 18px">` +
+        (mr[k] || []).map(f => `<li>${f.severity !== 'info' ? '<b>' + esc(f.severity) + '</b> ' : ''}${esc(f.finding)} <span class="hint">(${esc(f.source)})</span></li>`).join('') +
+        `</ul><p class="hint">${esc((mr.limits || {})[k] || '')}</p></details>`).join('');
     } catch (e) { box.innerHTML = ''; }
   }
 
