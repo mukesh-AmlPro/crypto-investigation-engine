@@ -7892,10 +7892,11 @@
         {
           "id": "S10.7",
           "title": "Entity resolution workbench: possible wallet-domain-company links with confidence and analyst review",
-          "status": "NOT STARTED",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P2",
-          "next": "No automatic identity assertions"
+          "next": "Owner production check",
+          "evidence": "2026-12-18: app/entity_links.py case entity-resolution workbench: analysts record possible links between wallet, domain, company, e-mail, username, phone and website identifiers with a basis and confidence; only people mark them supported or rejected with a reason; append-only versions (database triggers) and case events; nothing automatic, 'supported' is not proven identity; 'Possible entity links' panel in the case view. Tests: backend/tests/test_entity_links.py"
         },
         {
           "id": "S10.8",
@@ -10296,16 +10297,16 @@
     "updated": "2026-12-18",
     "total_entries": 540,
     "parent_tasks": 211,
-    "parent_weighted_completion_pct": 53.65,
+    "parent_weighted_completion_pct": 53.93,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 35.66,
+    "v2_parent_weighted_completion_pct": 36.05,
     "subtasks": 329,
     "subtask_weighted_completion_pct": 10.06,
     "parent_status_counts": {
       "ACCEPTED": 60,
-      "CODE COMPLETE": 65,
+      "CODE COMPLETE": 66,
       "IN PROGRESS": 34,
-      "NOT STARTED": 47,
+      "NOT STARTED": 46,
       "TESTING": 5
     },
     "subtask_status_counts": {
