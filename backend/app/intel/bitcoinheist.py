@@ -130,6 +130,9 @@ def import_dataset(payload: ImportIn, user=Depends(require_roles(SUPER_ADMIN))):
                         if size > MAX_BYTES:
                             raise HTTPException(status_code=413, detail="Download larger than expected; nothing imported")
                         tmp.write(chunk)
+        except httpx.HTTPStatusError as exc:
+            raise HTTPException(status_code=502, detail=f"Download failed with HTTP {exc.response.status_code} from "
+                                                        f"{exc.request.url.host}; nothing imported")
         except httpx.HTTPError as exc:
             raise HTTPException(status_code=502, detail=f"Download failed; nothing imported ({type(exc).__name__})")
         tmp.seek(0)
