@@ -1035,6 +1035,25 @@ function mergeTrace(t, parentAddr) {
   t.edges.forEach(e => { if (!keys.has(e.tx_hash + e.from + e.to + e.asset)) G.edges.push(e); });
   G.gaps = traceGapRecords([...G.nodes.values()]);
 }
+// S3.22.06: graph templates pre-fill the trace form.
+let TRACE_TEMPLATES = [];
+async function loadTraceTemplates() {
+  if (TRACE_TEMPLATES.length || !$('trTemplate')) return;
+  try { TRACE_TEMPLATES = (await api('/api/v1/intel/trace-templates')).templates;
+    $('trTemplate').insertAdjacentHTML('beforeend', TRACE_TEMPLATES.map(t => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')); }
+  catch { /* the form still works with custom settings */ }
+}
+if ($('trTemplate')) {
+  $('trTemplate').addEventListener('focus', loadTraceTemplates);
+  $('trTemplate').addEventListener('change', () => {
+    const t = TRACE_TEMPLATES.find(x => x.id === $('trTemplate').value);
+    if (!t) { $('trTemplateHint').textContent = ''; return; }
+    $('trDir').value = t.direction; $('trHops').value = String(t.max_hops); $('trMax').value = String(t.max_addresses);
+    $('trSeed').placeholder = t.seed_hint; $('trTarget').required = t.needs_target;
+    $('trTemplateHint').textContent = 'Read first: ' + t.read_first;
+  });
+  setTimeout(loadTraceTemplates, 2000);
+}
 $('traceForm').addEventListener('submit', async e => {
   e.preventDefault();
   const body = {network: $('trNetwork').value, seed: $('trSeed').value.trim(), direction: $('trDir').value, max_hops: Number($('trHops').value),

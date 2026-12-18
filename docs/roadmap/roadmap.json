@@ -2576,11 +2576,11 @@
         {
           "id": "S3.22",
           "title": "Investigator source/use-of-funds productivity",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "S3.22.06 graph templates; owner production check",
-          "evidence": "2026-12-18: app/intel/funding.py first_funder(): sender of the earliest incoming transfer, called 'first funder' only when the full history was read, otherwise 'earliest funder in the sample'; with tx hash, amount, labels and sanctions result; shown on the wallet page. Tests: backend/tests/test_funding.py; 2026-12-18: source and use of funds by risk category per asset with stated denominators and 30/90/365-day windows (S7.16 exposure_breakdown, PRs #593/#600), shown on every wallet profile; 2026-12-18: funding.exchange_endpoints(): exchange-labelled counterparties with deposit/withdrawal counts, assets and a label confidence (high: officially confirmed/independently verified or 2+ sources; medium: stated medium/high confidence; low otherwise) with its basis; never lowers risk. Tests: backend/tests/test_funding.py; 2026-12-18: existing — USER-ADDED NOTE labels are workspace-private (tenant-scoped, not used for risk, never exported by S10.13 STIX sharing); workspace risk tiers (S7.16.04) add private policy tags; 2026-12-18: funding.destination_priority(): outgoing destinations ranked as a work order with every point listed (value share, sanctions/high-risk label, exchange endpoint, unidentified, recency); explicitly not a risk score; 'Where to look next' on the wallet page. Tests: test_destination_priority_explains_points",
+          "next": "Owner production check",
+          "evidence": "2026-12-18: app/intel/funding.py first_funder(): sender of the earliest incoming transfer, called 'first funder' only when the full history was read, otherwise 'earliest funder in the sample'; with tx hash, amount, labels and sanctions result; shown on the wallet page. Tests: backend/tests/test_funding.py; 2026-12-18: source and use of funds by risk category per asset with stated denominators and 30/90/365-day windows (S7.16 exposure_breakdown, PRs #593/#600), shown on every wallet profile; 2026-12-18: funding.exchange_endpoints(): exchange-labelled counterparties with deposit/withdrawal counts, assets and a label confidence (high: officially confirmed/independently verified or 2+ sources; medium: stated medium/high confidence; low otherwise) with its basis; never lowers risk. Tests: backend/tests/test_funding.py; 2026-12-18: existing — USER-ADDED NOTE labels are workspace-private (tenant-scoped, not used for risk, never exported by S10.13 STIX sharing); workspace risk tiers (S7.16.04) add private policy tags; 2026-12-18: funding.destination_priority(): outgoing destinations ranked as a work order with every point listed (value share, sanctions/high-risk label, exchange endpoint, unidentified, recency); explicitly not a risk score; 'Where to look next' on the wallet page. Tests: test_destination_priority_explains_points; 2026-12-19: app/intel/trace_templates.py + GET /api/v1/intel/trace-templates: five graph templates (stolen funds forward, source of funds backward, exchange cash-out hunt, counterparties both ways, path to a known address) with direction, depth, wallet budget, seed hint and what to read first; 'Start from a template' selector pre-fills the fund-flow form and stays editable. Tests: backend/tests/test_trace_templates.py",
           "subtasks": [
             {
               "id": "S3.22.01",
@@ -2620,9 +2620,9 @@
             {
               "id": "S3.22.06",
               "title": "Graph templates",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-19: app/intel/trace_templates.py + GET /api/v1/intel/trace-templates: five graph templates (stolen funds forward, source of funds backward, exchange cash-out hunt, counterparties both ways, path to a known address) with direction, depth, wallet budget, seed hint and what to read first; 'Start from a template' selector pre-fills the fund-flow form and stays editable. Tests: backend/tests/test_trace_templates.py",
+              "next": "Owner production check"
             },
             {
               "id": "S3.22.07",
@@ -10311,21 +10311,21 @@
     "updated": "2026-12-19",
     "total_entries": 540,
     "parent_tasks": 211,
-    "parent_weighted_completion_pct": 57.63,
+    "parent_weighted_completion_pct": 57.77,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 41.18,
+    "v2_parent_weighted_completion_pct": 41.38,
     "subtasks": 329,
-    "subtask_weighted_completion_pct": 14.98,
+    "subtask_weighted_completion_pct": 15.17,
     "parent_status_counts": {
       "ACCEPTED": 60,
-      "CODE COMPLETE": 75,
-      "IN PROGRESS": 42,
+      "CODE COMPLETE": 76,
+      "IN PROGRESS": 41,
       "TESTING": 5,
       "NOT STARTED": 29
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 72,
-      "NOT STARTED": 240,
+      "CODE COMPLETE": 73,
+      "NOT STARTED": 239,
       "TESTING": 2,
       "IN PROGRESS": 15
     }
