@@ -66,6 +66,20 @@
       catch (e) { card.querySelector('[data-role="out"]').innerHTML = `<div class="message error">${esc(e.message)}</div>`; }
     });
     loadSaved(card);
+    loadDeadlines(card);
+  }
+  // S8.17.07: the user's open tasks and legal deadlines across cases, overdue first.
+  async function loadDeadlines(card) {
+    try {
+      const d = await api('/api/v1/case-deadlines');
+      if (!(d.items || []).length) return;
+      const box = document.createElement('div');
+      box.innerHTML = `<h3 style="font-size:14px;margin:10px 0 2px">Your open deadlines${d.overdue ? ` (${d.overdue} overdue)` : ''}</h3><ul style="margin:0 0 0 18px">` +
+        d.items.slice(0, 10).map(t => `<li>${t.overdue ? '<b style="color:#c0392b">overdue</b> ' : ''}${esc(t.due_date || 'no date')} · ${esc(t.title)} ` +
+          `<button class="secondary" type="button" data-open-case="${esc(t.case_id)}">${esc(t.case_title)}</button></li>`).join('') + '</ul>';
+      card.insertBefore(box, card.querySelector('[data-role="out"]'));
+      box.querySelectorAll('[data-open-case]').forEach(b => b.addEventListener('click', () => { if (typeof openCase === 'function') openCase(b.dataset.openCase); }));
+    } catch (e) { /* none */ }
   }
   globalThis.workspaceSearchUi = {resultsHtml};
   if (typeof document !== 'undefined') {

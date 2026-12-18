@@ -56,3 +56,14 @@ test('hypothesis board keeps facts, alternatives and questions apart and escapes
   assert.match(html, /Plausible alternatives<\/div><ul[^>]*><li>alt<\/li>/);
   assert.match(html, /Open questions<\/div><ul[^>]*><li>q\?<\/li>/);
 });
+
+test('tasks panel marks overdue legal deadlines and offers done only for open tasks', () => {
+  const ctx = {};
+  ctx.globalThis = ctx;
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../../frontend/case-members.js'), 'utf8'), ctx);
+  const html = ctx.caseMembersUi.taskHtml([{id: 't1', title: '<b>Court</b>', kind: 'legal_deadline', status: 'open', due_date: '2020-01-01', overdue: true},
+                                          {id: 't2', title: 'Done one', kind: 'task', status: 'done', overdue: false}]);
+  assert.match(html, /<b>Legal deadline:<\/b> &lt;b&gt;Court&lt;\/b&gt;/);
+  assert.match(html, /overdue<\/b> <button[^>]*data-task-done="t1"/);
+  assert.doesNotMatch(html, /data-task-done="t2"/);
+});

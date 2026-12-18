@@ -38,6 +38,7 @@
       loadLinks(id, panel);
       loadClients(id, panel);
       loadHyp(id, panel);
+      loadTasks(id, panel);
       panel.querySelectorAll('[data-remove-member]').forEach(b => b.addEventListener('click', async () => {
         b.disabled = true;
         try { await api(url(id) + '/' + encodeURIComponent(b.dataset.removeMember), {method: 'DELETE'}); await load(id); }
@@ -178,6 +179,38 @@
     } catch (e) { box.innerHTML = ''; }
   }
 
+  // S8.17.03/.07: case tasks and legal deadlines.
+  const taskUrl = id => '/api/v1/cases/' + encodeURIComponent(String(id)) + '/tasks';
+  function taskHtml(items) {
+    return '<h3 style="margin:0 0 4px">Tasks and deadlines</h3>' + (items.length ? '<ul style="margin:4px 0 0 18px">' + items.map(t =>
+      `<li>${t.kind === 'legal_deadline' ? '<b>Legal deadline:</b> ' : ''}${esc(t.title)} <span class="hint">· ${esc(t.status)}${t.due_date ? ' · due ' + esc(t.due_date) : ''}` +
+      `${t.assignee_email ? ' · ' + esc(t.assignee_email) : ''}</span>${t.overdue ? ' <b style="color:#c0392b">overdue</b>' : ''}` +
+      (t.status === 'open' ? ` <button class="secondary" type="button" data-task-done="${esc(t.id)}">Mark done</button>` : '') + '</li>').join('') + '</ul>'
+      : '<p class="hint">No tasks yet.</p>') +
+      '<form data-role="task-form" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><input class="field" required minlength="3" maxlength="300" placeholder="Task" aria-label="Task" data-role="task-title">' +
+      '<select class="field" data-role="task-kind" aria-label="Kind"><option value="task">Task</option><option value="legal_deadline">Legal deadline</option></select>' +
+      '<input class="field" type="date" data-role="task-due" aria-label="Due date"><input class="field" type="email" placeholder="Assignee email (optional)" aria-label="Assignee email" data-role="task-who">' +
+      '<button type="submit">Add task</button></form><div class="message hidden" data-role="task-msg"></div>';
+  }
+  async function loadTasks(id, panel) {
+    let box = panel.querySelector('[data-role="tasks"]');
+    if (!box) { box = document.createElement('div'); box.dataset.role = 'tasks'; box.style.marginTop = '12px'; panel.append(box); }
+    try {
+      box.innerHTML = taskHtml((await api(taskUrl(id))).items || []);
+      const fail = e => { const m = box.querySelector('[data-role="task-msg"]'); m.className = 'message error'; m.textContent = e.message; };
+      box.querySelectorAll('[data-task-done]').forEach(b => b.addEventListener('click', async () => {
+        try { await api(taskUrl(id) + '/' + encodeURIComponent(b.dataset.taskDone), {method: 'PATCH', body: JSON.stringify({status: 'done'})}); loadTasks(id, panel); } catch (e) { fail(e); }
+      }));
+      const f = box.querySelector('[data-role="task-form"]');
+      f.onsubmit = async ev => {
+        ev.preventDefault();
+        const v = r => f.querySelector(`[data-role="${r}"]`).value.trim();
+        try { await api(taskUrl(id), {method: 'POST', body: JSON.stringify({title: v('task-title'), kind: v('task-kind'), due_date: v('task-due'), assignee_email: v('task-who')})}); loadTasks(id, panel); }
+        catch (e) { fail(e); }
+      };
+    } catch (e) { box.innerHTML = ''; }
+  }
+
   function install() {
     ensurePanel();
     setTimeout(loadMyClientCases, 1500);
@@ -193,7 +226,7 @@
       globalThis.openCase = wrapped;
     }
   }
-  globalThis.caseMembersUi = {url, rows, linksUrl, linkRows, clientHtml, hypHtml};
+  globalThis.caseMembersUi = {url, rows, linksUrl, linkRows, clientHtml, hypHtml, taskHtml};
   if (typeof document !== 'undefined') {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install, {once: true});
     else install();

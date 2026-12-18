@@ -6502,32 +6502,32 @@
         {
           "id": "S8.17",
           "title": "Case collaboration and quality gates",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Assignment, comments, finding review, closure checklist and handover; respect S1.12",
+          "next": "S8.17.04 time records, .05 redaction preview, .06 Kanban, .08 billing records, .09 client portal",
           "acceptance_expansion_2026_12_13": "Case task assignments, reviewer sign-off, client update drafts, expiring controlled access and evidence collection.",
           "subtasks": [
             {
               "id": "S8.17.01",
               "title": "Secure evidence requests",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-18: delivered by S1.12.03 expiring evidence submission links (app/submission_links.py, /submit page); tests backend/tests/test_submission_links.py",
+              "next": "Owner production check"
             },
             {
               "id": "S8.17.02",
               "title": "Client updates",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-18: delivered by S1.12.02 client workspace access with append-only client updates (app/case_clients.py); tests backend/tests/test_case_clients.py",
+              "next": "Owner production check"
             },
             {
               "id": "S8.17.03",
               "title": "Tasks and deadlines",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-18: app/case_tasks.py case tasks with assignee (same workspace), due date, status, case events; viewers read, editors change; 'Tasks and deadlines' panel in the case view; tests backend/tests/test_case_tasks.py, scripts/tests/case_members_ui.test.cjs",
+              "next": "Owner production check"
             },
             {
               "id": "S8.17.04",
@@ -6553,9 +6553,9 @@
             {
               "id": "S8.17.07",
               "title": "Legal deadline calendar",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-18: tasks of kind legal_deadline and GET /api/v1/case-deadlines listing the user's open tasks and legal deadlines across visible cases, overdue first ('Your open deadlines' on the Cases page); dates are entered by the team, never calculated; tests backend/tests/test_case_tasks.py",
+              "next": "Owner production check"
             },
             {
               "id": "S8.17.08",
@@ -10343,21 +10343,21 @@
     "updated": "2026-12-18",
     "total_entries": 540,
     "parent_tasks": 211,
-    "parent_weighted_completion_pct": 49.53,
+    "parent_weighted_completion_pct": 49.67,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 29.93,
+    "v2_parent_weighted_completion_pct": 30.13,
     "subtasks": 329,
-    "subtask_weighted_completion_pct": 7.51,
+    "subtask_weighted_completion_pct": 8.24,
     "parent_status_counts": {
       "ACCEPTED": 60,
       "CODE COMPLETE": 50,
-      "IN PROGRESS": 35,
-      "NOT STARTED": 61,
+      "IN PROGRESS": 36,
+      "NOT STARTED": 60,
       "TESTING": 5
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 31,
-      "NOT STARTED": 281,
+      "CODE COMPLETE": 35,
+      "NOT STARTED": 277,
       "TESTING": 2,
       "IN PROGRESS": 15
     }
