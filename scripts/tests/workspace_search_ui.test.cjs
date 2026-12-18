@@ -25,3 +25,13 @@ test('case board groups by status and offers moves within the four columns', () 
   assert.match(html, /data-move="Z" data-to="pending_review"/);
   assert.match(html, /&lt;z&gt;/);
 });
+
+test('home summary shows counts and highlights overdue tasks', () => {
+  const ctx = {};
+  ctx.globalThis = ctx;
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../../frontend/workspace-search.js'), 'utf8'), ctx);
+  const html = ctx.workspaceSearchUi.homeHtml({cases_by_status: {open: 2}, open_alerts_by_severity: {high: 1}, my_open_tasks: 3, my_overdue_tasks: 1});
+  assert.match(html, /2 open, 0 in progress/);
+  assert.match(html, /open alerts: 1 high/);
+  assert.match(html, /<b>1 overdue<\/b>/);
+});

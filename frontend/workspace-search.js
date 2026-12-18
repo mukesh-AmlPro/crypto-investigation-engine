@@ -67,6 +67,7 @@
     });
     loadSaved(card);
     loadDeadlines(card);
+    loadHome(card);
     const kb = document.createElement('div');
     kb.innerHTML = '<button class="secondary" type="button" data-role="kanban-toggle">Show case board</button><div data-role="kanban" style="margin-top:8px"></div>';
     card.insertBefore(kb, card.querySelector('[data-role="out"]'));
@@ -94,6 +95,22 @@
       }));
     } catch (e) { box.innerHTML = `<div class="message error">${esc(e.message)}</div>`; }
   }
+  // S11.9: investigator home summary (own records only).
+  function homeHtml(h) {
+    const st = h.cases_by_status || {}, al = h.open_alerts_by_severity || {};
+    const sev = ['critical', 'high', 'medium', 'low'].filter(k => al[k]).map(k => `${al[k]} ${k}`).join(', ') || 'none';
+    return `<p class="hint" style="margin:4px 0">Your work: ${esc(st.open || 0)} open, ${esc(st.in_progress || 0)} in progress, ` +
+      `${esc(st.pending_review || 0)} pending review, ${esc(st.closed || 0)} closed cases · open alerts: ${esc(sev)} · ` +
+      `tasks: ${esc(h.my_open_tasks || 0)} open${h.my_overdue_tasks ? ', <b>' + esc(h.my_overdue_tasks) + ' overdue</b>' : ''}</p>`;
+  }
+  async function loadHome(card) {
+    try {
+      const h = await api('/api/v1/home');
+      const box = document.createElement('div');
+      box.innerHTML = homeHtml(h);
+      card.insertBefore(box, card.children[1] || null);
+    } catch (e) { /* summary is optional */ }
+  }
   // S8.17.07: the user's open tasks and legal deadlines across cases, overdue first.
   async function loadDeadlines(card) {
     try {
@@ -107,7 +124,7 @@
       box.querySelectorAll('[data-open-case]').forEach(b => b.addEventListener('click', () => { if (typeof openCase === 'function') openCase(b.dataset.openCase); }));
     } catch (e) { /* none */ }
   }
-  globalThis.workspaceSearchUi = {resultsHtml, kanbanHtml};
+  globalThis.workspaceSearchUi = {resultsHtml, kanbanHtml, homeHtml};
   if (typeof document !== 'undefined') {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(install, 1200), {once: true});
     else setTimeout(install, 1200);

@@ -8345,11 +8345,11 @@
         {
           "id": "S11.9",
           "title": "Investigator home, membership and operational analytics",
-          "status": "NOT STARTED",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Cases, saved search, alerts, recent work, quality/coverage, entitled quota meters, support issues, provider licensing and infrastructure cost monitoring; no fabricated impact claims.",
-          "evidence": "—",
+          "next": "Owner production check",
+          "evidence": "2026-12-18: GET /api/v1/home (app/investigator_home.py): own visible cases by status and recent cases, my open and overdue tasks, open alerts by severity (same visibility as the alert list), saved searches, this month's plan usage; counts only from records; summary line on the Cases page. Tests: backend/tests/test_investigator_home.py, scripts/tests/workspace_search_ui.test.cjs",
           "subtasks": [
             {
               "id": "S11.9.01",
@@ -10343,16 +10343,16 @@
     "updated": "2026-12-18",
     "total_entries": 540,
     "parent_tasks": 211,
-    "parent_weighted_completion_pct": 50.09,
+    "parent_weighted_completion_pct": 50.38,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 30.72,
+    "v2_parent_weighted_completion_pct": 31.12,
     "subtasks": 329,
     "subtask_weighted_completion_pct": 9.15,
     "parent_status_counts": {
       "ACCEPTED": 60,
-      "CODE COMPLETE": 52,
+      "CODE COMPLETE": 53,
       "IN PROGRESS": 35,
-      "NOT STARTED": 59,
+      "NOT STARTED": 58,
       "TESTING": 5
     },
     "subtask_status_counts": {
