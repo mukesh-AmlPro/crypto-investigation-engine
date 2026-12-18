@@ -1333,15 +1333,15 @@
           "wave": "v2",
           "priority": "P1",
           "next": "Verify timestamped licensed sources and missing data",
-          "evidence": "Historical USD quote validation work is present. [PR #448](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/448), exact head `c96c34b577a44fec056e5de1d317b3c7f93e64ed`; six of six exact-head workflows passed ([checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/c96c34b577a44fec056e5de1d317b3c7f93e64ed/checks)). It does not reconstruct balances; source licensing/terms and timestamp/missing-data acceptance remain open; IN PROGRESS. 2026-12-16 exact-head CI refresh for PR #448 (c96c34b577a44fec056e5de1d317b3c7f93e64ed): security success (run 49041362255), frontend success (run 49041362217), commercial success (run 49041362206), browser success (run 49041362191), live network success (run 49041362246), backend success (run 49041362208).; Merged to main 2026-12-17 via integration #492/#493: #448; CI and full backend/UI suites green",
+          "evidence": "Historical USD quote validation work is present. [PR #448](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/448), exact head `c96c34b577a44fec056e5de1d317b3c7f93e64ed`; six of six exact-head workflows passed ([checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/c96c34b577a44fec056e5de1d317b3c7f93e64ed/checks)). It does not reconstruct balances; source licensing/terms and timestamp/missing-data acceptance remain open; IN PROGRESS. 2026-12-16 exact-head CI refresh for PR #448 (c96c34b577a44fec056e5de1d317b3c7f93e64ed): security success (run 49041362255), frontend success (run 49041362217), commercial success (run 49041362206), browser success (run 49041362191), live network success (run 49041362246), backend success (run 49041362208).; Merged to main 2026-12-17 via integration #492/#493: #448; CI and full backend/UI suites green; 2026-12-18: S2.15.01 historical price confidence added (per-row level and reasons, transaction summary, UI column).",
           "acceptance_expansion_2026_12_13": "Historical USD pricing at event time, source confidence and reproducible loss schedules; unknown values explicitly displayed.",
           "subtasks": [
             {
               "id": "S2.15.01",
               "title": "Historical price confidence",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-18: backend/app/intel/usd_value.py rates every priced transfer's historical quote with a deterministic, documented rule (high: quote within 1 h of the transaction and DefiLlama confidence >= 0.9; medium: within 3 h and >= 0.7; otherwise low; a quote without source confidence is at most medium) and returns the reasons that lowered it, plus a per-transaction summary (counts and lowest level) with the method text. Unpriced rows are never rated. The transaction USD panel (frontend/usdvalue.js) shows a Price confidence column and the lowest level. It rates the price estimate only, not the parties or funds. Tests: backend/tests/test_usd_value.py (rule boundaries, row/summary, no-priced case; synthetic fixtures), scripts/tests/test_usd_price_confidence_ui.cjs (rendering, backwards compatibility, escaping).",
+              "next": "Owner production check: open a token transaction's USD panel and confirm the confidence column and lowest level"
             },
             {
               "id": "S2.15.02",
@@ -1667,9 +1667,9 @@
             {
               "id": "S2.17.01",
               "title": "Missing transaction reconciliation",
-              "status": "IN PROGRESS",
-              "evidence": "PR #490 exact head 2bf3ad68580e8de0a7c4bf1b1cf8a729498847ca adds a fetched-row reconciliation ledger: returned rows, malformed/non-object rows, page and cross-history duplicates, filtering, included movements, missing transaction hashes, and accounted/unaccounted rows. The UI limits counts to fetched provider pages and does not claim full chain-history coverage. Focused trace tests: 14 passed/19 deselected; combined backend tests: 42 passed; UI tests: 3 passed; all six exact-head hosted workflows passed. PR remains open/unmerged; production acceptance is pending.",
-              "next": "Await PR #490 review/integration; retain fetched-page scope and verify against authorized production data before acceptance.",
+              "status": "CODE COMPLETE",
+              "evidence": "PR #490 exact head 2bf3ad68580e8de0a7c4bf1b1cf8a729498847ca adds a fetched-row reconciliation ledger: returned rows, malformed/non-object rows, page and cross-history duplicates, filtering, included movements, missing transaction hashes, and accounted/unaccounted rows. The UI limits counts to fetched provider pages and does not claim full chain-history coverage. Focused trace tests: 14 passed/19 deselected; combined backend tests: 42 passed; UI tests: 3 passed; all six exact-head hosted workflows passed. PR remains open/unmerged; production acceptance is pending. Merged to main 2026-12-17 via integration #492/#493 (PR #490) with backend trace tests in CI; status reconciled to CODE COMPLETE on 2026-12-18.",
+              "next": "Owner production check on an authorized real trace; keep the fetched-page scope (no full chain-history claim).",
               "verified_checkpoints": [
                 {
                   "checkpoint_id": "S2.17.01-provider-row-reconciliation-2bf3ad6",
@@ -1744,9 +1744,9 @@
             {
               "id": "S2.17.02",
               "title": "Duplicate fund accounting",
-              "status": "IN PROGRESS",
-              "evidence": "PR #490 exact combined head 2bf3ad68580e8de0a7c4bf1b1cf8a729498847ca differentiates same-transaction transfers using contract, amount/raw amount, kind, and available event/output identifiers while deduplicating overlapping pages and repeated address histories. Combined focused trace tests: 14 passed/19 deselected; backend regression tests: 42 passed; UI tests: 3 passed; all six exact-head hosted workflows passed. PR remains open/unmerged; historical valuation and production verification remain outstanding.",
-              "next": "Await PR #490 review/integration; complete historical value provenance and production verification before acceptance.",
+              "status": "CODE COMPLETE",
+              "evidence": "PR #490 exact combined head 2bf3ad68580e8de0a7c4bf1b1cf8a729498847ca differentiates same-transaction transfers using contract, amount/raw amount, kind, and available event/output identifiers while deduplicating overlapping pages and repeated address histories. Combined focused trace tests: 14 passed/19 deselected; backend regression tests: 42 passed; UI tests: 3 passed; all six exact-head hosted workflows passed. PR remains open/unmerged; historical valuation and production verification remain outstanding. Merged to main 2026-12-17 via integration #492/#493 (PR #490) with backend trace tests in CI; status reconciled to CODE COMPLETE on 2026-12-18.",
+              "next": "Owner production check on an authorized real trace; keep the fetched-page scope (no full chain-history claim).",
               "verified_checkpoints": [
                 {
                   "checkpoint_id": "S2.17.02-distinct-flow-rows-622543d",
@@ -10335,7 +10335,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 24.41,
     "subtasks": 329,
-    "subtask_weighted_completion_pct": 5.14,
+    "subtask_weighted_completion_pct": 5.5,
     "parent_status_counts": {
       "ACCEPTED": 60,
       "CODE COMPLETE": 38,
@@ -10344,10 +10344,10 @@
       "TESTING": 5
     },
     "subtask_status_counts": {
-      "NOT STARTED": 293,
-      "CODE COMPLETE": 17,
-      "IN PROGRESS": 17,
-      "TESTING": 2
+      "NOT STARTED": 292,
+      "CODE COMPLETE": 20,
+      "TESTING": 2,
+      "IN PROGRESS": 15
     }
   }
 }
