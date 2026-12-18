@@ -29,7 +29,7 @@ from app.roles import SUPER_ADMIN
 
 router = APIRouter(prefix="/api/v1/admin/datasets/mbal", tags=["Address intelligence"])
 KAGGLE_URL = "https://www.kaggle.com/api/v1/datasets/download/yidongchaintoolai/mbal-10m-crypto-address-label-dataset"
-KAGGLE_FILE_HOST = "https://storage.googleapis.com"  # Kaggle answers with a redirect to its file store here
+FILE_HOST = "storage.googleapis.com"  # Kaggle answers with a redirect to its file store here (https://storage.googleapis.com)
 MAX_STAGED = 3 * 1024 ** 3          # 3 GB
 MAX_CHUNK = 32 * 1024 * 1024
 KEEP_FREE = 800 * 1024 * 1024       # never fill the volume past this
@@ -82,13 +82,24 @@ def fetch_kaggle(user=Depends(require_roles(SUPER_ADMIN))):
     size = 0
     try:
         with httpx.Client(timeout=600, follow_redirects=False, auth=auth, headers=headers) as client:
-            first = client.get(KAGGLE_URL)  # Kaggle answers with a redirect to a signed file URL; do not send the token there
-            if first.status_code in (401, 403):
-                raise HTTPException(status_code=502, detail="Kaggle refused the token (check it, and accept the dataset's terms on "
-                                                            "kaggle.com if it asks)")
-            target = first.headers.get("location") if first.is_redirect else None
-            if first.is_redirect and not str(target or "").startswith(KAGGLE_FILE_HOST + "/"):
-                raise HTTPException(status_code=502, detail="Kaggle redirected to an unexpected host; nothing downloaded")
+            # Kaggle answers with redirects: hops on www.kaggle.com keep the token, the final signed file URL on Google Cloud
+            # Storage (storage.googleapis.com or a <bucket>.storage.googleapis.com host) is fetched without it.
+            url, first, target = KAGGLE_URL, None, None
+            for _ in range(4):
+                first = client.get(url)
+                if first.status_code in (401, 403):
+                    raise HTTPException(status_code=502, detail="Kaggle refused the token (check it, and accept the dataset's terms on "
+                                                                "kaggle.com if it asks)")
+                if not first.is_redirect:
+                    break
+                nxt = httpx.URL(url).join(first.headers.get("location", ""))
+                if nxt.scheme == "https" and nxt.host == "www.kaggle.com":
+                    url = str(nxt)
+                    continue
+                if nxt.scheme == "https" and (nxt.host == FILE_HOST or nxt.host.endswith("." + FILE_HOST)):
+                    target = str(nxt)
+                    break
+                raise HTTPException(status_code=502, detail=f"Kaggle redirected to an unexpected host ({nxt.host}); nothing downloaded")
         with httpx.Client(timeout=600, follow_redirects=False, headers={"User-Agent": USER_AGENT}) as fclient:
             with (fclient.stream("GET", target) if target else _replay(first)) as resp:
                 if resp.status_code in (401, 403):

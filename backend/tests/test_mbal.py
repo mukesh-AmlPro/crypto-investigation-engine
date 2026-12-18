@@ -39,3 +39,25 @@ def test_kaggle_needs_owner_token(client, monkeypatch):
     monkeypatch.delenv("AMLPRO_KAGGLE_KEY", raising=False)
     r = client.post("/api/v1/admin/datasets/mbal/fetch-kaggle")
     assert r.status_code == 409 and "AMLPRO_KAGGLE_KEY" in r.json()["detail"]
+
+
+def test_kaggle_redirects_token_only_to_kaggle(client, monkeypatch, tmp_path):
+    import httpx
+    seen = []
+    z = _zip()
+
+    def handler(request):
+        seen.append((request.url.host, request.headers.get("authorization")))
+        if request.url.host == "www.kaggle.com" and request.url.path.endswith("label-dataset"):
+            return httpx.Response(302, headers={"location": "/api/v1/datasets/download/x/y?v=1"})
+        if request.url.host == "www.kaggle.com":
+            return httpx.Response(302, headers={"location": "https://kaggle-data-sets.storage.googleapis.com/f.zip?sig=1"})
+        return httpx.Response(200, content=z)
+    real = httpx.Client
+    monkeypatch.setattr(mbal.httpx, "Client", lambda **kw: real(transport=httpx.MockTransport(handler), **kw))
+    monkeypatch.setenv("AMLPRO_KAGGLE_API_TOKEN", "KGAT_test")
+    r = client.post("/api/v1/admin/datasets/mbal/fetch-kaggle")
+    assert r.status_code == 200, r.text
+    assert seen[0] == ("www.kaggle.com", "Bearer KGAT_test") and seen[1][1] == "Bearer KGAT_test"
+    assert seen[2] == ("kaggle-data-sets.storage.googleapis.com", None)
+    client.delete("/api/v1/admin/datasets/mbal/staged")
