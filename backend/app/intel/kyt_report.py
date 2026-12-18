@@ -1,0 +1,180 @@
+"""KYT screening report export (roadmap S7.21.07).
+
+An investigator downloads one of their own saved screenings (an address screening, a transaction screening, or a
+deposit or withdrawal screening) as a report, in JSON or CSV. The report is built only from saved records: nothing is
+screened again and no provider is called. It holds:
+
+- the saved result exactly as it was at screening time, with its reasons, data gaps, methodology version, sanctions list
+  snapshot and (for deposits and withdrawals) the review policy version;
+- the analyst reviews (dispositions) of the same address or transaction that the investigator may see, each marked as
+  recorded before or after the screening;
+- the scope and limits: a screening result is a lead to review, not proof; no direct match does not mean low risk; an
+  incomplete check says what was not read.
+
+The report states a SHA-256 of its own content (computed with that field empty) so a recipient can check it was not
+changed. Downloads need a plan that allows them (owner decision 2026-12-19) and every download is an audit record;
+when the audit record cannot be written, nothing is downloaded.
+"""
+import csv
+import hashlib
+import io
+import json
+from datetime import datetime, timezone
+from typing import Literal
+
+from fastapi import APIRouter, Depends, HTTPException, Path, Query
+from fastapi.responses import Response
+
+from app import audit
+from app.db import connect
+from app.entitlements import download_user
+from app.intel import screening_queue, transaction_screenings, transfer_screenings
+
+router = APIRouter(tags=["Address screening"])
+
+REPORT_VERSION = "kyt-report-1"
+TITLE = "AMLPro KYT screening report"
+GENERAL_LIMITS = [
+    "A screening result is a lead to review, not proof. It does not establish ownership, control or intent.",
+    "No direct match does not mean low risk. It means no match was found in the data AMLPro held at screening time.",
+    "The result is as saved at screening time. Sanctions lists and labelled intelligence may have changed since then.",
+    "Analyst reviews are the investigator's own decisions; they do not change sanctions facts or the screening result.",
+]
+INCOMPLETE = "The address's transactions were not read in this screening, so exposure through its transfers is not covered."
+TABLES = {"address": "screening_results", "transaction": "transaction_screenings",
+          "deposit": "transfer_screenings", "withdrawal": "transfer_screenings"}
+
+
+def _saved(db, kind: str, screening_id: str, user: dict):
+    """The investigator's own saved record of this kind, or None. Other users' records answer like missing ones."""
+    {"address": screening_queue, "transaction": transaction_screenings}.get(kind, transfer_screenings).ensure_schema(db)
+    owner = (screening_id, str(user.get("tenant_id") or "default"), str(user["id"]))
+    row = db.execute(f"SELECT * FROM {TABLES[kind]} WHERE id=? AND tenant_id=? AND user_id=?", owner).fetchone()
+    if row is not None and kind in ("deposit", "withdrawal") and row["direction"] != kind:
+        return None
+    return row
+
+
+def screening_section(kind: str, row) -> tuple[dict, list[str], tuple[str, str]]:
+    """The saved screening as report fields, its extra limits, and the review subject (subject_type, subject_id)."""
+    base = {"kind": kind, "id": row["id"], "network": row["network"], "screened_at": row["created_at"],
+            "result": row["status"], "reasons": json.loads(row["reasons_json"]),
+            "methodology_version": row["methodology_version"],
+            "sanctions_snapshot_id": row["sanctions_snapshot_id"] or "none synced at screening time"}
+    limits = []
+    if kind == "address":
+        complete = bool(row["complete"])
+        base.update({"address": row["address"], "transactions_read": complete, "data_gaps": json.loads(row["gaps_json"])})
+        if not complete:
+            limits.append(INCOMPLETE)
+        if base["data_gaps"]:
+            limits.append("Data gaps at screening time are listed with the screening.")
+        return base, limits, ("address", row["address"])
+    if kind == "transaction":
+        participants = json.loads(row["participants_json"])
+        base.update({"tx_hash": row["tx_hash"], "participants": participants, "result_counts": json.loads(row["counts_json"]),
+                     "participant_limit_reached": bool(row["participants_truncated"]),
+                     "invalid_participants": row["invalid_count"], "transaction_source": row["transaction_source"]})
+        limits.append(transaction_screenings.SCOPE)
+        if row["participants_truncated"]:
+            limits.append("The participant limit was reached, so some participants were not screened.")
+        if row["invalid_count"]:
+            limits.append(f"{row['invalid_count']} participant value(s) were not valid addresses and were not screened.")
+        if len(participants) >= transaction_screenings.MAX_PARTICIPANTS_STORED:
+            limits.append(f"Only the first {transaction_screenings.MAX_PARTICIPANTS_STORED} participant results were "
+                          "saved with the screening.")
+        return base, limits, ("transaction", row["tx_hash"])
+    base.update({"address": row["address"], "tx_hash": row["tx_hash"], "review_required": bool(row["review_required"]),
+                 "screened_addresses": json.loads(row["screened_json"]), "received": json.loads(row["received_json"]),
+                 "policy_version": row["policy_version"]})
+    limits.append(transfer_screenings.DEPOSIT_SCOPE if kind == "deposit" else transfer_screenings.WITHDRAWAL_SCOPE)
+    limits.append(transfer_screenings.NOTE)
+    if kind == "deposit" and row["truncated"]:
+        limits.append(f"More than {transfer_screenings.MAX_SOURCES} senders were found, so some senders were not screened.")
+    if not base["review_required"]:
+        limits.append("'No review required' is not clearance.")
+    subject = ("transaction", row["tx_hash"]) if kind == "deposit" else ("address", row["address"])
+    return base, limits, subject
+
+
+def _reviews(network: str, subject: tuple[str, str], screened_at: str, user: dict) -> list[dict]:
+    """Analyst reviews of the same address or transaction that this user may see (case-linked ones need case access)."""
+    from app.intel.screening import list_screening_dispositions
+    subject_type, subject_id = subject
+    items = list_screening_dispositions(network=network, subject_type=subject_type, subject_id=subject_id, limit=100,
+                                        user=user)["items"]
+    return [{"decision": i["decision"], "rationale": i["rationale"], "analyst": i["analyst_email"],
+             "recorded_at": i["created_at"], "case_id": i["case_id"],
+             "recorded": "after this screening" if i["created_at"] >= screened_at else "before this screening"}
+            for i in items]
+
+
+def digest(report: dict) -> str:
+    """SHA-256 of the report's canonical JSON with ``content_sha256`` empty."""
+    body = {**report, "content_sha256": ""}
+    return hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()).hexdigest()
+
+
+def build(kind: str, row, reviews: list[dict], user: dict, generated_at: str) -> dict:
+    """The report for one saved screening. Pure apart from its inputs: used by the endpoint and the tests."""
+    section, limits, _ = screening_section(kind, row)
+    report = {"title": TITLE, "report_version": REPORT_VERSION, "generated_at": generated_at,
+              "generated_by": str(user.get("email") or ""), "screening": section, "analyst_reviews": reviews,
+              "limitations": GENERAL_LIMITS + limits,
+              "verification": "content_sha256 is the SHA-256 of this report as canonical JSON (keys sorted, no spaces) "
+                              "with content_sha256 set to an empty string.",
+              "content_sha256": ""}
+    report["content_sha256"] = digest(report)
+    return report
+
+
+def _cell(value) -> str:
+    """A CSV cell that a spreadsheet will not run as a formula."""
+    text = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
+    return "'" + text if text[:1] in ("=", "+", "-", "@", "\t", "\r") else text
+
+
+def to_csv(report: dict) -> str:
+    out = io.StringIO()
+    w = csv.writer(out, lineterminator="\n")
+    w.writerow(["section", "field", "value"])
+    for key in ("title", "report_version", "generated_at", "generated_by", "content_sha256", "verification"):
+        w.writerow(["report", key, _cell(report[key])])
+    for key, value in report["screening"].items():
+        if isinstance(value, list):
+            for i, item in enumerate(value, 1):
+                w.writerow(["screening", f"{key}[{i}]", _cell(item)])
+        else:
+            w.writerow(["screening", key, _cell("" if value is None else value)])
+    for i, review in enumerate(report["analyst_reviews"], 1):
+        for key, value in review.items():
+            w.writerow(["analyst_review", f"{i}.{key}", _cell("" if value is None else value)])
+    for i, text in enumerate(report["limitations"], 1):
+        w.writerow(["limitation", str(i), _cell(text)])
+    return out.getvalue()
+
+
+@router.get("/report/{kind}/{screening_id}")
+def kyt_report(kind: Literal["address", "transaction", "deposit", "withdrawal"],
+               screening_id: str = Path(min_length=36, max_length=36, pattern=r"^[0-9a-f-]{36}$"),
+               format: Literal["json", "csv"] = Query(default="json"), user=Depends(download_user)):
+    """Download one of this investigator's saved screenings as a KYT report. Reads saved records only."""
+    generated_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    with connect() as db:
+        row = _saved(db, kind, screening_id, user)
+    if row is None:
+        raise HTTPException(status_code=404, detail="Saved screening not found")
+    _, _, subject = screening_section(kind, row)
+    report = build(kind, row, _reviews(row["network"], subject, row["created_at"], user), user, generated_at)
+    body = json.dumps(report, indent=2, ensure_ascii=False) if format == "json" else to_csv(report)
+    file_sha256 = hashlib.sha256(body.encode()).hexdigest()
+    with connect() as db:  # fail closed: no audit record, no download
+        audit.record(db, "screening.report_exported", actor=user, target_type=f"{kind}_screening", target_id=row["id"],
+                     tenant_id=str(user.get("tenant_id") or "default"),
+                     details={"format": format, "result": row["status"], "network": row["network"],
+                              "content_sha256": report["content_sha256"], "file_sha256": file_sha256,
+                              "analyst_reviews": len(report["analyst_reviews"])})
+    media = "application/json" if format == "json" else "text/csv; charset=utf-8"
+    return Response(body, media_type=media, headers={
+        "Content-Disposition": f'attachment; filename="amlpro-kyt-{kind}-{row["id"][:8]}.{format}"',
+        "X-Content-SHA256": file_sha256, "Cache-Control": "no-store"})

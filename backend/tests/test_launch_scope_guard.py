@@ -60,6 +60,10 @@ def test_screening_routes_are_blockchain_only():
                                     # refused); the history lists the caller's own saved records. No person field.
                                     "/api/v1/intel/screen/deposit", "/api/v1/intel/screen/withdrawal",
                                     "/api/v1/intel/screen/transfer/history",
+                                    # Reviewed 2026-12-19 (S7.21.07): downloads the caller's own saved blockchain address,
+                                    # transaction, deposit or withdrawal screening as a report; it screens nothing and
+                                    # takes no person field (kind, screening_id and format only).
+                                    "/api/v1/intel/screen/report/{kind}/{screening_id}",
                                     # Reviewed 2026-12-11: screens a customer's saved blockchain addresses via /intel/screen;
                                     # a customer record holds no identity data and no person is screened.
                                     "/api/v1/customers/{customer_id}/screen"])

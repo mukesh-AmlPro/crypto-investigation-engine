@@ -75,6 +75,7 @@
       const d = await api(`/api/v1/intel/screen/${direction}`, {method: 'POST',
         body: JSON.stringify(payload(direction, el('stNet').value, el('stTx').value.trim(), el('stAddr').value.trim()))});
       el('stResult').innerHTML = resultHtml(d);
+      if (d.saved && d.saved.status === 'saved') globalThis.screeningReport?.mount(el('stResult'), {kind: d.direction, screening_id: d.saved.id});
       globalThis.screeningQueue?.refresh();
       refreshHistory();
     } catch (err) {
