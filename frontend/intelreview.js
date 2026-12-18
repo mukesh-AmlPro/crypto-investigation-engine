@@ -60,12 +60,19 @@
     }
   }
 
+  // S10.12.01: submitter history next to each submission (guard against intelligence poisoning).
+  function reliabilityHtml(rel) {
+    if (!rel) return '';
+    return `<br><span class="hint">${e(rel.approved)} approved · ${e(rel.rejected)} rejected · ${e(rel.last_24h)} in 24 h</span>` +
+      (rel.warnings || []).map(w => `<br><b>${e(w)}</b>`).join('');
+  }
+
   async function loadQueue() {
     if (!(signedInUser && signedInUser.role === 'super_admin')) return;
     try {
       const d = await api('/api/v1/labels/review-queue');
       const opts = (typeof CLASSIFICATIONS !== 'undefined' ? CLASSIFICATIONS : []).map(c => `<option>${e(c)}</option>`).join('');
-      $('lbQueue').innerHTML = table(['Submitted', 'By', 'Network / address', 'Record', 'Source', 'Decision'], d.items.map(r => [e(fmtTime(r.retrieved_at)), e(r.created_by),
+      $('lbQueue').innerHTML = table(['Submitted', 'By', 'Network / address', 'Record', 'Source', 'Decision'], d.items.map(r => [e(fmtTime(r.retrieved_at)), e(r.created_by) + reliabilityHtml(r.submitter_reliability),
         addrLink(r.network, r.address), `<b>${e(r.label)}</b><br>${e(r.category)} · ${e(r.classification)}${r.entity ? ' · ' + e(r.entity) : ''}<br><span class="hint">${e(r.analyst_notes || '')}</span>`,
         (r.source_url ? `<a class="link" href="${e(r.source_url)}" target="_blank" rel="noopener">${e(r.source)}</a>` : e(r.source)) + `<br><span class="hint">${e(r.evidence_reference || '')}</span>`,
         `<div class="grid" style="gap:6px"><select class="field" data-rqclass="${e(r.id)}"><option value="">Keep ${e(r.classification)}</option>${opts}</select>` +
