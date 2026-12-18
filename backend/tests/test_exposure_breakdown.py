@@ -1,0 +1,29 @@
+"""S7.16 direct exposure percentages on a synthetic TEST FIXTURE sample."""
+from app.intel.exposure_breakdown import breakdown, category
+
+A = "me"
+
+
+def _t(d, cp, amt, asset="USDT"):
+    return {"direction": d, "amount": str(amt), "asset": asset, "timestamp": "2026-03-01T00:00:00Z",
+            "from_address": cp if d == "in" else A, "to_address": A if d == "in" else cp}
+
+
+def test_each_transfer_counted_once_with_denominators():
+    items = [_t("in", "mix", 30), _t("in", "cex", 50), _t("in", "anon", 20), _t("out", "sdn", 10), _t("out", "anon", 30), _t("in", "anon", 1, "ETH")]
+    labels = {"mix": [{"category": "mixer"}, {"category": "exchange"}], "cex": [{"category": "exchange"}]}
+    screens = {"sdn": {"classification": "Confirmed sanctions address match"}}
+    b = breakdown(items, A, labels, screens)
+    src = b["source_of_funds"]["USDT"]
+    assert src["total"] == 100 and src["by_category"]["mixer"]["share_pct"] == 30  # exchange label does not dilute the mixer
+    assert src["by_category"]["service"]["share_pct"] == 50 and src["unknown_share_pct"] == 20
+    assert sum(c["share_pct"] for c in src["by_category"].values()) == 100
+    use = b["use_of_funds"]["USDT"]
+    assert use["by_category"]["sanctioned"]["share_pct"] == 25 and use["unknown_share_pct"] == 75
+    assert b["source_of_funds"]["ETH"]["total"] == 1 and b["exchange_reduces_risk"] is False
+
+
+def test_category_priority():
+    assert category([{"category": "exchange"}], "Potential match") == "sanctioned"
+    assert category([{"category": "gambling"}, {"category": "ransomware"}], None) == "ransomware"
+    assert category([{"category": "note"}], None) == "other-labelled" and category([], None) == "unknown"

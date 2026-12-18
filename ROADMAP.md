@@ -8,11 +8,11 @@ Expanded V2 strategy and acceptance gates: [V2 mission](docs/roadmap/V2_MISSION.
 
 100 researched future-crypto-crime features mapped to existing granular tracker IDs: [feature coverage crosswalk](docs/roadmap/FUTURE_THREAT_FEATURE_COVERAGE.md).
 
-## Overall: 55.78% ▓▓▓▓▓▓░░░░
+## Overall: 55.92% ▓▓▓▓▓▓░░░░
 
 Monochrome progress bars and percentages; status labels indicate verification stage.
 
-ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 71 · IN PROGRESS: 37 · BLOCKED: 0 · NOT STARTED: 38 · total items: 211
+ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 71 · IN PROGRESS: 38 · BLOCKED: 0 · NOT STARTED: 37 · total items: 211
 
 Percentages are calculated from status weights, not estimated: NOT STARTED = 0.00%, IN PROGRESS = 30.00%, BLOCKED = 0.00%, CODE COMPLETE = 60.00%, TESTING = 80.00%, ACCEPTED = 100.00%. Code being complete is not the same as being accepted: ACCEPTED needs CI tests plus a production check with real data.
 
@@ -21,7 +21,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | Wave | Meaning | Items | Progress | Stage |
 |---|---|---|---|---|
 | v1 | Original roadmap: built and accepted in production. | 59 | 100.00% ▓▓▓▓▓▓▓▓▓▓ | Done (accepted in production) |
-| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 152 | 38.62% ▓▓▓▓░░░░░░ | Building |
+| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 152 | 38.82% ▓▓▓▓░░░░░░ | Building |
 
 ## Sections
 
@@ -33,7 +33,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | [S4 AMLPro Explorer](#s4) | 43.33% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 15.00% ▓▓░░░░░░░░ | Started | 5 | 0 | 1 | 3 | 0 | 6 |
 | [S5 AMLPro DeFi](#s5) | 42.50% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 23.33% ▓▓░░░░░░░░ | Started | 3 | 0 | 3 | 1 | 0 | 5 |
 | [S6 AMLPro Monitor](#s6) | 72.11% ▓▓▓▓▓▓▓░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 59.23% ▓▓▓▓▓▓░░░░ | Building | 6 | 1 | 11 | 1 | 0 | 0 |
-| [S7 AMLPro Risk](#s7) | 53.91% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 33.75% ▓▓▓░░░░░░░ | Building | 7 | 0 | 7 | 4 | 0 | 5 |
+| [S7 AMLPro Risk](#s7) | 55.22% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 35.62% ▓▓▓▓░░░░░░ | Building | 7 | 0 | 7 | 5 | 0 | 4 |
 | [S8 AMLPro Cases and workspace](#s8) | 59.50% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 46.00% ▓▓▓▓▓░░░░░ | Building | 5 | 0 | 10 | 3 | 0 | 2 |
 | [S9 AMLPro Assistant and LLM engine](#s9) | 71.43% ▓▓▓▓▓▓▓░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 60.00% ▓▓▓▓▓▓░░░░ | Building | 4 | 0 | 10 | 0 | 0 | 0 |
 | [S10 OSINT engine](#s10) | 49.29% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 40.83% ▓▓▓▓░░░░░░ | Building | 3 | 0 | 6 | 1 | 0 | 4 |
@@ -337,7 +337,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S6.19.04 | v2 | P0 | ↳ Opt-in monitoring after screening | **CODE COMPLETE** | 2026-12-18: every address screening result offers 'Monitor this wallet', which adds a normal watch (existing watchlist API, same validation and ownership) so new activity, risky counterparties and new sanctions designations raise alerts; nothing is watched by default; an existing watch shows 'Already monitored'. Tests: scripts/tests/test_screening_monitor_ui.cjs | Owner production check: screen an address and start monitoring it | — |
 
 <a id="s7"></a>
-## S7 AMLPro Risk: 53.91% · v1 100.00% · v2 33.75% (Building)
+## S7 AMLPro Risk: 55.22% · v1 100.00% · v2 35.62% (Building)
 
 | ID | Wave | Priority | Item | Status | Evidence | Next step | Expanded V2 acceptance / UI requirements |
 |---|---|---|---|---|---|---|---|
@@ -367,10 +367,10 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S7.15.07 | v2 | P1 | ↳ Campaign Financial Crime DNA | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |
 | S7.15.08 | v2 | P1 | ↳ New-wallet uncertainty | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |
 | S7.15.09 | v2 | P1 | ↳ Behavioural baseline profiling | **NOT STARTED** | — | Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
-| S7.16 | v2 | P1 | Advanced exposure and risk propagation safeguards | **NOT STARTED** | — | Directional, time, unknown and cross-chain exposure; extend S3.8 without double counting | Auditable source/use exposure percentages with time/direction/known-vs-unknown denominators and no double-counting. |
-| S7.16.01 | v2 | P1 | ↳ Counterparty exposure categories | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
-| S7.16.02 | v2 | P1 | ↳ Risk percentages | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
-| S7.16.03 | v2 | P1 | ↳ Exchange context never automatically reduces risk | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
+| S7.16 | v2 | P1 | Advanced exposure and risk propagation safeguards | **IN PROGRESS** | 2026-12-18: app/intel/exposure_breakdown.py adds exposure_breakdown to every wallet profile: source (in) and use (out) of funds per asset, each transfer in exactly one category (sanctioned > highest high-risk label > service > other-labelled > unknown), share %, stated denominator, unknown share, period; exchange/service context is its own category and never lowers a share (exchange_reduces_risk false). 'Direct exposure by value' table in the wallet sanctions section. Tests: backend/tests/test_exposure_breakdown.py | S7.16.04 custom risk-tier address lists; cross-chain and time-windowed exposure; owner production check | Auditable source/use exposure percentages with time/direction/known-vs-unknown denominators and no double-counting. |
+| S7.16.01 | v2 | P1 | ↳ Counterparty exposure categories | **CODE COMPLETE** | 2026-12-18: app/intel/exposure_breakdown.py adds exposure_breakdown to every wallet profile: source (in) and use (out) of funds per asset, each transfer in exactly one category (sanctioned > highest high-risk label > service > other-labelled > unknown), share %, stated denominator, unknown share, period; exchange/service context is its own category and never lowers a share (exchange_reduces_risk false). 'Direct exposure by value' table in the wallet sanctions section. Tests: backend/tests/test_exposure_breakdown.py | Owner production check | — |
+| S7.16.02 | v2 | P1 | ↳ Risk percentages | **CODE COMPLETE** | 2026-12-18: app/intel/exposure_breakdown.py adds exposure_breakdown to every wallet profile: source (in) and use (out) of funds per asset, each transfer in exactly one category (sanctioned > highest high-risk label > service > other-labelled > unknown), share %, stated denominator, unknown share, period; exchange/service context is its own category and never lowers a share (exchange_reduces_risk false). 'Direct exposure by value' table in the wallet sanctions section. Tests: backend/tests/test_exposure_breakdown.py | Owner production check | — |
+| S7.16.03 | v2 | P1 | ↳ Exchange context never automatically reduces risk | **CODE COMPLETE** | 2026-12-18: app/intel/exposure_breakdown.py adds exposure_breakdown to every wallet profile: source (in) and use (out) of funds per asset, each transfer in exactly one category (sanctioned > highest high-risk label > service > other-labelled > unknown), share %, stated denominator, unknown share, period; exchange/service context is its own category and never lowers a share (exchange_reduces_risk false). 'Direct exposure by value' table in the wallet sanctions section. Tests: backend/tests/test_exposure_breakdown.py | Owner production check | — |
 | S7.16.04 | v2 | P1 | ↳ Custom risk-tier address lists | **NOT STARTED** | — | Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
 | S7.16.05 | v2 | P1 | ↳ Custom-list counterparty exposure alerts | **NOT STARTED** | — | Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
 | S7.16.06 | v2 | P1 | ↳ Incoming versus outgoing risk comparison | **NOT STARTED** | — | Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
@@ -683,7 +683,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 
 Separate acceptance tracking; no double counting in parent weighted scores. NOT STARTED means granular verification not recorded, not proof of absent code. Preserve parent evidence and require applicable child acceptance before parent acceptance.
 
-Tracked subfeatures: 329 · verification progress: 10.24%
+Tracked subfeatures: 329 · verification progress: 10.79%
 
 Every granular task is listed **inline beneath its V2 parent task** in the corresponding S1–S13 section above; the index below links to each section.
 
