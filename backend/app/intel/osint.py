@@ -384,3 +384,50 @@ async def osint_ip(q: str, user=Depends(get_current_user)):
             section = meta | {"status": "unavailable", "data": None, "error": type(exc).__name__}
     audit.record_standalone("osint.ip_lookup", actor=user, target_type="ip", target_id=ip, details={"status": section["status"]})
     return {"ip": ip, "rdap": section, "note": IP_NOTE}
+
+
+# ------------------------------------------------------------------ S10.8 IOC-to-wallet pivot (source-stated links only)
+IOC_NOTE = ("Threat-intelligence evidence, kept separate from blockchain attribution: shown only where ThreatFox itself lists "
+            "this exact address as an indicator. It links the address to the reported malware campaign, not to a person.")
+
+
+def parse_wallet_ioc(d: dict, address: str) -> list[dict]:
+    if (d or {}).get("query_status") != "ok":
+        return []
+    out = []
+    for r in d.get("data") or []:
+        if isinstance(r, dict) and str(r.get("ioc", "")).strip() == address:   # exact match only, never partial
+            out.append({"ioc_type": str(r.get("ioc_type") or "")[:40], "threat_type": str(r.get("threat_type") or "")[:40],
+                        "malware": str(r.get("malware_printable") or "")[:80], "confidence": r.get("confidence_level"),
+                        "first_seen": r.get("first_seen"), "last_seen": r.get("last_seen"),
+                        "reference": str(r.get("reference") or "")[:300] or None,
+                        "threatfox_id": r.get("id"), "tags": [str(t)[:30] for t in (r.get("tags") or [])][:10]})
+    return out
+
+
+@router.get("/wallet-ioc")
+async def osint_wallet_ioc(address: str, user=Depends(get_current_user)):
+    address = address.strip()
+    if not (20 <= len(address) <= 130) or not re.fullmatch(r"[A-Za-z0-9:]+", address):
+        raise HTTPException(status_code=422, detail="Enter a wallet address")
+    _check_rate(user)
+    meta = {"source": "ThreatFox (abuse.ch): indicators of compromise", "url": "https://threatfox-api.abuse.ch/api/v1/",
+            "retrieved_at": now(), "terms_note": ABUSECH_NOTE}
+    key = os.getenv("AMLPRO_ABUSECH_AUTH_KEY", "").strip()
+    if "threatfox" in disabled_sources():
+        section = meta | {"status": "disabled", "data": None}
+    elif not key:
+        section = meta | {"status": "not_configured", "data": None,
+                          "hint": "The Super Admin can add a free abuse.ch Auth-Key in Control centre → Data providers."}
+    else:
+        try:
+            async with httpx.AsyncClient(timeout=TIMEOUT, headers={"User-Agent": "AMLPro-OSINT/1"}) as client:
+                r = await client.post("https://threatfox-api.abuse.ch/api/v1/", json={"query": "search_ioc", "search_term": address},
+                                      headers={"Auth-Key": key})
+                r.raise_for_status()
+                section = meta | {"status": "ok", "data": parse_wallet_ioc(r.json(), address)}
+        except (httpx.HTTPError, ValueError, KeyError, TypeError) as exc:
+            section = meta | {"status": "unavailable", "data": None, "error": type(exc).__name__}
+    audit.record_standalone("osint.wallet_ioc_lookup", actor=user, target_type="address", target_id=address[:130],
+                            details={"status": section["status"], "matches": len(section.get("data") or [])})
+    return {"address": address, "threatfox": section, "note": IOC_NOTE}
