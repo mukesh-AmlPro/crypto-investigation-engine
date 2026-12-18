@@ -8009,20 +8009,21 @@
         {
           "id": "S10.13",
           "title": "Threat sharing interoperability",
-          "status": "NOT STARTED",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P2",
-          "next": "Approved STIX import/export, source permissions and aggregate crime trends",
+          "next": "Owner production check; aggregate crime trends stay in Analytics",
           "acceptance_expansion_2026_12_13": "Permission-checked STIX/CSV sharing and case redaction before any export.",
           "subtasks": [
             {
               "id": "S10.13.01",
               "title": "Approved sharing groups",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-18: app/intel/threat_sharing.py STIX 2.1: export (POST /api/v1/intel/sharing/export) of the workspace's own approved sourced labels and risk tiers only (imported third-party datasets and private notes excluded), each indicator TLP-marked with the standard STIX TLP marking definitions and no wider than the chosen group's ceiling, audited; import (POST .../import, 2 MB, 500 indicators) turns x-crypto-wallet indicators into pending UNVERIFIED submissions for Super Admin review. Sharing groups approved by the Super Admin only (POST .../groups, RBAC matrix). 'Share indicators (STIX 2.1)' card on the Address labels page; nothing is sent anywhere by AMLPro. Tests: backend/tests/test_threat_sharing.py, scripts/tests/test_sharing_ui.cjs",
+              "next": "Owner production check"
             }
-          ]
+          ],
+          "evidence": "2026-12-18: app/intel/threat_sharing.py STIX 2.1: export (POST /api/v1/intel/sharing/export) of the workspace's own approved sourced labels and risk tiers only (imported third-party datasets and private notes excluded), each indicator TLP-marked with the standard STIX TLP marking definitions and no wider than the chosen group's ceiling, audited; import (POST .../import, 2 MB, 500 indicators) turns x-crypto-wallet indicators into pending UNVERIFIED submissions for Super Admin review. Sharing groups approved by the Super Admin only (POST .../groups, RBAC matrix). 'Share indicators (STIX 2.1)' card on the Address labels page; nothing is sent anywhere by AMLPro. Tests: backend/tests/test_threat_sharing.py, scripts/tests/test_sharing_ui.cjs"
         },
         {
           "id": "S10.14",
@@ -10306,21 +10307,21 @@
     "updated": "2026-12-18",
     "total_entries": 540,
     "parent_tasks": 211,
-    "parent_weighted_completion_pct": 55.92,
+    "parent_weighted_completion_pct": 56.21,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 38.82,
+    "v2_parent_weighted_completion_pct": 39.21,
     "subtasks": 329,
-    "subtask_weighted_completion_pct": 11.16,
+    "subtask_weighted_completion_pct": 11.34,
     "parent_status_counts": {
       "ACCEPTED": 60,
-      "CODE COMPLETE": 71,
+      "CODE COMPLETE": 72,
       "IN PROGRESS": 38,
-      "NOT STARTED": 37,
+      "NOT STARTED": 36,
       "TESTING": 5
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 51,
-      "NOT STARTED": 261,
+      "CODE COMPLETE": 52,
+      "NOT STARTED": 260,
       "TESTING": 2,
       "IN PROGRESS": 15
     }
