@@ -8275,10 +8275,10 @@
         {
           "id": "S11.6",
           "title": "Quality metrics: time to first finding, trace accuracy, alert latency, false-positive rate, monitoring reliability",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P2",
-          "next": "S11.6.03 rule effectiveness dashboard",
+          "next": "Owner production check of the Control centre quality tables once real alerts have outcomes",
           "subtasks": [
             {
               "id": "S11.6.01",
@@ -8297,9 +8297,9 @@
             {
               "id": "S11.6.03",
               "title": "Rule effectiveness dashboard",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-18: alert_outcomes.register adds per alert type resolved count and median hours to resolve (from the alerts' own timestamps) next to confirmed/false-positive outcomes; 'Alert rule effectiveness' table (90 days) in the Control centre overview; risk-rule effectiveness on recent screenings already available via the S6.16 backtest. Tests: backend/tests/test_alert_outcomes.py::test_rule_effectiveness_median_hours_to_resolve",
+              "next": "Owner production check in the Control centre"
             }
           ]
         },
@@ -10336,21 +10336,21 @@
     "updated": "2026-12-18",
     "total_entries": 540,
     "parent_tasks": 211,
-    "parent_weighted_completion_pct": 47.25,
+    "parent_weighted_completion_pct": 47.39,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 26.78,
+    "v2_parent_weighted_completion_pct": 26.97,
     "subtasks": 329,
-    "subtask_weighted_completion_pct": 6.41,
+    "subtask_weighted_completion_pct": 6.6,
     "parent_status_counts": {
       "ACCEPTED": 60,
-      "CODE COMPLETE": 42,
-      "IN PROGRESS": 35,
+      "CODE COMPLETE": 43,
+      "IN PROGRESS": 34,
       "NOT STARTED": 69,
       "TESTING": 5
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 25,
-      "NOT STARTED": 287,
+      "CODE COMPLETE": 26,
+      "NOT STARTED": 286,
       "TESTING": 2,
       "IN PROGRESS": 15
     }
