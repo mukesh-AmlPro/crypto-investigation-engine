@@ -21,6 +21,7 @@
       '<div class="message hidden" data-skyt-msg role="status"></div>';
     let root = host;
     if (box) { box.innerHTML = html; host.appendChild(box); root = box; } else { host.innerHTML += html; }
+    globalThis.screeningDecision?.mount(host, subject);
     const msg = root.querySelector('[data-skyt-msg]');
     const say = (text, kind) => { msg.textContent = text; msg.className = `message ${kind}`; };
     for (const format of FORMATS) {

@@ -6014,7 +6014,7 @@
           "wave": "v2",
           "priority": "P0",
           "next": "Wallet, transaction, deposit and withdrawal screening with explainable factors, source/use categories, screening history, unknown-vs-low, case evidence, disposition and API quotas.",
-          "evidence": "#406 f14fc627 covers the unknown-result presentation for wallet and transaction screening. Broader KYT integration remains open. 2026-12-16 current-head verification: PR #406 remains open/draft at `f14fc627012fc1b5e5cf0137eb37f750ef6c2fe1`; all six exact-head workflows pass (backend 49122659808, live 49122659784, frontend 49122659816, commercial 49122659773, security 49122659718, browser 49122659730). PR remains unmerged; broader KYT integration remains open. Status unchanged. 2026-12-18: S7.21.13 risk-ranked screening queue merged, with saved address screening history (see subtask); 2026-12-18: S7.21.12 bulk screening from CSV and documents merged (see subtask); 2026-12-18: S7.21.02 transaction screening history and transaction-level result merged (see subtask); 2026-12-18: S7.21.06 saved screenings added to cases as evidence (see subtask); 2026-12-18: S7.21.03 deposit screening and S7.21.04 withdrawal screening merged (see subtasks)",
+          "evidence": "#406 f14fc627 covers the unknown-result presentation for wallet and transaction screening. Broader KYT integration remains open. 2026-12-16 current-head verification: PR #406 remains open/draft at `f14fc627012fc1b5e5cf0137eb37f750ef6c2fe1`; all six exact-head workflows pass (backend 49122659808, live 49122659784, frontend 49122659816, commercial 49122659773, security 49122659718, browser 49122659730). PR remains unmerged; broader KYT integration remains open. Status unchanged. 2026-12-18: S7.21.13 risk-ranked screening queue merged, with saved address screening history (see subtask); 2026-12-18: S7.21.12 bulk screening from CSV and documents merged (see subtask); 2026-12-18: S7.21.02 transaction screening history and transaction-level result merged (see subtask); 2026-12-18: S7.21.06 saved screenings added to cases as evidence (see subtask); 2026-12-18: S7.21.03 deposit screening and S7.21.04 withdrawal screening merged (see subtasks); 2026-12-19: S7.21.08 disposition and S7.21.09 four-eyes risk decision record merged (see subtasks)",
           "subtasks": [
             {
               "id": "S7.21.01",
@@ -6068,16 +6068,16 @@
             {
               "id": "S7.21.08",
               "title": "Disposition",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-19: backend/app/intel/kyt_decisions.py POST /api/v1/intel/screen/decisions records a disposition on one of the investigator's own saved screenings (address, transaction, deposit or withdrawal): hold, escalate, reject or accept risk and proceed under the organisation's own procedure, with a required reason. The saved result, reasons and limits are copied into the record with a SHA-256 of that snapshot, so the decision stays bound to what was known at screening time. Records are append-only (database triggers) and each is an audit record in the same transaction. The decision does not change the screening result, sanctions facts or labels, and AMLPro does not credit, block or release funds. The subject-level confirm/reject/escalate reviews of S7.10 remain unchanged. Decision form under every saved screening (with the KYT report buttons) in frontend/screening-decision.js. Tests: backend/tests/test_kyt_decisions.py (7), scripts/tests/test_screening_decision_ui.cjs (4). Synthetic fixtures only; production check pending.",
+              "next": "Owner production check: record a hold and a reject on a saved deposit screening and confirm the audit entries."
             },
             {
               "id": "S7.21.09",
               "title": "Analyst-approved risk decision record",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-19: four-eyes risk decision record (backend/app/intel/kyt_decisions.py). Accepting risk on any result other than a complete 'No Direct Match Found', or on a deposit or withdrawal that required review, is refused unless a second, active user of the same organisation is named; any other decision may name one. The named approver (never the analyst; other users and organisations get 404) sees the saved snapshot under 'Decisions awaiting your approval' on the Screening page and approves or declines once with a comment (POST /decisions/{id}/approval, 409 on a second outcome or a snapshot whose SHA-256 no longer matches). Until then the decision reads 'awaiting approval'. Decisions and approval states are added to the KYT report (report version kyt-report-2, JSON and formula-safe CSV). Tests: backend/tests/test_kyt_decisions.py and test_kyt_report.py; UI test scripts/tests/test_screening_decision_ui.cjs. Synthetic fixtures only; production check pending.",
+              "next": "Owner production check: accept risk on a finding with a second investigator approving; confirm the KYT report lists the approval."
             },
             {
               "id": "S7.21.10",
@@ -10315,7 +10315,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 41.78,
     "subtasks": 329,
-    "subtask_weighted_completion_pct": 16.08,
+    "subtask_weighted_completion_pct": 16.44,
     "parent_status_counts": {
       "ACCEPTED": 60,
       "CODE COMPLETE": 76,
@@ -10324,8 +10324,8 @@
       "NOT STARTED": 27
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 78,
-      "NOT STARTED": 234,
+      "CODE COMPLETE": 80,
+      "NOT STARTED": 232,
       "TESTING": 2,
       "IN PROGRESS": 15
     }
