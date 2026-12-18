@@ -7579,10 +7579,11 @@
         {
           "id": "S9.8",
           "title": "Report narrative drafting with citations into the STR draft",
-          "status": "NOT STARTED",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Draft only from cited evidence; analyst approves"
+          "next": "Owner production check",
+          "evidence": "2026-12-18: app/narrative_draft.py GET /api/v1/cases/{id}/narrative-draft: fixed-template (no AI) narrative where every sentence cites a recorded item ([F#] verified facts, [A#] automated findings, [U#] unverified items worded as such, [E] evidence held, [D] decision); hypotheses and analyst notes excluded; gaps listed; the analyst edits and saves it as their own conclusion ('Narrative draft' panel); never filed. Tests: backend/tests/test_narrative_draft.py"
         },
         {
           "id": "S9.9",
@@ -10349,16 +10350,16 @@
     "updated": "2026-12-18",
     "total_entries": 540,
     "parent_tasks": 211,
-    "parent_weighted_completion_pct": 52.65,
+    "parent_weighted_completion_pct": 52.94,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 34.28,
+    "v2_parent_weighted_completion_pct": 34.67,
     "subtasks": 329,
     "subtask_weighted_completion_pct": 10.06,
     "parent_status_counts": {
       "ACCEPTED": 60,
-      "CODE COMPLETE": 61,
+      "CODE COMPLETE": 62,
       "IN PROGRESS": 35,
-      "NOT STARTED": 50,
+      "NOT STARTED": 49,
       "TESTING": 5
     },
     "subtask_status_counts": {
