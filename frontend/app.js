@@ -278,13 +278,25 @@ $('enrollConfirm').addEventListener('click',async()=>{
 $('enrollDone').addEventListener('click',async()=>{$('recoveryCodes').textContent='';await bootAuthenticatedWorkspace();});
 $('enrollCancel').addEventListener('click',async()=>{await bootAuthenticatedWorkspace();});
 $('logoutButton').addEventListener('click',async()=>{try{await api('/api/v1/auth/logout',{method:'POST'});}catch{}signedInUser=null;$('loginPassword').value='';$('loginMessage').classList.add('hidden');showAuth('login');});
+// Owner decision 2026-12-19: downloads need the Pro plan. The server enforces it; this only labels the buttons so
+// Free users know before they click.
+const DOWNLOAD_BUTTONS=['wPdf','wCsv','wJson','hdDownload','snJson','scCsv','scTxCsv','fcPng','fcCsv','fcPdf','fcJson','gPng','gJson','crPdf','crJson'];
+function markDownloadButtons(allowed){
+ DOWNLOAD_BUTTONS.forEach(id=>{const b=document.getElementById(id);if(!b)return;
+  if(b.dataset.origTitle===undefined)b.dataset.origTitle=b.title||'';
+  b.dataset.proOnly=allowed?'':'1';b.title=allowed?b.dataset.origTitle:'Pro plan: downloads are not included in Free access';
+  let tag=b.querySelector('.pro-tag');if(!allowed&&!tag){tag=document.createElement('span');tag.className='pro-tag';tag.textContent=' · Pro';b.append(tag);}
+  if(allowed&&tag)tag.remove();});
+}
 async function refreshEntitlements(){
  try{
   const d=await api('/api/v1/entitlements/me');
   const metrics=[['Wallet searches',d.usage.wallet_searches],['Transaction searches',d.usage.transaction_searches]];
   $('planUsage').innerHTML='<div class="sectionhead"><div><h2>Plan and monthly usage</h2><small>'+escapeHtml(d.plan.toUpperCase())+' · UTC period '+escapeHtml(d.period)+'</small></div><button class="btn secondary" id="planUsageRefresh" type="button">Refresh usage</button><span class="tag live">'+(d.plan==='free'?'Free access':'Administrator-assigned plan')+'</span></div>'+
    metrics.map(([name,v])=>{const percent=v.unlimited?0:v.limit?Math.min(100,((v.used+v.reserved)/v.limit)*100):0;return '<div style="margin:10px 0"><div class="formrow" style="justify-content:space-between"><strong>'+name+'</strong><span class="muted">'+v.used+' used · '+(v.unlimited?'no limit':v.remaining+' remaining / '+v.limit)+'</span></div><div style="height:7px;background:#33281a;border-radius:8px;overflow:hidden"><div style="height:100%;width:'+percent+'%;background:var(--cyan)"></div></div>'+(v.reserved?'<small class="muted">'+v.reserved+' in progress</small>':'')+'</div>';}).join('')+
-   '<p class="hint">'+escapeHtml(d.message)+' Usage resets on the first day of each UTC month.</p>';
+   '<p class="hint">'+escapeHtml(d.message)+' Usage resets on the first day of each UTC month.</p>'+
+   (d.capabilities&&!d.capabilities.downloads_and_reports?'<p class="notice">Downloads and reports (PDF, CSV, Excel, JSON) are part of the Pro plan. You can search and view every result on screen.</p>':'');
+  markDownloadButtons(!d.capabilities||d.capabilities.downloads_and_reports);
  }catch(e){$('planUsage').innerHTML='<div class="message error">'+escapeHtml(e.message)+'</div><button class="btn secondary" id="planUsageRefresh" type="button">Retry usage</button>';}
 }
 async function refreshMfaStatus(){

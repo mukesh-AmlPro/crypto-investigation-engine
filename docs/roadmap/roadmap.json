@@ -366,8 +366,8 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Plan badge and upgrade hint next to download buttons; owner production check",
-          "evidence": "2026-12-19 (owner decision): server-enforced download gate — entitlements.download_user/require_download_plan return 402 for Free users on every download and report (wallet PDF and CSV, history CSV/Excel/PDF, canvas PDF, case report PDF/JSON/STR facts, evidence graph GraphML, investigation export, evidence manifest, STIX export and the audit record every browser-side download needs); Super Admin never blocked; capability matrix per plan in /api/v1/entitlements/me and the admin plan list; Investigators can no longer browse imported datasets (label search limited to their workspace's labels, dataset labels only for one exact address). Tests: backend/tests/test_download_plan_gate.py",
+          "next": "Owner assigns Pro to investigators who should download; owner production check with a Free account",
+          "evidence": "2026-12-19 (owner decision): server-enforced download gate — entitlements.download_user/require_download_plan return 402 for Free users on every download and report (wallet PDF and CSV, history CSV/Excel/PDF, canvas PDF, case report PDF/JSON/STR facts, evidence graph GraphML, investigation export, evidence manifest, STIX export and the audit record every browser-side download needs); Super Admin never blocked; capability matrix per plan in /api/v1/entitlements/me and the admin plan list; Investigators can no longer browse imported datasets (label search limited to their workspace's labels, dataset labels only for one exact address). Tests: backend/tests/test_download_plan_gate.py; download buttons marked '· Pro' with an explanation for Free users and a notice in Plan and monthly usage (frontend/app.js markDownloadButtons); live check 2026-12-19: Free downloads off, Pro on, Super Admin unrestricted",
           "subtasks": [
             {
               "id": "S1.18.01",
