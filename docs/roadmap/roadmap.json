@@ -10076,11 +10076,11 @@
         {
           "id": "S13.4",
           "title": "Advanced search and query builder across wallets, transactions, entities, dates and indicators",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P2",
-          "next": "Search screen in the workspace UI; transaction and entity search",
-          "evidence": "2026-12-18: app/workspace_search.py: POST /api/v1/search across the user's visible cases, case notes, own saved investigations and exact-address labels with text, network, case status and date filters (50 per type, same visibility rule as the case list incl. shared members); per-user saved queries (filters only) with run and delete. Tests: backend/tests/test_workspace_search.py"
+          "next": "Owner production check; transaction and entity search remain future scope",
+          "evidence": "2026-12-18: app/workspace_search.py: POST /api/v1/search across the user's visible cases, case notes, own saved investigations and exact-address labels with text, network, case status and date filters (50 per type, same visibility rule as the case list incl. shared members); per-user saved queries (filters only) with run and delete. Tests: backend/tests/test_workspace_search.py; 2026-12-18 UI: 'Search your work' panel on the Cases page (text, network, status, date filters; grouped results open the case; saved searches run with one click), frontend/workspace-search.js, test scripts/tests/workspace_search_ui.test.cjs"
         },
         {
           "id": "S13.5",
@@ -10342,15 +10342,15 @@
     "updated": "2026-12-18",
     "total_entries": 540,
     "parent_tasks": 211,
-    "parent_weighted_completion_pct": 49.1,
+    "parent_weighted_completion_pct": 49.24,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 29.34,
+    "v2_parent_weighted_completion_pct": 29.54,
     "subtasks": 329,
     "subtask_weighted_completion_pct": 7.51,
     "parent_status_counts": {
       "ACCEPTED": 60,
-      "CODE COMPLETE": 48,
-      "IN PROGRESS": 36,
+      "CODE COMPLETE": 49,
+      "IN PROGRESS": 35,
       "NOT STARTED": 62,
       "TESTING": 5
     },
