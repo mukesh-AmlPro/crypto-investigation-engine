@@ -310,19 +310,34 @@
     } catch (err) { notify(err.message, 'error'); button.disabled = false; button.textContent = 'Read missed transfers'; }
   }
 
+  // S9.12: fixed triage checklist for the alert type, shown in the alert's comment area.
+  function triageHtml(d) {
+    const list = xs => '<ul style="margin:4px 0 8px 18px">' + (xs || []).map(x => `<li>${e(x)}</li>`).join('') + '</ul>';
+    return `<p><b>Why this alert:</b> ${e(d.why)}</p><b>Verify first</b>${list(d.verify)}<b>Do not</b>${list(d.do_not)}` +
+      `<b>Preserve</b>${list(d.preserve)}<p><b>Escalate:</b> ${e(d.escalate)}</p><p class="hint">${e(d.note)}</p>` +
+      `<div class="formrow"><span class="hint">Record the outcome:</span>` +
+      ['confirmed', 'false_positive', 'undetermined'].map(o => `<button class="btn secondary" type="button" data-outcome="${o}" data-outcome-alert="${e(d.alert_id)}">` +
+        ({confirmed: 'Confirmed', false_positive: 'False positive', undetermined: "Can't tell"}[o]) + '</button>').join('') + '</div>';
+  }
+
+  // S11.6.01: analyst outcome for the false-positive register.
+  document.addEventListener('click', async ev => {
+    const b = ev && ev.target && ev.target.closest && ev.target.closest('[data-outcome]');
+    if (!b) return;
+    let reason = '';
+    if (b.dataset.outcome === 'false_positive') { reason = (prompt('Why is this a false positive?') || '').trim(); if (reason.length < 5) return; }
+    try {
+      await api(`/api/v1/monitoring/alerts/${encodeURIComponent(b.dataset.outcomeAlert)}/outcome`, {method: 'PUT', body: JSON.stringify({outcome: b.dataset.outcome, reason})});
+      notify('Outcome recorded.', 'success');
+    } catch (err) { notify(err.message, 'error'); }
+  });
+
   // S6.18: which channels received the alert, attempts and pending retries.
   function deliverySummary(d) {
     const rows = d.deliveries || [];
     if (!rows.length) return 'No channel delivery for this alert (in-app only, or below every channel\'s severity).';
     return rows.map(x => x.channel + ': ' + (x.delivered_at ? 'delivered' : x.next_retry_at ? 'failed, retry at ' + x.next_retry_at : 'failed (' + x.status + ')') +
       ' after ' + x.attempts + ' attempt(s)').join(' · ');
-  }
-
-  // S9.12: fixed triage checklist for the alert type, shown in the alert's comment area.
-  function triageHtml(d) {
-    const list = xs => '<ul style="margin:4px 0 8px 18px">' + (xs || []).map(x => `<li>${e(x)}</li>`).join('') + '</ul>';
-    return `<p><b>Why this alert:</b> ${e(d.why)}</p><b>Verify first</b>${list(d.verify)}<b>Do not</b>${list(d.do_not)}` +
-      `<b>Preserve</b>${list(d.preserve)}<p><b>Escalate:</b> ${e(d.escalate)}</p><p class="hint">${e(d.note)}</p>`;
   }
 
   async function alertAction(id, act) {
