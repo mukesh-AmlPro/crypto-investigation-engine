@@ -8,11 +8,11 @@ Expanded V2 strategy and acceptance gates: [V2 mission](docs/roadmap/V2_MISSION.
 
 100 researched future-crypto-crime features mapped to existing granular tracker IDs: [feature coverage crosswalk](docs/roadmap/FUTURE_THREAT_FEATURE_COVERAGE.md).
 
-## Overall: 55.50% ▓▓▓▓▓▓░░░░
+## Overall: 55.78% ▓▓▓▓▓▓░░░░
 
 Monochrome progress bars and percentages; status labels indicate verification stage.
 
-ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 70 · IN PROGRESS: 37 · BLOCKED: 0 · NOT STARTED: 39 · total items: 211
+ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 71 · IN PROGRESS: 37 · BLOCKED: 0 · NOT STARTED: 38 · total items: 211
 
 Percentages are calculated from status weights, not estimated: NOT STARTED = 0.00%, IN PROGRESS = 30.00%, BLOCKED = 0.00%, CODE COMPLETE = 60.00%, TESTING = 80.00%, ACCEPTED = 100.00%. Code being complete is not the same as being accepted: ACCEPTED needs CI tests plus a production check with real data.
 
@@ -21,7 +21,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | Wave | Meaning | Items | Progress | Stage |
 |---|---|---|---|---|
 | v1 | Original roadmap: built and accepted in production. | 59 | 100.00% ▓▓▓▓▓▓▓▓▓▓ | Done (accepted in production) |
-| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 152 | 38.22% ▓▓▓▓░░░░░░ | Building |
+| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 152 | 38.62% ▓▓▓▓░░░░░░ | Building |
 
 ## Sections
 
@@ -33,7 +33,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | [S4 AMLPro Explorer](#s4) | 43.33% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 15.00% ▓▓░░░░░░░░ | Started | 5 | 0 | 1 | 3 | 0 | 6 |
 | [S5 AMLPro DeFi](#s5) | 42.50% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 23.33% ▓▓░░░░░░░░ | Started | 3 | 0 | 3 | 1 | 0 | 5 |
 | [S6 AMLPro Monitor](#s6) | 72.11% ▓▓▓▓▓▓▓░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 59.23% ▓▓▓▓▓▓░░░░ | Building | 6 | 1 | 11 | 1 | 0 | 0 |
-| [S7 AMLPro Risk](#s7) | 51.30% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 30.00% ▓▓▓░░░░░░░ | Building | 7 | 0 | 6 | 4 | 0 | 6 |
+| [S7 AMLPro Risk](#s7) | 53.91% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 33.75% ▓▓▓░░░░░░░ | Building | 7 | 0 | 7 | 4 | 0 | 5 |
 | [S8 AMLPro Cases and workspace](#s8) | 59.50% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 46.00% ▓▓▓▓▓░░░░░ | Building | 5 | 0 | 10 | 3 | 0 | 2 |
 | [S9 AMLPro Assistant and LLM engine](#s9) | 71.43% ▓▓▓▓▓▓▓░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 60.00% ▓▓▓▓▓▓░░░░ | Building | 4 | 0 | 10 | 0 | 0 | 0 |
 | [S10 OSINT engine](#s10) | 49.29% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 40.83% ▓▓▓▓░░░░░░ | Building | 3 | 0 | 6 | 1 | 0 | 4 |
@@ -337,7 +337,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S6.19.04 | v2 | P0 | ↳ Opt-in monitoring after screening | **CODE COMPLETE** | 2026-12-18: every address screening result offers 'Monitor this wallet', which adds a normal watch (existing watchlist API, same validation and ownership) so new activity, risky counterparties and new sanctions designations raise alerts; nothing is watched by default; an existing watch shows 'Already monitored'. Tests: scripts/tests/test_screening_monitor_ui.cjs | Owner production check: screen an address and start monitoring it | — |
 
 <a id="s7"></a>
-## S7 AMLPro Risk: 51.30% · v1 100.00% · v2 30.00% (Building)
+## S7 AMLPro Risk: 53.91% · v1 100.00% · v2 33.75% (Building)
 
 | ID | Wave | Priority | Item | Status | Evidence | Next step | Expanded V2 acceptance / UI requirements |
 |---|---|---|---|---|---|---|---|
@@ -357,7 +357,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S7.13 | v2 | P0 | Attribution correction centre: report a wrong label, review queue, versioned labels, notify users who relied on it | **CODE COMPLETE** | Merged to main 2026-12-17 via integration #492/#493: #464, #472; CI and full backend/UI suites green | Production check with a signed-in owner | — |
 | S7.13.01 | v2 | P0 | ↳ Entity attribution dispute and appeal tracking | **IN PROGRESS** | Backend PR #464 exact head `8ec10b24b473856562b3e293084643e7bc8a66f6` records append-only entity-label appeals; only the original reporter may appeal a resolved report, and Super Admin dispositions do not mutate source labels or risk. Focused current-head tests passed 20/20 (1 warning), full backend suite 1,146/1 warning, and all six exact-head workflows passed (49845475905, 49845475732, 49845475840, 49845475599, 49845475675, 49845475591). UI PR #472 exact head `62dc45b7eb13ba793fa2025c363faea93227f375` adds reporter/admin controls; local feature-branch UI suite passed 12/12 and syntax/compile/diff checks passed. No hosted run exists because it targets the backend feature branch. Both PRs remain open/unmerged; controlled risk reevaluation and production acceptance remain. S7.13.01 stays IN PROGRESS. Checkpoint 2026-12-16T22:26:45+00:00: `62dc45b7eb13ba793fa2025c363faea93227f375`; 3 local checks passed; CI not_run (PR #472 targets feature branch feature/s7-13-attribution-dispute-intake. No hosted workflows are attached to exact head 62dc45b7eb13ba793fa2025c363faea93227f375.). Verified dependent UI PR #472 against current backend base PR #464 at 8ec10b24b473856562b3e293084643e7bc8a66f6; the current backend base is an ancestor of the UI head. Dispute/label-usage backend regressions passed 13/13 and UI tests passed 12/12. PR #472 has no hosted workflow run on this feature-base head. Risk reevaluation, integration and production acceptance remain; subtask remains IN PROGRESS. | Implement controlled, explainable risk reevaluation for assessments affected by reviewed label changes; keep history immutable; finish dependent UI/CI and production gates. | — |
 | S7.14 | v2 | P2 | Source conflict detection: show both sources when they disagree | **CODE COMPLETE** | Merged to main 2026-12-17 via integration #492/#493: #480, #481; CI and full backend/UI suites green Checkpoint 2026-12-16T22:28:11+00:00: `a8f9a9ce8336cb1ee9960198d7e09b6f255936fa`; 3 local checks passed; CI not_run (PR #481 targets feature branch feat/s7-14-source-category-divergence. No hosted workflows attach to exact head a8f9a9ce8336cb1ee9960198d7e09b6f255936fa. PR #480 dependency at exact head 402cb3be8037c7be2e49263499cc10f4fe2389d4 has six successful hosted workflows, recorded separately in task evidence.). Validated the S7.14 dependency stack. PR #481 UI head includes PR #480 backend exact head 402cb3be8037c7be2e49263499cc10f4fe2389d4 as an ancestor. Backend regressions passed 15/15 and UI tests passed 8/8; all six exact-head hosted workflows on backend PR #480 passed. PR #481 has no hosted workflows on its feature-base head. S7.14 remains IN PROGRESS pending main-targeted integrated checks, review and production verification. | Production check with a signed-in owner | — |
-| S7.15 | v2 | P1 | Financial Crime DNA behavioural profile | **NOT STARTED** | — | Temporal, peer-group, graph, asset preference, velocity and concentration features; explain uncertainty | Explainable risk anatomy with first-funder, category-weighted counterparties, cross-case permission, and data-coverage gaps. |
+| S7.15 | v2 | P1 | Financial Crime DNA behavioural profile | **CODE COMPLETE** | 2026-12-18: app/intel/dna.py behavioural profile added to every wallet profile (behaviour_profile): hour-of-day and weekday activity, night share, asset mix, counterparty count, Herfindahl concentration and top-3 share, transfers per active day, flow by asset, median hours before the next outgoing transfer, plain observations; descriptive only, not a score; 'Profile' line in the wallet behaviour section. Peer-group comparison uses fixed reference ranges, not other customers' data. Tests: backend/tests/test_dna.py | Owner production check | Explainable risk anatomy with first-funder, category-weighted counterparties, cross-case permission, and data-coverage gaps. |
 | S7.15.01 | v2 | P1 | ↳ Risk factor evidence | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
 | S7.15.02 | v2 | P1 | ↳ First funder risk | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
 | S7.15.03 | v2 | P1 | ↳ Authorised cross-case indicators | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
