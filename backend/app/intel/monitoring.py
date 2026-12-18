@@ -70,6 +70,8 @@ ALERT_TYPES.update({"dormant_reactivated": "medium", "velocity_spike": "medium",
                     "correlated_alerts": "high"})
 # S6.13 expanded watch targets (app.intel.watch_targets).
 ALERT_TYPES.update({"stablecoin_frozen": "critical", "stablecoin_unfrozen": "low", "new_risky_approval": "high"})
+# S6.17 crime early warning (app.intel.early_warning).
+ALERT_TYPES.update({"counterparty_flagged_illicit": "high", "watched_address_flagged": "critical"})
 PAGE_SIZE = 50
 BSC_EVENT_NETWORK = "bnb-smart-chain"
 BSC_WS_DEFAULT = "wss://bsc-rpc.publicnode.com"
