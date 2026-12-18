@@ -217,6 +217,21 @@ function exposureBreakdownHtml(b) {
   return '<p class="hint"><b>Direct exposure by value</b></p>' + table(['Direction', 'Asset', 'Denominator', 'Share by category'], rows) + winHtml +
     `<p class="hint">${esc(b.note)}</p>`;
 }
+// S3.22: first funder and exchange endpoints
+function fundingHtml(p) {
+  const f = p.first_funder, ex = p.exchange_endpoints || [];
+  let h = '';
+  if (f) h += `<p><b>${f.scope.startsWith('first') ? 'First funder' : 'Earliest funder in sample'}:</b> ${addrLink(p.network, f.address)} ` +
+    `<span class="hint">${esc(f.amount)} ${esc(f.asset)} on ${esc(fmtTime(f.timestamp))}</span>` +
+    (f.sanctions_match ? ' <span class="badge b-bad">sanctions match</span>' : '') +
+    (f.labels.length ? ` <span class="hint">${f.labels.map(l => esc(l.label)).join(', ')}</span>` : '') +
+    `<br><span class="hint">${esc(f.scope)}. ${esc(f.note)}</span></p>`;
+  if (ex.length) h += '<p class="hint"><b>Exchange endpoints</b> (where a preservation or information request could go)</p>' +
+    table(['Address', 'Exchange', 'Deposits from wallet', 'Withdrawals to wallet', 'Label confidence'],
+      ex.map(x => [addrLink(p.network, x.address), esc(x.exchange.join(', ')), x.deposits_from_wallet, x.withdrawals_to_wallet,
+        `<span class="badge ${x.confidence === 'high' ? '' : 'b-warn'}">${esc(x.confidence)}</span> <span class="hint">${esc(x.basis)}</span>`]));
+  return h;
+}
 // S7.17.01: the workspace's own review policy
 function policyCheckHtml(c) {
   if (!c) return '';
@@ -284,7 +299,7 @@ function renderWallet(p) {
       : `<span class="${sancClass(ex.classification)}">${esc(ex.classification)}</span>`) + `</p>` +
     (ex.direct_sanctioned.length ? table(['Counterparty', 'Result', 'Entity'], ex.direct_sanctioned.map(d => [addrLink(p.network, d.address), esc(d.classification), esc(d.entities.join(', '))])) : '') +
     (ex.direct_high_risk.length ? '<p class="hint">High-risk labelled counterparties:</p>' + table(['Counterparty', 'Labels'], ex.direct_high_risk.map(d => [addrLink(p.network, d.address), esc(d.labels.join(', '))])) : '') +
-    policyCheckHtml(p.policy_check) + exposureBreakdownHtml(p.exposure_breakdown) + workspaceTierHtml(p.workspace_risk_tier) +
+    policyCheckHtml(p.policy_check) + fundingHtml(p) + exposureBreakdownHtml(p.exposure_breakdown) + workspaceTierHtml(p.workspace_risk_tier) +
     `<p class="hint">${esc(ex.indirect)}</p>` +
     (p.trace_exposure ? renderTraceExposure(p.network, p.trace_exposure) :
       '<button class="btn secondary" type="button" id="wTraceExposure">Calculate indirect exposure (2-hop trace)</button><p class="hint">Optional additional public-source history queries. This does not establish ownership or complete history.</p>') +

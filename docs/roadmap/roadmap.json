@@ -2574,46 +2574,46 @@
         {
           "id": "S3.22",
           "title": "Investigator source/use-of-funds productivity",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "First-funder card, risk category inflow/outflow, exchange endpoint confidence, private tags and graph templates; reuse S3.15/S7.16 and attach graph evidence.",
-          "evidence": "—",
+          "next": "Graph templates with attached graph evidence; owner production check",
+          "evidence": "2026-12-18: app/intel/funding.py first_funder(): sender of the earliest incoming transfer, called 'first funder' only when the full history was read, otherwise 'earliest funder in the sample'; with tx hash, amount, labels and sanctions result; shown on the wallet page. Tests: backend/tests/test_funding.py; 2026-12-18: source and use of funds by risk category per asset with stated denominators and 30/90/365-day windows (S7.16 exposure_breakdown, PRs #593/#600), shown on every wallet profile; 2026-12-18: funding.exchange_endpoints(): exchange-labelled counterparties with deposit/withdrawal counts, assets and a label confidence (high: officially confirmed/independently verified or 2+ sources; medium: stated medium/high confidence; low otherwise) with its basis; never lowers risk. Tests: backend/tests/test_funding.py; 2026-12-18: existing — USER-ADDED NOTE labels are workspace-private (tenant-scoped, not used for risk, never exported by S10.13 STIX sharing); workspace risk tiers (S7.16.04) add private policy tags",
           "subtasks": [
             {
               "id": "S3.22.01",
               "title": "First funder",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-18: app/intel/funding.py first_funder(): sender of the earliest incoming transfer, called 'first funder' only when the full history was read, otherwise 'earliest funder in the sample'; with tx hash, amount, labels and sanctions result; shown on the wallet page. Tests: backend/tests/test_funding.py",
+              "next": "Owner production check"
             },
             {
               "id": "S3.22.02",
               "title": "Source of funds",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-18: source and use of funds by risk category per asset with stated denominators and 30/90/365-day windows (S7.16 exposure_breakdown, PRs #593/#600), shown on every wallet profile",
+              "next": "Owner production check"
             },
             {
               "id": "S3.22.03",
               "title": "Use of funds",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-18: source and use of funds by risk category per asset with stated denominators and 30/90/365-day windows (S7.16 exposure_breakdown, PRs #593/#600), shown on every wallet profile",
+              "next": "Owner production check"
             },
             {
               "id": "S3.22.04",
               "title": "Exchange endpoint confidence",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-18: funding.exchange_endpoints(): exchange-labelled counterparties with deposit/withdrawal counts, assets and a label confidence (high: officially confirmed/independently verified or 2+ sources; medium: stated medium/high confidence; low otherwise) with its basis; never lowers risk. Tests: backend/tests/test_funding.py",
+              "next": "Owner production check"
             },
             {
               "id": "S3.22.05",
               "title": "Private wallet tags",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-18: existing — USER-ADDED NOTE labels are workspace-private (tenant-scoped, not used for risk, never exported by S10.13 STIX sharing); workspace risk tiers (S7.16.04) add private policy tags",
+              "next": "Owner production check"
             },
             {
               "id": "S3.22.06",
@@ -10307,21 +10307,21 @@
     "updated": "2026-12-18",
     "total_entries": 540,
     "parent_tasks": 211,
-    "parent_weighted_completion_pct": 56.35,
+    "parent_weighted_completion_pct": 56.49,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 39.41,
+    "v2_parent_weighted_completion_pct": 39.61,
     "subtasks": 329,
-    "subtask_weighted_completion_pct": 12.25,
+    "subtask_weighted_completion_pct": 13.16,
     "parent_status_counts": {
       "ACCEPTED": 60,
       "CODE COMPLETE": 72,
-      "IN PROGRESS": 39,
-      "NOT STARTED": 35,
+      "IN PROGRESS": 40,
+      "NOT STARTED": 34,
       "TESTING": 5
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 57,
-      "NOT STARTED": 255,
+      "CODE COMPLETE": 62,
+      "NOT STARTED": 250,
       "TESTING": 2,
       "IN PROGRESS": 15
     }

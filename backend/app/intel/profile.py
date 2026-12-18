@@ -6,7 +6,7 @@ from decimal import Decimal, InvalidOperation
 from app.chains.base import CACHE, ChainError, NotSupported, now_iso
 from app.chains.registry import get_adapter
 from app.db import connect
-from app.intel import dna, exposure_breakdown, risk_tiers, assistant, behaviour, incidents, risk, risk_history, sanctions
+from app.intel import dna, exposure_breakdown, funding, risk_tiers, assistant, behaviour, incidents, risk, risk_history, sanctions
 from app.intel.labels import labels_for
 
 HIGH_RISK = set(risk.HIGH_RISK_CATEGORIES) - {"gambling"}
@@ -198,6 +198,8 @@ async def build_profile(network: str, address: str, pages: int = 2, tenant_id: s
         "behaviour_profile": dna.profile(items, a),
         "exposure_breakdown": exposure_breakdown.breakdown(items, a, cp_labels, cp_screens, tier_map),
         "workspace_risk_tier": tier_map.get(a),
+        "first_funder": funding.first_funder(items, a, bool(coverage.get("complete_history")), cp_labels, cp_screens),
+        "exchange_endpoints": funding.exchange_endpoints(items, a, cp_labels),
         "defi_exposure": defi_exposure(result["counterparties"]),
         "incident_matches": incident_matches,
         "risk": risk.wallet_risk(sanctions=screen, exposure=exposure, behaviour=beh, labels=own_labels, counterparty_labels=cp_labels,
