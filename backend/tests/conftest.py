@@ -19,6 +19,8 @@ def isolated_storage(tmp_path, monkeypatch):
     chain_base._BREAKER.clear()
     monkeypatch.setenv("AMLPRO_CASES_DB_PATH", str(tmp_path / "isolated.sqlite3"))
     monkeypatch.setenv("ENVIRONMENT", "development")
+    # Older export tests run as Free users; the plan gate itself is tested in test_download_plan_gate.py.
+    monkeypatch.setenv("AMLPRO_TEST_ALLOW_FREE_DOWNLOADS", "1")
     for name in ("AMLPRO_EVIDENCE_DIR", "AMLPRO_AUDIT_CHECKPOINT_DIR", "AMLPRO_ENCRYPTION_KEY",
                  "AMLPRO_AUDIT_SIGNING_KEY", "AMLPRO_MFA_REQUIRED_ROLES", "AMLPRO_API_RATE_LIMIT_PER_MINUTE",
                  "AMLPRO_EVIDENCE_SCANNER", "AMLPRO_EVIDENCE_SCAN_REQUIRED", "AMLPRO_ENCRYPTION_KEYS_PREVIOUS",

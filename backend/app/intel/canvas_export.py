@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field
 
 from app import audit
 from app.auth import get_current_user
+from app.entitlements import download_user
 from app.intel.reports import canonical_hash
 
 router = APIRouter(prefix="/intel/canvas", tags=["Fund flow canvas export"])
@@ -136,7 +137,7 @@ def build_pdf(c: CanvasIn, user_email: str) -> tuple[bytes, str]:
 
 
 @router.post("/pdf")
-def canvas_pdf(payload: CanvasIn, user=Depends(get_current_user)):
+def canvas_pdf(payload: CanvasIn, user=Depends(download_user)):
     if not payload.nodes:
         raise HTTPException(status_code=422, detail="The canvas is empty")
     body, digest = build_pdf(payload, user["email"])

@@ -26,6 +26,7 @@ from pydantic import BaseModel, Field
 
 from app import audit, platform_settings
 from app.auth import get_current_user
+from app.entitlements import download_user
 from app.chains.base import now_iso
 from app.chains.registry import ORDER, UnknownNetwork, get_adapter
 from app.chains.validation import InvalidAddress
@@ -416,7 +417,7 @@ async def preview(req: HistoryRequest, user=Depends(get_current_user)):
 
 
 @router.post("/export")
-async def export(req: ExportRequest, user=Depends(get_current_user)):
+async def export(req: ExportRequest, user=Depends(download_user)):
     with connect() as db:
         max_addresses = platform_settings.get("history_max_addresses_per_request", db)
         pages = platform_settings.get("history_max_pages_per_address", db)

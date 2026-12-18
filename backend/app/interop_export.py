@@ -15,6 +15,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import Response
 
 from app.auth import get_current_user
+from app.entitlements import download_user
 from app.db import connect
 
 router = APIRouter(prefix="/api/v1/workspace/investigations", tags=["Personal workspace"])
@@ -77,7 +78,7 @@ def to_graphml(g: dict, title: str) -> str:
 
 
 @router.get("/{iid}/export")
-def export_investigation(iid: str, format: str = Query(default="graphml", pattern="^(graphml|json)$"), user=Depends(get_current_user)):
+def export_investigation(iid: str, format: str = Query(default="graphml", pattern="^(graphml|json)$"), user=Depends(download_user)):
     from app import audit
     from app.intel.workspace import get_investigation
     item = get_investigation(iid, user)

@@ -21,7 +21,7 @@ from app.intel.label_usage import (label_ids_from_nodes,
 from app.intel.profile import build_profile, summarise
 from app.intel.trace import trace as run_trace
 from app.intel.evm_execution import trace_evm_execution
-from app.entitlements import reserve as reserve_search, finish as finish_search
+from app.entitlements import download_user, reserve as reserve_search, finish as finish_search
 
 router = APIRouter(prefix="/intel", tags=["Investigation intelligence"])
 NET = Path(..., pattern=r"^[a-z0-9-]{2,40}$")
@@ -182,7 +182,7 @@ async def recipient_check(network: str = NET, address: str = Path(..., min_lengt
 
 @router.get("/wallet/{network}/{address}/transfers.csv")
 async def wallet_csv(network: str = NET, address: str = Path(..., min_length=2, max_length=130),
-                     pages: int = Query(default=2, ge=1, le=6), user=Depends(get_current_user)):
+                     pages: int = Query(default=2, ge=1, le=6), user=Depends(download_user)):
     reservation = reserve_search(user, "wallet_searches")
     try:
         profile = await _guard(build_profile(network, address, pages, user.get("tenant_id", "default")))
@@ -539,7 +539,7 @@ class ReportIn(BaseModel):
 
 
 @router.post("/reports/wallet")
-async def wallet_report(payload: ReportIn, user=Depends(get_current_user)):
+async def wallet_report(payload: ReportIn, user=Depends(download_user)):
     tenant = user.get("tenant_id", "default")
     reservation = reserve_search(user, "wallet_searches")
     try:

@@ -85,6 +85,9 @@ def build(db, case) -> dict:
 
 @router.get("/{case_id}/evidence-graph")
 def evidence_graph(case_id: str, format: str = Query(default="json", pattern="^(json|graphml)$"), user=Depends(get_current_user)):
+    if format == "graphml":
+        from app.entitlements import require_download_plan
+        require_download_plan(user)
     from app.case_management import ensure_case, record_event
     from app.interop_export import to_graphml
     with connect() as db:

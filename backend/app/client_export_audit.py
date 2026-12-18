@@ -13,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app import audit
 from app.auth import get_current_user
+from app.entitlements import download_user
 from app.db import connect
 
 router = APIRouter(prefix="/api/v1/audit", tags=["Audit Trail"])
@@ -44,7 +45,7 @@ class ClientExportEvent(BaseModel):
 
 
 @router.post("/client-exports")
-def record_client_export(payload: ClientExportEvent, current=Depends(get_current_user)):
+def record_client_export(payload: ClientExportEvent, current=Depends(download_user)):
     """Record a client assertion that a local export download was initiated."""
     if not _SHA256.fullmatch(payload.content_sha256):
         raise HTTPException(status_code=422, detail="Export metadata is invalid")

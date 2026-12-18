@@ -402,12 +402,24 @@ def get_labels(network: str, address: str, user=Depends(get_current_user)):
 @router.get("")
 def search_labels(q: str | None = Query(default=None, max_length=100), category: str | None = None,
                   limit: int = Query(default=100, ge=1, le=500), user=Depends(get_current_user)):
+    exact = False
     clauses, params = ["active=1", "(tenant_id IS NULL OR tenant_id=?)"], [user.get("tenant_id", "default")]
     # Approved records for everyone; Investigators also see their own pending/rejected submissions.
     clauses.append("(review_status='approved' OR created_by=?)" if user["role"] != SUPER_ADMIN else "1=1")
     if user["role"] != SUPER_ADMIN:
         params.append(user["email"])
-    if q:
+    # Owner decision 2026-12-19: the imported datasets (sanctions lists, GraphSense, BitcoinHeist and other shared labels) are not
+    # browsable by Investigators. They see shared labels only for one exact address they look up; free-text search and listing
+    # cover their own workspace's labels. The Super Admin can browse everything.
+    if user["role"] != SUPER_ADMIN:
+        exact = bool(q) and " " not in q.strip() and len(q.strip()) >= 25
+        if exact:
+            clauses.append("address IN (?,?)")
+            params += [q.strip(), q.strip().lower()]
+        else:
+            clauses.append("tenant_id=?")
+            params.append(user.get("tenant_id", "default"))
+    if q and user["role"] == SUPER_ADMIN or (q and user["role"] != SUPER_ADMIN and not exact):
         clauses.append("(address LIKE ? OR label LIKE ?)")
         params += [f"%{q}%", f"%{q}%"]
     if category:
