@@ -397,8 +397,9 @@ async def trace(network: str, seed: str, *, direction: str = "forward", max_hops
     result["completeness"] = completeness.check(result, adapter.family)
     from app.intel.destinations import summarise
     result["destinations"] = summarise(result)
-    from app.intel.dead_ends import classify
+    from app.intel.dead_ends import classify, path_evidence
     result["dead_ends"] = classify(result)
+    path_evidence(result)
     return result
 
 

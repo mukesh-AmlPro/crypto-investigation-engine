@@ -57,3 +57,22 @@ def classify(trace: dict) -> dict:
     return {"endpoints": sorted(out, key=lambda x: (x["hop"] or 0, x["address"])), "counts": counts,
             "artificial_endpoints": artificial,
             "note": "Explains where and why the trace stopped. It does not show where the funds finally are."}
+
+
+def path_evidence(trace: dict, max_edges_per_hop: int = 5) -> None:
+    """S3.15.04: attach to each exposure the transfers along its path, hop by hop (tx hash, amount, asset, time), so the
+    reader can open every step. Edges are those the trace observed between the two addresses in either direction;
+    more than one transfer per hop is listed (up to max_edges_per_hop) because the trace does not decide which one
+    carried the funds."""
+    edges = trace.get("edges") or []
+    by_pair: dict[tuple, list] = {}
+    for e in edges:
+        by_pair.setdefault((e.get("from"), e.get("to")), []).append(e)
+    for x in trace.get("exposures") or []:
+        path, steps = x.get("path") or [], []
+        for a, b in zip(path, path[1:]):
+            found = by_pair.get((a, b), []) + by_pair.get((b, a), [])
+            found = sorted(found, key=lambda e: str(e.get("timestamp") or ""))
+            steps.append({"from": a, "to": b, "transfers": [{k: e.get(k) for k in ("tx_hash", "amount", "asset", "timestamp", "direction")}
+                                                            for e in found[:max_edges_per_hop]], "more": max(0, len(found) - max_edges_per_hop)})
+        x["path_evidence"] = steps
