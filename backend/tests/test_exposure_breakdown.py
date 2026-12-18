@@ -39,3 +39,12 @@ def test_time_windows_exclude_old_and_undated():
                                               "sanctioned_or_high_risk_pct": 40.0, "unknown_pct": 60.0}
     assert w[365]["by_direction_asset"][0]["sanctioned_or_high_risk_pct"] == 70.0 and w[30]["undated_transfers_excluded"] == 1
     assert w[90]["by_direction_asset"][0]["transfers"] == 2
+
+
+def test_sub_entity_shares_within_a_category():
+    items = [_t("out", "b1", 60), _t("out", "b2", 30), _t("out", "o1", 10)]
+    labels = {"b1": [{"category": "exchange", "entity": "TEST FIXTURE ExA"}], "b2": [{"category": "exchange", "entity": "TEST FIXTURE ExA"}],
+              "o1": [{"category": "exchange", "label": "TEST FIXTURE ExB hot wallet"}]}
+    svc = breakdown(items, A, labels, {})["use_of_funds"]["USDT"]["by_category"]["service"]
+    assert list(svc["by_entity"]) == ["TEST FIXTURE ExA", "TEST FIXTURE ExB hot wallet"]
+    assert svc["by_entity"]["TEST FIXTURE ExA"]["share_pct"] == 90.0

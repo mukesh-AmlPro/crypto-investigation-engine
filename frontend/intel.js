@@ -203,7 +203,8 @@ function exposureBreakdownHtml(b) {
   for (const [side, label] of [['source_of_funds', 'Source (in)'], ['use_of_funds', 'Use (out)']]) {
     for (const [asset, s] of Object.entries(b[side] || {})) {
       const cats = Object.entries(s.by_category).sort((x, y) => y[1].value - x[1].value)
-        .map(([c, v]) => `${esc(c)} ${v.share_pct === null ? '—' : esc(v.share_pct) + '%'}`).join(' · ');
+        .map(([c, v]) => `${esc(c)} ${v.share_pct === null ? '—' : esc(v.share_pct) + '%'}` +
+          (v.by_entity ? ' <span class="hint">(' + Object.entries(v.by_entity).slice(0, 3).map(([n, x]) => `${esc(n)} ${esc(x.share_pct)}%`).join(', ') + ')</span>' : '')).join(' · ');
       rows.push([esc(label), esc(asset), esc(s.total) + ` <span class="hint">(${esc(s.transfers)} transfers)</span>`, cats]);
     }
   }
