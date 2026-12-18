@@ -27,3 +27,15 @@ def test_category_priority():
     assert category([{"category": "exchange"}], "Potential match") == "sanctioned"
     assert category([{"category": "gambling"}, {"category": "ransomware"}], None) == "ransomware"
     assert category([{"category": "note"}], None) == "other-labelled" and category([], None) == "unknown"
+
+
+def test_time_windows_exclude_old_and_undated():
+    from datetime import datetime, timezone
+    now = datetime(2026, 12, 18, tzinfo=timezone.utc)
+    items = [{**_t("in", "mix", 40), "timestamp": "2026-12-10T00:00:00Z"}, {**_t("in", "anon", 60), "timestamp": "2026-12-01T00:00:00Z"},
+             {**_t("in", "mix", 100), "timestamp": "2026-03-01T00:00:00Z"}, {**_t("in", "anon", 5), "timestamp": None}]
+    w = {x["days"]: x for x in breakdown(items, A, {"mix": [{"category": "mixer"}]}, {}, now=now)["windows"]}
+    assert w[30]["by_direction_asset"][0] == {"direction": "in", "asset": "USDT", "transfers": 2, "total": 100.0,
+                                              "sanctioned_or_high_risk_pct": 40.0, "unknown_pct": 60.0}
+    assert w[365]["by_direction_asset"][0]["sanctioned_or_high_risk_pct"] == 70.0 and w[30]["undated_transfers_excluded"] == 1
+    assert w[90]["by_direction_asset"][0]["transfers"] == 2

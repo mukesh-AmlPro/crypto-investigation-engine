@@ -7,9 +7,12 @@ asset, because amounts of different assets cannot be added without prices. Each 
 period covered and how much of the value is unknown. Exchange or other service context never lowers any share or
 the risk score; it is shown as its own category only. Direct (1-hop) only; indirect exposure needs a trace.
 """
+from datetime import datetime, timedelta, timezone
+
 from app.intel.risk import HIGH_RISK_CATEGORIES, SERVICE_CATEGORIES
 
-METHODOLOGY = "exposure-breakdown-1 (2026-12-18)"
+METHODOLOGY = "exposure-breakdown-2 (2026-12-18)"
+WINDOWS_DAYS = (30, 90, 365)
 SANCTION_HITS = ("Confirmed sanctions address match", "Potential match")
 
 
@@ -32,10 +35,11 @@ def category(labels: list[dict], sanction: str | None) -> str:
     return "other-labelled" if cats else "unknown"
 
 
-def breakdown(items: list[dict], address: str, cp_labels: dict, cp_screens: dict, tiers: dict | None = None) -> dict:
+def breakdown(items: list[dict], address: str, cp_labels: dict, cp_screens: dict, tiers: dict | None = None,
+              now: datetime | None = None) -> dict:
     own = address.lower()
     out = {"source_of_funds": {}, "use_of_funds": {}}
-    times = []
+    times, tagged = [], []
     for t in items:
         d = t.get("direction")
         if d not in ("in", "out"):
@@ -55,6 +59,7 @@ def breakdown(items: list[dict], address: str, cp_labels: dict, cp_screens: dict
         c["transfers"] += 1
         if t.get("timestamp"):
             times.append(str(t["timestamp"]))
+        tagged.append((t, d, cat, v))
     for side in out.values():
         for asset, s in side.items():
             tot = s["total"]
@@ -65,6 +70,43 @@ def breakdown(items: list[dict], address: str, cp_labels: dict, cp_screens: dict
             s["denominator"] = f"all sampled {'incoming' if side is out['source_of_funds'] else 'outgoing'} {asset} value with a counterparty"
             s["unknown_share_pct"] = s["by_category"].get("unknown", {}).get("share_pct", 0.0 if tot else None)
     return {"methodology": METHODOLOGY, "hops": 1, "period": [min(times), max(times)] if times else None, **out,
+            "windows": windows(tagged, now),
             "exchange_reduces_risk": False,
             "note": ("Direct exposure in the sampled history only, each transfer counted once. Service context (for example an "
                      "exchange) is shown separately and never lowers risk. Unknown means no label, not clean. Leads, not proof.")}
+
+
+def _ts(v):
+    try:
+        d = datetime.fromisoformat(str(v).replace("Z", "+00:00"))
+        return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
+    except (TypeError, ValueError):
+        return None
+
+
+def windows(tagged: list, now: datetime | None = None) -> list[dict]:
+    """S7.16: the same shares over the last 30, 90 and 365 days (by value, per direction and asset). Transfers without a
+    timestamp are left out of every window and counted, so a window never looks cleaner than its data."""
+    now = now or datetime.now(timezone.utc)
+    undated = sum(1 for t, *_ in tagged if _ts(t.get("timestamp")) is None)
+    res = []
+    for days in WINDOWS_DAYS:
+        since = now - timedelta(days=days)
+        agg: dict = {}
+        for t, d, cat, v in tagged:
+            ts = _ts(t.get("timestamp"))
+            if ts is None or ts < since:
+                continue
+            a = agg.setdefault(("in" if d == "in" else "out", str(t.get("asset") or "?")), {"total": 0.0, "risky": 0.0, "unknown": 0.0, "transfers": 0})
+            a["total"] += v
+            a["transfers"] += 1
+            if cat == "sanctioned" or cat in HIGH_RISK_CATEGORIES:
+                a["risky"] += v
+            elif cat == "unknown":
+                a["unknown"] += v
+        res.append({"days": days, "since": since.isoformat(), "undated_transfers_excluded": undated,
+                    "by_direction_asset": [{"direction": k[0], "asset": k[1], "transfers": a["transfers"], "total": round(a["total"], 8),
+                                            "sanctioned_or_high_risk_pct": round(100 * a["risky"] / a["total"], 2) if a["total"] else None,
+                                            "unknown_pct": round(100 * a["unknown"] / a["total"], 2) if a["total"] else None}
+                                           for k, a in sorted(agg.items())]})
+    return res
