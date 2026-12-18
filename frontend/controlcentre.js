@@ -29,6 +29,18 @@
       (c.last_refused_at ? ' (last ' + e(c.last_refused_at) + ')' : '') + '</p><p class="hint">' + e(c.note || '') + '</p>';
   }
 
+  // S11.6.03: per alert type, analyst outcomes and time to resolve (90 days).
+  function ruleEffectivenessHtml(r) {
+    if (!r || !Array.isArray(r.items)) return '';
+    const pct = v => v === null || v === undefined ? '—' : Math.round(v * 100) + '%';
+    return '<h3>Alert rule effectiveness · last ' + e(r.days) + ' days</h3>' + (r.items.length ? table(
+      ['Alert type', 'Raised', 'Confirmed', 'False positive', 'No outcome', 'False-positive rate', 'Median hours to resolve'],
+      r.items.map(i => [e(i.alert_type.replace(/_/g, ' ')), e(i.raised), e(i.confirmed), e(i.false_positive), e(i.without_outcome),
+        i.false_positive_rate === null ? '<span class="hint">' + e(i.rate_note) + '</span>' : e(pct(i.false_positive_rate)),
+        e(i.median_hours_to_resolve === null ? '—' : i.median_hours_to_resolve)])) : '<p class="hint">No alerts in this window.</p>') +
+      '<p class="hint">' + e(r.note || '') + '</p>';
+  }
+
   // S11.6.02: every capacity limit with its effective value, the variable that changes it, and usage where measured.
   function capacityRegisterHtml(items) {
     if (!Array.isArray(items) || !items.length) return '';
@@ -81,7 +93,7 @@
         sanctions_addresses: s.active_addresses, sanctions_last_update: s.last_successful_update ? fmtTime(s.last_successful_update) : 'never',
         sanctions_data_stale: s.stale ? 'yes — update from OFAC' : 'no', audit_entries: d.audit.entries,
         last_audit_checkpoint: d.audit.last_checkpoint_at ? fmtTime(d.audit.last_checkpoint_at) : 'none'}) +
-        '<p class="hint"><a class="link" href="#sanctions">Sanctions data →</a></p>' + providerLimitsHtml(d.provider_limits) + capacityHtml(d.capacity) + latencyHtml(d.alert_latency) + capacityRegisterHtml(d.capacity_register);
+        '<p class="hint"><a class="link" href="#sanctions">Sanctions data →</a></p>' + providerLimitsHtml(d.provider_limits) + capacityHtml(d.capacity) + latencyHtml(d.alert_latency) + capacityRegisterHtml(d.capacity_register) + ruleEffectivenessHtml(d.rule_effectiveness);
       $('ccBackup').innerHTML = kv({backup_folder: b.folder, backups_found: b.found,
         latest_backup: b.latest ? `${b.latest.name} (${fmtTime(b.latest.created_at)}, integrity ${b.latest.integrity}, audit chain ${b.latest.audit_chain_valid ? 'valid' : 'not verified'})` : 'none',
         ...d.retention}) + `<p class="hint">${e(b.note)} Create a backup on the server with: py start_amlpro.py backup</p>`;
