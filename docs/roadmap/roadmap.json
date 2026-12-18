@@ -5843,7 +5843,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Cross-chain and time-windowed exposure; owner production check",
+          "next": "Cross-chain exposure (needs bridge-linked traces); owner production check",
           "acceptance_expansion_2026_12_13": "Auditable source/use exposure percentages with time/direction/known-vs-unknown denominators and no double-counting.",
           "subtasks": [
             {
@@ -5889,7 +5889,7 @@
               "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             }
           ],
-          "evidence": "2026-12-18: app/intel/exposure_breakdown.py adds exposure_breakdown to every wallet profile: source (in) and use (out) of funds per asset, each transfer in exactly one category (sanctioned > highest high-risk label > service > other-labelled > unknown), share %, stated denominator, unknown share, period; exchange/service context is its own category and never lowers a share (exchange_reduces_risk false). 'Direct exposure by value' table in the wallet sanctions section. Tests: backend/tests/test_exposure_breakdown.py"
+          "evidence": "2026-12-18: app/intel/exposure_breakdown.py adds exposure_breakdown to every wallet profile: source (in) and use (out) of funds per asset, each transfer in exactly one category (sanctioned > highest high-risk label > service > other-labelled > unknown), share %, stated denominator, unknown share, period; exchange/service context is its own category and never lowers a share (exchange_reduces_risk false). 'Direct exposure by value' table in the wallet sanctions section. Tests: backend/tests/test_exposure_breakdown.py; time windows (exposure-breakdown-2): last 30/90/365 days per direction and asset with sanctioned-or-high-risk and unknown value shares and stated denominators; undated transfers excluded and counted; 'Exposure over time' on the wallet page. Tests: test_time_windows_exclude_old_and_undated"
         },
         {
           "id": "S7.17",

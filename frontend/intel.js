@@ -208,7 +208,13 @@ function exposureBreakdownHtml(b) {
     }
   }
   if (!rows.length) return '';
-  return '<p class="hint"><b>Direct exposure by value</b></p>' + table(['Direction', 'Asset', 'Denominator', 'Share by category'], rows) +
+  const win = (b.windows || []).flatMap(w => w.by_direction_asset.map(x => [`Last ${esc(w.days)} days`, x.direction === 'in' ? 'Source (in)' : 'Use (out)', esc(x.asset),
+    `${esc(x.total)} <span class="hint">(${esc(x.transfers)})</span>`, x.sanctioned_or_high_risk_pct === null ? '—' : esc(x.sanctioned_or_high_risk_pct) + '%',
+    x.unknown_pct === null ? '—' : esc(x.unknown_pct) + '%']));
+  const winHtml = win.length ? '<details><summary class="hint">Exposure over time</summary>' +
+    table(['Window', 'Direction', 'Asset', 'Denominator', 'Sanctioned or high-risk', 'Unknown'], win) +
+    `<p class="hint">Transfers without a date are left out of every window (${esc(b.windows[0].undated_transfers_excluded)} here).</p></details>` : '';
+  return '<p class="hint"><b>Direct exposure by value</b></p>' + table(['Direction', 'Asset', 'Denominator', 'Share by category'], rows) + winHtml +
     `<p class="hint">${esc(b.note)}</p>`;
 }
 // S7.17.01: the workspace's own review policy
