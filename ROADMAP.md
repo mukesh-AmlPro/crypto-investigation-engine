@@ -8,11 +8,11 @@ Expanded V2 strategy and acceptance gates: [V2 mission](docs/roadmap/V2_MISSION.
 
 100 researched future-crypto-crime features mapped to existing granular tracker IDs: [feature coverage crosswalk](docs/roadmap/FUTURE_THREAT_FEATURE_COVERAGE.md).
 
-## Overall: 52.09% ▓▓▓▓▓░░░░░
+## Overall: 52.37% ▓▓▓▓▓░░░░░
 
 Monochrome progress bars and percentages; status labels indicate verification stage.
 
-ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 59 · IN PROGRESS: 35 · BLOCKED: 0 · NOT STARTED: 52 · total items: 211
+ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 60 · IN PROGRESS: 35 · BLOCKED: 0 · NOT STARTED: 51 · total items: 211
 
 Percentages are calculated from status weights, not estimated: NOT STARTED = 0.00%, IN PROGRESS = 30.00%, BLOCKED = 0.00%, CODE COMPLETE = 60.00%, TESTING = 80.00%, ACCEPTED = 100.00%. Code being complete is not the same as being accepted: ACCEPTED needs CI tests plus a production check with real data.
 
@@ -21,7 +21,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | Wave | Meaning | Items | Progress | Stage |
 |---|---|---|---|---|
 | v1 | Original roadmap: built and accepted in production. | 59 | 100.00% ▓▓▓▓▓▓▓▓▓▓ | Done (accepted in production) |
-| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 152 | 33.49% ▓▓▓░░░░░░░ | Building |
+| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 152 | 33.88% ▓▓▓░░░░░░░ | Building |
 
 ## Sections
 
@@ -37,7 +37,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | [S8 AMLPro Cases and workspace](#s8) | 56.50% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 42.00% ▓▓▓▓░░░░░░ | Building | 5 | 0 | 9 | 3 | 0 | 3 |
 | [S9 AMLPro Assistant and LLM engine](#s9) | 58.57% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 42.00% ▓▓▓▓░░░░░░ | Building | 4 | 0 | 7 | 0 | 0 | 3 |
 | [S10 OSINT engine](#s10) | 34.29% ▓▓▓░░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 23.33% ▓▓░░░░░░░░ | Started | 3 | 0 | 3 | 0 | 0 | 8 |
-| [S11 Admin control centre](#s11) | 64.44% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 36.00% ▓▓▓▓░░░░░░ | Building | 4 | 0 | 2 | 2 | 0 | 1 |
+| [S11 Admin control centre](#s11) | 71.11% ▓▓▓▓▓▓▓░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 48.00% ▓▓▓▓▓░░░░░ | Building | 4 | 0 | 3 | 2 | 0 | 0 |
 | [S12 Website, design and legal](#s12) | 51.67% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 37.86% ▓▓▓▓░░░░░░ | Building | 4 | 1 | 5 | 5 | 0 | 3 |
 | [S13 Knowledge and research programme](#s13) | 20.00% ▓▓░░░░░░░░ | — | 20.00% ▓▓░░░░░░░░ | Started | 0 | 0 | 2 | 4 | 0 | 6 |
 
@@ -565,7 +565,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S10.15.08 | v2 | P1 | ↳ Business counterparty risk comparison | **NOT STARTED** | — | Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
 
 <a id="s11"></a>
-## S11 Admin control centre: 64.44% · v1 100.00% · v2 36.00% (Building)
+## S11 Admin control centre: 71.11% · v1 100.00% · v2 48.00% (Building)
 
 | ID | Wave | Priority | Item | Status | Evidence | Next step | Expanded V2 acceptance / UI requirements |
 |---|---|---|---|---|---|---|---|
@@ -583,7 +583,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S11.7 | v2 | P0 | Operational cost and licence command centre | **IN PROGRESS** | 2026-12-17: S11.7.01 provider quota exhaustion alerts merged (see subtask); 2026-12-18: S11.7.02 admission control merged (see subtask) | Hard limits, provider permissions, security, backups and feature release gates | User quotas, provider/data licences, support capacity, pricing/entitlement readiness and zero-spend monitoring. Report real backup history, restore-drill outcome, database/volume capacity and observed usage, provider quotas, and permission-gated export controls. Do not configure paid Railway schedules or R2 unless a hard zero-spend ceiling is verified. |
 | S11.7.01 | v2 | P0 | ↳ Provider quota exhaustion alerts | **CODE COMPLETE** | 2026-12-17: backend/app/provider_limits.py records provider 429/430 answers after retries, circuit-breaker pauses and per-request call-ceiling hits per host (host name only, at most one row per host/kind/minute, never breaks a call); GET /api/v1/admin/provider-limits and the Control centre overview turn the last 24 hours into exhausted/warning/info alerts with free-tier advice. Tests: backend/tests/test_provider_limits.py, scripts/tests/test_provider_limits_ui.cjs | Owner production check: Control centre → Data shows the Provider limits section | — |
 | S11.7.02 | v2 | P0 | ↳ Free-tier capacity stress testing and admission control | **CODE COMPLETE** | 2026-12-18: backend/app/admission.py limits heavy requests (traces, cross-chain, canvas expansion, history export, wallet and case reports) to AMLPRO_MAX_CONCURRENT_HEAVY_REQUESTS per worker (default 4) with a short queue (default 5 s), then 503 server_busy with Retry-After before any provider call or quota use; light requests never queue; slots are released on errors; Control centre shows in-flight, admitted and refused counts. Burst test: 4 concurrent heavy + 3 light with limit 2 → 2 admitted, 2 refused, all light served (backend/tests/test_admission.py) | Owner production check: Control centre → Data shows Heavy request capacity | — |
-| S11.8 | v2 | P1 | Independent quality and impact dashboard | **NOT STARTED** | — | Publish trace accuracy, false positives, latency median/p95, evidence and verified outcomes; extend S11.6 | — |
+| S11.8 | v2 | P1 | Independent quality and impact dashboard | **CODE COMPLETE** | 2026-12-18: public /quality page and GET /api/v1/public/quality: last-30-day platform aggregates from AMLPro's own records (alert delay median and p95, analyst-judged alert false-positive rate, evidence integrity pass rate), each withheld until 20 observations, no tenant/case/address/user identified, no estimates or competitor comparisons; linked from the home page footer. Trace accuracy is not published until a benchmark set exists (S13.8). Tests: backend/tests/test_public_quality.py | Owner production check; add trace accuracy once S13.8 benchmark exists | — |
 | S11.9 | v2 | P1 | Investigator home, membership and operational analytics | **CODE COMPLETE** | 2026-12-18: GET /api/v1/home (app/investigator_home.py): own visible cases by status and recent cases, my open and overdue tasks, open alerts by severity (same visibility as the alert list), saved searches, this month's plan usage; counts only from records; summary line on the Cases page. Tests: backend/tests/test_investigator_home.py, scripts/tests/workspace_search_ui.test.cjs | Owner production check | — |
 | S11.9.01 | v2 | P1 | ↳ Membership consumption | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
 | S11.9.02 | v2 | P1 | ↳ Support tracking | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |

@@ -87,6 +87,7 @@ from app.evidence_manifest import router as evidence_manifest_router
 from app.interop_export import router as interop_export_router
 from app.evidence_graph import router as evidence_graph_router
 from app.intel.sanctions_asof import router as sanctions_asof_router
+from app.public_quality import router as public_quality_router
 from app.report_signing import admin_router as report_signing_admin_router, public_router as report_signing_router
 from app.platform_settings import router as settings_router
 from app.case_management import router as case_router, initialize_case_store
@@ -265,6 +266,7 @@ app.include_router(evidence_manifest_router)
 app.include_router(interop_export_router)
 app.include_router(evidence_graph_router)
 app.include_router(sanctions_asof_router)
+app.include_router(public_quality_router)
 app.include_router(report_signing_router)
 app.include_router(report_signing_admin_router)
 app.include_router(scam_admin_router)
@@ -320,6 +322,12 @@ def legal_page():
 def verify_report_page():
     from fastapi.responses import FileResponse
     return FileResponse(FRONTEND_DIR / "verify-report.html", media_type="text/html")
+
+
+@app.get("/quality", include_in_schema=False)
+def quality_page():
+    from fastapi.responses import FileResponse
+    return FileResponse(FRONTEND_DIR / "quality.html", media_type="text/html")
 
 
 @app.get("/developers", include_in_schema=False)
