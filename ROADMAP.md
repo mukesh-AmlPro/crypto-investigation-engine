@@ -8,11 +8,11 @@ Expanded V2 strategy and acceptance gates: [V2 mission](docs/roadmap/V2_MISSION.
 
 100 researched future-crypto-crime features mapped to existing granular tracker IDs: [feature coverage crosswalk](docs/roadmap/FUTURE_THREAT_FEATURE_COVERAGE.md).
 
-## Overall: 51.23% ▓▓▓▓▓░░░░░
+## Overall: 51.52% ▓▓▓▓▓░░░░░
 
 Monochrome progress bars and percentages; status labels indicate verification stage.
 
-ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 56 · IN PROGRESS: 35 · BLOCKED: 0 · NOT STARTED: 55 · total items: 211
+ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 57 · IN PROGRESS: 35 · BLOCKED: 0 · NOT STARTED: 54 · total items: 211
 
 Percentages are calculated from status weights, not estimated: NOT STARTED = 0.00%, IN PROGRESS = 30.00%, BLOCKED = 0.00%, CODE COMPLETE = 60.00%, TESTING = 80.00%, ACCEPTED = 100.00%. Code being complete is not the same as being accepted: ACCEPTED needs CI tests plus a production check with real data.
 
@@ -21,7 +21,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | Wave | Meaning | Items | Progress | Stage |
 |---|---|---|---|---|
 | v1 | Original roadmap: built and accepted in production. | 59 | 100.00% ▓▓▓▓▓▓▓▓▓▓ | Done (accepted in production) |
-| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 152 | 32.30% ▓▓▓░░░░░░░ | Building |
+| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 152 | 32.70% ▓▓▓░░░░░░░ | Building |
 
 ## Sections
 
@@ -33,7 +33,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | [S4 AMLPro Explorer](#s4) | 43.33% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 15.00% ▓▓░░░░░░░░ | Started | 5 | 0 | 1 | 3 | 0 | 6 |
 | [S5 AMLPro DeFi](#s5) | 42.50% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 23.33% ▓▓░░░░░░░░ | Started | 3 | 0 | 3 | 1 | 0 | 5 |
 | [S6 AMLPro Monitor](#s6) | 72.11% ▓▓▓▓▓▓▓░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 59.23% ▓▓▓▓▓▓░░░░ | Building | 6 | 1 | 11 | 1 | 0 | 0 |
-| [S7 AMLPro Risk](#s7) | 47.39% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 24.38% ▓▓░░░░░░░░ | Started | 7 | 0 | 5 | 3 | 0 | 8 |
+| [S7 AMLPro Risk](#s7) | 50.00% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 28.12% ▓▓▓░░░░░░░ | Started | 7 | 0 | 6 | 3 | 0 | 7 |
 | [S8 AMLPro Cases and workspace](#s8) | 53.50% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 38.00% ▓▓▓▓░░░░░░ | Building | 5 | 0 | 8 | 3 | 0 | 4 |
 | [S9 AMLPro Assistant and LLM engine](#s9) | 58.57% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 42.00% ▓▓▓▓░░░░░░ | Building | 4 | 0 | 7 | 0 | 0 | 3 |
 | [S10 OSINT engine](#s10) | 30.00% ▓▓▓░░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 18.33% ▓▓░░░░░░░░ | Started | 3 | 0 | 2 | 0 | 0 | 9 |
@@ -337,7 +337,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S6.19.04 | v2 | P0 | ↳ Opt-in monitoring after screening | **CODE COMPLETE** | 2026-12-18: every address screening result offers 'Monitor this wallet', which adds a normal watch (existing watchlist API, same validation and ownership) so new activity, risky counterparties and new sanctions designations raise alerts; nothing is watched by default; an existing watch shows 'Already monitored'. Tests: scripts/tests/test_screening_monitor_ui.cjs | Owner production check: screen an address and start monitoring it | — |
 
 <a id="s7"></a>
-## S7 AMLPro Risk: 47.39% · v1 100.00% · v2 24.38% (Started)
+## S7 AMLPro Risk: 50.00% · v1 100.00% · v2 28.12% (Started)
 
 | ID | Wave | Priority | Item | Status | Evidence | Next step | Expanded V2 acceptance / UI requirements |
 |---|---|---|---|---|---|---|---|
@@ -381,10 +381,10 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S7.18.02 | v2 | P2 | ↳ Risk-score sensitivity analysis | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |
 | S7.18.03 | v2 | P2 | ↳ Behaviour deviation score | **NOT STARTED** | — | Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
 | S7.18.04 | v2 | P2 | ↳ Risk policy impact simulator | **NOT STARTED** | — | Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
-| S7.19 | v2 | P1 | Attribution expiry and historical risk reconstruction | **NOT STARTED** | — | Version sources and methodology; integrate correction and conflict workflows | Versioned labels, scoring methodology, historical risk differences and scheduled repeat-screening evidence. |
-| S7.19.01 | v2 | P1 | ↳ Repeat screening comparison | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. Benchmark extension (Chain Trace Labs): KYT assessment version comparison. | — |
-| S7.19.02 | v2 | P1 | ↳ Historical point-in-time sanctions assessment | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |
-| S7.19.03 | v2 | P1 | ↳ Risk assessment expiry and validity | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |
+| S7.19 | v2 | P1 | Attribution expiry and historical risk reconstruction | **CODE COMPLETE** | — | Owner production checks; UI display of validity and as-of answers | Versioned labels, scoring methodology, historical risk differences and scheduled repeat-screening evidence. |
+| S7.19.01 | v2 | P1 | ↳ Repeat screening comparison | **CODE COMPLETE** | 2026-12-18: verified existing implementation: GET /api/v1/risk-rules/history/{network}/{address} returns saved assessments with changes_from_previous (score, factors, details, overrides, floors) per repeat screening; tests backend/tests/test_risk_history.py | Owner production check | — |
+| S7.19.02 | v2 | P1 | ↳ Historical point-in-time sanctions assessment | **CODE COMPLETE** | 2026-12-18: app/intel/sanctions_asof.py GET /api/v1/intel/sanctions/as-of?address&date answers listed / not listed in ingested lists / unknown (before first sync) from AMLPro's sync history (first and removing version), with list publication date shown separately; tests backend/tests/test_sanctions_asof.py | Owner production check | — |
+| S7.19.03 | v2 | P1 | ↳ Risk assessment expiry and validity | **CODE COMPLETE** | 2026-12-18: risk assessment validity: each saved assessment gets valid_until and expired (AMLPRO_RISK_VALIDITY_DAYS, default 30) and the history says whether the current assessment is valid; tests backend/tests/test_sanctions_asof.py | Owner production check | — |
 | S7.20 | v2 | P1 | Public recipient and transaction safety assessment | **NOT STARTED** | — | Evidence-backed warnings and no-known-risk disclaimer; address/transaction scope only | — |
 | S7.20.01 | v2 | P1 | ↳ Token impersonation | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |
 | S7.20.02 | v2 | P1 | ↳ Recipient address-poisoning safety | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |
@@ -683,7 +683,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 
 Separate acceptance tracking; no double counting in parent weighted scores. NOT STARTED means granular verification not recorded, not proof of absent code. Preserve parent evidence and require applicable child acceptance before parent acceptance.
 
-Tracked subfeatures: 329 · verification progress: 9.15%
+Tracked subfeatures: 329 · verification progress: 9.70%
 
 Every granular task is listed **inline beneath its V2 parent task** in the corresponding S1–S13 section above; the index below links to each section.
 
