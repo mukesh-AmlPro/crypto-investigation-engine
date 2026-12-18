@@ -2408,18 +2408,18 @@
         {
           "id": "S3.15",
           "title": "Advanced path filters and fund reconciliation",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Time, amount, asset, first/gas funder, circular flows and alternative allocation models",
+          "next": "S3.15.02 dead-end classifier, .03 privacy-enhanced visibility, .04 exposure-to-path drill-down; first funder done in S3.22.01",
           "acceptance_expansion_2026_12_13": "First-funder, counterparty source/use percentages, value conservation and double-counting safeguards, historical valuation.",
           "subtasks": [
             {
               "id": "S3.15.01",
               "title": "Alternative fund attribution models",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-18: app/intel/fund_models.py: one outgoing transfer of an asset split by source under FIFO, LIFO and pro-rata (haircut) over the history read, with value conservation (parts sum to the amount) and an explicit 'not covered by history read' share instead of guessing; GET /api/v1/intel/fund-models/{network}/{address}?tx_hash=&asset= (one wallet search); 'Whose funds left?' on the wallet page; stated as accounting conventions, not ownership. Tests: backend/tests/test_fund_models.py",
+              "next": "Owner production check"
             },
             {
               "id": "S3.15.02",
@@ -2442,7 +2442,8 @@
               "evidence": "—",
               "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             }
-          ]
+          ],
+          "evidence": "2026-12-18: app/intel/fund_models.py: one outgoing transfer of an asset split by source under FIFO, LIFO and pro-rata (haircut) over the history read, with value conservation (parts sum to the amount) and an explicit 'not covered by history read' share instead of guessing; GET /api/v1/intel/fund-models/{network}/{address}?tx_hash=&asset= (one wallet search); 'Whose funds left?' on the wallet page; stated as accounting conventions, not ownership. Tests: backend/tests/test_fund_models.py"
         },
         {
           "id": "S3.16",
@@ -10309,21 +10310,21 @@
     "updated": "2026-12-18",
     "total_entries": 540,
     "parent_tasks": 211,
-    "parent_weighted_completion_pct": 56.92,
+    "parent_weighted_completion_pct": 57.06,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 40.2,
+    "v2_parent_weighted_completion_pct": 40.39,
     "subtasks": 329,
-    "subtask_weighted_completion_pct": 13.89,
+    "subtask_weighted_completion_pct": 14.07,
     "parent_status_counts": {
       "ACCEPTED": 60,
       "CODE COMPLETE": 73,
-      "IN PROGRESS": 41,
-      "NOT STARTED": 32,
+      "IN PROGRESS": 42,
+      "NOT STARTED": 31,
       "TESTING": 5
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 66,
-      "NOT STARTED": 246,
+      "CODE COMPLETE": 67,
+      "NOT STARTED": 245,
       "TESTING": 2,
       "IN PROGRESS": 15
     }

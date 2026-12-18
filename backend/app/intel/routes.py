@@ -136,6 +136,26 @@ async def tx_compare(network: str = NET, tx_a: str = Path(..., min_length=8, max
     return ts.compare(*out)
 
 
+@router.get("/fund-models/{network}/{address}")
+async def fund_models(network: str = NET, address: str = Path(..., min_length=2, max_length=130),
+                      tx_hash: str = Query(..., min_length=8, max_length=160), asset: str = Query(..., min_length=1, max_length=40),
+                      pages: int = Query(default=2, ge=1, le=6), user=Depends(get_current_user)):
+    """S3.15.01: one outgoing transfer split by source under FIFO, LIFO and pro-rata models."""
+    from app.intel import fund_models as fm
+    reservation = reserve_search(user, "wallet_searches")
+    try:
+        profile = await _guard(build_profile(network, address, pages, user.get("tenant_id", "default")))
+    except Exception:
+        finish_search(reservation, False)
+        raise
+    finish_search(reservation, True)
+    try:
+        return fm.attribute(profile.get("transfers") or [], profile.get("address") or address, tx_hash.strip(), asset) | {
+            "coverage": profile.get("coverage")}
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
+
 @router.get("/recipient-check/{network}/{address}")
 async def recipient_check(network: str = NET, address: str = Path(..., min_length=2, max_length=130),
                           recipient: str = Query(..., min_length=2, max_length=130), user=Depends(get_current_user)):
