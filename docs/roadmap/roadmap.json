@@ -7812,11 +7812,11 @@
         {
           "id": "S9.14",
           "title": "Guided investigator workflow and report quality review",
-          "status": "NOT STARTED",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Evidence gap checklist, cross-tool next actions, contradiction/hypothesis review, analyst-approved case summary and deterministic low-cost fallback; read-only.",
-          "evidence": "—",
+          "next": "Owner production check",
+          "evidence": "2026-12-18: app/report_quality.py fixed (no AI) checklist per case: subject, linked evidence, file integrity, conclusions backed by verified-fact notes, decision and reviewer sign-off, open hypotheses, sanctions list freshness, secrets/personal identifiers in notes, overdue deadlines; pass/warn/fail with next actions; never blocks export; 'Report quality review' panel at the top of the case view. Tests: backend/tests/test_report_quality.py",
           "subtasks": [
             {
               "id": "S9.14.01",
@@ -10343,16 +10343,16 @@
     "updated": "2026-12-18",
     "total_entries": 540,
     "parent_tasks": 211,
-    "parent_weighted_completion_pct": 49.81,
+    "parent_weighted_completion_pct": 50.09,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 30.33,
+    "v2_parent_weighted_completion_pct": 30.72,
     "subtasks": 329,
     "subtask_weighted_completion_pct": 9.15,
     "parent_status_counts": {
       "ACCEPTED": 60,
-      "CODE COMPLETE": 51,
+      "CODE COMPLETE": 52,
       "IN PROGRESS": 35,
-      "NOT STARTED": 60,
+      "NOT STARTED": 59,
       "TESTING": 5
     },
     "subtask_status_counts": {
