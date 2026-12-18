@@ -156,6 +156,7 @@ sonic-rpc.publicnode.com
 sonicscan.org
 stellar.expert
 stellar.org
+storage.googleapis.com
 sui.io
 suiscan.xyz
 threatfox-api.abuse.ch
@@ -172,6 +173,7 @@ worldchain-mainnet.g.alchemy.com
 www.blockcypher.com
 www.blockscout.com
 www.gov.uk
+www.kaggle.com
 www.mintscan.io
 www.subscan.io
 www.trongrid.io

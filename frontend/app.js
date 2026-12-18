@@ -5,7 +5,7 @@ function csrfToken(){const m=document.cookie.match(/(?:^|;\s*)amlpro_csrf=([^;]+
 async function apiRaw(path, options={}) {
   const method=(options.method||'GET').toUpperCase();
   const headers={'Accept':'application/json',...(options.headers||{})};
-  if(options.body!==undefined && !(options.body instanceof FormData)) headers['Content-Type']='application/json';
+  if(options.body!==undefined && !(options.body instanceof FormData) && !headers['Content-Type']) headers['Content-Type']='application/json';
   if(!['GET','HEAD','OPTIONS'].includes(method)){const t=csrfToken(); if(t) headers['X-CSRF-Token']=t;}
   return fetch(API_BASE + path, {credentials:'same-origin', ...options, method, headers});
 }
