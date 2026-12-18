@@ -5843,7 +5843,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "S7.16.04 custom risk-tier address lists; cross-chain and time-windowed exposure; owner production check",
+          "next": "Cross-chain and time-windowed exposure; owner production check",
           "acceptance_expansion_2026_12_13": "Auditable source/use exposure percentages with time/direction/known-vs-unknown denominators and no double-counting.",
           "subtasks": [
             {
@@ -5870,9 +5870,9 @@
             {
               "id": "S7.16.04",
               "title": "Custom risk-tier address lists",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-18: app/intel/risk_tiers.py workspace risk-tier lists: GET/POST/DELETE /api/v1/intel/risk-tiers, tiers watch/elevated/high/block-review only (no lowering tier), workspace-private, validated addresses, 5,000-entry cap, audited set/remove, newest entry replaces the old one. Wallet profile shows workspace_risk_tier and the exposure breakdown files tiered counterparties as workspace-<tier> only where no sanctions or high-risk category applies. 'Set tier' form on the wallet page. Tests: backend/tests/test_risk_tiers.py",
+              "next": "Owner production check"
             },
             {
               "id": "S7.16.05",
@@ -10310,7 +10310,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 38.82,
     "subtasks": 329,
-    "subtask_weighted_completion_pct": 10.79,
+    "subtask_weighted_completion_pct": 10.97,
     "parent_status_counts": {
       "ACCEPTED": 60,
       "CODE COMPLETE": 71,
@@ -10319,8 +10319,8 @@
       "TESTING": 5
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 49,
-      "NOT STARTED": 263,
+      "CODE COMPLETE": 50,
+      "NOT STARTED": 262,
       "TESTING": 2,
       "IN PROGRESS": 15
     }

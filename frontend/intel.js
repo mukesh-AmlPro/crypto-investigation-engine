@@ -211,6 +211,13 @@ function exposureBreakdownHtml(b) {
   return '<p class="hint"><b>Direct exposure by value</b></p>' + table(['Direction', 'Asset', 'Denominator', 'Share by category'], rows) +
     `<p class="hint">${esc(b.note)}</p>`;
 }
+// S7.16.04: the workspace's own risk-tier list (raises attention only)
+function workspaceTierHtml(t) {
+  return (t ? `<p><b>Workspace risk tier:</b> <span class="badge b-warn">${esc(t.tier)}</span> <span class="hint">${esc(t.reason)}</span></p>` : '') +
+    '<div class="formrow"><label class="hint" for="wTierSel">Workspace tier</label><select id="wTierSel"><option>watch</option><option>elevated</option><option>high</option><option>block-review</option></select>' +
+    '<input id="wTierReason" placeholder="Reason (your policy or case reference)" maxlength="500"><button class="btn secondary" type="button" id="wTierSave">Set tier</button></div>' +
+    '<p class="hint">Private to your workspace. Tiers only raise attention; they never lower a sanctions result, label or score.</p>';
+}
 function renderTraceExposure(network, trace) {
   const findings = Array.isArray(trace.findings) ? trace.findings : [];
   const rows = findings.map(f => [
@@ -264,12 +271,19 @@ function renderWallet(p) {
       : `<span class="${sancClass(ex.classification)}">${esc(ex.classification)}</span>`) + `</p>` +
     (ex.direct_sanctioned.length ? table(['Counterparty', 'Result', 'Entity'], ex.direct_sanctioned.map(d => [addrLink(p.network, d.address), esc(d.classification), esc(d.entities.join(', '))])) : '') +
     (ex.direct_high_risk.length ? '<p class="hint">High-risk labelled counterparties:</p>' + table(['Counterparty', 'Labels'], ex.direct_high_risk.map(d => [addrLink(p.network, d.address), esc(d.labels.join(', '))])) : '') +
-    exposureBreakdownHtml(p.exposure_breakdown) +
+    exposureBreakdownHtml(p.exposure_breakdown) + workspaceTierHtml(p.workspace_risk_tier) +
     `<p class="hint">${esc(ex.indirect)}</p>` +
     (p.trace_exposure ? renderTraceExposure(p.network, p.trace_exposure) :
       '<button class="btn secondary" type="button" id="wTraceExposure">Calculate indirect exposure (2-hop trace)</button><p class="hint">Optional additional public-source history queries. This does not establish ownership or complete history.</p>') +
     '<div id="wFreeze" aria-live="polite"></div>';
   if (!p.trace_exposure) $('wTraceExposure').addEventListener('click', () => investigateWallet(p.network, p.address, 2));
+  $('wTierSave').addEventListener('click', async () => {
+    const b = $('wTierSave'); b.disabled = true;
+    try { await api('/api/v1/intel/risk-tiers', {method: 'POST', body: JSON.stringify({network: p.network, address: p.address, tier: $('wTierSel').value, reason: $('wTierReason').value})});
+      notify('Saved to your workspace risk-tier list. It applies to new lookups.', 'success'); }
+    catch (err) { notify(err.message, 'error'); }
+    finally { b.disabled = false; }
+  });
   stablecoinFreezeFor(p.network, p.address);
   // Balances & volumes
   $('wBalSource').textContent = bal.source ? `${bal.source} · ${fmtTime(bal.retrieved_at)}` : '';
