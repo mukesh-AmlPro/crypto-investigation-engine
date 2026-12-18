@@ -68,6 +68,7 @@
     loadSaved(card);
     loadDeadlines(card);
     loadHome(card);
+    loadOnboarding(card);
     const kb = document.createElement('div');
     kb.innerHTML = '<button class="secondary" type="button" data-role="kanban-toggle">Show case board</button><div data-role="kanban" style="margin-top:8px"></div>';
     card.insertBefore(kb, card.querySelector('[data-role="out"]'));
@@ -94,6 +95,17 @@
         catch (e) { box.insertAdjacentHTML('afterbegin', `<div class="message error">${esc(e.message)}</div>`); }
       }));
     } catch (e) { box.innerHTML = `<div class="message error">${esc(e.message)}</div>`; }
+  }
+  // S12.19.02: first-run checklist until every step is done.
+  async function loadOnboarding(card) {
+    try {
+      const d = await api('/api/v1/onboarding');
+      if (d.done >= d.total) return;
+      const box = document.createElement('div');
+      box.innerHTML = `<p class="hint" style="margin:4px 0">Getting started (${esc(d.done)} of ${esc(d.total)}): ` +
+        d.steps.map(s => s.done ? `<s>${esc(s.title)}</s>` : `<a href="${esc(s.link)}">${esc(s.title)}</a>`).join(' · ') + '</p>';
+      card.insertBefore(box, card.children[1] || null);
+    } catch (e) { /* optional */ }
   }
   // S11.9: investigator home summary (own records only).
   function homeHtml(h) {

@@ -58,7 +58,7 @@ PUBLIC_OPERATIONS = {
     "POST /api/v1/auth/password/recovery/request", "POST /api/v1/auth/password/recovery/complete",
     # Self sign-up (email verification, then Super Admin approval; throttled and audited).
     "POST /api/v1/auth/signup", "POST /api/v1/auth/signup/verify", "POST /api/v1/auth/signup/resend",
-    "POST /api/v1/public/share/view", "POST /api/v1/public/scam-reports", "POST /api/v1/public/attribution-corrections", "GET /api/v1/public/status", "GET /api/v1/public/victim-guidance", "GET /api/v1/public/report-keys", "POST /api/v1/public/report-verify", "GET /api/v1/public/evidence-submissions", "POST /api/v1/public/evidence-submissions",
+    "POST /api/v1/public/share/view", "POST /api/v1/public/scam-reports", "POST /api/v1/public/attribution-corrections", "GET /api/v1/public/status", "GET /api/v1/public/victim-guidance", "GET /api/v1/public/report-keys", "GET /api/v1/public/quality", "GET /api/v1/public/plans", "POST /api/v1/public/report-verify", "GET /api/v1/public/evidence-submissions", "POST /api/v1/public/evidence-submissions",
     # Public legal/contact page reads operator contact details that the owner configures for publication.
     "GET /api/v1/public/site-info",
     # Sign-in page: which sign-in methods are offered, and the emailed one-time-code login flow.

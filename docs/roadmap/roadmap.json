@@ -8286,10 +8286,11 @@
         {
           "id": "S11.8",
           "title": "Independent quality and impact dashboard",
-          "status": "NOT STARTED",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Publish trace accuracy, false positives, latency median/p95, evidence and verified outcomes; extend S11.6"
+          "next": "Owner production check; add trace accuracy once S13.8 benchmark exists",
+          "evidence": "2026-12-18: public /quality page and GET /api/v1/public/quality: last-30-day platform aggregates from AMLPro's own records (alert delay median and p95, analyst-judged alert false-positive rate, evidence integrity pass rate), each withheld until 20 observations, no tenant/case/address/user identified, no estimates or competitor comparisons; linked from the home page footer. Trace accuracy is not published until a benchmark set exists (S13.8). Tests: backend/tests/test_public_quality.py"
         },
         {
           "id": "S11.9",
@@ -9843,25 +9844,25 @@
         {
           "id": "S12.19",
           "title": "Membership discovery, onboarding and transparent product limits",
-          "status": "NOT STARTED",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Task-specific first-run onboarding, free/trial/paid capability comparison, demo and reports, usage meters, billing/cancellation terms when approved, no premature paid launch and four-month free plan.",
+          "next": "Owner production check; billing and cancellation terms only when a paid launch is approved",
           "evidence": "—",
           "subtasks": [
             {
               "id": "S12.19.01",
               "title": "Membership comparison",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. Benchmark extension (Chain Trace Labs): Detailed membership comparison matrix."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-18: public /plans page and GET /api/v1/public/plans: Free and Pro with live monthly limits from the enforcement table, same tools on both, no checkout or prices (operator assigns Pro); linked from the home footer; tests backend/tests/test_membership.py",
+              "next": "Owner production check"
             },
             {
               "id": "S12.19.02",
               "title": "Onboarding",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-18: GET /api/v1/onboarding first-run checklist (two-step sign-in, first wallet search, first case, first watch, first report) marked from the user's own records; 'Getting started' line on the Cases page until complete; tests backend/tests/test_membership.py",
+              "next": "Owner production check"
             }
           ]
         },
@@ -10292,21 +10293,21 @@
     "updated": "2026-12-18",
     "total_entries": 540,
     "parent_tasks": 211,
-    "parent_weighted_completion_pct": 52.23,
+    "parent_weighted_completion_pct": 52.8,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 33.68,
+    "v2_parent_weighted_completion_pct": 34.47,
     "subtasks": 329,
-    "subtask_weighted_completion_pct": 9.7,
+    "subtask_weighted_completion_pct": 10.06,
     "parent_status_counts": {
       "ACCEPTED": 60,
-      "CODE COMPLETE": 60,
+      "CODE COMPLETE": 62,
       "IN PROGRESS": 34,
-      "NOT STARTED": 52,
+      "NOT STARTED": 50,
       "TESTING": 5
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 43,
-      "NOT STARTED": 269,
+      "CODE COMPLETE": 45,
+      "NOT STARTED": 267,
       "TESTING": 2,
       "IN PROGRESS": 15
     }
