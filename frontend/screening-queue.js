@@ -43,7 +43,8 @@
           `<td><span class="badge ${style}">${e(label)}</span>${r ? `<br><span class="hint">${e(DECISIONS[r.decision] || r.decision)} by ${e(r.analyst_email)}, ${e(fmtTime(r.created_at))}</span>` : ''}</td>` +
           `<td>${x.state === 'no_finding' ? '—' : e(fmtTime(x.waiting_since))}</td>` +
           `<td><button class="btn secondary sm" type="button" data-sq-review="${i}">Review</button> ` +
-          `<button class="btn secondary sm" type="button" data-sq-again="${i}">Screen again</button></td></tr>`;
+          `<button class="btn secondary sm" type="button" data-sq-again="${i}">Screen again</button>` +
+          (x.result_id ? ` <button class="btn secondary sm" type="button" data-sq-case="${i}">Add to case</button>` : '') + '</td></tr>';
       }).join('') + '</tbody></table></div>';
   }
 
@@ -84,6 +85,13 @@
     host.querySelector('select')?.focus();
   }
 
+  function toCase(x) {
+    const host = el('sqReview');
+    globalThis.screeningCase?.mount(host, {kind: 'address', screening_id: x.result_id,
+      title: `Add the saved ${x.status} result for ${x.address} (${x.network}) to a case`});
+    host.scrollIntoView({block: 'nearest'});
+  }
+
   function again(x) {
     el('scNet').value = x.network;
     el('scAddrs').value = x.address;
@@ -99,10 +107,10 @@
     el('sqPrev').addEventListener('click', () => load(Math.max(0, offset - PAGE)));
     el('sqNext').addEventListener('click', () => load(offset + PAGE));
     el('sqList').addEventListener('click', ev => {
-      const b = ev.target.closest('[data-sq-review],[data-sq-again]');
+      const b = ev.target.closest('[data-sq-review],[data-sq-again],[data-sq-case]');
       if (!b) return;
-      const x = items[Number(b.dataset.sqReview ?? b.dataset.sqAgain)];
-      if (x) (b.dataset.sqReview !== undefined ? review : again)(x);
+      const x = items[Number(b.dataset.sqReview ?? b.dataset.sqAgain ?? b.dataset.sqCase)];
+      if (x) (b.dataset.sqReview !== undefined ? review : b.dataset.sqCase !== undefined ? toCase : again)(x);
     });
     const onPage = () => { if ((location.hash || '').slice(1) === 'screen' && typeof signedInUser !== 'undefined' && signedInUser) load(0); };
     window.addEventListener('hashchange', onPage);

@@ -51,6 +51,10 @@ def test_screening_routes_are_blockchain_only():
                                     # Reviewed 2026-12-18 (S7.21.12): returns only validated blockchain addresses found in
                                     # an uploaded document; names and other text are neither returned nor stored.
                                     "/api/v1/intel/screen/document",
+                                    # Reviewed 2026-12-18 (S7.21.06): copies the caller's own saved blockchain address or
+                                    # transaction screening into a case they may edit; it screens nothing and takes no
+                                    # person field (kind, screening_id and case_id only).
+                                    "/api/v1/intel/screen/case-evidence",
                                     # Reviewed 2026-12-11: screens a customer's saved blockchain addresses via /intel/screen;
                                     # a customer record holds no identity data and no person is screened.
                                     "/api/v1/customers/{customer_id}/screen"])
