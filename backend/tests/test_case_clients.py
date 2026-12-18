@@ -28,6 +28,7 @@ def test_client_sees_only_status_and_client_updates(client, monkeypatch):
     view = client.get(f"/api/v1/client/cases/{case_id}").json()
     assert view["title"] == "Recovery for client" and view["updates"][0]["body"] == "We traced funds to an exchange."
     assert "INTERNAL" not in str(view) and "subject_address" not in view
+    assert view["progress"]["tasks_open"] == 0
     assert client.get(f"/api/v1/cases/{case_id}").status_code == 404          # full case stays closed to clients
     assert client.get(f"/api/v1/cases/{case_id}/events").status_code == 404
     assert client.post(f"/api/v1/cases/{case_id}/client-updates", json={"body": "client writing"}).status_code == 404

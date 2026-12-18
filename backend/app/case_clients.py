@@ -135,5 +135,10 @@ def my_client_case(case_id: str, user=Depends(get_current_user)):
         row = next((r for r in _client_rows(db, user) if r["id"] == case_id), None)
         if row is None:
             raise HTTPException(status_code=404, detail="Investigation case not found")
-        return {**{k: row[k] for k in CLIENT_FIELDS}, "updates": _updates(db, case_id),
+        from app.case_tasks import ensure_schema as ensure_tasks
+        ensure_tasks(db)
+        counts = {r[0]: r[1] for r in db.execute("SELECT status, COUNT(*) FROM case_tasks WHERE case_id=? GROUP BY status", (case_id,))}
+        progress = {"tasks_done": counts.get("done", 0), "tasks_open": counts.get("open", 0),
+                    "note": "Counts only; task details stay internal to the investigation team."}
+        return {**{k: row[k] for k in CLIENT_FIELDS}, "updates": _updates(db, case_id), "progress": progress,
                 "note": "This is the client view. It shows only updates your investigator wrote for you."}

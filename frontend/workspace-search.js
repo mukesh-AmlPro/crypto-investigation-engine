@@ -67,6 +67,32 @@
     });
     loadSaved(card);
     loadDeadlines(card);
+    const kb = document.createElement('div');
+    kb.innerHTML = '<button class="secondary" type="button" data-role="kanban-toggle">Show case board</button><div data-role="kanban" style="margin-top:8px"></div>';
+    card.insertBefore(kb, card.querySelector('[data-role="out"]'));
+    kb.querySelector('[data-role="kanban-toggle"]').addEventListener('click', () => loadKanban(kb.querySelector('[data-role="kanban"]')));
+  }
+  // S8.17.06: case board by status; moving a card changes the case status through the normal case API (same permissions).
+  const COLS = [['open', 'Open'], ['in_progress', 'In progress'], ['pending_review', 'Pending review'], ['closed', 'Closed']];
+  function kanbanHtml(items) {
+    return '<div style="display:grid;grid-template-columns:repeat(4,minmax(150px,1fr));gap:8px">' + COLS.map(([k, t], i) =>
+      `<div style="border:1px solid var(--line);border-radius:8px;padding:6px"><b>${t}</b>` + items.filter(c => c.status === k).map(c =>
+        `<div style="border-top:1px solid var(--line);padding:4px 0"><button class="secondary" type="button" data-open-case="${esc(c.id)}">${esc(c.title)}</button>` +
+        `<span class="hint"> ${esc(c.priority || '')}</span><br>` +
+        (i > 0 ? `<button class="secondary" type="button" data-move="${esc(c.id)}" data-to="${COLS[i - 1][0]}" aria-label="Move left">◀</button>` : '') +
+        (i < 3 ? `<button class="secondary" type="button" data-move="${esc(c.id)}" data-to="${COLS[i + 1][0]}" aria-label="Move right">▶</button>` : '') +
+        '</div>').join('') + '</div>').join('') + '</div>';
+  }
+  async function loadKanban(box) {
+    try {
+      const d = await api('/api/v1/cases?limit=200');
+      box.innerHTML = kanbanHtml(d.items || []);
+      box.querySelectorAll('[data-open-case]').forEach(b => b.addEventListener('click', () => { if (typeof openCase === 'function') openCase(b.dataset.openCase); }));
+      box.querySelectorAll('[data-move]').forEach(b => b.addEventListener('click', async () => {
+        try { await api('/api/v1/cases/' + encodeURIComponent(b.dataset.move), {method: 'PATCH', body: JSON.stringify({status: b.dataset.to})}); loadKanban(box); }
+        catch (e) { box.insertAdjacentHTML('afterbegin', `<div class="message error">${esc(e.message)}</div>`); }
+      }));
+    } catch (e) { box.innerHTML = `<div class="message error">${esc(e.message)}</div>`; }
   }
   // S8.17.07: the user's open tasks and legal deadlines across cases, overdue first.
   async function loadDeadlines(card) {
@@ -81,7 +107,7 @@
       box.querySelectorAll('[data-open-case]').forEach(b => b.addEventListener('click', () => { if (typeof openCase === 'function') openCase(b.dataset.openCase); }));
     } catch (e) { /* none */ }
   }
-  globalThis.workspaceSearchUi = {resultsHtml};
+  globalThis.workspaceSearchUi = {resultsHtml, kanbanHtml};
   if (typeof document !== 'undefined') {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(install, 1200), {once: true});
     else setTimeout(install, 1200);

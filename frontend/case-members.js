@@ -39,6 +39,7 @@
       loadClients(id, panel);
       loadHyp(id, panel);
       loadTasks(id, panel);
+      loadTime(id, panel);
       panel.querySelectorAll('[data-remove-member]').forEach(b => b.addEventListener('click', async () => {
         b.disabled = true;
         try { await api(url(id) + '/' + encodeURIComponent(b.dataset.removeMember), {method: 'DELETE'}); await load(id); }
@@ -142,6 +143,7 @@
       card.querySelectorAll('[data-client-case]').forEach(b => b.addEventListener('click', async () => {
         const v = await api('/api/v1/client/cases/' + encodeURIComponent(b.dataset.clientCase));
         card.querySelector('[data-role="client-case"]').innerHTML = `<h3>${esc(v.title)}</h3><p class="hint">${esc(v.note)}</p>` +
+          (v.progress ? `<p>Status: <b>${esc(v.status)}</b> · ${esc(v.progress.tasks_done)} task(s) done, ${esc(v.progress.tasks_open)} open</p>` : '') +
           ((v.updates || []).length ? '<ul style="margin:6px 0 0 18px">' + v.updates.map(u => `<li><span class="hint">${esc(String(u.created_at).slice(0, 16).replace('T', ' '))}</span><br>${esc(u.body)}</li>`).join('') + '</ul>' : '<p class="hint">No updates yet.</p>');
       }));
     } catch (e) { /* not signed in yet, or no client cases */ }
@@ -211,6 +213,45 @@
     } catch (e) { box.innerHTML = ''; }
   }
 
+  // S8.17.04/.08: time records and billing records (records only, no payments).
+  const timeUrl = id => '/api/v1/cases/' + encodeURIComponent(String(id));
+  function timeHtml(d) {
+    const h = m => (m / 60).toFixed(2) + ' h';
+    return '<h3 style="margin:0 0 4px">Time and billing records</h3>' +
+      `<p class="hint">Total ${h(d.total_minutes || 0)} · billable not yet invoiced ${h(d.billable_uninvoiced_minutes || 0)}. ${esc(d.note || '')}</p>` +
+      ((d.items || []).length ? '<ul style="margin:2px 0 0 18px">' + d.items.slice(0, 20).map(t => `<li>${esc(t.work_date)} · ${esc(t.user_email)} · ${h(t.minutes)}` +
+        `${t.billable ? '' : ' (not billable)'} · ${esc(t.description)}</li>`).join('') + '</ul>' : '') +
+      ((d.invoices || []).length ? '<ul style="margin:4px 0 0 18px">' + d.invoices.map(i => `<li>${esc(i.number)} · ${esc(i.amount)} ${esc(i.currency)} · ${esc(i.status)}` +
+        (i.status === 'draft' ? ` <button class="secondary" type="button" data-inv="${esc(i.id)}" data-inv-status="issued">Mark issued</button>` : '') +
+        (i.status !== 'void' ? ` <button class="secondary" type="button" data-inv="${esc(i.id)}" data-inv-status="void">Void</button>` : '') + '</li>').join('') + '</ul>' : '') +
+      '<form data-role="time-form" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><input class="field" type="date" required aria-label="Work date" data-role="t-date">' +
+      '<input class="field" type="number" min="1" max="1440" required placeholder="Minutes" aria-label="Minutes" data-role="t-min" style="width:100px">' +
+      '<input class="field" required minlength="3" maxlength="500" placeholder="What was done" aria-label="Description" data-role="t-desc">' +
+      '<label class="hint"><input type="checkbox" checked data-role="t-bill"> Billable</label><button type="submit">Record time</button></form>' +
+      '<form data-role="inv-form" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><input class="field" required inputmode="decimal" placeholder="Hourly rate" aria-label="Hourly rate" data-role="i-rate" style="width:120px">' +
+      '<input class="field" required pattern="[A-Z]{3}" maxlength="3" placeholder="USD" aria-label="Currency code" data-role="i-cur" style="width:80px"><button type="submit">Create invoice record</button></form>' +
+      '<div class="message hidden" data-role="time-msg"></div>';
+  }
+  async function loadTime(id, panel) {
+    let box = panel.querySelector('[data-role="time"]');
+    if (!box) { box = document.createElement('div'); box.dataset.role = 'time'; box.style.marginTop = '12px'; panel.append(box); }
+    try {
+      box.innerHTML = timeHtml(await api(timeUrl(id) + '/time'));
+      const fail = e => { const m = box.querySelector('[data-role="time-msg"]'); m.className = 'message error'; m.textContent = e.message; };
+      const v = (f, r) => f.querySelector(`[data-role="${r}"]`);
+      const tf = box.querySelector('[data-role="time-form"]');
+      tf.onsubmit = async ev => { ev.preventDefault();
+        try { await api(timeUrl(id) + '/time', {method: 'POST', body: JSON.stringify({work_date: v(tf, 't-date').value, minutes: Number(v(tf, 't-min').value),
+          description: v(tf, 't-desc').value.trim(), billable: v(tf, 't-bill').checked})}); loadTime(id, panel); } catch (e) { fail(e); } };
+      const inf = box.querySelector('[data-role="inv-form"]');
+      inf.onsubmit = async ev => { ev.preventDefault();
+        try { await api(timeUrl(id) + '/invoices', {method: 'POST', body: JSON.stringify({hourly_rate: v(inf, 'i-rate').value.trim(), currency: v(inf, 'i-cur').value.trim().toUpperCase()})}); loadTime(id, panel); } catch (e) { fail(e); } };
+      box.querySelectorAll('[data-inv]').forEach(b => b.addEventListener('click', async () => {
+        try { await api(timeUrl(id) + '/invoices/' + encodeURIComponent(b.dataset.inv), {method: 'PATCH', body: JSON.stringify({status: b.dataset.invStatus})}); loadTime(id, panel); } catch (e) { fail(e); }
+      }));
+    } catch (e) { box.innerHTML = ''; }
+  }
+
   function install() {
     ensurePanel();
     setTimeout(loadMyClientCases, 1500);
@@ -226,7 +267,7 @@
       globalThis.openCase = wrapped;
     }
   }
-  globalThis.caseMembersUi = {url, rows, linksUrl, linkRows, clientHtml, hypHtml, taskHtml};
+  globalThis.caseMembersUi = {url, rows, linksUrl, linkRows, clientHtml, hypHtml, taskHtml, timeHtml};
   if (typeof document !== 'undefined') {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install, {once: true});
     else install();

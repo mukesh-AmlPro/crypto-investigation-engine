@@ -6505,7 +6505,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "S8.17.04 time records, .05 redaction preview, .06 Kanban, .08 billing records, .09 client portal",
+          "next": "S8.17.05 evidence redaction preview",
           "acceptance_expansion_2026_12_13": "Case task assignments, reviewer sign-off, client update drafts, expiring controlled access and evidence collection.",
           "subtasks": [
             {
@@ -6532,9 +6532,9 @@
             {
               "id": "S8.17.04",
               "title": "Analyst time records",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-18: app/case_time.py time entries (own time on editable cases, no future dates, billable flag) listed with totals; 'Time and billing records' panel; tests backend/tests/test_case_time.py",
+              "next": "Owner production check"
             },
             {
               "id": "S8.17.05",
@@ -6546,9 +6546,9 @@
             {
               "id": "S8.17.06",
               "title": "Investigation Kanban board",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-18: 'Show case board' on the Cases page: four status columns; moving a card uses PATCH /api/v1/cases/{id} with existing permissions and events; frontend/workspace-search.js, test scripts/tests/workspace_search_ui.test.cjs",
+              "next": "Owner production check"
             },
             {
               "id": "S8.17.07",
@@ -6560,16 +6560,16 @@
             {
               "id": "S8.17.08",
               "title": "Client billing and invoice records",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-18: invoice records from billable uninvoiced time (owner/Super Admin, rate and currency entered, Decimal amounts), draft -> issued/void (void frees the time); records only, no payments or client sending; tests backend/tests/test_case_time.py",
+              "next": "Owner production check"
             },
             {
               "id": "S8.17.09",
               "title": "Client investigation progress portal",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-18: client view (S1.12.02) shows case status, updates written for the client and task progress counts only; tests backend/tests/test_case_clients.py",
+              "next": "Owner production check"
             }
           ]
         },
@@ -10347,7 +10347,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 30.13,
     "subtasks": 329,
-    "subtask_weighted_completion_pct": 8.24,
+    "subtask_weighted_completion_pct": 8.97,
     "parent_status_counts": {
       "ACCEPTED": 60,
       "CODE COMPLETE": 50,
@@ -10356,8 +10356,8 @@
       "TESTING": 5
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 35,
-      "NOT STARTED": 277,
+      "CODE COMPLETE": 39,
+      "NOT STARTED": 273,
       "TESTING": 2,
       "IN PROGRESS": 15
     }

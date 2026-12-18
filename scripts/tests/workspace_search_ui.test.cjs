@@ -14,3 +14,14 @@ test('search results are grouped, escaped and link cases', () => {
   assert.doesNotMatch(html, /Case notes/);
   assert.match(ctx.workspaceSearchUi.resultsHtml({results: {}}), /Nothing found/);
 });
+
+test('case board groups by status and offers moves within the four columns', () => {
+  const ctx = {};
+  ctx.globalThis = ctx;
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../../frontend/workspace-search.js'), 'utf8'), ctx);
+  const html = ctx.workspaceSearchUi.kanbanHtml([{id: 'A', title: 'a', status: 'open'}, {id: 'Z', title: '<z>', status: 'closed'}]);
+  assert.match(html, /data-move="A" data-to="in_progress"/);
+  assert.doesNotMatch(html, /data-move="A" data-to="closed"/);
+  assert.match(html, /data-move="Z" data-to="pending_review"/);
+  assert.match(html, /&lt;z&gt;/);
+});
