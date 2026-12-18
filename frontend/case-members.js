@@ -42,6 +42,7 @@
       loadTime(id, panel);
       loadRedaction(id, panel);
       loadQuality(id, panel);
+      loadManifest(id, panel);
       panel.querySelectorAll('[data-remove-member]').forEach(b => b.addEventListener('click', async () => {
         b.disabled = true;
         try { await api(url(id) + '/' + encodeURIComponent(b.dataset.removeMember), {method: 'DELETE'}); await load(id); }
@@ -272,6 +273,33 @@
           out.textContent = `${d.note}\nRedacted: ${(d.redactions || []).map(r => r.count + ' ' + r.kind).join(', ') || 'nothing found'}${d.truncated ? ' (first part only)' : ''}\n\n${d.redacted_text}`;
         } catch (e) { out.textContent = e.message; }
       }));
+    } catch (e) { box.innerHTML = ''; }
+  }
+
+  // S8.14: signed evidence manifest for the files the investigator chooses to disclose.
+  async function loadManifest(id, panel) {
+    let box = panel.querySelector('[data-role="manifest"]');
+    if (!box) { box = document.createElement('div'); box.dataset.role = 'manifest'; box.style.marginTop = '12px'; panel.append(box); }
+    try {
+      const files = ((await api('/api/v1/cases/' + encodeURIComponent(String(id)) + '/evidence/files')).items || []).filter(f => f.available !== false);
+      if (!files.length) { box.innerHTML = ''; return; }
+      box.innerHTML = '<h3 style="margin:0 0 4px">Evidence manifest (selective disclosure)</h3>' + files.map(f =>
+        `<label style="display:block"><input type="checkbox" data-mf="${esc(f.id)}"> ${esc(f.original_filename)}</label>`).join('') +
+        '<label class="hint"><input type="checkbox" data-role="mf-hide"> Hide file names</label> <button type="button" data-role="mf-go">Download signed manifest</button>' +
+        '<div class="message hidden" data-role="mf-msg"></div>';
+      box.querySelector('[data-role="mf-go"]').addEventListener('click', async () => {
+        const ids = [...box.querySelectorAll('[data-mf]:checked')].map(x => x.dataset.mf);
+        const m = box.querySelector('[data-role="mf-msg"]');
+        if (!ids.length) { m.className = 'message error'; m.textContent = 'Choose at least one file.'; return; }
+        try {
+          const d = await api('/api/v1/cases/' + encodeURIComponent(String(id)) + '/evidence/manifest', {method: 'POST',
+            body: JSON.stringify({file_ids: ids, withhold_names: box.querySelector('[data-role="mf-hide"]').checked})});
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(new Blob([JSON.stringify(d, null, 2)], {type: 'application/json'}));
+          a.download = d.report_id + '.json'; a.click(); URL.revokeObjectURL(a.href);
+          m.className = 'message success'; m.textContent = `Manifest ${d.report_id} with ${d.files.length} file(s). Recipients can check it at /verify-report.`;
+        } catch (e) { m.className = 'message error'; m.textContent = e.message; }
+      });
     } catch (e) { box.innerHTML = ''; }
   }
 
