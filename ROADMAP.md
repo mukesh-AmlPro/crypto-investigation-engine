@@ -8,11 +8,11 @@ Expanded V2 strategy and acceptance gates: [V2 mission](docs/roadmap/V2_MISSION.
 
 100 researched future-crypto-crime features mapped to existing granular tracker IDs: [feature coverage crosswalk](docs/roadmap/FUTURE_THREAT_FEATURE_COVERAGE.md).
 
-## Overall: 55.92% ▓▓▓▓▓▓░░░░
+## Overall: 56.21% ▓▓▓▓▓▓░░░░
 
 Monochrome progress bars and percentages; status labels indicate verification stage.
 
-ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 71 · IN PROGRESS: 38 · BLOCKED: 0 · NOT STARTED: 37 · total items: 211
+ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 72 · IN PROGRESS: 38 · BLOCKED: 0 · NOT STARTED: 36 · total items: 211
 
 Percentages are calculated from status weights, not estimated: NOT STARTED = 0.00%, IN PROGRESS = 30.00%, BLOCKED = 0.00%, CODE COMPLETE = 60.00%, TESTING = 80.00%, ACCEPTED = 100.00%. Code being complete is not the same as being accepted: ACCEPTED needs CI tests plus a production check with real data.
 
@@ -21,7 +21,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | Wave | Meaning | Items | Progress | Stage |
 |---|---|---|---|---|
 | v1 | Original roadmap: built and accepted in production. | 59 | 100.00% ▓▓▓▓▓▓▓▓▓▓ | Done (accepted in production) |
-| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 152 | 38.82% ▓▓▓▓░░░░░░ | Building |
+| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 152 | 39.21% ▓▓▓▓░░░░░░ | Building |
 
 ## Sections
 
@@ -36,7 +36,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | [S7 AMLPro Risk](#s7) | 55.22% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 35.62% ▓▓▓▓░░░░░░ | Building | 7 | 0 | 7 | 5 | 0 | 4 |
 | [S8 AMLPro Cases and workspace](#s8) | 59.50% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 46.00% ▓▓▓▓▓░░░░░ | Building | 5 | 0 | 10 | 3 | 0 | 2 |
 | [S9 AMLPro Assistant and LLM engine](#s9) | 71.43% ▓▓▓▓▓▓▓░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 60.00% ▓▓▓▓▓▓░░░░ | Building | 4 | 0 | 10 | 0 | 0 | 0 |
-| [S10 OSINT engine](#s10) | 49.29% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 40.83% ▓▓▓▓░░░░░░ | Building | 3 | 0 | 6 | 1 | 0 | 4 |
+| [S10 OSINT engine](#s10) | 53.57% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 45.83% ▓▓▓▓▓░░░░░ | Building | 3 | 0 | 7 | 1 | 0 | 3 |
 | [S11 Admin control centre](#s11) | 71.11% ▓▓▓▓▓▓▓░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 48.00% ▓▓▓▓▓░░░░░ | Building | 4 | 0 | 3 | 2 | 0 | 0 |
 | [S12 Website, design and legal](#s12) | 55.00% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 42.14% ▓▓▓▓░░░░░░ | Building | 4 | 1 | 6 | 5 | 0 | 2 |
 | [S13 Knowledge and research programme](#s13) | 27.50% ▓▓▓░░░░░░░ | — | 27.50% ▓▓▓░░░░░░░ | Started | 0 | 0 | 3 | 5 | 0 | 4 |
@@ -522,7 +522,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S9.14.07 | v2 | P1 | ↳ Counterparty due-diligence assistant | **NOT STARTED** | — | Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
 
 <a id="s10"></a>
-## S10 OSINT engine: 49.29% · v1 100.00% · v2 40.83% (Building)
+## S10 OSINT engine: 53.57% · v1 100.00% · v2 45.83% (Building)
 
 | ID | Wave | Priority | Item | Status | Evidence | Next step | Expanded V2 acceptance / UI requirements |
 |---|---|---|---|---|---|---|---|
@@ -547,8 +547,8 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S10.11.03 | v2 | P1 | ↳ Public fraud-as-a-service indicator correlation | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |
 | S10.12 | v2 | P1 | Intelligence Commons moderation | **CODE COMPLETE** | 2026-12-18: moderation of contributed intelligence on top of the existing pending-review quarantine, review, disputes and appeals: evidence required for sourced labels (existing), duplicate detection (409 with the existing record for the same address and category), a daily ceiling of 50 submissions awaiting review per user, and submitter reliability (approved, rejected, 24-hour volume, warnings for mostly rejected or burst submissions) shown to the reviewer. Tests: backend/tests/test_commons_moderation.py | Owner production check | — |
 | S10.12.01 | v2 | P1 | ↳ Threat intelligence poisoning and source reliability | **CODE COMPLETE** | 2026-12-18: submitter reliability and burst warnings in the review queue, duplicate and daily-ceiling guards; tests backend/tests/test_commons_moderation.py | Owner production check | — |
-| S10.13 | v2 | P2 | Threat sharing interoperability | **NOT STARTED** | — | Approved STIX import/export, source permissions and aggregate crime trends | Permission-checked STIX/CSV sharing and case redaction before any export. |
-| S10.13.01 | v2 | P2 | ↳ Approved sharing groups | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
+| S10.13 | v2 | P2 | Threat sharing interoperability | **CODE COMPLETE** | 2026-12-18: app/intel/threat_sharing.py STIX 2.1: export (POST /api/v1/intel/sharing/export) of the workspace's own approved sourced labels and risk tiers only (imported third-party datasets and private notes excluded), each indicator TLP-marked with the standard STIX TLP marking definitions and no wider than the chosen group's ceiling, audited; import (POST .../import, 2 MB, 500 indicators) turns x-crypto-wallet indicators into pending UNVERIFIED submissions for Super Admin review. Sharing groups approved by the Super Admin only (POST .../groups, RBAC matrix). 'Share indicators (STIX 2.1)' card on the Address labels page; nothing is sent anywhere by AMLPro. Tests: backend/tests/test_threat_sharing.py, scripts/tests/test_sharing_ui.cjs | Owner production check; aggregate crime trends stay in Analytics | Permission-checked STIX/CSV sharing and case redaction before any export. |
+| S10.13.01 | v2 | P2 | ↳ Approved sharing groups | **CODE COMPLETE** | 2026-12-18: app/intel/threat_sharing.py STIX 2.1: export (POST /api/v1/intel/sharing/export) of the workspace's own approved sourced labels and risk tiers only (imported third-party datasets and private notes excluded), each indicator TLP-marked with the standard STIX TLP marking definitions and no wider than the chosen group's ceiling, audited; import (POST .../import, 2 MB, 500 indicators) turns x-crypto-wallet indicators into pending UNVERIFIED submissions for Super Admin review. Sharing groups approved by the Super Admin only (POST .../groups, RBAC matrix). 'Share indicators (STIX 2.1)' card on the Address labels page; nothing is sent anywhere by AMLPro. Tests: backend/tests/test_threat_sharing.py, scripts/tests/test_sharing_ui.cjs | Owner production check | — |
 | S10.14 | v2 | P1 | Official advisory and scam infrastructure intelligence | **IN PROGRESS** | 2026-12-18: official reporting directory (backend/app/knowledge/reporting_directory.json, reviewed 2026-12-18 incl. the UK Report Fraud service that replaced Action Fraud on 4 Dec 2025) for India, US, UK, Canada and Australia, served with the public victim guidance and shown on /report; links only, AMLPro submits nothing. Tests: backend/tests/test_alert_triage.py | Impersonation indicators and verified malicious infrastructure from official advisories (needs source review) | — |
 | S10.14.01 | v2 | P1 | ↳ Public scam advertisement intelligence | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |
 | S10.14.02 | v2 | P1 | ↳ Official advisory change detection | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |
@@ -683,7 +683,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 
 Separate acceptance tracking; no double counting in parent weighted scores. NOT STARTED means granular verification not recorded, not proof of absent code. Preserve parent evidence and require applicable child acceptance before parent acceptance.
 
-Tracked subfeatures: 329 · verification progress: 11.16%
+Tracked subfeatures: 329 · verification progress: 11.34%
 
 Every granular task is listed **inline beneath its V2 parent task** in the corresponding S1–S13 section above; the index below links to each section.
 
