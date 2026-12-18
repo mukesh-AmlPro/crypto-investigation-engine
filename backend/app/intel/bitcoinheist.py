@@ -33,7 +33,7 @@ from app.db import connect
 from app.intel.labels import ensure_schema as ensure_label_schema, norm
 from app.roles import SUPER_ADMIN
 
-URL = os.getenv("AMLPRO_BITCOINHEIST_URL", "https://archive.ics.uci.edu/static/public/526/bitcoinheist+ransomware+address+dataset.zip")
+URL = os.getenv("AMLPRO_BITCOINHEIST_URL", "https://archive.ics.uci.edu/static/public/526/bitcoinheistransomwareaddressdataset.zip")
 SOURCE = "BitcoinHeist (UCI, Akcora et al.)"
 SOURCE_URL = "https://archive.ics.uci.edu/dataset/526/bitcoinheist+ransomware+address+dataset"
 STUDIES = {"montreal": "CC BY 4.0 (Zenodo 1238041)", "padua": "licence not confirmed; permission requested",
