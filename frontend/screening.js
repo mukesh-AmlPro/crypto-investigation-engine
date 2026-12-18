@@ -267,6 +267,9 @@
             '&tx_hash=' + encodeURIComponent(d.tx_hash) + '&limit=6');
         } catch { /* The screening is shown; only the earlier list is missing. */ }
         $('scTxResult').insertAdjacentHTML('beforeend', earlierHtml(earlier, d.saved.id));
+        $('scTxResult').insertAdjacentHTML('beforeend', '<div id="scTxCase" class="mt"></div>');
+        globalThis.screeningCase?.mount($('scTxCase'), {kind: 'transaction', screening_id: d.saved.id,
+          title: 'Add this saved transaction screening to a case'});
       }
     } catch (err) { $('scTxResult').innerHTML = '<div class="message error">' + e(err.message) + '</div>'; }
     finally { button.disabled = false; button.textContent = 'Screen transaction'; }

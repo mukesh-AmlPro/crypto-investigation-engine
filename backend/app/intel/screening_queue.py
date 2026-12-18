@@ -159,7 +159,7 @@ def _entry(rows: list, decision: dict | None) -> dict:
     earlier = ({"status": worst["status"], "screened_at": worst["created_at"]}
                if PRIORITY.get(worst["status"], 4) < rank else None)
     return {"network": current["network"], "address": current["address"], "status": current["status"], "order": rank,
-            "state": state, "reasons": json.loads(current["reasons_json"]), "data_gaps": json.loads(newest["gaps_json"]),
+            "result_id": current["id"], "state": state, "reasons": json.loads(current["reasons_json"]), "data_gaps": json.loads(newest["gaps_json"]),
             "waiting_since": _waiting_since(rows, current), "result_from": current["created_at"],
             "last_screened_at": newest["created_at"], "last_screening_complete": bool(newest["complete"]),
             "kept_from_earlier_screening": current["id"] != newest["id"], "earlier_more_serious_result": earlier,
