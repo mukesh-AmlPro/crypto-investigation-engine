@@ -1,7 +1,16 @@
 # Report signing key governance (S8.10)
 
-AMLPro signs exported case reports with Ed25519 when `AMLPRO_REPORT_SIGNING_KEY` is set on the host. Without it,
-reports are described as **hash-verifiable** only, and no signature is shown.
+AMLPro signs every exported case report with Ed25519.
+
+**Default (no setup):** the server creates its own key the first time a report is exported. The private key is stored
+only encrypted with the platform encryption key (`AMLPRO_ENCRYPTION_KEY`), is never shown to anyone and is included,
+still encrypted, in database backups. Its public key is published at `/api/v1/public/report-keys`. A Super Admin
+rotates it with `POST /api/v1/admin/report-signing/rotate` (`{"reason": "...", "compromised": false}`): the old key is
+kept as "retired" so older reports still verify, or "revoked" when `compromised` is true so they stop verifying.
+Set `AMLPRO_REPORT_SIGNING_AUTO=0` to turn signing off (reports are then hash-verifiable only).
+
+**Optional:** a key held outside the database can be set as `AMLPRO_REPORT_SIGNING_KEY`; it then takes priority and
+the steps below apply.
 
 ## Create a key (Super Admin, once)
 1. On a trusted machine run `cd backend && python -m app.report_signing generate`.
