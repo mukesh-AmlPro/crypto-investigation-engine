@@ -6579,10 +6579,11 @@
         {
           "id": "S8.18",
           "title": "Jurisdiction-aware report templates",
-          "status": "NOT STARTED",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P2",
-          "next": "Human-reviewed supporting drafts only; no filing"
+          "next": "Compliance owner review of the jurisdiction notes against current official guidance",
+          "evidence": "2026-12-18: STR facts draft gains jurisdiction notes (India FIU-IND, US FinCEN, UK NCA, EU national FIU): authority, report type, reporting currency, who approves and files, jurisdiction-specific items to complete, and the statement that AMLPro never files or decides whether a report is required; jurisdiction selector next to the STR draft download. Tests: backend/tests/test_report_jurisdiction.py"
         },
         {
           "id": "S8.19",
@@ -10346,16 +10347,16 @@
     "updated": "2026-12-18",
     "total_entries": 540,
     "parent_tasks": 211,
-    "parent_weighted_completion_pct": 51.52,
+    "parent_weighted_completion_pct": 51.8,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 32.7,
+    "v2_parent_weighted_completion_pct": 33.09,
     "subtasks": 329,
     "subtask_weighted_completion_pct": 9.7,
     "parent_status_counts": {
       "ACCEPTED": 60,
-      "CODE COMPLETE": 57,
+      "CODE COMPLETE": 58,
       "IN PROGRESS": 35,
-      "NOT STARTED": 54,
+      "NOT STARTED": 53,
       "TESTING": 5
     },
     "subtask_status_counts": {

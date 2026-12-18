@@ -609,7 +609,38 @@ def _md(text) -> str:
     return str(text if text is not None else "—").replace("|", "/").replace("\n", " ").replace("<", "&lt;")[:500]
 
 
-def str_facts(r: dict) -> str:
+# S8.18: jurisdiction notes appended to the STR facts draft. Names only, no filing: the reporting entity checks the
+# authority's current guidance, forms and deadlines. "generic" adds nothing jurisdiction-specific.
+JURISDICTIONS = {
+    "generic": None,
+    "in": {"authority": "Financial Intelligence Unit - India (FIU-IND)", "report": "Suspicious Transaction Report (STR)",
+           "currency": "INR", "who": "the Principal Officer under the PMLA rules",
+           "extra": ["Reporting entity registration details with FIU-IND",
+                     "Virtual digital asset service provider details where the entity is registered as one"]},
+    "us": {"authority": "Financial Crimes Enforcement Network (FinCEN)", "report": "Suspicious Activity Report (SAR)",
+           "currency": "USD", "who": "the BSA/AML compliance officer",
+           "extra": ["Subject information and the SAR narrative in FinCEN's structure", "Whether the activity is continuing activity"]},
+    "uk": {"authority": "National Crime Agency (NCA), UK Financial Intelligence Unit", "report": "Suspicious Activity Report (SAR)",
+           "currency": "GBP", "who": "the Money Laundering Reporting Officer (MLRO)",
+           "extra": ["Whether a defence against money laundering (consent) is being requested",
+                     "Glossary codes the NCA asks reporters to use, where applicable"]},
+    "eu": {"authority": "the national Financial Intelligence Unit of the member state", "report": "suspicious transaction or activity report",
+           "currency": "EUR", "who": "the AML compliance officer",
+           "extra": ["The national FIU's reporting channel and format (many use goAML)"]},
+}
+
+
+def jurisdiction_notes(code: str) -> list[str]:
+    j = JURISDICTIONS.get(code)
+    if not j:
+        return []
+    return ["", f"## 9. Jurisdiction notes ({code.upper()}) — check against current official guidance", "",
+            f"- Authority: {j['authority']}", f"- Report type: {j['report']}", f"- Amounts: state each in {j['currency']} at the time of the transaction",
+            f"- Approved and filed by: {j['who']}, not by AMLPro"] + [f"- [ ] {x}" for x in j["extra"]] + \
+           ["- AMLPro does not file reports and does not determine whether a report is required."]
+
+
+def str_facts(r: dict, jurisdiction: str = "generic") -> str:
     """Owner decision 2026-12-11 (S8.5): a draft facts sheet from a case, organised the way a suspicious transaction
     report is usually prepared. Only facts already in the case report; nothing is added or inferred."""
     c, d, f = r["case"], r["final_decision"], r["findings"]
@@ -658,11 +689,13 @@ def str_facts(r: dict) -> str:
             "- [ ] Grounds of suspicion as a short narrative in the regulator's format, citing only verified facts above",
             "- [ ] Action taken (account restricted, relationship exited, law-enforcement request) and linked reports",
             "- [ ] Filing deadline under the applicable rules, checked by the MLRO"]
+    out += jurisdiction_notes(jurisdiction)
     return "\n".join(out) + "\n"
 
 
 @router.get("/{case_id}/report")
-def case_report(case_id: str, format: str = Query(default="pdf", pattern="^(pdf|json|str-facts)$"), user=Depends(get_current_user)):
+def case_report(case_id: str, format: str = Query(default="pdf", pattern="^(pdf|json|str-facts)$"),
+                jurisdiction: str = Query(default="generic", pattern="^(generic|in|us|uk|eu)$"), user=Depends(get_current_user)):
     with connect() as db:
         report = build_report(db, case_id, user)
         from app.report_signing import sign_report
@@ -678,7 +711,7 @@ def case_report(case_id: str, format: str = Query(default="pdf", pattern="^(pdf|
     if format == "json":
         body, media = json.dumps(report, indent=2, default=str).encode(), "application/json"
     elif format == "str-facts":
-        body, media = str_facts(report).encode(), "text/markdown; charset=utf-8"
+        body, media = str_facts(report, jurisdiction).encode(), "text/markdown; charset=utf-8"
         format = "str-facts.md"
     else:
         body, media = report_pdf(report), "application/pdf"
