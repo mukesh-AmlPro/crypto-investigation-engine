@@ -8,11 +8,11 @@ Expanded V2 strategy and acceptance gates: [V2 mission](docs/roadmap/V2_MISSION.
 
 100 researched future-crypto-crime features mapped to existing granular tracker IDs: [feature coverage crosswalk](docs/roadmap/FUTURE_THREAT_FEATURE_COVERAGE.md).
 
-## Overall: 57.77% ▓▓▓▓▓▓░░░░
+## Overall: 57.91% ▓▓▓▓▓▓░░░░
 
 Monochrome progress bars and percentages; status labels indicate verification stage.
 
-ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 76 · IN PROGRESS: 41 · BLOCKED: 0 · NOT STARTED: 29 · total items: 211
+ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 76 · IN PROGRESS: 42 · BLOCKED: 0 · NOT STARTED: 28 · total items: 211
 
 Percentages are calculated from status weights, not estimated: NOT STARTED = 0.00%, IN PROGRESS = 30.00%, BLOCKED = 0.00%, CODE COMPLETE = 60.00%, TESTING = 80.00%, ACCEPTED = 100.00%. Code being complete is not the same as being accepted: ACCEPTED needs CI tests plus a production check with real data.
 
@@ -21,7 +21,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | Wave | Meaning | Items | Progress | Stage |
 |---|---|---|---|---|
 | v1 | Original roadmap: built and accepted in production. | 59 | 100.00% ▓▓▓▓▓▓▓▓▓▓ | Done (accepted in production) |
-| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 152 | 41.38% ▓▓▓▓░░░░░░ | Building |
+| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 152 | 41.58% ▓▓▓▓░░░░░░ | Building |
 
 ## Sections
 
@@ -33,7 +33,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | [S4 AMLPro Explorer](#s4) | 45.33% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 18.00% ▓▓░░░░░░░░ | Started | 5 | 0 | 1 | 4 | 0 | 5 |
 | [S5 AMLPro DeFi](#s5) | 42.50% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 23.33% ▓▓░░░░░░░░ | Started | 3 | 0 | 3 | 1 | 0 | 5 |
 | [S6 AMLPro Monitor](#s6) | 72.11% ▓▓▓▓▓▓▓░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 59.23% ▓▓▓▓▓▓░░░░ | Building | 6 | 1 | 11 | 1 | 0 | 0 |
-| [S7 AMLPro Risk](#s7) | 57.83% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 39.38% ▓▓▓▓░░░░░░ | Building | 7 | 0 | 8 | 5 | 0 | 3 |
+| [S7 AMLPro Risk](#s7) | 59.13% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 41.25% ▓▓▓▓░░░░░░ | Building | 7 | 0 | 8 | 6 | 0 | 2 |
 | [S8 AMLPro Cases and workspace](#s8) | 59.50% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 46.00% ▓▓▓▓▓░░░░░ | Building | 5 | 0 | 10 | 3 | 0 | 2 |
 | [S9 AMLPro Assistant and LLM engine](#s9) | 71.43% ▓▓▓▓▓▓▓░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 60.00% ▓▓▓▓▓▓░░░░ | Building | 4 | 0 | 10 | 0 | 0 | 0 |
 | [S10 OSINT engine](#s10) | 55.71% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 48.33% ▓▓▓▓▓░░░░░ | Building | 3 | 0 | 7 | 2 | 0 | 2 |
@@ -337,7 +337,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S6.19.04 | v2 | P0 | ↳ Opt-in monitoring after screening | **CODE COMPLETE** | 2026-12-18: every address screening result offers 'Monitor this wallet', which adds a normal watch (existing watchlist API, same validation and ownership) so new activity, risky counterparties and new sanctions designations raise alerts; nothing is watched by default; an existing watch shows 'Already monitored'. Tests: scripts/tests/test_screening_monitor_ui.cjs | Owner production check: screen an address and start monitoring it | — |
 
 <a id="s7"></a>
-## S7 AMLPro Risk: 57.83% · v1 100.00% · v2 39.38% (Building)
+## S7 AMLPro Risk: 59.13% · v1 100.00% · v2 41.25% (Building)
 
 | ID | Wave | Priority | Item | Status | Evidence | Next step | Expanded V2 acceptance / UI requirements |
 |---|---|---|---|---|---|---|---|
@@ -410,7 +410,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S7.22.05 | v2 | P1 | ↳ Dated public regulatory references | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
 | S7.22.06 | v2 | P1 | ↳ Counterparty investigation dossier | **NOT STARTED** | — | Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
 | S7.22.07 | v2 | P1 | ↳ Granular sub-entity exposure | **NOT STARTED** | — | Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
-| S7.23 | v2 | P1 | AWRM and ATRM: versioned wallet and transaction risk models | **NOT STARTED** | Owner instruction package 'AWRM & ATRM Risk Model'; docs/QUALITY_BENCHMARK_REGISTER.md notes activation is owner-gated | Specify inputs, weights, calibration set and explanation per model; reproducible scores for frozen inputs; activation only after owner approval; scores stay investigative leads, not proof. | — |
+| S7.23 | v2 | P1 | AWRM and ATRM: versioned wallet and transaction risk models | **IN PROGRESS** | 2026-12-19: app/intel/risk_models.py: AWRM (wallet) and ATRM (transaction) model cards — version, inputs, weights, bands, category and classification weights, calibration evidence (synthetic S13.8 benchmark only, stated) and limitations — at GET /api/v1/risk-models; POST /api/v1/risk-models/awrm/replay re-scores frozen inputs at a stated as_of time with a SHA-256 of the inputs (wallet_risk gained an as_of argument so recency is reproducible); new versions need a Super Admin decision (POST /api/v1/risk-models/decisions, step-up, audited). Tests: backend/tests/test_risk_models.py | Calibration on real labelled cases; model card screen; owner decision record for the running version | — |
 
 <a id="s8"></a>
 ## S8 AMLPro Cases and workspace: 59.50% · v1 100.00% · v2 46.00% (Building)

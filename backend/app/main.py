@@ -102,6 +102,7 @@ from app.intel.threat_sharing import router as sharing_router
 from app.intel.attribution_packs import router as packs_router
 from app.case_pursuit import router as pursuit_router
 from app.intel.trace_templates import router as trace_templates_router
+from app.intel.risk_models import router as risk_models_router
 from app.copilot_plan import router as copilot_router, compare_router as compare_wallets_router
 from app.report_signing import admin_router as report_signing_admin_router, public_router as report_signing_router
 from app.platform_settings import router as settings_router
@@ -297,6 +298,7 @@ app.include_router(sharing_router)
 app.include_router(packs_router)
 app.include_router(pursuit_router)
 app.include_router(trace_templates_router)
+app.include_router(risk_models_router)
 app.include_router(copilot_router)
 app.include_router(compare_wallets_router)
 app.include_router(report_signing_router)
