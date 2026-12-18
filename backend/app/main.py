@@ -89,6 +89,7 @@ from app.evidence_graph import router as evidence_graph_router
 from app.intel.sanctions_asof import router as sanctions_asof_router
 from app.public_quality import router as public_quality_router
 from app.membership import public_router as plans_router, router as onboarding_router
+from app.narrative_draft import router as narrative_draft_router
 from app.report_signing import admin_router as report_signing_admin_router, public_router as report_signing_router
 from app.platform_settings import router as settings_router
 from app.case_management import router as case_router, initialize_case_store
@@ -270,6 +271,7 @@ app.include_router(sanctions_asof_router)
 app.include_router(public_quality_router)
 app.include_router(plans_router)
 app.include_router(onboarding_router)
+app.include_router(narrative_draft_router)
 app.include_router(report_signing_router)
 app.include_router(report_signing_admin_router)
 app.include_router(scam_admin_router)
