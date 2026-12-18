@@ -10067,10 +10067,11 @@
         {
           "id": "S13.3",
           "title": "Scenario builder: compare hypotheses with facts, plausible explanations and open questions kept apart",
-          "status": "NOT STARTED",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P2",
-          "next": "Hypothesis board inside a case"
+          "next": "Owner production check; status changes from the UI are a follow-up (API supports them)",
+          "evidence": "2026-12-18: app/case_hypotheses.py hypothesis board per case: statement, status (open/supported/refuted/inconclusive) with required reason, supporting and contradicting facts that must be notes or evidence of the same case (never both), plausible alternatives and open questions kept in separate lists; every change is a new append-only version (database triggers) with history route and case events; 'Hypotheses' panel in the case view. Tests: backend/tests/test_case_hypotheses.py, scripts/tests/case_members_ui.test.cjs"
         },
         {
           "id": "S13.4",
@@ -10340,16 +10341,16 @@
     "updated": "2026-12-18",
     "total_entries": 540,
     "parent_tasks": 211,
-    "parent_weighted_completion_pct": 48.67,
+    "parent_weighted_completion_pct": 48.96,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 28.75,
+    "v2_parent_weighted_completion_pct": 29.14,
     "subtasks": 329,
     "subtask_weighted_completion_pct": 7.33,
     "parent_status_counts": {
       "ACCEPTED": 60,
-      "CODE COMPLETE": 47,
+      "CODE COMPLETE": 48,
       "IN PROGRESS": 35,
-      "NOT STARTED": 64,
+      "NOT STARTED": 63,
       "TESTING": 5
     },
     "subtask_status_counts": {

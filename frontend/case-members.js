@@ -37,6 +37,7 @@
       panel.querySelector('[data-role="msg"]').className = 'message hidden';
       loadLinks(id, panel);
       loadClients(id, panel);
+      loadHyp(id, panel);
       panel.querySelectorAll('[data-remove-member]').forEach(b => b.addEventListener('click', async () => {
         b.disabled = true;
         try { await api(url(id) + '/' + encodeURIComponent(b.dataset.removeMember), {method: 'DELETE'}); await load(id); }
@@ -145,6 +146,38 @@
     } catch (e) { /* not signed in yet, or no client cases */ }
   }
 
+  // S13.3: hypothesis board. Facts, alternatives and open questions are shown as separate lists.
+  const hypUrl = id => '/api/v1/cases/' + encodeURIComponent(String(id)) + '/hypotheses';
+  function hypHtml(items) {
+    const list = (t, xs, f) => xs.length ? `<div class="hint">${t}</div><ul style="margin:2px 0 6px 18px">${xs.map(x => `<li>${esc(f(x))}</li>`).join('')}</ul>` : '';
+    return '<h3 style="margin:0 0 4px">Hypotheses</h3>' + (items.length ? items.map(h => `<div style="border-top:1px solid var(--line);padding:6px 0">` +
+      `<b>${esc(h.statement)}</b> <span class="hint">· ${esc(h.status)} (v${esc(h.version)})${h.status_reason ? ' · ' + esc(h.status_reason) : ''}</span>` +
+      list('Supporting facts', h.supporting, f => f.kind + ' ' + f.id) + list('Contradicting facts', h.contradicting, f => f.kind + ' ' + f.id) +
+      list('Plausible alternatives', h.alternatives, x => x) + list('Open questions', h.open_questions, x => x) + '</div>').join('')
+      : '<p class="hint">No hypotheses yet.</p>') +
+      '<form data-role="hyp-form" style="display:grid;gap:6px;margin-top:8px"><input class="field" required minlength="5" maxlength="1000" placeholder="Hypothesis to test" aria-label="Hypothesis" data-role="hyp-statement">' +
+      '<input class="field" maxlength="500" placeholder="A plausible alternative explanation (optional)" aria-label="Alternative explanation" data-role="hyp-alt">' +
+      '<input class="field" maxlength="500" placeholder="An open question (optional)" aria-label="Open question" data-role="hyp-q"><button type="submit">Add hypothesis</button></form>' +
+      '<div class="message hidden" data-role="hyp-msg"></div>';
+  }
+  async function loadHyp(id, panel) {
+    let box = panel.querySelector('[data-role="hyp"]');
+    if (!box) { box = document.createElement('div'); box.dataset.role = 'hyp'; box.style.marginTop = '12px'; panel.append(box); }
+    try {
+      box.innerHTML = hypHtml((await api(hypUrl(id))).items || []);
+      const f = box.querySelector('[data-role="hyp-form"]');
+      f.onsubmit = async ev => {
+        ev.preventDefault();
+        const v = r => f.querySelector(`[data-role="${r}"]`).value.trim();
+        try {
+          await api(hypUrl(id), {method: 'POST', body: JSON.stringify({statement: v('hyp-statement'),
+            alternatives: v('hyp-alt') ? [v('hyp-alt')] : [], open_questions: v('hyp-q') ? [v('hyp-q')] : []})});
+          await loadHyp(id, panel);
+        } catch (e) { const m = box.querySelector('[data-role="hyp-msg"]'); m.className = 'message error'; m.textContent = e.message; }
+      };
+    } catch (e) { box.innerHTML = ''; }
+  }
+
   function install() {
     ensurePanel();
     setTimeout(loadMyClientCases, 1500);
@@ -160,7 +193,7 @@
       globalThis.openCase = wrapped;
     }
   }
-  globalThis.caseMembersUi = {url, rows, linksUrl, linkRows, clientHtml};
+  globalThis.caseMembersUi = {url, rows, linksUrl, linkRows, clientHtml, hypHtml};
   if (typeof document !== 'undefined') {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install, {once: true});
     else install();

@@ -43,3 +43,16 @@ test('client access panel escapes text and hides management for non-owners', () 
   assert.doesNotMatch(other, /Give client access/);
   assert.match(other, /No client has access/);
 });
+
+test('hypothesis board keeps facts, alternatives and questions apart and escapes text', () => {
+  const ctx = {};
+  ctx.globalThis = ctx;
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../../frontend/case-members.js'), 'utf8'), ctx);
+  const html = ctx.caseMembersUi.hypHtml([{statement: '<b>X</b>', status: 'supported', version: 2, status_reason: 'r',
+    supporting: [{kind: 'note', id: 'n1'}], contradicting: [], alternatives: ['alt'], open_questions: ['q?']}]);
+  assert.match(html, /&lt;b&gt;X&lt;\/b&gt;/);
+  assert.match(html, /Supporting facts<\/div><ul[^>]*><li>note n1<\/li>/);
+  assert.doesNotMatch(html, /Contradicting facts/);
+  assert.match(html, /Plausible alternatives<\/div><ul[^>]*><li>alt<\/li>/);
+  assert.match(html, /Open questions<\/div><ul[^>]*><li>q\?<\/li>/);
+});
