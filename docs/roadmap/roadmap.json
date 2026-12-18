@@ -6385,8 +6385,8 @@
           "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P2",
-          "next": "Owner: generate the key with python -m app.report_signing generate, set it in Railway variables, then verify a real report at /verify-report",
-          "evidence": "2026-12-18: app/report_signing.py: Ed25519 signature over report id, content SHA-256 and generation time on every case report export when AMLPRO_REPORT_SIGNING_KEY is set (JSON signature block, PDF line, X-AMLPro-Signature header); unsigned reports stay hash-verifiable; issued reports recorded; public keys incl. retired ones at GET /api/v1/public/report-keys; POST /api/v1/public/report-verify and page /verify-report; key governance (generation, rotation, compromise) in docs/REPORT_SIGNING.md. Tests: backend/tests/test_report_signing.py"
+          "next": "Owner production check: export a case report as JSON and verify it at /verify-report",
+          "evidence": "2026-12-18: app/report_signing.py: Ed25519 signature over report id, content SHA-256 and generation time on every case report export when AMLPRO_REPORT_SIGNING_KEY is set (JSON signature block, PDF line, X-AMLPro-Signature header); unsigned reports stay hash-verifiable; issued reports recorded; public keys incl. retired ones at GET /api/v1/public/report-keys; POST /api/v1/public/report-verify and page /verify-report; key governance (generation, rotation, compromise) in docs/REPORT_SIGNING.md. Tests: backend/tests/test_report_signing.py; 2026-12-18 follow-up: server-managed key created on first export, stored only Fernet-encrypted, never displayed; Super Admin rotation (retire) and compromise (revoke) via POST /api/v1/admin/report-signing/rotate, audited; no manual key handling needed"
         },
         {
           "id": "S8.11",

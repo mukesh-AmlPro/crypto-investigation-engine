@@ -13,7 +13,7 @@ from app.main import app
 
 SUPER_ADMIN_ONLY = {
     "DELETE /api/v1/admin/providers/{key}", "GET /api/v1/admin/providers", "PUT /api/v1/admin/providers/{key}",
-    "GET /api/v1/admin/overview", "GET /api/v1/admin/provider-limits", "GET /api/v1/admin/ai-feedback", "GET /api/v1/admin/alert-latency", "GET /api/v1/admin/attribution-corrections", "GET /api/v1/admin/sanctions/uk", "POST /api/v1/admin/sanctions/uk/update", "GET /api/v1/admin/capacity-limits", "GET /api/v1/admin/quality/alert-outcomes", "POST /api/v1/admin/status-incidents", "POST /api/v1/admin/status-incidents/{iid}/updates", "POST /api/v1/admin/attribution-corrections/{ref}/review", "GET /api/v1/admin/settings", "PUT /api/v1/admin/settings",
+    "GET /api/v1/admin/overview", "GET /api/v1/admin/provider-limits", "GET /api/v1/admin/ai-feedback", "GET /api/v1/admin/alert-latency", "GET /api/v1/admin/attribution-corrections", "POST /api/v1/admin/report-signing/rotate", "GET /api/v1/admin/sanctions/uk", "POST /api/v1/admin/sanctions/uk/update", "GET /api/v1/admin/capacity-limits", "GET /api/v1/admin/quality/alert-outcomes", "POST /api/v1/admin/status-incidents", "POST /api/v1/admin/status-incidents/{iid}/updates", "POST /api/v1/admin/attribution-corrections/{ref}/review", "GET /api/v1/admin/settings", "PUT /api/v1/admin/settings",
     "PUT /api/v1/admin/features/{module}",
     "GET /api/v1/admin/scam-reports", "POST /api/v1/admin/scam-reports/{report_id}/review",
     "GET /api/v1/audit/checkpoints", "POST /api/v1/audit/checkpoints", "GET /api/v1/audit/events", "GET /api/v1/audit/verify",

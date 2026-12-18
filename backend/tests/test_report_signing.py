@@ -19,8 +19,9 @@ def _report():
     return {"report_id": "RPT-1", "content_sha256": "a" * 64, "generated_at": "2026-12-18T10:00:00+00:00"}
 
 
-def test_unsigned_without_key(monkeypatch):
+def test_unsigned_when_no_key_and_auto_off(monkeypatch):
     monkeypatch.delenv("AMLPRO_REPORT_SIGNING_KEY", raising=False)
+    monkeypatch.setenv("AMLPRO_REPORT_SIGNING_AUTO", "0")
     with connect() as db:
         r = report_signing.sign_report(db, _report(), "C1")
     assert r["signature"]["status"] == "unsigned"
@@ -50,3 +51,22 @@ def test_sign_verify_tamper_and_rotation(monkeypatch):
 def test_verify_page_served():
     r = TestClient(app).get("/verify-report")
     assert r.status_code == 200 and "Verify an AMLPro report" in r.text
+
+
+def test_managed_key_created_once_rotated_and_revoked(monkeypatch):
+    monkeypatch.delenv("AMLPRO_REPORT_SIGNING_KEY", raising=False)
+    c = TestClient(app)
+    assert c.get("/api/v1/public/report-keys").json()["keys"] == []      # nothing until the first report
+    with connect() as db:
+        sig1 = report_signing.sign_report(db, _report(), "C1")["signature"]
+        sig1b = report_signing.sign_report(db, {**_report(), "report_id": "RPT-2"}, "C1")["signature"]
+        assert db.execute("SELECT private_encrypted FROM report_signing_keys").fetchone()[0][:5] == b"gAAAA"  # Fernet token
+    assert sig1["key_id"] == sig1b["key_id"] and c.post("/api/v1/public/report-verify", json=sig1).json()["valid"]
+    r = c.post("/api/v1/admin/report-signing/rotate", json={"reason": "yearly rotation"}).json()
+    assert r["previous_key_id"] == sig1["key_id"] and r["current_key_id"] != sig1["key_id"]
+    assert c.post("/api/v1/public/report-verify", json=sig1).json()["key_status"] == "retired"
+    with connect() as db:
+        sig2 = report_signing.sign_report(db, {**_report(), "report_id": "RPT-3"}, "C1")["signature"]
+    c.post("/api/v1/admin/report-signing/rotate", json={"reason": "suspected leak", "compromised": True})
+    assert c.post("/api/v1/public/report-verify", json=sig2).json()["valid"] is False
+    assert c.post("/api/v1/public/report-verify", json=sig1).json()["valid"] is True
