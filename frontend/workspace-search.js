@@ -1,0 +1,63 @@
+// S13.4: search across the signed-in user's own cases, notes, investigations and exact-address labels, with saved queries.
+'use strict';
+(function () {
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+  const TITLES = {cases: 'Cases', notes: 'Case notes', investigations: 'Saved investigations', labels: 'Address labels'};
+  const ROW = {
+    cases: r => `<button class="secondary" type="button" data-open-case="${esc(r.id)}">${esc(r.title)}</button> <span class="hint">${esc(r.status)} · ${esc(r.network || '')} ${esc(r.subject_address || '')}</span>`,
+    notes: r => `<button class="secondary" type="button" data-open-case="${esc(r.case_id)}">${esc(r.case_title)}</button> <span class="hint">${esc(String(r.created_at).slice(0, 10))} · ${esc(r.author)}</span><br>${esc(r.excerpt)}`,
+    investigations: r => `${esc(r.title)} <span class="hint">${esc(r.network || '')} ${esc(r.address || '')}</span>`,
+    labels: r => `${esc(r.label)} <span class="hint">${esc(r.network)} · ${esc(r.category)} · ${esc(r.classification)} · ${esc(r.source)}</span>`,
+  };
+  function resultsHtml(d) {
+    const parts = Object.entries(d.results || {}).filter(([, v]) => v.length).map(([k, v]) =>
+      `<h4 style="margin:8px 0 2px">${esc(TITLES[k] || k)} (${v.length})</h4><ul style="margin:0 0 0 18px">${v.map(r => `<li>${(ROW[k] || (x => esc(JSON.stringify(x))))(r)}</li>`).join('')}</ul>`);
+    return (parts.length ? parts.join('') : '<p class="hint">Nothing found.</p>') + `<p class="hint">${esc(d.note || '')}</p>`;
+  }
+  function query(card) {
+    const v = r => card.querySelector(`[data-role="${r}"]`).value.trim();
+    return {text: v('q'), network: v('net'), case_status: v('status'), date_from: v('from'), date_to: v('to')};
+  }
+  async function run(card, body, url) {
+    const out = card.querySelector('[data-role="out"]');
+    try { out.innerHTML = resultsHtml(await api(url || '/api/v1/search', {method: 'POST', body: body ? JSON.stringify(body) : undefined})); }
+    catch (e) { out.innerHTML = `<div class="message error">${esc(e.message)}</div>`; }
+    out.querySelectorAll('[data-open-case]').forEach(b => b.addEventListener('click', () => { if (typeof openCase === 'function') openCase(b.dataset.openCase); }));
+  }
+  async function loadSaved(card) {
+    const box = card.querySelector('[data-role="saved"]');
+    try {
+      const d = await api('/api/v1/search/saved');
+      box.innerHTML = (d.items || []).map(s => `<button class="secondary" type="button" data-run-saved="${esc(s.id)}">${esc(s.name)}</button> `).join('');
+      box.querySelectorAll('[data-run-saved]').forEach(b => b.addEventListener('click', () => run(card, null, `/api/v1/search/saved/${encodeURIComponent(b.dataset.runSaved)}/run`)));
+    } catch (e) { box.innerHTML = ''; }
+  }
+  function install() {
+    const host = document.getElementById('cases');
+    if (!host || document.getElementById('workspaceSearch') || typeof api !== 'function') return;
+    const card = document.createElement('div');
+    card.id = 'workspaceSearch';
+    card.style.cssText = 'margin-bottom:14px';
+    card.innerHTML = '<h2 style="font-size:15px">Search your work</h2><form data-role="form" class="formrow" style="flex-wrap:wrap;gap:6px">' +
+      '<input class="field" data-role="q" maxlength="200" placeholder="Words, address or case title" aria-label="Search text" style="flex:1;min-width:220px">' +
+      '<input class="field" data-role="net" maxlength="40" placeholder="Network (optional)" aria-label="Network" style="width:150px">' +
+      '<select class="field" data-role="status" aria-label="Case status"><option value="">Any status</option><option value="open">Open</option><option value="in_progress">In progress</option><option value="pending_review">Pending review</option><option value="closed">Closed</option></select>' +
+      '<input class="field" type="date" data-role="from" aria-label="Created from"><input class="field" type="date" data-role="to" aria-label="Created to">' +
+      '<button type="submit">Search</button><button class="secondary" type="button" data-role="save">Save search</button></form>' +
+      '<div data-role="saved" style="margin-top:6px"></div><div data-role="out" aria-live="polite"></div>';
+    host.prepend(card);
+    card.querySelector('[data-role="form"]').addEventListener('submit', ev => { ev.preventDefault(); run(card, query(card)); });
+    card.querySelector('[data-role="save"]').addEventListener('click', async () => {
+      const name = (prompt('Name for this saved search:') || '').trim();
+      if (!name) return;
+      try { await api('/api/v1/search/saved', {method: 'POST', body: JSON.stringify({name, query: query(card)})}); loadSaved(card); }
+      catch (e) { card.querySelector('[data-role="out"]').innerHTML = `<div class="message error">${esc(e.message)}</div>`; }
+    });
+    loadSaved(card);
+  }
+  globalThis.workspaceSearchUi = {resultsHtml};
+  if (typeof document !== 'undefined') {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(install, 1200), {once: true});
+    else setTimeout(install, 1200);
+  }
+})();
