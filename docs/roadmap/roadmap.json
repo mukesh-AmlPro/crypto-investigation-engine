@@ -5840,32 +5840,32 @@
         {
           "id": "S7.16",
           "title": "Advanced exposure and risk propagation safeguards",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Directional, time, unknown and cross-chain exposure; extend S3.8 without double counting",
+          "next": "S7.16.04 custom risk-tier address lists; cross-chain and time-windowed exposure; owner production check",
           "acceptance_expansion_2026_12_13": "Auditable source/use exposure percentages with time/direction/known-vs-unknown denominators and no double-counting.",
           "subtasks": [
             {
               "id": "S7.16.01",
               "title": "Counterparty exposure categories",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-18: app/intel/exposure_breakdown.py adds exposure_breakdown to every wallet profile: source (in) and use (out) of funds per asset, each transfer in exactly one category (sanctioned > highest high-risk label > service > other-labelled > unknown), share %, stated denominator, unknown share, period; exchange/service context is its own category and never lowers a share (exchange_reduces_risk false). 'Direct exposure by value' table in the wallet sanctions section. Tests: backend/tests/test_exposure_breakdown.py",
+              "next": "Owner production check"
             },
             {
               "id": "S7.16.02",
               "title": "Risk percentages",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-18: app/intel/exposure_breakdown.py adds exposure_breakdown to every wallet profile: source (in) and use (out) of funds per asset, each transfer in exactly one category (sanctioned > highest high-risk label > service > other-labelled > unknown), share %, stated denominator, unknown share, period; exchange/service context is its own category and never lowers a share (exchange_reduces_risk false). 'Direct exposure by value' table in the wallet sanctions section. Tests: backend/tests/test_exposure_breakdown.py",
+              "next": "Owner production check"
             },
             {
               "id": "S7.16.03",
               "title": "Exchange context never automatically reduces risk",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-18: app/intel/exposure_breakdown.py adds exposure_breakdown to every wallet profile: source (in) and use (out) of funds per asset, each transfer in exactly one category (sanctioned > highest high-risk label > service > other-labelled > unknown), share %, stated denominator, unknown share, period; exchange/service context is its own category and never lowers a share (exchange_reduces_risk false). 'Direct exposure by value' table in the wallet sanctions section. Tests: backend/tests/test_exposure_breakdown.py",
+              "next": "Owner production check"
             },
             {
               "id": "S7.16.04",
@@ -5888,7 +5888,8 @@
               "evidence": "—",
               "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             }
-          ]
+          ],
+          "evidence": "2026-12-18: app/intel/exposure_breakdown.py adds exposure_breakdown to every wallet profile: source (in) and use (out) of funds per asset, each transfer in exactly one category (sanctioned > highest high-risk label > service > other-labelled > unknown), share %, stated denominator, unknown share, period; exchange/service context is its own category and never lowers a share (exchange_reduces_risk false). 'Direct exposure by value' table in the wallet sanctions section. Tests: backend/tests/test_exposure_breakdown.py"
         },
         {
           "id": "S7.17",
@@ -10305,21 +10306,21 @@
     "updated": "2026-12-18",
     "total_entries": 540,
     "parent_tasks": 211,
-    "parent_weighted_completion_pct": 55.78,
+    "parent_weighted_completion_pct": 55.92,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 38.62,
+    "v2_parent_weighted_completion_pct": 38.82,
     "subtasks": 329,
-    "subtask_weighted_completion_pct": 10.24,
+    "subtask_weighted_completion_pct": 10.79,
     "parent_status_counts": {
       "ACCEPTED": 60,
       "CODE COMPLETE": 71,
-      "IN PROGRESS": 37,
-      "NOT STARTED": 38,
+      "IN PROGRESS": 38,
+      "NOT STARTED": 37,
       "TESTING": 5
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 46,
-      "NOT STARTED": 266,
+      "CODE COMPLETE": 49,
+      "NOT STARTED": 263,
       "TESTING": 2,
       "IN PROGRESS": 15
     }

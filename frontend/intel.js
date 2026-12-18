@@ -196,6 +196,21 @@ function formatTraceSampleValue(v) {
   const weight = v && v.value_weight_pct != null ? ` · ${v.value_weight_pct}% per-asset sample weight` : ' · unweighted';
   return `${amount} terminal-transfer sample / ${denominator}${weight}`;
 }
+// S7.16: direct exposure percentages, one category per transfer, per direction and asset
+function exposureBreakdownHtml(b) {
+  if (!b) return '';
+  const rows = [];
+  for (const [side, label] of [['source_of_funds', 'Source (in)'], ['use_of_funds', 'Use (out)']]) {
+    for (const [asset, s] of Object.entries(b[side] || {})) {
+      const cats = Object.entries(s.by_category).sort((x, y) => y[1].value - x[1].value)
+        .map(([c, v]) => `${esc(c)} ${v.share_pct === null ? '—' : esc(v.share_pct) + '%'}`).join(' · ');
+      rows.push([esc(label), esc(asset), esc(s.total) + ` <span class="hint">(${esc(s.transfers)} transfers)</span>`, cats]);
+    }
+  }
+  if (!rows.length) return '';
+  return '<p class="hint"><b>Direct exposure by value</b></p>' + table(['Direction', 'Asset', 'Denominator', 'Share by category'], rows) +
+    `<p class="hint">${esc(b.note)}</p>`;
+}
 function renderTraceExposure(network, trace) {
   const findings = Array.isArray(trace.findings) ? trace.findings : [];
   const rows = findings.map(f => [
@@ -249,6 +264,7 @@ function renderWallet(p) {
       : `<span class="${sancClass(ex.classification)}">${esc(ex.classification)}</span>`) + `</p>` +
     (ex.direct_sanctioned.length ? table(['Counterparty', 'Result', 'Entity'], ex.direct_sanctioned.map(d => [addrLink(p.network, d.address), esc(d.classification), esc(d.entities.join(', '))])) : '') +
     (ex.direct_high_risk.length ? '<p class="hint">High-risk labelled counterparties:</p>' + table(['Counterparty', 'Labels'], ex.direct_high_risk.map(d => [addrLink(p.network, d.address), esc(d.labels.join(', '))])) : '') +
+    exposureBreakdownHtml(p.exposure_breakdown) +
     `<p class="hint">${esc(ex.indirect)}</p>` +
     (p.trace_exposure ? renderTraceExposure(p.network, p.trace_exposure) :
       '<button class="btn secondary" type="button" id="wTraceExposure">Calculate indirect exposure (2-hop trace)</button><p class="hint">Optional additional public-source history queries. This does not establish ownership or complete history.</p>') +
