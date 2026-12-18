@@ -9217,7 +9217,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P2",
-          "next": "S12.12.02 API documentation and safe integration sandbox; operator identity waits for business registration (S12.5)",
+          "next": "Operator identity on an About page waits for business registration (S12.5)",
           "subtasks": [
             {
               "id": "S12.12.01",
@@ -9229,9 +9229,9 @@
             {
               "id": "S12.12.02",
               "title": "API documentation and safe integration sandbox",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-18: public /developers page documenting scoped tokens, scopes, live endpoints, plan search counting, errors (401/403/429), provider-call header and limits; sandbox GET /api/v1/sandbox/wallet/{network}/{address} (app/api_sandbox.py) requires a wallet:read token but returns deterministic synthetic data marked sandbox/synthetic, calls no provider and counts no search; linked from the home page footer. Tests: backend/tests/test_api_sandbox.py",
+              "next": "Owner production check: call the sandbox with a token"
             }
           ]
         },
@@ -10340,7 +10340,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 26.97,
     "subtasks": 329,
-    "subtask_weighted_completion_pct": 6.78,
+    "subtask_weighted_completion_pct": 6.96,
     "parent_status_counts": {
       "ACCEPTED": 60,
       "CODE COMPLETE": 43,
@@ -10349,8 +10349,8 @@
       "TESTING": 5
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 27,
-      "NOT STARTED": 285,
+      "CODE COMPLETE": 28,
+      "NOT STARTED": 284,
       "TESTING": 2,
       "IN PROGRESS": 15
     }
