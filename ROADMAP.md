@@ -8,11 +8,11 @@ Expanded V2 strategy and acceptance gates: [V2 mission](docs/roadmap/V2_MISSION.
 
 100 researched future-crypto-crime features mapped to existing granular tracker IDs: [feature coverage crosswalk](docs/roadmap/FUTURE_THREAT_FEATURE_COVERAGE.md).
 
-## Overall: 53.51% ▓▓▓▓▓░░░░░
+## Overall: 53.79% ▓▓▓▓▓░░░░░
 
 Monochrome progress bars and percentages; status labels indicate verification stage.
 
-ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 64 · IN PROGRESS: 35 · BLOCKED: 0 · NOT STARTED: 47 · total items: 211
+ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 65 · IN PROGRESS: 35 · BLOCKED: 0 · NOT STARTED: 46 · total items: 211
 
 Percentages are calculated from status weights, not estimated: NOT STARTED = 0.00%, IN PROGRESS = 30.00%, BLOCKED = 0.00%, CODE COMPLETE = 60.00%, TESTING = 80.00%, ACCEPTED = 100.00%. Code being complete is not the same as being accepted: ACCEPTED needs CI tests plus a production check with real data.
 
@@ -21,7 +21,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | Wave | Meaning | Items | Progress | Stage |
 |---|---|---|---|---|
 | v1 | Original roadmap: built and accepted in production. | 59 | 100.00% ▓▓▓▓▓▓▓▓▓▓ | Done (accepted in production) |
-| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 152 | 35.46% ▓▓▓▓░░░░░░ | Building |
+| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 152 | 35.86% ▓▓▓▓░░░░░░ | Building |
 
 ## Sections
 
@@ -36,7 +36,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | [S7 AMLPro Risk](#s7) | 50.00% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 28.12% ▓▓▓░░░░░░░ | Started | 7 | 0 | 6 | 3 | 0 | 7 |
 | [S8 AMLPro Cases and workspace](#s8) | 59.50% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 46.00% ▓▓▓▓▓░░░░░ | Building | 5 | 0 | 10 | 3 | 0 | 2 |
 | [S9 AMLPro Assistant and LLM engine](#s9) | 67.14% ▓▓▓▓▓▓▓░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 54.00% ▓▓▓▓▓░░░░░ | Building | 4 | 0 | 9 | 0 | 0 | 1 |
-| [S10 OSINT engine](#s10) | 34.29% ▓▓▓░░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 23.33% ▓▓░░░░░░░░ | Started | 3 | 0 | 3 | 0 | 0 | 8 |
+| [S10 OSINT engine](#s10) | 38.57% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 28.33% ▓▓▓░░░░░░░ | Started | 3 | 0 | 4 | 0 | 0 | 7 |
 | [S11 Admin control centre](#s11) | 71.11% ▓▓▓▓▓▓▓░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 48.00% ▓▓▓▓▓░░░░░ | Building | 4 | 0 | 3 | 2 | 0 | 0 |
 | [S12 Website, design and legal](#s12) | 55.00% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 42.14% ▓▓▓▓░░░░░░ | Building | 4 | 1 | 6 | 5 | 0 | 2 |
 | [S13 Knowledge and research programme](#s13) | 20.00% ▓▓░░░░░░░░ | — | 20.00% ▓▓░░░░░░░░ | Started | 0 | 0 | 2 | 4 | 0 | 6 |
@@ -522,7 +522,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S9.14.07 | v2 | P1 | ↳ Counterparty due-diligence assistant | **NOT STARTED** | — | Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
 
 <a id="s10"></a>
-## S10 OSINT engine: 34.29% · v1 100.00% · v2 23.33% (Started)
+## S10 OSINT engine: 38.57% · v1 100.00% · v2 28.33% (Started)
 
 | ID | Wave | Priority | Item | Status | Evidence | Next step | Expanded V2 acceptance / UI requirements |
 |---|---|---|---|---|---|---|---|
@@ -534,7 +534,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S10.6.01 | v2 | P2 | ↳ Public company due-diligence dossier | **NOT STARTED** | — | Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
 | S10.6.02 | v2 | P2 | ↳ Crypto business licence evidence register | **NOT STARTED** | — | Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
 | S10.6.03 | v2 | P2 | ↳ Counterparty compliance-policy dossier | **NOT STARTED** | — | Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
-| S10.7 | v2 | P2 | Entity resolution workbench: possible wallet-domain-company links with confidence and analyst review | **NOT STARTED** | — | No automatic identity assertions | — |
+| S10.7 | v2 | P2 | Entity resolution workbench: possible wallet-domain-company links with confidence and analyst review | **CODE COMPLETE** | 2026-12-18: app/entity_links.py case entity-resolution workbench: analysts record possible links between wallet, domain, company, e-mail, username, phone and website identifiers with a basis and confidence; only people mark them supported or rejected with a reason; append-only versions (database triggers) and case events; nothing automatic, 'supported' is not proven identity; 'Possible entity links' panel in the case view. Tests: backend/tests/test_entity_links.py | Owner production check | — |
 | S10.8 | v2 | P2 | IOC-to-wallet pivots only where a source states the link (e.g. ThreatFox wallet IOCs) | **CODE COMPLETE** | 2026-12-18: GET /api/v1/osint/wallet-ioc (app/intel/osint.py): ThreatFox search for a wallet address, keeping only entries whose IOC is exactly that address; shown as a separate threat-intelligence evidence class (malware, threat type, confidence, dates, ThreatFox id), never as blockchain attribution or identity; needs the free abuse.ch key already used by OSINT (reports not_configured otherwise); wallet input in the OSINT tool. Tests: backend/tests/test_wallet_ioc.py | Owner: add the free abuse.ch Auth-Key in Control centre → Data providers, then production check | — |
 | S10.8.01 | v2 | P2 | ↳ Public advisory wallet matching | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
 | S10.9 | v2 | P3 | OSINT monitoring: alert when a watched domain changes (DNS, certificates) | **CODE COMPLETE** | 2026-12-18: app/intel/domain_watch.py: watched domains (50 per user) rechecked daily via the OSINT lookup; fingerprint of registrar, expiry, status, name servers, DNS and newest certificate; unreadable sections are not compared; changes raise 'domain_changed' monitoring alerts with before/after values and a triage checklist; background job (20 domains per run). Tests: backend/tests/test_domain_watch.py | Owner production check: watch a test domain; a UI panel for the watch list is a follow-up | — |
