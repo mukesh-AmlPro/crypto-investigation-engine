@@ -3545,10 +3545,10 @@
         {
           "id": "S4.10",
           "title": "Advanced transaction search and comparison",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Fingerprint by partial details, time, asset, amount and fees",
+          "next": "Comparison screen; S4.10.01 replacement/cancellation history (needs mempool nonce data); S4.10.03 preview without screening",
           "subtasks": [
             {
               "id": "S4.10.01",
@@ -3560,9 +3560,9 @@
             {
               "id": "S4.10.02",
               "title": "Transaction evidence comparison report",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "IN PROGRESS",
+              "evidence": "2026-12-18: tx_search.compare() + GET /api/v1/intel/tx-compare/{network}/{a}/{b} (two transaction searches): field-by-field table, shared addresses, transfers of each, seconds apart; states that shared addresses do not show a link. API only; screen next",
+              "next": "Comparison screen on the Transaction page"
             },
             {
               "id": "S4.10.03",
@@ -3571,7 +3571,8 @@
               "evidence": "—",
               "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             }
-          ]
+          ],
+          "evidence": "2026-12-18: app/intel/tx_search.py fingerprint(): search a wallet's read history by part of the hash, part of the counterparty, token, amount with tolerance, fee, date range and direction; matches ranked by agreeing details with the mismatches listed; GET /api/v1/intel/tx-search/{network}/{address} (one wallet search); 'Find a transaction from partial details' card on the Transaction page opening a match in one click. Tests: backend/tests/test_tx_search.py, scripts/tests/test_txsearch_ui.cjs; 2026-12-18: tx_search.compare() + GET /api/v1/intel/tx-compare/{network}/{a}/{b} (two transaction searches): field-by-field table, shared addresses, transfers of each, seconds apart; states that shared addresses do not show a link. API only; screen next"
         },
         {
           "id": "S4.11",
@@ -10308,23 +10309,23 @@
     "updated": "2026-12-18",
     "total_entries": 540,
     "parent_tasks": 211,
-    "parent_weighted_completion_pct": 56.78,
+    "parent_weighted_completion_pct": 56.92,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 40.0,
+    "v2_parent_weighted_completion_pct": 40.2,
     "subtasks": 329,
-    "subtask_weighted_completion_pct": 13.71,
+    "subtask_weighted_completion_pct": 13.8,
     "parent_status_counts": {
       "ACCEPTED": 60,
       "CODE COMPLETE": 73,
-      "IN PROGRESS": 40,
-      "NOT STARTED": 33,
+      "IN PROGRESS": 41,
+      "NOT STARTED": 32,
       "TESTING": 5
     },
     "subtask_status_counts": {
       "CODE COMPLETE": 65,
-      "NOT STARTED": 247,
+      "NOT STARTED": 246,
       "TESTING": 2,
-      "IN PROGRESS": 15
+      "IN PROGRESS": 16
     }
   }
 }
