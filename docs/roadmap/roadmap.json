@@ -7987,19 +7987,20 @@
         {
           "id": "S10.12",
           "title": "Intelligence Commons moderation",
-          "status": "NOT STARTED",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Evidence-backed contributions, quarantine, duplicate detection, corrections and victim privacy; extend S13.5",
+          "next": "Owner production check",
           "subtasks": [
             {
               "id": "S10.12.01",
               "title": "Threat intelligence poisoning and source reliability",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-18: submitter reliability and burst warnings in the review queue, duplicate and daily-ceiling guards; tests backend/tests/test_commons_moderation.py",
+              "next": "Owner production check"
             }
-          ]
+          ],
+          "evidence": "2026-12-18: moderation of contributed intelligence on top of the existing pending-review quarantine, review, disputes and appeals: evidence required for sourced labels (existing), duplicate detection (409 with the existing record for the same address and category), a daily ceiling of 50 submissions awaiting review per user, and submitter reliability (approved, rejected, 24-hour volume, warnings for mostly rejected or burst submissions) shown to the reviewer. Tests: backend/tests/test_commons_moderation.py"
         },
         {
           "id": "S10.13",
@@ -10300,21 +10301,21 @@
     "updated": "2026-12-18",
     "total_entries": 540,
     "parent_tasks": 211,
-    "parent_weighted_completion_pct": 54.5,
+    "parent_weighted_completion_pct": 54.79,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 36.84,
+    "v2_parent_weighted_completion_pct": 37.24,
     "subtasks": 329,
-    "subtask_weighted_completion_pct": 10.06,
+    "subtask_weighted_completion_pct": 10.24,
     "parent_status_counts": {
       "ACCEPTED": 60,
-      "CODE COMPLETE": 67,
+      "CODE COMPLETE": 68,
       "IN PROGRESS": 36,
-      "NOT STARTED": 43,
+      "NOT STARTED": 42,
       "TESTING": 5
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 45,
-      "NOT STARTED": 267,
+      "CODE COMPLETE": 46,
+      "NOT STARTED": 266,
       "TESTING": 2,
       "IN PROGRESS": 15
     }

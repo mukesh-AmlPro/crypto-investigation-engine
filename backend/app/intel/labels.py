@@ -10,7 +10,7 @@ import io
 import json
 import re
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, File, HTTPException, Path, Query, UploadFile
 from pydantic import BaseModel, Field
@@ -285,7 +285,28 @@ def review_queue(user=Depends(require_roles(SUPER_ADMIN))):
     with connect() as db:
         ensure_schema(db)
         rows = db.execute("SELECT * FROM address_labels WHERE review_status='pending' AND active=1 ORDER BY retrieved_at").fetchall()
-    return {"items": [public_row(r) for r in rows]}
+        items = [public_row(r) | {"submitter_reliability": submitter_reliability(db, r["created_by"])} for r in rows]
+    return {"items": items}
+
+
+def submitter_reliability(db, email: str) -> dict:
+    """S10.12.01: a reviewer sees how a submitter's earlier submissions were decided, and whether they are submitting in a
+    burst, as a guard against intelligence poisoning. Counts only manual submissions; it never decides anything itself."""
+    counts = dict(db.execute("""SELECT review_status, COUNT(*) FROM address_labels WHERE created_by=? AND origin='manual'
+                                GROUP BY review_status""", (email,)).fetchall())
+    approved, rejected = counts.get("approved", 0), counts.get("rejected", 0)
+    since = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat()
+    last_day = db.execute("SELECT COUNT(*) FROM address_labels WHERE created_by=? AND origin='manual' AND retrieved_at>=?",
+                          (email, since)).fetchone()[0]
+    warnings = []
+    if rejected >= 5 and rejected / max(1, approved + rejected) > 0.5:
+        warnings.append("Most of this submitter's earlier submissions were rejected")
+    if last_day > 20:
+        warnings.append(f"{last_day} submissions in the last 24 hours")
+    return {"approved": approved, "rejected": rejected, "pending": counts.get("pending", 0), "last_24h": last_day, "warnings": warnings}
+
+
+MAX_PENDING_PER_DAY = 50
 
 
 @router.post("/records/{label_id}/review")
@@ -406,6 +427,22 @@ def create_label(payload: LabelIn, user=Depends(get_current_user)):
     # Investigators' sourced intelligence is a submission: it is not used for risk until the Super Admin approves it.
     pending = payload.classification != "USER-ADDED NOTE" and user["role"] != SUPER_ADMIN
     with connect() as db:
+        if pending:
+            ensure_schema(db)
+            # S10.12: duplicate detection and a daily submission ceiling for moderated contributions.
+            dup = db.execute("""SELECT id, review_status FROM address_labels WHERE network=? AND address=? AND category=? AND active=1
+                                AND origin='manual' AND review_status IN ('approved','pending') AND (tenant_id IS NULL OR tenant_id=?)""",
+                             (payload.network, norm(payload.network, payload.address), payload.category,
+                              user.get("tenant_id", "default"))).fetchone()
+            if dup:
+                raise HTTPException(status_code=409, detail={"code": "duplicate_submission", "duplicate_of": dup["id"],
+                                                             "status": dup["review_status"],
+                                                             "message": "This address already has a submitted label in this category. "
+                                                                        "Add your evidence to the existing record or open a dispute instead."})
+            since = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat()
+            if db.execute("SELECT COUNT(*) FROM address_labels WHERE created_by=? AND origin='manual' AND review_status='pending' "
+                          "AND retrieved_at>=?", (user["email"], since)).fetchone()[0] >= MAX_PENDING_PER_DAY:
+                raise HTTPException(status_code=429, detail=f"At most {MAX_PENDING_PER_DAY} submissions awaiting review per day")
         row = add_label(
             db, network=payload.network, address=payload.address, label=payload.label, category=payload.category,
             classification=payload.classification, source=payload.source or f"User note by {user['email']}",
