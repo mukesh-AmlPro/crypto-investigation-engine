@@ -348,6 +348,13 @@
       $('mrNewCp').checked = !!r.alert_new_counterparty; $('mrActivity').checked = !!r.alert_activity;
       $('mrPending').checked = !!r.alert_pending;
       $('mrFlagged').checked = r.alert_flagged_inflow !== 0 && r.alert_flagged_inflow !== false; $('mrFlaggedHop').checked = !!r.alert_flagged_hop;
+      // S6.13: extra on-chain targets, offered only where the network supports them.
+      try {
+        const t = await api('/api/v1/monitoring/watches/' + encodeURIComponent(id) + '/targets');
+        $('mrTargetFreezeRow').style.display = t.targets.stablecoin_freeze.available ? '' : 'none';
+        $('mrTargetApprovalsRow').style.display = t.targets.approvals.available ? '' : 'none';
+        $('mrTargetFreeze').checked = t.targets.stablecoin_freeze.enabled; $('mrTargetApprovals').checked = t.targets.approvals.enabled;
+      } catch (err) { $('mrTargetFreezeRow').style.display = 'none'; $('mrTargetApprovalsRow').style.display = 'none'; }
       $('monRulesMsg').classList.add('hidden');
       $('monRulesCard').style.display = 'block';
       $('monRulesCard').scrollIntoView({behavior: 'smooth'});
@@ -364,6 +371,11 @@
         alert_new_counterparty: $('mrNewCp').checked, alert_activity: $('mrActivity').checked,
         alert_pending: $('mrPending').checked, alert_flagged_inflow: $('mrFlagged').checked,
         alert_flagged_hop: $('mrFlaggedHop').checked})});
+      const freezeShown = $('mrTargetFreezeRow').style.display !== 'none', approvalsShown = $('mrTargetApprovalsRow').style.display !== 'none';
+      if (freezeShown || approvalsShown) {
+        await api('/api/v1/monitoring/watches/' + encodeURIComponent(rulesFor) + '/targets', {method: 'PUT', body: JSON.stringify({
+          stablecoin_freeze: freezeShown && $('mrTargetFreeze').checked, approvals: approvalsShown && $('mrTargetApprovals').checked})});
+      }
       msg($('monRulesMsg'), 'Rules saved.', 'success');
     } catch (err) { msg($('monRulesMsg'), err.message, 'error'); }
   }

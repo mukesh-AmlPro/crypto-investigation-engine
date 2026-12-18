@@ -4773,10 +4773,10 @@
         {
           "id": "S6.13",
           "title": "Expanded watch targets",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Entity, bridge, token, NFT, stablecoin, contract, approvals and protocol events",
+          "next": "Remaining targets: entity, bridge, NFT and protocol events; then an owner production check",
           "subtasks": [
             {
               "id": "S6.13.01",
@@ -4806,7 +4806,8 @@
               "evidence": "—",
               "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             }
-          ]
+          ],
+          "evidence": "2026-12-18: opt-in watch targets (backend/app/intel/watch_targets.py): stablecoin issuer freeze (USDT/USDC on Ethereum and TRON, read-only contract calls; critical stablecoin_frozen and informational stablecoin_unfrozen alerts; unknown reads keep state) and approvals (EVM; high new_risky_approval for new unlimited approvals or approvals to high-risk-labelled spenders after a silent baseline), checked at most every 6 hours, owner-only API and watch-rules checkboxes. Tests: backend/tests/test_watch_targets.py, scripts/tests/test_digest_ui.cjs"
         },
         {
           "id": "S6.14",
@@ -10332,16 +10333,16 @@
     "updated": "2026-12-18",
     "total_entries": 540,
     "parent_tasks": 211,
-    "parent_weighted_completion_pct": 45.83,
+    "parent_weighted_completion_pct": 45.97,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 24.8,
+    "v2_parent_weighted_completion_pct": 25.0,
     "subtasks": 329,
     "subtask_weighted_completion_pct": 5.68,
     "parent_status_counts": {
       "ACCEPTED": 60,
       "CODE COMPLETE": 39,
-      "IN PROGRESS": 31,
-      "NOT STARTED": 76,
+      "IN PROGRESS": 32,
+      "NOT STARTED": 75,
       "TESTING": 5
     },
     "subtask_status_counts": {

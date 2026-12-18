@@ -42,6 +42,7 @@ from app.intel.alert_latency import router as alert_latency_router
 from app.intel.provider_agreement import router as provider_agreement_router
 from app.intel.history_completeness import router as completeness_router
 from app.intel.history_sync import router as history_sync_router
+from app.intel.watch_targets import router as watch_targets_router
 from app.intel.customers import router as customers_router
 from app.intel.scam_network import router as scam_router
 from app.intel.approvals import router as approvals_router
@@ -172,6 +173,7 @@ app.include_router(history_router, prefix=settings.API_PREFIX, dependencies=inve
 app.include_router(playbooks_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("playbooks")])
 app.include_router(monitoring_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(designation_notices_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
+app.include_router(watch_targets_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(monitoring_groups_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(alert_channels_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("alert_channels")])
 app.include_router(analytics_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("analytics")])

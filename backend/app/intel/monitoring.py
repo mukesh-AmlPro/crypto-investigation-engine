@@ -68,6 +68,8 @@ ALERT_TYPES["risk_band_increased"] = "high"
 # S6.14 behavioural and multi-event detection (app.intel.behaviour).
 ALERT_TYPES.update({"dormant_reactivated": "medium", "velocity_spike": "medium", "possible_structuring": "medium",
                     "correlated_alerts": "high"})
+# S6.13 expanded watch targets (app.intel.watch_targets).
+ALERT_TYPES.update({"stablecoin_frozen": "critical", "stablecoin_unfrozen": "low", "new_risky_approval": "high"})
 PAGE_SIZE = 50
 BSC_EVENT_NETWORK = "bnb-smart-chain"
 BSC_WS_DEFAULT = "wss://bsc-rpc.publicnode.com"
@@ -701,9 +703,13 @@ async def run_monitoring(owner_user_id: str | None = None, network_id: str | Non
                 planned = monitor_scheduler.plan(db, [r[0] for r in rows])
                 rows, deferred = [(wid,) for wid in planned["run"]], planned["deferred"]
         results = []
+        from app.intel import watch_targets
         for r in rows:
             try:
                 results.append(await check_watch(r[0]))
+                extra = await watch_targets.check_targets(r[0])
+                if extra:
+                    results[-1]["alerts"] = results[-1].get("alerts", 0) + extra
             except Exception as exc:  # one bad address must not stop the others
                 log.warning("monitoring check failed for %s: %s", r[0], type(exc).__name__)
                 results.append({"watch_id": r[0], "status": "error", "error": type(exc).__name__})

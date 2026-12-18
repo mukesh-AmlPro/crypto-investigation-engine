@@ -52,3 +52,10 @@ test('alert delivery verification is summarised per channel (S6.18)', () => {
     'Slack: delivered after 2 attempt(s) · Hook: failed, retry at r after 1 attempt(s) · TG: failed (error: HTTP 404) after 1 attempt(s)');
   assert.match(src, /data-act="deliveries">Delivery<\/button>/);
 });
+
+test('watch rules offer the extra on-chain targets only where available (S6.13)', () => {
+  assert.match(html, /<input type="checkbox" id="mrTargetFreeze"> Stablecoin issuer freezes this address/);
+  assert.match(html, /<input type="checkbox" id="mrTargetApprovals"> New unlimited or high-risk token approvals \(EVM\)/);
+  assert.match(src, /\$\('mrTargetFreezeRow'\)\.style\.display = t\.targets\.stablecoin_freeze\.available \? '' : 'none'/);
+  assert.match(src, /stablecoin_freeze: freezeShown && \$\('mrTargetFreeze'\)\.checked, approvals: approvalsShown && \$\('mrTargetApprovals'\)\.checked/);
+});
