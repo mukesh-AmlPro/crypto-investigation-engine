@@ -8342,10 +8342,11 @@
         {
           "id": "S11.8",
           "title": "Independent quality and impact dashboard",
-          "status": "NOT STARTED",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Publish trace accuracy, false positives, latency median/p95, evidence and verified outcomes; extend S11.6"
+          "next": "Owner production check; add trace accuracy once S13.8 benchmark exists",
+          "evidence": "2026-12-18: public /quality page and GET /api/v1/public/quality: last-30-day platform aggregates from AMLPro's own records (alert delay median and p95, analyst-judged alert false-positive rate, evidence integrity pass rate), each withheld until 20 observations, no tenant/case/address/user identified, no estimates or competitor comparisons; linked from the home page footer. Trace accuracy is not published until a benchmark set exists (S13.8). Tests: backend/tests/test_public_quality.py"
         },
         {
           "id": "S11.9",
@@ -10348,16 +10349,16 @@
     "updated": "2026-12-18",
     "total_entries": 540,
     "parent_tasks": 211,
-    "parent_weighted_completion_pct": 52.09,
+    "parent_weighted_completion_pct": 52.37,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 33.49,
+    "v2_parent_weighted_completion_pct": 33.88,
     "subtasks": 329,
     "subtask_weighted_completion_pct": 9.7,
     "parent_status_counts": {
       "ACCEPTED": 60,
-      "CODE COMPLETE": 59,
+      "CODE COMPLETE": 60,
       "IN PROGRESS": 35,
-      "NOT STARTED": 52,
+      "NOT STARTED": 51,
       "TESTING": 5
     },
     "subtask_status_counts": {
