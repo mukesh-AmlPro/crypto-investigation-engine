@@ -383,11 +383,30 @@ function renderWallet(p) {
     : '<p class="hint">No transfers with labelled DeFi protocol contracts in this sample.</p>') +
     (dx.note ? `<p class="hint">${esc(dx.note)}</p>` : '');
   // Counterparties
-  $('wCounterparties').innerHTML = table(['Counterparty', 'Interactions', 'In / Out', 'Assets', 'Sanctions', 'Labels', 'First / last'],
+  $('wCounterparties').innerHTML = table(['Counterparty', 'Interactions', 'In / Out', 'Assets', 'Sanctions', 'Labels', 'First / last', ''],
     p.counterparties.slice(0, 60).map(c => [addrLink(p.network, c.address), c.interactions, `${c.in_count} / ${c.out_count}`,
       esc(Object.entries(c.assets).map(([a, v]) => `${a}: +${v.in} / -${v.out}`).join('; ')),
       `<span class="${sancClass(c.sanctions)}">${esc(c.sanctions || '—')}</span>`, esc((c.labels || []).map(l => l.label).join(', ') || '—'),
-      esc(fmtTime(c.first_seen)) + '<br>' + esc(fmtTime(c.last_seen))]));
+      esc(fmtTime(c.first_seen)) + '<br>' + esc(fmtTime(c.last_seen)),
+      `<button class="btn secondary sm" type="button" data-dossier="${esc(c.address)}">Dossier</button>`])) +
+    '<div id="wDossier" class="mt" aria-live="polite"></div>';
+  $('wCounterparties').onclick = async ev => {
+    const btn = ev.target && ev.target.closest ? ev.target.closest('[data-dossier]') : null;
+    if (!btn) return;
+    btn.disabled = true;
+    try { const d = await api(`/api/v1/intel/dossier/${encodeURIComponent(p.network)}/${encodeURIComponent(p.address)}?counterparty=${encodeURIComponent(btn.dataset.dossier)}`);
+      const f = d.counterparty_facts;
+      $('wDossier').innerHTML = `<h3 style="font-size:13px">Dossier: <span class="mono">${esc(d.counterparty)}</span></h3>` +
+        `<p class="hint">${esc(d.transfers)} transfer(s) between ${esc(fmtTime(d.first_contact))} and ${esc(fmtTime(d.last_contact))}. ` +
+        `Sanctions: ${esc(f.sanctions)}${f.workspace_tier ? ' · your tier: ' + esc(f.workspace_tier) : ''}` +
+        `${f.entity_groups.length ? ' · groups: ' + f.entity_groups.map(g => esc(g.name)).join(', ') : ''}</p>` +
+        (f.labels.length ? '<p class="hint">Labels: ' + f.labels.map(l => `${esc(l.label)} (${esc(l.classification)}, ${esc(l.source)})`).join('; ') + '</p>' : '') +
+        table(['Direction', 'Asset', 'Transfers', 'Total'], d.totals.map(t => [esc(t.direction), esc(t.asset), t.transfers, esc(t.total)])) +
+        table(['Time', 'Direction', 'Amount', 'Transaction'], d.timeline.map(t => [esc(fmtTime(t.timestamp)), esc(t.direction), esc(t.amount) + ' ' + esc(t.asset), txLink(p.network, t.tx_hash)])) +
+        `<p class="hint">${esc(d.note)} Uses one wallet search.</p>`; }
+    catch (err) { notify(err.message, 'error'); }
+    finally { btn.disabled = false; }
+  };
   // Behaviour
   const b = p.behaviour; $('wBehBadge').textContent = `${b.triggered_count} triggered`; $('wBehBadge').className = 'badge ' + (b.triggered_count ? 'b-warn' : 'b-ok');
   $('wBehaviour').innerHTML = `<p class="hint">Sample: ${b.sample_transfers} dated transfers · ${esc(b.period)} · ${esc(b.methodology_version)}</p>` +
