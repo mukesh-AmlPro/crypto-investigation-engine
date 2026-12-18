@@ -29,6 +29,7 @@ from app.intel.history_export import router as history_router
 from app.intel.playbooks import router as playbooks_router
 from app.intel.monitoring import router as monitoring_router
 from app.intel.alert_triage import router as alert_triage_router, public_router as victim_guidance_router
+from app.intel.alert_outcomes import router as alert_outcomes_router, admin_router as alert_outcomes_admin_router
 from app.intel.monitoring_groups import router as monitoring_groups_router
 from app.intel.alert_channels import router as alert_channels_router
 from app.intel.analytics import router as analytics_router
@@ -178,6 +179,8 @@ app.include_router(playbooks_router, prefix=settings.API_PREFIX, dependencies=[*
 app.include_router(monitoring_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(alert_triage_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(victim_guidance_router)
+app.include_router(alert_outcomes_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
+app.include_router(alert_outcomes_admin_router)
 app.include_router(designation_notices_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(watch_targets_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(monitoring_groups_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
