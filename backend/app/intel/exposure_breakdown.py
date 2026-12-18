@@ -32,7 +32,7 @@ def category(labels: list[dict], sanction: str | None) -> str:
     return "other-labelled" if cats else "unknown"
 
 
-def breakdown(items: list[dict], address: str, cp_labels: dict, cp_screens: dict) -> dict:
+def breakdown(items: list[dict], address: str, cp_labels: dict, cp_screens: dict, tiers: dict | None = None) -> dict:
     own = address.lower()
     out = {"source_of_funds": {}, "use_of_funds": {}}
     times = []
@@ -44,6 +44,8 @@ def breakdown(items: list[dict], address: str, cp_labels: dict, cp_screens: dict
         if not cp or str(cp).lower() == own:
             continue
         cat = category(cp_labels.get(cp, []), (cp_screens.get(cp) or {}).get("classification"))
+        if tiers and cp in tiers and cat in ("service", "other-labelled", "unknown"):  # S7.16.04: workspace tiers only raise
+            cat = f"workspace-{tiers[cp]['tier']}"
         side = out["source_of_funds" if d == "in" else "use_of_funds"].setdefault(str(t.get("asset") or "?"), {"total": 0.0, "transfers": 0, "by_category": {}})
         v = _amt(t.get("amount"))
         side["total"] += v
