@@ -13,6 +13,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from app.auth import get_current_user
+from app.entitlements import download_user
 from app.db import connect
 from app.intel.reports import canonical_hash
 
@@ -27,7 +28,7 @@ class ManifestIn(BaseModel):
 
 
 @router.post("/{case_id}/evidence/manifest")
-def build_manifest(case_id: str, payload: ManifestIn, user=Depends(get_current_user)):
+def build_manifest(case_id: str, payload: ManifestIn, user=Depends(download_user)):
     from app.case_management import ensure_case, record_event
     from app.evidence_vault import _file_row, _read_and_verify, ensure_vault_schema
     from app.report_signing import sign_report

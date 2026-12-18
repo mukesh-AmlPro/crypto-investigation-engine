@@ -73,7 +73,7 @@ async function downloadBlob(blob,name,exportKind='general_investigation_export',
   const contentSha256=Array.from(digest,x=>x.toString(16).padStart(2,'0')).join('');
   await api('/api/v1/audit/client-exports',{method:'POST',body:JSON.stringify({client_event_id:crypto.randomUUID(),
    export_kind:exportKind,format,mime_type:mime,content_sha256:contentSha256,byte_count:blob.size,item_count:itemCount})});
- }catch(err){notify('Export was not downloaded because its audit record could not be saved. '+err.message,'error');return false;}
+ }catch(err){notify(err.status===402?err.message:'Export was not downloaded because its audit record could not be saved. '+err.message,'error');return false;}
  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);return true;
 }
 function download(name,content,type,exportKind='general_investigation_export',itemCount=null){

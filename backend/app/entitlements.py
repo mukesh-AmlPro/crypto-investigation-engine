@@ -21,6 +21,13 @@ admin_router = APIRouter(prefix="/api/v1/admin/entitlements", tags=["Plan admini
 
 # Owner decision 2026-12-17: only Free and Pro are offered until the system is ready for larger customers.
 PLANS = ("free", "pro")
+# What each plan can see and do (owner decision 2026-12-19). Shown to the Super Admin in full; each user sees only their own.
+CAPABILITIES = {
+    "free": {"search_and_view_results": True, "downloads_and_reports": False, "browse_datasets": False,
+             "dataset_labels": "only for an address the user looks up"},
+    "pro": {"search_and_view_results": True, "downloads_and_reports": True, "browse_datasets": False,
+            "dataset_labels": "only for an address the user looks up"},
+}
 RETIRED_PLANS = ("business", "enterprise")
 METRICS = ("wallet_searches", "transaction_searches")
 
@@ -152,10 +159,12 @@ def snapshot(user: dict):
             usage[metric]["remaining"] = None
             usage[metric]["unlimited"] = True
         return {"plan": plan, "period": period, "usage": usage, "billing_enabled": False, "unlimited": True,
+                "capabilities": {**CAPABILITIES["pro"], "browse_datasets": True},
                 "message": "Super Admin: searches are recorded but not limited."}
+    capabilities = CAPABILITIES[plan]
     message = ("Free access is active." if plan == "free" else
                f"{plan.capitalize()} plan assigned by your administrator.")
-    return {"plan":plan,"period":period,"usage":usage,"billing_enabled":False,
+    return {"plan":plan,"period":period,"usage":usage,"billing_enabled":False,"capabilities":capabilities,
             "message":message + " Paid plan checkout is not enabled."}
 
 
@@ -175,6 +184,7 @@ def my_entitlements(user=Depends(get_current_user)):
 
 @admin_router.get("")
 def list_entitlements(user=Depends(require_roles(SUPER_ADMIN))):
+    """Plans with their limits and the capability matrix (what users on each plan can and cannot see or download)."""
     with connect() as db:
         ensure_schema(db)
         plans = [dict(r) for r in db.execute("SELECT * FROM plan_entitlements ORDER BY CASE plan WHEN 'free' THEN 0 ELSE 1 END")]
@@ -182,7 +192,11 @@ def list_entitlements(user=Depends(require_roles(SUPER_ADMIN))):
             "SELECT a.user_id,u.email,a.plan,a.updated_at,a.updated_by FROM user_plan_assignments a "
             "JOIN users u ON u.id=a.user_id WHERE u.tenant_id=? ORDER BY u.email",
             (user.get("tenant_id", "default"),))]
-    return {"plans":plans,"assignments":assignments,"billing_enabled":False}
+    for p in plans:
+        p["capabilities"] = CAPABILITIES.get(p["plan"], {})
+    return {"plans":plans,"assignments":assignments,"billing_enabled":False,
+            "visibility_note": "Investigators never browse the imported datasets; they see dataset labels only for an address they "
+                               "look up. Downloads and reports need the Pro plan. The Super Admin sees and downloads everything."}
 
 
 @admin_router.put("/{plan}")
@@ -224,3 +238,35 @@ def assign_user_plan(user_id: str, payload: UserPlan, user=Depends(require_roles
                      details={"email": target["email"], "from": previous["plan"] if previous else "free",
                               "to": payload.plan})
     return {"user_id":user_id,"plan":payload.plan,"updated_at":now}
+
+
+# Owner decision 2026-12-19: downloads and reports (PDF, CSV, Excel, JSON, GraphML, STIX, signed manifests and every
+# browser-side export) need a paid plan. Free users can still search and see results on screen. The Super Admin is
+# never blocked. Enforced on the server, so a modified browser cannot download either.
+PLAN_REQUIRED = ("Downloads and reports are part of the Pro plan. You can still search and view results on screen. "
+                 "Ask your administrator to move your account to Pro.")
+
+
+def current_plan(user: dict) -> str:
+    with connect() as db:
+        ensure_schema(db)
+        row = db.execute("SELECT plan FROM user_plan_assignments WHERE user_id=?", (user["id"],)).fetchone()
+    plan = row["plan"] if row else "free"
+    return plan if plan in PLANS else "pro"
+
+
+def can_download(user: dict) -> bool:
+    if os.getenv("AMLPRO_TEST_ALLOW_FREE_DOWNLOADS") == "1" and os.getenv("ENVIRONMENT", "production") in ("development", "test"):
+        return True  # test suite only; never honoured in production
+    return user.get("role") == SUPER_ADMIN or current_plan(user) == "pro"
+
+
+def require_download_plan(user: dict) -> None:
+    if not can_download(user):
+        raise HTTPException(status_code=402, detail=PLAN_REQUIRED)
+
+
+def download_user(user=Depends(get_current_user)):
+    """Dependency for download endpoints: the signed-in user, refused with 402 unless their plan allows downloads."""
+    require_download_plan(user)
+    return user

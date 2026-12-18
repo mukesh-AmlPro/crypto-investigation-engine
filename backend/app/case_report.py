@@ -696,6 +696,8 @@ def str_facts(r: dict, jurisdiction: str = "generic") -> str:
 @router.get("/{case_id}/report")
 def case_report(case_id: str, format: str = Query(default="pdf", pattern="^(pdf|json|str-facts)$"),
                 jurisdiction: str = Query(default="generic", pattern="^(generic|in|us|uk|eu)$"), user=Depends(get_current_user)):
+    from app.entitlements import require_download_plan
+    require_download_plan(user)
     with connect() as db:
         report = build_report(db, case_id, user)
         from app.report_signing import sign_report

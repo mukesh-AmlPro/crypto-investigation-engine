@@ -19,6 +19,7 @@ from pydantic import BaseModel, Field
 
 from app import audit
 from app.auth import get_current_user, require_roles
+from app.entitlements import download_user
 from app.chains.registry import ORDER
 from app.chains.validation import InvalidAddress, validate
 from app.db import connect
@@ -111,7 +112,7 @@ def create_group(payload: GroupIn, user=Depends(require_roles(SUPER_ADMIN))):
 
 
 @router.post("/export")
-def export_bundle(payload: ExportIn, user=Depends(get_current_user)):
+def export_bundle(payload: ExportIn, user=Depends(download_user)):
     if payload.tlp not in TLP:
         raise HTTPException(status_code=400, detail=f"tlp must be one of: {', '.join(TLP_ORDER)}")
     tenant = user.get("tenant_id", "default")

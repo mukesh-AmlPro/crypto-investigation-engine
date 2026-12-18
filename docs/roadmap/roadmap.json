@@ -363,11 +363,11 @@
         {
           "id": "S1.18",
           "title": "Membership entitlements and commercially safe case access",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Free/trial/per-case/investigator/agency plans with hard quotas, usage display, cancellation, organisation seats, auditable permissions and commercial-source gates; no actual charges or provider setup without approval.",
-          "evidence": "Owner decision 2026-12-17: only Free and Pro plans are offered; Business and Enterprise removed from the API and Control centre, existing assignments moved to Pro with an audit entry (backend/tests/test_entitlements.py); Production 2026-12-17 (deployment 8673f1c): /api/v1/admin/entitlements lists only free,pro",
+          "next": "Plan badge and upgrade hint next to download buttons; owner production check",
+          "evidence": "2026-12-19 (owner decision): server-enforced download gate — entitlements.download_user/require_download_plan return 402 for Free users on every download and report (wallet PDF and CSV, history CSV/Excel/PDF, canvas PDF, case report PDF/JSON/STR facts, evidence graph GraphML, investigation export, evidence manifest, STIX export and the audit record every browser-side download needs); Super Admin never blocked; capability matrix per plan in /api/v1/entitlements/me and the admin plan list; Investigators can no longer browse imported datasets (label search limited to their workspace's labels, dataset labels only for one exact address). Tests: backend/tests/test_download_plan_gate.py",
           "subtasks": [
             {
               "id": "S1.18.01",
@@ -10311,17 +10311,17 @@
     "updated": "2026-12-18",
     "total_entries": 540,
     "parent_tasks": 211,
-    "parent_weighted_completion_pct": 57.49,
+    "parent_weighted_completion_pct": 57.63,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 40.99,
+    "v2_parent_weighted_completion_pct": 41.18,
     "subtasks": 329,
     "subtask_weighted_completion_pct": 14.8,
     "parent_status_counts": {
       "ACCEPTED": 60,
       "CODE COMPLETE": 75,
-      "IN PROGRESS": 41,
-      "NOT STARTED": 30,
-      "TESTING": 5
+      "IN PROGRESS": 42,
+      "TESTING": 5,
+      "NOT STARTED": 29
     },
     "subtask_status_counts": {
       "CODE COMPLETE": 71,
