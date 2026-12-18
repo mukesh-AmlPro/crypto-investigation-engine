@@ -38,3 +38,27 @@ def assess(profile: dict, recipient: str, recipient_labels: list[dict], recipien
     return {"sender": sender, "recipient": recipient, "verdict": "warning" if warnings else "no known risk",
             "warnings": warnings, "notes": notes, "history_checked": len(items),
             "note": "No known risk does not mean safe. AMLPro only reads public data; it does not sign, send or block transfers."}
+
+
+def token_safety(network: str, transfers: list[dict]) -> dict:
+    """S7.20.01: token impersonation in one transaction. A token whose symbol mixes look-alike letters from other
+    scripts or hides invisible characters, or that uses the symbol of an issuer-listed asset (for example USDT) from a
+    contract the issuer does not list, is flagged. The check never says a token is genuine; it only reports conflicts."""
+    from app.intel.poisoning import _fake_symbol, _listed_contracts, _unlisted_contract
+    found, checked = [], 0
+    for t in transfers:
+        if t.get("kind") != "token" and not t.get("contract"):
+            continue
+        checked += 1
+        row = {**t, "network": network, "kind": "token"}
+        sym = t.get("asset")
+        if _fake_symbol(sym):
+            found.append({"code": "lookalike_symbol", "asset": sym, "contract": t.get("contract"),
+                          "text": "The token symbol mixes look-alike letters from other alphabets or hides invisible characters."})
+        elif _unlisted_contract(row):
+            listed = sorted(_listed_contracts().get((network, str(sym).strip().upper()), set()))
+            found.append({"code": "unlisted_contract_for_known_symbol", "asset": sym, "contract": t.get("contract"),
+                          "issuer_listed": listed[:3],
+                          "text": f"This token calls itself {sym}, but its contract is not one the issuer lists for this network."})
+    return {"token_transfers_checked": checked, "warnings": found,
+            "note": "No warning does not mean a token is genuine; compare the contract with the issuer's own list."}

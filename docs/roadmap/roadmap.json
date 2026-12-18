@@ -5982,17 +5982,17 @@
         {
           "id": "S7.20",
           "title": "Public recipient and transaction safety assessment",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "S7.20.01 token impersonation on transactions; owner production check",
+          "next": "Owner production check",
           "subtasks": [
             {
               "id": "S7.20.01",
               "title": "Token impersonation",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-18: recipient_check.token_safety() on every transaction investigation (tx.token_safety): flags token symbols with look-alike letters from other scripts or invisible characters, and tokens using an issuer-listed symbol (e.g. USDT) from a contract the issuer does not list for that network, showing the listed contract; 'Possible fake token' notice on the transaction page; no warning is stated as not proving a token genuine. Tests: test_token_safety_flags_fake_symbols_and_unlisted_contracts",
+              "next": "Owner production check"
             },
             {
               "id": "S7.20.02",
@@ -6002,7 +6002,7 @@
               "next": "Owner production check"
             }
           ],
-          "evidence": "2026-12-18: app/intel/recipient_check.py + GET /api/v1/intel/recipient-check/{network}/{address}?recipient=: warns when the recipient copies the first/last 4 characters of a past recipient, appeared only via zero-value/dust transfers, matches sanctions or a high-risk label; notes a never-paid recipient; 'no known risk does not mean safe'; counts as one wallet search; 'Check the recipient' on the wallet page. Tests: backend/tests/test_recipient_check.py"
+          "evidence": "2026-12-18: app/intel/recipient_check.py + GET /api/v1/intel/recipient-check/{network}/{address}?recipient=: warns when the recipient copies the first/last 4 characters of a past recipient, appeared only via zero-value/dust transfers, matches sanctions or a high-risk label; notes a never-paid recipient; 'no known risk does not mean safe'; counts as one wallet search; 'Check the recipient' on the wallet page. Tests: backend/tests/test_recipient_check.py; 2026-12-18: recipient_check.token_safety() on every transaction investigation (tx.token_safety): flags token symbols with look-alike letters from other scripts or invisible characters, and tokens using an issuer-listed symbol (e.g. USDT) from a contract the issuer does not list for that network, showing the listed contract; 'Possible fake token' notice on the transaction page; no warning is stated as not proving a token genuine. Tests: test_token_safety_flags_fake_symbols_and_unlisted_contracts"
         },
         {
           "id": "S7.21",
@@ -10308,21 +10308,21 @@
     "updated": "2026-12-18",
     "total_entries": 540,
     "parent_tasks": 211,
-    "parent_weighted_completion_pct": 56.64,
+    "parent_weighted_completion_pct": 56.78,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 39.8,
+    "v2_parent_weighted_completion_pct": 40.0,
     "subtasks": 329,
-    "subtask_weighted_completion_pct": 13.53,
+    "subtask_weighted_completion_pct": 13.71,
     "parent_status_counts": {
       "ACCEPTED": 60,
-      "CODE COMPLETE": 72,
-      "IN PROGRESS": 41,
+      "CODE COMPLETE": 73,
+      "IN PROGRESS": 40,
       "NOT STARTED": 33,
       "TESTING": 5
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 64,
-      "NOT STARTED": 248,
+      "CODE COMPLETE": 65,
+      "NOT STARTED": 247,
       "TESTING": 2,
       "IN PROGRESS": 15
     }

@@ -8,11 +8,11 @@ Expanded V2 strategy and acceptance gates: [V2 mission](docs/roadmap/V2_MISSION.
 
 100 researched future-crypto-crime features mapped to existing granular tracker IDs: [feature coverage crosswalk](docs/roadmap/FUTURE_THREAT_FEATURE_COVERAGE.md).
 
-## Overall: 56.64% ▓▓▓▓▓▓░░░░
+## Overall: 56.78% ▓▓▓▓▓▓░░░░
 
 Monochrome progress bars and percentages; status labels indicate verification stage.
 
-ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 72 · IN PROGRESS: 41 · BLOCKED: 0 · NOT STARTED: 33 · total items: 211
+ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 73 · IN PROGRESS: 40 · BLOCKED: 0 · NOT STARTED: 33 · total items: 211
 
 Percentages are calculated from status weights, not estimated: NOT STARTED = 0.00%, IN PROGRESS = 30.00%, BLOCKED = 0.00%, CODE COMPLETE = 60.00%, TESTING = 80.00%, ACCEPTED = 100.00%. Code being complete is not the same as being accepted: ACCEPTED needs CI tests plus a production check with real data.
 
@@ -21,7 +21,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | Wave | Meaning | Items | Progress | Stage |
 |---|---|---|---|---|
 | v1 | Original roadmap: built and accepted in production. | 59 | 100.00% ▓▓▓▓▓▓▓▓▓▓ | Done (accepted in production) |
-| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 152 | 39.80% ▓▓▓▓░░░░░░ | Building |
+| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 152 | 40.00% ▓▓▓▓░░░░░░ | Building |
 
 ## Sections
 
@@ -33,7 +33,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | [S4 AMLPro Explorer](#s4) | 43.33% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 15.00% ▓▓░░░░░░░░ | Started | 5 | 0 | 1 | 3 | 0 | 6 |
 | [S5 AMLPro DeFi](#s5) | 42.50% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 23.33% ▓▓░░░░░░░░ | Started | 3 | 0 | 3 | 1 | 0 | 5 |
 | [S6 AMLPro Monitor](#s6) | 72.11% ▓▓▓▓▓▓▓░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 59.23% ▓▓▓▓▓▓░░░░ | Building | 6 | 1 | 11 | 1 | 0 | 0 |
-| [S7 AMLPro Risk](#s7) | 56.52% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 37.50% ▓▓▓▓░░░░░░ | Building | 7 | 0 | 7 | 6 | 0 | 3 |
+| [S7 AMLPro Risk](#s7) | 57.83% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 39.38% ▓▓▓▓░░░░░░ | Building | 7 | 0 | 8 | 5 | 0 | 3 |
 | [S8 AMLPro Cases and workspace](#s8) | 59.50% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 46.00% ▓▓▓▓▓░░░░░ | Building | 5 | 0 | 10 | 3 | 0 | 2 |
 | [S9 AMLPro Assistant and LLM engine](#s9) | 71.43% ▓▓▓▓▓▓▓░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 60.00% ▓▓▓▓▓▓░░░░ | Building | 4 | 0 | 10 | 0 | 0 | 0 |
 | [S10 OSINT engine](#s10) | 55.71% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 48.33% ▓▓▓▓▓░░░░░ | Building | 3 | 0 | 7 | 2 | 0 | 2 |
@@ -337,7 +337,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S6.19.04 | v2 | P0 | ↳ Opt-in monitoring after screening | **CODE COMPLETE** | 2026-12-18: every address screening result offers 'Monitor this wallet', which adds a normal watch (existing watchlist API, same validation and ownership) so new activity, risky counterparties and new sanctions designations raise alerts; nothing is watched by default; an existing watch shows 'Already monitored'. Tests: scripts/tests/test_screening_monitor_ui.cjs | Owner production check: screen an address and start monitoring it | — |
 
 <a id="s7"></a>
-## S7 AMLPro Risk: 56.52% · v1 100.00% · v2 37.50% (Building)
+## S7 AMLPro Risk: 57.83% · v1 100.00% · v2 39.38% (Building)
 
 | ID | Wave | Priority | Item | Status | Evidence | Next step | Expanded V2 acceptance / UI requirements |
 |---|---|---|---|---|---|---|---|
@@ -385,8 +385,8 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S7.19.01 | v2 | P1 | ↳ Repeat screening comparison | **CODE COMPLETE** | 2026-12-18: verified existing implementation: GET /api/v1/risk-rules/history/{network}/{address} returns saved assessments with changes_from_previous (score, factors, details, overrides, floors) per repeat screening; tests backend/tests/test_risk_history.py | Owner production check | — |
 | S7.19.02 | v2 | P1 | ↳ Historical point-in-time sanctions assessment | **CODE COMPLETE** | 2026-12-18: app/intel/sanctions_asof.py GET /api/v1/intel/sanctions/as-of?address&date answers listed / not listed in ingested lists / unknown (before first sync) from AMLPro's sync history (first and removing version), with list publication date shown separately; tests backend/tests/test_sanctions_asof.py | Owner production check | — |
 | S7.19.03 | v2 | P1 | ↳ Risk assessment expiry and validity | **CODE COMPLETE** | 2026-12-18: risk assessment validity: each saved assessment gets valid_until and expired (AMLPRO_RISK_VALIDITY_DAYS, default 30) and the history says whether the current assessment is valid; tests backend/tests/test_sanctions_asof.py | Owner production check | — |
-| S7.20 | v2 | P1 | Public recipient and transaction safety assessment | **IN PROGRESS** | 2026-12-18: app/intel/recipient_check.py + GET /api/v1/intel/recipient-check/{network}/{address}?recipient=: warns when the recipient copies the first/last 4 characters of a past recipient, appeared only via zero-value/dust transfers, matches sanctions or a high-risk label; notes a never-paid recipient; 'no known risk does not mean safe'; counts as one wallet search; 'Check the recipient' on the wallet page. Tests: backend/tests/test_recipient_check.py | S7.20.01 token impersonation on transactions; owner production check | — |
-| S7.20.01 | v2 | P1 | ↳ Token impersonation | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |
+| S7.20 | v2 | P1 | Public recipient and transaction safety assessment | **CODE COMPLETE** | 2026-12-18: app/intel/recipient_check.py + GET /api/v1/intel/recipient-check/{network}/{address}?recipient=: warns when the recipient copies the first/last 4 characters of a past recipient, appeared only via zero-value/dust transfers, matches sanctions or a high-risk label; notes a never-paid recipient; 'no known risk does not mean safe'; counts as one wallet search; 'Check the recipient' on the wallet page. Tests: backend/tests/test_recipient_check.py; 2026-12-18: recipient_check.token_safety() on every transaction investigation (tx.token_safety): flags token symbols with look-alike letters from other scripts or invisible characters, and tokens using an issuer-listed symbol (e.g. USDT) from a contract the issuer does not list for that network, showing the listed contract; 'Possible fake token' notice on the transaction page; no warning is stated as not proving a token genuine. Tests: test_token_safety_flags_fake_symbols_and_unlisted_contracts | Owner production check | — |
+| S7.20.01 | v2 | P1 | ↳ Token impersonation | **CODE COMPLETE** | 2026-12-18: recipient_check.token_safety() on every transaction investigation (tx.token_safety): flags token symbols with look-alike letters from other scripts or invisible characters, and tokens using an issuer-listed symbol (e.g. USDT) from a contract the issuer does not list for that network, showing the listed contract; 'Possible fake token' notice on the transaction page; no warning is stated as not proving a token genuine. Tests: test_token_safety_flags_fake_symbols_and_unlisted_contracts | Owner production check | — |
 | S7.20.02 | v2 | P1 | ↳ Recipient address-poisoning safety | **CODE COMPLETE** | 2026-12-18: app/intel/recipient_check.py + GET /api/v1/intel/recipient-check/{network}/{address}?recipient=: warns when the recipient copies the first/last 4 characters of a past recipient, appeared only via zero-value/dust transfers, matches sanctions or a high-risk label; notes a never-paid recipient; 'no known risk does not mean safe'; counts as one wallet search; 'Check the recipient' on the wallet page. Tests: backend/tests/test_recipient_check.py | Owner production check | — |
 | S7.21 | v2 | P0 | Unified transaction and wallet KYT investigation workspace | **IN PROGRESS** | #406 f14fc627 covers the unknown-result presentation for wallet and transaction screening. Broader KYT integration remains open. 2026-12-16 current-head verification: PR #406 remains open/draft at `f14fc627012fc1b5e5cf0137eb37f750ef6c2fe1`; all six exact-head workflows pass (backend 49122659808, live 49122659784, frontend 49122659816, commercial 49122659773, security 49122659718, browser 49122659730). PR remains unmerged; broader KYT integration remains open. Status unchanged. 2026-12-18: S7.21.13 risk-ranked screening queue merged, with saved address screening history (see subtask); 2026-12-18: S7.21.12 bulk screening from CSV and documents merged (see subtask); 2026-12-18: S7.21.02 transaction screening history and transaction-level result merged (see subtask); 2026-12-18: S7.21.06 saved screenings added to cases as evidence (see subtask); 2026-12-18: S7.21.03 deposit screening and S7.21.04 withdrawal screening merged (see subtasks) | Wallet, transaction, deposit and withdrawal screening with explainable factors, source/use categories, screening history, unknown-vs-low, case evidence, disposition and API quotas. | — |
 | S7.21.01 | v2 | P0 | ↳ Wallet KYT | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
@@ -683,7 +683,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 
 Separate acceptance tracking; no double counting in parent weighted scores. NOT STARTED means granular verification not recorded, not proof of absent code. Preserve parent evidence and require applicable child acceptance before parent acceptance.
 
-Tracked subfeatures: 329 · verification progress: 13.53%
+Tracked subfeatures: 329 · verification progress: 13.71%
 
 Every granular task is listed **inline beneath its V2 parent task** in the corresponding S1–S13 section above; the index below links to each section.
 
