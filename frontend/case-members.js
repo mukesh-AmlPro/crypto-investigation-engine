@@ -46,6 +46,7 @@
       loadExports(id, panel);
       loadNarrative(id, panel);
       loadIncident(id, panel);
+      loadPursuit(id, panel);
       loadEntities(id, panel);
       panel.querySelectorAll('[data-remove-member]').forEach(b => b.addEventListener('click', async () => {
         b.disabled = true;
@@ -375,7 +376,35 @@
     };
   }
 
-  // S10.7: entity resolution workbench (possible links recorded and reviewed by people).
+  // S3.20: case-linked pursuit of stolen funds (trace forward, watch where the funds stopped).
+  async function loadPursuit(id, panel) {
+    let box = panel.querySelector('[data-role="pursuit"]');
+    if (!box) { box = document.createElement('div'); box.dataset.role = 'pursuit'; box.style.marginTop = '12px'; panel.append(box); }
+    const u = '/api/v1/cases/' + encodeURIComponent(String(id)) + '/pursuit';
+    let d = {destinations: [], alerts: []};
+    try { d = await api(u); } catch (e) { box.innerHTML = `<p class="hint">${esc(e.message)}</p>`; return; }
+    box.innerHTML = '<details' + (d.destinations.length ? ' open' : '') + '><summary>Pursue stolen funds</summary>' +
+      (d.destinations.length ? '<ul style="margin:4px 0 0 18px">' + d.destinations.map(x => `<li><span class="mono">${esc(x.address)}</span> · ${esc(x.reason.replace(/_/g, ' '))} · ${x.watched ? 'monitored' : 'recorded only'}</li>`).join('') + '</ul>' : '') +
+      (d.alerts.length ? '<p><b>Activity alerts</b></p><ul style="margin:2px 0 0 18px">' + d.alerts.map(a => `<li>${esc(a.created_at.slice(0, 16))} · ${esc(a.severity)} · ${esc(a.title)} (${esc(a.status)})</li>`).join('') + '</ul>' : '') +
+      '<form data-role="pu-form" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><input class="field" required pattern="[a-z0-9-]{2,40}" placeholder="Network, e.g. tron" aria-label="Network" data-role="pu-net" style="width:150px">' +
+      '<input class="field" required placeholder="Wallet that received the stolen funds" aria-label="Wallet that received the stolen funds" data-role="pu-addr" style="flex:1;min-width:260px">' +
+      '<button type="submit">Trace and monitor destinations</button></form><p class="hint">Uses one wallet search. Places where the funds stopped are added to your monitoring watchlist (up to 10) and linked to this case. Leads, not proof.</p>' +
+      '<div class="message hidden" data-role="pu-msg"></div></details>';
+    const f = box.querySelector('[data-role="pu-form"]');
+    f.onsubmit = async ev => {
+      ev.preventDefault();
+      const m = box.querySelector('[data-role="pu-msg"]'), b = f.querySelector('button');
+      b.disabled = true; m.className = 'message info'; m.textContent = 'Tracing…';
+      try {
+        const r = await api(u, {method: 'POST', body: JSON.stringify({network: f.querySelector('[data-role="pu-net"]').value.trim(), address: f.querySelector('[data-role="pu-addr"]').value.trim()})});
+        await loadPursuit(id, panel);
+        const m2 = box.querySelector('[data-role="pu-msg"]');
+        m2.className = 'message success'; m2.textContent = `${r.destinations.filter(x => x.watched).length} destination(s) now monitored, ${r.destinations.filter(x => !x.watched).length} recorded. ${r.note}`;
+      } catch (e) { m.className = 'message error'; m.textContent = e.message; b.disabled = false; }
+    };
+  }
+
+  // S10.7: entity resolution workbench  // S10.7: entity resolution workbench (possible links recorded and reviewed by people).
   const TYPES = ['wallet', 'domain', 'company', 'email', 'username', 'phone', 'website'];
   async function loadEntities(id, panel) {
     let box = panel.querySelector('[data-role="entities"]');
