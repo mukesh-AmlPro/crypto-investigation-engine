@@ -6382,10 +6382,11 @@
         {
           "id": "S8.10",
           "title": "Digitally signed reports (Ed25519, published verification key); until then reports are called hash-verifiable",
-          "status": "NOT STARTED",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P2",
-          "next": "Key governance first; public verify page"
+          "next": "Owner: generate the key with python -m app.report_signing generate, set it in Railway variables, then verify a real report at /verify-report",
+          "evidence": "2026-12-18: app/report_signing.py: Ed25519 signature over report id, content SHA-256 and generation time on every case report export when AMLPRO_REPORT_SIGNING_KEY is set (JSON signature block, PDF line, X-AMLPro-Signature header); unsigned reports stay hash-verifiable; issued reports recorded; public keys incl. retired ones at GET /api/v1/public/report-keys; POST /api/v1/public/report-verify and page /verify-report; key governance (generation, rotation, compromise) in docs/REPORT_SIGNING.md. Tests: backend/tests/test_report_signing.py"
         },
         {
           "id": "S8.11",
@@ -10337,16 +10338,16 @@
     "updated": "2026-12-18",
     "total_entries": 540,
     "parent_tasks": 211,
-    "parent_weighted_completion_pct": 47.68,
+    "parent_weighted_completion_pct": 47.96,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 27.37,
+    "v2_parent_weighted_completion_pct": 27.76,
     "subtasks": 329,
     "subtask_weighted_completion_pct": 7.14,
     "parent_status_counts": {
       "ACCEPTED": 60,
-      "CODE COMPLETE": 44,
+      "CODE COMPLETE": 45,
       "IN PROGRESS": 34,
-      "NOT STARTED": 68,
+      "NOT STARTED": 67,
       "TESTING": 5
     },
     "subtask_status_counts": {
