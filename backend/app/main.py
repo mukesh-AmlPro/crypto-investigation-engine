@@ -63,6 +63,7 @@ from app.case_intake import router as case_intake_router
 from app.case_assistant import router as case_assistant_router
 from app.provider_config import router as provider_router
 from app.public_site import admin_router as scam_admin_router, public_router as site_public_router
+from app.public_corrections import admin_router as correction_admin_router, public_router as correction_public_router
 from app.platform_settings import router as settings_router
 from app.case_management import router as case_router, initialize_case_store
 from app.auth import router as auth_router, initialize_auth_store
@@ -207,6 +208,8 @@ app.include_router(case_intake_router)
 app.include_router(case_assistant_router)
 app.include_router(provider_router)
 app.include_router(site_public_router)
+app.include_router(correction_public_router)
+app.include_router(correction_admin_router)
 app.include_router(scam_admin_router)
 app.include_router(evidence_router)
 app.include_router(case_router)
@@ -254,6 +257,12 @@ def root():
 def legal_page():
     from fastapi.responses import FileResponse
     return FileResponse(FRONTEND_DIR / "legal.html", media_type="text/html")
+
+
+@app.get("/correction", include_in_schema=False)
+def correction_page():
+    from fastapi.responses import FileResponse
+    return FileResponse(FRONTEND_DIR / "correction.html", media_type="text/html")
 
 
 @app.get("/report", include_in_schema=False)

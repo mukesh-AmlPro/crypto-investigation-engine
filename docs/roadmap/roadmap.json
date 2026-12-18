@@ -9204,10 +9204,11 @@
         {
           "id": "S12.11",
           "title": "Public \"Report incorrect attribution\" form feeding the correction centre (S7.13)",
-          "status": "NOT STARTED",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Rate-limited form, review queue, no auto changes"
+          "next": "Owner production check: submit a test report at /correction and review it",
+          "evidence": "2026-12-18: public page /correction and POST /api/v1/public/attribution-corrections (honeypot, address validation, consent, 5 per hour per salted client hash) store reports for Super Admin review; GET /api/v1/admin/attribution-corrections shows each report with the address's current labels and POST .../{ref}/review accepts (linking the labels for the normal versioned correction) or rejects; no label changes automatically; linked from the home page footer and the legal page. Tests: backend/tests/test_public_corrections.py"
         },
         {
           "id": "S12.12",
@@ -10334,16 +10335,16 @@
     "updated": "2026-12-18",
     "total_entries": 540,
     "parent_tasks": 211,
-    "parent_weighted_completion_pct": 46.26,
+    "parent_weighted_completion_pct": 46.54,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 25.39,
+    "v2_parent_weighted_completion_pct": 25.79,
     "subtasks": 329,
     "subtask_weighted_completion_pct": 5.68,
     "parent_status_counts": {
       "ACCEPTED": 60,
-      "CODE COMPLETE": 40,
+      "CODE COMPLETE": 41,
       "IN PROGRESS": 32,
-      "NOT STARTED": 74,
+      "NOT STARTED": 73,
       "TESTING": 5
     },
     "subtask_status_counts": {
