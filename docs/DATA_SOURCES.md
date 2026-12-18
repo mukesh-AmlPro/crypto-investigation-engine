@@ -42,6 +42,7 @@ Rate limits: free public tiers are rate limited; AMLPro caches identical request
 | Source | URL | Licence | Coverage |
 |---|---|---|---|
 | OFAC SDN List (U.S. Treasury) | https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/SDN.XML | U.S. Government work | Only `Digital Currency Address - <CODE>` identifiers explicitly published by OFAC |
+| UK Sanctions List (FCDO) | https://sanctionslist.fcdo.gov.uk/docs/UK-Sanctions-List.txt | Crown copyright, Open Government Licence | Only addresses written in entry text next to wallet/crypto address wording and accepted by AMLPro's validator; check against the official entry |
 
 UN, EU and UK consolidated lists do not publish blockchain addresses as structured identifiers and are not ingested. Names are never converted into addresses.
 

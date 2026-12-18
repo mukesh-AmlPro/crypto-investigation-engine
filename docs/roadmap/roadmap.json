@@ -5283,10 +5283,11 @@
         {
           "id": "S7.9",
           "title": "More official lists: UN, EU, UK OFSI (where they publish crypto addresses)",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Check each list for wallet identifiers; add parsers and sources"
+          "next": "Owner: run Control centre/API POST /api/v1/admin/sanctions/uk/update in production and compare the extracted addresses with the official notices; EU FSF needs a free EU Login token (owner); UN list has no wallet identifiers to check yet",
+          "evidence": "2026-12-18: research: the OFSI Consolidated List closed on 28 Jan 2026 and the FCDO UK Sanctions List is the single UK source; it has no wallet field but some designations list crypto wallet addresses in free text (e.g. the 26 May 2026 Russia notice). The EU FSF XML download needs a registered account token (owner action; no access controls bypassed). Built app/intel/uk_sanctions.py: parses the public UK list file, takes an address only from 'Other Information'/'UK Statement of Reasons' text that mentions a wallet/crypto address and only if AMLPro's validator accepts it; stores entity, Unique ID, regime and the source excerpt; OFFICIALLY CONFIRMED labels; all-or-nothing versions with add/remove history; screening and KYT rescreening pick it up; daily refresh with OFAC; Super Admin GET /api/v1/admin/sanctions/uk and POST /update; host added to the zero-spend register. Tests: backend/tests/test_uk_sanctions.py (synthetic fixture file)"
         },
         {
           "id": "S7.10",
@@ -10336,16 +10337,16 @@
     "updated": "2026-12-18",
     "total_entries": 540,
     "parent_tasks": 211,
-    "parent_weighted_completion_pct": 47.54,
+    "parent_weighted_completion_pct": 47.68,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 27.17,
+    "v2_parent_weighted_completion_pct": 27.37,
     "subtasks": 329,
     "subtask_weighted_completion_pct": 7.14,
     "parent_status_counts": {
       "ACCEPTED": 60,
       "CODE COMPLETE": 44,
-      "IN PROGRESS": 33,
-      "NOT STARTED": 69,
+      "IN PROGRESS": 34,
+      "NOT STARTED": 68,
       "TESTING": 5
     },
     "subtask_status_counts": {

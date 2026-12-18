@@ -30,6 +30,8 @@ from app.intel.labels import CASE_INSENSITIVE, ensure_schema as ensure_label_sch
 OFAC_URL = os.getenv("AMLPRO_OFAC_SDN_URL", "https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/SDN.XML")
 SOURCE = "OFAC SDN List"
 SOURCE_PAGE = "https://sanctionslist.ofac.treas.gov/Home/SdnList"
+UK_SOURCE = "UK Sanctions List"  # ingested by app.intel.uk_sanctions; kept out of OFAC status
+SOURCE_PAGES = {SOURCE: SOURCE_PAGE, UK_SOURCE: "https://www.gov.uk/government/publications/the-uk-sanctions-list"}
 
 # OFAC currency code -> networks the address can belong to (format decides among them).
 CURRENCY_NETWORKS = {
@@ -132,7 +134,8 @@ def ingest(data: bytes, url: str = OFAC_URL) -> dict:
     with connect() as db:
         ensure_schema(db)
         ensure_label_schema(db)
-        previous = db.execute("SELECT sha256 FROM sanctions_versions WHERE status='success' ORDER BY retrieved_at DESC LIMIT 1").fetchone()
+        previous = db.execute("SELECT sha256 FROM sanctions_versions WHERE status='success' AND source<>? ORDER BY retrieved_at DESC LIMIT 1",
+                              (UK_SOURCE,)).fetchone()
         current = {(key_for(e["address"]), e["currency_code"]): e for e in parsed["addresses"]}
         existing = {(r["address_key"], r["currency_code"]): r for r in
                     db.execute("SELECT * FROM sanctions_addresses WHERE source=?", (SOURCE,)).fetchall()}
@@ -226,7 +229,8 @@ def update_from_source(url: str = OFAC_URL) -> dict:
 
 def snapshot_state(db) -> dict:
     ensure_schema(db)
-    row = db.execute("SELECT * FROM sanctions_versions WHERE status='success' ORDER BY retrieved_at DESC LIMIT 1").fetchone()
+    row = db.execute("SELECT * FROM sanctions_versions WHERE status='success' AND source<>? ORDER BY retrieved_at DESC LIMIT 1",
+                     (UK_SOURCE,)).fetchone()
     return {
         "last_successful_update": dict(row) if row else None,
         "stale": row is None or datetime.now(timezone.utc) - datetime.fromisoformat(row["retrieved_at"]) > timedelta(days=7),
@@ -240,8 +244,10 @@ def list_info(db, now: datetime | None = None) -> dict:
     """Which sanctions list version a screening result rests on: source, when AMLPro last synced it successfully,
     OFAC's own publication date, and a plain warning when the sync is old or the latest attempt failed."""
     ensure_schema(db)
-    ok = db.execute("SELECT * FROM sanctions_versions WHERE status='success' ORDER BY retrieved_at DESC LIMIT 1").fetchone()
-    failed = db.execute("SELECT retrieved_at, error FROM sanctions_versions WHERE status='failed' ORDER BY retrieved_at DESC LIMIT 1").fetchone()
+    ok = db.execute("SELECT * FROM sanctions_versions WHERE status='success' AND source<>? ORDER BY retrieved_at DESC LIMIT 1",
+                    (UK_SOURCE,)).fetchone()
+    failed = db.execute("SELECT retrieved_at, error FROM sanctions_versions WHERE status='failed' AND source<>? ORDER BY retrieved_at DESC LIMIT 1",
+                        (UK_SOURCE,)).fetchone()
     info = {"source": SOURCE, "source_url": SOURCE_PAGE, "version_id": None, "last_successful_sync": None,
             "publication_date": None, "addresses": None, "age_hours": None, "last_failed_sync": None, "warning": None}
     if ok is None:
@@ -268,8 +274,9 @@ def status() -> dict:
     with connect() as db:
         current = list_info(db)
     return {"source": SOURCE, "source_url": OFAC_URL, "active_addresses": active, **snapshot, "versions": versions, "list": current,
-            "other_lists": "UN, EU and UK consolidated lists do not currently publish blockchain addresses as structured "
-                           "identifiers; they are not ingested. Names are never converted to addresses."}
+            "other_lists": "The UK Sanctions List is ingested separately (app.intel.uk_sanctions): it has no wallet field, so only "
+                           "addresses written next to 'wallet address' wording in an entry's text are taken. UN and EU lists are not "
+                           "ingested yet. Names are never converted to addresses."}
 
 
 def screen_address(db, network: str, address: str, *, snapshot: dict | None = None) -> dict:
@@ -282,7 +289,7 @@ def screen_address(db, network: str, address: str, *, snapshot: dict | None = No
         nets = json.loads(r["networks"] or "[]")
         item = {"source": r["source"], "address": r["address"], "currency_code": r["currency_code"], "entity_name": r["entity_name"],
                 "entity_uid": r["entity_uid"], "programs": json.loads(r["programs"] or "[]"), "listed_networks": nets,
-                "source_url": SOURCE_PAGE}
+                "source_url": SOURCE_PAGES.get(r["source"], SOURCE_PAGE)}
         if not r["active"]:
             historical.append({**item, "removed_version": r["removed_version"]})
         elif network in nets:
@@ -374,4 +381,12 @@ async def background_loop(first_delay: float = 60, tick_minutes: float = 30) -> 
             raise
         except Exception as exc:  # keep the previous dataset; try again on the next tick
             log.warning("OFAC refresh failed: %s: %s", type(exc).__name__, str(exc)[:200])
+        try:  # S7.9: UK Sanctions List on the same interval, independent of OFAC
+            from app.intel import uk_sanctions
+            if uk_sanctions.refresh_due():
+                await asyncio.to_thread(uk_sanctions.update_from_source)
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:
+            log.warning("UK sanctions refresh failed: %s", type(exc).__name__)
         await asyncio.sleep(tick_minutes * 60)
