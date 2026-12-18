@@ -7761,10 +7761,11 @@
         {
           "id": "S9.12",
           "title": "Alert triage and victim guidance",
-          "status": "NOT STARTED",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Safe response checklist, evidence preservation and multilingual explanations"
+          "next": "Owner review of the checklist wording; production check of the triage button and /report guidance",
+          "evidence": "2026-12-18: app/intel/alert_triage.py fixed (no AI) triage checklists for every monitoring alert type (why, verify first, do not, preserve, escalate) at GET /api/v1/monitoring/alerts/{id}/triage with the alert's visibility rules and a 'How to triage' button in Monitoring; public safe-response checklist GET /api/v1/public/victim-guidance (stop sending, secure accounts, preserve evidence, official reports, recovery-scam warning) shown on /report. English only per owner decision 2026-12-17. Tests: backend/tests/test_alert_triage.py (a test fails if a new alert type has no checklist)"
         },
         {
           "id": "S9.13",
@@ -10335,16 +10336,16 @@
     "updated": "2026-12-18",
     "total_entries": 540,
     "parent_tasks": 211,
-    "parent_weighted_completion_pct": 46.82,
+    "parent_weighted_completion_pct": 47.11,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 26.18,
+    "v2_parent_weighted_completion_pct": 26.58,
     "subtasks": 329,
     "subtask_weighted_completion_pct": 6.05,
     "parent_status_counts": {
       "ACCEPTED": 60,
-      "CODE COMPLETE": 41,
+      "CODE COMPLETE": 42,
       "IN PROGRESS": 34,
-      "NOT STARTED": 71,
+      "NOT STARTED": 70,
       "TESTING": 5
     },
     "subtask_status_counts": {

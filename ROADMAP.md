@@ -8,11 +8,11 @@ Expanded V2 strategy and acceptance gates: [V2 mission](docs/roadmap/V2_MISSION.
 
 100 researched future-crypto-crime features mapped to existing granular tracker IDs: [feature coverage crosswalk](docs/roadmap/FUTURE_THREAT_FEATURE_COVERAGE.md).
 
-## Overall: 46.82% ▓▓▓▓▓░░░░░
+## Overall: 47.11% ▓▓▓▓▓░░░░░
 
 Monochrome progress bars and percentages; status labels indicate verification stage.
 
-ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 41 · IN PROGRESS: 34 · BLOCKED: 0 · NOT STARTED: 71 · total items: 211
+ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 42 · IN PROGRESS: 34 · BLOCKED: 0 · NOT STARTED: 70 · total items: 211
 
 Percentages are calculated from status weights, not estimated: NOT STARTED = 0.00%, IN PROGRESS = 30.00%, BLOCKED = 0.00%, CODE COMPLETE = 60.00%, TESTING = 80.00%, ACCEPTED = 100.00%. Code being complete is not the same as being accepted: ACCEPTED needs CI tests plus a production check with real data.
 
@@ -21,7 +21,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | Wave | Meaning | Items | Progress | Stage |
 |---|---|---|---|---|
 | v1 | Original roadmap: built and accepted in production. | 59 | 100.00% ▓▓▓▓▓▓▓▓▓▓ | Done (accepted in production) |
-| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 152 | 26.18% ▓▓▓░░░░░░░ | Started |
+| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 152 | 26.58% ▓▓▓░░░░░░░ | Started |
 
 ## Sections
 
@@ -35,7 +35,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | [S6 AMLPro Monitor](#s6) | 72.11% ▓▓▓▓▓▓▓░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 59.23% ▓▓▓▓▓▓░░░░ | Building | 6 | 1 | 11 | 1 | 0 | 0 |
 | [S7 AMLPro Risk](#s7) | 46.09% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 22.50% ▓▓░░░░░░░░ | Started | 7 | 0 | 5 | 2 | 0 | 9 |
 | [S8 AMLPro Cases and workspace](#s8) | 38.50% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 18.00% ▓▓░░░░░░░░ | Started | 5 | 0 | 3 | 3 | 0 | 9 |
-| [S9 AMLPro Assistant and LLM engine](#s9) | 45.71% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 24.00% ▓▓░░░░░░░░ | Started | 4 | 0 | 4 | 0 | 0 | 6 |
+| [S9 AMLPro Assistant and LLM engine](#s9) | 50.00% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 30.00% ▓▓▓░░░░░░░ | Building | 4 | 0 | 5 | 0 | 0 | 5 |
 | [S10 OSINT engine](#s10) | 21.43% ▓▓░░░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 8.33% ▓░░░░░░░░░ | Started | 3 | 0 | 0 | 0 | 0 | 11 |
 | [S11 Admin control centre](#s11) | 51.11% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 12.00% ▓░░░░░░░░░ | Started | 4 | 0 | 0 | 2 | 0 | 3 |
 | [S12 Website, design and legal](#s12) | 51.67% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 37.86% ▓▓▓▓░░░░░░ | Building | 4 | 1 | 5 | 5 | 0 | 3 |
@@ -482,7 +482,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S8.20.06 | v2 | P2 | ↳ Message-level evidence fingerprinting | **NOT STARTED** | — | Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
 
 <a id="s9"></a>
-## S9 AMLPro Assistant and LLM engine: 45.71% · v1 100.00% · v2 24.00% (Started)
+## S9 AMLPro Assistant and LLM engine: 50.00% · v1 100.00% · v2 30.00% (Building)
 
 | ID | Wave | Priority | Item | Status | Evidence | Next step | Expanded V2 acceptance / UI requirements |
 |---|---|---|---|---|---|---|---|
@@ -506,7 +506,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S9.11 | v2 | P1 | Multi-perspective evidence review | **NOT STARTED** | — | Forensic, risk, threat and contradiction checks; link evidence and limitations | — |
 | S9.11.01 | v2 | P1 | ↳ Evidence contradiction checker | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |
 | S9.11.02 | v2 | P1 | ↳ Independent hypothesis reviewer | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |
-| S9.12 | v2 | P1 | Alert triage and victim guidance | **NOT STARTED** | — | Safe response checklist, evidence preservation and multilingual explanations | — |
+| S9.12 | v2 | P1 | Alert triage and victim guidance | **CODE COMPLETE** | 2026-12-18: app/intel/alert_triage.py fixed (no AI) triage checklists for every monitoring alert type (why, verify first, do not, preserve, escalate) at GET /api/v1/monitoring/alerts/{id}/triage with the alert's visibility rules and a 'How to triage' button in Monitoring; public safe-response checklist GET /api/v1/public/victim-guidance (stop sending, secure accounts, preserve evidence, official reports, recovery-scam warning) shown on /report. English only per owner decision 2026-12-17. Tests: backend/tests/test_alert_triage.py (a test fails if a new alert type has no checklist) | Owner review of the checklist wording; production check of the triage button and /report guidance | — |
 | S9.13 | v2 | P0 | AI governance and deterministic fallback | **CODE COMPLETE** | 2026-12-18: S9.13.01 prompt-injection safeguards merged (see subtask); 2026-12-18: S9.13.02 false attribution detection merged (see subtask); 2026-12-18: S9.13.03 uncertainty explanation merged (see subtask); 2026-12-18: S9.13.04 analyst feedback merged; all four S9.13 subtasks are code complete, together with the zero-spend AI host gate (#498), hosted-AI refusal on case secrets (#508) and the deterministic handover that works with AI off | Owner production check with a configured free-tier model (or confirm AI stays off and the handover is used) | — |
 | S9.13.01 | v2 | P0 | ↳ Imported intelligence prompt-injection safeguards | **CODE COMPLETE** | 2026-12-18: backend/app/intel/prompt_guard.py sends the AI model only a sanitised copy of the evidence (invisible/control characters removed, forged [E#] citations turned into (E#), chat role markers and code fences defused) and marks items with instruction-like wording (override, role change, prompt/secret extraction, role markers, action requests, forged citations, hidden characters) as untrusted quoted data; the summary response lists them as prompt_injection_review, the audit records the count and the case AI panel tells the analyst. Stored evidence is never changed. Tests: backend/tests/test_prompt_guard.py, scripts/tests/test_caseai_ui.cjs | Owner production check with a hosted free-tier model, once one is configured | — |
 | S9.13.02 | v2 | P0 | ↳ False attribution detection | **CODE COMPLETE** | 2026-12-18: llm.validate removes any AI sentence that attributes an address or funds to an entity (belongs to, owned/controlled/operated by, attributed/linked to, wallet of …) the cited evidence items do not name, lists them as attributions_removed, and flags other capitalised names absent from the cited items; the case AI panel shows the removals. Tests: backend/tests/test_false_attribution.py, scripts/tests/test_caseai_ui.cjs | Owner production check with a hosted free-tier model, once one is configured | — |
