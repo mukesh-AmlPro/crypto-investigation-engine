@@ -5765,10 +5765,10 @@
         {
           "id": "S7.15",
           "title": "Financial Crime DNA behavioural profile",
-          "status": "NOT STARTED",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Temporal, peer-group, graph, asset preference, velocity and concentration features; explain uncertainty",
+          "next": "Owner production check",
           "acceptance_expansion_2026_12_13": "Explainable risk anatomy with first-funder, category-weighted counterparties, cross-case permission, and data-coverage gaps.",
           "subtasks": [
             {
@@ -5834,7 +5834,8 @@
               "evidence": "—",
               "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             }
-          ]
+          ],
+          "evidence": "2026-12-18: app/intel/dna.py behavioural profile added to every wallet profile (behaviour_profile): hour-of-day and weekday activity, night share, asset mix, counterparty count, Herfindahl concentration and top-3 share, transfers per active day, flow by asset, median hours before the next outgoing transfer, plain observations; descriptive only, not a score; 'Profile' line in the wallet behaviour section. Peer-group comparison uses fixed reference ranges, not other customers' data. Tests: backend/tests/test_dna.py"
         },
         {
           "id": "S7.16",
@@ -10304,16 +10305,16 @@
     "updated": "2026-12-18",
     "total_entries": 540,
     "parent_tasks": 211,
-    "parent_weighted_completion_pct": 55.5,
+    "parent_weighted_completion_pct": 55.78,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 38.22,
+    "v2_parent_weighted_completion_pct": 38.62,
     "subtasks": 329,
     "subtask_weighted_completion_pct": 10.24,
     "parent_status_counts": {
       "ACCEPTED": 60,
-      "CODE COMPLETE": 70,
+      "CODE COMPLETE": 71,
       "IN PROGRESS": 37,
-      "NOT STARTED": 39,
+      "NOT STARTED": 38,
       "TESTING": 5
     },
     "subtask_status_counts": {

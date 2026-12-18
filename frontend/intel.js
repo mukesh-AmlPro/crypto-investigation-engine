@@ -281,6 +281,13 @@ function renderWallet(p) {
   const b = p.behaviour; $('wBehBadge').textContent = `${b.triggered_count} triggered`; $('wBehBadge').className = 'badge ' + (b.triggered_count ? 'b-warn' : 'b-ok');
   $('wBehaviour').innerHTML = `<p class="hint">Sample: ${b.sample_transfers} dated transfers · ${esc(b.period)} · ${esc(b.methodology_version)}</p>` +
     b.indicators.map(i => `<details class="ind ${i.triggered ? 'on' : ''}" ${i.triggered ? 'open' : ''}><summary>${i.triggered ? '⚠ ' : '✓ '}${esc(i.title)} — ${esc(i.calculation)}</summary><p><b>Rule:</b> ${esc(i.rule)}</p><p><b>Period:</b> ${esc(i.time_period)}</p>${i.evidence.length ? '<p><b>Evidence:</b> ' + i.evidence.slice(0, 8).map(ev => Object.entries(ev).map(([k, v]) => /tx/.test(k) ? `${esc(k)} ${txLink(p.network, v)}` : `${esc(k)} ${esc(short(v))}`).join(', ')).join(' | ') + '</p>' : ''}<p class="hint">${esc(i.limitations)}</p></details>`).join('');
+  // S7.15: behavioural profile (context, not a score)
+  const dp = p.behaviour_profile;
+  if (dp && !dp.status) $('wBehaviour').insertAdjacentHTML('afterbegin', `<p class="hint"><b>Profile:</b> ${esc(dp.counterparties)} counterparties ` +
+    `(top 3 = ${esc(Math.round(dp.top3_counterparty_share * 100))}% of transfers) · ${esc(dp.transfers_per_active_day)} transfers per active day · ` +
+    `${dp.median_hours_before_next_out === null ? 'no in→out pairs' : 'funds typically leave after ' + esc(dp.median_hours_before_next_out) + ' h'} · ` +
+    `${esc(Math.round(dp.night_share_utc_00_06 * 100))}% between 00:00 and 06:00 UTC${(dp.observations || []).length ? ' · ' + dp.observations.map(esc).join(' ') : ''} ` +
+    `<span title="${esc(dp.note)}">(context only)</span></p>`);
   // Investigation assistant
   const ast = p.assistant || {findings: [], checked: [], notice: ''};
   $('wAsstBadge').textContent = `${ast.findings.length} lead(s)`; $('wAsstBadge').className = 'badge ' + (ast.findings.length ? 'b-warn' : 'b-ok');
