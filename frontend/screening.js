@@ -204,6 +204,28 @@
       rows.map(row => row.map(csvCell).join(',')).join('\n'), 'text/csv');
   }
 
+  // S7.21.02: the transaction-level result is the most serious participant result, decided by the server.
+  function overallHtml(d) {
+    const reasons = Array.isArray(d.overall.reasons) ? d.overall.reasons : [];
+    return '<p><b>Transaction result:</b> ' + screeningBadge(d.overall.status) + '</p>' +
+      (reasons.length ? '<p class="hint">' + e(reasons.join(' ')) + '</p>' : '') +
+      (d.scope ? '<p class="hint"><b>Scope:</b> ' + e(d.scope) + '</p>' : '');
+  }
+
+  function earlierHtml(history, currentId) {
+    if (!history || !Array.isArray(history.items)) {
+      return '<p class="hint">Earlier screenings of this transaction could not be loaded.</p>';
+    }
+    const earlier = history.items.filter(item => item && item.id !== currentId).slice(0, 5);
+    if (!earlier.length) return '<p class="hint">This is your first saved screening of this transaction.</p>';
+    return '<p><b>Your earlier screenings of this transaction</b></p><ul>' + earlier.map(item =>
+      '<li>' + e(fmtTime(item.screened_at)) + ' · ' + screeningBadge(item.status) +
+      (item.participants_truncated ? ' · <span class="badge b-warn">Participant cap reached</span>' : '') +
+      ' · sanctions snapshot ' + e(item.sanctions_snapshot_id || 'unavailable') + '</li>').join('') + '</ul>' +
+      (history.truncated ? '<p class="hint">Only the most recent screenings are listed.</p>' : '') +
+      '<p class="hint">' + e(history.note || '') + '</p>';
+  }
+
   async function goTransaction(ev) {
     ev.preventDefault();
     const network = $('scTxNet').value, txHash = $('scTxHash').value.trim();
@@ -233,6 +255,19 @@
         (d.invalid_addresses.length ? '<p class="hint">Skipped invalid participant addresses: ' +
           e(d.invalid_addresses.map(x => x.address).join(', ')) + '</p>' : '') +
         '<p class="hint">' + e(d.note) + '</p>';
+      if (d.overall) $('scTxResult').insertAdjacentHTML('afterbegin', overallHtml(d));
+      if (d.saved && d.saved.status !== 'saved') {
+        $('scTxResult').insertAdjacentHTML('afterbegin', '<div class="message error">' +
+          e(d.saved.warning || 'This screening could not be saved to your screening history.') + '</div>');
+      } else if (d.saved) {
+        globalThis.screeningQueue?.refresh();
+        let earlier = null;
+        try {
+          earlier = await api('/api/v1/intel/screen/transaction/history?network=' + encodeURIComponent(network) +
+            '&tx_hash=' + encodeURIComponent(d.tx_hash) + '&limit=6');
+        } catch { /* The screening is shown; only the earlier list is missing. */ }
+        $('scTxResult').insertAdjacentHTML('beforeend', earlierHtml(earlier, d.saved.id));
+      }
     } catch (err) { $('scTxResult').innerHTML = '<div class="message error">' + e(err.message) + '</div>'; }
     finally { button.disabled = false; button.textContent = 'Screen transaction'; }
   }
