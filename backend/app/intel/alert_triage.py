@@ -64,11 +64,12 @@ FAMILIES = {
         "escalate": "Escalate only if the gap persists or covers a period you must report on.",
     },
     "osint": {
-        "types": {"domain_changed"},
+        "types": {"domain_changed", "domain_disappeared"},
         "why": "Public registration, DNS or certificate data for a watched domain changed.",
         "verify": ["Compare the before and after values shown in the alert.",
                    "A new name server, host or certificate can mean the site moved, relaunched or changed operator.",
-                   "Re-run the domain lookup and save the result to the case if it matters."],
+                   "Re-run the domain lookup and save the result to the case if it matters.",
+                   "If the site no longer resolves, save the archived snapshot shown in the alert before it is lost."],
         "escalate": "Escalate when a scam domain reactivates or moves to new infrastructure.",
     },
     "info": {

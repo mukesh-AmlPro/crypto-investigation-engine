@@ -60,6 +60,13 @@ def fingerprint(result: dict) -> dict:
     return fp
 
 
+def disappeared(old: dict | None, new: dict) -> bool:
+    """S10.14.03: the site had address records and a successful DNS read now finds none. A failed read never counts."""
+    had = (old or {}).get("dns") or {}
+    now_dns = new.get("dns")
+    return bool(had.get("A") or had.get("AAAA")) and now_dns is not None and not (now_dns.get("A") or now_dns.get("AAAA"))
+
+
 def changes(old: dict, new: dict) -> list[dict]:
     return [{"field": k, "before": old[k], "after": new[k]} for k in sorted(set(old) & set(new)) if old[k] != new[k]]
 
@@ -135,7 +142,8 @@ async def check_due(lookup=osint.lookup, now: datetime | None = None) -> dict:
     checked = alerts = 0
     for w in due:
         try:
-            new = fingerprint(await lookup(w["domain"]))
+            res = await lookup(w["domain"])
+            new = fingerprint(res)
         except Exception as exc:  # one domain never stops the run
             log.warning("domain check failed: %s", type(exc).__name__)
             continue
@@ -151,6 +159,18 @@ async def check_due(lookup=osint.lookup, now: datetime | None = None) -> dict:
                            (w["id"], now.isoformat(), "baseline" if old is None else "changed",
                             json.dumps(diff if old is not None else [{"field": k, "before": None, "after": v} for k, v in sorted(new.items())],
                                        default=str)))
+            if diff and disappeared(old, new):
+                wb = ((res.get("wayback") or {}).get("data") or {}) if isinstance(res, dict) else {}
+                db.execute("""INSERT OR IGNORE INTO monitor_alerts (id,tenant_id,owner_user_id,watch_id,network,address,alert_type,severity,
+                              title,details_json,tx_hash,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                           (str(uuid.uuid4()), w["tenant_id"], w["owner_user_id"], "domain:" + w["id"], "domain", w["domain"],
+                            "domain_disappeared", monitoring.ALERT_TYPES["domain_disappeared"],
+                            f"{w['domain']} no longer resolves"[:200],
+                            json.dumps({"archived_snapshot": wb or None, "advice":
+                                        "The site may have been taken down or moved. Preserve what you need now: save the archived "
+                                        "snapshot and your earlier OSINT results to the case. A missing site is not proof of anything."},
+                                       default=str),
+                            "gone:" + now.date().isoformat(), now.isoformat(), now.isoformat()))
             if diff:
                 key = hashlib.sha256(json.dumps(new, sort_keys=True).encode()).hexdigest()[:32]
                 cur = db.execute("""INSERT OR IGNORE INTO monitor_alerts (id,tenant_id,owner_user_id,watch_id,network,address,alert_type,severity,

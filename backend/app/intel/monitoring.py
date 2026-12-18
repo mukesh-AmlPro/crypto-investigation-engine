@@ -74,6 +74,7 @@ ALERT_TYPES.update({"stablecoin_frozen": "critical", "stablecoin_unfrozen": "low
 ALERT_TYPES.update({"counterparty_flagged_illicit": "high", "watched_address_flagged": "critical"})
 # S10.9 OSINT monitoring of watched domains (app.intel.domain_watch).
 ALERT_TYPES["domain_changed"] = "medium"
+ALERT_TYPES["domain_disappeared"] = "high"
 PAGE_SIZE = 50
 BSC_EVENT_NETWORK = "bnb-smart-chain"
 BSC_WS_DEFAULT = "wss://bsc-rpc.publicnode.com"

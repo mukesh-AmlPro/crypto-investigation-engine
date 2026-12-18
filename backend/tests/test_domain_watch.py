@@ -38,3 +38,26 @@ def test_baseline_change_alert_and_outage_is_not_a_change():
     assert [e["kind"] for e in tl["events"]] == ["baseline", "changed"]  # the outage is not an event
     assert tl["events"][1]["changes"][0]["after"] == ["ns9.b.test"]
     assert c.get("/api/v1/osint/domain-watches/nope/timeline").status_code == 404
+
+
+def test_disappearance_raises_one_alert_with_snapshot():
+    assert domain_watch.disappeared({"dns": {"A": ["192.0.2.1"]}}, {"dns": {"A": [], "AAAA": []}})
+    assert not domain_watch.disappeared({"dns": {"A": ["192.0.2.1"]}}, {})          # failed DNS read
+    assert not domain_watch.disappeared(None, {"dns": {"A": []}})                       # no baseline
+    c = TestClient(app)
+    c.post("/api/v1/osint/domain-watches", json={"domain": "gone-example.com"})
+    t0 = datetime.now(timezone.utc) + timedelta(days=10)
+    gone = _result(["ns1.a.test"])
+    gone["dns"]["data"] = {"A": [], "AAAA": [], "MX": [], "NS": []}
+    gone["wayback"] = {"status": "ok", "data": {"latest_snapshot": "20261201", "snapshot_url": "https://web.archive.org/web/2026/gone-example.com"}}
+    seq = iter([_result(["ns1.a.test"]), gone])
+
+    async def fake(domain):
+        return next(seq)
+    asyncio.run(domain_watch.check_due(lookup=fake, now=t0))
+    asyncio.run(domain_watch.check_due(lookup=fake, now=t0 + timedelta(days=1, minutes=1)))
+    with connect() as db:
+        rows = db.execute("SELECT alert_type, details_json FROM monitor_alerts WHERE address='gone-example.com'").fetchall()
+    kinds = sorted(r[0] for r in rows)
+    assert kinds == ["domain_changed", "domain_disappeared"]
+    assert "web.archive.org" in next(r[1] for r in rows if r[0] == "domain_disappeared")

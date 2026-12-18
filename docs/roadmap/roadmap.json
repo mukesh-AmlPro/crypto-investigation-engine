@@ -8050,9 +8050,9 @@
             {
               "id": "S10.14.03",
               "title": "Public-source disappearance warning",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-18: domain_watch.disappeared(): a watched domain that had A/AAAA records and now gets a successful DNS answer with none raises a high 'domain_disappeared' alert (once per day) carrying the closest Wayback snapshot and advice to preserve evidence; failed DNS reads never count; triage guidance updated. Tests: test_disappearance_raises_one_alert_with_snapshot",
+              "next": "Owner production check"
             },
             {
               "id": "S10.14.04",
@@ -10311,7 +10311,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 39.41,
     "subtasks": 329,
-    "subtask_weighted_completion_pct": 12.07,
+    "subtask_weighted_completion_pct": 12.25,
     "parent_status_counts": {
       "ACCEPTED": 60,
       "CODE COMPLETE": 72,
@@ -10320,8 +10320,8 @@
       "TESTING": 5
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 56,
-      "NOT STARTED": 256,
+      "CODE COMPLETE": 57,
+      "NOT STARTED": 255,
       "TESTING": 2,
       "IN PROGRESS": 15
     }
