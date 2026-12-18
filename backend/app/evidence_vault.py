@@ -348,6 +348,90 @@ def verify_case_evidence(case_id: str, user=Depends(get_current_user)):
             "results": results, "verified_at": utc_now()}
 
 
+CUSTODY_EVENT_LIMIT = 500
+_CUSTODY_CASE_ACTIONS = ("case.evidence_file_uploaded", "case.external_evidence_submitted",
+                         "case.investigation_snapshot_frozen", "case.evidence_legal_hold_changed", "case.evidence_file_deleted")
+_CUSTODY_SAFE_DETAILS = ("status", "sha256", "size_bytes", "legal_hold", "malware_scan", "detected_type")
+
+
+def _custody_label(action: str, outcome: str, details: dict[str, Any]) -> str:
+    if action == "case.evidence_file_uploaded":
+        return "Uploaded to the encrypted vault"
+    if action == "case.external_evidence_submitted":
+        return "Received through an external submission link (unverified)"
+    if action == "case.investigation_snapshot_frozen":
+        return "Investigation snapshot frozen into the encrypted vault"
+    if action == "case.evidence_legal_hold_changed":
+        return "Legal hold set" if details.get("legal_hold") else "Legal hold removed"
+    if action == "case.evidence_file_deleted":
+        return "Encrypted file deleted (metadata and hash kept)"
+    if action == "evidence.downloaded":
+        return "Downloaded after integrity check"
+    if action == "evidence.integrity_failure":
+        return "Download refused: integrity check failed"
+    if action == "evidence.verified":
+        return "Integrity verified" if outcome == "success" else "Integrity check did not pass"
+    return action
+
+
+def custody_events(db: sqlite3.Connection, case_id: str, file_id: str) -> tuple[list[dict[str, Any]], bool]:
+    """Chronological custody record for one vault file, read only from the append-only audit log."""
+    audit.ensure_audit_schema(db)
+    placeholders = ",".join("?" for _ in _CUSTODY_CASE_ACTIONS)
+    rows = db.execute(
+        f"""SELECT seq,event_id,created_at,actor_email,actor_role,action,outcome,details_json,entry_hash
+            FROM audit_log
+            WHERE (target_type='evidence_file' AND target_id=?)
+               OR (target_type='case' AND target_id=? AND action IN ({placeholders})
+                   AND json_extract(details_json,'$.file_id')=?)
+            ORDER BY seq LIMIT ?""",
+        (file_id, case_id, *_CUSTODY_CASE_ACTIONS, file_id, CUSTODY_EVENT_LIMIT + 1),
+    ).fetchall()
+    truncated = len(rows) > CUSTODY_EVENT_LIMIT
+    events = []
+    for row in rows[:CUSTODY_EVENT_LIMIT]:
+        try:
+            details = json.loads(row["details_json"] or "{}")
+        except ValueError:
+            details = {}
+        if row["action"].startswith("evidence.") and details.get("case_id") not in (None, case_id):
+            continue
+        events.append({
+            "seq": row["seq"], "event_id": row["event_id"], "at": row["created_at"],
+            "action": row["action"], "label": _custody_label(row["action"], row["outcome"], details),
+            "outcome": row["outcome"], "actor_email": row["actor_email"], "actor_role": row["actor_role"],
+            "audit_entry_hash": row["entry_hash"],
+            "details": {k: details[k] for k in _CUSTODY_SAFE_DETAILS if k in details},
+        })
+    return events, truncated
+
+
+@router.get("/{case_id}/evidence/files/{file_id}/custody")
+def evidence_file_custody(case_id: str, file_id: str, user=Depends(get_current_user)):
+    """Who uploaded, downloaded, verified, held or deleted one evidence file, and when (S8.12)."""
+    with connect() as db:
+        ensure_case(db, case_id, user, allow_reviewer=True)
+        row = _file_row(db, case_id, file_id)
+        events, truncated = custody_events(db, case_id, file_id)
+    return {
+        "case_id": case_id,
+        "file": {"id": row["id"], "original_filename": row["original_filename"], "sha256": row["sha256"],
+                 "size_bytes": row["size_bytes"], "uploaded_at": row["uploaded_at"],
+                 "available": row["deleted_at"] is None, "legal_hold": bool(row["legal_hold"])},
+        "events": events,
+        "event_count": len(events),
+        "truncated": truncated,
+        "limit": CUSTODY_EVENT_LIMIT,
+        "source": "append-only hash-chained audit log",
+        "limitations": [
+            "Opening the case evidence list is not recorded per file; downloads, integrity checks, legal-hold "
+            "changes, uploads and deletions are.",
+            "Copies made after a download leaves the platform cannot be tracked.",
+            "Each entry carries its audit hash; a Super Admin can verify the whole chain from the audit log.",
+        ],
+    }
+
+
 class LegalHold(BaseModel):
     legal_hold: bool
 
