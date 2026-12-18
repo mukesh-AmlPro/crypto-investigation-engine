@@ -162,6 +162,8 @@ async def build_profile(network: str, address: str, pages: int = 2, tenant_id: s
             screen["note"] = "No sanctions dataset has been ingested yet. Run the OFAC update first."
         cp_screens = {cp: sanctions.screen_address(db, network, cp) for cp in cp_addrs[:500]}
         tier_map = risk_tiers.tiers_for(db, tenant_id, network, [a] + cp_addrs[:500])
+        from app.policy_templates import current as current_policy
+        workspace_policy = current_policy(db, tenant_id)
         incident_matches = incidents.accepted_for_address(db, network, a) + incidents.accepted_for_addresses(db, network, cp_addrs, limit=50)
         incident_matches = list({m["id"]: m for m in incident_matches}.values())
     direct = [{"address": cp, "classification": s["classification"], "entities": [m["entity_name"] for m in s["confirmed"] + s["potential"]]}
@@ -207,6 +209,11 @@ async def build_profile(network: str, address: str, pages: int = 2, tenant_id: s
                         if not coverage.get("complete_history") else "Full history retrieved from the source.",
                         "Fund movement does not establish ownership or control of a wallet."],
     })
+    from app.policy_templates import evaluate as evaluate_policy
+    own_cats = [str(l.get("category") or "") for l in own_labels]
+    if screen.get("classification") in ("Confirmed sanctions address match", "Potential match"):
+        own_cats.append("sanctioned")
+    result["policy_check"] = evaluate_policy(workspace_policy, result["risk"], own_cats)
     try:
         result["risk_history"] = {"status": "recorded", "assessment_id": risk_history.record_assessment(
             network, a, tenant_id, result["risk"])}
