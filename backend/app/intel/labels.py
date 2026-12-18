@@ -177,6 +177,9 @@ def add_label(db, *, network, address, label, category, classification, source, 
     record_label_version(db, row, "created", created_by)
     log_review(db, row["id"], "submitted" if review_status == "pending" else "created", created_by,
                details={"classification": classification, "source": source, "origin": origin})
+    if review_status == "approved":  # S6.17: early warning for watches that dealt with this address
+        from app.intel.early_warning import on_label_active
+        on_label_active(db, row)
     return row
 
 
@@ -314,6 +317,9 @@ def review_record(label_id: str, payload: ReviewIn, user=Depends(require_roles(S
             record_label_version(db, row, "legacy_baseline", user["email"])
         revised = db.execute("SELECT * FROM address_labels WHERE id=?", (label_id,)).fetchone()
         version = record_label_version(db, revised, f"review_{status}", user["email"])
+        if status == "approved":  # S6.17: early warning once a reviewed label becomes active
+            from app.intel.early_warning import on_label_active
+            on_label_active(db, revised)
         if retracting:
             notify_label_consumers(db, label_id=label_id, label_version=version["version"],
                                    label_tenant_id=row["tenant_id"],

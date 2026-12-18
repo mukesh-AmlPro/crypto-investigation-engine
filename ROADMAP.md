@@ -8,11 +8,11 @@ Expanded V2 strategy and acceptance gates: [V2 mission](docs/roadmap/V2_MISSION.
 
 100 researched future-crypto-crime features mapped to existing granular tracker IDs: [feature coverage crosswalk](docs/roadmap/FUTURE_THREAT_FEATURE_COVERAGE.md).
 
-## Overall: 45.97% ▓▓▓▓▓░░░░░
+## Overall: 46.26% ▓▓▓▓▓░░░░░
 
 Monochrome progress bars and percentages; status labels indicate verification stage.
 
-ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 39 · IN PROGRESS: 32 · BLOCKED: 0 · NOT STARTED: 75 · total items: 211
+ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 40 · IN PROGRESS: 32 · BLOCKED: 0 · NOT STARTED: 74 · total items: 211
 
 Percentages are calculated from status weights, not estimated: NOT STARTED = 0.00%, IN PROGRESS = 30.00%, BLOCKED = 0.00%, CODE COMPLETE = 60.00%, TESTING = 80.00%, ACCEPTED = 100.00%. Code being complete is not the same as being accepted: ACCEPTED needs CI tests plus a production check with real data.
 
@@ -21,7 +21,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | Wave | Meaning | Items | Progress | Stage |
 |---|---|---|---|---|
 | v1 | Original roadmap: built and accepted in production. | 59 | 100.00% ▓▓▓▓▓▓▓▓▓▓ | Done (accepted in production) |
-| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 152 | 25.00% ▓▓░░░░░░░░ | Started |
+| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 152 | 25.39% ▓▓░░░░░░░░ | Started |
 
 ## Sections
 
@@ -32,7 +32,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | [S3 AMLPro Trace](#s3) | 45.45% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 25.00% ▓▓░░░░░░░░ | Started | 6 | 2 | 3 | 2 | 0 | 9 |
 | [S4 AMLPro Explorer](#s4) | 43.33% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 15.00% ▓▓░░░░░░░░ | Started | 5 | 0 | 1 | 3 | 0 | 6 |
 | [S5 AMLPro DeFi](#s5) | 42.50% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 23.33% ▓▓░░░░░░░░ | Started | 3 | 0 | 3 | 1 | 0 | 5 |
-| [S6 AMLPro Monitor](#s6) | 68.95% ▓▓▓▓▓▓▓░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 54.62% ▓▓▓▓▓▓░░░░ | Building | 6 | 1 | 10 | 1 | 0 | 1 |
+| [S6 AMLPro Monitor](#s6) | 72.11% ▓▓▓▓▓▓▓░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 59.23% ▓▓▓▓▓▓░░░░ | Building | 6 | 1 | 11 | 1 | 0 | 0 |
 | [S7 AMLPro Risk](#s7) | 46.09% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 22.50% ▓▓░░░░░░░░ | Started | 7 | 0 | 5 | 2 | 0 | 9 |
 | [S8 AMLPro Cases and workspace](#s8) | 38.50% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 18.00% ▓▓░░░░░░░░ | Started | 5 | 0 | 3 | 3 | 0 | 9 |
 | [S9 AMLPro Assistant and LLM engine](#s9) | 45.71% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 24.00% ▓▓░░░░░░░░ | Started | 4 | 0 | 4 | 0 | 0 | 6 |
@@ -276,7 +276,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S5.12.08 | v2 | P2 | ↳ DAO treasury reconciliation report | **NOT STARTED** | — | Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
 
 <a id="s6"></a>
-## S6 AMLPro Monitor: 68.95% · v1 100.00% · v2 54.62% (Building)
+## S6 AMLPro Monitor: 72.11% · v1 100.00% · v2 59.23% (Building)
 
 | ID | Wave | Priority | Item | Status | Evidence | Next step | Expanded V2 acceptance / UI requirements |
 |---|---|---|---|---|---|---|---|
@@ -321,7 +321,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S6.16.01 | v2 | P1 | ↳ Configurable behavioural rule builder | **NOT STARTED** | — | Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
 | S6.16.02 | v2 | P1 | ↳ AND/OR rule combinations | **NOT STARTED** | — | Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
 | S6.16.03 | v2 | P1 | ↳ Customer-specific monitoring thresholds | **NOT STARTED** | — | Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
-| S6.17 | v2 | P1 | Crime early warning network | **NOT STARTED** | — | Verified scam, sanctions and exploit intelligence with victim cluster and destination alerts | — |
+| S6.17 | v2 | P1 | Crime early warning network | **CODE COMPLETE** | 2026-12-18: backend/app/intel/early_warning.py: when a scam, hack, ransomware, darknet, mixer, seizure or sanctions label becomes active with an officially confirmed, independently verified or publicly reported classification (added approved or approved after review), every enabled watch that already transacted with that address gets a high counterparty_flagged_illicit alert (victim-cluster/destination warning) and a watch on the address itself a critical watched_address_flagged alert; heuristic, unverified, community and user labels never trigger; global labels reach all organisations, organisation labels only their own; with S6.10/S6.19.01 for sanctions designations. Tests: backend/tests/test_early_warning.py | Owner production check when a verified scam label is added for a known counterparty | — |
 | S6.17.01 | v2 | P1 | ↳ Threat feed freshness | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |
 | S6.17.02 | v2 | P1 | ↳ Campaign alert deduplication | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |
 | S6.17.03 | v2 | P1 | ↳ Early-warning lead time | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |

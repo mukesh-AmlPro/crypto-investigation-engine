@@ -4959,10 +4959,10 @@
         {
           "id": "S6.17",
           "title": "Crime early warning network",
-          "status": "NOT STARTED",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Verified scam, sanctions and exploit intelligence with victim cluster and destination alerts",
+          "next": "Owner production check when a verified scam label is added for a known counterparty",
           "subtasks": [
             {
               "id": "S6.17.01",
@@ -4985,7 +4985,8 @@
               "evidence": "—",
               "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
             }
-          ]
+          ],
+          "evidence": "2026-12-18: backend/app/intel/early_warning.py: when a scam, hack, ransomware, darknet, mixer, seizure or sanctions label becomes active with an officially confirmed, independently verified or publicly reported classification (added approved or approved after review), every enabled watch that already transacted with that address gets a high counterparty_flagged_illicit alert (victim-cluster/destination warning) and a watch on the address itself a critical watched_address_flagged alert; heuristic, unverified, community and user labels never trigger; global labels reach all organisations, organisation labels only their own; with S6.10/S6.19.01 for sanctions designations. Tests: backend/tests/test_early_warning.py"
         },
         {
           "id": "S6.18",
@@ -10333,16 +10334,16 @@
     "updated": "2026-12-18",
     "total_entries": 540,
     "parent_tasks": 211,
-    "parent_weighted_completion_pct": 45.97,
+    "parent_weighted_completion_pct": 46.26,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 25.0,
+    "v2_parent_weighted_completion_pct": 25.39,
     "subtasks": 329,
     "subtask_weighted_completion_pct": 5.68,
     "parent_status_counts": {
       "ACCEPTED": 60,
-      "CODE COMPLETE": 39,
+      "CODE COMPLETE": 40,
       "IN PROGRESS": 32,
-      "NOT STARTED": 75,
+      "NOT STARTED": 74,
       "TESTING": 5
     },
     "subtask_status_counts": {
