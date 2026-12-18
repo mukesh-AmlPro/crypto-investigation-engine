@@ -92,7 +92,9 @@ def store(tags: list[dict], max_tags: int, actor: dict) -> dict:
     now = datetime.now(timezone.utc).isoformat()
     with connect() as db:
         ensure_label_schema(db)
-        db.execute("UPDATE address_labels SET active=0 WHERE origin='graphsense'")
+        # Replace the previous GraphSense set (system rows, re-creatable from the pinned commit) so the file does not grow
+        # by a full copy on every re-import; freed pages are reused by the new rows.
+        db.execute("DELETE FROM address_labels WHERE origin='graphsense'")
         for i in range(0, len(rows), 5000):
             db.executemany("""INSERT INTO address_labels (id,network,address,label,category,classification,source,source_url,
                               publication_date,retrieved_at,evidence_reference,confidence,last_reviewed,created_by,tenant_id,origin,active)
@@ -138,10 +140,24 @@ def parse_archive(data: bytes) -> tuple[list[dict], dict]:
 class ImportIn(BaseModel):
     model_config = {"extra": "forbid"}
     max_tags: int = Field(default=100_000, ge=1, le=1_000_000)
+    min_free_mb: int = Field(default=150, ge=50, le=100_000)
+
+
+BYTES_PER_LABEL = 700  # measured: 1 lakh labels added about 66 MB including indexes
 
 
 @router.post("/import")
 def import_tagpacks(payload: ImportIn, user=Depends(require_roles(SUPER_ADMIN))):
+    import shutil
+    free = shutil.disk_usage(database_path().parent).free
+    with connect() as db:
+        ensure_label_schema(db)
+        current = db.execute("SELECT COUNT(*) FROM address_labels WHERE origin='graphsense' AND active=1").fetchone()[0]
+    # Re-import replaces the previous rows, so only the growth beyond the current set needs new space.
+    growth = max(0, payload.max_tags - current) * BYTES_PER_LABEL
+    if free - growth < payload.min_free_mb * 1048576:
+        raise HTTPException(status_code=507, detail=f"Not enough disk: {round(free / 1048576)} MB free, the import needs about "
+                            f"{round(growth / 1048576)} MB and {payload.min_free_mb} MB must stay free. Nothing imported.")
     url = f"https://codeload.github.com/graphsense/graphsense-tagpacks/tar.gz/{COMMIT}"
     try:
         with httpx.Client(timeout=300, follow_redirects=True, headers={"User-Agent": USER_AGENT}) as client:

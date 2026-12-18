@@ -43,6 +43,7 @@ def register(tenant_id: str = "default") -> list[dict]:
         item("Sign-in", "Failed sign-ins before lock", auth.LOGIN_FAILURE_LIMIT, "attempts", "AMLPRO_LOGIN_FAILURE_LIMIT"),
         item("Public forms", "Public reports per connection per hour", public_site.HOURLY_LIMIT, "reports", "",
              note="Scam reports and attribution corrections, counted separately"),
+        _disk_item(item),
         item("Networks", "Supported networks", NETWORK_CAP, "networks", "", used=len(ORDER), note="Owner cap; not configurable"),
     ]
     with connect() as db:
@@ -56,6 +57,19 @@ def register(tenant_id: str = "default") -> list[dict]:
                                   note="Changed in Control centre > Plans"))
                 items.append(item("Plans", f"{r['plan'].title()} plan monthly transaction searches", r["transaction_searches"], "searches", ""))
     return items
+
+
+def _disk_item(item):
+    """Measured size and use of the disk (volume) holding the database."""
+    import shutil
+    from app.db import database_path
+    try:
+        u = shutil.disk_usage(database_path().parent)
+        db_bytes = database_path().stat().st_size if database_path().exists() else 0
+        return item("Storage", "Server disk (volume) holding the database", u.total, "bytes", "", used=u.used,
+                    note=f"Free {round(u.free / 1048576)} MB; database file {round(db_bytes / 1048576)} MB")
+    except OSError:
+        return item("Storage", "Server disk (volume) holding the database", "unknown", "bytes", "")
 
 
 @router.get("")
