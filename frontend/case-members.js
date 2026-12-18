@@ -44,6 +44,7 @@
       loadQuality(id, panel);
       loadManifest(id, panel);
       loadNarrative(id, panel);
+      loadIncident(id, panel);
       panel.querySelectorAll('[data-remove-member]').forEach(b => b.addEventListener('click', async () => {
         b.disabled = true;
         try { await api(url(id) + '/' + encodeURIComponent(b.dataset.removeMember), {method: 'DELETE'}); await load(id); }
@@ -326,6 +327,31 @@
           } catch (e) { m.className = 'message error'; m.textContent = e.message; }
         };
       } catch (e) { out.innerHTML = `<div class="message error">${esc(e.message)}</div>`; }
+    };
+  }
+
+  // S8.15: one-step victim incident setup (links + response checklist as tasks).
+  function loadIncident(id, panel) {
+    let box = panel.querySelector('[data-role="incident"]');
+    if (!box) { box = document.createElement('div'); box.dataset.role = 'incident'; box.style.marginTop = '12px'; panel.append(box); }
+    box.innerHTML = '<details><summary>Set up as a victim incident</summary><form data-role="inc-form" style="display:grid;gap:6px;margin-top:6px">' +
+      '<input class="field" required pattern="[a-z0-9-]{2,40}" placeholder="Network, e.g. tron" aria-label="Network" data-role="inc-net">' +
+      '<textarea class="field" rows="2" placeholder="Victim loss transaction hashes, one per line" aria-label="Loss transactions" data-role="inc-tx"></textarea>' +
+      '<textarea class="field" rows="2" placeholder="Destination addresses, one per line" aria-label="Destination addresses" data-role="inc-dest"></textarea>' +
+      '<button type="submit">Create response checklist and links</button></form><div class="message hidden" data-role="inc-msg"></div></details>';
+    const f = box.querySelector('[data-role="inc-form"]');
+    f.onsubmit = async ev => {
+      ev.preventDefault();
+      const net = f.querySelector('[data-role="inc-net"]').value.trim();
+      const lines = r => f.querySelector(`[data-role="${r}"]`).value.split(/\s+/).map(x => x.trim()).filter(Boolean).map(reference => ({network: net, reference}));
+      const m = box.querySelector('[data-role="inc-msg"]');
+      try {
+        const d = await api('/api/v1/cases/' + encodeURIComponent(String(id)) + '/incident-setup', {method: 'POST',
+          body: JSON.stringify({loss_transactions: lines('inc-tx'), destination_addresses: lines('inc-dest')})});
+        m.className = 'message success';
+        m.textContent = `Linked ${d.linked}, created ${d.tasks_created} tasks${d.rejected.length ? `, rejected ${d.rejected.length}` : ''}. Next: ${d.next_steps.join('; ')}. ${d.note}`;
+        loadTasks(id, panel);
+      } catch (e) { m.className = 'message error'; m.textContent = e.message; }
     };
   }
 
