@@ -21,6 +21,7 @@
     const select = host.querySelector('[data-scase-case]'), button = host.querySelector('[data-scase-add]'),
       msg = host.querySelector('[data-scase-msg]');
     const say = (text, kind) => { msg.textContent = text; msg.className = `message ${kind}`; };
+    globalThis.screeningReport?.mount(host, subject);
     try {
       const cases = await api('/api/v1/cases?limit=200');
       if (mine !== mounted) return;

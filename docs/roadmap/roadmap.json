@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated": "2026-12-18",
+  "updated": "2026-12-19",
   "status_weights": {
     "NOT STARTED": 0,
     "IN PROGRESS": 30,
@@ -6061,9 +6061,9 @@
             {
               "id": "S7.21.07",
               "title": "KYT report export",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-19: backend/app/intel/kyt_report.py GET /api/v1/intel/screen/report/{address|transaction|deposit|withdrawal}/{screening_id}?format=json|csv builds a report from one of the investigator's own saved screenings only (nothing is screened again, no provider is called): the saved result, reasons, data gaps, methodology version, sanctions list snapshot and review policy version; the analyst reviews of the same address or transaction the user may see, each marked as recorded before or after the screening; the scope and limits (a lead, not proof; no direct match is not low risk; transactions not read, participant or sender limits; 'no review required' is not clearance); and a SHA-256 of its own canonical content. CSV cells are neutralised against spreadsheet formulas. Needs a plan with downloads (402 otherwise); another user's or tenant's screening and a wrong kind answer 404; every download is an audit record written before the file is returned. UI: 'Download report (JSON/CSV)' beside 'Add to case' on Screening queue rows and saved transaction screenings, and under a saved deposit or withdrawal result (frontend/screening-report.js). Tests: backend/tests/test_kyt_report.py, scripts/tests/test_screening_report_ui.cjs. Not covered: PDF, several screenings in one report",
+              "next": "Owner production check: on a Pro account download a JSON and a CSV report of one address screening and one deposit screening and confirm the result, reviews and limits"
             },
             {
               "id": "S7.21.08",
@@ -10308,14 +10308,14 @@
   },
   "subtask_policy": "Separate acceptance tracking; no double counting in parent weighted scores. NOT STARTED means granular verification not recorded, not proof of absent code. Preserve parent evidence and require applicable child acceptance before parent acceptance.",
   "progress_summary": {
-    "updated": "2026-12-18",
+    "updated": "2026-12-19",
     "total_entries": 540,
     "parent_tasks": 211,
     "parent_weighted_completion_pct": 57.63,
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 41.18,
     "subtasks": 329,
-    "subtask_weighted_completion_pct": 14.8,
+    "subtask_weighted_completion_pct": 14.98,
     "parent_status_counts": {
       "ACCEPTED": 60,
       "CODE COMPLETE": 75,
@@ -10324,8 +10324,8 @@
       "NOT STARTED": 29
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 71,
-      "NOT STARTED": 241,
+      "CODE COMPLETE": 72,
+      "NOT STARTED": 240,
       "TESTING": 2,
       "IN PROGRESS": 15
     }
