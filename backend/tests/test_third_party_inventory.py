@@ -28,9 +28,9 @@ def manifest():
 def test_current_inventory_covers_declared_requirements_and_vendored_files():
     errors, warnings, report = inventory.validate(ROOT, manifest())
     assert errors == []
-    assert report["python_direct_count"] == 14
+    assert report["python_direct_count"] == 15
     assert report["vendored_asset_count"] == 11
-    assert report["python_unpinned_count"] == 13
+    assert report["python_unpinned_count"] == 14
     assert report["open_review_count"] > 0
     assert any("permissions are not cleared" in warning for warning in warnings)
 
