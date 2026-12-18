@@ -6417,8 +6417,8 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "evidence": "Tamper-evident audit log exists",
-          "next": "Per-evidence custody view built from the audit log"
+          "evidence": "Tamper-evident audit log exists; 2026-12-18 (vault files merged): GET /api/v1/cases/{case_id}/evidence/files/{file_id}/custody returns, in audit order, who uploaded or froze, downloaded, verified (or failed integrity), set/removed legal hold and deleted one vault file, read only from the append-only hash-chained audit log, with each entry's audit hash, bounded to 500 events (truncation flagged) and stated limitations (list views and post-download copies are not tracked). Same case access rules as download (tenant, owner/assignee/reviewer/named member); unknown or other-case file ids answer 404. 'Custody' button per file in the case evidence list (frontend/app.js). Tests: backend/tests/test_evidence_vault.py (custody tests), scripts/tests/test_evidence_custody_ui.cjs",
+          "next": "Extend custody to non-file evidence entries and case report exports; owner production check: download and verify a file, then open its custody record"
         },
         {
           "id": "S8.13",

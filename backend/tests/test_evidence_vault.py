@@ -268,3 +268,63 @@ def test_tenant_storage_limit_setting_is_bounded(monkeypatch):
     assert tenant_storage_limit_bytes() == 1
     monkeypatch.setenv("AMLPRO_EVIDENCE_TENANT_MAX_BYTES", "plenty")
     assert tenant_storage_limit_bytes() == 1024 ** 3
+
+
+def test_custody_record_lists_each_action_on_one_file_in_order(client_case, monkeypatch):
+    client, case_id = client_case
+    first = _upload(client, case_id).json()
+    other = _upload(client, case_id, data=b"other file\n", name="other.csv").json()
+    base = f"/api/v1/cases/{case_id}/evidence/files/{first['id']}"
+    assert client.get(base + "/download").status_code == 200
+    assert client.get(base + "/verify").status_code == 200
+    with sqlite3.connect(os.environ["AMLPRO_CASES_DB_PATH"]) as db:
+        db.execute("UPDATE evidence_files SET retention_until='2000-01-01T00:00:00+00:00' WHERE id=?", (first["id"],))
+    assert client.patch(base + "/legal-hold", json={"legal_hold": True}).status_code == 200
+    assert client.patch(base + "/legal-hold", json={"legal_hold": False}).status_code == 200
+    assert client.delete(base).status_code == 200
+    client.get(f"/api/v1/cases/{case_id}/evidence/files/{other['id']}/download")
+
+    body = client.get(base + "/custody")
+    assert body.status_code == 200, body.text
+    data = body.json()
+    labels = [e["label"] for e in data["events"]]
+    assert labels == ["Uploaded to the encrypted vault", "Downloaded after integrity check", "Integrity verified",
+                      "Legal hold set", "Legal hold removed", "Encrypted file deleted (metadata and hash kept)"]
+    assert [e["seq"] for e in data["events"]] == sorted(e["seq"] for e in data["events"])
+    assert all(len(e["audit_entry_hash"]) == 64 and e["actor_email"] for e in data["events"])
+    assert data["file"]["sha256"] == first["sha256"] and data["file"]["available"] is False
+    assert data["truncated"] is False and data["limitations"]
+    # Only safe, bounded details are returned (no filename or case identifiers duplicated per event).
+    assert all(set(e["details"]) <= {"status", "sha256", "size_bytes", "legal_hold", "malware_scan", "detected_type"}
+               for e in data["events"])
+
+    other_events = client.get(f"/api/v1/cases/{case_id}/evidence/files/{other['id']}/custody").json()["events"]
+    assert [e["action"] for e in other_events] == ["case.evidence_file_uploaded", "evidence.downloaded"]
+
+
+def test_custody_records_failed_integrity_and_refuses_unknown_or_foreign_files(client_case):
+    client, case_id = client_case
+    item = _upload(client, case_id).json()
+    for path in vault_root().rglob("*.enc"):
+        path.write_bytes(b"tampered")
+    assert client.get(f"/api/v1/cases/{case_id}/evidence/files/{item['id']}/download").status_code == 409
+    events = client.get(f"/api/v1/cases/{case_id}/evidence/files/{item['id']}/custody").json()["events"]
+    assert events[-1]["label"] == "Download refused: integrity check failed" and events[-1]["outcome"] == "failure"
+
+    assert client.get(f"/api/v1/cases/{case_id}/evidence/files/not-a-file/custody").status_code == 404
+    other_case = client.post("/api/v1/cases", json={"title": "Other case"}).json()["id"]
+    # A file id from another case is not resolvable through this case.
+    assert client.get(f"/api/v1/cases/{other_case}/evidence/files/{item['id']}/custody").status_code == 404
+    app.dependency_overrides[get_current_user] = lambda: {
+        "id": "analyst-x", "email": "x@example.test", "role": "investigator", "tenant_id": "default", "is_active": True}
+    assert client.get(f"/api/v1/cases/{case_id}/evidence/files/{item['id']}/custody").status_code == 404
+
+
+def test_custody_starts_with_snapshot_freeze_for_graph_snapshots(client_case):
+    client, case_id = client_case
+    snap = client.post(f"/api/v1/cases/{case_id}/evidence/snapshots",
+                       json={"schema_version": 1, "graph": {"nodes": [{"id": "a"}], "edges": []}})
+    assert snap.status_code == 201, snap.text
+    file_id = snap.json()["snapshot_id"]
+    events = client.get(f"/api/v1/cases/{case_id}/evidence/files/{file_id}/custody").json()["events"]
+    assert [e["label"] for e in events] == ["Investigation snapshot frozen into the encrypted vault"]

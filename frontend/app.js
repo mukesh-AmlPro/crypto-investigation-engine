@@ -144,11 +144,27 @@ function renderEvidenceFiles(files){
    deadline>now?'Retained until '+escapeHtml(caseDate(f.retention_until))+'.':
    'Retention deadline elapsed; server authorization is still required.';
   const deleteAction=canDeleteEvidenceFile(f)?'<button class="btn secondary" type="button" data-delete-evidence="'+escapeHtml(f.id)+'" aria-label="Permanently delete encrypted evidence file">Delete encrypted file</button>':'';
-  return '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #33281a"><div><strong>'+escapeHtml(f.original_filename)+'</strong> · '+fmtBytes(f.size_bytes)+' · <span class="tag '+(f.scan_status==='clean'?'live':'plan')+'">'+escapeHtml((f.scan_status||'not_scanned').replace('_',' '))+'</span>'+(f.legal_hold?' · <span class="tag plan">LEGAL HOLD</span>':'')+'<br><span class="muted" style="font-size:11px">'+retention+'<br>'+escapeHtml(f.uploaded_by)+' · '+escapeHtml(caseDate(f.uploaded_at))+' · last check: '+escapeHtml(f.last_verification_result||'—')+'</span><br><span role="status">'+deletionState+'</span></div><div class="formrow">'+(f.available?'<button class="btn secondary" type="button" data-dl="'+escapeHtml(f.id)+'" data-name="'+escapeHtml(f.original_filename)+'">Download</button><button class="btn secondary" type="button" data-verify="'+escapeHtml(f.id)+'">Verify</button>':'<span class="tag">Deleted</span>')+deleteAction+'</div></div>';
+  return '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #33281a"><div><strong>'+escapeHtml(f.original_filename)+'</strong> · '+fmtBytes(f.size_bytes)+' · <span class="tag '+(f.scan_status==='clean'?'live':'plan')+'">'+escapeHtml((f.scan_status||'not_scanned').replace('_',' '))+'</span>'+(f.legal_hold?' · <span class="tag plan">LEGAL HOLD</span>':'')+'<br><span class="muted" style="font-size:11px">'+retention+'<br>'+escapeHtml(f.uploaded_by)+' · '+escapeHtml(caseDate(f.uploaded_at))+' · last check: '+escapeHtml(f.last_verification_result||'—')+'</span><br><span role="status">'+deletionState+'</span></div><div class="formrow">'+(f.available?'<button class="btn secondary" type="button" data-dl="'+escapeHtml(f.id)+'" data-name="'+escapeHtml(f.original_filename)+'">Download</button><button class="btn secondary" type="button" data-verify="'+escapeHtml(f.id)+'">Verify</button>':'<span class="tag">Deleted</span>')+'<button class="btn secondary" type="button" data-custody="'+escapeHtml(f.id)+'" aria-label="Show chain of custody for this evidence file">Custody</button>'+deleteAction+'</div><div data-custody-panel="'+escapeHtml(f.id)+'" style="flex-basis:100%" hidden></div></div>';
  }).join('');
  $('evidenceFiles').querySelectorAll('[data-dl]').forEach(b=>b.addEventListener('click',()=>downloadEvidence(b.dataset.dl,b.dataset.name)));
  $('evidenceFiles').querySelectorAll('[data-verify]').forEach(b=>b.addEventListener('click',()=>verifyEvidence(b.dataset.verify)));
  $('evidenceFiles').querySelectorAll('[data-delete-evidence]').forEach(b=>b.addEventListener('click',()=>deleteEvidenceFile(b.dataset.deleteEvidence)));
+ $('evidenceFiles').querySelectorAll('[data-custody]').forEach(b=>b.addEventListener('click',()=>showEvidenceCustody(b.dataset.custody)));
+}
+function renderCustody(r){
+ const events=Array.isArray(r?.events)?r.events:[];
+ const rows=events.length?events.map(e=>'<li><strong>'+escapeHtml(e.label)+'</strong> · '+escapeHtml(e.actor_email||'unknown')+(e.actor_role?' ('+escapeHtml(e.actor_role)+')':'')+' · '+escapeHtml(caseDate(e.at))+(e.outcome&&e.outcome!=='success'?' · <span class="tag plan">'+escapeHtml(e.outcome)+'</span>':'')+'<br><span class="muted" style="font-size:11px">Audit hash '+escapeHtml(String(e.audit_entry_hash||'').slice(0,16))+'…</span></li>').join(''):'<li>No custody events recorded for this file.</li>';
+ const more=r?.truncated?'<p class="muted">Showing the first '+escapeHtml(String(r.limit))+' events only.</p>':'';
+ const limits=(Array.isArray(r?.limitations)?r.limitations:[]).map(x=>'<li>'+escapeHtml(x)+'</li>').join('');
+ return '<div style="padding:6px 0 10px"><p class="muted" style="font-size:11px">Chain of custody from the '+escapeHtml(r?.source||'audit log')+' · SHA-256 '+escapeHtml(r?.file?.sha256||'')+'</p><ol>'+rows+'</ol>'+more+(limits?'<ul class="muted" style="font-size:11px">'+limits+'</ul>':'')+'</div>';
+}
+async function showEvidenceCustody(fileId){
+ const panel=$('evidenceFiles').querySelector('[data-custody-panel="'+CSS.escape(fileId)+'"]');
+ if(!panel)return;
+ if(!panel.hidden){panel.hidden=true;return;}
+ try{const r=await api('/api/v1/cases/'+encodeURIComponent(selectedCaseId)+'/evidence/files/'+encodeURIComponent(fileId)+'/custody');
+  panel.innerHTML=renderCustody(r);panel.hidden=false;
+ }catch(e){msg($('caseMessage'),e.message,'error');}
 }
 async function deleteEvidenceFile(fileId){
  const caseId=selectedCaseId;
