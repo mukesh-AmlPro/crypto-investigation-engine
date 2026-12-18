@@ -8,11 +8,11 @@ Expanded V2 strategy and acceptance gates: [V2 mission](docs/roadmap/V2_MISSION.
 
 100 researched future-crypto-crime features mapped to existing granular tracker IDs: [feature coverage crosswalk](docs/roadmap/FUTURE_THREAT_FEATURE_COVERAGE.md).
 
-## Overall: 55.07% ▓▓▓▓▓▓░░░░
+## Overall: 55.21% ▓▓▓▓▓▓░░░░
 
 Monochrome progress bars and percentages; status labels indicate verification stage.
 
-ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 69 · IN PROGRESS: 36 · BLOCKED: 0 · NOT STARTED: 41 · total items: 211
+ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 69 · IN PROGRESS: 37 · BLOCKED: 0 · NOT STARTED: 40 · total items: 211
 
 Percentages are calculated from status weights, not estimated: NOT STARTED = 0.00%, IN PROGRESS = 30.00%, BLOCKED = 0.00%, CODE COMPLETE = 60.00%, TESTING = 80.00%, ACCEPTED = 100.00%. Code being complete is not the same as being accepted: ACCEPTED needs CI tests plus a production check with real data.
 
@@ -21,7 +21,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | Wave | Meaning | Items | Progress | Stage |
 |---|---|---|---|---|
 | v1 | Original roadmap: built and accepted in production. | 59 | 100.00% ▓▓▓▓▓▓▓▓▓▓ | Done (accepted in production) |
-| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 152 | 37.63% ▓▓▓▓░░░░░░ | Building |
+| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 152 | 37.83% ▓▓▓▓░░░░░░ | Building |
 
 ## Sections
 
@@ -39,7 +39,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | [S10 OSINT engine](#s10) | 49.29% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 40.83% ▓▓▓▓░░░░░░ | Building | 3 | 0 | 6 | 1 | 0 | 4 |
 | [S11 Admin control centre](#s11) | 71.11% ▓▓▓▓▓▓▓░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 48.00% ▓▓▓▓▓░░░░░ | Building | 4 | 0 | 3 | 2 | 0 | 0 |
 | [S12 Website, design and legal](#s12) | 55.00% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 42.14% ▓▓▓▓░░░░░░ | Building | 4 | 1 | 6 | 5 | 0 | 2 |
-| [S13 Knowledge and research programme](#s13) | 25.00% ▓▓░░░░░░░░ | — | 25.00% ▓▓░░░░░░░░ | Started | 0 | 0 | 3 | 4 | 0 | 5 |
+| [S13 Knowledge and research programme](#s13) | 27.50% ▓▓▓░░░░░░░ | — | 27.50% ▓▓▓░░░░░░░ | Started | 0 | 0 | 3 | 5 | 0 | 4 |
 
 ## Deferred by the owner (not counted in the percentages)
 
@@ -647,7 +647,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S12.20.07 | v2 | P0 | ↳ Eight-tool UI acceptance tests | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
 
 <a id="s13"></a>
-## S13 Knowledge and research programme: 25.00% · v1 0.00% · v2 25.00% (Started)
+## S13 Knowledge and research programme: 27.50% · v1 0.00% · v2 27.50% (Started)
 
 | ID | Wave | Priority | Item | Status | Evidence | Next step | Expanded V2 acceptance / UI requirements |
 |---|---|---|---|---|---|---|---|
@@ -660,7 +660,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S13.6 | v2 | P1 | Global 50-candidate competitor and academic register | **NOT STARTED** | — | Review public features, missions, challenges and sources; distinguish forecast from confirmed plans | Evaluate the 17 named specialist tools with URLs, actual feature proof, free licensing, gaps and review dates. |
 | S13.7 | v2 | P1 | Open-source research and permission register | **IN PROGRESS** | BitcoinHeist UCI 526 is licensed CC BY 4.0 at the deposited-dataset level. Upstream review (2026-12-16) verified a separate CC BY 4.0 Montreal/Zenodo record; the reviewed Padua data page states no licence, no commercial grant was verified for Princeton component labels, and the combined UCI rows do not retain source-level lineage. Full file remains quarantined; no ingestion, customer display/export, training, or accuracy claim. Source matrix and prior archive/count evidence: docs/DATA_SOURCES.md and docs/roadmap/ATTACHMENT_DEDUP_RISK_INTELLIGENCE_REVIEW.md. | Obtain/verifiably document upstream permission and attribution chain; then complete source overlap, storage headroom, dry-run importer and independent validation gates before any import. | Inventory each candidate dataset/file with source commit, format, byte size, observed records, chain-valid unique addresses, duplicates/invalids, original upstream, attribution metadata, source-specific commercial/caching/display/export/retention rights and import decision. Unknown permissions or unverified counts must not enter production. BitcoinHeist is a candidate source only: record the UCI CC BY 4.0 attribution and modification notice, independently review upstream study label provenance, and retain historical/white-label uncertainty. Require address-disjoint and temporal validation before model use; never equate white labels with benign status. |
 | S13.7.01 | v2 | P1 | ↳ Open-source and commercial data permission register | **IN PROGRESS** | UCI BitcoinHeist dataset candidate audited from official 225 MB CSV archive; local archive 116,104,947 bytes, entry 235,882,597 bytes, ZIP CRC passed, computed SHA-256 CDF3BB34199367B08285CF7F9C1DB06C4A262D353AA596055E97DB77F4514E5B. UCI declares CC BY 4.0; upstream study-source rights and commercial integration not independently cleared. Counts and limitations are documented; data remains outside Git/repo and no production import occurred. The existing central label importer is a Super Admin CSV/JSON upload capped at 5 MiB and row-by-row; Railway reports a 500 MB mounted production volume but not measured free volume space. The full raw CSV is 235,882,597 bytes. Dataset remains quarantined; no import or deployment. Upstream permission review (2026-12-16): UCI CC BY 4.0 verified; Montreal source record Zenodo 1238041 also declares CC BY 4.0, but Padua page has no stated data licence and no commercial grant was verified for Princeton component labels. UCI combined rows have no source-level provenance, so complete file remains quarantined; no ingestion/training. Official UCI entry rechecked 2026-12-16: still reports 2,916,697 observations and CC BY 4.0; source descriptions still provide no per-row lineage. This recheck does not repeat archive counting or establish new overlap, capacity, ingestion, training, or accuracy evidence. See docs/DATA_SOURCES.md for primary-source links and per-source decision. | Resolve Padua and Princeton dataset commercial permissions and row-level lineage; only then reassess approved-source overlap, measured storage headroom, bounded dry-run import and address-disjoint/temporal validation. | — |
-| S13.8 | v2 | P1 | Independent forensic benchmark programme | **NOT STARTED** | — | Held-out traces, exact sanctions fixtures, false positives, AI grounding, reproducibility and security | Measure task time, accuracy, attribution, false positives, report reproducibility, monitoring delay and UX against held-out cases. |
+| S13.8 | v2 | P1 | Independent forensic benchmark programme | **IN PROGRESS** | 2026-12-18: backend/app/benchmark.py seeded synthetic benchmark (exact sanctions screening 40 listed/200 unlisted, address poisoning 30/30, pass-through layering 20/20) with precision/recall and a fixture hash; CI test backend/tests/test_benchmark.py fails on any miss or false positive; results docs/benchmarks/latest.json and README (all 1.0 on fixtures, stated as not real-world accuracy) | Held-out real trace set and AI grounding checks need labelled real cases (owner/partner data) | Measure task time, accuracy, attribution, false positives, report reproducibility, monitoring delay and UX against held-out cases. |
 | S13.8.01 | v2 | P1 | ↳ Reproducible test library | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
 | S13.8.02 | v2 | P1 | ↳ False positive dataset | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
 | S13.8.03 | v2 | P1 | ↳ Adversarial forensic benchmark suite | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |

@@ -10096,10 +10096,10 @@
         {
           "id": "S13.8",
           "title": "Independent forensic benchmark programme",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Held-out traces, exact sanctions fixtures, false positives, AI grounding, reproducibility and security",
+          "next": "Held-out real trace set and AI grounding checks need labelled real cases (owner/partner data)",
           "acceptance_expansion_2026_12_13": "Measure task time, accuracy, attribution, false positives, report reproducibility, monitoring delay and UX against held-out cases.",
           "subtasks": [
             {
@@ -10137,7 +10137,8 @@
               "evidence": "—",
               "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             }
-          ]
+          ],
+          "evidence": "2026-12-18: backend/app/benchmark.py seeded synthetic benchmark (exact sanctions screening 40 listed/200 unlisted, address poisoning 30/30, pass-through layering 20/20) with precision/recall and a fixture hash; CI test backend/tests/test_benchmark.py fails on any miss or false positive; results docs/benchmarks/latest.json and README (all 1.0 on fixtures, stated as not real-world accuracy)"
         },
         {
           "id": "S13.9",
@@ -10302,16 +10303,16 @@
     "updated": "2026-12-18",
     "total_entries": 540,
     "parent_tasks": 211,
-    "parent_weighted_completion_pct": 55.07,
+    "parent_weighted_completion_pct": 55.21,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 37.63,
+    "v2_parent_weighted_completion_pct": 37.83,
     "subtasks": 329,
     "subtask_weighted_completion_pct": 10.24,
     "parent_status_counts": {
       "ACCEPTED": 60,
       "CODE COMPLETE": 69,
-      "IN PROGRESS": 36,
-      "NOT STARTED": 41,
+      "IN PROGRESS": 37,
+      "NOT STARTED": 40,
       "TESTING": 5
     },
     "subtask_status_counts": {
