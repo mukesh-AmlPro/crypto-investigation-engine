@@ -55,6 +55,11 @@ def test_screening_routes_are_blockchain_only():
                                     # transaction screening into a case they may edit; it screens nothing and takes no
                                     # person field (kind, screening_id and case_id only).
                                     "/api/v1/intel/screen/case-evidence",
+                                    # Reviewed 2026-12-18 (S7.21.03/S7.21.04): deposit takes network + transaction hash +
+                                    # deposit address, withdrawal takes network + destination address (extra fields are
+                                    # refused); the history lists the caller's own saved records. No person field.
+                                    "/api/v1/intel/screen/deposit", "/api/v1/intel/screen/withdrawal",
+                                    "/api/v1/intel/screen/transfer/history",
                                     # Reviewed 2026-12-11: screens a customer's saved blockchain addresses via /intel/screen;
                                     # a customer record holds no identity data and no person is screened.
                                     "/api/v1/customers/{customer_id}/screen"])
