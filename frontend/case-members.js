@@ -313,7 +313,11 @@
   async function loadQuality(id, panel) {
     let box = panel.querySelector('[data-role="quality"]');
     if (!box) { box = document.createElement('div'); box.dataset.role = 'quality'; box.style.marginTop = '12px'; panel.prepend(box); }
-    try { box.innerHTML = qualityHtml(await api('/api/v1/cases/' + encodeURIComponent(String(id)) + '/quality-review')); } catch (e) { box.innerHTML = ''; }
+    try {
+      box.innerHTML = qualityHtml(await api('/api/v1/cases/' + encodeURIComponent(String(id)) + '/quality-review')) +
+        // S8.13: evidence dependency graph (recorded links only)
+        `<p><a class="link" href="/api/v1/cases/${encodeURIComponent(String(id))}/evidence-graph?format=graphml" download>Download evidence dependency graph (GraphML)</a></p>`;
+    } catch (e) { box.innerHTML = ''; }
   }
 
   function install() {
