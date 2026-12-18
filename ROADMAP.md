@@ -8,11 +8,11 @@ Expanded V2 strategy and acceptance gates: [V2 mission](docs/roadmap/V2_MISSION.
 
 100 researched future-crypto-crime features mapped to existing granular tracker IDs: [feature coverage crosswalk](docs/roadmap/FUTURE_THREAT_FEATURE_COVERAGE.md).
 
-## Overall: 52.94% ▓▓▓▓▓░░░░░
+## Overall: 53.22% ▓▓▓▓▓░░░░░
 
 Monochrome progress bars and percentages; status labels indicate verification stage.
 
-ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 62 · IN PROGRESS: 35 · BLOCKED: 0 · NOT STARTED: 49 · total items: 211
+ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 63 · IN PROGRESS: 35 · BLOCKED: 0 · NOT STARTED: 48 · total items: 211
 
 Percentages are calculated from status weights, not estimated: NOT STARTED = 0.00%, IN PROGRESS = 30.00%, BLOCKED = 0.00%, CODE COMPLETE = 60.00%, TESTING = 80.00%, ACCEPTED = 100.00%. Code being complete is not the same as being accepted: ACCEPTED needs CI tests plus a production check with real data.
 
@@ -21,7 +21,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | Wave | Meaning | Items | Progress | Stage |
 |---|---|---|---|---|
 | v1 | Original roadmap: built and accepted in production. | 59 | 100.00% ▓▓▓▓▓▓▓▓▓▓ | Done (accepted in production) |
-| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 152 | 34.67% ▓▓▓▓░░░░░░ | Building |
+| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 152 | 35.07% ▓▓▓▓░░░░░░ | Building |
 
 ## Sections
 
@@ -35,7 +35,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | [S6 AMLPro Monitor](#s6) | 72.11% ▓▓▓▓▓▓▓░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 59.23% ▓▓▓▓▓▓░░░░ | Building | 6 | 1 | 11 | 1 | 0 | 0 |
 | [S7 AMLPro Risk](#s7) | 50.00% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 28.12% ▓▓▓░░░░░░░ | Started | 7 | 0 | 6 | 3 | 0 | 7 |
 | [S8 AMLPro Cases and workspace](#s8) | 56.50% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 42.00% ▓▓▓▓░░░░░░ | Building | 5 | 0 | 9 | 3 | 0 | 3 |
-| [S9 AMLPro Assistant and LLM engine](#s9) | 62.86% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 48.00% ▓▓▓▓▓░░░░░ | Building | 4 | 0 | 8 | 0 | 0 | 2 |
+| [S9 AMLPro Assistant and LLM engine](#s9) | 67.14% ▓▓▓▓▓▓▓░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 54.00% ▓▓▓▓▓░░░░░ | Building | 4 | 0 | 9 | 0 | 0 | 1 |
 | [S10 OSINT engine](#s10) | 34.29% ▓▓▓░░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 23.33% ▓▓░░░░░░░░ | Started | 3 | 0 | 3 | 0 | 0 | 8 |
 | [S11 Admin control centre](#s11) | 71.11% ▓▓▓▓▓▓▓░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 48.00% ▓▓▓▓▓░░░░░ | Building | 4 | 0 | 3 | 2 | 0 | 0 |
 | [S12 Website, design and legal](#s12) | 55.00% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 42.14% ▓▓▓▓░░░░░░ | Building | 4 | 1 | 6 | 5 | 0 | 2 |
@@ -482,7 +482,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S8.20.06 | v2 | P2 | ↳ Message-level evidence fingerprinting | **NOT STARTED** | — | Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
 
 <a id="s9"></a>
-## S9 AMLPro Assistant and LLM engine: 62.86% · v1 100.00% · v2 48.00% (Building)
+## S9 AMLPro Assistant and LLM engine: 67.14% · v1 100.00% · v2 54.00% (Building)
 
 | ID | Wave | Priority | Item | Status | Evidence | Next step | Expanded V2 acceptance / UI requirements |
 |---|---|---|---|---|---|---|---|
@@ -503,7 +503,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S9.9.01 | v2 | P2 | ↳ Investigation handover checklist | **IN PROGRESS** | Investigation handover checklist is implemented in parent PR #488 exact head `75b08cbbdfcc7939348b63e6ac8efcb54b1e06f3`: deterministic open questions and next steps cite stored case evidence, and explicitly distinguish recorded activity from proof or risk decisions. Focused local regression: 40 backend tests passed (1 deprecation warning), `node --check frontend/caseai.js` and `git diff --check` passed; the exact head passed all six hosted workflows (backend, frontend syntax, security, browser security, commercial and live network; run IDs 49668726112, 49668726166, 49668726077, 49668726247, 49668726106, 49668726130). PR is open/draft; review/integration remain, so status is TESTING, not ACCEPTED. 2026-12-16 status reconciliation: PR #488 exact head 75b08cbbdfcc7939348b63e6ac8efcb54b1e06f3 remains open/draft and unmerged despite passing six hosted workflows and focused local tests. Per roadmap status_meaning, TESTING requires merged code, so the task is IN PROGRESS pending authorized integration/review and remaining acceptance evidence; no tests or prior evidence removed. | Await authorized review/integration of PR #488; continue remaining acceptance and production validation without claiming acceptance. | — |
 | S9.10 | v2 | P1 | Bounded read-only investigation copilot | **NOT STARTED** | — | Plan, collect authorised evidence, test hypotheses and compare wallets; no autonomous enforcement | Evidence-grounded bounded guided investigation, read-only cross-tool search and clear unsupported findings. |
 | S9.10.01 | v2 | P1 | ↳ Local deterministic investigation agents | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |
-| S9.11 | v2 | P1 | Multi-perspective evidence review | **NOT STARTED** | — | Forensic, risk, threat and contradiction checks; link evidence and limitations | — |
+| S9.11 | v2 | P1 | Multi-perspective evidence review | **CODE COMPLETE** | 2026-12-18: app/multi_review.py GET /api/v1/cases/{id}/multi-review: fixed-rule forensic (file integrity), risk (sanctions matches and labels on subject and linked wallets), threat (illicit-category labels) and contradiction (benign+illicit labels on one address, hypotheses with contradicting facts, 'no further action' despite illicit/sanctions findings) perspectives, each with its source and stated limits; shown under the quality review. Tests: backend/tests/test_multi_review.py | Owner production check | — |
 | S9.11.01 | v2 | P1 | ↳ Evidence contradiction checker | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |
 | S9.11.02 | v2 | P1 | ↳ Independent hypothesis reviewer | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |
 | S9.12 | v2 | P1 | Alert triage and victim guidance | **CODE COMPLETE** | 2026-12-18: app/intel/alert_triage.py fixed (no AI) triage checklists for every monitoring alert type (why, verify first, do not, preserve, escalate) at GET /api/v1/monitoring/alerts/{id}/triage with the alert's visibility rules and a 'How to triage' button in Monitoring; public safe-response checklist GET /api/v1/public/victim-guidance (stop sending, secure accounts, preserve evidence, official reports, recovery-scam warning) shown on /report. English only per owner decision 2026-12-17. Tests: backend/tests/test_alert_triage.py (a test fails if a new alert type has no checklist) | Owner review of the checklist wording; production check of the triage button and /report guidance | — |
