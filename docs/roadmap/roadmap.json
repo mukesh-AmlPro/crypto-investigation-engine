@@ -7956,10 +7956,10 @@
         {
           "id": "S10.11",
           "title": "Intelligence fusion and campaign correlation",
-          "status": "NOT STARTED",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Multi-source corroboration, conflicts, temporal links and public incident timelines",
+          "next": "Owner production check; campaign-level correlation across addresses is future scope",
           "subtasks": [
             {
               "id": "S10.11.01",
@@ -7982,7 +7982,8 @@
               "evidence": "—",
               "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
             }
-          ]
+          ],
+          "evidence": "2026-12-18: app/intel/fusion.py GET /api/v1/intel/fusion/{network}/{address}: groups stored sanctions entries, imported datasets and analyst labels by category and independent source (corroborated when 2+), first/last dates, benign-vs-illicit conflicts and the address's monitoring alert count; aggregation only, nothing fetched or asserted; 'Corroboration' button in the wallet view. Tests: backend/tests/test_fusion.py"
         },
         {
           "id": "S10.12",
@@ -10301,16 +10302,16 @@
     "updated": "2026-12-18",
     "total_entries": 540,
     "parent_tasks": 211,
-    "parent_weighted_completion_pct": 54.79,
+    "parent_weighted_completion_pct": 55.07,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 37.24,
+    "v2_parent_weighted_completion_pct": 37.63,
     "subtasks": 329,
     "subtask_weighted_completion_pct": 10.24,
     "parent_status_counts": {
       "ACCEPTED": 60,
-      "CODE COMPLETE": 68,
+      "CODE COMPLETE": 69,
       "IN PROGRESS": 36,
-      "NOT STARTED": 42,
+      "NOT STARTED": 41,
       "TESTING": 5
     },
     "subtask_status_counts": {

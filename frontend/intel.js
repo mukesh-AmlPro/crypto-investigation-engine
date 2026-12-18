@@ -400,6 +400,19 @@ $('wCompleteness').addEventListener('click', async () => {
   catch (err) { notify(err.message, 'error'); }
   finally { b.disabled = false; }
 });
+// S10.11: corroboration of stored intelligence for this address.
+function fusionText(r) {
+  if (!r.categories.length) return 'AMLPro holds no labels or list entries for this address. That does not mean it is safe.';
+  return r.categories.map(c => `${c.category}: ${c.independent_sources} independent source(s) (${c.corroboration})`).join(' · ') +
+    (r.conflict ? ` · Conflict: ${r.conflict.benign.join(', ')} vs ${r.conflict.illicit.join(', ')}.` : '') + ' Corroboration is not proof.';
+}
+$('wFusion').addEventListener('click', async () => {
+  const b = $('wFusion'); b.disabled = true;
+  try { const r = await api(`/api/v1/intel/fusion/${encodeURIComponent(W.profile.network)}/${encodeURIComponent(W.profile.address)}`);
+    notify(fusionText(r), r.conflict ? 'error' : 'success'); }
+  catch (err) { notify(err.message, 'error'); }
+  finally { b.disabled = false; }
+});
 // S2.16.01: do two independent history sources agree on this wallet's newest page?
 function agreementText(r) {
   if (r.status === 'AGREE') return `Sources agree: ${r.common} transfer(s) match between ${r.source_a.host} and ${r.source_b.host} since ${r.window_from || 'the start of both pages'}.`;
