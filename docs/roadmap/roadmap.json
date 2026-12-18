@@ -9213,17 +9213,17 @@
         {
           "id": "S12.12",
           "title": "About and support pages",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P2",
-          "next": "Operator identity waits for business registration (S12.5)",
+          "next": "S12.12.02 API documentation and safe integration sandbox; operator identity waits for business registration (S12.5)",
           "subtasks": [
             {
               "id": "S12.12.01",
               "title": "Public platform status and incident history",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-18: public page /status and GET /api/v1/public/status: live component checks (API, storage, evidence storage, paused blockchain data sources by count only, sanctions list age) with no hostnames or internal errors; Super Admin incidents POST /api/v1/admin/status-incidents and /{id}/updates with append-only update history (database triggers), 90-day public history; linked from the home page footer. Tests: backend/tests/test_platform_status.py",
+              "next": "Owner production check: open /status"
             },
             {
               "id": "S12.12.02",
@@ -10335,21 +10335,21 @@
     "updated": "2026-12-18",
     "total_entries": 540,
     "parent_tasks": 211,
-    "parent_weighted_completion_pct": 46.54,
+    "parent_weighted_completion_pct": 46.68,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 25.79,
+    "v2_parent_weighted_completion_pct": 25.99,
     "subtasks": 329,
-    "subtask_weighted_completion_pct": 5.68,
+    "subtask_weighted_completion_pct": 5.87,
     "parent_status_counts": {
       "ACCEPTED": 60,
       "CODE COMPLETE": 41,
-      "IN PROGRESS": 32,
-      "NOT STARTED": 73,
+      "IN PROGRESS": 33,
+      "NOT STARTED": 72,
       "TESTING": 5
     },
     "subtask_status_counts": {
-      "NOT STARTED": 291,
-      "CODE COMPLETE": 21,
+      "NOT STARTED": 290,
+      "CODE COMPLETE": 22,
       "TESTING": 2,
       "IN PROGRESS": 15
     }
