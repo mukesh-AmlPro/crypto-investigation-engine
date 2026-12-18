@@ -8,11 +8,11 @@ Expanded V2 strategy and acceptance gates: [V2 mission](docs/roadmap/V2_MISSION.
 
 100 researched future-crypto-crime features mapped to existing granular tracker IDs: [feature coverage crosswalk](docs/roadmap/FUTURE_THREAT_FEATURE_COVERAGE.md).
 
-## Overall: 50.95% ▓▓▓▓▓░░░░░
+## Overall: 51.23% ▓▓▓▓▓░░░░░
 
 Monochrome progress bars and percentages; status labels indicate verification stage.
 
-ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 55 · IN PROGRESS: 35 · BLOCKED: 0 · NOT STARTED: 56 · total items: 211
+ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 56 · IN PROGRESS: 35 · BLOCKED: 0 · NOT STARTED: 55 · total items: 211
 
 Percentages are calculated from status weights, not estimated: NOT STARTED = 0.00%, IN PROGRESS = 30.00%, BLOCKED = 0.00%, CODE COMPLETE = 60.00%, TESTING = 80.00%, ACCEPTED = 100.00%. Code being complete is not the same as being accepted: ACCEPTED needs CI tests plus a production check with real data.
 
@@ -21,7 +21,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | Wave | Meaning | Items | Progress | Stage |
 |---|---|---|---|---|
 | v1 | Original roadmap: built and accepted in production. | 59 | 100.00% ▓▓▓▓▓▓▓▓▓▓ | Done (accepted in production) |
-| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 152 | 31.91% ▓▓▓░░░░░░░ | Building |
+| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 152 | 32.30% ▓▓▓░░░░░░░ | Building |
 
 ## Sections
 
@@ -34,7 +34,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | [S5 AMLPro DeFi](#s5) | 42.50% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 23.33% ▓▓░░░░░░░░ | Started | 3 | 0 | 3 | 1 | 0 | 5 |
 | [S6 AMLPro Monitor](#s6) | 72.11% ▓▓▓▓▓▓▓░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 59.23% ▓▓▓▓▓▓░░░░ | Building | 6 | 1 | 11 | 1 | 0 | 0 |
 | [S7 AMLPro Risk](#s7) | 47.39% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 24.38% ▓▓░░░░░░░░ | Started | 7 | 0 | 5 | 3 | 0 | 8 |
-| [S8 AMLPro Cases and workspace](#s8) | 50.50% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 34.00% ▓▓▓░░░░░░░ | Building | 5 | 0 | 7 | 3 | 0 | 5 |
+| [S8 AMLPro Cases and workspace](#s8) | 53.50% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 38.00% ▓▓▓▓░░░░░░ | Building | 5 | 0 | 8 | 3 | 0 | 4 |
 | [S9 AMLPro Assistant and LLM engine](#s9) | 58.57% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 42.00% ▓▓▓▓░░░░░░ | Building | 4 | 0 | 7 | 0 | 0 | 3 |
 | [S10 OSINT engine](#s10) | 30.00% ▓▓▓░░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 18.33% ▓▓░░░░░░░░ | Started | 3 | 0 | 2 | 0 | 0 | 9 |
 | [S11 Admin control centre](#s11) | 64.44% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 36.00% ▓▓▓▓░░░░░░ | Building | 4 | 0 | 2 | 2 | 0 | 1 |
@@ -413,7 +413,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S7.23 | v2 | P1 | AWRM and ATRM: versioned wallet and transaction risk models | **NOT STARTED** | Owner instruction package 'AWRM & ATRM Risk Model'; docs/QUALITY_BENCHMARK_REGISTER.md notes activation is owner-gated | Specify inputs, weights, calibration set and explanation per model; reproducible scores for frozen inputs; activation only after owner approval; scores stay investigative leads, not proof. | — |
 
 <a id="s8"></a>
-## S8 AMLPro Cases and workspace: 50.50% · v1 100.00% · v2 34.00% (Building)
+## S8 AMLPro Cases and workspace: 53.50% · v1 100.00% · v2 38.00% (Building)
 
 | ID | Wave | Priority | Item | Status | Evidence | Next step | Expanded V2 acceptance / UI requirements |
 |---|---|---|---|---|---|---|---|
@@ -436,7 +436,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S8.11.01 | v2 | P1 | ↳ Multi-victim campaign case linking | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |
 | S8.11.02 | v2 | P1 | ↳ Alert-to-case automatic grouping | **NOT STARTED** | — | Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
 | S8.12 | v2 | P1 | Chain of custody: who viewed, exported or changed each evidence item | **IN PROGRESS** | Tamper-evident audit log exists; 2026-12-18 (vault files merged): GET /api/v1/cases/{case_id}/evidence/files/{file_id}/custody returns, in audit order, who uploaded or froze, downloaded, verified (or failed integrity), set/removed legal hold and deleted one vault file, read only from the append-only hash-chained audit log, with each entry's audit hash, bounded to 500 events (truncation flagged) and stated limitations (list views and post-download copies are not tracked). Same case access rules as download (tenant, owner/assignee/reviewer/named member); unknown or other-case file ids answer 404. 'Custody' button per file in the case evidence list (frontend/app.js). Tests: backend/tests/test_evidence_vault.py (custody tests), scripts/tests/test_evidence_custody_ui.cjs | Extend custody to non-file evidence entries and case report exports; owner production check: download and verify a file, then open its custody record | — |
-| S8.13 | v2 | P1 | Reproducible evidence dependency graph | **NOT STARTED** | — | Link conclusions to sources, hashes, methods, contradictions and replay | — |
+| S8.13 | v2 | P1 | Reproducible evidence dependency graph | **CODE COMPLETE** | 2026-12-18: app/evidence_graph.py GET /api/v1/cases/{id}/evidence-graph builds the case's dependency graph only from recorded links: files->evidence items (SHA-256, integrity), linked wallets/transactions/investigations, notes by kind, hypotheses with supporting/contradicting facts, current decision; flags conclusions with no recorded link; content SHA-256 stays identical for the same case state (replay check); JSON or GraphML; download link in the quality panel. Tests: backend/tests/test_evidence_graph.py | Owner production check | — |
 | S8.13.01 | v2 | P1 | ↳ Independent report reproduction package | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |
 | S8.14 | v2 | P1 | Evidence manifest and selective disclosure | **CODE COMPLETE** | 2026-12-18: app/evidence_manifest.py: investigator selects evidence files; manifest lists only those (optionally with names withheld) with size, SHA-256, upload time and a fresh integrity check; content hash and Ed25519 signature (same key and /verify-report as reports) for offline verification; redaction preview (S8.17.05) covers text redaction; 'Evidence manifest' panel in the case view. Tests: backend/tests/test_evidence_manifest.py | Owner production check | Verify consistent database/evidence snapshots with SHA-256 manifests; preserve model versions, risk history, cases, audits and provenance. Test encrypted restore/recovery, reject tampering, and keep keys separate from backup payloads. |
 | S8.14.01 | v2 | P1 | ↳ Evidence tampering and manifest verification | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |

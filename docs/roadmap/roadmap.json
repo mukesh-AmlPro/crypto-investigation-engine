@@ -6425,10 +6425,10 @@
         {
           "id": "S8.13",
           "title": "Reproducible evidence dependency graph",
-          "status": "NOT STARTED",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Link conclusions to sources, hashes, methods, contradictions and replay",
+          "next": "Owner production check",
           "subtasks": [
             {
               "id": "S8.13.01",
@@ -6437,7 +6437,8 @@
               "evidence": "—",
               "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
             }
-          ]
+          ],
+          "evidence": "2026-12-18: app/evidence_graph.py GET /api/v1/cases/{id}/evidence-graph builds the case's dependency graph only from recorded links: files->evidence items (SHA-256, integrity), linked wallets/transactions/investigations, notes by kind, hypotheses with supporting/contradicting facts, current decision; flags conclusions with no recorded link; content SHA-256 stays identical for the same case state (replay check); JSON or GraphML; download link in the quality panel. Tests: backend/tests/test_evidence_graph.py"
         },
         {
           "id": "S8.14",
@@ -10345,16 +10346,16 @@
     "updated": "2026-12-18",
     "total_entries": 540,
     "parent_tasks": 211,
-    "parent_weighted_completion_pct": 50.95,
+    "parent_weighted_completion_pct": 51.23,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 31.91,
+    "v2_parent_weighted_completion_pct": 32.3,
     "subtasks": 329,
     "subtask_weighted_completion_pct": 9.15,
     "parent_status_counts": {
       "ACCEPTED": 60,
-      "CODE COMPLETE": 55,
+      "CODE COMPLETE": 56,
       "IN PROGRESS": 35,
-      "NOT STARTED": 56,
+      "NOT STARTED": 55,
       "TESTING": 5
     },
     "subtask_status_counts": {
