@@ -349,14 +349,16 @@ def verify_case_evidence(case_id: str, user=Depends(get_current_user)):
 
 
 CUSTODY_EVENT_LIMIT = 500
-_CUSTODY_CASE_ACTIONS = ("case.evidence_file_uploaded", "case.investigation_snapshot_frozen",
-                         "case.evidence_legal_hold_changed", "case.evidence_file_deleted")
+_CUSTODY_CASE_ACTIONS = ("case.evidence_file_uploaded", "case.external_evidence_submitted",
+                         "case.investigation_snapshot_frozen", "case.evidence_legal_hold_changed", "case.evidence_file_deleted")
 _CUSTODY_SAFE_DETAILS = ("status", "sha256", "size_bytes", "legal_hold", "malware_scan", "detected_type")
 
 
 def _custody_label(action: str, outcome: str, details: dict[str, Any]) -> str:
     if action == "case.evidence_file_uploaded":
         return "Uploaded to the encrypted vault"
+    if action == "case.external_evidence_submitted":
+        return "Received through an external submission link (unverified)"
     if action == "case.investigation_snapshot_frozen":
         return "Investigation snapshot frozen into the encrypted vault"
     if action == "case.evidence_legal_hold_changed":

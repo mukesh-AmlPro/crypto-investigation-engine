@@ -30,6 +30,8 @@ def test_link_upload_limits_and_revocation(client):
     assert stored["uploaded_by"].startswith("external submission") and stored["sha256"] == up.json()["sha256"]
     events = [e["event_type"] for e in client.get(f"/api/v1/cases/{case_id}/events").json()]
     assert "external_evidence_submitted" in events and "submission_link_created" in events
+    custody = client.get(f"/api/v1/cases/{case_id}/evidence/files/{stored['id']}/custody").json()["events"]
+    assert [e["label"] for e in custody] == ["Received through an external submission link (unverified)"]
     # used up
     assert public.post("/api/v1/public/evidence-submissions", headers={"X-Submission-Token": token}, files=files,
                        data={"consent": "true"}).status_code == 404
