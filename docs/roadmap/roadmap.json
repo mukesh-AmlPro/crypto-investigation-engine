@@ -7900,10 +7900,11 @@
         {
           "id": "S10.5",
           "title": "IP and ASN context (public, rate-limited)",
-          "status": "NOT STARTED",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P2",
-          "next": "Free RDAP/ASN source; never presented as identity"
+          "next": "Owner production check with a public IP",
+          "evidence": "2026-12-18: GET /api/v1/osint/ip (app/intel/osint.py) public RDAP network context: operator, range/CIDR, registration country, abuse contact; private/reserved IPs refused; per-user OSINT rate limit and audit; stated as network context, never identity; IP input in the OSINT tool. Tests: backend/tests/test_osint_ip.py"
         },
         {
           "id": "S10.6",
@@ -7964,10 +7965,10 @@
         {
           "id": "S10.9",
           "title": "OSINT monitoring: alert when a watched domain changes (DNS, certificates)",
-          "status": "NOT STARTED",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P3",
-          "next": "Reuse the monitor job engine",
+          "next": "Owner production check: watch a test domain; a UI panel for the watch list is a follow-up",
           "subtasks": [
             {
               "id": "S10.9.01",
@@ -7976,7 +7977,8 @@
               "evidence": "—",
               "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             }
-          ]
+          ],
+          "evidence": "2026-12-18: app/intel/domain_watch.py: watched domains (50 per user) rechecked daily via the OSINT lookup; fingerprint of registrar, expiry, status, name servers, DNS and newest certificate; unreadable sections are not compared; changes raise 'domain_changed' monitoring alerts with before/after values and a triage checklist; background job (20 domains per run). Tests: backend/tests/test_domain_watch.py"
         },
         {
           "id": "S10.10",
@@ -10338,16 +10340,16 @@
     "updated": "2026-12-18",
     "total_entries": 540,
     "parent_tasks": 211,
-    "parent_weighted_completion_pct": 48.1,
+    "parent_weighted_completion_pct": 48.67,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 27.96,
+    "v2_parent_weighted_completion_pct": 28.75,
     "subtasks": 329,
     "subtask_weighted_completion_pct": 7.33,
     "parent_status_counts": {
       "ACCEPTED": 60,
-      "CODE COMPLETE": 45,
+      "CODE COMPLETE": 47,
       "IN PROGRESS": 35,
-      "NOT STARTED": 66,
+      "NOT STARTED": 64,
       "TESTING": 5
     },
     "subtask_status_counts": {

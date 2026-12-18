@@ -327,3 +327,60 @@ async def osint_domain(q: str, user=Depends(get_current_user)):
     audit.record_standalone("osint.domain_lookup", actor=user, target_type="domain", target_id=domain,
                             details={k: (result.get(k) or {}).get("status") for k in ("rdap", "dns", "certificates", "wayback", "safebrowsing", "urlhaus", "threatfox")})
     return result
+
+
+# ------------------------------------------------------------------ S10.5 IP and network context (RDAP)
+IP_NOTE = ("Network registration context from public RDAP. An IP address identifies a network operator (often a hosting, "
+           "cloud or VPN provider), never a person; shared and changing IPs are common. Treat as context only.")
+
+
+def clean_ip(value: str) -> str:
+    import ipaddress
+    try:
+        ip = ipaddress.ip_address(value.strip())
+    except ValueError:
+        raise ValueError("Enter a valid IPv4 or IPv6 address")
+    if not ip.is_global:
+        raise ValueError("Private, local and reserved addresses have no public registration data")
+    return str(ip)
+
+
+def parse_rdap_ip(d: dict) -> dict:
+    def org(entity):
+        for item in (entity.get("vcardArray") or [None, []])[1]:
+            if item and item[0] == "fn":
+                return item[3]
+        return None
+    registrant = next((org(e) for e in d.get("entities") or [] if "registrant" in (e.get("roles") or [])), None)
+    abuse = None
+    for e in d.get("entities") or []:
+        if "abuse" in (e.get("roles") or []):
+            for item in (e.get("vcardArray") or [None, []])[1]:
+                if item and item[0] == "email":
+                    abuse = item[3]
+    cidr = [f"{c.get('v4prefix') or c.get('v6prefix')}/{c.get('length')}" for c in d.get("cidr0_cidrs") or [] if c.get("length") is not None]
+    return {"network_name": d.get("name"), "handle": d.get("handle"), "range": [d.get("startAddress"), d.get("endAddress")],
+            "cidr": cidr, "country": d.get("country"), "type": d.get("type"), "network_operator": registrant,
+            "abuse_contact": abuse, "registered": _event(d.get("events") or [], "registration"),
+            "last_changed": _event(d.get("events") or [], "last changed")}
+
+
+@router.get("/ip")
+async def osint_ip(q: str, user=Depends(get_current_user)):
+    try:
+        ip = clean_ip(q)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    _check_rate(user)
+    url = f"https://rdap.org/ip/{ip}"
+    meta = {"source": "RDAP (registration data)", "url": url, "retrieved_at": now()}
+    async with httpx.AsyncClient(timeout=TIMEOUT, follow_redirects=True, max_redirects=3, headers={"User-Agent": "AMLPro-OSINT/1"},
+                                 event_hooks={"request": [_guard_request]}) as client:
+        try:
+            data = await _fetch(client, "rdap", url)
+            section = meta | ({"status": "ok", "data": parse_rdap_ip(data)} if data else {"status": "ok", "data": None,
+                                                                                          "note": "No RDAP record"})
+        except (httpx.HTTPError, ValueError, KeyError, TypeError) as exc:
+            section = meta | {"status": "unavailable", "data": None, "error": type(exc).__name__}
+    audit.record_standalone("osint.ip_lookup", actor=user, target_type="ip", target_id=ip, details={"status": section["status"]})
+    return {"ip": ip, "rdap": section, "note": IP_NOTE}
