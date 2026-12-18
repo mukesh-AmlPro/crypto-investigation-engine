@@ -217,6 +217,7 @@ function exposureBreakdownHtml(b) {
   return '<p class="hint"><b>Direct exposure by value</b></p>' + table(['Direction', 'Asset', 'Denominator', 'Share by category'], rows) + winHtml +
     `<p class="hint">${esc(b.note)}</p>`;
 }
+function txAddr(a) { return `<span class="mono">${esc(short(a))}</span>`; }
 // S3.15.04: the transfers behind each hop of an exposure path
 function pathEvidenceHtml(x) {
   const st = x.path_evidence || [];
@@ -716,6 +717,9 @@ async function investigateTx(network, hash) {
     $('txRiskText').textContent = (t.risk.explanation || '') + ' ' + (t.risk.disclaimer || '');
     renderTxSummary(t);
     renderTransactionAssistant(t.assistant);
+    const vis = t.visibility;
+    if (vis && vis.limits.length) $('txAssistant').insertAdjacentHTML('beforeend', '<div class="message"><b>What this transaction does not show</b>' +
+      vis.limits.map(l => `<p>${esc(l.text)}${l.addresses ? ' ' + l.addresses.map(a => txAddr(a)).join(', ') : ''}</p>`).join('') + `<p class="hint">${esc(vis.note)}</p></div>`);
     const ts = t.token_safety;
     if (ts && ts.warnings.length) $('txAssistant').insertAdjacentHTML('afterbegin', '<div class="notice"><b>Possible fake token</b>' +
       ts.warnings.map(w => `<p>${esc(w.text)} <span class="mono">${esc(w.contract || '')}</span>${w.issuer_listed && w.issuer_listed.length ? ' · issuer lists: <span class="mono">' + w.issuer_listed.map(esc).join(', ') + '</span>' : ''}</p>`).join('') +
