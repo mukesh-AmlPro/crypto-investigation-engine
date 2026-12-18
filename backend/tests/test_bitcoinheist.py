@@ -48,3 +48,22 @@ def test_import_route_montreal_default_and_opt_in(monkeypatch):
         rows = db.execute("SELECT evidence_reference FROM address_labels WHERE origin='bitcoinheist' AND active=1").fetchall()
     assert len(rows) == 3 and any("permission requested" in x[0] for x in rows)
     assert c.get("/api/v1/admin/datasets/bitcoinheist").json()["active_labels"] == 3
+
+
+def test_observed_addresses_aggregate_and_never_label():
+    import io as _io
+    from app.db import connect as _connect
+    from app.intel import bitcoinheist as bh
+    csv_text = ("address,year,day,length,weight,count,looped,neighbors,income,label\n"
+                "1BoatSLRHtKNngkdXEeobR76b53LETtpyT,2015,10,0,1,1,0,2,100000000,white\n"
+                "1BoatSLRHtKNngkdXEeobR76b53LETtpyT,2014,300,0,1,1,0,5,50000000,white\n"
+                "bad,2014,1,0,1,1,0,1,1,white\n")
+    agg, stats = bh.parse_observed(_io.StringIO(csv_text))
+    assert stats == {"rows": 3, "invalid": 1, "unique_addresses": 1}
+    bh.store_observed(agg, stats, {"email": "t", "id": "t", "role": "super_admin"})
+    with _connect() as db:
+        o = bh.observed_for(db, "1BoatSLRHtKNngkdXEeobR76b53LETtpyT")
+        assert (o["first_day"], o["last_day"], o["days_seen"], o["total_income_btc"], o["max_neighbors"]) == ("2014-300", "2015-010", 2, 1.5, 5)
+        assert "not a label" in o["note"]
+        bh.ensure_label_schema(db)
+        assert db.execute("SELECT COUNT(*) FROM address_labels WHERE address='1BoatSLRHtKNngkdXEeobR76b53LETtpyT'").fetchone()[0] == 0
