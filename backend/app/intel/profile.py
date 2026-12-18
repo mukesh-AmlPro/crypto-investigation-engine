@@ -200,6 +200,7 @@ async def build_profile(network: str, address: str, pages: int = 2, tenant_id: s
         "workspace_risk_tier": tier_map.get(a),
         "first_funder": funding.first_funder(items, a, bool(coverage.get("complete_history")), cp_labels, cp_screens),
         "exchange_endpoints": funding.exchange_endpoints(items, a, cp_labels),
+        "destination_priority": funding.destination_priority(items, a, cp_labels, cp_screens),
         "defi_exposure": defi_exposure(result["counterparties"]),
         "incident_matches": incident_matches,
         "risk": risk.wallet_risk(sanctions=screen, exposure=exposure, behaviour=beh, labels=own_labels, counterparty_labels=cp_labels,

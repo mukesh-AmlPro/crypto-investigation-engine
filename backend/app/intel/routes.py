@@ -92,6 +92,30 @@ async def wallet_intelligence(network: str = NET, address: str = Path(..., min_l
     return result
 
 
+@router.get("/recipient-check/{network}/{address}")
+async def recipient_check(network: str = NET, address: str = Path(..., min_length=2, max_length=130),
+                          recipient: str = Query(..., min_length=2, max_length=130), user=Depends(get_current_user)):
+    """S7.20.02: address-poisoning safety check of a recipient before the sender pays it."""
+    from app.chains.validation import InvalidAddress, validate
+    from app.intel import recipient_check as rc, sanctions
+    from app.intel.labels import labels_for
+    try:
+        recipient = validate(network, recipient)
+    except InvalidAddress as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    reservation = reserve_search(user, "wallet_searches")
+    try:
+        profile = await _guard(build_profile(network, address, 2, user.get("tenant_id", "default")))
+    except Exception:
+        finish_search(reservation, False)
+        raise
+    finish_search(reservation, True)
+    with connect() as db:
+        labels = labels_for(db, network, [recipient], user.get("tenant_id", "default")).get(recipient, [])
+        screen = sanctions.screen_address(db, network, recipient).get("classification")
+    return rc.assess(profile, recipient, labels, screen)
+
+
 @router.get("/wallet/{network}/{address}/transfers.csv")
 async def wallet_csv(network: str = NET, address: str = Path(..., min_length=2, max_length=130),
                      pages: int = Query(default=2, ge=1, le=6), user=Depends(get_current_user)):

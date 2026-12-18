@@ -57,3 +57,56 @@ def exchange_endpoints(items: list[dict], address: str, cp_labels: dict) -> list
         out.append({"address": cp, "exchange": names[:3], "deposits_from_wallet": a["out"], "withdrawals_to_wallet": a["in"],
                     "assets": sorted(a["assets"]), "confidence": level, "basis": why})
     return sorted(out, key=lambda x: (-(x["deposits_from_wallet"] + x["withdrawals_to_wallet"]), x["address"]))
+
+
+def destination_priority(items: list[dict], address: str, cp_labels: dict, cp_screens: dict, limit: int = 10) -> dict:
+    """S3.22.07: which outgoing destinations to look at first, with every point explained. Points are a work order for
+    the investigator, not a risk score: value share (up to 40 per asset), a sanctions match (50) or high-risk label (30),
+    an exchange endpoint where funds may be frozen or requested (20), an unlabelled destination still to identify (10)
+    and recency (10 if it is among the latest quarter of outgoing transfers)."""
+    from app.intel.exposure_breakdown import category
+
+    own = address.lower()
+    outs = [t for t in items if t.get("direction") == "out" and t.get("to_address") and str(t["to_address"]).lower() != own]
+    if not outs:
+        return {"destinations": [], "note": "No outgoing transfers in the sample."}
+    totals: dict[str, float] = {}
+    for t in outs:
+        totals[str(t.get("asset") or "?")] = totals.get(str(t.get("asset") or "?"), 0.0) + _amt(t.get("amount"))
+    recent_cut = sorted(str(t.get("timestamp") or "") for t in outs)[int(len(outs) * 0.75)]
+    agg: dict[str, dict] = {}
+    for t in outs:
+        cp, asset, v = t["to_address"], str(t.get("asset") or "?"), _amt(t.get("amount"))
+        a = agg.setdefault(cp, {"share": {}, "transfers": 0, "recent": False, "last": ""})
+        a["share"][asset] = a["share"].get(asset, 0.0) + (v / totals[asset] if totals[asset] else 0.0)
+        a["transfers"] += 1
+        a["recent"] |= str(t.get("timestamp") or "") >= recent_cut
+        a["last"] = max(a["last"], str(t.get("timestamp") or ""))
+    ranked = []
+    for cp, a in agg.items():
+        labels = cp_labels.get(cp, [])
+        cat = category(labels, (cp_screens.get(cp) or {}).get("classification"))
+        top_asset, top_share = max(a["share"].items(), key=lambda kv: kv[1])
+        reasons = [(round(40 * top_share), f"{round(100 * top_share, 1)}% of outgoing {top_asset} value")]
+        if cat == "sanctioned":
+            reasons.append((50, "sanctions list match"))
+        elif cat not in ("service", "other-labelled", "unknown"):
+            reasons.append((30, f"high-risk label: {cat}"))
+        if any(str(l.get("category")) == "exchange" for l in labels):
+            reasons.append((20, "exchange endpoint: funds may be frozen or an information request sent"))
+        if cat == "unknown":
+            reasons.append((10, "not yet identified"))
+        if a["recent"]:
+            reasons.append((10, "among the most recent outgoing transfers"))
+        ranked.append({"address": cp, "points": sum(p for p, _ in reasons), "category": cat, "transfers": a["transfers"],
+                       "last_sent": a["last"] or None, "reasons": [f"+{p} {r}" for p, r in reasons if p]})
+    ranked.sort(key=lambda x: (-x["points"], x["address"]))
+    return {"destinations": ranked[:limit], "of": len(ranked),
+            "note": "An order of work for the investigator, not a risk score. Points are listed so the order can be checked."}
+
+
+def _amt(v):
+    try:
+        return max(float(v), 0.0)
+    except (TypeError, ValueError):
+        return 0.0
