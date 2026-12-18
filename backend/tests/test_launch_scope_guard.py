@@ -45,6 +45,9 @@ def test_screening_routes_are_blockchain_only():
                                     # S7.21.13, 2026-12-18: read-only lists of the caller's own saved blockchain address
                                     # screenings, keyed by network + address; no person field is stored or accepted.
                                     "/api/v1/intel/screen/queue", "/api/v1/intel/screen/results",
+                                    # S7.21.02, 2026-12-18: read-only list of the caller's own saved transaction
+                                    # screenings, keyed by network + transaction hash; no person field is stored.
+                                    "/api/v1/intel/screen/transaction/history",
                                     # Reviewed 2026-12-18 (S7.21.12): returns only validated blockchain addresses found in
                                     # an uploaded document; names and other text are neither returned nor stored.
                                     "/api/v1/intel/screen/document",

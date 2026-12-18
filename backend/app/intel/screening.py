@@ -23,7 +23,7 @@ from app.chains.registry import ORDER, get_adapter
 from app.chains.validation import InvalidAddress
 from app.db import connect
 from app.intel import sanctions
-from app.intel import document_addresses, org_lists, risk_rules, screening_queue
+from app.intel import document_addresses, org_lists, risk_rules, screening_queue, transaction_screenings
 from app.intel.labels import labels_for
 from app.entitlements import reserve as reserve_search, finish as finish_search
 
@@ -31,6 +31,7 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/intel/screen", tags=["Address screening"])
 router.include_router(screening_queue.router)
 router.include_router(document_addresses.router)
+router.include_router(transaction_screenings.router)
 METHODOLOGY = "screening-0.1"
 ILLICIT = {"sanctioned", "scam", "ransomware", "darknet", "hack", "mixer", "law-enforcement-seizure"}
 VERIFIED = {"OFFICIALLY CONFIRMED", "INDEPENDENTLY VERIFIED"}
@@ -335,12 +336,22 @@ async def screen_transaction(payload: ScreenTransactionIn, user=Depends(get_curr
             "addresses_screened": len(results), "addresses_truncated": addresses_truncated,
             "results": results, "invalid_addresses": invalid,
             "counts": counts,
+            "overall": transaction_screenings.overall(results, addresses_truncated),
+            "scope": transaction_screenings.SCOPE,
             "note": "Each distinct transaction participant was screened against the currently loaded blockchain-address sanctions dataset and approved/pending intelligence labels. This does not establish ownership or intent.",
         }
     except BaseException:
         finish_search(reservation, False)
         raise
     finish_search(reservation, True)
+    # S7.21.02: saving the screening (and its participants to the review queue) must never hide or fail the result.
+    try:
+        result["saved"] = {"status": "saved", "id": transaction_screenings.record(result, user, METHODOLOGY)}
+        screening_queue.record(results, user, METHODOLOGY)
+    except Exception:
+        logger.exception("transaction screening could not be saved")
+        result["saved"] = {"status": "unavailable",
+                           "warning": "This screening could not be saved to your screening history or queue."}
     return result
 
 
