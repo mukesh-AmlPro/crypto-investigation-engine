@@ -230,6 +230,7 @@ function pathEvidenceHtml(x) {
 function fundingHtml(p) {
   const f = p.first_funder, ex = p.exchange_endpoints || [], ro = p.research_observation;
   let h = '';
+  if ((p.entity_groups || []).length) h += `<p><b>In your entity groups:</b> ${p.entity_groups.map(g => esc(g.name) + ' <span class="hint">(' + esc(g.basis) + ')</span>').join('; ')}</p>`;
   if (ro) h += `<p class="hint"><b>Research dataset:</b> seen in <a class="link" href="${esc(ro.source_url)}" target="_blank" rel="noopener">${esc(ro.source)}</a> ` +
     `on ${esc(ro.days_seen)} day(s) between ${esc(ro.first_day)} and ${esc(ro.last_day)} (year-day), ${esc(ro.total_income_btc)} BTC received in total. ${esc(ro.note)}</p>`;
   if (f) h += `<p><b>${f.scope.startsWith('first') ? 'First funder' : 'Earliest funder in sample'}:</b> ${addrLink(p.network, f.address)} ` +

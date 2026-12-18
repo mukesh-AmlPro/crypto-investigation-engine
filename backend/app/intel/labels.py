@@ -366,8 +366,17 @@ def record_history(label_id: str, user=Depends(get_current_user)):
                              (label_id,)).fetchall()
         versions = db.execute("SELECT version, action, actor, recorded_at, previous_hash, snapshot_json, content_hash "
                               "FROM address_label_versions WHERE label_id=? ORDER BY version", (label_id,)).fetchall()
+    snaps = [{**dict(v), "snapshot": json.loads(v["snapshot_json"])} for v in versions]
+    # S7.22.04: how the record's confidence and classification changed over time, one row per change.
+    conf, last = [], None
+    for v in snaps:
+        cur = (v["snapshot"].get("confidence"), v["snapshot"].get("classification"))
+        if cur != last:
+            conf.append({"version": v["version"], "recorded_at": v["recorded_at"], "actor": v["actor"], "action": v["action"],
+                         "confidence": cur[0], "classification": cur[1]})
+            last = cur
     return {"record": dict(row), "history": [{**dict(h), "details": json.loads(h["details_json"])} for h in history],
-            "versions": [{**dict(v), "snapshot": json.loads(v["snapshot_json"])} for v in versions]}
+            "versions": snaps, "confidence_history": conf}
 
 
 @router.get("/notifications")

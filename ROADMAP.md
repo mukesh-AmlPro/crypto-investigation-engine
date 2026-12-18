@@ -8,11 +8,11 @@ Expanded V2 strategy and acceptance gates: [V2 mission](docs/roadmap/V2_MISSION.
 
 100 researched future-crypto-crime features mapped to existing granular tracker IDs: [feature coverage crosswalk](docs/roadmap/FUTURE_THREAT_FEATURE_COVERAGE.md).
 
-## Overall: 57.91% ▓▓▓▓▓▓░░░░
+## Overall: 58.06% ▓▓▓▓▓▓░░░░
 
 Monochrome progress bars and percentages; status labels indicate verification stage.
 
-ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 76 · IN PROGRESS: 42 · BLOCKED: 0 · NOT STARTED: 28 · total items: 211
+ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 76 · IN PROGRESS: 43 · BLOCKED: 0 · NOT STARTED: 27 · total items: 211
 
 Percentages are calculated from status weights, not estimated: NOT STARTED = 0.00%, IN PROGRESS = 30.00%, BLOCKED = 0.00%, CODE COMPLETE = 60.00%, TESTING = 80.00%, ACCEPTED = 100.00%. Code being complete is not the same as being accepted: ACCEPTED needs CI tests plus a production check with real data.
 
@@ -21,7 +21,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | Wave | Meaning | Items | Progress | Stage |
 |---|---|---|---|---|
 | v1 | Original roadmap: built and accepted in production. | 59 | 100.00% ▓▓▓▓▓▓▓▓▓▓ | Done (accepted in production) |
-| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 152 | 41.58% ▓▓▓▓░░░░░░ | Building |
+| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 152 | 41.78% ▓▓▓▓░░░░░░ | Building |
 
 ## Sections
 
@@ -33,7 +33,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | [S4 AMLPro Explorer](#s4) | 45.33% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 18.00% ▓▓░░░░░░░░ | Started | 5 | 0 | 1 | 4 | 0 | 5 |
 | [S5 AMLPro DeFi](#s5) | 42.50% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 23.33% ▓▓░░░░░░░░ | Started | 3 | 0 | 3 | 1 | 0 | 5 |
 | [S6 AMLPro Monitor](#s6) | 72.11% ▓▓▓▓▓▓▓░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 59.23% ▓▓▓▓▓▓░░░░ | Building | 6 | 1 | 11 | 1 | 0 | 0 |
-| [S7 AMLPro Risk](#s7) | 59.13% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 41.25% ▓▓▓▓░░░░░░ | Building | 7 | 0 | 8 | 6 | 0 | 2 |
+| [S7 AMLPro Risk](#s7) | 60.43% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 43.12% ▓▓▓▓░░░░░░ | Building | 7 | 0 | 8 | 7 | 0 | 1 |
 | [S8 AMLPro Cases and workspace](#s8) | 59.50% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 46.00% ▓▓▓▓▓░░░░░ | Building | 5 | 0 | 10 | 3 | 0 | 2 |
 | [S9 AMLPro Assistant and LLM engine](#s9) | 71.43% ▓▓▓▓▓▓▓░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 60.00% ▓▓▓▓▓▓░░░░ | Building | 4 | 0 | 10 | 0 | 0 | 0 |
 | [S10 OSINT engine](#s10) | 55.71% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 48.33% ▓▓▓▓▓░░░░░ | Building | 3 | 0 | 7 | 2 | 0 | 2 |
@@ -337,7 +337,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S6.19.04 | v2 | P0 | ↳ Opt-in monitoring after screening | **CODE COMPLETE** | 2026-12-18: every address screening result offers 'Monitor this wallet', which adds a normal watch (existing watchlist API, same validation and ownership) so new activity, risky counterparties and new sanctions designations raise alerts; nothing is watched by default; an existing watch shows 'Already monitored'. Tests: scripts/tests/test_screening_monitor_ui.cjs | Owner production check: screen an address and start monitoring it | — |
 
 <a id="s7"></a>
-## S7 AMLPro Risk: 59.13% · v1 100.00% · v2 41.25% (Building)
+## S7 AMLPro Risk: 60.43% · v1 100.00% · v2 43.12% (Building)
 
 | ID | Wave | Priority | Item | Status | Evidence | Next step | Expanded V2 acceptance / UI requirements |
 |---|---|---|---|---|---|---|---|
@@ -402,11 +402,11 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S7.21.11 | v2 | P0 | ↳ Customer-level consolidated risk | **NOT STARTED** | — | Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
 | S7.21.12 | v2 | P0 | ↳ Bulk screening from CSV and authorised documents | **CODE COMPLETE** | 2026-12-18: backend/app/intel/document_addresses.py (POST /api/v1/intel/screen/document) reads one text, CSV, .docx or .xlsx file up to 2 MB in memory, after the investigator confirms authorisation, and lists up to 200 addresses with every network whose validator accepts them and the line, paragraph or cell; failed checksums, hash-shaped values and every limit reached are reported; the file is not stored and the audit record holds only type, size, SHA-256 and counts. The investigator picks the network and the rows; the screening form now takes up to 200 addresses in metered batches of 25 and keeps finished results and the unscreened rest when a batch fails. CSV import (address column) raised from 25 to 200. Not covered: PDF, pictures, named accounts, one list across several networks. Tests: backend/tests/test_document_addresses.py, scripts/tests/test_screening_document_ui.cjs, scripts/tests/test_screening_import_ui.cjs | Owner production check: read a Word or Excel file with test addresses, use them on one network and confirm the batch results and the remaining search allowance | — |
 | S7.21.13 | v2 | P0 | ↳ Risk-ranked screening queue | **CODE COMPLETE** | 2026-12-18: backend/app/intel/screening_queue.py saves every address screening as an append-only record private to the investigator and lists one entry per address in a fixed, explained order (screening result, escalated, longest wait) with no new score; Insufficient Data ranks above No Direct Match Found. A screening that did not read transactions cannot clear an earlier finding, and a review covers only the evidence known when it was recorded, so new evidence reopens the entry. GET /api/v1/intel/screen/queue and /results; Screening queue card on the Screening page with review and screen-again actions. Tests: backend/tests/test_screening_queue.py, scripts/tests/test_screening_queue_ui.cjs. Limit: transaction screenings are not saved to the queue (2026-12-18: their participants now are, see S7.21.02) | Owner production check: screen several addresses, confirm the order, record a review and confirm the entry leaves the queue | — |
-| S7.22 | v2 | P1 | Source-backed entity attribution and organisation intelligence | **NOT STARTED** | — | Versioned public and investigator-private entity tags, counterparty profiles, correction, source conflicts, time-scoped evidence and confidence; not unrestricted KYC or personal identity. | — |
-| S7.22.01 | v2 | P1 | ↳ Entity dashboard | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
+| S7.22 | v2 | P1 | Source-backed entity attribution and organisation intelligence | **IN PROGRESS** | 2026-12-19: app/intel/entity_groups.py: workspace-private entity groups across networks (create, add/remove members with a stated basis, 200 groups x 500 members, audited) at /api/v1/workspace/entity-groups; wallet profiles show 'In your entity groups'; 'Entity groups' card on the Saved investigations page. Tests: backend/tests/test_entity_groups.py, scripts/tests/test_entitygroups_ui.cjs; 2026-12-19: GET /api/v1/workspace/entity-groups/{id} dashboard: every member with its labels, sanctions screening and workspace tier; totals by network and label category; a source-conflict note when service and illicit labels meet; stated as a working hypothesis, not proof of common control. Datasets stay non-browsable (facts only per member address); 2026-12-19: GET /api/v1/labels/records/{id}/history now returns confidence_history: each change of confidence or classification from the append-only label versions, with time, actor and action | S7.22.02 exchange/protocol directory, .05 dated regulatory references, .06 counterparty dossier, .07 sub-entity exposure | — |
+| S7.22.01 | v2 | P1 | ↳ Entity dashboard | **CODE COMPLETE** | 2026-12-19: GET /api/v1/workspace/entity-groups/{id} dashboard: every member with its labels, sanctions screening and workspace tier; totals by network and label category; a source-conflict note when service and illicit labels meet; stated as a working hypothesis, not proof of common control. Datasets stay non-browsable (facts only per member address) | Owner production check | — |
 | S7.22.02 | v2 | P1 | ↳ Exchange protocol directory | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
-| S7.22.03 | v2 | P1 | ↳ Private entity groups | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
-| S7.22.04 | v2 | P1 | ↳ Confidence history | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
+| S7.22.03 | v2 | P1 | ↳ Private entity groups | **CODE COMPLETE** | 2026-12-19: app/intel/entity_groups.py: workspace-private entity groups across networks (create, add/remove members with a stated basis, 200 groups x 500 members, audited) at /api/v1/workspace/entity-groups; wallet profiles show 'In your entity groups'; 'Entity groups' card on the Saved investigations page. Tests: backend/tests/test_entity_groups.py, scripts/tests/test_entitygroups_ui.cjs | Owner production check | — |
+| S7.22.04 | v2 | P1 | ↳ Confidence history | **CODE COMPLETE** | 2026-12-19: GET /api/v1/labels/records/{id}/history now returns confidence_history: each change of confidence or classification from the append-only label versions, with time, actor and action | Owner production check | — |
 | S7.22.05 | v2 | P1 | ↳ Dated public regulatory references | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
 | S7.22.06 | v2 | P1 | ↳ Counterparty investigation dossier | **NOT STARTED** | — | Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
 | S7.22.07 | v2 | P1 | ↳ Granular sub-entity exposure | **NOT STARTED** | — | Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
@@ -683,7 +683,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 
 Separate acceptance tracking; no double counting in parent weighted scores. NOT STARTED means granular verification not recorded, not proof of absent code. Preserve parent evidence and require applicable child acceptance before parent acceptance.
 
-Tracked subfeatures: 329 · verification progress: 15.17%
+Tracked subfeatures: 329 · verification progress: 15.71%
 
 Every granular task is listed **inline beneath its V2 parent task** in the corresponding S1–S13 section above; the index below links to each section.
 

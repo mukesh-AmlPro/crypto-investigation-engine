@@ -6112,18 +6112,18 @@
         {
           "id": "S7.22",
           "title": "Source-backed entity attribution and organisation intelligence",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Versioned public and investigator-private entity tags, counterparty profiles, correction, source conflicts, time-scoped evidence and confidence; not unrestricted KYC or personal identity.",
-          "evidence": "—",
+          "next": "S7.22.02 exchange/protocol directory, .05 dated regulatory references, .06 counterparty dossier, .07 sub-entity exposure",
+          "evidence": "2026-12-19: app/intel/entity_groups.py: workspace-private entity groups across networks (create, add/remove members with a stated basis, 200 groups x 500 members, audited) at /api/v1/workspace/entity-groups; wallet profiles show 'In your entity groups'; 'Entity groups' card on the Saved investigations page. Tests: backend/tests/test_entity_groups.py, scripts/tests/test_entitygroups_ui.cjs; 2026-12-19: GET /api/v1/workspace/entity-groups/{id} dashboard: every member with its labels, sanctions screening and workspace tier; totals by network and label category; a source-conflict note when service and illicit labels meet; stated as a working hypothesis, not proof of common control. Datasets stay non-browsable (facts only per member address); 2026-12-19: GET /api/v1/labels/records/{id}/history now returns confidence_history: each change of confidence or classification from the append-only label versions, with time, actor and action",
           "subtasks": [
             {
               "id": "S7.22.01",
               "title": "Entity dashboard",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-19: GET /api/v1/workspace/entity-groups/{id} dashboard: every member with its labels, sanctions screening and workspace tier; totals by network and label category; a source-conflict note when service and illicit labels meet; stated as a working hypothesis, not proof of common control. Datasets stay non-browsable (facts only per member address)",
+              "next": "Owner production check"
             },
             {
               "id": "S7.22.02",
@@ -6135,16 +6135,16 @@
             {
               "id": "S7.22.03",
               "title": "Private entity groups",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-19: app/intel/entity_groups.py: workspace-private entity groups across networks (create, add/remove members with a stated basis, 200 groups x 500 members, audited) at /api/v1/workspace/entity-groups; wallet profiles show 'In your entity groups'; 'Entity groups' card on the Saved investigations page. Tests: backend/tests/test_entity_groups.py, scripts/tests/test_entitygroups_ui.cjs",
+              "next": "Owner production check"
             },
             {
               "id": "S7.22.04",
               "title": "Confidence history",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-19: GET /api/v1/labels/records/{id}/history now returns confidence_history: each change of confidence or classification from the append-only label versions, with time, actor and action",
+              "next": "Owner production check"
             },
             {
               "id": "S7.22.05",
@@ -10311,21 +10311,21 @@
     "updated": "2026-12-19",
     "total_entries": 540,
     "parent_tasks": 211,
-    "parent_weighted_completion_pct": 57.91,
+    "parent_weighted_completion_pct": 58.06,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 41.58,
+    "v2_parent_weighted_completion_pct": 41.78,
     "subtasks": 329,
-    "subtask_weighted_completion_pct": 15.17,
+    "subtask_weighted_completion_pct": 15.71,
     "parent_status_counts": {
       "ACCEPTED": 60,
       "CODE COMPLETE": 76,
-      "IN PROGRESS": 42,
+      "IN PROGRESS": 43,
       "TESTING": 5,
-      "NOT STARTED": 28
+      "NOT STARTED": 27
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 73,
-      "NOT STARTED": 239,
+      "CODE COMPLETE": 76,
+      "NOT STARTED": 236,
       "TESTING": 2,
       "IN PROGRESS": 15
     }
