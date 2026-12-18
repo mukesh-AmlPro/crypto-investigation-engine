@@ -144,7 +144,12 @@
     });
     $('crPreviewClose').addEventListener('click', () => { previewPanel.classList.add('hidden'); previewButton.setAttribute('aria-expanded', 'false'); });
     $('crPdf').addEventListener('click', () => downloadGet(`/api/v1/cases/${encodeURIComponent(selectedCaseId)}/report?format=pdf`, `case-report-${selectedCaseId}.pdf`).catch(err => notify(err.message, 'error')));
-    $('crStr').addEventListener('click', () => downloadGet(`/api/v1/cases/${encodeURIComponent(selectedCaseId)}/report?format=str-facts`, `str-facts-${selectedCaseId}.md`).catch(err => notify(err.message, 'error')));
+    // S8.18: jurisdiction notes on the STR facts draft (drafts only; AMLPro never files).
+    const jur = document.createElement('select');
+    jur.id = 'crStrJur'; jur.className = 'field'; jur.setAttribute('aria-label', 'Jurisdiction notes for the STR facts draft');
+    jur.innerHTML = '<option value="generic">No jurisdiction notes</option><option value="in">India (FIU-IND)</option><option value="us">United States (FinCEN)</option><option value="uk">United Kingdom (NCA)</option><option value="eu">EU member state FIU</option>';
+    $('crStr').insertAdjacentElement('afterend', jur);
+    $('crStr').addEventListener('click', () => downloadGet(`/api/v1/cases/${encodeURIComponent(selectedCaseId)}/report?format=str-facts&jurisdiction=${encodeURIComponent(jur.value)}`, `str-facts-${selectedCaseId}-${jur.value}.md`).catch(err => notify(err.message, 'error')));
     $('crJson').addEventListener('click', () => downloadGet(`/api/v1/cases/${encodeURIComponent(selectedCaseId)}/report?format=json`, `case-report-${selectedCaseId}.json`).catch(err => notify(err.message, 'error')));
     const methodologyLink = document.createElement('a');
     methodologyLink.href = '/dashboard/methodology.html#how-to-read';
