@@ -33,3 +33,8 @@ def test_baseline_change_alert_and_outage_is_not_a_change():
     with connect() as db:
         row = db.execute("SELECT alert_type, details_json FROM monitor_alerts WHERE network='domain'").fetchone()
     assert row[0] == "domain_changed" and "ns9.b.test" in row[1]
+    wid = c.get("/api/v1/osint/domain-watches").json()["items"][0]["id"]
+    tl = c.get(f"/api/v1/osint/domain-watches/{wid}/timeline").json()
+    assert [e["kind"] for e in tl["events"]] == ["baseline", "changed"]  # the outage is not an event
+    assert tl["events"][1]["changes"][0]["after"] == ["ns9.b.test"]
+    assert c.get("/api/v1/osint/domain-watches/nope/timeline").status_code == 404

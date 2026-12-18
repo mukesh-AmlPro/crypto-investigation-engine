@@ -8067,25 +8067,25 @@
         {
           "id": "S10.15",
           "title": "Attribution packs, safe OSINT enrichment and campaign intelligence",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Versioned legally sourced public labels, authorised private tags, lawful STIX/CSV export, official scam advisories, domain changes, IOC links and human correction; no person identifiers.",
-          "evidence": "—",
+          "next": "S10.15.03 recovery scam intelligence and .04 passive infrastructure intelligence (need source review); owner production check",
+          "evidence": "2026-12-18: app/intel/attribution_packs.py: Super Admin publishes versions of a shared label source (GET/POST /api/v1/intel/attribution-packs): row count, SHA-256 over sorted rows, added/removed vs previous version, unchanged sources not re-versioned, rows kept as 12-byte fingerprints (compressed) not copies, version_of() finds the first version containing a label; audited; 'Attribution packs' card on the Address labels page. Tests: backend/tests/test_attribution_packs.py, scripts/tests/test_domainwatch_packs_ui.cjs; 2026-12-18: domain_watch_events records each baseline and change; GET /api/v1/osint/domain-watches/{id}/timeline (owner only); provider outages are not events. New 'Watched domains' card on the OSINT page (watch, timeline, stop watching) — the S10.9 watches previously had no screen. Tests: backend/tests/test_domain_watch.py, scripts/tests/test_domainwatch_packs_ui.cjs",
           "subtasks": [
             {
               "id": "S10.15.01",
               "title": "Versioned attribution packs",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-18: app/intel/attribution_packs.py: Super Admin publishes versions of a shared label source (GET/POST /api/v1/intel/attribution-packs): row count, SHA-256 over sorted rows, added/removed vs previous version, unchanged sources not re-versioned, rows kept as 12-byte fingerprints (compressed) not copies, version_of() finds the first version containing a label; audited; 'Attribution packs' card on the Address labels page. Tests: backend/tests/test_attribution_packs.py, scripts/tests/test_domainwatch_packs_ui.cjs",
+              "next": "Owner production check"
             },
             {
               "id": "S10.15.02",
               "title": "Domain change timeline",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-18: domain_watch_events records each baseline and change; GET /api/v1/osint/domain-watches/{id}/timeline (owner only); provider outages are not events. New 'Watched domains' card on the OSINT page (watch, timeline, stop watching) — the S10.9 watches previously had no screen. Tests: backend/tests/test_domain_watch.py, scripts/tests/test_domainwatch_packs_ui.cjs",
+              "next": "Owner production check"
             },
             {
               "id": "S10.15.03",
@@ -10307,21 +10307,21 @@
     "updated": "2026-12-18",
     "total_entries": 540,
     "parent_tasks": 211,
-    "parent_weighted_completion_pct": 56.21,
+    "parent_weighted_completion_pct": 56.35,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 39.21,
+    "v2_parent_weighted_completion_pct": 39.41,
     "subtasks": 329,
-    "subtask_weighted_completion_pct": 11.34,
+    "subtask_weighted_completion_pct": 11.7,
     "parent_status_counts": {
       "ACCEPTED": 60,
       "CODE COMPLETE": 72,
-      "IN PROGRESS": 38,
-      "NOT STARTED": 36,
+      "IN PROGRESS": 39,
+      "NOT STARTED": 35,
       "TESTING": 5
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 52,
-      "NOT STARTED": 260,
+      "CODE COMPLETE": 54,
+      "NOT STARTED": 258,
       "TESTING": 2,
       "IN PROGRESS": 15
     }
