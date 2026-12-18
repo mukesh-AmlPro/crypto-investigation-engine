@@ -6172,11 +6172,11 @@
         {
           "id": "S7.23",
           "title": "AWRM and ATRM: versioned wallet and transaction risk models",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Specify inputs, weights, calibration set and explanation per model; reproducible scores for frozen inputs; activation only after owner approval; scores stay investigative leads, not proof.",
-          "evidence": "Owner instruction package 'AWRM & ATRM Risk Model'; docs/QUALITY_BENCHMARK_REGISTER.md notes activation is owner-gated"
+          "next": "Calibration on real labelled cases; model card screen; owner decision record for the running version",
+          "evidence": "2026-12-19: app/intel/risk_models.py: AWRM (wallet) and ATRM (transaction) model cards — version, inputs, weights, bands, category and classification weights, calibration evidence (synthetic S13.8 benchmark only, stated) and limitations — at GET /api/v1/risk-models; POST /api/v1/risk-models/awrm/replay re-scores frozen inputs at a stated as_of time with a SHA-256 of the inputs (wallet_risk gained an as_of argument so recency is reproducible); new versions need a Super Admin decision (POST /api/v1/risk-models/decisions, step-up, audited). Tests: backend/tests/test_risk_models.py"
         }
       ]
     },
@@ -10311,17 +10311,17 @@
     "updated": "2026-12-19",
     "total_entries": 540,
     "parent_tasks": 211,
-    "parent_weighted_completion_pct": 57.77,
+    "parent_weighted_completion_pct": 57.91,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 41.38,
+    "v2_parent_weighted_completion_pct": 41.58,
     "subtasks": 329,
     "subtask_weighted_completion_pct": 15.17,
     "parent_status_counts": {
       "ACCEPTED": 60,
       "CODE COMPLETE": 76,
-      "IN PROGRESS": 41,
+      "IN PROGRESS": 42,
       "TESTING": 5,
-      "NOT STARTED": 29
+      "NOT STARTED": 28
     },
     "subtask_status_counts": {
       "CODE COMPLETE": 73,

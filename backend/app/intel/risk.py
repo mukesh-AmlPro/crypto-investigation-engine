@@ -137,7 +137,8 @@ def summarize_trace_exposure(trace_result: dict | None) -> dict | None:
 
 
 def wallet_risk(*, sanctions: dict, exposure: dict, behaviour: dict | None, labels: list, counterparty_labels: dict,
-                coverage: dict, counterparties: list, last_seen: str | None, trace_exposure: dict | None = None) -> dict:
+                coverage: dict, counterparties: list, last_seen: str | None, trace_exposure: dict | None = None,
+                as_of: datetime | None = None) -> dict:
     factors = []
     # Sanctions
     cls = sanctions.get("classification")
@@ -206,7 +207,7 @@ def wallet_risk(*, sanctions: dict, exposure: dict, behaviour: dict | None, labe
                            [a for a, _ in labelled][:10], available=bool(counterparties)))
     # Recency
     if last_seen:
-        days = (datetime.now(timezone.utc) - datetime.fromisoformat(last_seen)).days
+        days = ((as_of or datetime.now(timezone.utc)) - datetime.fromisoformat(last_seen)).days
         rec = 100 if days <= 30 else 60 if days <= 180 else 30 if days <= 730 else 10
         factors.append(_factor("recency", rec if (direct or att or s) else 0,
                                f"Last activity {days} days ago; recency only amplifies risk when other factors are present."))

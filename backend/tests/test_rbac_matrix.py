@@ -37,7 +37,7 @@ SUPER_ADMIN_ONLY = {
     # Organisation blacklist / whitelist (BlockSec comparison item 7).
     "POST /api/v1/org-lists", "POST /api/v1/org-lists/bulk", "DELETE /api/v1/org-lists/{entry_id}",
     # Configurable risk rules (BlockSec comparison phase 2).
-    "POST /api/v1/risk-rules", "PUT /api/v1/workspace/policy", "POST /api/v1/intel/sharing/groups", "POST /api/v1/intel/attribution-packs", "PUT /api/v1/risk-rules/{rule_id}", "DELETE /api/v1/risk-rules/{rule_id}", "POST /api/v1/risk-rules/backtest",
+    "POST /api/v1/risk-rules", "PUT /api/v1/workspace/policy", "POST /api/v1/intel/sharing/groups", "POST /api/v1/intel/attribution-packs", "POST /api/v1/risk-models/decisions", "PUT /api/v1/risk-rules/{rule_id}", "DELETE /api/v1/risk-rules/{rule_id}", "POST /api/v1/risk-rules/backtest",
     # Backups, restore drill and download (roadmap S1.7).
     "GET /api/v1/admin/backups", "POST /api/v1/admin/backups", "GET /api/v1/admin/backups/{name}/download",
 }
