@@ -16,3 +16,16 @@ test('case members UI renders shares and escapes emails', () => {
   assert.match(html, /data-remove-member="u1"/);
   assert.doesNotMatch(ui.rows([{user_id: 'u1', email: 'a@b', access: 'viewer'}], false), /Remove/);
 });
+
+test('submission links list shows usage and a revoke button only while active', () => {
+  const ctx = {};
+  ctx.globalThis = ctx;
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../../frontend/case-members.js'), 'utf8'), ctx);
+  const ui = ctx.caseMembersUi;
+  assert.match(ui.linksUrl('C1'), /\/api\/v1\/cases\/C1\/submission-links$/);
+  assert.match(ui.linkRows([]), /No submission links yet/);
+  const html = ui.linkRows([{id: 'l1', used_files: 1, max_files: 5, expires_at: '2026-12-20T10:00:00', active: true},
+                            {id: 'l2', used_files: 0, max_files: 1, expires_at: '2026-12-19T10:00:00', active: false, revoked_at: 't'}]);
+  assert.match(html, /1 of 5 files · expires 2026-12-20 10:00 UTC · active <button[^>]*data-revoke-link="l1"/);
+  assert.match(html, /revoked<\/li>/);
+});
