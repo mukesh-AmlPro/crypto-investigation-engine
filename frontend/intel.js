@@ -243,6 +243,13 @@ function policyCheckHtml(c) {
     (c.review_required ? `<span class="badge b-warn">Review required</span> <span class="hint">${c.reasons.map(esc).join('; ')}</span>`
       : '<span class="badge">No review trigger</span>') + ` <span class="hint">${esc(c.note)}</span></p>`;
 }
+// S3.15.01: whose funds left in one outgoing transfer, under three accounting models
+function fundModelsHtml() {
+  return '<details class="mt"><summary class="hint"><b>Whose funds left? Split one outgoing transfer by source</b></summary><div class="formrow mt">' +
+    '<input class="field address" id="wFmTx" placeholder="Outgoing transaction hash" maxlength="160" style="flex:1" aria-label="Outgoing transaction hash">' +
+    '<input class="field" id="wFmAsset" placeholder="Asset, e.g. USDT" maxlength="40" style="width:130px" aria-label="Asset">' +
+    '<button class="btn secondary" type="button" id="wFmBtn">Compare models</button></div><div id="wFmOut" aria-live="polite"></div></details>';
+}
 // S7.20.02: check a recipient for address poisoning before this wallet pays it
 function recipientCheckHtml() {
   return '<details class="mt"><summary class="hint"><b>Before paying from this wallet: check the recipient</b></summary><div class="formrow mt">' +
@@ -309,12 +316,25 @@ function renderWallet(p) {
       : `<span class="${sancClass(ex.classification)}">${esc(ex.classification)}</span>`) + `</p>` +
     (ex.direct_sanctioned.length ? table(['Counterparty', 'Result', 'Entity'], ex.direct_sanctioned.map(d => [addrLink(p.network, d.address), esc(d.classification), esc(d.entities.join(', '))])) : '') +
     (ex.direct_high_risk.length ? '<p class="hint">High-risk labelled counterparties:</p>' + table(['Counterparty', 'Labels'], ex.direct_high_risk.map(d => [addrLink(p.network, d.address), esc(d.labels.join(', '))])) : '') +
-    policyCheckHtml(p.policy_check) + fundingHtml(p) + exposureBreakdownHtml(p.exposure_breakdown) + workspaceTierHtml(p.workspace_risk_tier) + recipientCheckHtml() +
+    policyCheckHtml(p.policy_check) + fundingHtml(p) + exposureBreakdownHtml(p.exposure_breakdown) + workspaceTierHtml(p.workspace_risk_tier) + recipientCheckHtml() + fundModelsHtml() +
     `<p class="hint">${esc(ex.indirect)}</p>` +
     (p.trace_exposure ? renderTraceExposure(p.network, p.trace_exposure) :
       '<button class="btn secondary" type="button" id="wTraceExposure">Calculate indirect exposure (2-hop trace)</button><p class="hint">Optional additional public-source history queries. This does not establish ownership or complete history.</p>') +
     '<div id="wFreeze" aria-live="polite"></div>';
   if (!p.trace_exposure) $('wTraceExposure').addEventListener('click', () => investigateWallet(p.network, p.address, 2));
+  $('wFmBtn').addEventListener('click', async () => {
+    const b = $('wFmBtn'), h = $('wFmTx').value.trim(), a = $('wFmAsset').value.trim();
+    if (!h || !a) return notify('Give the outgoing transaction hash and the asset.', 'error');
+    b.disabled = true;
+    try { const r = await api(`/api/v1/intel/fund-models/${encodeURIComponent(p.network)}/${encodeURIComponent(p.address)}?tx_hash=${encodeURIComponent(h)}&asset=${encodeURIComponent(a)}`);
+      const NAME = {fifo: 'FIFO (oldest first)', lifo: 'LIFO (newest first)', pro_rata: 'Pro rata (haircut)'};
+      $('wFmOut').innerHTML = `<p class="hint">${esc(r.amount)} ${esc(r.asset)} sent ${esc(fmtTime(r.timestamp))}</p>` +
+        table(['Model', 'Source', 'Amount', 'Share'], Object.entries(r.models).flatMap(([m, parts]) => parts.map((x, i) => [i ? '' : esc(NAME[m] || m),
+          x.source.startsWith('not covered') ? `<i>${esc(x.source)}</i>` : addrLink(p.network, x.source), esc(x.amount), esc(x.share_pct) + '%']))) +
+        `<p class="hint">${esc(r.note)}</p>`; }
+    catch (err) { notify(err.message, 'error'); }
+    finally { b.disabled = false; }
+  });
   $('wRcBtn').addEventListener('click', async () => {
     const b = $('wRcBtn'), rcp = $('wRcAddr').value.trim();
     if (!rcp) return notify('Paste the address you are about to pay.', 'error');
