@@ -35,6 +35,7 @@
       panel.querySelector('[data-role="list"]').innerHTML = rows(d.items || [], d.can_manage);
       panel.querySelector('[data-role="form"]').classList.toggle('hidden', !d.can_manage);
       panel.querySelector('[data-role="msg"]').className = 'message hidden';
+      loadLinks(id, panel);
       panel.querySelectorAll('[data-remove-member]').forEach(b => b.addEventListener('click', async () => {
         b.disabled = true;
         try { await api(url(id) + '/' + encodeURIComponent(b.dataset.removeMember), {method: 'DELETE'}); await load(id); }
@@ -51,6 +52,49 @@
       };
     } catch (e) { show(panel, e.message, 'error'); }
   }
+  // S1.12.03: expiring links that let an outside party upload files into this case.
+  const linksUrl = id => '/api/v1/cases/' + encodeURIComponent(String(id)) + '/submission-links';
+  function linkRows(items) {
+    if (!items.length) return '<p class="hint">No submission links yet.</p>';
+    return '<ul style="margin:6px 0 0 18px">' + items.map(l => `<li>${esc(l.used_files)} of ${esc(l.max_files)} files · expires ${esc(String(l.expires_at).slice(0, 16).replace('T', ' '))} UTC · ` +
+      (l.active ? `active <button class="secondary" type="button" data-revoke-link="${esc(l.id)}">Revoke</button>` : (l.revoked_at ? 'revoked' : 'closed')) + '</li>').join('') + '</ul>';
+  }
+  async function loadLinks(id, panel) {
+    let box = panel.querySelector('[data-role="links"]');
+    if (!box) {
+      box = document.createElement('div');
+      box.dataset.role = 'links';
+      box.style.marginTop = '12px';
+      panel.append(box);
+    }
+    try {
+      const d = await api(linksUrl(id));
+      box.innerHTML = '<h3 style="margin:0 0 4px">Evidence submission links</h3><p class="hint">Let a victim or their adviser upload files into this case without an account. Files arrive labelled as unverified.</p>' +
+        linkRows(d.items || []) + '<form data-role="link-form" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">' +
+        '<select class="field" data-role="hours" aria-label="Link expires after"><option value="24">Expires in 1 day</option><option value="72" selected>3 days</option><option value="336">14 days</option></select>' +
+        '<select class="field" data-role="files" aria-label="Files allowed"><option>1</option><option selected>5</option><option>20</option></select>' +
+        '<input class="field" data-role="instructions" maxlength="1000" placeholder="Instructions for the person (optional)">' +
+        '<button type="submit">Create link</button></form><div class="message hidden" data-role="link-msg"></div>';
+      box.querySelectorAll('[data-revoke-link]').forEach(b => b.addEventListener('click', async () => {
+        b.disabled = true;
+        try { await api(linksUrl(id) + '/' + encodeURIComponent(b.dataset.revokeLink), {method: 'DELETE'}); await loadLinks(id, panel); } catch (e) { b.disabled = false; }
+      }));
+      const form = box.querySelector('[data-role="link-form"]');
+      form.onsubmit = async ev => {
+        ev.preventDefault();
+        const m = box.querySelector('[data-role="link-msg"]');
+        try {
+          const r = await api(linksUrl(id), {method: 'POST', body: JSON.stringify({expires_hours: Number(form.querySelector('[data-role="hours"]').value),
+            max_files: Number(form.querySelector('[data-role="files"]').value), instructions: form.querySelector('[data-role="instructions"]').value})});
+          await loadLinks(id, panel);
+          const m2 = box.querySelector('[data-role="link-msg"]');
+          m2.className = 'message success';
+          m2.textContent = r.note + ' ' + location.origin + r.path;
+        } catch (e) { m.className = 'message error'; m.textContent = e.message; }
+      };
+    } catch (e) { box.innerHTML = ''; }
+  }
+
   function install() {
     ensurePanel();
     const currentOpen = globalThis.openCase;
@@ -65,7 +109,7 @@
       globalThis.openCase = wrapped;
     }
   }
-  globalThis.caseMembersUi = {url, rows};
+  globalThis.caseMembersUi = {url, rows, linksUrl, linkRows};
   if (typeof document !== 'undefined') {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install, {once: true});
     else install();

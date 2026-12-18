@@ -214,7 +214,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P2",
-          "next": "S1.12.02 client workspace access; S1.12.03 expiring evidence submission links",
+          "next": "S1.12.02 client workspace access",
           "subtasks": [
             {
               "id": "S1.12.01",
@@ -233,9 +233,9 @@
             {
               "id": "S1.12.03",
               "title": "Expiring evidence submission links",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-18: app/submission_links.py: case owner/assignee/editor creates a link (1 hour to 14 days, 1-20 files, revocable; secret shown once, only SHA-256 stored); public page /submit keeps the secret in the URL fragment and sends it in a header (no-referrer); GET/POST /api/v1/public/evidence-submissions reveal only instructions, expiry and files remaining; uploads reuse the analyst upload checks (size, type, malware, organisation storage) via evidence_vault.store_evidence_upload, are labelled unverified external submissions attributed to the link, consent required, 20 uploads per hour per client; case events for create, revoke and each submission; links panel in the case view. Tests: backend/tests/test_submission_links.py, scripts/tests/case_members_ui.test.cjs",
+              "next": "Owner production check: create a link and upload a test file from another browser"
             },
             {
               "id": "S1.12.04",
@@ -10340,7 +10340,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 26.97,
     "subtasks": 329,
-    "subtask_weighted_completion_pct": 6.6,
+    "subtask_weighted_completion_pct": 6.78,
     "parent_status_counts": {
       "ACCEPTED": 60,
       "CODE COMPLETE": 43,
@@ -10349,8 +10349,8 @@
       "TESTING": 5
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 26,
-      "NOT STARTED": 286,
+      "CODE COMPLETE": 27,
+      "NOT STARTED": 285,
       "TESTING": 2,
       "IN PROGRESS": 15
     }

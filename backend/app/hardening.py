@@ -26,6 +26,7 @@ access_logger = logging.getLogger("amlpro.access")
 UNSAFE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 CSRF_EXEMPT_PATHS = {
     "/api/v1/public/share/view",
+    "/api/v1/public/evidence-submissions",  # expiring link secret in a header; no session cookie used
     "/api/v1/public/attribution-corrections",  # public form; no session, reviewed before anything changes
     "/api/v1/public/scam-reports",  # public form; no session, stored as UNVERIFIED  # unauthenticated read-only viewer; changes no user data
     "/api/v1/auth/login",
