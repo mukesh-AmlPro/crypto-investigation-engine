@@ -8,6 +8,7 @@ screened again and no provider is called. It holds:
   snapshot and (for deposits and withdrawals) the review policy version;
 - the analyst reviews (dispositions) of the same address or transaction that the investigator may see, each marked as
   recorded before or after the screening;
+- the investigator's recorded decisions on this screening (S7.21.08/.09) with their four-eyes approval state;
 - the scope and limits: a screening result is a lead to review, not proof; no direct match does not mean low risk; an
   incomplete check says what was not read.
 
@@ -32,7 +33,7 @@ from app.intel import screening_queue, transaction_screenings, transfer_screenin
 
 router = APIRouter(tags=["Address screening"])
 
-REPORT_VERSION = "kyt-report-1"
+REPORT_VERSION = "kyt-report-2"
 TITLE = "AMLPro KYT screening report"
 GENERAL_LIMITS = [
     "A screening result is a lead to review, not proof. It does not establish ownership, control or intent.",
@@ -115,11 +116,12 @@ def digest(report: dict) -> str:
     return hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()).hexdigest()
 
 
-def build(kind: str, row, reviews: list[dict], user: dict, generated_at: str) -> dict:
+def build(kind: str, row, reviews: list[dict], user: dict, generated_at: str, decisions: list[dict] | None = None) -> dict:
     """The report for one saved screening. Pure apart from its inputs: used by the endpoint and the tests."""
     section, limits, _ = screening_section(kind, row)
     report = {"title": TITLE, "report_version": REPORT_VERSION, "generated_at": generated_at,
               "generated_by": str(user.get("email") or ""), "screening": section, "analyst_reviews": reviews,
+              "risk_decisions": decisions or [],
               "limitations": GENERAL_LIMITS + limits,
               "verification": "content_sha256 is the SHA-256 of this report as canonical JSON (keys sorted, no spaces) "
                               "with content_sha256 set to an empty string.",
@@ -149,6 +151,9 @@ def to_csv(report: dict) -> str:
     for i, review in enumerate(report["analyst_reviews"], 1):
         for key, value in review.items():
             w.writerow(["analyst_review", f"{i}.{key}", _cell("" if value is None else value)])
+    for i, decision in enumerate(report.get("risk_decisions") or [], 1):
+        for key, value in decision.items():
+            w.writerow(["risk_decision", f"{i}.{key}", _cell("" if value is None else value)])
     for i, text in enumerate(report["limitations"], 1):
         w.writerow(["limitation", str(i), _cell(text)])
     return out.getvalue()
@@ -165,7 +170,9 @@ def kyt_report(kind: Literal["address", "transaction", "deposit", "withdrawal"],
     if row is None:
         raise HTTPException(status_code=404, detail="Saved screening not found")
     _, _, subject = screening_section(kind, row)
-    report = build(kind, row, _reviews(row["network"], subject, row["created_at"], user), user, generated_at)
+    from app.intel import kyt_decisions
+    report = build(kind, row, _reviews(row["network"], subject, row["created_at"], user), user, generated_at,
+                   kyt_decisions.for_screening(kind, row["id"], user))
     body = json.dumps(report, indent=2, ensure_ascii=False) if format == "json" else to_csv(report)
     file_sha256 = hashlib.sha256(body.encode()).hexdigest()
     with connect() as db:  # fail closed: no audit record, no download
@@ -173,7 +180,8 @@ def kyt_report(kind: Literal["address", "transaction", "deposit", "withdrawal"],
                      tenant_id=str(user.get("tenant_id") or "default"),
                      details={"format": format, "result": row["status"], "network": row["network"],
                               "content_sha256": report["content_sha256"], "file_sha256": file_sha256,
-                              "analyst_reviews": len(report["analyst_reviews"])})
+                              "analyst_reviews": len(report["analyst_reviews"]),
+                              "risk_decisions": len(report["risk_decisions"])})
     media = "application/json" if format == "json" else "text/csv; charset=utf-8"
     return Response(body, media_type=media, headers={
         "Content-Disposition": f'attachment; filename="amlpro-kyt-{kind}-{row["id"][:8]}.{format}"',
