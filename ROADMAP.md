@@ -8,11 +8,11 @@ Expanded V2 strategy and acceptance gates: [V2 mission](docs/roadmap/V2_MISSION.
 
 100 researched future-crypto-crime features mapped to existing granular tracker IDs: [feature coverage crosswalk](docs/roadmap/FUTURE_THREAT_FEATURE_COVERAGE.md).
 
-## Overall: 49.81% ▓▓▓▓▓░░░░░
+## Overall: 50.09% ▓▓▓▓▓░░░░░
 
 Monochrome progress bars and percentages; status labels indicate verification stage.
 
-ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 51 · IN PROGRESS: 35 · BLOCKED: 0 · NOT STARTED: 60 · total items: 211
+ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 52 · IN PROGRESS: 35 · BLOCKED: 0 · NOT STARTED: 59 · total items: 211
 
 Percentages are calculated from status weights, not estimated: NOT STARTED = 0.00%, IN PROGRESS = 30.00%, BLOCKED = 0.00%, CODE COMPLETE = 60.00%, TESTING = 80.00%, ACCEPTED = 100.00%. Code being complete is not the same as being accepted: ACCEPTED needs CI tests plus a production check with real data.
 
@@ -21,7 +21,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | Wave | Meaning | Items | Progress | Stage |
 |---|---|---|---|---|
 | v1 | Original roadmap: built and accepted in production. | 59 | 100.00% ▓▓▓▓▓▓▓▓▓▓ | Done (accepted in production) |
-| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 152 | 30.33% ▓▓▓░░░░░░░ | Building |
+| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 152 | 30.72% ▓▓▓░░░░░░░ | Building |
 
 ## Sections
 
@@ -35,7 +35,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | [S6 AMLPro Monitor](#s6) | 72.11% ▓▓▓▓▓▓▓░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 59.23% ▓▓▓▓▓▓░░░░ | Building | 6 | 1 | 11 | 1 | 0 | 0 |
 | [S7 AMLPro Risk](#s7) | 47.39% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 24.38% ▓▓░░░░░░░░ | Started | 7 | 0 | 5 | 3 | 0 | 8 |
 | [S8 AMLPro Cases and workspace](#s8) | 44.50% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 26.00% ▓▓▓░░░░░░░ | Started | 5 | 0 | 5 | 3 | 0 | 7 |
-| [S9 AMLPro Assistant and LLM engine](#s9) | 54.29% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 36.00% ▓▓▓▓░░░░░░ | Building | 4 | 0 | 6 | 0 | 0 | 4 |
+| [S9 AMLPro Assistant and LLM engine](#s9) | 58.57% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 42.00% ▓▓▓▓░░░░░░ | Building | 4 | 0 | 7 | 0 | 0 | 3 |
 | [S10 OSINT engine](#s10) | 30.00% ▓▓▓░░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 18.33% ▓▓░░░░░░░░ | Started | 3 | 0 | 2 | 0 | 0 | 9 |
 | [S11 Admin control centre](#s11) | 57.78% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 24.00% ▓▓░░░░░░░░ | Started | 4 | 0 | 1 | 2 | 0 | 2 |
 | [S12 Website, design and legal](#s12) | 51.67% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 37.86% ▓▓▓▓░░░░░░ | Building | 4 | 1 | 5 | 5 | 0 | 3 |
@@ -482,7 +482,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S8.20.06 | v2 | P2 | ↳ Message-level evidence fingerprinting | **NOT STARTED** | — | Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
 
 <a id="s9"></a>
-## S9 AMLPro Assistant and LLM engine: 54.29% · v1 100.00% · v2 36.00% (Building)
+## S9 AMLPro Assistant and LLM engine: 58.57% · v1 100.00% · v2 42.00% (Building)
 
 | ID | Wave | Priority | Item | Status | Evidence | Next step | Expanded V2 acceptance / UI requirements |
 |---|---|---|---|---|---|---|---|
@@ -512,7 +512,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S9.13.02 | v2 | P0 | ↳ False attribution detection | **CODE COMPLETE** | 2026-12-18: llm.validate removes any AI sentence that attributes an address or funds to an entity (belongs to, owned/controlled/operated by, attributed/linked to, wallet of …) the cited evidence items do not name, lists them as attributions_removed, and flags other capitalised names absent from the cited items; the case AI panel shows the removals. Tests: backend/tests/test_false_attribution.py, scripts/tests/test_caseai_ui.cjs | Owner production check with a hosted free-tier model, once one is configured | — |
 | S9.13.03 | v2 | P0 | ↳ Uncertainty explanation | **CODE COMPLETE** | 2026-12-18: llm.uncertainty builds, from stored case records only and without any model, the list of what a case does not establish (unverified findings, hypotheses, automated findings, missing sanctions data, wallets with no attribution label - unknown is not low risk -, missing investigation snapshots, no source evidence, no decision, partial free-source coverage); returned with the AI summary and the deterministic handover and shown as 'What is not established'. Tests: backend/tests/test_uncertainty.py, scripts/tests/test_caseai_ui.cjs | Owner production check: open a case handover and confirm the section | — |
 | S9.13.04 | v2 | P0 | ↳ Analyst feedback rule improvement | **CODE COMPLETE** | 2026-12-18: analysts rate each deterministic AI check (missing number or name, removed attribution, instruction-like evidence) right or wrong from the case AI panel (POST /api/v1/case-ai/{case}/feedback, case access required, audited); the Super Admin sees per-rule right/wrong counts, false-alarm share and recent wrong examples (GET /api/v1/admin/ai-feedback). Rules change only through a reviewed code change. Tests: backend/tests/test_ai_feedback.py, scripts/tests/test_caseai_ui.cjs | Owner production check: rate one check and see it in the admin summary | — |
-| S9.14 | v2 | P1 | Guided investigator workflow and report quality review | **NOT STARTED** | — | Evidence gap checklist, cross-tool next actions, contradiction/hypothesis review, analyst-approved case summary and deterministic low-cost fallback; read-only. | — |
+| S9.14 | v2 | P1 | Guided investigator workflow and report quality review | **CODE COMPLETE** | 2026-12-18: app/report_quality.py fixed (no AI) checklist per case: subject, linked evidence, file integrity, conclusions backed by verified-fact notes, decision and reviewer sign-off, open hypotheses, sanctions list freshness, secrets/personal identifiers in notes, overdue deadlines; pass/warn/fail with next actions; never blocks export; 'Report quality review' panel at the top of the case view. Tests: backend/tests/test_report_quality.py | Owner production check | — |
 | S9.14.01 | v2 | P1 | ↳ Investigation checklist | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
 | S9.14.02 | v2 | P1 | ↳ Alternative hypotheses | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
 | S9.14.03 | v2 | P1 | ↳ Report quality review | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. Benchmark extension (Chain Trace Labs): Pre-release report quality checker. | — |

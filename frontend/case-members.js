@@ -41,6 +41,7 @@
       loadTasks(id, panel);
       loadTime(id, panel);
       loadRedaction(id, panel);
+      loadQuality(id, panel);
       panel.querySelectorAll('[data-remove-member]').forEach(b => b.addEventListener('click', async () => {
         b.disabled = true;
         try { await api(url(id) + '/' + encodeURIComponent(b.dataset.removeMember), {method: 'DELETE'}); await load(id); }
@@ -274,6 +275,19 @@
     } catch (e) { box.innerHTML = ''; }
   }
 
+  // S9.14: fixed quality checklist before sharing a report.
+  function qualityHtml(d) {
+    const mark = {pass: 'OK', warn: 'Check', fail: 'Fix'};
+    return `<h3 style="margin:0 0 4px">Report quality review · ${esc(mark[d.overall] || d.overall)}</h3><ul style="margin:2px 0 0 18px">` +
+      (d.checks || []).map(c => `<li><b>${esc(mark[c.status] || c.status)}</b> ${esc(c.finding)}${c.next_action ? ' <span class="hint">→ ' + esc(c.next_action) + '</span>' : ''}</li>`).join('') +
+      `</ul><p class="hint">${esc(d.note || '')}</p>`;
+  }
+  async function loadQuality(id, panel) {
+    let box = panel.querySelector('[data-role="quality"]');
+    if (!box) { box = document.createElement('div'); box.dataset.role = 'quality'; box.style.marginTop = '12px'; panel.prepend(box); }
+    try { box.innerHTML = qualityHtml(await api('/api/v1/cases/' + encodeURIComponent(String(id)) + '/quality-review')); } catch (e) { box.innerHTML = ''; }
+  }
+
   function install() {
     ensurePanel();
     setTimeout(loadMyClientCases, 1500);
@@ -289,7 +303,7 @@
       globalThis.openCase = wrapped;
     }
   }
-  globalThis.caseMembersUi = {url, rows, linksUrl, linkRows, clientHtml, hypHtml, taskHtml, timeHtml};
+  globalThis.caseMembersUi = {url, rows, linksUrl, linkRows, clientHtml, hypHtml, taskHtml, timeHtml, qualityHtml};
   if (typeof document !== 'undefined') {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install, {once: true});
     else install();

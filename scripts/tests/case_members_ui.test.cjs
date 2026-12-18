@@ -67,3 +67,12 @@ test('tasks panel marks overdue legal deadlines and offers done only for open ta
   assert.match(html, /overdue<\/b> <button[^>]*data-task-done="t1"/);
   assert.doesNotMatch(html, /data-task-done="t2"/);
 });
+
+test('quality review lists checks with plain labels and next actions', () => {
+  const ctx = {};
+  ctx.globalThis = ctx;
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../../frontend/case-members.js'), 'utf8'), ctx);
+  const html = ctx.caseMembersUi.qualityHtml({overall: 'fail', note: 'n', checks: [{status: 'fail', finding: '<x>', next_action: 'Add evidence'}]});
+  assert.match(html, /Report quality review · Fix/);
+  assert.match(html, /<b>Fix<\/b> &lt;x&gt; <span class="hint">→ Add evidence/);
+});
