@@ -17,3 +17,14 @@ def test_each_endpoint_gets_one_reason():
     assert got == {"cex": "service", "mix": "mixer", "bad": "risk_endpoint", "err": "history_unavailable", "held": "not_moved_complete",
                    "part": "not_moved_partial", "far": "hop_limit", "cut": "budget"}
     assert r["artificial_endpoints"] == 4 and "does not show where the funds finally are" in r["note"]
+
+
+def test_path_evidence_lists_each_hop():
+    from app.intel.dead_ends import path_evidence
+    t = {"edges": [{"from": "S", "to": "A", "tx_hash": "h1", "amount": "5", "asset": "ETH", "timestamp": "2"},
+                   {"from": "S", "to": "A", "tx_hash": "h0", "amount": "1", "asset": "ETH", "timestamp": "1"},
+                   {"from": "A", "to": "X", "tx_hash": "h2", "amount": "4", "asset": "ETH", "timestamp": "3"}],
+         "exposures": [{"address": "X", "path": ["S", "A", "X"]}]}
+    path_evidence(t, max_edges_per_hop=1)
+    steps = t["exposures"][0]["path_evidence"]
+    assert [s["transfers"][0]["tx_hash"] for s in steps] == ["h0", "h2"] and steps[0]["more"] == 1

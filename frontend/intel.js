@@ -217,6 +217,14 @@ function exposureBreakdownHtml(b) {
   return '<p class="hint"><b>Direct exposure by value</b></p>' + table(['Direction', 'Asset', 'Denominator', 'Share by category'], rows) + winHtml +
     `<p class="hint">${esc(b.note)}</p>`;
 }
+// S3.15.04: the transfers behind each hop of an exposure path
+function pathEvidenceHtml(x) {
+  const st = x.path_evidence || [];
+  if (!st.length) return '';
+  return '<details><summary class="hint">Transfers on this path</summary>' + st.map((s, i) => `<div class="hint">Hop ${i + 1}: ${esc(short(s.from))} → ${esc(short(s.to))}: ` +
+    (s.transfers.length ? s.transfers.map(t => `${txLink(G.network, t.tx_hash)} ${esc(t.amount)} ${esc(t.asset)}`).join(', ') : 'no transfer recorded') +
+    (s.more ? ` (+${esc(s.more)} more)` : '') + '</div>').join('') + '</details>';
+}
 // S3.22: first funder and exchange endpoints
 function fundingHtml(p) {
   const f = p.first_funder, ex = p.exchange_endpoints || [];
@@ -1089,7 +1097,7 @@ function recordReconciliationHtml(r) {
 function renderTraceTables(t) {
   if ($('gPathExplanation')) $('gPathExplanation').innerHTML = pathExplanationHtml(t.path_explanation);
   if ($('gLanded')) $('gLanded').innerHTML = landedHtml(t.destinations);
-  $('gExposure').innerHTML = t.exposures.length ? table(['Address', 'Exposure', 'Hop', 'Reason', 'Path'], t.exposures.map(x => [addrLink(G.network, x.address), `<span class="badge b-bad">${esc(x.exposure)}</span>`, x.hop, esc(x.sanctions + (x.labels.length ? ' · ' + x.labels.join(', ') : '')), esc((x.path || []).map(short).join(' → '))]))
+  $('gExposure').innerHTML = t.exposures.length ? table(['Address', 'Exposure', 'Hop', 'Reason', 'Path'], t.exposures.map(x => [addrLink(G.network, x.address), `<span class="badge b-bad">${esc(x.exposure)}</span>`, x.hop, esc(x.sanctions + (x.labels.length ? ' · ' + x.labels.join(', ') : '')), esc((x.path || []).map(short).join(' → ')) + pathEvidenceHtml(x)]))
     : `<p class="hint">No sanctioned or high-risk-labelled address reached${t.summary.sanctions_dataset ? '' : ' (no sanctions dataset loaded — screening incomplete)'}. No match does not mean safe.</p>`;
   const de = t.dead_ends;
   if (de && de.endpoints.length) $('gExposure').insertAdjacentHTML('beforeend', '<details class="mt"><summary class="hint"><b>Why the trace stops</b> (' +
