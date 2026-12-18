@@ -1091,6 +1091,12 @@ function renderTraceTables(t) {
   if ($('gLanded')) $('gLanded').innerHTML = landedHtml(t.destinations);
   $('gExposure').innerHTML = t.exposures.length ? table(['Address', 'Exposure', 'Hop', 'Reason', 'Path'], t.exposures.map(x => [addrLink(G.network, x.address), `<span class="badge b-bad">${esc(x.exposure)}</span>`, x.hop, esc(x.sanctions + (x.labels.length ? ' · ' + x.labels.join(', ') : '')), esc((x.path || []).map(short).join(' → '))]))
     : `<p class="hint">No sanctioned or high-risk-labelled address reached${t.summary.sanctions_dataset ? '' : ' (no sanctions dataset loaded — screening incomplete)'}. No match does not mean safe.</p>`;
+  const de = t.dead_ends;
+  if (de && de.endpoints.length) $('gExposure').insertAdjacentHTML('beforeend', '<details class="mt"><summary class="hint"><b>Why the trace stops</b> (' +
+    `${esc(de.endpoints.length)} endpoints, ${esc(de.artificial_endpoints)} only because of limits or missing history)</summary>` +
+    table(['Endpoint', 'Hop', 'Reason', 'Next step'], de.endpoints.slice(0, 100).map(x => [addrLink(G.network, x.address), x.hop,
+      esc(x.reason.replace(/_/g, ' ')) + (x.labels.length ? ` <span class="hint">${x.labels.map(esc).join(', ')}</span>` : ''), esc(x.next_step)])) +
+    `<p class="hint">${esc(de.note)}</p></details>`);
   const cp = t.completeness;
   $('gGapBadge').textContent = cp ? `${cp.gap_count} gap(s)` : '—'; $('gGapBadge').className = 'badge ' + (cp && cp.gap_count ? 'b-warn' : 'b-ok');
   $('gGaps').innerHTML = !cp ? '<p class="hint">Gap check is available for new traces.</p>' :
