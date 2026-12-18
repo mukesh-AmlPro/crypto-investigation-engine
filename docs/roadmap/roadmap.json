@@ -7761,10 +7761,11 @@
         {
           "id": "S9.12",
           "title": "Alert triage and victim guidance",
-          "status": "NOT STARTED",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Safe response checklist, evidence preservation and multilingual explanations"
+          "next": "Owner review of the checklist wording; production check of the triage button and /report guidance",
+          "evidence": "2026-12-18: app/intel/alert_triage.py fixed (no AI) triage checklists for every monitoring alert type (why, verify first, do not, preserve, escalate) at GET /api/v1/monitoring/alerts/{id}/triage with the alert's visibility rules and a 'How to triage' button in Monitoring; public safe-response checklist GET /api/v1/public/victim-guidance (stop sending, secure accounts, preserve evidence, official reports, recovery-scam warning) shown on /report. English only per owner decision 2026-12-17. Tests: backend/tests/test_alert_triage.py (a test fails if a new alert type has no checklist)"
         },
         {
           "id": "S9.13",
@@ -8274,17 +8275,17 @@
         {
           "id": "S11.6",
           "title": "Quality metrics: time to first finding, trace accuracy, alert latency, false-positive rate, monitoring reliability",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P2",
-          "next": "Collect from audit and alerts; admin page",
+          "next": "S11.6.02 capacity limits register; S11.6.03 rule effectiveness dashboard",
           "subtasks": [
             {
               "id": "S11.6.01",
               "title": "Accuracy and false-positive registers",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-18: app/intel/alert_outcomes.py: analysts record confirmed / false_positive (reason required) / undetermined per alert (PUT /api/v1/monitoring/alerts/{id}/outcome, audited with the previous value; buttons in the alert triage panel); Super Admin false-positive register GET /api/v1/admin/quality/alert-outcomes per alert type with a rate only after 5 judged alerts; alert latency already measured by S6.12 and AI answer accuracy by S9.13.04. Tests: backend/tests/test_alert_outcomes.py",
+              "next": "Owner production check after real alerts have outcomes"
             },
             {
               "id": "S11.6.02",
@@ -10335,21 +10336,21 @@
     "updated": "2026-12-18",
     "total_entries": 540,
     "parent_tasks": 211,
-    "parent_weighted_completion_pct": 46.82,
+    "parent_weighted_completion_pct": 47.25,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 26.18,
+    "v2_parent_weighted_completion_pct": 26.78,
     "subtasks": 329,
-    "subtask_weighted_completion_pct": 6.05,
+    "subtask_weighted_completion_pct": 6.23,
     "parent_status_counts": {
       "ACCEPTED": 60,
-      "CODE COMPLETE": 41,
-      "IN PROGRESS": 34,
-      "NOT STARTED": 71,
+      "CODE COMPLETE": 42,
+      "IN PROGRESS": 35,
+      "NOT STARTED": 69,
       "TESTING": 5
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 23,
-      "NOT STARTED": 289,
+      "CODE COMPLETE": 24,
+      "NOT STARTED": 288,
       "TESTING": 2,
       "IN PROGRESS": 15
     }

@@ -32,4 +32,15 @@
     } catch { msg.hidden = false; msg.className = 'msg err'; msg.textContent = 'Could not reach AMLPro. Please try again.'; }
     finally { btn.disabled = false; }
   });
+  // S9.12: safe-response checklist for people who think they were scammed.
+  fetch('/api/v1/public/victim-guidance', {credentials: 'omit'}).then(r => r.json()).then(g => {
+    const box = document.getElementById('victimGuidance');
+    if (!box || !g || !Array.isArray(g.steps)) return;
+    const h = document.createElement('h2'); h.textContent = g.title; box.append(h);
+    const ol = document.createElement('ol'); ol.style.margin = '6px 0 8px 20px';
+    g.steps.forEach(step => { const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = step.title + ': ';
+      li.append(b, document.createTextNode(step.text)); ol.append(li); });
+    const p = document.createElement('p'); p.className = 'muted'; p.textContent = g.limits;
+    box.append(ol, p); box.hidden = false;
+  }).catch(() => {});
 })();
