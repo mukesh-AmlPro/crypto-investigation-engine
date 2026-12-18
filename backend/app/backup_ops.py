@@ -67,11 +67,19 @@ class BackupSpaceLimit(RuntimeError):
 
 def max_total_bytes() -> int:
     """Zero-spend ceiling (S1.16) for all kept backups together, so backups never fill the free volume.
-    Default 2 GiB (AMLPRO_BACKUP_MAX_TOTAL_BYTES)."""
+    Default 2 GiB (AMLPRO_BACKUP_MAX_TOTAL_BYTES), but never more than AMLPRO_BACKUP_MAX_VOLUME_SHARE (default 40%)
+    of the disk the database lives on: a small volume (for example 500 MB) is not filled by backups."""
     try:
-        return max(1, int(os.getenv("AMLPRO_BACKUP_MAX_TOTAL_BYTES", str(2 * 1024 ** 3))))
+        configured = max(1, int(os.getenv("AMLPRO_BACKUP_MAX_TOTAL_BYTES", str(2 * 1024 ** 3))))
     except ValueError:
-        return 2 * 1024 ** 3
+        configured = 2 * 1024 ** 3
+    try:
+        import shutil
+        from app.db import database_path
+        share = min(0.9, max(0.05, float(os.getenv("AMLPRO_BACKUP_MAX_VOLUME_SHARE", "0.4"))))
+        return max(1, min(configured, int(shutil.disk_usage(database_path().parent).total * share)))
+    except (OSError, ValueError):
+        return configured
 
 
 def size_bytes(path: Path) -> int:
