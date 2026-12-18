@@ -6442,10 +6442,10 @@
         {
           "id": "S8.14",
           "title": "Evidence manifest and selective disclosure",
-          "status": "NOT STARTED",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Redaction, offline verification, export manifest and authorised sharing",
+          "next": "Owner production check",
           "subtasks": [
             {
               "id": "S8.14.01",
@@ -6455,7 +6455,8 @@
               "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
             }
           ],
-          "acceptance_expansion_2026_12_13": "Verify consistent database/evidence snapshots with SHA-256 manifests; preserve model versions, risk history, cases, audits and provenance. Test encrypted restore/recovery, reject tampering, and keep keys separate from backup payloads."
+          "acceptance_expansion_2026_12_13": "Verify consistent database/evidence snapshots with SHA-256 manifests; preserve model versions, risk history, cases, audits and provenance. Test encrypted restore/recovery, reject tampering, and keep keys separate from backup payloads.",
+          "evidence": "2026-12-18: app/evidence_manifest.py: investigator selects evidence files; manifest lists only those (optionally with names withheld) with size, SHA-256, upload time and a fresh integrity check; content hash and Ed25519 signature (same key and /verify-report as reports) for offline verification; redaction preview (S8.17.05) covers text redaction; 'Evidence manifest' panel in the case view. Tests: backend/tests/test_evidence_manifest.py"
         },
         {
           "id": "S8.15",
@@ -10343,16 +10344,16 @@
     "updated": "2026-12-18",
     "total_entries": 540,
     "parent_tasks": 211,
-    "parent_weighted_completion_pct": 50.38,
+    "parent_weighted_completion_pct": 50.66,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 31.12,
+    "v2_parent_weighted_completion_pct": 31.51,
     "subtasks": 329,
     "subtask_weighted_completion_pct": 9.15,
     "parent_status_counts": {
       "ACCEPTED": 60,
-      "CODE COMPLETE": 53,
+      "CODE COMPLETE": 54,
       "IN PROGRESS": 35,
-      "NOT STARTED": 58,
+      "NOT STARTED": 57,
       "TESTING": 5
     },
     "subtask_status_counts": {
