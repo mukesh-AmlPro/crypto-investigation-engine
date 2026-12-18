@@ -230,6 +230,10 @@ function fundingHtml(p) {
     table(['Address', 'Exchange', 'Deposits from wallet', 'Withdrawals to wallet', 'Label confidence'],
       ex.map(x => [addrLink(p.network, x.address), esc(x.exchange.join(', ')), x.deposits_from_wallet, x.withdrawals_to_wallet,
         `<span class="badge ${x.confidence === 'high' ? '' : 'b-warn'}">${esc(x.confidence)}</span> <span class="hint">${esc(x.basis)}</span>`]));
+  const dp = (p.destination_priority || {}).destinations || [];
+  if (dp.length) h += '<details><summary class="hint"><b>Where to look next</b> (outgoing destinations in order of work)</summary>' +
+    table(['Destination', 'Points', 'Why', 'Transfers', 'Last sent'], dp.map(x => [addrLink(p.network, x.address), x.points,
+      x.reasons.map(esc).join('<br>'), x.transfers, esc(fmtTime(x.last_sent))])) + `<p class="hint">${esc(p.destination_priority.note)}</p></details>`;
   return h;
 }
 // S7.17.01: the workspace's own review policy
@@ -238,6 +242,12 @@ function policyCheckHtml(c) {
   return `<p><b>Your policy (${esc(String(c.jurisdiction).toUpperCase())}, v${esc(c.policy_version)}):</b> ` +
     (c.review_required ? `<span class="badge b-warn">Review required</span> <span class="hint">${c.reasons.map(esc).join('; ')}</span>`
       : '<span class="badge">No review trigger</span>') + ` <span class="hint">${esc(c.note)}</span></p>`;
+}
+// S7.20.02: check a recipient for address poisoning before this wallet pays it
+function recipientCheckHtml() {
+  return '<details class="mt"><summary class="hint"><b>Before paying from this wallet: check the recipient</b></summary><div class="formrow mt">' +
+    '<input class="field address" id="wRcAddr" placeholder="Recipient address" maxlength="130" style="flex:1" aria-label="Recipient address">' +
+    '<button class="btn secondary" type="button" id="wRcBtn">Check recipient</button></div><div id="wRcOut" aria-live="polite"></div></details>';
 }
 // S7.16.04: the workspace's own risk-tier list (raises attention only)
 function workspaceTierHtml(t) {
@@ -299,12 +309,23 @@ function renderWallet(p) {
       : `<span class="${sancClass(ex.classification)}">${esc(ex.classification)}</span>`) + `</p>` +
     (ex.direct_sanctioned.length ? table(['Counterparty', 'Result', 'Entity'], ex.direct_sanctioned.map(d => [addrLink(p.network, d.address), esc(d.classification), esc(d.entities.join(', '))])) : '') +
     (ex.direct_high_risk.length ? '<p class="hint">High-risk labelled counterparties:</p>' + table(['Counterparty', 'Labels'], ex.direct_high_risk.map(d => [addrLink(p.network, d.address), esc(d.labels.join(', '))])) : '') +
-    policyCheckHtml(p.policy_check) + fundingHtml(p) + exposureBreakdownHtml(p.exposure_breakdown) + workspaceTierHtml(p.workspace_risk_tier) +
+    policyCheckHtml(p.policy_check) + fundingHtml(p) + exposureBreakdownHtml(p.exposure_breakdown) + workspaceTierHtml(p.workspace_risk_tier) + recipientCheckHtml() +
     `<p class="hint">${esc(ex.indirect)}</p>` +
     (p.trace_exposure ? renderTraceExposure(p.network, p.trace_exposure) :
       '<button class="btn secondary" type="button" id="wTraceExposure">Calculate indirect exposure (2-hop trace)</button><p class="hint">Optional additional public-source history queries. This does not establish ownership or complete history.</p>') +
     '<div id="wFreeze" aria-live="polite"></div>';
   if (!p.trace_exposure) $('wTraceExposure').addEventListener('click', () => investigateWallet(p.network, p.address, 2));
+  $('wRcBtn').addEventListener('click', async () => {
+    const b = $('wRcBtn'), rcp = $('wRcAddr').value.trim();
+    if (!rcp) return notify('Paste the address you are about to pay.', 'error');
+    b.disabled = true;
+    try { const r = await api(`/api/v1/intel/recipient-check/${encodeURIComponent(p.network)}/${encodeURIComponent(p.address)}?recipient=${encodeURIComponent(rcp)}`);
+      $('wRcOut').innerHTML = `<p><span class="badge ${r.warnings.length ? 'b-bad' : ''}">${esc(r.verdict)}</span></p>` +
+        r.warnings.map(w => `<div class="ind on"><b>${esc(w.severity)}</b> ${esc(w.text)}${w.resembles ? ' <span class="mono">' + w.resembles.map(esc).join(', ') + '</span>' : ''}</div>`).join('') +
+        r.notes.map(n => `<p class="hint">${esc(n)}</p>`).join('') + `<p class="hint">${esc(r.note)}</p>`; }
+    catch (err) { notify(err.message, 'error'); }
+    finally { b.disabled = false; }
+  });
   $('wTierSave').addEventListener('click', async () => {
     const b = $('wTierSave'); b.disabled = true;
     try { await api('/api/v1/intel/risk-tiers', {method: 'POST', body: JSON.stringify({network: p.network, address: p.address, tier: $('wTierSel').value, reason: $('wTierReason').value})});

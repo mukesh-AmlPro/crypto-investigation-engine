@@ -2577,8 +2577,8 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Graph templates with attached graph evidence; owner production check",
-          "evidence": "2026-12-18: app/intel/funding.py first_funder(): sender of the earliest incoming transfer, called 'first funder' only when the full history was read, otherwise 'earliest funder in the sample'; with tx hash, amount, labels and sanctions result; shown on the wallet page. Tests: backend/tests/test_funding.py; 2026-12-18: source and use of funds by risk category per asset with stated denominators and 30/90/365-day windows (S7.16 exposure_breakdown, PRs #593/#600), shown on every wallet profile; 2026-12-18: funding.exchange_endpoints(): exchange-labelled counterparties with deposit/withdrawal counts, assets and a label confidence (high: officially confirmed/independently verified or 2+ sources; medium: stated medium/high confidence; low otherwise) with its basis; never lowers risk. Tests: backend/tests/test_funding.py; 2026-12-18: existing — USER-ADDED NOTE labels are workspace-private (tenant-scoped, not used for risk, never exported by S10.13 STIX sharing); workspace risk tiers (S7.16.04) add private policy tags",
+          "next": "S3.22.06 graph templates; owner production check",
+          "evidence": "2026-12-18: app/intel/funding.py first_funder(): sender of the earliest incoming transfer, called 'first funder' only when the full history was read, otherwise 'earliest funder in the sample'; with tx hash, amount, labels and sanctions result; shown on the wallet page. Tests: backend/tests/test_funding.py; 2026-12-18: source and use of funds by risk category per asset with stated denominators and 30/90/365-day windows (S7.16 exposure_breakdown, PRs #593/#600), shown on every wallet profile; 2026-12-18: funding.exchange_endpoints(): exchange-labelled counterparties with deposit/withdrawal counts, assets and a label confidence (high: officially confirmed/independently verified or 2+ sources; medium: stated medium/high confidence; low otherwise) with its basis; never lowers risk. Tests: backend/tests/test_funding.py; 2026-12-18: existing — USER-ADDED NOTE labels are workspace-private (tenant-scoped, not used for risk, never exported by S10.13 STIX sharing); workspace risk tiers (S7.16.04) add private policy tags; 2026-12-18: funding.destination_priority(): outgoing destinations ranked as a work order with every point listed (value share, sanctions/high-risk label, exchange endpoint, unidentified, recency); explicitly not a risk score; 'Where to look next' on the wallet page. Tests: test_destination_priority_explains_points",
           "subtasks": [
             {
               "id": "S3.22.01",
@@ -2625,9 +2625,9 @@
             {
               "id": "S3.22.07",
               "title": "Destination investigation priority",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-18: funding.destination_priority(): outgoing destinations ranked as a work order with every point listed (value share, sanctions/high-risk label, exchange endpoint, unidentified, recency); explicitly not a risk score; 'Where to look next' on the wallet page. Tests: test_destination_priority_explains_points",
+              "next": "Owner production check"
             }
           ]
         }
@@ -5982,10 +5982,10 @@
         {
           "id": "S7.20",
           "title": "Public recipient and transaction safety assessment",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Evidence-backed warnings and no-known-risk disclaimer; address/transaction scope only",
+          "next": "S7.20.01 token impersonation on transactions; owner production check",
           "subtasks": [
             {
               "id": "S7.20.01",
@@ -5997,11 +5997,12 @@
             {
               "id": "S7.20.02",
               "title": "Recipient address-poisoning safety",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-18: app/intel/recipient_check.py + GET /api/v1/intel/recipient-check/{network}/{address}?recipient=: warns when the recipient copies the first/last 4 characters of a past recipient, appeared only via zero-value/dust transfers, matches sanctions or a high-risk label; notes a never-paid recipient; 'no known risk does not mean safe'; counts as one wallet search; 'Check the recipient' on the wallet page. Tests: backend/tests/test_recipient_check.py",
+              "next": "Owner production check"
             }
-          ]
+          ],
+          "evidence": "2026-12-18: app/intel/recipient_check.py + GET /api/v1/intel/recipient-check/{network}/{address}?recipient=: warns when the recipient copies the first/last 4 characters of a past recipient, appeared only via zero-value/dust transfers, matches sanctions or a high-risk label; notes a never-paid recipient; 'no known risk does not mean safe'; counts as one wallet search; 'Check the recipient' on the wallet page. Tests: backend/tests/test_recipient_check.py"
         },
         {
           "id": "S7.21",
@@ -10307,21 +10308,21 @@
     "updated": "2026-12-18",
     "total_entries": 540,
     "parent_tasks": 211,
-    "parent_weighted_completion_pct": 56.49,
+    "parent_weighted_completion_pct": 56.64,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 39.61,
+    "v2_parent_weighted_completion_pct": 39.8,
     "subtasks": 329,
-    "subtask_weighted_completion_pct": 13.16,
+    "subtask_weighted_completion_pct": 13.53,
     "parent_status_counts": {
       "ACCEPTED": 60,
       "CODE COMPLETE": 72,
-      "IN PROGRESS": 40,
-      "NOT STARTED": 34,
+      "IN PROGRESS": 41,
+      "NOT STARTED": 33,
       "TESTING": 5
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 62,
-      "NOT STARTED": 250,
+      "CODE COMPLETE": 64,
+      "NOT STARTED": 248,
       "TESTING": 2,
       "IN PROGRESS": 15
     }

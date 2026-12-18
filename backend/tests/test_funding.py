@@ -28,3 +28,16 @@ def test_exchange_endpoint_confidence():
                   "assets": ["ETH"], "confidence": "low", "basis": "one low-confidence or unverified source"}]
     assert endpoint_confidence(labels["cex"] + [{"category": "exchange", "source": "s2"}])[0] == "high"
     assert endpoint_confidence([{"category": "exchange", "source": "s", "confidence": "medium"}])[0] == "medium"
+
+
+def test_destination_priority_explains_points():
+    from app.intel.funding import destination_priority
+    items = ITEMS + [_t("out", "anon", "2026-03-01T00:00:00Z", "h5"), _t("out", "mix", "2026-02-01T00:00:00Z", "h6")]
+    r = destination_priority(items, A, {"cex": [{"category": "exchange", "source": "s"}], "mix": [{"category": "mixer"}]}, {})
+    order = [d["address"] for d in r["destinations"]]
+    assert order[0] == "cex" and set(order) == {"cex", "anon", "mix"} and r["of"] == 3
+    cex = r["destinations"][0]
+    assert cex["points"] == 20 + 20 + 10 and any("exchange endpoint" in x for x in cex["reasons"])
+    mix = next(d for d in r["destinations"] if d["address"] == "mix")
+    assert any("high-risk label: mixer" in x for x in mix["reasons"]) and "not a risk score" in r["note"]
+    assert destination_priority(ITEMS[:2], A, {}, {})["destinations"] == []
