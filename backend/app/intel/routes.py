@@ -156,6 +156,38 @@ async def fund_models(network: str = NET, address: str = Path(..., min_length=2,
         raise HTTPException(status_code=404, detail=str(exc))
 
 
+@router.get("/dossier/{network}/{address}")
+async def counterparty_dossier(network: str = NET, address: str = Path(..., min_length=2, max_length=130),
+                               counterparty: str = Query(..., min_length=2, max_length=130), pages: int = Query(default=2, ge=1, le=6),
+                               user=Depends(get_current_user)):
+    """S7.22.06: one counterparty of a wallet, investigated in one view (one wallet search)."""
+    from app.chains.validation import validate
+    from app.intel import dossier, risk_tiers
+    from app.intel.entity_groups import groups_for
+    try:
+        counterparty = validate(network, counterparty)
+    except InvalidAddress as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    tenant = user.get("tenant_id", "default")
+    reservation = reserve_search(user, "wallet_searches")
+    try:
+        profile = await _guard(build_profile(network, address, pages, tenant))
+    except Exception:
+        finish_search(reservation, False)
+        raise
+    finish_search(reservation, True)
+    out = dossier.build(profile.get("transfers") or [], profile.get("address") or address, counterparty)
+    with connect() as db:
+        labels = labels_for(db, network, [counterparty], tenant).get(counterparty, [])
+        out["counterparty_facts"] = {
+            "labels": [{k: l.get(k) for k in ("label", "category", "classification", "source", "source_url")} for l in labels],
+            "sanctions": sanctions.screen_address(db, network, counterparty).get("classification"),
+            "workspace_tier": (risk_tiers.tiers_for(db, tenant, network, [counterparty]).get(counterparty) or {}).get("tier"),
+            "entity_groups": groups_for(db, tenant, network, counterparty)}
+    out["coverage"] = profile.get("coverage")
+    return out
+
+
 @router.get("/recipient-check/{network}/{address}")
 async def recipient_check(network: str = NET, address: str = Path(..., min_length=2, max_length=130),
                           recipient: str = Query(..., min_length=2, max_length=130), user=Depends(get_current_user)):
