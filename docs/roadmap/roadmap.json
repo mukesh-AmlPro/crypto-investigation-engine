@@ -145,67 +145,11 @@
         {
           "id": "S1.11",
           "title": "Export audit: every PDF/JSON/CSV export logged with who, what and when",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Audit event on each export; show in case history",
-          "active_execution": {
-            "agent_id": "/root/backend_s28",
-            "role": "Backend Engineering",
-            "branch": "feat/s1-11-client-export-audit",
-            "latest_commit": "08f5c52a5d7b172dfe0566d5de32b397110abe24",
-            "pr_url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/418",
-            "agent_active": false,
-            "activity": "PR #418 exact head 08f5c52a5d7b172dfe0566d5de32b397110abe24: Linux and Windows each passed 1,137 tests/1 warning. Frontend syntax/UI, security, browser-security, commercial, and configured-public/all-registered/Tier-1 BTC/ETH/TRON checks passed. Provider-key checks were skipped because no provider secrets are configured. PR remains unmerged; S1.11 remains IN PROGRESS and is not accepted.",
-            "stage": "All configured exact-head checks passed; awaiting review and authorized integration",
-            "workflow_runs": [
-              {
-                "id": 49012115463,
-                "name": "AMLPro Trace Backend Tests",
-                "status": "completed",
-                "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49012115463"
-              },
-              {
-                "id": 49012115474,
-                "name": "AMLPro Live Network Smoke Checks",
-                "status": "completed",
-                "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49012115474"
-              },
-              {
-                "id": 49012115547,
-                "name": "AMLPro Frontend Syntax Checks",
-                "status": "completed",
-                "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49012115547"
-              },
-              {
-                "id": 49012115462,
-                "name": "AMLPro Commercial Entitlements Tests",
-                "status": "completed",
-                "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49012115462"
-              },
-              {
-                "id": 49012115469,
-                "name": "AMLPro Browser Security Check",
-                "status": "completed",
-                "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49012115469"
-              },
-              {
-                "id": 49012115484,
-                "name": "AMLPro Security Checks",
-                "status": "completed",
-                "conclusion": "success",
-                "url": "https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49012115484"
-              }
-            ],
-            "verified_at": "2026-12-12 18:55:19 UTC",
-            "stale": true
-          },
-          "evidence": "[PR #410](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/410) covers server wallet CSV audit. Draft [PR #418](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/418), exact head `08f5c52a5d7b172dfe0566d5de32b397110abe24`, adds authenticated, CSRF-protected audit metadata for browser-generated JSON/CSV/PNG without sending file contents, wallet/transaction rows, filename or credentials. Linux backend passed 1,137 tests/1 warning including four new cases; frontend, security, browser and commercial checks passed. Windows backend and configured-source/live checks are running. Client assertions cannot prove browser persistence. S1.11 remains IN PROGRESS and is not accepted. 2026-12-16 latest PR reconciliation: PR #410 remains open/unmerged at `0255cc52d83b7541e45a7f70a726c7ff9a9802e5`; all six exact-head workflows pass (backend 49002773682, commercial 49002773577, frontend 49002773549, browser 49002773569, live 49002773598, security 49002773617). Status remains IN PROGRESS pending overall S1.11 scope and review. 2026-12-16 exact-head CI refresh for PR #418 (08f5c52a5d7b172dfe0566d5de32b397110abe24): browser success (run 49012115469), security success (run 49012115484), live network success (run 49012115474), backend success (run 49012115463), frontend success (run 49012115547), commercial success (run 49012115462). Current exact-head audit 2026-12-17: PR #410 (https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/410) head 0255cc52d83b7541e45a7f70a726c7ff9a9802e5, base main, state open, merged false; CI 6/6 passed. [run 49002773682](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49002773682): success; [run 49002773577](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49002773577): success; [run 49002773549](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49002773549): success; [run 49002773569](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49002773569): success; [run 49002773598](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49002773598): success; [run 49002773617](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49002773617): success.",
+          "next": "Owner production check: download a case report and an evidence file, then open the case and confirm both appear under Export history",
+          "evidence": "2026-12-18: every server-side case export now writes a case event (who, what, when) in the same transaction, also chained in the audit log: case reports (report_generated), signed evidence manifests, evidence dependency graph GraphML downloads (new export_generated) and evidence file downloads after the integrity check (new evidence_file_downloaded); on-screen JSON views are not counted as exports. GET /api/v1/cases/{id}/exports lists them newest first with format, reference and SHA-256 under the same case access rules (owner, editor, reviewer; outsiders 404); the case panel shows Export history. Wallet PDF/CSV, history, canvas, investigation and backup exports were already audited; browser-generated JSON/CSV/PNG via #418, wallet CSV via #410. Tests: backend/tests/test_case_exports.py, scripts/tests/case_members_ui.test.cjs. Earlier record: [PR #410](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/410) covers server wallet CSV audit. Draft [PR #418](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/418), exact head `08f5c52a5d7b172dfe0566d5de32b397110abe24`, adds authenticated, CSRF-protected audit metadata for browser-generated JSON/CSV/PNG without sending file contents, wallet/transaction rows, filename or credentials. Linux backend passed 1,137 tests/1 warning including four new cases; frontend, security, browser and commercial checks passed. Windows backend and configured-source/live checks a…",
           "acceptance_expansion_2026_12_13": "Audit Super Admin complete-backup downloads, permitted filtered CSV/JSON exports, restore requests and verification; record actor, scope, dataset permission decision, checksum and outcome. Never export secrets or encryption keys."
         },
         {
@@ -10353,15 +10297,15 @@
     "updated": "2026-12-18",
     "total_entries": 540,
     "parent_tasks": 211,
-    "parent_weighted_completion_pct": 53.79,
+    "parent_weighted_completion_pct": 53.93,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 35.86,
+    "v2_parent_weighted_completion_pct": 36.05,
     "subtasks": 329,
     "subtask_weighted_completion_pct": 10.06,
     "parent_status_counts": {
       "ACCEPTED": 60,
-      "CODE COMPLETE": 65,
-      "IN PROGRESS": 35,
+      "CODE COMPLETE": 66,
+      "IN PROGRESS": 34,
       "NOT STARTED": 46,
       "TESTING": 5
     },
