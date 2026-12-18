@@ -40,14 +40,14 @@ Progress is status-weighted from stable task IDs; it is not a product accuracy o
 
 | Register | Total | Weighted completion | Accepted | Testing | Code complete | In progress | Blocked | Not started |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Parent tasks | 211 | 47.39% | 60 | 5 | 43 | 34 | 0 | 69 |
+| Parent tasks | 211 | 47.54% | 60 | 5 | 44 | 33 | 0 | 69 |
 | V1 parents | 59 | 100.00% | 59 | 0 | 0 | 0 | 0 | 0 |
-| V2 parents | 152 | 26.97% | 1 | 5 | 43 | 34 | 0 | 69 |
-| Subtasks | 329 | 6.96% | 0 | 2 | 28 | 15 | 0 | 284 |
+| V2 parents | 152 | 27.17% | 1 | 5 | 44 | 33 | 0 | 69 |
+| Subtasks | 329 | 7.14% | 0 | 2 | 29 | 15 | 0 | 283 |
 
 | Section | Parent tasks | Parent weighted completion | Subtasks | Subtask weighted completion |
 |---|---:|---:|---:|---:|
-| S1 | 17 | 64.71% | 15 | 16.00% |
+| S1 | 17 | 66.47% | 15 | 20.00% |
 | S2 | 16 | 62.50% | 13 | 38.46% |
 | S3 | 22 | 45.45% | 25 | 3.20% |
 | S4 | 15 | 43.33% | 26 | 1.15% |
