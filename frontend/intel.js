@@ -688,6 +688,10 @@ async function investigateTx(network, hash) {
     $('txRiskText').textContent = (t.risk.explanation || '') + ' ' + (t.risk.disclaimer || '');
     renderTxSummary(t);
     renderTransactionAssistant(t.assistant);
+    const ts = t.token_safety;
+    if (ts && ts.warnings.length) $('txAssistant').insertAdjacentHTML('afterbegin', '<div class="notice"><b>Possible fake token</b>' +
+      ts.warnings.map(w => `<p>${esc(w.text)} <span class="mono">${esc(w.contract || '')}</span>${w.issuer_listed && w.issuer_listed.length ? ' · issuer lists: <span class="mono">' + w.issuer_listed.map(esc).join(', ') + '</span>' : ''}</p>`).join('') +
+      `<p class="hint">${esc(ts.note)}</p></div>`);
     if (globalThis.riskHistoryUi && typeof globalThis.riskHistoryUi.attachTransaction === 'function') {
       globalThis.riskHistoryUi.attachTransaction(t);
     }
