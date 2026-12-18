@@ -1012,14 +1012,14 @@
           "wave": "v2",
           "priority": "P0",
           "next": "Continue provider failover and permitted caching; isolate live provider latency from transaction and trace verification.",
-          "evidence": "[PR #403](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/403), exact head `6833bec7fc8f8eadb87c3e46afbbea4f1f83900d`: Linux and Windows each 1,137 passed/1 warning; frontend, security, browser, commercial, all-registered-network and configured-source checks passed. Tier-1 failed because Ethereum history timed out at 60,001 ms and the dependent transaction lookup had no hash; Ethereum trace passed in 45,003 ms, and BTC/TRON checks passed. Provider failover and permitted caching remain open. 2026-12-16 exact-head CI refresh for PR #403 (6833bec7fc8f8eadb87c3e46afbbea4f1f83900d): commercial success (run 48996132822), browser success (run 48996132661), frontend success (run 48996132642), security success (run 48996132650), backend success (run 48996132651), live network failure (run 48996132658).; Merged to main 2026-12-17 via integration #492/#493: #403; CI and full backend/UI suites green",
+          "evidence": "[PR #403](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/403), exact head `6833bec7fc8f8eadb87c3e46afbbea4f1f83900d`: Linux and Windows each 1,137 passed/1 warning; frontend, security, browser, commercial, all-registered-network and configured-source checks passed. Tier-1 failed because Ethereum history timed out at 60,001 ms and the dependent transaction lookup had no hash; Ethereum trace passed in 45,003 ms, and BTC/TRON checks passed. Provider failover and permitted caching remain open. 2026-12-16 exact-head CI refresh for PR #403 (6833bec7fc8f8eadb87c3e46afbbea4f1f83900d): commercial success (run 48996132822), browser success (run 48996132661), frontend success (run 48996132642), security success (run 48996132650), backend success (run 48996132651), live network failure (run 48996132658).; Merged to main 2026-12-17 via integration #492/#493: #403; CI and full backend/UI suites green; 2026-12-18: S2.12.01 incremental transaction synchronisation merged (see subtask)",
           "subtasks": [
             {
               "id": "S2.12.01",
               "title": "Incremental transaction synchronisation",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-18: backend/app/intel/history_sync.py keeps the normalised public transfers already read for an address (newest first, at most 2,000, for AMLPRO_HISTORY_SYNC_DAYS, default 7) and on the next sync reads from the newest page only until it reaches a transfer it already holds (at most 5 pages), then merges; an expired copy is refreshed in full and a gap replaces the copy instead of joining across it. GET /api/v1/intel/history-sync/{network}/{address} (metered, admission-controlled). Tests: backend/tests/test_history_sync.py",
+              "next": "Use the synced copy in wallet profiles and monitoring; owner production check"
             }
           ],
           "verified_checkpoints": [
@@ -10336,7 +10336,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 24.8,
     "subtasks": 329,
-    "subtask_weighted_completion_pct": 5.5,
+    "subtask_weighted_completion_pct": 5.68,
     "parent_status_counts": {
       "ACCEPTED": 60,
       "CODE COMPLETE": 39,
@@ -10345,8 +10345,8 @@
       "TESTING": 5
     },
     "subtask_status_counts": {
-      "NOT STARTED": 292,
-      "CODE COMPLETE": 20,
+      "NOT STARTED": 291,
+      "CODE COMPLETE": 21,
       "TESTING": 2,
       "IN PROGRESS": 15
     }
