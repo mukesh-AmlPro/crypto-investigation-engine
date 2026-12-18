@@ -138,6 +138,7 @@ safe-transaction-mainnet.safe.global
 safe-transaction-optimism.safe.global
 safe-transaction-polygon.safe.global
 safebrowsing.googleapis.com
+sanctionslist.fcdo.gov.uk
 sanctionslist.ofac.treas.gov
 sanctionslistservice.ofac.treas.gov
 scroll-rpc.publicnode.com
@@ -167,6 +168,7 @@ worldchain-mainnet.explorer.alchemy.com
 worldchain-mainnet.g.alchemy.com
 www.blockcypher.com
 www.blockscout.com
+www.gov.uk
 www.mintscan.io
 www.subscan.io
 www.trongrid.io

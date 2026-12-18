@@ -72,6 +72,7 @@ from app.capacity_limits import router as capacity_limits_router
 from app.submission_links import router as submission_links_router, public_router as submission_public_router
 from app.api_sandbox import router as api_sandbox_router
 from app.case_clients import router as case_clients_router, client_router as client_cases_router
+from app.intel.uk_sanctions import router as uk_sanctions_router
 from app.platform_settings import router as settings_router
 from app.case_management import router as case_router, initialize_case_store
 from app.auth import router as auth_router, initialize_auth_store
@@ -231,6 +232,7 @@ app.include_router(submission_public_router)
 app.include_router(api_sandbox_router)
 app.include_router(case_clients_router)
 app.include_router(client_cases_router)
+app.include_router(uk_sanctions_router)
 app.include_router(scam_admin_router)
 app.include_router(evidence_router)
 app.include_router(case_router)
