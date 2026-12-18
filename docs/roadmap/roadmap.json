@@ -6010,7 +6010,7 @@
           "wave": "v2",
           "priority": "P0",
           "next": "Wallet, transaction, deposit and withdrawal screening with explainable factors, source/use categories, screening history, unknown-vs-low, case evidence, disposition and API quotas.",
-          "evidence": "#406 f14fc627 covers the unknown-result presentation for wallet and transaction screening. Broader KYT integration remains open. 2026-12-16 current-head verification: PR #406 remains open/draft at `f14fc627012fc1b5e5cf0137eb37f750ef6c2fe1`; all six exact-head workflows pass (backend 49122659808, live 49122659784, frontend 49122659816, commercial 49122659773, security 49122659718, browser 49122659730). PR remains unmerged; broader KYT integration remains open. Status unchanged. 2026-12-18: S7.21.13 risk-ranked screening queue merged, with saved address screening history (see subtask); 2026-12-18: S7.21.12 bulk screening from CSV and documents merged (see subtask); 2026-12-18: S7.21.02 transaction screening history and transaction-level result merged (see subtask); 2026-12-18: S7.21.06 saved screenings added to cases as evidence (see subtask)",
+          "evidence": "#406 f14fc627 covers the unknown-result presentation for wallet and transaction screening. Broader KYT integration remains open. 2026-12-16 current-head verification: PR #406 remains open/draft at `f14fc627012fc1b5e5cf0137eb37f750ef6c2fe1`; all six exact-head workflows pass (backend 49122659808, live 49122659784, frontend 49122659816, commercial 49122659773, security 49122659718, browser 49122659730). PR remains unmerged; broader KYT integration remains open. Status unchanged. 2026-12-18: S7.21.13 risk-ranked screening queue merged, with saved address screening history (see subtask); 2026-12-18: S7.21.12 bulk screening from CSV and documents merged (see subtask); 2026-12-18: S7.21.02 transaction screening history and transaction-level result merged (see subtask); 2026-12-18: S7.21.06 saved screenings added to cases as evidence (see subtask); 2026-12-18: S7.21.03 deposit screening and S7.21.04 withdrawal screening merged (see subtasks)",
           "subtasks": [
             {
               "id": "S7.21.01",
@@ -6029,16 +6029,16 @@
             {
               "id": "S7.21.03",
               "title": "Deposit screening",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-18: backend/app/intel/transfer_screenings.py POST /api/v1/intel/screen/deposit takes the transaction and the customer's deposit address, confirms from the transaction source that the address receives funds in it (422 otherwise), and screens the distinct senders (all UTXO inputs; never the deposit address itself or coinbase) with their most recent ~50 transfers, at most 5 senders; more senders, an unreadable sender history or no attributable sender give Insufficient Data, never No Direct Match. The deposit result is the most serious sender result (queue order, no new score) with review_required when it is a finding, incomplete, or a screened address or its direct counterparties carry a category the workspace review policy always reviews (S7.17.01). Saved append-only, private to the investigator (GET /api/v1/intel/screen/transfer/history), senders added to the screening queue; failed lookups are not charged or saved; a save failure never hides the result. UI: 'Deposit and withdrawal screening' card on the Screening page (frontend/screening-transfer.js). Tests: backend/tests/test_transfer_screenings.py, scripts/tests/test_screening_transfer_ui.cjs. Not covered: earlier hops of the funds, case linking of transfer screenings",
+              "next": "Owner production check: screen one known deposit transaction with your deposit address and confirm the senders, received amount and saved history"
             },
             {
               "id": "S7.21.04",
               "title": "Withdrawal screening",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-18: backend/app/intel/transfer_screenings.py POST /api/v1/intel/screen/withdrawal screens the destination before funds are sent: sanctions data and labelled intelligence, its most recent ~50 transfers and, when they could be read, indirect exposure within two hops. Same review rule as deposits (finding, incomplete check or a policy always-review category); the answer says 'Review before releasing this withdrawal' or that no review is required and that this is not clearance. AMLPro never blocks or releases funds. A history outage gives Insufficient Data and is not charged. Saved append-only with the policy version and sanctions snapshot; listed by direction, network and address. Tests: backend/tests/test_transfer_screenings.py, scripts/tests/test_screening_transfer_ui.cjs",
+              "next": "Owner production check: screen one withdrawal destination and confirm the result, review answer and saved history"
             },
             {
               "id": "S7.21.05",
@@ -10311,7 +10311,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 39.41,
     "subtasks": 329,
-    "subtask_weighted_completion_pct": 11.7,
+    "subtask_weighted_completion_pct": 12.07,
     "parent_status_counts": {
       "ACCEPTED": 60,
       "CODE COMPLETE": 72,
@@ -10320,8 +10320,8 @@
       "TESTING": 5
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 54,
-      "NOT STARTED": 258,
+      "CODE COMPLETE": 56,
+      "NOT STARTED": 256,
       "TESTING": 2,
       "IN PROGRESS": 15
     }

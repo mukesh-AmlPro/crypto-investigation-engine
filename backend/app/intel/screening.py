@@ -24,7 +24,7 @@ from app.chains.validation import InvalidAddress
 from app.db import connect
 from app.intel import sanctions
 from app.intel import document_addresses, org_lists, risk_rules, screening_queue, transaction_screenings
-from app.intel import screening_case_evidence
+from app.intel import screening_case_evidence, transfer_screenings
 from app.intel.labels import labels_for
 from app.entitlements import reserve as reserve_search, finish as finish_search
 
@@ -34,6 +34,7 @@ router.include_router(screening_queue.router)
 router.include_router(document_addresses.router)
 router.include_router(transaction_screenings.router)
 router.include_router(screening_case_evidence.router)
+router.include_router(transfer_screenings.router)
 METHODOLOGY = "screening-0.1"
 ILLICIT = {"sanctioned", "scam", "ransomware", "darknet", "hack", "mixer", "law-enforcement-seizure"}
 VERIFIED = {"OFFICIALLY CONFIRMED", "INDEPENDENTLY VERIFIED"}
