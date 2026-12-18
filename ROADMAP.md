@@ -8,11 +8,11 @@ Expanded V2 strategy and acceptance gates: [V2 mission](docs/roadmap/V2_MISSION.
 
 100 researched future-crypto-crime features mapped to existing granular tracker IDs: [feature coverage crosswalk](docs/roadmap/FUTURE_THREAT_FEATURE_COVERAGE.md).
 
-## Overall: 52.37% ▓▓▓▓▓░░░░░
+## Overall: 52.65% ▓▓▓▓▓░░░░░
 
 Monochrome progress bars and percentages; status labels indicate verification stage.
 
-ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 60 · IN PROGRESS: 35 · BLOCKED: 0 · NOT STARTED: 51 · total items: 211
+ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 61 · IN PROGRESS: 35 · BLOCKED: 0 · NOT STARTED: 50 · total items: 211
 
 Percentages are calculated from status weights, not estimated: NOT STARTED = 0.00%, IN PROGRESS = 30.00%, BLOCKED = 0.00%, CODE COMPLETE = 60.00%, TESTING = 80.00%, ACCEPTED = 100.00%. Code being complete is not the same as being accepted: ACCEPTED needs CI tests plus a production check with real data.
 
@@ -21,7 +21,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | Wave | Meaning | Items | Progress | Stage |
 |---|---|---|---|---|
 | v1 | Original roadmap: built and accepted in production. | 59 | 100.00% ▓▓▓▓▓▓▓▓▓▓ | Done (accepted in production) |
-| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 152 | 33.88% ▓▓▓░░░░░░░ | Building |
+| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 152 | 34.28% ▓▓▓░░░░░░░ | Building |
 
 ## Sections
 
@@ -38,7 +38,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | [S9 AMLPro Assistant and LLM engine](#s9) | 58.57% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 42.00% ▓▓▓▓░░░░░░ | Building | 4 | 0 | 7 | 0 | 0 | 3 |
 | [S10 OSINT engine](#s10) | 34.29% ▓▓▓░░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 23.33% ▓▓░░░░░░░░ | Started | 3 | 0 | 3 | 0 | 0 | 8 |
 | [S11 Admin control centre](#s11) | 71.11% ▓▓▓▓▓▓▓░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 48.00% ▓▓▓▓▓░░░░░ | Building | 4 | 0 | 3 | 2 | 0 | 0 |
-| [S12 Website, design and legal](#s12) | 51.67% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 37.86% ▓▓▓▓░░░░░░ | Building | 4 | 1 | 5 | 5 | 0 | 3 |
+| [S12 Website, design and legal](#s12) | 55.00% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 42.14% ▓▓▓▓░░░░░░ | Building | 4 | 1 | 6 | 5 | 0 | 2 |
 | [S13 Knowledge and research programme](#s13) | 20.00% ▓▓░░░░░░░░ | — | 20.00% ▓▓░░░░░░░░ | Started | 0 | 0 | 2 | 4 | 0 | 6 |
 
 ## Deferred by the owner (not counted in the percentages)
@@ -592,7 +592,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S11.9.05 | v2 | P1 | ↳ Agency productivity analytics | **NOT STARTED** | — | Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
 
 <a id="s12"></a>
-## S12 Website, design and legal: 51.67% · v1 100.00% · v2 37.86% (Building)
+## S12 Website, design and legal: 55.00% · v1 100.00% · v2 42.14% (Building)
 
 | ID | Wave | Priority | Item | Status | Evidence | Next step | Expanded V2 acceptance / UI requirements |
 |---|---|---|---|---|---|---|---|
@@ -634,9 +634,9 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S12.18.05 | v2 | P0 | ↳ 2D optional 3D | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
 | S12.18.06 | v2 | P0 | ↳ Empty error states | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
 | S12.18.07 | v2 | P0 | ↳ Keyboard shortcuts | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
-| S12.19 | v2 | P1 | Membership discovery, onboarding and transparent product limits | **NOT STARTED** | — | Task-specific first-run onboarding, free/trial/paid capability comparison, demo and reports, usage meters, billing/cancellation terms when approved, no premature paid launch and four-month free plan. | — |
-| S12.19.01 | v2 | P1 | ↳ Membership comparison | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. Benchmark extension (Chain Trace Labs): Detailed membership comparison matrix. | — |
-| S12.19.02 | v2 | P1 | ↳ Onboarding | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
+| S12.19 | v2 | P1 | Membership discovery, onboarding and transparent product limits | **CODE COMPLETE** | — | Owner production check; billing and cancellation terms only when a paid launch is approved | — |
+| S12.19.01 | v2 | P1 | ↳ Membership comparison | **CODE COMPLETE** | 2026-12-18: public /plans page and GET /api/v1/public/plans: Free and Pro with live monthly limits from the enforcement table, same tools on both, no checkout or prices (operator assigns Pro); linked from the home footer; tests backend/tests/test_membership.py | Owner production check | — |
+| S12.19.02 | v2 | P1 | ↳ Onboarding | **CODE COMPLETE** | 2026-12-18: GET /api/v1/onboarding first-run checklist (two-step sign-in, first wallet search, first case, first watch, first report) marked from the user's own records; 'Getting started' line on the Cases page until complete; tests backend/tests/test_membership.py | Owner production check | — |
 | S12.20 | v2 | P0 | Cross-tool accessibility, performance and browser-quality gates | **IN PROGRESS** | #411 2795590f adds local and CI browser coverage for keyboard navigation in the public product tour. Authenticated cross-tool flows remain open. 2026-12-16 current-head reconciliation: PR #411 remains open/draft/unmerged at exact head `9b8d49ada3fc73b7f8f06e00463b55cec6b97f42`. All six workflows pass: backend 49685045094, frontend 49685044746, security 49685044852, browser 49685044571, commercial 49685044821, live 49685045162. Local tour tests passed 13/13; cross-tool authenticated user journeys and production verification remain. Status stays IN PROGRESS. Live PR reconciliation 2026-12-17: PR #411 remains open/draft/unmerged at exact head a67da93ae23377a793374998b1268f4e8c201fd0; all six hosted workflows passed on this head. Authenticated cross-tool flows and production verification remain outstanding. | Playwright investigation-to-case flow, tablet/mobile/desktop, keyboard and contrast tests, reduced-motion fallback, real-vs-demo labelling, graph scalability and web-vitals budgets. | — |
 | S12.20.01 | v2 | P0 | ↳ Mobile | **IN PROGRESS** | #411 2795590f local Chrome verified all eight tour tabs, focus and panel visibility at 360 px. 2026-12-16 current-head reconciliation: PR #411 exact head `9b8d49ada3fc73b7f8f06e00463b55cec6b97f42` remains open/unmerged; six hosted workflows pass (backend 49685045094, frontend 49685044746, security 49685044852, browser 49685044571, commercial 49685044821, live 49685045162). The 13-test tour suite is green; full authenticated workflow coverage and production acceptance remain. Live PR reconciliation 2026-12-17: PR #411 remains open/unmerged at exact head a67da93ae23377a793374998b1268f4e8c201fd0; all six hosted workflows passed on this head. Full authenticated mobile workflow coverage and production acceptance remain outstanding. | Extend browser coverage to authenticated investigation and case workflows. | — |
 | S12.20.02 | v2 | P0 | ↳ Tablet | **IN PROGRESS** | #411 2795590f local Chrome verified all eight tour tabs, focus and panel visibility at 768 px. 2026-12-16 current-head reconciliation: PR #411 exact head `9b8d49ada3fc73b7f8f06e00463b55cec6b97f42` remains open/unmerged; six hosted workflows pass (backend 49685045094, frontend 49685044746, security 49685044852, browser 49685044571, commercial 49685044821, live 49685045162). The 13-test tour suite is green; full authenticated workflow coverage and production acceptance remain. Live PR reconciliation 2026-12-17: PR #411 remains open/unmerged at exact head a67da93ae23377a793374998b1268f4e8c201fd0; all six hosted workflows passed on this head. Full authenticated tablet workflow coverage and production acceptance remain outstanding. | Extend browser coverage to authenticated investigation and case workflows. | — |
@@ -683,7 +683,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 
 Separate acceptance tracking; no double counting in parent weighted scores. NOT STARTED means granular verification not recorded, not proof of absent code. Preserve parent evidence and require applicable child acceptance before parent acceptance.
 
-Tracked subfeatures: 329 · verification progress: 9.70%
+Tracked subfeatures: 329 · verification progress: 10.06%
 
 Every granular task is listed **inline beneath its V2 parent task** in the corresponding S1–S13 section above; the index below links to each section.
 
