@@ -10266,11 +10266,11 @@
         {
           "id": "S13.12",
           "title": "Address intelligence database: 50 lakh (5 million) minimum, 1 crore (10 million) target unique identities",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Import only sources with verified rights (e.g. BitcoinHeist CC BY 4.0, rows are not unique addresses); deduplicate per network; count observed, attributed, sanctioned and unknown separately; milestones 1 lakh, 5 lakh, 10 lakh, 50 lakh, 1 crore; measure storage and query cost before each step; no paid services.",
-          "evidence": "Owner instruction packages 'Database Integration', 'BitcoinHeist Integration' and 'Database Expansion'; plan in docs/roadmap/ENHANCEMENT_AND_10M_ADDRESS_TARGET.md; rights review in docs/DATA_SOURCES.md"
+          "next": "Run the import in production and record exact counts; permission emails to Padua and Princeton authors (owner); next free sources for the address count",
+          "evidence": "Owner instruction packages 'Database Integration', 'BitcoinHeist Integration' and 'Database Expansion'; plan in docs/roadmap/ENHANCEMENT_AND_10M_ADDRESS_TARGET.md; rights review in docs/DATA_SOURCES.md; 2026-12-18: BitcoinHeist importer (app/intel/bitcoinheist.py): server downloads the UCI zip, keeps only ransomware-labelled rows, deduplicates per address, separates studies by label prefix (Montreal default; Padua and Princeton only by explicit owner choice, with licence status in each label), never stores 'white' rows; Super Admin import/status routes; tests backend/tests/test_bitcoinheist.py. Note: the 2.9M rows are mostly 'white' (unlabelled); only the ransomware-labelled subset becomes intelligence"
         }
       ]
     }
@@ -10338,16 +10338,16 @@
     "updated": "2026-12-18",
     "total_entries": 540,
     "parent_tasks": 211,
-    "parent_weighted_completion_pct": 47.96,
+    "parent_weighted_completion_pct": 48.1,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 27.76,
+    "v2_parent_weighted_completion_pct": 27.96,
     "subtasks": 329,
     "subtask_weighted_completion_pct": 7.14,
     "parent_status_counts": {
       "ACCEPTED": 60,
       "CODE COMPLETE": 45,
-      "IN PROGRESS": 34,
-      "NOT STARTED": 67,
+      "IN PROGRESS": 35,
+      "NOT STARTED": 66,
       "TESTING": 5
     },
     "subtask_status_counts": {
