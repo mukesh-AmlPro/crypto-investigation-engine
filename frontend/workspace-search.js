@@ -43,10 +43,22 @@
       '<input class="field" data-role="net" maxlength="40" placeholder="Network (optional)" aria-label="Network" style="width:150px">' +
       '<select class="field" data-role="status" aria-label="Case status"><option value="">Any status</option><option value="open">Open</option><option value="in_progress">In progress</option><option value="pending_review">Pending review</option><option value="closed">Closed</option></select>' +
       '<input class="field" type="date" data-role="from" aria-label="Created from"><input class="field" type="date" data-role="to" aria-label="Created to">' +
-      '<button type="submit">Search</button><button class="secondary" type="button" data-role="save">Save search</button></form>' +
+      '<button type="submit">Search</button><button class="secondary" type="button" data-role="ask" title="Reads the search box as a sentence, e.g. closed cases on tron after 2026-01-01 mentioning bridge">Read as sentence</button>' +
+      '<button class="secondary" type="button" data-role="save">Save search</button></form>' +
       '<div data-role="saved" style="margin-top:6px"></div><div data-role="out" aria-live="polite"></div>';
     host.prepend(card);
     card.querySelector('[data-role="form"]').addEventListener('submit', ev => { ev.preventDefault(); run(card, query(card)); });
+    // S9.5: rule-based reading of a sentence into filters; the filters used are shown above the results.
+    card.querySelector('[data-role="ask"]').addEventListener('click', async () => {
+      const out = card.querySelector('[data-role="out"]');
+      const text = card.querySelector('[data-role="q"]').value.trim();
+      if (text.length < 2) return;
+      try {
+        const d = await api('/api/v1/search/ask', {method: 'POST', body: JSON.stringify({text})});
+        out.innerHTML = `<p class="hint">Understood: ${esc((d.understood || []).join('; ') || 'nothing specific, searched the words')}. ${esc(d.note)}</p>` + resultsHtml(d);
+        out.querySelectorAll('[data-open-case]').forEach(b => b.addEventListener('click', () => { if (typeof openCase === 'function') openCase(b.dataset.openCase); }));
+      } catch (e) { out.innerHTML = `<div class="message error">${esc(e.message)}</div>`; }
+    });
     card.querySelector('[data-role="save"]').addEventListener('click', async () => {
       const name = (prompt('Name for this saved search:') || '').trim();
       if (!name) return;
