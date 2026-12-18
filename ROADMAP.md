@@ -8,11 +8,11 @@ Expanded V2 strategy and acceptance gates: [V2 mission](docs/roadmap/V2_MISSION.
 
 100 researched future-crypto-crime features mapped to existing granular tracker IDs: [feature coverage crosswalk](docs/roadmap/FUTURE_THREAT_FEATURE_COVERAGE.md).
 
-## Overall: 48.10% ▓▓▓▓▓░░░░░
+## Overall: 48.67% ▓▓▓▓▓░░░░░
 
 Monochrome progress bars and percentages; status labels indicate verification stage.
 
-ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 45 · IN PROGRESS: 35 · BLOCKED: 0 · NOT STARTED: 66 · total items: 211
+ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 47 · IN PROGRESS: 35 · BLOCKED: 0 · NOT STARTED: 64 · total items: 211
 
 Percentages are calculated from status weights, not estimated: NOT STARTED = 0.00%, IN PROGRESS = 30.00%, BLOCKED = 0.00%, CODE COMPLETE = 60.00%, TESTING = 80.00%, ACCEPTED = 100.00%. Code being complete is not the same as being accepted: ACCEPTED needs CI tests plus a production check with real data.
 
@@ -21,7 +21,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | Wave | Meaning | Items | Progress | Stage |
 |---|---|---|---|---|
 | v1 | Original roadmap: built and accepted in production. | 59 | 100.00% ▓▓▓▓▓▓▓▓▓▓ | Done (accepted in production) |
-| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 152 | 27.96% ▓▓▓░░░░░░░ | Started |
+| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 152 | 28.75% ▓▓▓░░░░░░░ | Started |
 
 ## Sections
 
@@ -36,7 +36,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | [S7 AMLPro Risk](#s7) | 47.39% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 24.38% ▓▓░░░░░░░░ | Started | 7 | 0 | 5 | 3 | 0 | 8 |
 | [S8 AMLPro Cases and workspace](#s8) | 41.50% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 22.00% ▓▓░░░░░░░░ | Started | 5 | 0 | 4 | 3 | 0 | 8 |
 | [S9 AMLPro Assistant and LLM engine](#s9) | 50.00% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 30.00% ▓▓▓░░░░░░░ | Building | 4 | 0 | 5 | 0 | 0 | 5 |
-| [S10 OSINT engine](#s10) | 21.43% ▓▓░░░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 8.33% ▓░░░░░░░░░ | Started | 3 | 0 | 0 | 0 | 0 | 11 |
+| [S10 OSINT engine](#s10) | 30.00% ▓▓▓░░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 18.33% ▓▓░░░░░░░░ | Started | 3 | 0 | 2 | 0 | 0 | 9 |
 | [S11 Admin control centre](#s11) | 57.78% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 24.00% ▓▓░░░░░░░░ | Started | 4 | 0 | 1 | 2 | 0 | 2 |
 | [S12 Website, design and legal](#s12) | 51.67% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 37.86% ▓▓▓▓░░░░░░ | Building | 4 | 1 | 5 | 5 | 0 | 3 |
 | [S13 Knowledge and research programme](#s13) | 10.00% ▓░░░░░░░░░ | — | 10.00% ▓░░░░░░░░░ | Started | 0 | 0 | 0 | 4 | 0 | 8 |
@@ -522,14 +522,14 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S9.14.07 | v2 | P1 | ↳ Counterparty due-diligence assistant | **NOT STARTED** | — | Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
 
 <a id="s10"></a>
-## S10 OSINT engine: 21.43% · v1 100.00% · v2 8.33% (Started)
+## S10 OSINT engine: 30.00% · v1 100.00% · v2 18.33% (Started)
 
 | ID | Wave | Priority | Item | Status | Evidence | Next step | Expanded V2 acceptance / UI requirements |
 |---|---|---|---|---|---|---|---|
 | S10.1 | v1 | — | Source registry with terms, personal-data note and on/off switch | **ACCEPTED** | Production 2026-12-12: /osint/sources lists 7 sources with terms and on/off state |  | — |
 | S10.2 | v1 | — | Domain and URL intelligence (RDAP, DNS, certificate transparency, Wayback) | **ACCEPTED** | Production 2026-12-12: domain lookup returns RDAP, DNS, certificates and archive (keyed sources show 'needs free key'); abuse.ch key added by the owner: URLhaus and ThreatFox answer in production 2026-12-12 (example.com shows 6 historical malware URLs, none online, which shows why the flag now warns that legitimate sites get abused) |  | — |
 | S10.4 | v2 | P1 | Threat intelligence in domain checks: URLhaus and ThreatFox (abuse.ch) | **ACCEPTED** | tests/test_osint.py; production 2026-12-12: both sources answered with the owner key | Check abuse.ch commercial terms before paid launch | — |
-| S10.5 | v2 | P2 | IP and ASN context (public, rate-limited) | **NOT STARTED** | — | Free RDAP/ASN source; never presented as identity | — |
+| S10.5 | v2 | P2 | IP and ASN context (public, rate-limited) | **CODE COMPLETE** | 2026-12-18: GET /api/v1/osint/ip (app/intel/osint.py) public RDAP network context: operator, range/CIDR, registration country, abuse contact; private/reserved IPs refused; per-user OSINT rate limit and audit; stated as network context, never identity; IP input in the OSINT tool. Tests: backend/tests/test_osint_ip.py | Owner production check with a public IP | — |
 | S10.6 | v2 | P2 | Company registry and adverse media from public sources (dated, with corrections) | **NOT STARTED** | — | Choose lawful sources; separate allegation, charge, conviction | — |
 | S10.6.01 | v2 | P2 | ↳ Public company due-diligence dossier | **NOT STARTED** | — | Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
 | S10.6.02 | v2 | P2 | ↳ Crypto business licence evidence register | **NOT STARTED** | — | Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
@@ -537,7 +537,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S10.7 | v2 | P2 | Entity resolution workbench: possible wallet-domain-company links with confidence and analyst review | **NOT STARTED** | — | No automatic identity assertions | — |
 | S10.8 | v2 | P2 | IOC-to-wallet pivots only where a source states the link (e.g. ThreatFox wallet IOCs) | **NOT STARTED** | — | Separate evidence class from blockchain attribution | — |
 | S10.8.01 | v2 | P2 | ↳ Public advisory wallet matching | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
-| S10.9 | v2 | P3 | OSINT monitoring: alert when a watched domain changes (DNS, certificates) | **NOT STARTED** | — | Reuse the monitor job engine | — |
+| S10.9 | v2 | P3 | OSINT monitoring: alert when a watched domain changes (DNS, certificates) | **CODE COMPLETE** | 2026-12-18: app/intel/domain_watch.py: watched domains (50 per user) rechecked daily via the OSINT lookup; fingerprint of registrar, expiry, status, name servers, DNS and newest certificate; unreadable sections are not compared; changes raise 'domain_changed' monitoring alerts with before/after values and a triage checklist; background job (20 domains per run). Tests: backend/tests/test_domain_watch.py | Owner production check: watch a test domain; a UI panel for the watch list is a follow-up | — |
 | S10.9.01 | v2 | P3 | ↳ Authorised public-channel monitoring | **NOT STARTED** | — | Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
 | S10.10 | v2 | P1 | Independent crypto crime knowledge graph | **NOT STARTED** | — | Versioned legally sourced wallet, incident, contract and domain intelligence; confidence and expiry | Dated public/private attribution packs, evidence confidence, expiry and link reconciliation; no automatic person identity claims. |
 | S10.10.01 | v2 | P1 | ↳ Indicator expiry | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |

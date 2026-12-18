@@ -89,16 +89,38 @@
     el('osNote').textContent = r.note || '';
   }
 
+  // S10.5: an IP address gets network registration context (operator, range, country), never an identity.
+  const isIp = v => /^(\d{1,3}\.){3}\d{1,3}$/.test(v) || (v.includes(':') && /^[0-9a-f:.]+$/i.test(v));
+  function ipHtml(sec) {
+    const d = sec && sec.data;
+    if (!d) return '<p class="hint">' + e(sec && sec.status === 'unavailable' ? 'RDAP was unavailable.' : 'No RDAP record.') + '</p>';
+    const row = (k, v) => v ? `<tr><th>${e(k)}</th><td>${e(v)}</td></tr>` : '';
+    return '<table>' + row('Network operator', d.network_operator) + row('Network name', d.network_name) + row('Range', (d.range || []).join(' – ')) +
+      row('CIDR', (d.cidr || []).join(', ')) + row('Country (registration)', d.country) + row('Abuse contact', d.abuse_contact) +
+      row('Registered', d.registered) + '</table>';
+  }
+  function renderIp(r) {
+    el('osResult').classList.remove('hidden');
+    el('osTitle').textContent = r.ip;
+    el('osWhen').textContent = 'Looked up ' + day(r.rdap.retrieved_at);
+    el('osFlags').innerHTML = '';
+    el('osRdap').innerHTML = ipHtml(r.rdap); badge('osRdapState', r.rdap);
+    ['osDns', 'osCerts', 'osWb'].forEach(id => { el(id).innerHTML = '<p class="hint">Not applicable to an IP address.</p>'; });
+    if (el('osThreat')) el('osThreat').innerHTML = '<p class="hint">Not applicable to an IP address.</p>';
+    el('osNote').textContent = r.note || '';
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     if (!el('osForm')) return;
     el('osForm').addEventListener('submit', async ev => {
       ev.preventDefault();
       const m = el('osMsg'), b = el('osGo');
       b.disabled = true; b.textContent = 'Looking up…'; m.className = 'message hidden';
-      try { render(await api('/api/v1/osint/domain?q=' + encodeURIComponent(el('osQuery').value.trim()))); }
+      const q = el('osQuery').value.trim();
+      try { if (isIp(q)) renderIp(await api('/api/v1/osint/ip?q=' + encodeURIComponent(q))); else render(await api('/api/v1/osint/domain?q=' + encodeURIComponent(q))); }
       catch (err) { m.textContent = err.message; m.className = 'message error'; }
       finally { b.disabled = false; b.textContent = 'Look up'; }
     });
   });
-  globalThis.osintUx = {rdapHtml, dnsHtml, certHtml, wbHtml, flagsHtml};
+  globalThis.osintUx = {rdapHtml, dnsHtml, certHtml, wbHtml, flagsHtml, ipHtml, isIp};
 }());

@@ -1,0 +1,157 @@
+"""OSINT monitoring: alert when a watched domain changes (roadmap S10.9).
+
+An analyst watches a domain (for example a scam site under investigation). Once a day AMLPro repeats the public OSINT
+lookup (RDAP, DNS, certificate transparency) and compares a small fingerprint: registrar, expiry, status, name
+servers, DNS records and the newest certificate. A change raises a 'domain_changed' monitoring alert with the
+before/after values, through the normal alert lifecycle and channels. Sections that could not be read are not
+compared, so a provider outage never looks like a change. Free public sources only; at most MAX_PER_RUN domains
+are checked per run.
+"""
+import asyncio
+import hashlib
+import json
+import logging
+import os
+import uuid
+from datetime import datetime, timedelta, timezone
+
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
+
+from app import audit
+from app.auth import get_current_user
+from app.db import connect
+from app.intel import osint
+
+router = APIRouter(prefix="/osint/domain-watches", tags=["OSINT"])
+MAX_WATCHES_PER_USER = 50
+MAX_PER_RUN = 20
+CHECK_HOURS = 24
+log = logging.getLogger("amlpro.domain_watch")
+
+
+def _now():
+    return datetime.now(timezone.utc)
+
+
+def ensure_schema(db):
+    db.execute("""CREATE TABLE IF NOT EXISTS domain_watches (
+        id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, owner_user_id TEXT NOT NULL, domain TEXT NOT NULL, note TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, last_checked_at TEXT, fingerprint TEXT, active INTEGER NOT NULL DEFAULT 1,
+        UNIQUE(tenant_id, owner_user_id, domain))""")
+
+
+def fingerprint(result: dict) -> dict:
+    fp = {}
+    rdap = result.get("rdap") or {}
+    if rdap.get("status") == "ok" and rdap.get("data"):
+        d = rdap["data"]
+        fp["registrar"], fp["expires"] = d.get("registrar"), d.get("expires")
+        fp["status"], fp["nameservers"] = sorted(d.get("status") or []), sorted(d.get("nameservers") or [])
+    dns = result.get("dns") or {}
+    if dns.get("status") == "ok" and dns.get("data") is not None:
+        fp["dns"] = json.loads(json.dumps(dns["data"], sort_keys=True, default=str))
+    certs = result.get("certificates") or {}
+    if certs.get("status") == "ok" and certs.get("data"):
+        fp["newest_certificate"] = certs["data"].get("last_seen")
+    return fp
+
+
+def changes(old: dict, new: dict) -> list[dict]:
+    return [{"field": k, "before": old[k], "after": new[k]} for k in sorted(set(old) & set(new)) if old[k] != new[k]]
+
+
+class WatchIn(BaseModel):
+    model_config = {"extra": "forbid"}
+    domain: str = Field(min_length=3, max_length=300)
+    note: str = Field(default="", max_length=500)
+
+
+@router.get("")
+def list_watches(user=Depends(get_current_user)):
+    with connect() as db:
+        ensure_schema(db)
+        rows = db.execute("SELECT id, domain, note, created_at, last_checked_at FROM domain_watches WHERE tenant_id=? AND owner_user_id=? "
+                          "AND active=1 ORDER BY domain", (user.get("tenant_id", "default"), user["id"])).fetchall()
+    return {"items": [dict(r) for r in rows], "check_hours": CHECK_HOURS}
+
+
+@router.post("", status_code=201)
+def add_watch(payload: WatchIn, user=Depends(get_current_user)):
+    try:
+        domain = osint.clean_domain(payload.domain)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    tenant = user.get("tenant_id", "default")
+    with connect() as db:
+        ensure_schema(db)
+        if db.execute("SELECT COUNT(*) FROM domain_watches WHERE tenant_id=? AND owner_user_id=? AND active=1",
+                      (tenant, user["id"])).fetchone()[0] >= MAX_WATCHES_PER_USER:
+            raise HTTPException(status_code=409, detail=f"At most {MAX_WATCHES_PER_USER} watched domains per user")
+        wid = str(uuid.uuid4())
+        db.execute("""INSERT INTO domain_watches (id,tenant_id,owner_user_id,domain,note,created_at) VALUES (?,?,?,?,?,?)
+                      ON CONFLICT(tenant_id,owner_user_id,domain) DO UPDATE SET active=1, note=excluded.note""",
+                   (wid, tenant, user["id"], domain, payload.note.strip(), _now().isoformat()))
+        audit.record(db, "osint.domain_watch_added", actor=user, target_type="domain", target_id=domain)
+    return {"domain": domain, "note": "The first check records a baseline; later changes raise an alert."}
+
+
+@router.delete("/{watch_id}")
+def remove_watch(watch_id: str, user=Depends(get_current_user)):
+    with connect() as db:
+        ensure_schema(db)
+        cur = db.execute("UPDATE domain_watches SET active=0 WHERE id=? AND tenant_id=? AND owner_user_id=?",
+                         (watch_id, user.get("tenant_id", "default"), user["id"]))
+        if cur.rowcount == 0:
+            raise HTTPException(status_code=404, detail="Watched domain not found")
+    return {"removed": watch_id}
+
+
+async def check_due(lookup=osint.lookup, now: datetime | None = None) -> dict:
+    from app.intel import monitoring
+    now = now or _now()
+    cutoff = (now - timedelta(hours=CHECK_HOURS)).isoformat()
+    with connect() as db:
+        ensure_schema(db)
+        due = db.execute("SELECT * FROM domain_watches WHERE active=1 AND (last_checked_at IS NULL OR last_checked_at<?) "
+                         "ORDER BY last_checked_at LIMIT ?", (cutoff, MAX_PER_RUN)).fetchall()
+    checked = alerts = 0
+    for w in due:
+        try:
+            new = fingerprint(await lookup(w["domain"]))
+        except Exception as exc:  # one domain never stops the run
+            log.warning("domain check failed: %s", type(exc).__name__)
+            continue
+        old = json.loads(w["fingerprint"]) if w["fingerprint"] else None
+        diff = changes(old, new) if old is not None else []
+        merged = {**(old or {}), **new}
+        with connect() as db:
+            monitoring.ensure_schema(db)
+            db.execute("UPDATE domain_watches SET last_checked_at=?, fingerprint=? WHERE id=?",
+                       (now.isoformat(), json.dumps(merged, sort_keys=True), w["id"]))
+            if diff:
+                key = hashlib.sha256(json.dumps(new, sort_keys=True).encode()).hexdigest()[:32]
+                cur = db.execute("""INSERT OR IGNORE INTO monitor_alerts (id,tenant_id,owner_user_id,watch_id,network,address,alert_type,severity,
+                                    title,details_json,tx_hash,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                                 (str(uuid.uuid4()), w["tenant_id"], w["owner_user_id"], "domain:" + w["id"], "domain", w["domain"],
+                                  "domain_changed", monitoring.ALERT_TYPES["domain_changed"],
+                                  f"{w['domain']} changed: {', '.join(c['field'] for c in diff)}"[:200],
+                                  json.dumps({"changes": diff, "note": "Public OSINT change; check what it means before acting."}),
+                                  key, now.isoformat(), now.isoformat()))
+                alerts += cur.rowcount
+        checked += 1
+    return {"checked": checked, "alerts": alerts}
+
+
+async def background_loop(first_delay: float = 300, tick_minutes: float = 60) -> None:
+    if os.getenv("AMLPRO_DOMAIN_WATCH", "1") == "0":
+        return
+    await asyncio.sleep(first_delay)
+    while True:
+        try:
+            await check_due()
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:
+            log.warning("domain watch run failed: %s", type(exc).__name__)
+        await asyncio.sleep(tick_minutes * 60)

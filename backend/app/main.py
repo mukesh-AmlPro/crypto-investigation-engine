@@ -36,6 +36,7 @@ from app.intel.analytics import router as analytics_router
 from app.intel.org_lists import router as org_lists_router
 from app.intel.risk_rules import router as risk_rules_router
 from app.intel.osint import router as osint_router
+from app.intel.domain_watch import router as domain_watch_router
 from app.intel.usd_value import router as usd_router
 from app.intel.llm import router as llm_router
 from app.intel.ai_feedback import router as ai_feedback_router, admin_router as ai_feedback_admin_router
@@ -131,8 +132,10 @@ async def lifespan(_app):
     sanctions_task = asyncio.create_task(_sanctions.background_loop()) if _sanctions.refresh_hours() > 0 and not os.getenv("PYTEST_CURRENT_TEST") else None
     from app import backup_ops
     backup_task = asyncio.create_task(backup_ops.background_loop()) if backup_ops.interval_hours() > 0 and not os.getenv("PYTEST_CURRENT_TEST") else None
+    from app.intel import domain_watch
+    domain_task = asyncio.create_task(domain_watch.background_loop()) if not os.getenv("PYTEST_CURRENT_TEST") else None
     yield
-    for t in (task, event_task, health_task, sanctions_task, backup_task):
+    for t in (task, event_task, health_task, sanctions_task, backup_task, domain_task):
         if t:
             t.cancel()
 
@@ -196,6 +199,7 @@ app.include_router(analytics_router, prefix=settings.API_PREFIX, dependencies=[*
 app.include_router(org_lists_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(risk_rules_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("risk_rules")])
 app.include_router(osint_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("osint")])
+app.include_router(domain_watch_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("osint")])
 app.include_router(usd_router, prefix=settings.API_PREFIX, dependencies=investigation_guard)
 app.include_router(llm_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("case_ai")])
 app.include_router(ai_feedback_router, prefix=settings.API_PREFIX, dependencies=[*investigation_guard, module_guard("case_ai")])
