@@ -67,6 +67,7 @@
           `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="open">Reopen</button>`) +
         `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="comments">Comments (${Number(a.comment_count || 0)})</button>` +
         `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="deliveries">Delivery</button>` +
+        `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="triage">How to triage</button>` +
         (a.alert_type === 'coverage_gap' && a.status !== 'resolved' && a.watch_id ? `<button class="btn secondary" type="button" data-reconcile="${e(a.watch_id)}">Read missed transfers</button>` : '') +
         (a.case_id ? `<button class="btn secondary" type="button" data-open-alert-case="${e(a.case_id)}">Open case</button>` :
           `<button class="btn secondary" type="button" data-al="${e(a.id)}" data-act="case">Create case</button>`) + '</div>'
@@ -317,8 +318,23 @@
       ' after ' + x.attempts + ' attempt(s)').join(' · ');
   }
 
+  // S9.12: fixed triage checklist for the alert type, shown in the alert's comment area.
+  function triageHtml(d) {
+    const list = xs => '<ul style="margin:4px 0 8px 18px">' + (xs || []).map(x => `<li>${e(x)}</li>`).join('') + '</ul>';
+    return `<p><b>Why this alert:</b> ${e(d.why)}</p><b>Verify first</b>${list(d.verify)}<b>Do not</b>${list(d.do_not)}` +
+      `<b>Preserve</b>${list(d.preserve)}<p><b>Escalate:</b> ${e(d.escalate)}</p><p class="hint">${e(d.note)}</p>`;
+  }
+
   async function alertAction(id, act) {
     if (act === 'comments') return toggleComments(id);
+    if (act === 'triage') {
+      const box = document.querySelector(`[data-alc="${CSS.escape(id)}"]`);
+      if (!box) return;
+      box.classList.remove('hidden');
+      try { box.innerHTML = triageHtml(await api(`/api/v1/monitoring/alerts/${encodeURIComponent(id)}/triage`)); }
+      catch (err) { box.innerHTML = `<div class="message error">${e(err.message)}</div>`; }
+      return;
+    }
     if (act === 'deliveries') {
       try { const d = await api(`/api/v1/monitoring/alerts/${encodeURIComponent(id)}/deliveries`); notify(deliverySummary(d), (d.deliveries || []).every(x => x.delivered_at) ? 'success' : 'error'); }
       catch (err) { notify(err.message, 'error'); }
