@@ -343,6 +343,12 @@
       box.innerHTML = qualityHtml(await api('/api/v1/cases/' + encodeURIComponent(String(id)) + '/quality-review')) +
         // S8.13: evidence dependency graph (recorded links only)
         `<p><a class="link" href="/api/v1/cases/${encodeURIComponent(String(id))}/evidence-graph?format=graphml" download>Download evidence dependency graph (GraphML)</a></p>`;
+      // S9.11: four fixed perspectives on the same evidence.
+      const mr = await api('/api/v1/cases/' + encodeURIComponent(String(id)) + '/multi-review');
+      box.innerHTML += '<h3 style="margin:8px 0 4px">Evidence review by perspective</h3>' + ['forensic', 'risk', 'threat', 'contradiction'].map(k =>
+        `<details${(mr[k] || []).some(f => f.severity !== 'info') ? ' open' : ''}><summary>${esc(k[0].toUpperCase() + k.slice(1))}</summary><ul style="margin:2px 0 4px 18px">` +
+        (mr[k] || []).map(f => `<li>${f.severity !== 'info' ? '<b>' + esc(f.severity) + '</b> ' : ''}${esc(f.finding)} <span class="hint">(${esc(f.source)})</span></li>`).join('') +
+        `</ul><p class="hint">${esc((mr.limits || {})[k] || '')}</p></details>`).join('');
     } catch (e) { box.innerHTML = ''; }
   }
 

@@ -7745,10 +7745,10 @@
         {
           "id": "S9.11",
           "title": "Multi-perspective evidence review",
-          "status": "NOT STARTED",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Forensic, risk, threat and contradiction checks; link evidence and limitations",
+          "next": "Owner production check",
           "subtasks": [
             {
               "id": "S9.11.01",
@@ -7764,7 +7764,8 @@
               "evidence": "—",
               "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
             }
-          ]
+          ],
+          "evidence": "2026-12-18: app/multi_review.py GET /api/v1/cases/{id}/multi-review: fixed-rule forensic (file integrity), risk (sanctions matches and labels on subject and linked wallets), threat (illicit-category labels) and contradiction (benign+illicit labels on one address, hypotheses with contradicting facts, 'no further action' despite illicit/sanctions findings) perspectives, each with its source and stated limits; shown under the quality review. Tests: backend/tests/test_multi_review.py"
         },
         {
           "id": "S9.12",
@@ -10350,16 +10351,16 @@
     "updated": "2026-12-18",
     "total_entries": 540,
     "parent_tasks": 211,
-    "parent_weighted_completion_pct": 52.94,
+    "parent_weighted_completion_pct": 53.22,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 34.67,
+    "v2_parent_weighted_completion_pct": 35.07,
     "subtasks": 329,
     "subtask_weighted_completion_pct": 10.06,
     "parent_status_counts": {
       "ACCEPTED": 60,
-      "CODE COMPLETE": 62,
+      "CODE COMPLETE": 63,
       "IN PROGRESS": 35,
-      "NOT STARTED": 49,
+      "NOT STARTED": 48,
       "TESTING": 5
     },
     "subtask_status_counts": {
