@@ -80,6 +80,7 @@ from app.case_hypotheses import router as case_hypotheses_router
 from app.workspace_search import router as workspace_search_router
 from app.case_tasks import router as case_tasks_router, deadlines_router as case_deadlines_router
 from app.case_time import router as case_time_router
+from app.redaction import router as redaction_router
 from app.report_signing import admin_router as report_signing_admin_router, public_router as report_signing_router
 from app.platform_settings import router as settings_router
 from app.case_management import router as case_router, initialize_case_store
@@ -251,6 +252,7 @@ app.include_router(workspace_search_router)
 app.include_router(case_tasks_router)
 app.include_router(case_deadlines_router)
 app.include_router(case_time_router)
+app.include_router(redaction_router)
 app.include_router(report_signing_router)
 app.include_router(report_signing_admin_router)
 app.include_router(scam_admin_router)

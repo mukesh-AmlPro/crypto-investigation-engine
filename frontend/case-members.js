@@ -40,6 +40,7 @@
       loadHyp(id, panel);
       loadTasks(id, panel);
       loadTime(id, panel);
+      loadRedaction(id, panel);
       panel.querySelectorAll('[data-remove-member]').forEach(b => b.addEventListener('click', async () => {
         b.disabled = true;
         try { await api(url(id) + '/' + encodeURIComponent(b.dataset.removeMember), {method: 'DELETE'}); await load(id); }
@@ -248,6 +249,27 @@
         try { await api(timeUrl(id) + '/invoices', {method: 'POST', body: JSON.stringify({hourly_rate: v(inf, 'i-rate').value.trim(), currency: v(inf, 'i-cur').value.trim().toUpperCase()})}); loadTime(id, panel); } catch (e) { fail(e); } };
       box.querySelectorAll('[data-inv]').forEach(b => b.addEventListener('click', async () => {
         try { await api(timeUrl(id) + '/invoices/' + encodeURIComponent(b.dataset.inv), {method: 'PATCH', body: JSON.stringify({status: b.dataset.invStatus})}); loadTime(id, panel); } catch (e) { fail(e); }
+      }));
+    } catch (e) { box.innerHTML = ''; }
+  }
+
+  // S8.17.05: redaction preview of text evidence before sharing (original unchanged).
+  const TEXT_EXT = /\.(txt|csv|json|log|md|html?|xml|tsv|eml)$/i;
+  async function loadRedaction(id, panel) {
+    let box = panel.querySelector('[data-role="redact"]');
+    if (!box) { box = document.createElement('div'); box.dataset.role = 'redact'; box.style.marginTop = '12px'; panel.append(box); }
+    try {
+      const files = ((await api('/api/v1/cases/' + encodeURIComponent(String(id)) + '/evidence/files')).items || [])
+        .filter(f => f.available !== false && TEXT_EXT.test(f.original_filename || ''));
+      box.innerHTML = '<h3 style="margin:0 0 4px">Redaction preview</h3>' + (files.length ? files.map(f =>
+        `<button class="secondary" type="button" data-redact="${esc(f.id)}">${esc(f.original_filename)}</button> `).join('') +
+        '<pre data-role="redact-out" style="white-space:pre-wrap;max-height:320px;overflow:auto"></pre>' : '<p class="hint">No text evidence files to preview.</p>');
+      box.querySelectorAll('[data-redact]').forEach(b => b.addEventListener('click', async () => {
+        const out = box.querySelector('[data-role="redact-out"]');
+        try {
+          const d = await api('/api/v1/cases/' + encodeURIComponent(String(id)) + '/evidence/files/' + encodeURIComponent(b.dataset.redact) + '/redaction-preview');
+          out.textContent = `${d.note}\nRedacted: ${(d.redactions || []).map(r => r.count + ' ' + r.kind).join(', ') || 'nothing found'}${d.truncated ? ' (first part only)' : ''}\n\n${d.redacted_text}`;
+        } catch (e) { out.textContent = e.message; }
       }));
     } catch (e) { box.innerHTML = ''; }
   }
