@@ -8,11 +8,11 @@ Expanded V2 strategy and acceptance gates: [V2 mission](docs/roadmap/V2_MISSION.
 
 100 researched future-crypto-crime features mapped to existing granular tracker IDs: [feature coverage crosswalk](docs/roadmap/FUTURE_THREAT_FEATURE_COVERAGE.md).
 
-## Overall: 47.68% ▓▓▓▓▓░░░░░
+## Overall: 47.96% ▓▓▓▓▓░░░░░
 
 Monochrome progress bars and percentages; status labels indicate verification stage.
 
-ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 44 · IN PROGRESS: 34 · BLOCKED: 0 · NOT STARTED: 68 · total items: 211
+ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 45 · IN PROGRESS: 34 · BLOCKED: 0 · NOT STARTED: 67 · total items: 211
 
 Percentages are calculated from status weights, not estimated: NOT STARTED = 0.00%, IN PROGRESS = 30.00%, BLOCKED = 0.00%, CODE COMPLETE = 60.00%, TESTING = 80.00%, ACCEPTED = 100.00%. Code being complete is not the same as being accepted: ACCEPTED needs CI tests plus a production check with real data.
 
@@ -21,7 +21,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | Wave | Meaning | Items | Progress | Stage |
 |---|---|---|---|---|
 | v1 | Original roadmap: built and accepted in production. | 59 | 100.00% ▓▓▓▓▓▓▓▓▓▓ | Done (accepted in production) |
-| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 152 | 27.37% ▓▓▓░░░░░░░ | Started |
+| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 152 | 27.76% ▓▓▓░░░░░░░ | Started |
 
 ## Sections
 
@@ -34,7 +34,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | [S5 AMLPro DeFi](#s5) | 42.50% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 23.33% ▓▓░░░░░░░░ | Started | 3 | 0 | 3 | 1 | 0 | 5 |
 | [S6 AMLPro Monitor](#s6) | 72.11% ▓▓▓▓▓▓▓░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 59.23% ▓▓▓▓▓▓░░░░ | Building | 6 | 1 | 11 | 1 | 0 | 0 |
 | [S7 AMLPro Risk](#s7) | 47.39% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 24.38% ▓▓░░░░░░░░ | Started | 7 | 0 | 5 | 3 | 0 | 8 |
-| [S8 AMLPro Cases and workspace](#s8) | 38.50% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 18.00% ▓▓░░░░░░░░ | Started | 5 | 0 | 3 | 3 | 0 | 9 |
+| [S8 AMLPro Cases and workspace](#s8) | 41.50% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 22.00% ▓▓░░░░░░░░ | Started | 5 | 0 | 4 | 3 | 0 | 8 |
 | [S9 AMLPro Assistant and LLM engine](#s9) | 50.00% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 30.00% ▓▓▓░░░░░░░ | Building | 4 | 0 | 5 | 0 | 0 | 5 |
 | [S10 OSINT engine](#s10) | 21.43% ▓▓░░░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 8.33% ▓░░░░░░░░░ | Started | 3 | 0 | 0 | 0 | 0 | 11 |
 | [S11 Admin control centre](#s11) | 57.78% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 24.00% ▓▓░░░░░░░░ | Started | 4 | 0 | 1 | 2 | 0 | 2 |
@@ -413,7 +413,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S7.23 | v2 | P1 | AWRM and ATRM: versioned wallet and transaction risk models | **NOT STARTED** | Owner instruction package 'AWRM & ATRM Risk Model'; docs/QUALITY_BENCHMARK_REGISTER.md notes activation is owner-gated | Specify inputs, weights, calibration set and explanation per model; reproducible scores for frozen inputs; activation only after owner approval; scores stay investigative leads, not proof. | — |
 
 <a id="s8"></a>
-## S8 AMLPro Cases and workspace: 38.50% · v1 100.00% · v2 18.00% (Started)
+## S8 AMLPro Cases and workspace: 41.50% · v1 100.00% · v2 22.00% (Started)
 
 | ID | Wave | Priority | Item | Status | Evidence | Next step | Expanded V2 acceptance / UI requirements |
 |---|---|---|---|---|---|---|---|
@@ -431,7 +431,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S8.9 | v2 | P1 | Forensic report builder: executive summary, methodology, limitations, transaction table, graph, appendix | **IN PROGRESS** | PDF/JSON report and STR facts exist | Section templates and investigator-editable summary | Client-facing report templates, historical valuation, exhibits, version history, review sign-off and accurate hash-verification. |
 | S8.9.01 | v2 | P1 | ↳ Interactive forensic report | **NOT STARTED** | — | Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
 | S8.9.02 | v2 | P1 | ↳ Risk policy breach report | **NOT STARTED** | — | Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
-| S8.10 | v2 | P2 | Digitally signed reports (Ed25519, published verification key); until then reports are called hash-verifiable | **NOT STARTED** | — | Key governance first; public verify page | — |
+| S8.10 | v2 | P2 | Digitally signed reports (Ed25519, published verification key); until then reports are called hash-verifiable | **CODE COMPLETE** | 2026-12-18: app/report_signing.py: Ed25519 signature over report id, content SHA-256 and generation time on every case report export when AMLPRO_REPORT_SIGNING_KEY is set (JSON signature block, PDF line, X-AMLPro-Signature header); unsigned reports stay hash-verifiable; issued reports recorded; public keys incl. retired ones at GET /api/v1/public/report-keys; POST /api/v1/public/report-verify and page /verify-report; key governance (generation, rotation, compromise) in docs/REPORT_SIGNING.md. Tests: backend/tests/test_report_signing.py | Owner: generate the key with python -m app.report_signing generate, set it in Railway variables, then verify a real report at /verify-report | — |
 | S8.11 | v2 | P1 | Cross-case intelligence: shared wallets and destinations across cases the user may see | **IN PROGRESS** | Case-address overlap is limited to currently loaded visible cases. [PR #458](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/458), exact head `4dc1375cc5d6bfce1bd8f5569cf1b613fa6b173d`; six of six exact-head workflows passed ([checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/commit/4dc1375cc5d6bfce1bd8f5569cf1b613fa6b173d/checks)). Cross-case ownership/identity inference is not made; access-controlled indexing acceptance remains open; IN PROGRESS. 2026-12-16 exact-head CI refresh for PR #458 (4dc1375cc5d6bfce1bd8f5569cf1b613fa6b173d): backend success (run 49065254044), commercial success (run 49065254053), frontend success (run 49065254097), security success (run 49065254110), browser success (run 49065254159), live network success (run 49065254049). | Index case addresses; show "seen in N other cases" with access checks | — |
 | S8.11.01 | v2 | P1 | ↳ Multi-victim campaign case linking | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |
 | S8.11.02 | v2 | P1 | ↳ Alert-to-case automatic grouping | **NOT STARTED** | — | Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
