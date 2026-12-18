@@ -9995,10 +9995,11 @@
         {
           "id": "S13.1",
           "title": "Financial-crime knowledge base: typologies, investigation guides and lessons, kept separate from case evidence",
-          "status": "NOT STARTED",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P2",
-          "next": "Guides section in the app with versioned pages"
+          "next": "Owner/compliance review of guide wording; add guides as new typologies are needed",
+          "evidence": "2026-12-18: versioned Markdown typology guides in backend/app/knowledge (pig-butchering, address poisoning, wallet drainers, ransomware, money mules, mixers/privacy) each with pattern, on-chain signs, investigation steps and cautions; served read-only at /api/v1/public/guides and the public /guides page (escaped rendering), versions tracked in git; kept separate from case data. Tests: backend/tests/test_knowledge_base.py"
         },
         {
           "id": "S13.2",
@@ -10353,16 +10354,16 @@
     "updated": "2026-12-18",
     "total_entries": 540,
     "parent_tasks": 211,
-    "parent_weighted_completion_pct": 53.79,
+    "parent_weighted_completion_pct": 54.08,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 35.86,
+    "v2_parent_weighted_completion_pct": 36.25,
     "subtasks": 329,
     "subtask_weighted_completion_pct": 10.06,
     "parent_status_counts": {
       "ACCEPTED": 60,
-      "CODE COMPLETE": 65,
+      "CODE COMPLETE": 66,
       "IN PROGRESS": 35,
-      "NOT STARTED": 46,
+      "NOT STARTED": 45,
       "TESTING": 5
     },
     "subtask_status_counts": {
