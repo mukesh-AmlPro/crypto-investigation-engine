@@ -209,6 +209,14 @@ async def upload_evidence_file(case_id: str, file: UploadFile = File(...),
         case = ensure_case(db, case_id, user)
         if case["status"] == "closed":
             raise HTTPException(status_code=409, detail="Closed cases must be reopened before adding evidence")
+    return await store_evidence_upload(case_id, case, file, label, description, user,
+                                       recheck=lambda db: ensure_case(db, case_id, user))
+
+
+async def store_evidence_upload(case_id: str, case, file: UploadFile, label: str, description: str, user: dict, *,
+                                recheck, event_type: str = "evidence_file_uploaded", extra_details: dict | None = None) -> dict:
+    """Size, type, malware and storage checks, then encrypted storage and the case evidence record. Shared by analyst
+    uploads and expiring external submission links (S1.12.03); `recheck(db)` re-verifies access in the final transaction."""
     limit = max_upload_bytes()
     hasher, chunks, size = hashlib.sha256(), [], 0
     while True:
@@ -257,7 +265,7 @@ async def upload_evidence_file(case_id: str, file: UploadFile = File(...),
     try:
         with connect() as db:
             ensure_vault_schema(db)
-            ensure_case(db, case_id, user)
+            recheck(db)
             # Recheck just before recording: another upload may have finished while this file was scanned.
             _enforce_tenant_storage(db, case["tenant_id"], size, user, case_id, audit_refusal=False)
             insert_case_evidence(
@@ -274,10 +282,10 @@ async def upload_evidence_file(case_id: str, file: UploadFile = File(...),
                         (file.content_type or "application/octet-stream")[:120], size, digest, storage_key,
                         user["email"], user["id"], now, retention_until, now, scan["status"], scan["scanner"]))
             db.execute("UPDATE cases SET updated_at=? WHERE id=?", (now, case_id))
-            record_event(db, case_id, "evidence_file_uploaded", user["email"],
+            record_event(db, case_id, event_type, user["email"],
                          {"file_id": file_id, "evidence_id": evidence_id, "sha256": digest,
                           "size_bytes": size, "filename": filename, "malware_scan": scan["status"],
-                          "detected_type": kind}, user=user)
+                          "detected_type": kind, **(extra_details or {})}, user=user)
             row = db.execute("SELECT * FROM evidence_files WHERE id=?", (file_id,)).fetchone()
     except Exception:
         path.unlink(missing_ok=True)
