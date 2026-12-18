@@ -8,11 +8,11 @@ Expanded V2 strategy and acceptance gates: [V2 mission](docs/roadmap/V2_MISSION.
 
 100 researched future-crypto-crime features mapped to existing granular tracker IDs: [feature coverage crosswalk](docs/roadmap/FUTURE_THREAT_FEATURE_COVERAGE.md).
 
-## Overall: 47.39% ▓▓▓▓▓░░░░░
+## Overall: 47.54% ▓▓▓▓▓░░░░░
 
 Monochrome progress bars and percentages; status labels indicate verification stage.
 
-ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 43 · IN PROGRESS: 34 · BLOCKED: 0 · NOT STARTED: 69 · total items: 211
+ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 44 · IN PROGRESS: 33 · BLOCKED: 0 · NOT STARTED: 69 · total items: 211
 
 Percentages are calculated from status weights, not estimated: NOT STARTED = 0.00%, IN PROGRESS = 30.00%, BLOCKED = 0.00%, CODE COMPLETE = 60.00%, TESTING = 80.00%, ACCEPTED = 100.00%. Code being complete is not the same as being accepted: ACCEPTED needs CI tests plus a production check with real data.
 
@@ -21,13 +21,13 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | Wave | Meaning | Items | Progress | Stage |
 |---|---|---|---|---|
 | v1 | Original roadmap: built and accepted in production. | 59 | 100.00% ▓▓▓▓▓▓▓▓▓▓ | Done (accepted in production) |
-| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 152 | 26.97% ▓▓▓░░░░░░░ | Started |
+| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 152 | 27.17% ▓▓▓░░░░░░░ | Started |
 
 ## Sections
 
 | Section | Overall | v1 built | v2 blueprint | v2 stage | Accepted | Testing | Code complete | In progress | Blocked | Not started |
 |---|---|---|---|---|---|---|---|---|---|---|
-| [S1 Platform, security and access](#s1) | 64.71% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 33.33% ▓▓▓░░░░░░░ | Building | 8 | 0 | 2 | 6 | 0 | 1 |
+| [S1 Platform, security and access](#s1) | 66.47% ▓▓▓▓▓▓▓░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 36.67% ▓▓▓▓░░░░░░ | Building | 8 | 0 | 3 | 5 | 0 | 1 |
 | [S2 Data engine and networks](#s2) | 62.50% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 45.45% ▓▓▓▓░░░░░░ | Building | 5 | 1 | 4 | 6 | 0 | 0 |
 | [S3 AMLPro Trace](#s3) | 45.45% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 25.00% ▓▓░░░░░░░░ | Started | 6 | 2 | 3 | 2 | 0 | 9 |
 | [S4 AMLPro Explorer](#s4) | 43.33% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 15.00% ▓▓░░░░░░░░ | Started | 5 | 0 | 1 | 3 | 0 | 6 |
@@ -62,7 +62,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 - **ACCEPTED**: Automated tests pass in CI and the feature was verified on production with real data (date in evidence).
 
 <a id="s1"></a>
-## S1 Platform, security and access: 64.71% · v1 100.00% · v2 33.33% (Building)
+## S1 Platform, security and access: 66.47% · v1 100.00% · v2 36.67% (Building)
 
 | ID | Wave | Priority | Item | Status | Evidence | Next step | Expanded V2 acceptance / UI requirements |
 |---|---|---|---|---|---|---|---|
@@ -76,9 +76,9 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S1.8 | v1 | — | Evidence upload safety (type allowlist; ClamAV optional) | **ACCEPTED** | Production 2026-12-12: a Windows program renamed to invoice.pdf was refused with HTTP 415 ('Programs are not accepted') |  | — |
 | S1.10 | v2 | P1 | Retention controls for cases and reports (evidence vault already has retention and legal hold) | **CODE COMPLETE** | Evidence vault retention_until and legal hold exist; Merged to main 2026-12-17 via integration #492/#493: #407, #409; CI and full backend/UI suites green | Production check with a signed-in owner | Backup retention and deletion schedules must obey case legal holds and each dataset's storage, retention, withdrawal and correction permissions; record and audit removals without silently retaining expired intelligence. |
 | S1.11 | v2 | P1 | Export audit: every PDF/JSON/CSV export logged with who, what and when | **IN PROGRESS** | [PR #410](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/410) covers server wallet CSV audit. Draft [PR #418](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/418), exact head `08f5c52a5d7b172dfe0566d5de32b397110abe24`, adds authenticated, CSRF-protected audit metadata for browser-generated JSON/CSV/PNG without sending file contents, wallet/transaction rows, filename or credentials. Linux backend passed 1,137 tests/1 warning including four new cases; frontend, security, browser and commercial checks passed. Windows backend and configured-source/live checks are running. Client assertions cannot prove browser persistence. S1.11 remains IN PROGRESS and is not accepted. 2026-12-16 latest PR reconciliation: PR #410 remains open/unmerged at `0255cc52d83b7541e45a7f70a726c7ff9a9802e5`; all six exact-head workflows pass (backend 49002773682, commercial 49002773577, frontend 49002773549, browser 49002773569, live 49002773598, security 49002773617). Status remains IN PROGRESS pending overall S1.11 scope and review. 2026-12-16 exact-head CI refresh for PR #418 (08f5c52a5d7b172dfe0566d5de32b397110abe24): browser success (run 49012115469), security success (run 49012115484), live network success (run 49012115474), backend success (run 49012115463), frontend success (run 49012115547), commercial success (run 49012115462). Current exact-head audit 2026-12-17: PR #410 (https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/410) head 0255cc52d83b7541e45a7f70a726c7ff9a9802e5, base main, state open, merged false; CI 6/6 passed. [run 49002773682](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49002773682): success; [run 49002773577](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49002773577): success; [run 49002773549](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49002773549): success; [run 49002773569](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49002773569): success; [run 49002773598](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49002773598): success; [run 49002773617](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49002773617): success. | Audit event on each export; show in case history | Audit Super Admin complete-backup downloads, permitted filtered CSV/JSON exports, restore requests and verification; record actor, scope, dataset permission decision, checksum and outcome. Never export secrets or encryption keys. |
-| S1.12 | v2 | P2 | Case-level permissions (share a case with named teammates only) | **IN PROGRESS** | — | S1.12.02 client workspace access | — |
+| S1.12 | v2 | P2 | Case-level permissions (share a case with named teammates only) | **CODE COMPLETE** | — | Owner production checks of sharing, client view and submission links | — |
 | S1.12.01 | v2 | P2 | ↳ Named case permissions | **CODE COMPLETE** | 2026-12-18: case_members table; owner or Super Admin shares a case with named same-tenant teammates as viewer or editor (GET/POST /api/v1/cases/{id}/members, DELETE /{user_id}); checks stay server-side in case_management.ensure_case/can_edit_case and the case list; viewers read only, editors edit like the assignee, reassignment/reviewer/legal hold stay Super Admin only; removal revokes on the next request; share, change and removal recorded as case events and audit entries; 'Shared with' panel in the case view (frontend/case-members.js). Tests: backend/tests/test_case_members.py, scripts/tests/case_members_ui.test.cjs | Owner production check: share a case with a second account | — |
-| S1.12.02 | v2 | P2 | ↳ Client workspace access | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
+| S1.12.02 | v2 | P2 | ↳ Client workspace access | **CODE COMPLETE** | 2026-12-18: app/case_clients.py: case owner or Super Admin grants a same-workspace account a client view of one case (title, status, priority, dates and updates written for the client only); GET /api/v1/client/cases and /{id}; investigators post append-only client updates; full case routes still refuse clients via ensure_case; grant, revoke and updates are case events and audit entries; client panel in the case view and 'Cases shared with you as a client' card on the Cases page. Tests: backend/tests/test_case_clients.py, scripts/tests/case_members_ui.test.cjs | Owner production check with a second account | — |
 | S1.12.03 | v2 | P2 | ↳ Expiring evidence submission links | **CODE COMPLETE** | 2026-12-18: app/submission_links.py: case owner/assignee/editor creates a link (1 hour to 14 days, 1-20 files, revocable; secret shown once, only SHA-256 stored); public page /submit keeps the secret in the URL fragment and sends it in a header (no-referrer); GET/POST /api/v1/public/evidence-submissions reveal only instructions, expiry and files remaining; uploads reuse the analyst upload checks (size, type, malware, organisation storage) via evidence_vault.store_evidence_upload, are labelled unverified external submissions attributed to the link, consent required, 20 uploads per hour per client; case events for create, revoke and each submission; links panel in the case view. Tests: backend/tests/test_submission_links.py, scripts/tests/case_members_ui.test.cjs | Owner production check: create a link and upload a test file from another browser | — |
 | S1.12.04 | v2 | P2 | ↳ Evidence sharing expiry and revocation tests | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |
 | S1.12.05 | v2 | P2 | ↳ External report release permissions | **NOT STARTED** | — | Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
@@ -683,7 +683,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 
 Separate acceptance tracking; no double counting in parent weighted scores. NOT STARTED means granular verification not recorded, not proof of absent code. Preserve parent evidence and require applicable child acceptance before parent acceptance.
 
-Tracked subfeatures: 329 · verification progress: 6.96%
+Tracked subfeatures: 329 · verification progress: 7.14%
 
 Every granular task is listed **inline beneath its V2 parent task** in the corresponding S1–S13 section above; the index below links to each section.
 

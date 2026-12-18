@@ -36,6 +36,7 @@
       panel.querySelector('[data-role="form"]').classList.toggle('hidden', !d.can_manage);
       panel.querySelector('[data-role="msg"]').className = 'message hidden';
       loadLinks(id, panel);
+      loadClients(id, panel);
       panel.querySelectorAll('[data-remove-member]').forEach(b => b.addEventListener('click', async () => {
         b.disabled = true;
         try { await api(url(id) + '/' + encodeURIComponent(b.dataset.removeMember), {method: 'DELETE'}); await load(id); }
@@ -95,8 +96,58 @@
     } catch (e) { box.innerHTML = ''; }
   }
 
+  // S1.12.02: client access (limited client view) and updates written for the client.
+  const clientsUrl = id => '/api/v1/cases/' + encodeURIComponent(String(id)) + '/clients';
+  function clientHtml(d) {
+    const clients = (d.items || []).length ? '<ul style="margin:6px 0 0 18px">' + d.items.map(c => `<li>${esc(c.email)}` +
+      (d.can_manage ? ` <button class="secondary" type="button" data-remove-client="${esc(c.user_id)}">Remove</button>` : '') + '</li>').join('') + '</ul>'
+      : '<p class="hint">No client has access. A client sees only the title, status, dates and the updates below.</p>';
+    const updates = (d.updates || []).map(u => `<li><span class="hint">${esc(String(u.created_at).slice(0, 16).replace('T', ' '))} · ${esc(u.created_by)}</span><br>${esc(u.body)}</li>`).join('');
+    return '<h3 style="margin:0 0 4px">Client access</h3>' + clients +
+      (d.can_manage ? '<form data-role="client-form" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><input class="field" type="email" required placeholder="Client account email" aria-label="Client account email" data-role="client-email"><button type="submit">Give client access</button></form>' : '') +
+      '<h3 style="margin:12px 0 4px">Updates for the client</h3>' + (updates ? '<ul style="margin:6px 0 0 18px">' + updates + '</ul>' : '<p class="hint">No client updates yet.</p>') +
+      '<form data-role="update-form" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><input class="field" required minlength="3" maxlength="5000" placeholder="Write an update the client will see" aria-label="Client update" data-role="update-body"><button type="submit">Post update</button></form>' +
+      '<div class="message hidden" data-role="client-msg"></div>';
+  }
+  async function loadClients(id, panel) {
+    let box = panel.querySelector('[data-role="clients"]');
+    if (!box) { box = document.createElement('div'); box.dataset.role = 'clients'; box.style.marginTop = '12px'; panel.append(box); }
+    try {
+      box.innerHTML = clientHtml(await api(clientsUrl(id)));
+      const fail = e => { const m = box.querySelector('[data-role="client-msg"]'); m.className = 'message error'; m.textContent = e.message; };
+      box.querySelectorAll('[data-remove-client]').forEach(b => b.addEventListener('click', async () => {
+        try { await api(clientsUrl(id) + '/' + encodeURIComponent(b.dataset.removeClient), {method: 'DELETE'}); await loadClients(id, panel); } catch (e) { fail(e); }
+      }));
+      const cf = box.querySelector('[data-role="client-form"]');
+      if (cf) cf.onsubmit = async ev => { ev.preventDefault();
+        try { await api(clientsUrl(id), {method: 'POST', body: JSON.stringify({email: cf.querySelector('[data-role="client-email"]').value.trim()})}); await loadClients(id, panel); } catch (e) { fail(e); } };
+      const uf = box.querySelector('[data-role="update-form"]');
+      uf.onsubmit = async ev => { ev.preventDefault();
+        try { await api('/api/v1/cases/' + encodeURIComponent(String(id)) + '/client-updates', {method: 'POST', body: JSON.stringify({body: uf.querySelector('[data-role="update-body"]').value})}); await loadClients(id, panel); } catch (e) { fail(e); } };
+    } catch (e) { box.innerHTML = ''; }
+  }
+  // Cases shared with the signed-in user as a client: limited view at the top of the Cases page.
+  async function loadMyClientCases() {
+    const host = document.getElementById('cases');
+    if (!host || typeof api !== 'function') return;
+    try {
+      const d = await api('/api/v1/client/cases');
+      if (!(d.items || []).length) return;
+      let card = document.getElementById('clientCasesCard');
+      if (!card) { card = document.createElement('div'); card.id = 'clientCasesCard'; card.className = 'card'; host.prepend(card); }
+      card.innerHTML = '<h2>Cases shared with you as a client</h2><ul style="margin:6px 0 0 18px">' + d.items.map(c =>
+        `<li><button class="secondary" type="button" data-client-case="${esc(c.id)}">${esc(c.title)}</button> <span class="hint">${esc(c.status)} · updated ${esc(String(c.updated_at).slice(0, 10))}</span></li>`).join('') + '</ul><div data-role="client-case"></div>';
+      card.querySelectorAll('[data-client-case]').forEach(b => b.addEventListener('click', async () => {
+        const v = await api('/api/v1/client/cases/' + encodeURIComponent(b.dataset.clientCase));
+        card.querySelector('[data-role="client-case"]').innerHTML = `<h3>${esc(v.title)}</h3><p class="hint">${esc(v.note)}</p>` +
+          ((v.updates || []).length ? '<ul style="margin:6px 0 0 18px">' + v.updates.map(u => `<li><span class="hint">${esc(String(u.created_at).slice(0, 16).replace('T', ' '))}</span><br>${esc(u.body)}</li>`).join('') + '</ul>' : '<p class="hint">No updates yet.</p>');
+      }));
+    } catch (e) { /* not signed in yet, or no client cases */ }
+  }
+
   function install() {
     ensurePanel();
+    setTimeout(loadMyClientCases, 1500);
     const currentOpen = globalThis.openCase;
     if (typeof currentOpen === 'function' && !currentOpen.__s112MembersWrapped) {
       const wrapped = async function (id, ...args) {
@@ -109,7 +160,7 @@
       globalThis.openCase = wrapped;
     }
   }
-  globalThis.caseMembersUi = {url, rows, linksUrl, linkRows};
+  globalThis.caseMembersUi = {url, rows, linksUrl, linkRows, clientHtml};
   if (typeof document !== 'undefined') {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install, {once: true});
     else install();

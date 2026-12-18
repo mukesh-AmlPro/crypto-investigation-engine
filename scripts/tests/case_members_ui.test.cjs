@@ -29,3 +29,17 @@ test('submission links list shows usage and a revoke button only while active', 
   assert.match(html, /1 of 5 files · expires 2026-12-20 10:00 UTC · active <button[^>]*data-revoke-link="l1"/);
   assert.match(html, /revoked<\/li>/);
 });
+
+test('client access panel escapes text and hides management for non-owners', () => {
+  const ctx = {};
+  ctx.globalThis = ctx;
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../../frontend/case-members.js'), 'utf8'), ctx);
+  const ui = ctx.caseMembersUi;
+  const owner = ui.clientHtml({can_manage: true, items: [{user_id: 'c1', email: 'c@x'}], updates: [{body: '<i>hi</i>', created_by: 'a', created_at: '2026-12-18T10:00'}]});
+  assert.match(owner, /data-remove-client="c1"/);
+  assert.match(owner, /&lt;i&gt;hi&lt;\/i&gt;/);
+  assert.match(owner, /Give client access/);
+  const other = ui.clientHtml({can_manage: false, items: [], updates: []});
+  assert.doesNotMatch(other, /Give client access/);
+  assert.match(other, /No client has access/);
+});
