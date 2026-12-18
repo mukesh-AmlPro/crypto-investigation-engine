@@ -4,7 +4,7 @@ A workspace picks a starting template (generic, India, United States, United Kin
 the risk score at which a wallet needs analyst review, categories that always need review, the reporting authority
 used in report drafts and the record-keeping period its compliance officer has decided. AMLPro does not decide
 thresholds for a jurisdiction: template values are editable defaults, and every saved change is audited and
-versioned. The policy decides only when AMLPro asks for human review; it never files a report or clears a wallet.
+versioned; only the Super Admin can change it. The policy decides only when AMLPro asks for human review; it never files a report or clears a wallet.
 """
 import json
 from datetime import datetime, timezone
@@ -13,7 +13,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from app import audit
-from app.auth import get_current_user
+from app.auth import get_current_user, require_roles
+from app.roles import SUPER_ADMIN
 from app.case_report import JURISDICTIONS
 from app.db import connect
 from app.intel.risk import HIGH_RISK_CATEGORIES
@@ -70,11 +71,11 @@ class PolicyIn(BaseModel):
 def get_policy(user=Depends(get_current_user)):
     with connect() as db:
         pol = current(db, user.get("tenant_id", "default"))
-    return {"policy": pol, "templates": TEMPLATES, "categories": sorted(HIGH_RISK_CATEGORIES)}
+    return {"policy": pol, "templates": TEMPLATES, "categories": sorted(HIGH_RISK_CATEGORIES), "can_edit": user.get("role") == SUPER_ADMIN}
 
 
 @router.put("")
-def save_policy(payload: PolicyIn, user=Depends(get_current_user)):
+def save_policy(payload: PolicyIn, user=Depends(require_roles(SUPER_ADMIN))):
     if payload.jurisdiction not in TEMPLATES:
         raise HTTPException(status_code=400, detail="Unknown jurisdiction template")
     bad = [c for c in payload.always_review if c not in HIGH_RISK_CATEGORIES]
