@@ -5897,14 +5897,14 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Policy editing screen (API ready); detectors for wash trading, rug pull and CoinJoin shape need data AMLPro does not yet collect",
+          "next": "Detectors for wash trading, rug pull and CoinJoin shape need data AMLPro does not yet collect",
           "subtasks": [
             {
               "id": "S7.17.01",
               "title": "Configurable jurisdiction policy templates",
               "status": "CODE COMPLETE",
-              "evidence": "2026-12-18: app/policy_templates.py workspace policy from jurisdiction templates (generic/IN/US/UK): review score threshold, categories always reviewed, authority, record-keeping period, notes; GET/PUT /api/v1/workspace/policy and /history, every save versioned and audited; template values are editable starting points, not legal thresholds. Every wallet profile carries policy_check (review required + reasons, policy version); 'No review trigger' is stated as not clearance. Shown in the wallet sanctions section. Tests: backend/tests/test_policy_templates.py",
-              "next": "Policy editing screen; owner production check"
+              "evidence": "2026-12-18: app/policy_templates.py workspace policy from jurisdiction templates (generic/IN/US/UK): review score threshold, categories always reviewed, authority, record-keeping period, notes; GET/PUT /api/v1/workspace/policy and /history, every save versioned and audited; template values are editable starting points, not legal thresholds. Every wallet profile carries policy_check (review required + reasons, policy version); 'No review trigger' is stated as not clearance. Shown in the wallet sanctions section. Tests: backend/tests/test_policy_templates.py; 'Review policy' editor on the Screening page (frontend/workspacepolicy.js): Super Admin edits, investigators see it read-only; PUT restricted to Super Admin (RBAC matrix). Tests: scripts/tests/test_workspace_policy_ui.cjs",
+              "next": "Owner production check"
             }
           ],
           "evidence": "2026-12-18: typology coverage register docs/TYPOLOGY_COVERAGE.md (mule, poisoning, drainer, scam/ransomware/darknet/hack, mixer, stablecoin freeze, sanctions: detector and tests for each; wash trading, rug pull and CoinJoin detection listed as not implemented and not claimed) and backend/tests/test_typology_matrix.py exercising mule (rapid movement, splitting, layering), address poisoning and sourced-label typologies on synthetic fixtures with stated limits"
