@@ -8,11 +8,11 @@ Expanded V2 strategy and acceptance gates: [V2 mission](docs/roadmap/V2_MISSION.
 
 100 researched future-crypto-crime features mapped to existing granular tracker IDs: [feature coverage crosswalk](docs/roadmap/FUTURE_THREAT_FEATURE_COVERAGE.md).
 
-## Overall: 55.21% ▓▓▓▓▓▓░░░░
+## Overall: 55.50% ▓▓▓▓▓▓░░░░
 
 Monochrome progress bars and percentages; status labels indicate verification stage.
 
-ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 69 · IN PROGRESS: 37 · BLOCKED: 0 · NOT STARTED: 40 · total items: 211
+ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 70 · IN PROGRESS: 37 · BLOCKED: 0 · NOT STARTED: 39 · total items: 211
 
 Percentages are calculated from status weights, not estimated: NOT STARTED = 0.00%, IN PROGRESS = 30.00%, BLOCKED = 0.00%, CODE COMPLETE = 60.00%, TESTING = 80.00%, ACCEPTED = 100.00%. Code being complete is not the same as being accepted: ACCEPTED needs CI tests plus a production check with real data.
 
@@ -21,7 +21,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | Wave | Meaning | Items | Progress | Stage |
 |---|---|---|---|---|
 | v1 | Original roadmap: built and accepted in production. | 59 | 100.00% ▓▓▓▓▓▓▓▓▓▓ | Done (accepted in production) |
-| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 152 | 37.83% ▓▓▓▓░░░░░░ | Building |
+| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 152 | 38.22% ▓▓▓▓░░░░░░ | Building |
 
 ## Sections
 
@@ -35,7 +35,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | [S6 AMLPro Monitor](#s6) | 72.11% ▓▓▓▓▓▓▓░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 59.23% ▓▓▓▓▓▓░░░░ | Building | 6 | 1 | 11 | 1 | 0 | 0 |
 | [S7 AMLPro Risk](#s7) | 51.30% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 30.00% ▓▓▓░░░░░░░ | Building | 7 | 0 | 6 | 4 | 0 | 6 |
 | [S8 AMLPro Cases and workspace](#s8) | 59.50% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 46.00% ▓▓▓▓▓░░░░░ | Building | 5 | 0 | 10 | 3 | 0 | 2 |
-| [S9 AMLPro Assistant and LLM engine](#s9) | 67.14% ▓▓▓▓▓▓▓░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 54.00% ▓▓▓▓▓░░░░░ | Building | 4 | 0 | 9 | 0 | 0 | 1 |
+| [S9 AMLPro Assistant and LLM engine](#s9) | 71.43% ▓▓▓▓▓▓▓░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 60.00% ▓▓▓▓▓▓░░░░ | Building | 4 | 0 | 10 | 0 | 0 | 0 |
 | [S10 OSINT engine](#s10) | 49.29% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 40.83% ▓▓▓▓░░░░░░ | Building | 3 | 0 | 6 | 1 | 0 | 4 |
 | [S11 Admin control centre](#s11) | 71.11% ▓▓▓▓▓▓▓░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 48.00% ▓▓▓▓▓░░░░░ | Building | 4 | 0 | 3 | 2 | 0 | 0 |
 | [S12 Website, design and legal](#s12) | 55.00% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 42.14% ▓▓▓▓░░░░░░ | Building | 4 | 1 | 6 | 5 | 0 | 2 |
@@ -482,7 +482,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S8.20.06 | v2 | P2 | ↳ Message-level evidence fingerprinting | **NOT STARTED** | — | Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
 
 <a id="s9"></a>
-## S9 AMLPro Assistant and LLM engine: 67.14% · v1 100.00% · v2 54.00% (Building)
+## S9 AMLPro Assistant and LLM engine: 71.43% · v1 100.00% · v2 60.00% (Building)
 
 | ID | Wave | Priority | Item | Status | Evidence | Next step | Expanded V2 acceptance / UI requirements |
 |---|---|---|---|---|---|---|---|
@@ -501,7 +501,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S9.8 | v2 | P1 | Report narrative drafting with citations into the STR draft | **CODE COMPLETE** | 2026-12-18: app/narrative_draft.py GET /api/v1/cases/{id}/narrative-draft: fixed-template (no AI) narrative where every sentence cites a recorded item ([F#] verified facts, [A#] automated findings, [U#] unverified items worded as such, [E] evidence held, [D] decision); hypotheses and analyst notes excluded; gaps listed; the analyst edits and saves it as their own conclusion ('Narrative draft' panel); never filed. Tests: backend/tests/test_narrative_draft.py | Owner production check | — |
 | S9.9 | v2 | P2 | Analyst handover summary (done, open questions, next steps) | **CODE COMPLETE** | Merged to main 2026-12-17 via integration #492/#493: #488; CI and full backend/UI suites green Checkpoint 2026-12-16T22:35:16+00:00: `75b08cbbdfcc7939348b63e6ac8efcb54b1e06f3`; 3 local checks passed; CI success: [AMLPro Commercial Entitlements Tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49668726106), [AMLPro Frontend Syntax Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49668726166), [AMLPro Security Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49668726077), [AMLPro Browser Security Check](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49668726247), [AMLPro Live Network Smoke Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49668726130), [AMLPro Trace Backend Tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/49668726112). Revalidated the deterministic case handover at PR #488 exact head. Backend case/LLM/report regressions pass 40/40; case assistant UI tests pass 2/2; all six exact-head hosted workflows pass. PR remains open/unmerged; review and production verification remain, so task stays IN PROGRESS. | Production check with a signed-in owner | — |
 | S9.9.01 | v2 | P2 | ↳ Investigation handover checklist | **IN PROGRESS** | Investigation handover checklist is implemented in parent PR #488 exact head `75b08cbbdfcc7939348b63e6ac8efcb54b1e06f3`: deterministic open questions and next steps cite stored case evidence, and explicitly distinguish recorded activity from proof or risk decisions. Focused local regression: 40 backend tests passed (1 deprecation warning), `node --check frontend/caseai.js` and `git diff --check` passed; the exact head passed all six hosted workflows (backend, frontend syntax, security, browser security, commercial and live network; run IDs 49668726112, 49668726166, 49668726077, 49668726247, 49668726106, 49668726130). PR is open/draft; review/integration remain, so status is TESTING, not ACCEPTED. 2026-12-16 status reconciliation: PR #488 exact head 75b08cbbdfcc7939348b63e6ac8efcb54b1e06f3 remains open/draft and unmerged despite passing six hosted workflows and focused local tests. Per roadmap status_meaning, TESTING requires merged code, so the task is IN PROGRESS pending authorized integration/review and remaining acceptance evidence; no tests or prior evidence removed. | Await authorized review/integration of PR #488; continue remaining acceptance and production validation without claiming acceptance. | — |
-| S9.10 | v2 | P1 | Bounded read-only investigation copilot | **NOT STARTED** | — | Plan, collect authorised evidence, test hypotheses and compare wallets; no autonomous enforcement | Evidence-grounded bounded guided investigation, read-only cross-tool search and clear unsupported findings. |
+| S9.10 | v2 | P1 | Bounded read-only investigation copilot | **CODE COMPLETE** | 2026-12-18: app/copilot_plan.py bounded read-only copilot: GET /api/v1/cases/{id}/copilot-plan orders next steps from the quality checklist, multi-perspective review and case links, each pointing to an existing tool (no AI, no network, no writes); POST /api/v1/intel/compare-wallets compares two wallets on stored intelligence (shared/unique categories, shared sources, shared visible cases) without implying common ownership; 'Suggested next steps' at the top of the case review panel. Tests: backend/tests/test_copilot_plan.py | Owner production check | Evidence-grounded bounded guided investigation, read-only cross-tool search and clear unsupported findings. |
 | S9.10.01 | v2 | P1 | ↳ Local deterministic investigation agents | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |
 | S9.11 | v2 | P1 | Multi-perspective evidence review | **CODE COMPLETE** | 2026-12-18: app/multi_review.py GET /api/v1/cases/{id}/multi-review: fixed-rule forensic (file integrity), risk (sanctions matches and labels on subject and linked wallets), threat (illicit-category labels) and contradiction (benign+illicit labels on one address, hypotheses with contradicting facts, 'no further action' despite illicit/sanctions findings) perspectives, each with its source and stated limits; shown under the quality review. Tests: backend/tests/test_multi_review.py | Owner production check | — |
 | S9.11.01 | v2 | P1 | ↳ Evidence contradiction checker | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |
