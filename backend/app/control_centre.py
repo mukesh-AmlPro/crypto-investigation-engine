@@ -88,6 +88,15 @@ def _provider_limits() -> dict:
         return {"window_hours": 24, "hosts": [], "alerts": [], "error": type(exc).__name__}
 
 
+def _rule_effectiveness(tenant: str) -> dict:
+    from app.intel.alert_outcomes import register
+    try:
+        with connect() as db:
+            return register(db, tenant, 90)
+    except Exception as exc:  # the overview must still load
+        return {"days": 90, "items": [], "error": type(exc).__name__}
+
+
 def _capacity_register(tenant: str) -> list:
     from app.capacity_limits import register
     try:
@@ -208,6 +217,7 @@ def overview(user=Depends(require_roles(SUPER_ADMIN))):
         "capacity": _capacity(),
         "alert_latency": _alert_latency(tenant),
         "capacity_register": _capacity_register(tenant),
+        "rule_effectiveness": _rule_effectiveness(tenant),
         "audit": {"entries": audit_entries, "last_checkpoint_at": last_checkpoint[0] if last_checkpoint else None},
         "configuration": {"environment": os.getenv("ENVIRONMENT", "development"), "errors": config["errors"],
                           "warnings": config["warnings"]},

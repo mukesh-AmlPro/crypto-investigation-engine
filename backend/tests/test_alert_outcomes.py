@@ -39,3 +39,16 @@ def test_outcomes_feed_register_only_with_enough_judged_alerts():
 
 def test_outcome_needs_alert_visibility():
     assert TestClient(app).put("/api/v1/monitoring/alerts/missing/outcome", json={"outcome": "confirmed"}).status_code == 404
+
+
+def test_rule_effectiveness_median_hours_to_resolve():
+    from datetime import timedelta
+    from app.intel.alert_outcomes import register
+    ids = [_alert("velocity_spike") for _ in range(3)]
+    base = datetime.now(timezone.utc)
+    with connect() as db:
+        for aid, hours in zip(ids[:2], (2, 4)):
+            db.execute("UPDATE monitor_alerts SET status='resolved', created_at=?, resolved_at=? WHERE id=?",
+                       ((base - timedelta(hours=hours)).isoformat(), base.isoformat(), aid))
+        row = next(i for i in register(db, "default")["items"] if i["alert_type"] == "velocity_spike")
+    assert row["raised"] == 3 and row["resolved"] == 2 and row["median_hours_to_resolve"] == 3.0
