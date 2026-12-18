@@ -1,0 +1,32 @@
+{
+  "seed": 20261218,
+  "results": {
+    "sanctions_exact": {
+      "true_positive": 40,
+      "false_positive": 0,
+      "false_negative": 0,
+      "true_negative": 200,
+      "precision": 1.0,
+      "recall": 1.0
+    },
+    "poisoning": {
+      "true_positive": 30,
+      "false_positive": 0,
+      "false_negative": 0,
+      "true_negative": 30,
+      "precision": 1.0,
+      "recall": 1.0
+    },
+    "pass_through": {
+      "true_positive": 20,
+      "false_positive": 0,
+      "false_negative": 0,
+      "true_negative": 20,
+      "precision": 1.0,
+      "recall": 1.0
+    }
+  },
+  "fixture_sha256": "aae2dd8cf5bc20750141b54d2384c1e993969a338f05a7f90de92027e9e623f0",
+  "run_at": "2026-12-18T15:04:04.738633+00:00",
+  "note": "Synthetic, reproducible fixtures. Measures these detectors on these fixtures only, not real-world accuracy."
+}
