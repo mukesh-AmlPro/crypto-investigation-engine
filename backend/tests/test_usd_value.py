@@ -126,3 +126,40 @@ def test_invalid_provider_confidence_is_not_exposed():
     out = usd_value.apply_prices("ethereum", tx, {"coingecko:ethereum": quote}, "ETH")
     assert out["priced"] == 1
     assert out["rows"][0]["confidence"] is None
+
+
+@pytest.mark.parametrize(("delta", "conf", "level", "reasons"), [
+    (0, "0.99", "high", []),
+    (3600, "0.9", "high", []),
+    (-3601, "0.95", "medium", ["quote_more_than_1h_from_transaction"]),
+    (10800, "0.95", "medium", ["quote_more_than_1h_from_transaction"]),
+    (10801, "0.95", "low", ["quote_more_than_3h_from_transaction"]),
+    (60, "0.89", "medium", ["source_confidence_below_0.9"]),
+    (60, "0.69", "low", ["source_confidence_below_0.7"]),
+    (60, None, "medium", ["source_confidence_missing"]),
+    (7200, None, "medium", ["quote_more_than_1h_from_transaction", "source_confidence_missing"]),
+])
+def test_price_confidence_rule(delta, conf, level, reasons):
+    from decimal import Decimal
+    out = usd_value.price_confidence(delta, Decimal(conf) if conf is not None else None)
+    assert out == {"level": level, "reasons": reasons}
+
+
+def test_rows_and_summary_carry_price_confidence():
+    when = usd_value._unix(TX["timestamp"])
+    prices = {"coingecko:ethereum": {"price": 1600, "timestamp": when + 60, "confidence": 0.99},
+              "ethereum:0x6b17": {"price": 1, "timestamp": when - 5 * 3600, "confidence": 0.99},
+              "ethereum:0xdead": {"price": 2, "timestamp": when, "confidence": 0.5}}
+    out = usd_value.apply_prices("ethereum", TX, prices, "ETH")
+    levels = [(r.get("price_confidence") or {}).get("level") for r in out["rows"]]
+    assert levels == ["high", "low", "low", None]  # the NFT row is unpriced and is not rated
+    assert out["rows"][3]["usd_value"] is None and "price_confidence" not in out["rows"][3]
+    summary = out["price_confidence"]
+    assert (summary["high"], summary["medium"], summary["low"], summary["lowest"]) == (1, 0, 2, "low")
+    assert "not the parties" in summary["method"]
+
+
+def test_summary_without_priced_rows_has_no_lowest_level():
+    out = usd_value.apply_prices("ethereum", TX, {}, "ETH")
+    assert out["priced"] == 0 and out["price_confidence"]["lowest"] is None
+    assert all("price_confidence" not in r for r in out["rows"])

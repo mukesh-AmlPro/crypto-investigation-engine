@@ -37,6 +37,53 @@ NATIVE = {"bitcoin": "bitcoin", "ethereum": "ethereum", "tron": "tron", "bnb-sma
           "scroll": "ethereum", "zksync-era": "ethereum", "celo": "celo", "mantle": "mantle"}
 router = APIRouter(prefix="/intel/usd", tags=["USD value"])
 
+# Historical price confidence (S2.15.01). A deterministic, documented rule, not a model: it combines how far the quote's
+# own timestamp is from the transaction time with the confidence DefiLlama reports for that quote. It describes the
+# reliability of the price estimate only; it is never a statement about the parties or the funds.
+CONFIDENCE_LEVELS = ("high", "medium", "low")
+HIGH_MAX_DELTA_SECONDS = 60 * 60
+MEDIUM_MAX_DELTA_SECONDS = 3 * 60 * 60
+HIGH_MIN_PROVIDER_CONFIDENCE = Decimal("0.9")
+MEDIUM_MIN_PROVIDER_CONFIDENCE = Decimal("0.7")
+CONFIDENCE_METHOD = ("Price confidence is high when the quote is within 1 hour of the transaction and the source "
+                     "reports confidence of at least 0.9; medium within 3 hours and at least 0.7; otherwise low. A quote "
+                     "without source confidence is at most medium. It rates the price estimate only, not the parties.")
+
+
+def price_confidence(delta_seconds: int, provider_confidence: Decimal | None) -> dict:
+    """Rate one historical quote. Returns the level and the reasons that lowered it (empty for an unqualified high)."""
+    reasons, gap = [], abs(int(delta_seconds))
+    if gap <= HIGH_MAX_DELTA_SECONDS:
+        time_level = 0
+    elif gap <= MEDIUM_MAX_DELTA_SECONDS:
+        time_level = 1
+        reasons.append("quote_more_than_1h_from_transaction")
+    else:
+        time_level = 2
+        reasons.append("quote_more_than_3h_from_transaction")
+    if provider_confidence is None:
+        source_level = 1
+        reasons.append("source_confidence_missing")
+    elif provider_confidence >= HIGH_MIN_PROVIDER_CONFIDENCE:
+        source_level = 0
+    elif provider_confidence >= MEDIUM_MIN_PROVIDER_CONFIDENCE:
+        source_level = 1
+        reasons.append("source_confidence_below_0.9")
+    else:
+        source_level = 2
+        reasons.append("source_confidence_below_0.7")
+    return {"level": CONFIDENCE_LEVELS[max(time_level, source_level)], "reasons": reasons}
+
+
+def confidence_summary(rows: list[dict]) -> dict:
+    counts = {level: 0 for level in CONFIDENCE_LEVELS}
+    for row in rows:
+        level = (row.get("price_confidence") or {}).get("level")
+        if level in counts:
+            counts[level] += 1
+    rated = [level for level in CONFIDENCE_LEVELS if counts[level]]
+    return {**counts, "lowest": rated[-1] if rated else None, "method": CONFIDENCE_METHOD}
+
 
 def coin_key(network: str, item: dict, native_symbol: str) -> str | None:
     contract = item.get("contract")
@@ -116,7 +163,8 @@ def apply_prices(network: str, tx: dict, prices: dict, native_symbol: str) -> di
                         row.update(usd_value=usd_value, usd_price=price_float,
                                price_time=price_time,
                                price_time_delta_seconds=delta,
-                               confidence=float(confidence_value) if confidence_value is not None else None)
+                               confidence=float(confidence_value) if confidence_value is not None else None,
+                               price_confidence=price_confidence(delta, confidence_value))
                         total += amount * price
                         priced += 1
         if reason:
@@ -125,7 +173,8 @@ def apply_prices(network: str, tx: dict, prices: dict, native_symbol: str) -> di
         rows.append(row)
     unpriced_assets = sorted(set(unpriced))
     return {"rows": rows, "total_usd": format(total.quantize(Decimal("0.01")), "f") if priced else None,
-            "priced": priced, "not_priced": unpriced_assets, "total_is_partial": bool(priced and unpriced_assets)}
+            "priced": priced, "not_priced": unpriced_assets, "total_is_partial": bool(priced and unpriced_assets),
+            "price_confidence": confidence_summary(rows)}
 
 
 async def fetch_prices(keys: list[str], when: int, client: httpx.AsyncClient | None = None) -> dict:
