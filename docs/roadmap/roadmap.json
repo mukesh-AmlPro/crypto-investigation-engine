@@ -6502,10 +6502,10 @@
         {
           "id": "S8.17",
           "title": "Case collaboration and quality gates",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "S8.17.05 evidence redaction preview",
+          "next": "Owner production checks of the S8.17 panels",
           "acceptance_expansion_2026_12_13": "Case task assignments, reviewer sign-off, client update drafts, expiring controlled access and evidence collection.",
           "subtasks": [
             {
@@ -6539,9 +6539,9 @@
             {
               "id": "S8.17.05",
               "title": "Evidence redaction preview",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-18: app/redaction.py redaction preview of verified text evidence (keys, seed-like runs, API keys, passwords, PAN, Aadhaar, card, phone, e-mail) reusing app.sensitive_scan detectors; wallet addresses and tx hashes kept; original unchanged, nothing exported, audited; 'Redaction preview' panel in the case view. Tests: backend/tests/test_redaction.py",
+              "next": "Owner production check"
             },
             {
               "id": "S8.17.06",
@@ -10343,21 +10343,21 @@
     "updated": "2026-12-18",
     "total_entries": 540,
     "parent_tasks": 211,
-    "parent_weighted_completion_pct": 49.67,
+    "parent_weighted_completion_pct": 49.81,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 30.13,
+    "v2_parent_weighted_completion_pct": 30.33,
     "subtasks": 329,
-    "subtask_weighted_completion_pct": 8.97,
+    "subtask_weighted_completion_pct": 9.15,
     "parent_status_counts": {
       "ACCEPTED": 60,
-      "CODE COMPLETE": 50,
-      "IN PROGRESS": 36,
+      "CODE COMPLETE": 51,
+      "IN PROGRESS": 35,
       "NOT STARTED": 60,
       "TESTING": 5
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 39,
-      "NOT STARTED": 273,
+      "CODE COMPLETE": 40,
+      "NOT STARTED": 272,
       "TESTING": 2,
       "IN PROGRESS": 15
     }
