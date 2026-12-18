@@ -44,6 +44,7 @@
       loadQuality(id, panel);
       loadManifest(id, panel);
       loadExports(id, panel);
+      loadNarrative(id, panel);
       panel.querySelectorAll('[data-remove-member]').forEach(b => b.addEventListener('click', async () => {
         b.disabled = true;
         try { await api(url(id) + '/' + encodeURIComponent(b.dataset.removeMember), {method: 'DELETE'}); await load(id); }
@@ -321,6 +322,30 @@
     if (!box) { box = document.createElement('div'); box.dataset.role = 'exports'; box.style.marginTop = '12px'; panel.append(box); }
     try { box.innerHTML = exportsHtml(await api('/api/v1/cases/' + encodeURIComponent(String(id)) + '/exports')); }
     catch (e) { box.innerHTML = ''; }
+  }
+  // S9.8: cited narrative draft; the analyst edits it and saves it as their own conclusion.
+  async function loadNarrative(id, panel) {
+    let box = panel.querySelector('[data-role="narrative"]');
+    if (!box) { box = document.createElement('div'); box.dataset.role = 'narrative'; box.style.marginTop = '12px'; panel.append(box); }
+    box.innerHTML = '<h3 style="margin:0 0 4px">Narrative draft</h3><button class="secondary" type="button" data-role="nd-go">Draft from recorded facts</button><div data-role="nd-out"></div>';
+    box.querySelector('[data-role="nd-go"]').onclick = async () => {
+      const out = box.querySelector('[data-role="nd-out"]');
+      try {
+        const d = await api('/api/v1/cases/' + encodeURIComponent(String(id)) + '/narrative-draft');
+        out.innerHTML = (d.gaps || []).map(g => `<div class="message error">${esc(g)}</div>`).join('') +
+          `<textarea class="field" rows="8" style="width:100%" data-role="nd-text" aria-label="Narrative draft"></textarea>` +
+          `<p class="hint">${esc(d.note)}</p><ul style="margin:0 0 0 18px">${(d.citations || []).map(c => `<li>[${esc(c.tag)}] ${esc(c.kind)}${c.text ? ': ' + esc(c.text) : ''}</li>`).join('')}</ul>` +
+          '<button type="button" data-role="nd-save">Save edited text as my conclusion</button><div class="message hidden" data-role="nd-msg"></div>';
+        out.querySelector('[data-role="nd-text"]').value = d.draft;
+        out.querySelector('[data-role="nd-save"]').onclick = async () => {
+          const m = out.querySelector('[data-role="nd-msg"]');
+          try {
+            await api('/api/v1/cases/' + encodeURIComponent(String(id)) + '/findings', {method: 'POST', body: JSON.stringify({kind: 'conclusion', body: out.querySelector('[data-role="nd-text"]').value})});
+            m.className = 'message success'; m.textContent = 'Saved as an investigator conclusion.';
+          } catch (e) { m.className = 'message error'; m.textContent = e.message; }
+        };
+      } catch (e) { out.innerHTML = `<div class="message error">${esc(e.message)}</div>`; }
+    };
   }
 
   // S9.14: fixed quality checklist before sharing a report.
