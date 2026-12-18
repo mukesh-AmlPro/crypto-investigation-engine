@@ -4907,10 +4907,10 @@
         {
           "id": "S6.15",
           "title": "Adaptive quota-aware monitoring",
-          "status": "NOT STARTED",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Priority scheduling, pending feeds where supported, polling fallback, checkpoint and missed-event reconciliation",
+          "next": "Owner production check: run summary shows deferred counts once quiet watches exist",
           "acceptance_expansion_2026_12_13": "Quota-aware KYT rescreening, reorg-aware checkpoints and outage missed-event reconciliation.",
           "subtasks": [
             {
@@ -4920,7 +4920,8 @@
               "evidence": "—",
               "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
             }
-          ]
+          ],
+          "evidence": "2026-12-18: scheduled monitoring cycles are planned by backend/app/intel/monitor_scheduler.py: watches with open critical/high alerts first, then failing, then recently active; quiet wallets (no activity for 30 days) checked at most every 6 hours; watches on a network whose provider is paused by the circuit breaker deferred; at most 50 checks per network per cycle (all configurable). Deferrals are reported with reasons in the run summary; manual and block-event runs check everything. Existing checkpoints, BNB block-event feed with polling fallback and missed-transfer reconciliation (S6.19.02) complete the scope. Tests: backend/tests/test_monitor_scheduler.py"
         },
         {
           "id": "S6.16",
@@ -10331,16 +10332,16 @@
     "updated": "2026-12-18",
     "total_entries": 540,
     "parent_tasks": 211,
-    "parent_weighted_completion_pct": 45.55,
+    "parent_weighted_completion_pct": 45.83,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 24.41,
+    "v2_parent_weighted_completion_pct": 24.8,
     "subtasks": 329,
     "subtask_weighted_completion_pct": 5.5,
     "parent_status_counts": {
       "ACCEPTED": 60,
-      "CODE COMPLETE": 38,
+      "CODE COMPLETE": 39,
       "IN PROGRESS": 31,
-      "NOT STARTED": 77,
+      "NOT STARTED": 76,
       "TESTING": 5
     },
     "subtask_status_counts": {

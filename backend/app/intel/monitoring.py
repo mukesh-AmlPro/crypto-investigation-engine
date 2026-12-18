@@ -695,6 +695,11 @@ async def run_monitoring(owner_user_id: str | None = None, network_id: str | Non
             if network_id:
                 sql += " AND w.network=?"; params.append(network_id)
             rows = db.execute(sql, params).fetchall()
+            deferred = []
+            if full_cycle:  # S6.15: scheduled cycles are planned by priority, quiet interval, paused providers and budget
+                from app.intel import monitor_scheduler
+                planned = monitor_scheduler.plan(db, [r[0] for r in rows])
+                rows, deferred = [(wid,) for wid in planned["run"]], planned["deferred"]
         results = []
         for r in rows:
             try:
@@ -713,7 +718,9 @@ async def run_monitoring(owner_user_id: str | None = None, network_id: str | Non
         summary = {"checked": len(results), "alerts": sum(x.get("alerts", 0) for x in results),
                    "suppressed_noise_alerts": sum(x.get("suppressed_noise_alerts", 0) for x in results),
                    "errors": sum(x.get("status") == "error" for x in results),
-                   "coverage_gaps": sum(bool(x.get("coverage_gap")) for x in results), "finished_at": now_iso()}
+                   "coverage_gaps": sum(bool(x.get("coverage_gap")) for x in results), "finished_at": now_iso(),
+                   "deferred": len(deferred), "deferred_reasons": {
+                       reason: sum(d["reason"] == reason for d in deferred) for reason in {d["reason"] for d in deferred}}}
         if owner_user_id is None:
             STATE.update(last_run_at=summary["finished_at"], last_run_summary=summary)
         return {**summary, "results": results}
