@@ -162,6 +162,10 @@ async def build_profile(network: str, address: str, pages: int = 2, tenant_id: s
             screen["note"] = "No sanctions dataset has been ingested yet. Run the OFAC update first."
         cp_screens = {cp: sanctions.screen_address(db, network, cp) for cp in cp_addrs[:500]}
         tier_map = risk_tiers.tiers_for(db, tenant_id, network, [a] + cp_addrs[:500])
+        research_obs = None
+        if network == "bitcoin":
+            from app.intel.bitcoinheist import observed_for
+            research_obs = observed_for(db, a)
         from app.policy_templates import current as current_policy
         workspace_policy = current_policy(db, tenant_id)
         incident_matches = incidents.accepted_for_address(db, network, a) + incidents.accepted_for_addresses(db, network, cp_addrs, limit=50)
@@ -198,6 +202,7 @@ async def build_profile(network: str, address: str, pages: int = 2, tenant_id: s
         "behaviour_profile": dna.profile(items, a),
         "exposure_breakdown": exposure_breakdown.breakdown(items, a, cp_labels, cp_screens, tier_map),
         "workspace_risk_tier": tier_map.get(a),
+        "research_observation": research_obs,
         "first_funder": funding.first_funder(items, a, bool(coverage.get("complete_history")), cp_labels, cp_screens),
         "exchange_endpoints": funding.exchange_endpoints(items, a, cp_labels),
         "destination_priority": funding.destination_priority(items, a, cp_labels, cp_screens),
