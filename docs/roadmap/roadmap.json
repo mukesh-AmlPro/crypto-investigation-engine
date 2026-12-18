@@ -6115,8 +6115,8 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "S7.22.02 exchange/protocol directory, .05 dated regulatory references, .07 sub-entity exposure",
-          "evidence": "2026-12-19: app/intel/entity_groups.py: workspace-private entity groups across networks (create, add/remove members with a stated basis, 200 groups x 500 members, audited) at /api/v1/workspace/entity-groups; wallet profiles show 'In your entity groups'; 'Entity groups' card on the Saved investigations page. Tests: backend/tests/test_entity_groups.py, scripts/tests/test_entitygroups_ui.cjs; 2026-12-19: GET /api/v1/workspace/entity-groups/{id} dashboard: every member with its labels, sanctions screening and workspace tier; totals by network and label category; a source-conflict note when service and illicit labels meet; stated as a working hypothesis, not proof of common control. Datasets stay non-browsable (facts only per member address); 2026-12-19: GET /api/v1/labels/records/{id}/history now returns confidence_history: each change of confidence or classification from the append-only label versions, with time, actor and action; 2026-12-19: app/intel/dossier.py + GET /api/v1/intel/dossier/{network}/{address}?counterparty= (one wallet search): every transfer between a wallet and one counterparty in the history read, totals per asset and direction, first/last contact, and the counterparty's labels with sources, sanctions screening, workspace tier and entity groups; 'Dossier' button on each row of the wallet's counterparty table. Tests: backend/tests/test_dossier.py",
+          "next": "S7.22.02 exchange/protocol directory, .05 dated regulatory references",
+          "evidence": "2026-12-19: app/intel/entity_groups.py: workspace-private entity groups across networks (create, add/remove members with a stated basis, 200 groups x 500 members, audited) at /api/v1/workspace/entity-groups; wallet profiles show 'In your entity groups'; 'Entity groups' card on the Saved investigations page. Tests: backend/tests/test_entity_groups.py, scripts/tests/test_entitygroups_ui.cjs; 2026-12-19: GET /api/v1/workspace/entity-groups/{id} dashboard: every member with its labels, sanctions screening and workspace tier; totals by network and label category; a source-conflict note when service and illicit labels meet; stated as a working hypothesis, not proof of common control. Datasets stay non-browsable (facts only per member address); 2026-12-19: GET /api/v1/labels/records/{id}/history now returns confidence_history: each change of confidence or classification from the append-only label versions, with time, actor and action; 2026-12-19: app/intel/dossier.py + GET /api/v1/intel/dossier/{network}/{address}?counterparty= (one wallet search): every transfer between a wallet and one counterparty in the history read, totals per asset and direction, first/last contact, and the counterparty's labels with sources, sanctions screening, workspace tier and entity groups; 'Dossier' button on each row of the wallet's counterparty table. Tests: backend/tests/test_dossier.py; 2026-12-19: exposure_breakdown categories now carry by_entity: value, transfers and share of the asset's denominator per named entity (label entity or name) within each category, top 10, so 'service 40%' shows which exchanges; up to three shown inline in 'Direct exposure by value'. Tests: test_sub_entity_shares_within_a_category",
           "subtasks": [
             {
               "id": "S7.22.01",
@@ -6163,9 +6163,9 @@
             {
               "id": "S7.22.07",
               "title": "Granular sub-entity exposure",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-19: exposure_breakdown categories now carry by_entity: value, transfers and share of the asset's denominator per named entity (label entity or name) within each category, top 10, so 'service 40%' shows which exchanges; up to three shown inline in 'Direct exposure by value'. Tests: test_sub_entity_shares_within_a_category",
+              "next": "Owner production check"
             }
           ]
         },
@@ -10315,7 +10315,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 41.78,
     "subtasks": 329,
-    "subtask_weighted_completion_pct": 15.9,
+    "subtask_weighted_completion_pct": 16.08,
     "parent_status_counts": {
       "ACCEPTED": 60,
       "CODE COMPLETE": 76,
@@ -10324,8 +10324,8 @@
       "NOT STARTED": 27
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 77,
-      "NOT STARTED": 235,
+      "CODE COMPLETE": 78,
+      "NOT STARTED": 234,
       "TESTING": 2,
       "IN PROGRESS": 15
     }

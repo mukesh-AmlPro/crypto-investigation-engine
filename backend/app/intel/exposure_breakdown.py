@@ -57,6 +57,13 @@ def breakdown(items: list[dict], address: str, cp_labels: dict, cp_screens: dict
         c = side["by_category"].setdefault(cat, {"value": 0.0, "transfers": 0})
         c["value"] += v
         c["transfers"] += 1
+        # S7.22.07: within a category, which named entity (for example which exchange) the value went to or came from.
+        ents = cp_labels.get(cp, [])
+        name = next((str(l.get("entity") or l.get("label")) for l in ents if (l.get("entity") or l.get("label"))), None)
+        if name:
+            e = c.setdefault("by_entity", {}).setdefault(name[:80], {"value": 0.0, "transfers": 0})
+            e["value"] += v
+            e["transfers"] += 1
         if t.get("timestamp"):
             times.append(str(t["timestamp"]))
         tagged.append((t, d, cat, v))
@@ -65,6 +72,11 @@ def breakdown(items: list[dict], address: str, cp_labels: dict, cp_screens: dict
             tot = s["total"]
             for c in s["by_category"].values():
                 c["share_pct"] = round(100 * c["value"] / tot, 2) if tot else None
+                for e in (c.get("by_entity") or {}).values():
+                    e["share_pct"] = round(100 * e["value"] / tot, 2) if tot else None
+                    e["value"] = round(e["value"], 8)
+                if "by_entity" in c:
+                    c["by_entity"] = dict(sorted(c["by_entity"].items(), key=lambda kv: -kv[1]["value"])[:10])
                 c["value"] = round(c["value"], 8)
             s["total"] = round(tot, 8)
             s["denominator"] = f"all sampled {'incoming' if side is out['source_of_funds'] else 'outgoing'} {asset} value with a counterparty"
