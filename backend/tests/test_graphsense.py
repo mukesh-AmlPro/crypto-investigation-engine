@@ -63,3 +63,12 @@ def test_parse_and_import_abuse_first_with_cap(monkeypatch):
     assert row[0] == "Test scam (sextortion)" and row[1] == "PUBLICLY REPORTED" and row[2] == "https://example.test/scam"
     assert "MIT" in row[3]
     assert c.get("/api/v1/admin/datasets/graphsense").json()["active_labels"] == 3
+
+
+def test_import_refuses_when_disk_would_be_too_full(monkeypatch):
+    import shutil
+    from collections import namedtuple
+    U = namedtuple("U", "total used free")
+    monkeypatch.setattr(shutil, "disk_usage", lambda p: U(500 * 1048576, 400 * 1048576, 100 * 1048576))
+    r = TestClient(app).post("/api/v1/admin/datasets/graphsense/import", json={"max_tags": 300000})
+    assert r.status_code == 507 and "Nothing imported" in r.json()["detail"]
