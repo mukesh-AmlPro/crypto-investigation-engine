@@ -2408,10 +2408,10 @@
         {
           "id": "S3.15",
           "title": "Advanced path filters and fund reconciliation",
-          "status": "IN PROGRESS",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "S3.15.03 privacy-enhanced transaction visibility assessment",
+          "next": "Owner production check",
           "acceptance_expansion_2026_12_13": "First-funder, counterparty source/use percentages, value conservation and double-counting safeguards, historical valuation.",
           "subtasks": [
             {
@@ -2431,9 +2431,9 @@
             {
               "id": "S3.15.03",
               "title": "Privacy-enhanced transaction visibility assessment",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-18: app/intel/privacy_visibility.py on every transaction investigation (tx.visibility): states what the public ledger shows and where visibility ends — parties labelled mixer (deposit/withdrawal link not observable) or bridge (continues on another network) and fields the source did not return; shielded/privacy-coin networks are stated as unsupported; framed as a visibility statement, not a judgement. 'What this transaction does not show' on the transaction page. Tests: backend/tests/test_privacy_visibility.py",
+              "next": "Owner production check"
             },
             {
               "id": "S3.15.04",
@@ -2443,7 +2443,7 @@
               "next": "Owner production check"
             }
           ],
-          "evidence": "2026-12-18: app/intel/fund_models.py: one outgoing transfer of an asset split by source under FIFO, LIFO and pro-rata (haircut) over the history read, with value conservation (parts sum to the amount) and an explicit 'not covered by history read' share instead of guessing; GET /api/v1/intel/fund-models/{network}/{address}?tx_hash=&asset= (one wallet search); 'Whose funds left?' on the wallet page; stated as accounting conventions, not ownership. Tests: backend/tests/test_fund_models.py; 2026-12-18: app/intel/dead_ends.py classify() on every trace (trace.dead_ends): each endpoint gets one reason — risk endpoint, mixer, bridge, service, history unavailable, hop limit, budget, not moved on (complete vs partial history) — with a next step, plus a count of endpoints that are only artificial (limits or missing history); 'Why the trace stops' on the fund-flow page. Tests: backend/tests/test_dead_ends.py; 2026-12-18: dead_ends.path_evidence(): every trace exposure carries path_evidence — for each hop of its path the observed transfers (tx hash, amount, asset, time; up to 5 per hop plus a 'more' count) without choosing which one carried the funds; 'Transfers on this path' under each exposure on the fund-flow page, each hash opening the transaction. Tests: test_path_evidence_lists_each_hop"
+          "evidence": "2026-12-18: app/intel/fund_models.py: one outgoing transfer of an asset split by source under FIFO, LIFO and pro-rata (haircut) over the history read, with value conservation (parts sum to the amount) and an explicit 'not covered by history read' share instead of guessing; GET /api/v1/intel/fund-models/{network}/{address}?tx_hash=&asset= (one wallet search); 'Whose funds left?' on the wallet page; stated as accounting conventions, not ownership. Tests: backend/tests/test_fund_models.py; 2026-12-18: app/intel/dead_ends.py classify() on every trace (trace.dead_ends): each endpoint gets one reason — risk endpoint, mixer, bridge, service, history unavailable, hop limit, budget, not moved on (complete vs partial history) — with a next step, plus a count of endpoints that are only artificial (limits or missing history); 'Why the trace stops' on the fund-flow page. Tests: backend/tests/test_dead_ends.py; 2026-12-18: dead_ends.path_evidence(): every trace exposure carries path_evidence — for each hop of its path the observed transfers (tx hash, amount, asset, time; up to 5 per hop plus a 'more' count) without choosing which one carried the funds; 'Transfers on this path' under each exposure on the fund-flow page, each hash opening the transaction. Tests: test_path_evidence_lists_each_hop; 2026-12-18: app/intel/privacy_visibility.py on every transaction investigation (tx.visibility): states what the public ledger shows and where visibility ends — parties labelled mixer (deposit/withdrawal link not observable) or bridge (continues on another network) and fields the source did not return; shielded/privacy-coin networks are stated as unsupported; framed as a visibility statement, not a judgement. 'What this transaction does not show' on the transaction page. Tests: backend/tests/test_privacy_visibility.py"
         },
         {
           "id": "S3.16",
@@ -10310,21 +10310,21 @@
     "updated": "2026-12-18",
     "total_entries": 540,
     "parent_tasks": 211,
-    "parent_weighted_completion_pct": 57.06,
+    "parent_weighted_completion_pct": 57.2,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 40.39,
+    "v2_parent_weighted_completion_pct": 40.59,
     "subtasks": 329,
-    "subtask_weighted_completion_pct": 14.44,
+    "subtask_weighted_completion_pct": 14.62,
     "parent_status_counts": {
       "ACCEPTED": 60,
-      "CODE COMPLETE": 73,
-      "IN PROGRESS": 42,
+      "CODE COMPLETE": 74,
+      "IN PROGRESS": 41,
       "NOT STARTED": 31,
       "TESTING": 5
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 69,
-      "NOT STARTED": 243,
+      "CODE COMPLETE": 70,
+      "NOT STARTED": 242,
       "TESTING": 2,
       "IN PROGRESS": 15
     }

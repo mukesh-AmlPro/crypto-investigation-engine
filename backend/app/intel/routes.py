@@ -326,6 +326,8 @@ async def transaction_investigation(network: str = NET, tx_hash: str = Path(...,
                               "note": "The transaction risk result is available; history could not be saved."}
     from app.intel.recipient_check import token_safety
     tx["token_safety"] = token_safety(network, tx["transfers"])
+    from app.intel.privacy_visibility import assess as visibility
+    tx["visibility"] = visibility(tx)
     tx["assistant"] = assistant.explain_transaction(tx)
     finish_search(reservation, True)
     return tx
