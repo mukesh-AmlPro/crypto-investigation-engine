@@ -41,6 +41,19 @@ TOKEN = re.compile(r"\b(0x[0-9a-fA-F]{40}|[13][1-9A-HJ-NP-Za-km-z]{25,34}|bc1[02
 TEXT_FIELDS = ("Other Information", "UK Statement of Reasons")
 
 
+def networks_for(token: str) -> list[str]:
+    """One address family per token: EVM hex goes to EVM chains only, Bitcoin-style to Bitcoin, TRON to TRON. Other
+    networks whose validators also accept the same string (for example NEAR or Litecoin) are not claimed."""
+    from app.intel.sanctions import EVM
+    found = detect(token)
+    if token.lower().startswith("0x") and len(token) == 42:
+        return [n for n in found if n in EVM]
+    for family in ("bitcoin", "tron", "solana"):
+        if family in found:
+            return [family]
+    return found[:1]
+
+
 def _header_index(lines: list[str]) -> int:
     for i, line in enumerate(lines[:20]):
         if "Unique ID" in line and "Name 6" in line:
@@ -70,14 +83,19 @@ def parse(data: bytes) -> dict:
             value = row.get(field) or ""
             if not CONTEXT.search(value):
                 continue
+            before = len(ent["addresses"])
             for token in TOKEN.findall(value):
-                networks = detect(token)
+                networks = networks_for(token)
                 if networks:
                     ent["addresses"].setdefault(token, {"networks": networks, "excerpt": value.strip()[:500], "field": field})
+            if len(ent["addresses"]) == before:
+                ent["review"] = value.strip()[:300]
     addresses = [{"address": a, "networks": v["networks"], "entity_uid": e["uid"], "entity_name": e["name"] or e["uid"],
                   "regime": e["regime"], "excerpt": v["excerpt"], "field": v["field"], "date_designated": e["date_designated"]}
                  for e in entities.values() for a, v in e["addresses"].items()]
-    return {"entities": len(entities), "addresses": addresses}
+    review = [{"entity_uid": e["uid"], "entity_name": e["name"] or e["uid"], "excerpt": e["review"]}
+              for e in entities.values() if e.get("review")]
+    return {"entities": len(entities), "addresses": addresses, "needs_review": review}
 
 
 def _failure(url: str, error: str, digest: str | None = None) -> None:
@@ -135,13 +153,18 @@ def ingest(data: bytes, url: str = UK_URL) -> dict:
                             "OFFICIALLY CONFIRMED", SOURCE, SOURCE_PAGE, a["date_designated"] or None, now(),
                             f"UK Unique ID {a['entity_uid']}; regime {a['regime']}; {a['field']}: {a['excerpt']}"[:1000],
                             "high", now(), "system:uk_sanctions"))
+        db.execute("CREATE TABLE IF NOT EXISTS uk_sanctions_review (version_id TEXT NOT NULL, entity_uid TEXT, entity_name TEXT, excerpt TEXT)")
+        db.execute("DELETE FROM uk_sanctions_review")
+        db.executemany("INSERT INTO uk_sanctions_review VALUES (?,?,?,?)",
+                       [(version_id, r["entity_uid"], r["entity_name"], r["excerpt"]) for r in parsed["needs_review"][:500]])
         db.execute("""INSERT INTO sanctions_versions (id,source,url,retrieved_at,sha256,record_count,address_count,status,added,removed,amended)
                       VALUES (?,?,?,?,?,?,?,'success',?,?,0)""",
                    (version_id, SOURCE, url, now(), digest, parsed["entities"], len(current), added, removed))
         from app import audit
         audit.record(db, "sanctions.uk_updated", actor={"email": "system:sanctions"}, target_type="dataset", target_id=version_id,
                      details={"entities": parsed["entities"], "addresses": len(current), "added": added, "removed": removed, "sha256": digest})
-    result = {"version_id": version_id, "entities": parsed["entities"], "addresses": len(current), "added": added, "removed": removed}
+    result = {"version_id": version_id, "entities": parsed["entities"], "addresses": len(current), "added": added, "removed": removed,
+              "needs_review": len(parsed["needs_review"])}
     if added:
         try:
             from app.intel.monitoring import rescreen_after_sanctions_update
@@ -190,6 +213,13 @@ def refresh_due(now_dt: datetime | None = None) -> bool:
     return row is None or (now_dt or datetime.now(timezone.utc)) - datetime.fromisoformat(row["retrieved_at"]) >= timedelta(hours=hours)
 
 
+def _review() -> list[dict]:
+    with connect() as db:
+        if not db.execute("SELECT 1 FROM sqlite_master WHERE name='uk_sanctions_review'").fetchone():
+            return []
+        return [dict(r) for r in db.execute("SELECT entity_uid, entity_name, excerpt FROM uk_sanctions_review ORDER BY entity_name")]
+
+
 @router.get("")
 def uk_status(user=Depends(require_roles(SUPER_ADMIN))):
     with connect() as db:
@@ -201,6 +231,7 @@ def uk_status(user=Depends(require_roles(SUPER_ADMIN))):
     return {"source": SOURCE, "source_url": SOURCE_PAGE, "download_url": UK_URL,
             "last_success": dict(row) if row else None, "last_failure": dict(failed) if failed else None,
             "addresses": [{**dict(r), "networks": json.loads(r["networks"])} for r in active],
+            "needs_review": _review(),
             "method": "Addresses are taken only from entry text that mentions a wallet or crypto address, and only when they pass "
                       "AMLPro's address validator. Check each one against the official entry."}
 
