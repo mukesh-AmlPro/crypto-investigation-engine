@@ -5897,14 +5897,14 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Detectors for wash trading, rug pull and CoinJoin shape need data AMLPro does not yet collect; S7.17.01 jurisdiction policy templates",
+          "next": "Policy editing screen (API ready); detectors for wash trading, rug pull and CoinJoin shape need data AMLPro does not yet collect",
           "subtasks": [
             {
               "id": "S7.17.01",
               "title": "Configurable jurisdiction policy templates",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-18: app/policy_templates.py workspace policy from jurisdiction templates (generic/IN/US/UK): review score threshold, categories always reviewed, authority, record-keeping period, notes; GET/PUT /api/v1/workspace/policy and /history, every save versioned and audited; template values are editable starting points, not legal thresholds. Every wallet profile carries policy_check (review required + reasons, policy version); 'No review trigger' is stated as not clearance. Shown in the wallet sanctions section. Tests: backend/tests/test_policy_templates.py",
+              "next": "Policy editing screen; owner production check"
             }
           ],
           "evidence": "2026-12-18: typology coverage register docs/TYPOLOGY_COVERAGE.md (mule, poisoning, drainer, scam/ransomware/darknet/hack, mixer, stablecoin freeze, sanctions: detector and tests for each; wash trading, rug pull and CoinJoin detection listed as not implemented and not claimed) and backend/tests/test_typology_matrix.py exercising mule (rapid movement, splitting, layering), address poisoning and sourced-label typologies on synthetic fixtures with stated limits"
@@ -10310,7 +10310,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 38.82,
     "subtasks": 329,
-    "subtask_weighted_completion_pct": 10.97,
+    "subtask_weighted_completion_pct": 11.16,
     "parent_status_counts": {
       "ACCEPTED": 60,
       "CODE COMPLETE": 71,
@@ -10319,8 +10319,8 @@
       "TESTING": 5
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 50,
-      "NOT STARTED": 262,
+      "CODE COMPLETE": 51,
+      "NOT STARTED": 261,
       "TESTING": 2,
       "IN PROGRESS": 15
     }

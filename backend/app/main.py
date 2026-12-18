@@ -97,6 +97,7 @@ from app.entity_links import router as entity_links_router
 from app.knowledge_base import router as knowledge_router
 from app.intel.fusion import router as fusion_router
 from app.intel.risk_tiers import router as risk_tiers_router
+from app.policy_templates import router as policy_router
 from app.copilot_plan import router as copilot_router, compare_router as compare_wallets_router
 from app.report_signing import admin_router as report_signing_admin_router, public_router as report_signing_router
 from app.platform_settings import router as settings_router
@@ -287,6 +288,7 @@ app.include_router(entity_links_router)
 app.include_router(knowledge_router)
 app.include_router(fusion_router)
 app.include_router(risk_tiers_router)
+app.include_router(policy_router)
 app.include_router(copilot_router)
 app.include_router(compare_wallets_router)
 app.include_router(report_signing_router)

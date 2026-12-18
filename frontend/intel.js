@@ -211,6 +211,13 @@ function exposureBreakdownHtml(b) {
   return '<p class="hint"><b>Direct exposure by value</b></p>' + table(['Direction', 'Asset', 'Denominator', 'Share by category'], rows) +
     `<p class="hint">${esc(b.note)}</p>`;
 }
+// S7.17.01: the workspace's own review policy
+function policyCheckHtml(c) {
+  if (!c) return '';
+  return `<p><b>Your policy (${esc(String(c.jurisdiction).toUpperCase())}, v${esc(c.policy_version)}):</b> ` +
+    (c.review_required ? `<span class="badge b-warn">Review required</span> <span class="hint">${c.reasons.map(esc).join('; ')}</span>`
+      : '<span class="badge">No review trigger</span>') + ` <span class="hint">${esc(c.note)}</span></p>`;
+}
 // S7.16.04: the workspace's own risk-tier list (raises attention only)
 function workspaceTierHtml(t) {
   return (t ? `<p><b>Workspace risk tier:</b> <span class="badge b-warn">${esc(t.tier)}</span> <span class="hint">${esc(t.reason)}</span></p>` : '') +
@@ -271,7 +278,7 @@ function renderWallet(p) {
       : `<span class="${sancClass(ex.classification)}">${esc(ex.classification)}</span>`) + `</p>` +
     (ex.direct_sanctioned.length ? table(['Counterparty', 'Result', 'Entity'], ex.direct_sanctioned.map(d => [addrLink(p.network, d.address), esc(d.classification), esc(d.entities.join(', '))])) : '') +
     (ex.direct_high_risk.length ? '<p class="hint">High-risk labelled counterparties:</p>' + table(['Counterparty', 'Labels'], ex.direct_high_risk.map(d => [addrLink(p.network, d.address), esc(d.labels.join(', '))])) : '') +
-    exposureBreakdownHtml(p.exposure_breakdown) + workspaceTierHtml(p.workspace_risk_tier) +
+    policyCheckHtml(p.policy_check) + exposureBreakdownHtml(p.exposure_breakdown) + workspaceTierHtml(p.workspace_risk_tier) +
     `<p class="hint">${esc(ex.indirect)}</p>` +
     (p.trace_exposure ? renderTraceExposure(p.network, p.trace_exposure) :
       '<button class="btn secondary" type="button" id="wTraceExposure">Calculate indirect exposure (2-hop trace)</button><p class="hint">Optional additional public-source history queries. This does not establish ownership or complete history.</p>') +
