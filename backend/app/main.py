@@ -84,6 +84,7 @@ from app.redaction import router as redaction_router
 from app.report_quality import router as report_quality_router
 from app.investigator_home import router as investigator_home_router
 from app.evidence_manifest import router as evidence_manifest_router
+from app.interop_export import router as interop_export_router
 from app.report_signing import admin_router as report_signing_admin_router, public_router as report_signing_router
 from app.platform_settings import router as settings_router
 from app.case_management import router as case_router, initialize_case_store
@@ -259,6 +260,7 @@ app.include_router(redaction_router)
 app.include_router(report_quality_router)
 app.include_router(investigator_home_router)
 app.include_router(evidence_manifest_router)
+app.include_router(interop_export_router)
 app.include_router(report_signing_router)
 app.include_router(report_signing_admin_router)
 app.include_router(scam_admin_router)

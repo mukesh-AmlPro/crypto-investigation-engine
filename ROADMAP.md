@@ -8,11 +8,11 @@ Expanded V2 strategy and acceptance gates: [V2 mission](docs/roadmap/V2_MISSION.
 
 100 researched future-crypto-crime features mapped to existing granular tracker IDs: [feature coverage crosswalk](docs/roadmap/FUTURE_THREAT_FEATURE_COVERAGE.md).
 
-## Overall: 50.66% ▓▓▓▓▓░░░░░
+## Overall: 50.95% ▓▓▓▓▓░░░░░
 
 Monochrome progress bars and percentages; status labels indicate verification stage.
 
-ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 54 · IN PROGRESS: 35 · BLOCKED: 0 · NOT STARTED: 57 · total items: 211
+ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 55 · IN PROGRESS: 35 · BLOCKED: 0 · NOT STARTED: 56 · total items: 211
 
 Percentages are calculated from status weights, not estimated: NOT STARTED = 0.00%, IN PROGRESS = 30.00%, BLOCKED = 0.00%, CODE COMPLETE = 60.00%, TESTING = 80.00%, ACCEPTED = 100.00%. Code being complete is not the same as being accepted: ACCEPTED needs CI tests plus a production check with real data.
 
@@ -21,7 +21,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | Wave | Meaning | Items | Progress | Stage |
 |---|---|---|---|---|
 | v1 | Original roadmap: built and accepted in production. | 59 | 100.00% ▓▓▓▓▓▓▓▓▓▓ | Done (accepted in production) |
-| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 152 | 31.51% ▓▓▓░░░░░░░ | Building |
+| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 152 | 31.91% ▓▓▓░░░░░░░ | Building |
 
 ## Sections
 
@@ -34,7 +34,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | [S5 AMLPro DeFi](#s5) | 42.50% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 23.33% ▓▓░░░░░░░░ | Started | 3 | 0 | 3 | 1 | 0 | 5 |
 | [S6 AMLPro Monitor](#s6) | 72.11% ▓▓▓▓▓▓▓░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 59.23% ▓▓▓▓▓▓░░░░ | Building | 6 | 1 | 11 | 1 | 0 | 0 |
 | [S7 AMLPro Risk](#s7) | 47.39% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 24.38% ▓▓░░░░░░░░ | Started | 7 | 0 | 5 | 3 | 0 | 8 |
-| [S8 AMLPro Cases and workspace](#s8) | 47.50% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 30.00% ▓▓▓░░░░░░░ | Building | 5 | 0 | 6 | 3 | 0 | 6 |
+| [S8 AMLPro Cases and workspace](#s8) | 50.50% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 34.00% ▓▓▓░░░░░░░ | Building | 5 | 0 | 7 | 3 | 0 | 5 |
 | [S9 AMLPro Assistant and LLM engine](#s9) | 58.57% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 42.00% ▓▓▓▓░░░░░░ | Building | 4 | 0 | 7 | 0 | 0 | 3 |
 | [S10 OSINT engine](#s10) | 30.00% ▓▓▓░░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 18.33% ▓▓░░░░░░░░ | Started | 3 | 0 | 2 | 0 | 0 | 9 |
 | [S11 Admin control centre](#s11) | 64.44% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 36.00% ▓▓▓▓░░░░░░ | Building | 4 | 0 | 2 | 2 | 0 | 1 |
@@ -413,7 +413,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S7.23 | v2 | P1 | AWRM and ATRM: versioned wallet and transaction risk models | **NOT STARTED** | Owner instruction package 'AWRM & ATRM Risk Model'; docs/QUALITY_BENCHMARK_REGISTER.md notes activation is owner-gated | Specify inputs, weights, calibration set and explanation per model; reproducible scores for frozen inputs; activation only after owner approval; scores stay investigative leads, not proof. | — |
 
 <a id="s8"></a>
-## S8 AMLPro Cases and workspace: 47.50% · v1 100.00% · v2 30.00% (Building)
+## S8 AMLPro Cases and workspace: 50.50% · v1 100.00% · v2 34.00% (Building)
 
 | ID | Wave | Priority | Item | Status | Evidence | Next step | Expanded V2 acceptance / UI requirements |
 |---|---|---|---|---|---|---|---|
@@ -443,7 +443,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S8.15 | v2 | P1 | Incident and victim response workspace | **NOT STARTED** | — | Intake, evidence checklist, destination reporting, monitoring and privacy; no recovery guarantee | Authorised client intake, transaction receipt verification, loss schedule, preservation/referral packet and incident response. |
 | S8.15.01 | v2 | P1 | ↳ Emergency incident checklist | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |
 | S8.15.02 | v2 | P1 | ↳ Recovery outcome ledger | **NOT STARTED** | — | Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
-| S8.16 | v2 | P2 | Forensic interoperability | **NOT STARTED** | — | Standard JSON, GraphML, permitted STIX and read-only integration | — |
+| S8.16 | v2 | P2 | Forensic interoperability | **CODE COMPLETE** | 2026-12-18: app/interop_export.py GraphML 1.0 (Gephi/yEd/Cytoscape/NetworkX) and AMLPro interchange JSON (nodes, edges, provenance with snapshot SHA-256 and integrity) for saved investigations; only plain attributes exported, text escaped; read-only, audited; 'Download GraphML' in the saved-investigation view; case reports already export JSON. STIX deferred until an approved mapping exists. Tests: backend/tests/test_interop_export.py | Owner production check: open a downloaded GraphML in Gephi or yEd | — |
 | S8.16.01 | v2 | P2 | ↳ Offline forensic case bundles | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |
 | S8.17 | v2 | P1 | Case collaboration and quality gates | **CODE COMPLETE** | — | Owner production checks of the S8.17 panels | Case task assignments, reviewer sign-off, client update drafts, expiring controlled access and evidence collection. |
 | S8.17.01 | v2 | P1 | ↳ Secure evidence requests | **CODE COMPLETE** | 2026-12-18: delivered by S1.12.03 expiring evidence submission links (app/submission_links.py, /submit page); tests backend/tests/test_submission_links.py | Owner production check | — |
