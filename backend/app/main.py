@@ -70,6 +70,7 @@ from app.platform_status import admin_router as status_admin_router, public_rout
 from app.case_members import router as case_members_router
 from app.capacity_limits import router as capacity_limits_router
 from app.submission_links import router as submission_links_router, public_router as submission_public_router
+from app.api_sandbox import router as api_sandbox_router
 from app.platform_settings import router as settings_router
 from app.case_management import router as case_router, initialize_case_store
 from app.auth import router as auth_router, initialize_auth_store
@@ -226,6 +227,7 @@ app.include_router(case_members_router)
 app.include_router(capacity_limits_router)
 app.include_router(submission_links_router)
 app.include_router(submission_public_router)
+app.include_router(api_sandbox_router)
 app.include_router(scam_admin_router)
 app.include_router(evidence_router)
 app.include_router(case_router)
@@ -273,6 +275,12 @@ def root():
 def legal_page():
     from fastapi.responses import FileResponse
     return FileResponse(FRONTEND_DIR / "legal.html", media_type="text/html")
+
+
+@app.get("/developers", include_in_schema=False)
+def developers_page():
+    from fastapi.responses import FileResponse
+    return FileResponse(FRONTEND_DIR / "developers.html", media_type="text/html")
 
 
 @app.get("/submit", include_in_schema=False)
