@@ -8,11 +8,11 @@ Expanded V2 strategy and acceptance gates: [V2 mission](docs/roadmap/V2_MISSION.
 
 100 researched future-crypto-crime features mapped to existing granular tracker IDs: [feature coverage crosswalk](docs/roadmap/FUTURE_THREAT_FEATURE_COVERAGE.md).
 
-## Overall: 56.21% ▓▓▓▓▓▓░░░░
+## Overall: 56.35% ▓▓▓▓▓▓░░░░
 
 Monochrome progress bars and percentages; status labels indicate verification stage.
 
-ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 72 · IN PROGRESS: 38 · BLOCKED: 0 · NOT STARTED: 36 · total items: 211
+ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 72 · IN PROGRESS: 39 · BLOCKED: 0 · NOT STARTED: 35 · total items: 211
 
 Percentages are calculated from status weights, not estimated: NOT STARTED = 0.00%, IN PROGRESS = 30.00%, BLOCKED = 0.00%, CODE COMPLETE = 60.00%, TESTING = 80.00%, ACCEPTED = 100.00%. Code being complete is not the same as being accepted: ACCEPTED needs CI tests plus a production check with real data.
 
@@ -21,7 +21,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | Wave | Meaning | Items | Progress | Stage |
 |---|---|---|---|---|
 | v1 | Original roadmap: built and accepted in production. | 59 | 100.00% ▓▓▓▓▓▓▓▓▓▓ | Done (accepted in production) |
-| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 152 | 39.21% ▓▓▓▓░░░░░░ | Building |
+| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 152 | 39.41% ▓▓▓▓░░░░░░ | Building |
 
 ## Sections
 
@@ -36,7 +36,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | [S7 AMLPro Risk](#s7) | 55.22% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 35.62% ▓▓▓▓░░░░░░ | Building | 7 | 0 | 7 | 5 | 0 | 4 |
 | [S8 AMLPro Cases and workspace](#s8) | 59.50% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 46.00% ▓▓▓▓▓░░░░░ | Building | 5 | 0 | 10 | 3 | 0 | 2 |
 | [S9 AMLPro Assistant and LLM engine](#s9) | 71.43% ▓▓▓▓▓▓▓░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 60.00% ▓▓▓▓▓▓░░░░ | Building | 4 | 0 | 10 | 0 | 0 | 0 |
-| [S10 OSINT engine](#s10) | 53.57% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 45.83% ▓▓▓▓▓░░░░░ | Building | 3 | 0 | 7 | 1 | 0 | 3 |
+| [S10 OSINT engine](#s10) | 55.71% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 48.33% ▓▓▓▓▓░░░░░ | Building | 3 | 0 | 7 | 2 | 0 | 2 |
 | [S11 Admin control centre](#s11) | 71.11% ▓▓▓▓▓▓▓░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 48.00% ▓▓▓▓▓░░░░░ | Building | 4 | 0 | 3 | 2 | 0 | 0 |
 | [S12 Website, design and legal](#s12) | 55.00% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 42.14% ▓▓▓▓░░░░░░ | Building | 4 | 1 | 6 | 5 | 0 | 2 |
 | [S13 Knowledge and research programme](#s13) | 27.50% ▓▓▓░░░░░░░ | — | 27.50% ▓▓▓░░░░░░░ | Started | 0 | 0 | 3 | 5 | 0 | 4 |
@@ -522,7 +522,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S9.14.07 | v2 | P1 | ↳ Counterparty due-diligence assistant | **NOT STARTED** | — | Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
 
 <a id="s10"></a>
-## S10 OSINT engine: 53.57% · v1 100.00% · v2 45.83% (Building)
+## S10 OSINT engine: 55.71% · v1 100.00% · v2 48.33% (Building)
 
 | ID | Wave | Priority | Item | Status | Evidence | Next step | Expanded V2 acceptance / UI requirements |
 |---|---|---|---|---|---|---|---|
@@ -554,9 +554,9 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S10.14.02 | v2 | P1 | ↳ Official advisory change detection | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |
 | S10.14.03 | v2 | P1 | ↳ Public-source disappearance warning | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |
 | S10.14.04 | v2 | P1 | ↳ Public intelligence source change history | **NOT STARTED** | — | Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
-| S10.15 | v2 | P1 | Attribution packs, safe OSINT enrichment and campaign intelligence | **NOT STARTED** | — | Versioned legally sourced public labels, authorised private tags, lawful STIX/CSV export, official scam advisories, domain changes, IOC links and human correction; no person identifiers. | — |
-| S10.15.01 | v2 | P1 | ↳ Versioned attribution packs | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
-| S10.15.02 | v2 | P1 | ↳ Domain change timeline | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
+| S10.15 | v2 | P1 | Attribution packs, safe OSINT enrichment and campaign intelligence | **IN PROGRESS** | 2026-12-18: app/intel/attribution_packs.py: Super Admin publishes versions of a shared label source (GET/POST /api/v1/intel/attribution-packs): row count, SHA-256 over sorted rows, added/removed vs previous version, unchanged sources not re-versioned, rows kept as 12-byte fingerprints (compressed) not copies, version_of() finds the first version containing a label; audited; 'Attribution packs' card on the Address labels page. Tests: backend/tests/test_attribution_packs.py, scripts/tests/test_domainwatch_packs_ui.cjs; 2026-12-18: domain_watch_events records each baseline and change; GET /api/v1/osint/domain-watches/{id}/timeline (owner only); provider outages are not events. New 'Watched domains' card on the OSINT page (watch, timeline, stop watching) — the S10.9 watches previously had no screen. Tests: backend/tests/test_domain_watch.py, scripts/tests/test_domainwatch_packs_ui.cjs | S10.15.03 recovery scam intelligence and .04 passive infrastructure intelligence (need source review); owner production check | — |
+| S10.15.01 | v2 | P1 | ↳ Versioned attribution packs | **CODE COMPLETE** | 2026-12-18: app/intel/attribution_packs.py: Super Admin publishes versions of a shared label source (GET/POST /api/v1/intel/attribution-packs): row count, SHA-256 over sorted rows, added/removed vs previous version, unchanged sources not re-versioned, rows kept as 12-byte fingerprints (compressed) not copies, version_of() finds the first version containing a label; audited; 'Attribution packs' card on the Address labels page. Tests: backend/tests/test_attribution_packs.py, scripts/tests/test_domainwatch_packs_ui.cjs | Owner production check | — |
+| S10.15.02 | v2 | P1 | ↳ Domain change timeline | **CODE COMPLETE** | 2026-12-18: domain_watch_events records each baseline and change; GET /api/v1/osint/domain-watches/{id}/timeline (owner only); provider outages are not events. New 'Watched domains' card on the OSINT page (watch, timeline, stop watching) — the S10.9 watches previously had no screen. Tests: backend/tests/test_domain_watch.py, scripts/tests/test_domainwatch_packs_ui.cjs | Owner production check | — |
 | S10.15.03 | v2 | P1 | ↳ Recovery scam intelligence | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
 | S10.15.04 | v2 | P1 | ↳ Passive infrastructure vulnerability intelligence | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |
 | S10.15.05 | v2 | P1 | ↳ Certificate relationship graph | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |
@@ -683,7 +683,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 
 Separate acceptance tracking; no double counting in parent weighted scores. NOT STARTED means granular verification not recorded, not proof of absent code. Preserve parent evidence and require applicable child acceptance before parent acceptance.
 
-Tracked subfeatures: 329 · verification progress: 11.34%
+Tracked subfeatures: 329 · verification progress: 11.70%
 
 Every granular task is listed **inline beneath its V2 parent task** in the corresponding S1–S13 section above; the index below links to each section.
 

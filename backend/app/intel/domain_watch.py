@@ -39,6 +39,9 @@ def ensure_schema(db):
         id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, owner_user_id TEXT NOT NULL, domain TEXT NOT NULL, note TEXT NOT NULL DEFAULT '',
         created_at TEXT NOT NULL, last_checked_at TEXT, fingerprint TEXT, active INTEGER NOT NULL DEFAULT 1,
         UNIQUE(tenant_id, owner_user_id, domain))""")
+    # S10.15.02: every baseline and change, so a domain's history can be read back as a timeline.
+    db.execute("""CREATE TABLE IF NOT EXISTS domain_watch_events (id INTEGER PRIMARY KEY AUTOINCREMENT, watch_id TEXT NOT NULL,
+        at TEXT NOT NULL, kind TEXT NOT NULL, changes_json TEXT NOT NULL)""")
 
 
 def fingerprint(result: dict) -> dict:
@@ -96,6 +99,20 @@ def add_watch(payload: WatchIn, user=Depends(get_current_user)):
     return {"domain": domain, "note": "The first check records a baseline; later changes raise an alert."}
 
 
+@router.get("/{watch_id}/timeline")
+def watch_timeline(watch_id: str, user=Depends(get_current_user)):
+    with connect() as db:
+        ensure_schema(db)
+        w = db.execute("SELECT id, domain, created_at FROM domain_watches WHERE id=? AND tenant_id=? AND owner_user_id=?",
+                       (watch_id, user.get("tenant_id", "default"), user["id"])).fetchone()
+        if w is None:
+            raise HTTPException(status_code=404, detail="Watched domain not found")
+        ev = db.execute("SELECT at, kind, changes_json FROM domain_watch_events WHERE watch_id=? ORDER BY id", (watch_id,)).fetchall()
+    return {"domain": w["domain"], "watched_since": w["created_at"],
+            "events": [{"at": e["at"], "kind": e["kind"], "changes": json.loads(e["changes_json"])} for e in ev],
+            "note": "Public OSINT observations at the times shown. Sections a provider could not answer are not compared."}
+
+
 @router.delete("/{watch_id}")
 def remove_watch(watch_id: str, user=Depends(get_current_user)):
     with connect() as db:
@@ -129,6 +146,11 @@ async def check_due(lookup=osint.lookup, now: datetime | None = None) -> dict:
             monitoring.ensure_schema(db)
             db.execute("UPDATE domain_watches SET last_checked_at=?, fingerprint=? WHERE id=?",
                        (now.isoformat(), json.dumps(merged, sort_keys=True), w["id"]))
+            if old is None or diff:
+                db.execute("INSERT INTO domain_watch_events (watch_id, at, kind, changes_json) VALUES (?,?,?,?)",
+                           (w["id"], now.isoformat(), "baseline" if old is None else "changed",
+                            json.dumps(diff if old is not None else [{"field": k, "before": None, "after": v} for k, v in sorted(new.items())],
+                                       default=str)))
             if diff:
                 key = hashlib.sha256(json.dumps(new, sort_keys=True).encode()).hexdigest()[:32]
                 cur = db.execute("""INSERT OR IGNORE INTO monitor_alerts (id,tenant_id,owner_user_id,watch_id,network,address,alert_type,severity,
