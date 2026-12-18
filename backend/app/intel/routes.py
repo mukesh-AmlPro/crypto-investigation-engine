@@ -92,6 +92,50 @@ async def wallet_intelligence(network: str = NET, address: str = Path(..., min_l
     return result
 
 
+@router.get("/tx-search/{network}/{address}")
+async def tx_search(network: str = NET, address: str = Path(..., min_length=2, max_length=130),
+                    hash_part: str = Query(default="", max_length=160), counterparty_part: str = Query(default="", max_length=130),
+                    asset: str = Query(default="", max_length=40), amount: str = Query(default="", max_length=60),
+                    tolerance_pct: float = Query(default=1.0, ge=0, le=50), fee: str = Query(default="", max_length=60),
+                    date_from: str = Query(default="", max_length=40), date_to: str = Query(default="", max_length=40),
+                    direction: str = Query(default="", pattern="^(|in|out)$"), pages: int = Query(default=2, ge=1, le=6),
+                    user=Depends(get_current_user)):
+    """S4.10: find a transaction in a wallet's history from partial details."""
+    from app.intel import tx_search as ts
+    reservation = reserve_search(user, "wallet_searches")
+    try:
+        profile = await _guard(build_profile(network, address, pages, user.get("tenant_id", "default")))
+    except Exception:
+        finish_search(reservation, False)
+        raise
+    finish_search(reservation, True)
+    try:
+        return ts.fingerprint(profile.get("transfers") or [], hash_part=hash_part, counterparty_part=counterparty_part, asset=asset,
+                              amount=amount, tolerance_pct=tolerance_pct, fee=fee, date_from=date_from, date_to=date_to,
+                              direction=direction) | {"coverage": profile.get("coverage")}
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
+
+@router.get("/tx-compare/{network}/{tx_a}/{tx_b}")
+async def tx_compare(network: str = NET, tx_a: str = Path(..., min_length=8, max_length=160),
+                     tx_b: str = Path(..., min_length=8, max_length=160), user=Depends(get_current_user)):
+    """S4.10.02: two transactions side by side (counts as two transaction searches)."""
+    from app.intel import tx_search as ts
+    if not (tx_hash_format_ok(network, tx_a.strip()) and tx_hash_format_ok(network, tx_b.strip())):
+        raise HTTPException(status_code=422, detail="Both values must be transaction hashes for the selected network")
+    out = []
+    for h in (tx_a.strip(), tx_b.strip()):
+        reservation = reserve_search(user, "transaction_searches")
+        try:
+            out.append(await _guard(get_adapter(network).transaction(h)))
+        except Exception:
+            finish_search(reservation, False)
+            raise
+        finish_search(reservation, True)
+    return ts.compare(*out)
+
+
 @router.get("/recipient-check/{network}/{address}")
 async def recipient_check(network: str = NET, address: str = Path(..., min_length=2, max_length=130),
                           recipient: str = Query(..., min_length=2, max_length=130), user=Depends(get_current_user)):
