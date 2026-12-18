@@ -8,11 +8,11 @@ Expanded V2 strategy and acceptance gates: [V2 mission](docs/roadmap/V2_MISSION.
 
 100 researched future-crypto-crime features mapped to existing granular tracker IDs: [feature coverage crosswalk](docs/roadmap/FUTURE_THREAT_FEATURE_COVERAGE.md).
 
-## Overall: 48.96% ▓▓▓▓▓░░░░░
+## Overall: 49.10% ▓▓▓▓▓░░░░░
 
 Monochrome progress bars and percentages; status labels indicate verification stage.
 
-ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 48 · IN PROGRESS: 35 · BLOCKED: 0 · NOT STARTED: 63 · total items: 211
+ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 48 · IN PROGRESS: 36 · BLOCKED: 0 · NOT STARTED: 62 · total items: 211
 
 Percentages are calculated from status weights, not estimated: NOT STARTED = 0.00%, IN PROGRESS = 30.00%, BLOCKED = 0.00%, CODE COMPLETE = 60.00%, TESTING = 80.00%, ACCEPTED = 100.00%. Code being complete is not the same as being accepted: ACCEPTED needs CI tests plus a production check with real data.
 
@@ -21,7 +21,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | Wave | Meaning | Items | Progress | Stage |
 |---|---|---|---|---|
 | v1 | Original roadmap: built and accepted in production. | 59 | 100.00% ▓▓▓▓▓▓▓▓▓▓ | Done (accepted in production) |
-| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 152 | 29.14% ▓▓▓░░░░░░░ | Started |
+| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 152 | 29.34% ▓▓▓░░░░░░░ | Started |
 
 ## Sections
 
@@ -39,7 +39,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | [S10 OSINT engine](#s10) | 30.00% ▓▓▓░░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 18.33% ▓▓░░░░░░░░ | Started | 3 | 0 | 2 | 0 | 0 | 9 |
 | [S11 Admin control centre](#s11) | 57.78% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 24.00% ▓▓░░░░░░░░ | Started | 4 | 0 | 1 | 2 | 0 | 2 |
 | [S12 Website, design and legal](#s12) | 51.67% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 37.86% ▓▓▓▓░░░░░░ | Building | 4 | 1 | 5 | 5 | 0 | 3 |
-| [S13 Knowledge and research programme](#s13) | 15.00% ▓▓░░░░░░░░ | — | 15.00% ▓▓░░░░░░░░ | Started | 0 | 0 | 1 | 4 | 0 | 7 |
+| [S13 Knowledge and research programme](#s13) | 17.50% ▓▓░░░░░░░░ | — | 17.50% ▓▓░░░░░░░░ | Started | 0 | 0 | 1 | 5 | 0 | 6 |
 
 ## Deferred by the owner (not counted in the percentages)
 
@@ -647,7 +647,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S12.20.07 | v2 | P0 | ↳ Eight-tool UI acceptance tests | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
 
 <a id="s13"></a>
-## S13 Knowledge and research programme: 15.00% · v1 0.00% · v2 15.00% (Started)
+## S13 Knowledge and research programme: 17.50% · v1 0.00% · v2 17.50% (Started)
 
 | ID | Wave | Priority | Item | Status | Evidence | Next step | Expanded V2 acceptance / UI requirements |
 |---|---|---|---|---|---|---|---|
@@ -655,7 +655,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S13.2 | v2 | P1 | Public case-study walkthroughs from official sources (for example the FBI Bybit 2025 advisory) | **IN PROGRESS** | Official sources for this public walkthrough: [FBI advisory](https://www.fbi.gov/investigate/cyber/alerts/2025/north-korea-responsible-for-1-5-billion-bybit-hack) and [Bybit incident timeline](https://www.bybit.com/en/learn/this-week-in-bybit/bybit-security-incident-timeline). The page attributes each source's claims, separates reporting from chain evidence, and avoids unverified transaction hashes/address attribution. Draft [PR #416](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/416), exact head `5872b5bc770f076211c3b47964903c5b4f8a618e`, adds a static responsive case-study walkthrough, public products-page link, and four focused route/content/source-boundary tests. Frontend syntax, security, browser-security and commercial checks passed; Linux and Windows each passed 1,137 tests/1 warning; frontend syntax, security, browser-security, commercial and configured-source, Tier-1 BTC/ETH/TRON and all-registered live jobs passed. No independently verified transaction-to-incident linkage or production acceptance is claimed. 2026-12-16 exact-head CI refresh for PR #416 (5872b5bc770f076211c3b47964903c5b4f8a618e): live network success (run 49010224932), backend success (run 49010224948), security success (run 49010225001), browser success (run 49010224934), commercial success (run 49010224924), frontend success (run 49010225008). | Step-by-step public walkthrough page | — |
 | S13.2.01 | v2 | P1 | ↳ Public scam pattern reports | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
 | S13.3 | v2 | P2 | Scenario builder: compare hypotheses with facts, plausible explanations and open questions kept apart | **CODE COMPLETE** | 2026-12-18: app/case_hypotheses.py hypothesis board per case: statement, status (open/supported/refuted/inconclusive) with required reason, supporting and contradicting facts that must be notes or evidence of the same case (never both), plausible alternatives and open questions kept in separate lists; every change is a new append-only version (database triggers) with history route and case events; 'Hypotheses' panel in the case view. Tests: backend/tests/test_case_hypotheses.py, scripts/tests/case_members_ui.test.cjs | Owner production check; status changes from the UI are a follow-up (API supports them) | — |
-| S13.4 | v2 | P2 | Advanced search and query builder across wallets, transactions, entities, dates and indicators | **NOT STARTED** | — | Saved queries over the user's own cases and investigations | — |
+| S13.4 | v2 | P2 | Advanced search and query builder across wallets, transactions, entities, dates and indicators | **IN PROGRESS** | 2026-12-18: app/workspace_search.py: POST /api/v1/search across the user's visible cases, case notes, own saved investigations and exact-address labels with text, network, case status and date filters (50 per type, same visibility rule as the case list incl. shared members); per-user saved queries (filters only) with run and delete. Tests: backend/tests/test_workspace_search.py | Search screen in the workspace UI; transaction and entity search | — |
 | S13.5 | v2 | P2 | Community contribution: verified scam reports and attribution references through quarantine and review | **IN PROGRESS** | Public scam reports are stored UNVERIFIED until Super Admin review | Contributor credit, correction path and public statistics | — |
 | S13.6 | v2 | P1 | Global 50-candidate competitor and academic register | **NOT STARTED** | — | Review public features, missions, challenges and sources; distinguish forecast from confirmed plans | Evaluate the 17 named specialist tools with URLs, actual feature proof, free licensing, gaps and review dates. |
 | S13.7 | v2 | P1 | Open-source research and permission register | **IN PROGRESS** | BitcoinHeist UCI 526 is licensed CC BY 4.0 at the deposited-dataset level. Upstream review (2026-12-16) verified a separate CC BY 4.0 Montreal/Zenodo record; the reviewed Padua data page states no licence, no commercial grant was verified for Princeton component labels, and the combined UCI rows do not retain source-level lineage. Full file remains quarantined; no ingestion, customer display/export, training, or accuracy claim. Source matrix and prior archive/count evidence: docs/DATA_SOURCES.md and docs/roadmap/ATTACHMENT_DEDUP_RISK_INTELLIGENCE_REVIEW.md. | Obtain/verifiably document upstream permission and attribution chain; then complete source overlap, storage headroom, dry-run importer and independent validation gates before any import. | Inventory each candidate dataset/file with source commit, format, byte size, observed records, chain-valid unique addresses, duplicates/invalids, original upstream, attribution metadata, source-specific commercial/caching/display/export/retention rights and import decision. Unknown permissions or unverified counts must not enter production. BitcoinHeist is a candidate source only: record the UCI CC BY 4.0 attribution and modification notice, independently review upstream study label provenance, and retain historical/white-label uncertainty. Require address-disjoint and temporal validation before model use; never equate white labels with benign status. |
