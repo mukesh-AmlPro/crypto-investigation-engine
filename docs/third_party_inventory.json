@@ -128,6 +128,15 @@
       "review_status": "UNREVIEWED",
       "evidence_url": null,
       "notes": "Added for passkey step-up (S1.13). The requirement comment states BSD-3-Clause; licence not independently recorded here, do not treat as cleared."
+    },
+    {
+      "name": "pyyaml",
+      "requirement": "PyYAML>=6.0.2",
+      "version_status": "NOT_PINNED",
+      "license_expression": "MIT",
+      "review_status": "PARTIAL",
+      "evidence_url": "https://github.com/yaml/pyyaml/blob/main/LICENSE",
+      "notes": "MIT per upstream LICENSE; used only with SafeLoader/CSafeLoader to read GraphSense TagPacks. Exact resolved version not recorded."
     }
   ],
   "vendored_assets": [
