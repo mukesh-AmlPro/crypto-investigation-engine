@@ -95,6 +95,7 @@ from app.multi_review import router as multi_review_router
 from app.incident_response import router as incident_router
 from app.entity_links import router as entity_links_router
 from app.knowledge_base import router as knowledge_router
+from app.intel.fusion import router as fusion_router
 from app.report_signing import admin_router as report_signing_admin_router, public_router as report_signing_router
 from app.platform_settings import router as settings_router
 from app.case_management import router as case_router, initialize_case_store
@@ -282,6 +283,7 @@ app.include_router(multi_review_router)
 app.include_router(incident_router)
 app.include_router(entity_links_router)
 app.include_router(knowledge_router)
+app.include_router(fusion_router)
 app.include_router(report_signing_router)
 app.include_router(report_signing_admin_router)
 app.include_router(scam_admin_router)
