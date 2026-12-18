@@ -7673,10 +7673,10 @@
         {
           "id": "S9.10",
           "title": "Bounded read-only investigation copilot",
-          "status": "NOT STARTED",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Plan, collect authorised evidence, test hypotheses and compare wallets; no autonomous enforcement",
+          "next": "Owner production check",
           "acceptance_expansion_2026_12_13": "Evidence-grounded bounded guided investigation, read-only cross-tool search and clear unsupported findings.",
           "subtasks": [
             {
@@ -7686,7 +7686,8 @@
               "evidence": "—",
               "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
             }
-          ]
+          ],
+          "evidence": "2026-12-18: app/copilot_plan.py bounded read-only copilot: GET /api/v1/cases/{id}/copilot-plan orders next steps from the quality checklist, multi-perspective review and case links, each pointing to an existing tool (no AI, no network, no writes); POST /api/v1/intel/compare-wallets compares two wallets on stored intelligence (shared/unique categories, shared sources, shared visible cases) without implying common ownership; 'Suggested next steps' at the top of the case review panel. Tests: backend/tests/test_copilot_plan.py"
         },
         {
           "id": "S9.11",
@@ -10303,16 +10304,16 @@
     "updated": "2026-12-18",
     "total_entries": 540,
     "parent_tasks": 211,
-    "parent_weighted_completion_pct": 55.21,
+    "parent_weighted_completion_pct": 55.5,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 37.83,
+    "v2_parent_weighted_completion_pct": 38.22,
     "subtasks": 329,
     "subtask_weighted_completion_pct": 10.24,
     "parent_status_counts": {
       "ACCEPTED": 60,
-      "CODE COMPLETE": 69,
+      "CODE COMPLETE": 70,
       "IN PROGRESS": 37,
-      "NOT STARTED": 40,
+      "NOT STARTED": 39,
       "TESTING": 5
     },
     "subtask_status_counts": {

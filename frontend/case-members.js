@@ -422,6 +422,10 @@
       box.innerHTML = qualityHtml(await api('/api/v1/cases/' + encodeURIComponent(String(id)) + '/quality-review')) +
         // S8.13: evidence dependency graph (recorded links only)
         `<p><a class="link" href="/api/v1/cases/${encodeURIComponent(String(id))}/evidence-graph?format=graphml" download>Download evidence dependency graph (GraphML)</a></p>`;
+      // S9.10: rule-based next steps (read-only suggestions).
+      const cp = await api('/api/v1/cases/' + encodeURIComponent(String(id)) + '/copilot-plan');
+      if ((cp.steps || []).length) box.innerHTML = '<h3 style="margin:0 0 4px">Suggested next steps</h3><ol style="margin:2px 0 6px 18px">' +
+        cp.steps.map(st => `<li>${esc(st.step)} <span class="hint">· ${esc(st.tool)}</span></li>`).join('') + `</ol><p class="hint">${esc(cp.note)}</p>` + box.innerHTML;
       // S9.11: four fixed perspectives on the same evidence.
       const mr = await api('/api/v1/cases/' + encodeURIComponent(String(id)) + '/multi-review');
       box.innerHTML += '<h3 style="margin:8px 0 4px">Evidence review by perspective</h3>' + ['forensic', 'risk', 'threat', 'contradiction'].map(k =>
