@@ -6486,10 +6486,10 @@
         {
           "id": "S8.16",
           "title": "Forensic interoperability",
-          "status": "NOT STARTED",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P2",
-          "next": "Standard JSON, GraphML, permitted STIX and read-only integration",
+          "next": "Owner production check: open a downloaded GraphML in Gephi or yEd",
           "subtasks": [
             {
               "id": "S8.16.01",
@@ -6498,7 +6498,8 @@
               "evidence": "—",
               "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
             }
-          ]
+          ],
+          "evidence": "2026-12-18: app/interop_export.py GraphML 1.0 (Gephi/yEd/Cytoscape/NetworkX) and AMLPro interchange JSON (nodes, edges, provenance with snapshot SHA-256 and integrity) for saved investigations; only plain attributes exported, text escaped; read-only, audited; 'Download GraphML' in the saved-investigation view; case reports already export JSON. STIX deferred until an approved mapping exists. Tests: backend/tests/test_interop_export.py"
         },
         {
           "id": "S8.17",
@@ -10344,16 +10345,16 @@
     "updated": "2026-12-18",
     "total_entries": 540,
     "parent_tasks": 211,
-    "parent_weighted_completion_pct": 50.66,
+    "parent_weighted_completion_pct": 50.95,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 31.51,
+    "v2_parent_weighted_completion_pct": 31.91,
     "subtasks": 329,
     "subtask_weighted_completion_pct": 9.15,
     "parent_status_counts": {
       "ACCEPTED": 60,
-      "CODE COMPLETE": 54,
+      "CODE COMPLETE": 55,
       "IN PROGRESS": 35,
-      "NOT STARTED": 57,
+      "NOT STARTED": 56,
       "TESTING": 5
     },
     "subtask_status_counts": {

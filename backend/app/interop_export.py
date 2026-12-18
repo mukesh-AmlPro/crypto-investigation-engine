@@ -1,0 +1,97 @@
+"""Forensic interoperability: standard exports of a saved investigation (roadmap S8.16).
+
+GET /api/v1/workspace/investigations/{id}/export?format=graphml|json
+  graphml  GraphML 1.0 (opens in Gephi, yEd, Cytoscape, NetworkX): every node and edge of the saved graph with its
+           plain attributes (address, network, label, amount, asset, tx hash, timestamp) as GraphML data keys.
+  json     AMLPro interchange JSON: {"format": "amlpro-graph", "version": 1, nodes, edges, provenance} with the
+           snapshot's SHA-256 so the recipient can check it against AMLPro.
+Read-only: nothing is imported, nothing is sent anywhere. Case reports already export as JSON (format=json);
+STIX is not offered until an approved mapping exists.
+"""
+import json
+from xml.sax.saxutils import escape, quoteattr
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import Response
+
+from app.auth import get_current_user
+from app.db import connect
+
+router = APIRouter(prefix="/api/v1/workspace/investigations", tags=["Personal workspace"])
+ATTRS = ("label", "address", "network", "type", "category", "risk", "amount", "asset", "value", "tx_hash", "hash", "timestamp", "time")
+
+
+def _lists(obj: dict) -> tuple[list, list]:
+    for src in (obj.get("graph") or {}, (obj.get("snapshot") or {}).get("graph") or {}, obj.get("snapshot") or {}):
+        nodes = src.get("nodes")
+        edges = src.get("edges") if src.get("edges") is not None else src.get("links")
+        if isinstance(nodes, list) and nodes:
+            return nodes, edges if isinstance(edges, list) else []
+    return [], []
+
+
+def _plain(d: dict) -> dict:
+    return {k: d[k] for k in ATTRS if k in d and isinstance(d[k], (str, int, float, bool))}
+
+
+def normalise(item: dict) -> dict:
+    nodes, edges = _lists(item)
+    out_nodes, seen = [], set()
+    for n in nodes:
+        if not isinstance(n, dict):
+            continue
+        nid = str(n.get("id") or n.get("address") or "")
+        if nid and nid not in seen:
+            seen.add(nid)
+            out_nodes.append({"id": nid, **_plain(n)})
+    out_edges = []
+    for i, e in enumerate(edges):
+        if not isinstance(e, dict):
+            continue
+        s, t = e.get("source") or e.get("from"), e.get("target") or e.get("to")
+        s, t = (s.get("id") if isinstance(s, dict) else s), (t.get("id") if isinstance(t, dict) else t)
+        if s is None or t is None:
+            continue
+        for end in (str(s), str(t)):
+            if end not in seen:
+                seen.add(end)
+                out_nodes.append({"id": end})
+        out_edges.append({"id": str(e.get("id") or f"e{i}"), "source": str(s), "target": str(t), **_plain(e)})
+    return {"nodes": out_nodes, "edges": out_edges}
+
+
+def to_graphml(g: dict, title: str) -> str:
+    keys_n = sorted({k for n in g["nodes"] for k in n if k != "id"})
+    keys_e = sorted({k for e in g["edges"] for k in e if k not in ("id", "source", "target")})
+    out = ['<?xml version="1.0" encoding="UTF-8"?>', '<graphml xmlns="http://graphml.graphdrawing.org/xmlns">']
+    out += [f'  <key id="n_{k}" for="node" attr.name="{k}" attr.type="string"/>' for k in keys_n]
+    out += [f'  <key id="e_{k}" for="edge" attr.name="{k}" attr.type="string"/>' for k in keys_e]
+    out.append(f'  <graph id={quoteattr(title[:100])} edgedefault="directed">')
+    for n in g["nodes"]:
+        out.append(f'    <node id={quoteattr(n["id"])}>' + "".join(f'<data key="n_{k}">{escape(str(n[k]))}</data>' for k in keys_n if k in n) + "</node>")
+    for e in g["edges"]:
+        out.append(f'    <edge id={quoteattr(e["id"])} source={quoteattr(e["source"])} target={quoteattr(e["target"])}>' +
+                   "".join(f'<data key="e_{k}">{escape(str(e[k]))}</data>' for k in keys_e if k in e) + "</edge>")
+    out += ["  </graph>", "</graphml>"]
+    return "\n".join(out) + "\n"
+
+
+@router.get("/{iid}/export")
+def export_investigation(iid: str, format: str = Query(default="graphml", pattern="^(graphml|json)$"), user=Depends(get_current_user)):
+    from app import audit
+    from app.intel.workspace import get_investigation
+    item = get_investigation(iid, user)
+    g = normalise(item)
+    if not g["nodes"]:
+        raise HTTPException(status_code=422, detail="This saved investigation has no graph to export")
+    audit.record_standalone("investigation.exported", actor=user, target_type="investigation", target_id=iid,
+                            details={"format": format, "nodes": len(g["nodes"]), "edges": len(g["edges"])})
+    if format == "graphml":
+        return Response(to_graphml(g, item.get("title") or iid), media_type="application/graphml+xml",
+                        headers={"Content-Disposition": f'attachment; filename="{iid}.graphml"'})
+    body = {"format": "amlpro-graph", "version": 1, **g,
+            "provenance": {"investigation_id": iid, "title": item.get("title"), "network": item.get("network"),
+                           "address": item.get("address"), "saved_at": item.get("updated_at"),
+                           "snapshot_sha256": item.get("snapshot_sha256"), "snapshot_integrity": item.get("snapshot_integrity")}}
+    return Response(json.dumps(body, indent=2, default=str), media_type="application/json",
+                    headers={"Content-Disposition": f'attachment; filename="{iid}.amlpro-graph.json"'})

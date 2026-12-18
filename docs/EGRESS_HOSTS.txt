@@ -82,6 +82,7 @@ forno.celo.org
 free.rpc.fastnear.com
 generativelanguage.googleapis.com
 github.com
+graphml.graphdrawing.org
 graphql.mainnet.sui.io
 hooks.slack.com
 horizon.stellar.org
