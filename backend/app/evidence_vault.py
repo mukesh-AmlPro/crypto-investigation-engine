@@ -309,6 +309,9 @@ def download_evidence_file(case_id: str, file_id: str, user=Depends(get_current_
             raise HTTPException(status_code=410, detail="Evidence file was deleted after its retention period")
         plaintext, result = _read_and_verify(row)
         _record_verification(db, row, result, user, "evidence.downloaded" if result["intact"] else "evidence.integrity_failure")
+        if result["intact"]:  # S1.11: released files appear in the case export history
+            record_event(db, case_id, "evidence_file_downloaded", user["email"],
+                         {"file_id": row["id"], "sha256": row["sha256"], "size_bytes": row["size_bytes"]}, user)
         db.commit()
         if not result["intact"]:
             raise HTTPException(status_code=409, detail={"message": "Evidence integrity check failed. The file was not released.", **result})

@@ -43,6 +43,7 @@
       loadRedaction(id, panel);
       loadQuality(id, panel);
       loadManifest(id, panel);
+      loadExports(id, panel);
       panel.querySelectorAll('[data-remove-member]').forEach(b => b.addEventListener('click', async () => {
         b.disabled = true;
         try { await api(url(id) + '/' + encodeURIComponent(b.dataset.removeMember), {method: 'DELETE'}); await load(id); }
@@ -298,9 +299,28 @@
           a.href = URL.createObjectURL(new Blob([JSON.stringify(d, null, 2)], {type: 'application/json'}));
           a.download = d.report_id + '.json'; a.click(); URL.revokeObjectURL(a.href);
           m.className = 'message success'; m.textContent = `Manifest ${d.report_id} with ${d.files.length} file(s). Recipients can check it at /verify-report.`;
+          loadExports(id, panel);
         } catch (e) { m.className = 'message error'; m.textContent = e.message; }
       });
     } catch (e) { box.innerHTML = ''; }
+  }
+
+  // S1.11: who exported what from this case, and when (recorded server-side exports only).
+  function exportsHtml(d) {
+    const items = (d && Array.isArray(d.items)) ? d.items : [];
+    const list = items.length ? items.map(x => `<li>${esc(x.what)}${x.format ? ' (' + esc(x.format) + ')' : ''}` +
+      `${x.reference ? ' · ' + esc(x.reference) : ''} · ${esc(x.actor)} · ${esc(x.at)}` +
+      `${x.content_sha256 ? '<br><span class="hint">SHA-256 ' + esc(String(x.content_sha256).slice(0, 16)) + '…</span>' : ''}</li>`).join('')
+      : '<li>No exports recorded for this case yet.</li>';
+    return '<h3 style="margin:0 0 4px">Export history</h3><ul style="margin:2px 0 0 18px">' + list + '</ul>' +
+      (d && d.truncated ? `<p class="hint">Showing the latest ${esc(d.limit)} exports only.</p>` : '') +
+      `<p class="hint">${esc((d && d.note) || '')}</p>`;
+  }
+  async function loadExports(id, panel) {
+    let box = panel.querySelector('[data-role="exports"]');
+    if (!box) { box = document.createElement('div'); box.dataset.role = 'exports'; box.style.marginTop = '12px'; panel.append(box); }
+    try { box.innerHTML = exportsHtml(await api('/api/v1/cases/' + encodeURIComponent(String(id)) + '/exports')); }
+    catch (e) { box.innerHTML = ''; }
   }
 
   // S9.14: fixed quality checklist before sharing a report.
@@ -335,7 +355,7 @@
       globalThis.openCase = wrapped;
     }
   }
-  globalThis.caseMembersUi = {url, rows, linksUrl, linkRows, clientHtml, hypHtml, taskHtml, timeHtml, qualityHtml};
+  globalThis.caseMembersUi = {url, rows, linksUrl, linkRows, clientHtml, hypHtml, taskHtml, timeHtml, qualityHtml, exportsHtml};
   if (typeof document !== 'undefined') {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install, {once: true});
     else install();

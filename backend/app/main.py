@@ -86,6 +86,7 @@ from app.investigator_home import router as investigator_home_router
 from app.evidence_manifest import router as evidence_manifest_router
 from app.interop_export import router as interop_export_router
 from app.evidence_graph import router as evidence_graph_router
+from app.case_exports import router as case_exports_router
 from app.intel.sanctions_asof import router as sanctions_asof_router
 from app.report_signing import admin_router as report_signing_admin_router, public_router as report_signing_router
 from app.platform_settings import router as settings_router
@@ -264,6 +265,7 @@ app.include_router(investigator_home_router)
 app.include_router(evidence_manifest_router)
 app.include_router(interop_export_router)
 app.include_router(evidence_graph_router)
+app.include_router(case_exports_router)
 app.include_router(sanctions_asof_router)
 app.include_router(report_signing_router)
 app.include_router(report_signing_admin_router)
