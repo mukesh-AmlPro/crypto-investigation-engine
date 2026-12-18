@@ -45,6 +45,7 @@
       loadManifest(id, panel);
       loadNarrative(id, panel);
       loadIncident(id, panel);
+      loadEntities(id, panel);
       panel.querySelectorAll('[data-remove-member]').forEach(b => b.addEventListener('click', async () => {
         b.disabled = true;
         try { await api(url(id) + '/' + encodeURIComponent(b.dataset.removeMember), {method: 'DELETE'}); await load(id); }
@@ -353,6 +354,39 @@
         loadTasks(id, panel);
       } catch (e) { m.className = 'message error'; m.textContent = e.message; }
     };
+  }
+
+  // S10.7: entity resolution workbench (possible links recorded and reviewed by people).
+  const TYPES = ['wallet', 'domain', 'company', 'email', 'username', 'phone', 'website'];
+  async function loadEntities(id, panel) {
+    let box = panel.querySelector('[data-role="entities"]');
+    if (!box) { box = document.createElement('div'); box.dataset.role = 'entities'; box.style.marginTop = '12px'; panel.append(box); }
+    const url = '/api/v1/cases/' + encodeURIComponent(String(id)) + '/entity-links';
+    try {
+      const d = await api(url);
+      const sel = r => `<select class="field" data-role="${r}" aria-label="Identifier type">${TYPES.map(t => `<option>${t}</option>`).join('')}</select>`;
+      box.innerHTML = '<h3 style="margin:0 0 4px">Possible entity links</h3>' + ((d.items || []).length ? '<ul style="margin:2px 0 0 18px">' + d.items.map(l =>
+        `<li>${esc(l.a_type)} <b>${esc(l.a_value)}</b> ↔ ${esc(l.b_type)} <b>${esc(l.b_value)}</b> · ${esc(l.status)} (${esc(l.confidence)})` +
+        `<br><span class="hint">Basis: ${esc(l.basis)}${l.reason ? ' · ' + esc(l.reason) : ''}</span> ` +
+        ['supported', 'rejected'].filter(s => s !== l.status).map(s => `<button class="secondary" type="button" data-el="${esc(l.link_id)}" data-el-status="${s}">Mark ${s}</button>`).join(' ') + '</li>').join('') + '</ul>'
+        : '<p class="hint">No links recorded.</p>') + `<p class="hint">${esc(d.note)}</p>` +
+        '<form data-role="el-form" style="display:flex;gap:6px;flex-wrap:wrap">' + sel('el-at') + '<input class="field" required placeholder="Identifier" aria-label="First identifier" data-role="el-a">' +
+        sel('el-bt') + '<input class="field" required placeholder="Identifier" aria-label="Second identifier" data-role="el-b">' +
+        '<input class="field" required minlength="5" placeholder="Basis: source URL or evidence" aria-label="Basis" data-role="el-basis" style="min-width:240px">' +
+        '<select class="field" data-role="el-conf" aria-label="Confidence"><option>low</option><option selected>medium</option><option>high</option></select><button type="submit">Record possible link</button></form>' +
+        '<div class="message hidden" data-role="el-msg"></div>';
+      const fail = e => { const m = box.querySelector('[data-role="el-msg"]'); m.className = 'message error'; m.textContent = e.message; };
+      const f = box.querySelector('[data-role="el-form"]'), v = r => f.querySelector(`[data-role="${r}"]`).value.trim();
+      f.onsubmit = async ev => { ev.preventDefault();
+        try { await api(url, {method: 'POST', body: JSON.stringify({a: {type: v('el-at'), value: v('el-a')}, b: {type: v('el-bt'), value: v('el-b')}, basis: v('el-basis'), confidence: v('el-conf')})}); loadEntities(id, panel); }
+        catch (e) { fail(e); } };
+      box.querySelectorAll('[data-el]').forEach(b => b.addEventListener('click', async () => {
+        const reason = (prompt('Reason for marking this link ' + b.dataset.elStatus + ':') || '').trim();
+        if (reason.length < 5) return;
+        try { await api(url + '/' + encodeURIComponent(b.dataset.el) + '/review', {method: 'POST', body: JSON.stringify({status: b.dataset.elStatus, reason})}); loadEntities(id, panel); }
+        catch (e) { fail(e); }
+      }));
+    } catch (e) { box.innerHTML = ''; }
   }
 
   // S9.14: fixed quality checklist before sharing a report.
