@@ -2550,19 +2550,20 @@
         {
           "id": "S3.20",
           "title": "Stolen-fund response workflow",
-          "status": "NOT STARTED",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Link victim cases, monitored destinations and authorised reporting evidence",
+          "next": "Owner production check",
           "subtasks": [
             {
               "id": "S3.20.01",
               "title": "Case-linked Live Pursuit",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-19: app/case_pursuit.py: POST /api/v1/cases/{id}/pursuit runs a bounded forward trace (one wallet search) from the wallet that received stolen funds, picks endpoints where funds stopped but can still move or be frozen (service, not moved on, hop/budget limits; S3.15.02 dead-end reasons), adds up to 10 to the investigator's monitoring watchlist and links them to the case; sanctioned/mixer/bridge endpoints are recorded only; case timeline event; GET .../pursuit lists destinations and their monitoring alerts; 'Pursue stolen funds' in the case panel. Tests: backend/tests/test_case_pursuit.py",
+              "next": "Owner production check"
             }
-          ]
+          ],
+          "evidence": "2026-12-19: app/case_pursuit.py: POST /api/v1/cases/{id}/pursuit runs a bounded forward trace (one wallet search) from the wallet that received stolen funds, picks endpoints where funds stopped but can still move or be frozen (service, not moved on, hop/budget limits; S3.15.02 dead-end reasons), adds up to 10 to the investigator's monitoring watchlist and links them to the case; sanctioned/mixer/bridge endpoints are recorded only; case timeline event; GET .../pursuit lists destinations and their monitoring alerts; 'Pursue stolen funds' in the case panel. Tests: backend/tests/test_case_pursuit.py"
         },
         {
           "id": "S3.21",
@@ -10310,21 +10311,21 @@
     "updated": "2026-12-18",
     "total_entries": 540,
     "parent_tasks": 211,
-    "parent_weighted_completion_pct": 57.2,
+    "parent_weighted_completion_pct": 57.49,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 40.59,
+    "v2_parent_weighted_completion_pct": 40.99,
     "subtasks": 329,
-    "subtask_weighted_completion_pct": 14.62,
+    "subtask_weighted_completion_pct": 14.8,
     "parent_status_counts": {
       "ACCEPTED": 60,
-      "CODE COMPLETE": 74,
+      "CODE COMPLETE": 75,
       "IN PROGRESS": 41,
-      "NOT STARTED": 31,
+      "NOT STARTED": 30,
       "TESTING": 5
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 70,
-      "NOT STARTED": 242,
+      "CODE COMPLETE": 71,
+      "NOT STARTED": 241,
       "TESTING": 2,
       "IN PROGRESS": 15
     }

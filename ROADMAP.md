@@ -8,11 +8,11 @@ Expanded V2 strategy and acceptance gates: [V2 mission](docs/roadmap/V2_MISSION.
 
 100 researched future-crypto-crime features mapped to existing granular tracker IDs: [feature coverage crosswalk](docs/roadmap/FUTURE_THREAT_FEATURE_COVERAGE.md).
 
-## Overall: 57.20% ▓▓▓▓▓▓░░░░
+## Overall: 57.49% ▓▓▓▓▓▓░░░░
 
 Monochrome progress bars and percentages; status labels indicate verification stage.
 
-ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 74 · IN PROGRESS: 41 · BLOCKED: 0 · NOT STARTED: 31 · total items: 211
+ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 75 · IN PROGRESS: 41 · BLOCKED: 0 · NOT STARTED: 30 · total items: 211
 
 Percentages are calculated from status weights, not estimated: NOT STARTED = 0.00%, IN PROGRESS = 30.00%, BLOCKED = 0.00%, CODE COMPLETE = 60.00%, TESTING = 80.00%, ACCEPTED = 100.00%. Code being complete is not the same as being accepted: ACCEPTED needs CI tests plus a production check with real data.
 
@@ -21,7 +21,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | Wave | Meaning | Items | Progress | Stage |
 |---|---|---|---|---|
 | v1 | Original roadmap: built and accepted in production. | 59 | 100.00% ▓▓▓▓▓▓▓▓▓▓ | Done (accepted in production) |
-| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 152 | 40.59% ▓▓▓▓░░░░░░ | Building |
+| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 152 | 40.99% ▓▓▓▓░░░░░░ | Building |
 
 ## Sections
 
@@ -29,7 +29,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 |---|---|---|---|---|---|---|---|---|---|---|
 | [S1 Platform, security and access](#s1) | 68.24% ▓▓▓▓▓▓▓░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 40.00% ▓▓▓▓░░░░░░ | Building | 8 | 0 | 4 | 4 | 0 | 1 |
 | [S2 Data engine and networks](#s2) | 62.50% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 45.45% ▓▓▓▓░░░░░░ | Building | 5 | 1 | 4 | 6 | 0 | 0 |
-| [S3 AMLPro Trace](#s3) | 49.55% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 30.62% ▓▓▓░░░░░░░ | Building | 6 | 2 | 4 | 3 | 0 | 7 |
+| [S3 AMLPro Trace](#s3) | 52.27% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 34.38% ▓▓▓░░░░░░░ | Building | 6 | 2 | 5 | 3 | 0 | 6 |
 | [S4 AMLPro Explorer](#s4) | 45.33% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 18.00% ▓▓░░░░░░░░ | Started | 5 | 0 | 1 | 4 | 0 | 5 |
 | [S5 AMLPro DeFi](#s5) | 42.50% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 23.33% ▓▓░░░░░░░░ | Started | 3 | 0 | 3 | 1 | 0 | 5 |
 | [S6 AMLPro Monitor](#s6) | 72.11% ▓▓▓▓▓▓▓░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 59.23% ▓▓▓▓▓▓░░░░ | Building | 6 | 1 | 11 | 1 | 0 | 0 |
@@ -135,7 +135,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S2.17.03 | v2 | P0 | ↳ Source provenance | **TESTING** | Verified on current main c87ea5a2de791a212dc84a23b30e1ea34c21c407: the existing trace path preserves provider source, source URL, retrieval time, page boundaries and coverage limitations on address histories and edges. Exact-main feature tests passed 3/3 (partial wallet provenance across pages, traced-edge source provenance, and partial history cursor/provider coverage); changed modules compile. The seven exact-main push workflows passed (backend, security, commercial, frontend, browser security, project sync, and main guard). Production real-data verification remains outstanding; status TESTING, not ACCEPTED. Checkpoint 2026-12-16T21:21:06+00:00: `c87ea5a2de791a212dc84a23b30e1ea34c21c407`; 2 local checks passed; CI success: [Main guard](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48982833774), [AMLPro Commercial Entitlements Tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48982833794), [AMLPro Frontend Syntax Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48982833763), [AMLPro Security Checks](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48982833894), [AMLPro Browser Security Check](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48982833826), [AMLPro Project Board Sync](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48982833835), [AMLPro Trace Backend Tests](https://github.com/mukesh-AmlPro/crypto-investigation-engine/actions/runs/48982833748). Reconciled the existing provider provenance implementation on current main. Source, URL, retrieval time, page boundaries and incomplete-history metadata are retained in trace history and edges. Focused main tests and exact-main hosted workflows pass; production real-data verification remains outstanding. | Verify provider provenance in an authorized production trace with real data; retain explicit source/coverage limitations. | — |
 
 <a id="s3"></a>
-## S3 AMLPro Trace: 49.55% · v1 100.00% · v2 30.62% (Building)
+## S3 AMLPro Trace: 52.27% · v1 100.00% · v2 34.38% (Building)
 
 | ID | Wave | Priority | Item | Status | Evidence | Next step | Expanded V2 acceptance / UI requirements |
 |---|---|---|---|---|---|---|---|
@@ -175,8 +175,8 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S3.19.03 | v2 | P2 | ↳ Replay and export | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
 | S3.19.04 | v2 | P2 | ↳ Offline graph workspace | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |
 | S3.19.05 | v2 | P2 | ↳ Transaction split-view investigation | **NOT STARTED** | — | Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
-| S3.20 | v2 | P1 | Stolen-fund response workflow | **NOT STARTED** | — | Link victim cases, monitored destinations and authorised reporting evidence | — |
-| S3.20.01 | v2 | P1 | ↳ Case-linked Live Pursuit | **NOT STARTED** | — | Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
+| S3.20 | v2 | P1 | Stolen-fund response workflow | **CODE COMPLETE** | 2026-12-19: app/case_pursuit.py: POST /api/v1/cases/{id}/pursuit runs a bounded forward trace (one wallet search) from the wallet that received stolen funds, picks endpoints where funds stopped but can still move or be frozen (service, not moved on, hop/budget limits; S3.15.02 dead-end reasons), adds up to 10 to the investigator's monitoring watchlist and links them to the case; sanctioned/mixer/bridge endpoints are recorded only; case timeline event; GET .../pursuit lists destinations and their monitoring alerts; 'Pursue stolen funds' in the case panel. Tests: backend/tests/test_case_pursuit.py | Owner production check | — |
+| S3.20.01 | v2 | P1 | ↳ Case-linked Live Pursuit | **CODE COMPLETE** | 2026-12-19: app/case_pursuit.py: POST /api/v1/cases/{id}/pursuit runs a bounded forward trace (one wallet search) from the wallet that received stolen funds, picks endpoints where funds stopped but can still move or be frozen (service, not moved on, hop/budget limits; S3.15.02 dead-end reasons), adds up to 10 to the investigator's monitoring watchlist and links them to the case; sanctioned/mixer/bridge endpoints are recorded only; case timeline event; GET .../pursuit lists destinations and their monitoring alerts; 'Pursue stolen funds' in the case panel. Tests: backend/tests/test_case_pursuit.py | Owner production check | — |
 | S3.21 | v2 | P0 | Independent trace verification | **NOT STARTED** | — | Cross-check approved sources and measure at least 95% correctness on supported held-out paths | — |
 | S3.22 | v2 | P1 | Investigator source/use-of-funds productivity | **IN PROGRESS** | 2026-12-18: app/intel/funding.py first_funder(): sender of the earliest incoming transfer, called 'first funder' only when the full history was read, otherwise 'earliest funder in the sample'; with tx hash, amount, labels and sanctions result; shown on the wallet page. Tests: backend/tests/test_funding.py; 2026-12-18: source and use of funds by risk category per asset with stated denominators and 30/90/365-day windows (S7.16 exposure_breakdown, PRs #593/#600), shown on every wallet profile; 2026-12-18: funding.exchange_endpoints(): exchange-labelled counterparties with deposit/withdrawal counts, assets and a label confidence (high: officially confirmed/independently verified or 2+ sources; medium: stated medium/high confidence; low otherwise) with its basis; never lowers risk. Tests: backend/tests/test_funding.py; 2026-12-18: existing — USER-ADDED NOTE labels are workspace-private (tenant-scoped, not used for risk, never exported by S10.13 STIX sharing); workspace risk tiers (S7.16.04) add private policy tags; 2026-12-18: funding.destination_priority(): outgoing destinations ranked as a work order with every point listed (value share, sanctions/high-risk label, exchange endpoint, unidentified, recency); explicitly not a risk score; 'Where to look next' on the wallet page. Tests: test_destination_priority_explains_points | S3.22.06 graph templates; owner production check | — |
 | S3.22.01 | v2 | P1 | ↳ First funder | **CODE COMPLETE** | 2026-12-18: app/intel/funding.py first_funder(): sender of the earliest incoming transfer, called 'first funder' only when the full history was read, otherwise 'earliest funder in the sample'; with tx hash, amount, labels and sanctions result; shown on the wallet page. Tests: backend/tests/test_funding.py | Owner production check | — |
@@ -683,7 +683,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 
 Separate acceptance tracking; no double counting in parent weighted scores. NOT STARTED means granular verification not recorded, not proof of absent code. Preserve parent evidence and require applicable child acceptance before parent acceptance.
 
-Tracked subfeatures: 329 · verification progress: 14.62%
+Tracked subfeatures: 329 · verification progress: 14.80%
 
 Every granular task is listed **inline beneath its V2 parent task** in the corresponding S1–S13 section above; the index below links to each section.
 
