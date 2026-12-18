@@ -29,6 +29,15 @@
       (c.last_refused_at ? ' (last ' + e(c.last_refused_at) + ')' : '') + '</p><p class="hint">' + e(c.note || '') + '</p>';
   }
 
+  // S11.6.02: every capacity limit with its effective value, the variable that changes it, and usage where measured.
+  function capacityRegisterHtml(items) {
+    if (!Array.isArray(items) || !items.length) return '';
+    const fmt = (v, u) => u === 'bytes' && typeof v === 'number' ? (v >= 1073741824 ? (v / 1073741824).toFixed(1) + ' GiB' : (v / 1048576).toFixed(1) + ' MB') : v + ' ' + u;
+    return '<h3>Capacity limits</h3>' + table(['Area', 'Limit', 'Value', 'Used', 'Set by'], items.map(i => [e(i.area), e(i.limit) + (i.note ? '<br><span class="hint">' + e(i.note) + '</span>' : ''),
+      e(typeof i.value === 'number' ? fmt(i.value, i.unit) : i.value), i.used === null || i.used === undefined ? '—' : e(fmt(i.used, i.unit) + (i.used_percent !== undefined ? ' (' + i.used_percent + '%)' : '')),
+      i.env ? '<code>' + e(i.env) + '</code>' : '—']));
+  }
+
   // S6.12: measured time from an observed transfer to AMLPro's alert, per network.
   function latencyHtml(l) {
     if (!l) return '';
@@ -72,7 +81,7 @@
         sanctions_addresses: s.active_addresses, sanctions_last_update: s.last_successful_update ? fmtTime(s.last_successful_update) : 'never',
         sanctions_data_stale: s.stale ? 'yes — update from OFAC' : 'no', audit_entries: d.audit.entries,
         last_audit_checkpoint: d.audit.last_checkpoint_at ? fmtTime(d.audit.last_checkpoint_at) : 'none'}) +
-        '<p class="hint"><a class="link" href="#sanctions">Sanctions data →</a></p>' + providerLimitsHtml(d.provider_limits) + capacityHtml(d.capacity) + latencyHtml(d.alert_latency);
+        '<p class="hint"><a class="link" href="#sanctions">Sanctions data →</a></p>' + providerLimitsHtml(d.provider_limits) + capacityHtml(d.capacity) + latencyHtml(d.alert_latency) + capacityRegisterHtml(d.capacity_register);
       $('ccBackup').innerHTML = kv({backup_folder: b.folder, backups_found: b.found,
         latest_backup: b.latest ? `${b.latest.name} (${fmtTime(b.latest.created_at)}, integrity ${b.latest.integrity}, audit chain ${b.latest.audit_chain_valid ? 'valid' : 'not verified'})` : 'none',
         ...d.retention}) + `<p class="hint">${e(b.note)} Create a backup on the server with: py start_amlpro.py backup</p>`;

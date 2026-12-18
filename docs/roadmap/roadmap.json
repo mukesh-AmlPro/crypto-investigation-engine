@@ -8278,7 +8278,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P2",
-          "next": "S11.6.02 capacity limits register; S11.6.03 rule effectiveness dashboard",
+          "next": "S11.6.03 rule effectiveness dashboard",
           "subtasks": [
             {
               "id": "S11.6.01",
@@ -8290,9 +8290,9 @@
             {
               "id": "S11.6.02",
               "title": "Capacity limits register",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-18: app/capacity_limits.py register of every free-tier capacity limit read from the functions that enforce it (API rate, heavy-request concurrency and queue, provider calls per request, monitoring checks, evidence upload and organisation storage with usage, backup space, sign-in lock, public forms, 40-network cap with count, plan monthly searches) with the environment variable that changes each; GET /api/v1/admin/capacity-limits (Super Admin) and a Capacity limits table in the Control centre overview. Tests: backend/tests/test_capacity_limits.py",
+              "next": "Owner production check in the Control centre"
             },
             {
               "id": "S11.6.03",
@@ -10340,7 +10340,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 26.78,
     "subtasks": 329,
-    "subtask_weighted_completion_pct": 6.23,
+    "subtask_weighted_completion_pct": 6.41,
     "parent_status_counts": {
       "ACCEPTED": 60,
       "CODE COMPLETE": 42,
@@ -10349,8 +10349,8 @@
       "TESTING": 5
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 24,
-      "NOT STARTED": 288,
+      "CODE COMPLETE": 25,
+      "NOT STARTED": 287,
       "TESTING": 2,
       "IN PROGRESS": 15
     }
