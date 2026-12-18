@@ -1,0 +1,13 @@
+{
+  "reviewed_on": "2026-12-18",
+  "note": "Official places to report crypto fraud and cybercrime. Check the official site before relying on it: services change (for example the UK's Action Fraud was replaced by Report Fraud on 4 December 2025).",
+  "entries": [
+    {"country": "India", "service": "National Cyber Crime Reporting Portal", "url": "https://cybercrime.gov.in", "phone": "1930"},
+    {"country": "United States", "service": "FBI Internet Crime Complaint Center (IC3)", "url": "https://www.ic3.gov", "phone": null},
+    {"country": "United Kingdom (England, Wales, Northern Ireland)", "service": "Report Fraud (City of London Police)", "url": "https://www.reportfraud.police.uk", "phone": "0300 123 2040"},
+    {"country": "United Kingdom (Scotland)", "service": "Police Scotland", "url": "https://www.scotland.police.uk", "phone": "101"},
+    {"country": "Canada", "service": "Canadian Anti-Fraud Centre", "url": "https://antifraudcentre-centreantifraude.ca", "phone": null},
+    {"country": "Australia", "service": "ReportCyber (Australian Cyber Security Centre)", "url": "https://www.cyber.gov.au/report-and-recover/report", "phone": null}
+  ],
+  "elsewhere": "In other countries, report to the local police or the national cybercrime unit, and tell the exchange or wallet service involved."
+}

@@ -8,11 +8,11 @@ Expanded V2 strategy and acceptance gates: [V2 mission](docs/roadmap/V2_MISSION.
 
 100 researched future-crypto-crime features mapped to existing granular tracker IDs: [feature coverage crosswalk](docs/roadmap/FUTURE_THREAT_FEATURE_COVERAGE.md).
 
-## Overall: 54.22% ▓▓▓▓▓░░░░░
+## Overall: 54.36% ▓▓▓▓▓░░░░░
 
 Monochrome progress bars and percentages; status labels indicate verification stage.
 
-ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 67 · IN PROGRESS: 34 · BLOCKED: 0 · NOT STARTED: 45 · total items: 211
+ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 67 · IN PROGRESS: 35 · BLOCKED: 0 · NOT STARTED: 44 · total items: 211
 
 Percentages are calculated from status weights, not estimated: NOT STARTED = 0.00%, IN PROGRESS = 30.00%, BLOCKED = 0.00%, CODE COMPLETE = 60.00%, TESTING = 80.00%, ACCEPTED = 100.00%. Code being complete is not the same as being accepted: ACCEPTED needs CI tests plus a production check with real data.
 
@@ -21,7 +21,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | Wave | Meaning | Items | Progress | Stage |
 |---|---|---|---|---|
 | v1 | Original roadmap: built and accepted in production. | 59 | 100.00% ▓▓▓▓▓▓▓▓▓▓ | Done (accepted in production) |
-| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 152 | 36.45% ▓▓▓▓░░░░░░ | Building |
+| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 152 | 36.64% ▓▓▓▓░░░░░░ | Building |
 
 ## Sections
 
@@ -36,7 +36,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | [S7 AMLPro Risk](#s7) | 50.00% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 28.12% ▓▓▓░░░░░░░ | Started | 7 | 0 | 6 | 3 | 0 | 7 |
 | [S8 AMLPro Cases and workspace](#s8) | 59.50% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 46.00% ▓▓▓▓▓░░░░░ | Building | 5 | 0 | 10 | 3 | 0 | 2 |
 | [S9 AMLPro Assistant and LLM engine](#s9) | 67.14% ▓▓▓▓▓▓▓░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 54.00% ▓▓▓▓▓░░░░░ | Building | 4 | 0 | 9 | 0 | 0 | 1 |
-| [S10 OSINT engine](#s10) | 38.57% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 28.33% ▓▓▓░░░░░░░ | Started | 3 | 0 | 4 | 0 | 0 | 7 |
+| [S10 OSINT engine](#s10) | 40.71% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 30.83% ▓▓▓░░░░░░░ | Building | 3 | 0 | 4 | 1 | 0 | 6 |
 | [S11 Admin control centre](#s11) | 71.11% ▓▓▓▓▓▓▓░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 48.00% ▓▓▓▓▓░░░░░ | Building | 4 | 0 | 3 | 2 | 0 | 0 |
 | [S12 Website, design and legal](#s12) | 55.00% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 42.14% ▓▓▓▓░░░░░░ | Building | 4 | 1 | 6 | 5 | 0 | 2 |
 | [S13 Knowledge and research programme](#s13) | 25.00% ▓▓░░░░░░░░ | — | 25.00% ▓▓░░░░░░░░ | Started | 0 | 0 | 3 | 4 | 0 | 5 |
@@ -522,7 +522,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S9.14.07 | v2 | P1 | ↳ Counterparty due-diligence assistant | **NOT STARTED** | — | Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
 
 <a id="s10"></a>
-## S10 OSINT engine: 38.57% · v1 100.00% · v2 28.33% (Started)
+## S10 OSINT engine: 40.71% · v1 100.00% · v2 30.83% (Building)
 
 | ID | Wave | Priority | Item | Status | Evidence | Next step | Expanded V2 acceptance / UI requirements |
 |---|---|---|---|---|---|---|---|
@@ -549,7 +549,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S10.12.01 | v2 | P1 | ↳ Threat intelligence poisoning and source reliability | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |
 | S10.13 | v2 | P2 | Threat sharing interoperability | **NOT STARTED** | — | Approved STIX import/export, source permissions and aggregate crime trends | Permission-checked STIX/CSV sharing and case redaction before any export. |
 | S10.13.01 | v2 | P2 | ↳ Approved sharing groups | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
-| S10.14 | v2 | P1 | Official advisory and scam infrastructure intelligence | **NOT STARTED** | — | Public reporting directory, impersonation indicators and verified malicious domains; no deferred person identifiers | — |
+| S10.14 | v2 | P1 | Official advisory and scam infrastructure intelligence | **IN PROGRESS** | 2026-12-18: official reporting directory (backend/app/knowledge/reporting_directory.json, reviewed 2026-12-18 incl. the UK Report Fraud service that replaced Action Fraud on 4 Dec 2025) for India, US, UK, Canada and Australia, served with the public victim guidance and shown on /report; links only, AMLPro submits nothing. Tests: backend/tests/test_alert_triage.py | Impersonation indicators and verified malicious infrastructure from official advisories (needs source review) | — |
 | S10.14.01 | v2 | P1 | ↳ Public scam advertisement intelligence | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |
 | S10.14.02 | v2 | P1 | ↳ Official advisory change detection | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |
 | S10.14.03 | v2 | P1 | ↳ Public-source disappearance warning | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |

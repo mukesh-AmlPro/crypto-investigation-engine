@@ -38,3 +38,10 @@ def test_public_victim_guidance_warns_about_recovery_scams():
     titles = [s["title"] for s in g["steps"]]
     assert "Preserve evidence" in titles and "Beware of recovery scams" in titles
     assert "cannot reverse" in g["limits"]
+
+
+def test_official_reporting_directory():
+    d = TestClient(app).get("/api/v1/public/victim-guidance").json()["official_reporting"]
+    by = {e["country"]: e for e in d["entries"]}
+    assert by["India"]["phone"] == "1930" and "reportfraud.police.uk" in by["United Kingdom (England, Wales, Northern Ireland)"]["url"]
+    assert all(e["url"].startswith("https://") for e in d["entries"]) and d["reviewed_on"]

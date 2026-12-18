@@ -8021,10 +8021,10 @@
         {
           "id": "S10.14",
           "title": "Official advisory and scam infrastructure intelligence",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Public reporting directory, impersonation indicators and verified malicious domains; no deferred person identifiers",
+          "next": "Impersonation indicators and verified malicious infrastructure from official advisories (needs source review)",
           "subtasks": [
             {
               "id": "S10.14.01",
@@ -8054,7 +8054,8 @@
               "evidence": "—",
               "next": "Chain Trace Labs benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             }
-          ]
+          ],
+          "evidence": "2026-12-18: official reporting directory (backend/app/knowledge/reporting_directory.json, reviewed 2026-12-18 incl. the UK Report Fraud service that replaced Action Fraud on 4 Dec 2025) for India, US, UK, Canada and Australia, served with the public victim guidance and shown on /report; links only, AMLPro submits nothing. Tests: backend/tests/test_alert_triage.py"
         },
         {
           "id": "S10.15",
@@ -10298,16 +10299,16 @@
     "updated": "2026-12-18",
     "total_entries": 540,
     "parent_tasks": 211,
-    "parent_weighted_completion_pct": 54.22,
+    "parent_weighted_completion_pct": 54.36,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 36.45,
+    "v2_parent_weighted_completion_pct": 36.64,
     "subtasks": 329,
     "subtask_weighted_completion_pct": 10.06,
     "parent_status_counts": {
       "ACCEPTED": 60,
       "CODE COMPLETE": 67,
-      "IN PROGRESS": 34,
-      "NOT STARTED": 45,
+      "IN PROGRESS": 35,
+      "NOT STARTED": 44,
       "TESTING": 5
     },
     "subtask_status_counts": {

@@ -41,6 +41,18 @@
     g.steps.forEach(step => { const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = step.title + ': ';
       li.append(b, document.createTextNode(step.text)); ol.append(li); });
     const p = document.createElement('p'); p.className = 'muted'; p.textContent = g.limits;
-    box.append(ol, p); box.hidden = false;
+    box.append(ol, p);
+    // S10.14: official reporting channels by country (reviewed list).
+    const dir = g.official_reporting;
+    if (dir && Array.isArray(dir.entries)) {
+      const h3 = document.createElement('h3'); h3.textContent = 'Where to report officially';
+      const ul = document.createElement('ul'); ul.style.margin = '6px 0 8px 20px';
+      dir.entries.forEach(e => { const li = document.createElement('li'); const a = document.createElement('a');
+        a.href = e.url; a.rel = 'noopener'; a.target = '_blank'; a.textContent = e.service;
+        li.append(document.createTextNode(e.country + ': '), a, document.createTextNode(e.phone ? ' · phone ' + e.phone : '')); ul.append(li); });
+      const n = document.createElement('p'); n.className = 'muted'; n.textContent = dir.elsewhere + ' ' + dir.note + ' (Reviewed ' + dir.reviewed_on + '.)';
+      box.append(h3, ul, n);
+    }
+    box.hidden = false;
   }).catch(() => {});
 })();

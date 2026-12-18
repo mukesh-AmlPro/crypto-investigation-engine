@@ -119,6 +119,13 @@ VICTIM_GUIDANCE = {
 }
 
 
+def reporting_directory() -> dict:
+    """S10.14: official reporting channels (reviewed list in app/knowledge/reporting_directory.json)."""
+    import json
+    from pathlib import Path
+    return json.loads((Path(__file__).resolve().parent.parent / "knowledge" / "reporting_directory.json").read_text(encoding="utf-8"))
+
+
 @public_router.get("/victim-guidance")
 def victim_guidance():
-    return VICTIM_GUIDANCE
+    return VICTIM_GUIDANCE | {"official_reporting": reporting_directory()}
