@@ -211,17 +211,17 @@
         {
           "id": "S1.12",
           "title": "Case-level permissions (share a case with named teammates only)",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P2",
-          "next": "Case members table; server-side checks on every case route",
+          "next": "S1.12.02 client workspace access; S1.12.03 expiring evidence submission links",
           "subtasks": [
             {
               "id": "S1.12.01",
               "title": "Named case permissions",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-18: case_members table; owner or Super Admin shares a case with named same-tenant teammates as viewer or editor (GET/POST /api/v1/cases/{id}/members, DELETE /{user_id}); checks stay server-side in case_management.ensure_case/can_edit_case and the case list; viewers read only, editors edit like the assignee, reassignment/reviewer/legal hold stay Super Admin only; removal revokes on the next request; share, change and removal recorded as case events and audit entries; 'Shared with' panel in the case view (frontend/case-members.js). Tests: backend/tests/test_case_members.py, scripts/tests/case_members_ui.test.cjs",
+              "next": "Owner production check: share a case with a second account"
             },
             {
               "id": "S1.12.02",
@@ -10335,21 +10335,21 @@
     "updated": "2026-12-18",
     "total_entries": 540,
     "parent_tasks": 211,
-    "parent_weighted_completion_pct": 46.68,
+    "parent_weighted_completion_pct": 46.82,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 25.99,
+    "v2_parent_weighted_completion_pct": 26.18,
     "subtasks": 329,
-    "subtask_weighted_completion_pct": 5.87,
+    "subtask_weighted_completion_pct": 6.05,
     "parent_status_counts": {
       "ACCEPTED": 60,
       "CODE COMPLETE": 41,
-      "IN PROGRESS": 33,
-      "NOT STARTED": 72,
+      "IN PROGRESS": 34,
+      "NOT STARTED": 71,
       "TESTING": 5
     },
     "subtask_status_counts": {
-      "NOT STARTED": 290,
-      "CODE COMPLETE": 22,
+      "CODE COMPLETE": 23,
+      "NOT STARTED": 289,
       "TESTING": 2,
       "IN PROGRESS": 15
     }

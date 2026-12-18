@@ -269,7 +269,10 @@ def record_event(db: sqlite3.Connection, case_id: str, event_type: str,
 
 
 def can_edit_case(row: sqlite3.Row, user: dict) -> bool:
-    return user["role"] == SUPER_ADMIN or user["id"] in (row["owner_user_id"], row["assigned_user_id"])
+    if user["role"] == SUPER_ADMIN or user["id"] in (row["owner_user_id"], row["assigned_user_id"]):
+        return True
+    from app.case_members import member_access_standalone
+    return row["tenant_id"] == user.get("tenant_id", "default") and member_access_standalone(row["id"], user["id"]) == "editor"
 
 
 def ensure_case(db: sqlite3.Connection, case_id: str,
@@ -281,6 +284,9 @@ def ensure_case(db: sqlite3.Connection, case_id: str,
         tenant_id = user.get("tenant_id", "default")
         can_edit = can_edit_case(row, user)
         can_review = allow_reviewer and user["id"] == row["reviewer_user_id"]
+        if allow_reviewer and not can_review and not can_edit:
+            from app.case_members import member_access
+            can_review = member_access(db, case_id, user["id"]) == "viewer"
         denied = row["tenant_id"] != tenant_id or not (can_edit or can_review)
         if denied:
             # Record the denial durably, then answer exactly like a missing case
@@ -350,8 +356,12 @@ def list_cases(
 ):
     clauses, params = ["tenant_id = ?"], [user.get("tenant_id", "default")]
     if user["role"] != SUPER_ADMIN:
-        clauses.append("(owner_user_id = ? OR assigned_user_id = ? OR reviewer_user_id = ?)")
-        params.extend([user["id"]] * 3)
+        from app.case_members import ensure_schema as ensure_members
+        with connect() as mdb:
+            ensure_members(mdb)
+        clauses.append("(owner_user_id = ? OR assigned_user_id = ? OR reviewer_user_id = ? "
+                       "OR id IN (SELECT case_id FROM case_members WHERE user_id = ?))")
+        params.extend([user["id"]] * 4)
     if status:
         clauses.append("status = ?"); params.append(status)
     if priority:
