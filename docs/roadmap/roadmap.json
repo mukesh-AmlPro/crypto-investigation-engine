@@ -6793,10 +6793,10 @@
         {
           "id": "S9.5",
           "title": "Natural-language query to structured investigation (\"transfers over 10 ETH to exchanges after 1 March\")",
-          "status": "NOT STARTED",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Parse to filters; never invent data; show the query used",
+          "next": "Owner production check; querying live transfers ('over 10 ETH to exchanges') needs a transaction index and is future scope",
           "subtasks": [
             {
               "id": "S9.5.01",
@@ -6812,7 +6812,8 @@
               "evidence": "—",
               "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             }
-          ]
+          ],
+          "evidence": "2026-12-18: rule-based (no AI) plain-language reading into search filters: case status, network, ISO dates (after/since/from/before/until), result types and remaining search text; unknown words stay as text and unsupported dates are not guessed; POST /api/v1/search/ask returns the filters used ('understood') with the results; 'Read as sentence' button in the search panel. Scope: the user's own cases/notes/investigations/labels, not live chain transfers. Tests: backend/tests/test_nl_query.py"
         },
         {
           "id": "S9.6",
@@ -10342,16 +10343,16 @@
     "updated": "2026-12-18",
     "total_entries": 540,
     "parent_tasks": 211,
-    "parent_weighted_completion_pct": 49.24,
+    "parent_weighted_completion_pct": 49.53,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 29.54,
+    "v2_parent_weighted_completion_pct": 29.93,
     "subtasks": 329,
     "subtask_weighted_completion_pct": 7.51,
     "parent_status_counts": {
       "ACCEPTED": 60,
-      "CODE COMPLETE": 49,
+      "CODE COMPLETE": 50,
       "IN PROGRESS": 35,
-      "NOT STARTED": 62,
+      "NOT STARTED": 61,
       "TESTING": 5
     },
     "subtask_status_counts": {

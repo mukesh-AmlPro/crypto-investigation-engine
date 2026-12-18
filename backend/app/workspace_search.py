@@ -143,3 +143,63 @@ def delete_saved(query_id: str, user=Depends(get_current_user)):
         if db.execute("DELETE FROM saved_queries WHERE id=? AND owner_user_id=?", (query_id, user["id"])).rowcount == 0:
             raise HTTPException(status_code=404, detail="Saved query not found")
     return {"deleted": query_id}
+
+
+# ------------------------------------------------------------------ S9.5 plain-language query -> structured filters
+import re  # noqa: E402
+
+STATUS_WORDS = {"open": "open", "closed": "closed", "in progress": "in_progress", "pending review": "pending_review"}
+TYPE_WORDS = {"note": "notes", "notes": "notes", "case": "cases", "cases": "cases", "investigation": "investigations",
+              "investigations": "investigations", "label": "labels", "labels": "labels"}
+
+
+def parse_text(text: str) -> dict:
+    """Rule-based (no AI): turns words into the same filters the search form uses and says which words were used.
+    Anything not understood stays as search text; nothing is guessed or invented."""
+    from app.chains.registry import ORDER
+    rest, used = " " + text.strip() + " ", []
+    q: dict = {"types": []}
+    low = rest.lower()
+    for word, status in STATUS_WORDS.items():
+        if re.search(rf"\b{word}\b", low):
+            q["case_status"] = status; used.append(f"status {status} from '{word}'")
+            rest = re.sub(rf"\b{word}\b", " ", rest, flags=re.I); low = rest.lower()
+            break
+    for net in sorted(ORDER, key=len, reverse=True):
+        if re.search(rf"\b{re.escape(net)}\b", low):
+            q["network"] = net; used.append(f"network {net}")
+            rest = re.sub(rf"\b(on |in )?{re.escape(net)}\b", " ", rest, flags=re.I); low = rest.lower()
+            break
+    for word, key in (("after", "date_from"), ("since", "date_from"), ("from", "date_from"), ("before", "date_to"), ("until", "date_to")):
+        m = re.search(rf"\b{word}\s+(\d{{4}}-\d{{2}}-\d{{2}})\b", rest, flags=re.I)
+        if m and key not in q:
+            q[key] = m.group(1); used.append(f"{key.replace('_', ' ')} {m.group(1)}")
+            rest = rest.replace(m.group(0), " ")
+    for word, t in TYPE_WORDS.items():
+        if re.search(rf"\b{word}\b", rest, flags=re.I):
+            if t not in q["types"]:
+                q["types"].append(t)
+            rest = re.sub(rf"\b{word}\b", " ", rest, flags=re.I)
+    if q["types"]:
+        used.append("result types " + ", ".join(q["types"]))
+    else:
+        q.pop("types")
+    filler = r"\b(show|find|me|all|my|with|about|mentioning|that|the|a|an|of|for|where|which|containing)\b"
+    q["text"] = re.sub(r"\s+", " ", re.sub(filler, " ", rest, flags=re.I)).strip(" ,.")
+    if q["text"]:
+        used.append(f"search text '{q['text']}'")
+    return {"query": q, "understood": used,
+            "note": "Rule-based reading of your words (no AI). Check the filters before trusting the results; dates must be YYYY-MM-DD."}
+
+
+class AskIn(BaseModel):
+    model_config = {"extra": "forbid"}
+    text: str = Field(min_length=2, max_length=300)
+
+
+@router.post("/ask")
+def ask(payload: AskIn, user=Depends(get_current_user)):
+    parsed = parse_text(payload.text)
+    with connect() as db:
+        result = run(db, Query(**parsed["query"]), user)
+    return {**parsed, **result}
