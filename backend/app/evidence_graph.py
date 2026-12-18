@@ -85,11 +85,14 @@ def build(db, case) -> dict:
 
 @router.get("/{case_id}/evidence-graph")
 def evidence_graph(case_id: str, format: str = Query(default="json", pattern="^(json|graphml)$"), user=Depends(get_current_user)):
-    from app.case_management import ensure_case
+    from app.case_management import ensure_case, record_event
     from app.interop_export import to_graphml
     with connect() as db:
         case = ensure_case(db, case_id, user, allow_reviewer=True)
         g = build(db, case)
+        if format == "graphml":  # S1.11: a file download is an export; the JSON view for the screen is not
+            record_event(db, case_id, "export_generated", user["email"],
+                         {"export": "evidence_graph", "format": "graphml", "content_sha256": g["content_sha256"]}, user)
     if format == "graphml":
         plain = {"nodes": [{k: v for k, v in n.items() if isinstance(v, (str, int, float))} for n in g["nodes"]],
                  "edges": [dict(e, id=f"e{i}") for i, e in enumerate(g["edges"])]}

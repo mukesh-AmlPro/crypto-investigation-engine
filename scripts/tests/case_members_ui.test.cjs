@@ -76,3 +76,17 @@ test('quality review lists checks with plain labels and next actions', () => {
   assert.match(html, /Report quality review · Fix/);
   assert.match(html, /<b>Fix<\/b> &lt;x&gt; <span class="hint">→ Add evidence/);
 });
+
+test('case export history lists who exported what and escapes values', () => {
+  const ctx = {};
+  ctx.globalThis = ctx;
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../../frontend/case-members.js'), 'utf8'), ctx);
+  const ui = ctx.caseMembersUi;
+  assert.match(ui.exportsHtml({items: []}), /No exports recorded/);
+  const html = ui.exportsHtml({items: [{what: 'Case report', format: 'pdf', reference: 'RPT-1', actor: '<i>a@b</i>',
+    at: '2026-12-18T10:00:00Z', content_sha256: 'a'.repeat(64)}], truncated: true, limit: 500, note: 'Recorded only'});
+  assert.match(html, /Case report \(pdf\) · RPT-1 · &lt;i&gt;a@b&lt;\/i&gt;/);
+  assert.match(html, /SHA-256 aaaaaaaaaaaaaaaa…/);
+  assert.match(html, /latest 500 exports only/);
+  assert.doesNotMatch(html, /<i>/);
+});
