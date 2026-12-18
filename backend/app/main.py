@@ -76,6 +76,7 @@ from app.case_clients import router as case_clients_router, client_router as cli
 from app.intel.uk_sanctions import router as uk_sanctions_router
 from app.intel.bitcoinheist import router as bitcoinheist_router
 from app.intel.graphsense import router as graphsense_router
+from app.case_hypotheses import router as case_hypotheses_router
 from app.report_signing import admin_router as report_signing_admin_router, public_router as report_signing_router
 from app.platform_settings import router as settings_router
 from app.case_management import router as case_router, initialize_case_store
@@ -242,6 +243,7 @@ app.include_router(client_cases_router)
 app.include_router(uk_sanctions_router)
 app.include_router(bitcoinheist_router)
 app.include_router(graphsense_router)
+app.include_router(case_hypotheses_router)
 app.include_router(report_signing_router)
 app.include_router(report_signing_admin_router)
 app.include_router(scam_admin_router)
