@@ -8,11 +8,11 @@ Expanded V2 strategy and acceptance gates: [V2 mission](docs/roadmap/V2_MISSION.
 
 100 researched future-crypto-crime features mapped to existing granular tracker IDs: [feature coverage crosswalk](docs/roadmap/FUTURE_THREAT_FEATURE_COVERAGE.md).
 
-## Overall: 54.36% ▓▓▓▓▓░░░░░
+## Overall: 54.50% ▓▓▓▓▓░░░░░
 
 Monochrome progress bars and percentages; status labels indicate verification stage.
 
-ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 67 · IN PROGRESS: 35 · BLOCKED: 0 · NOT STARTED: 44 · total items: 211
+ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 67 · IN PROGRESS: 36 · BLOCKED: 0 · NOT STARTED: 43 · total items: 211
 
 Percentages are calculated from status weights, not estimated: NOT STARTED = 0.00%, IN PROGRESS = 30.00%, BLOCKED = 0.00%, CODE COMPLETE = 60.00%, TESTING = 80.00%, ACCEPTED = 100.00%. Code being complete is not the same as being accepted: ACCEPTED needs CI tests plus a production check with real data.
 
@@ -21,7 +21,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | Wave | Meaning | Items | Progress | Stage |
 |---|---|---|---|---|
 | v1 | Original roadmap: built and accepted in production. | 59 | 100.00% ▓▓▓▓▓▓▓▓▓▓ | Done (accepted in production) |
-| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 152 | 36.64% ▓▓▓▓░░░░░░ | Building |
+| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 152 | 36.84% ▓▓▓▓░░░░░░ | Building |
 
 ## Sections
 
@@ -33,7 +33,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | [S4 AMLPro Explorer](#s4) | 43.33% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 15.00% ▓▓░░░░░░░░ | Started | 5 | 0 | 1 | 3 | 0 | 6 |
 | [S5 AMLPro DeFi](#s5) | 42.50% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 23.33% ▓▓░░░░░░░░ | Started | 3 | 0 | 3 | 1 | 0 | 5 |
 | [S6 AMLPro Monitor](#s6) | 72.11% ▓▓▓▓▓▓▓░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 59.23% ▓▓▓▓▓▓░░░░ | Building | 6 | 1 | 11 | 1 | 0 | 0 |
-| [S7 AMLPro Risk](#s7) | 50.00% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 28.12% ▓▓▓░░░░░░░ | Started | 7 | 0 | 6 | 3 | 0 | 7 |
+| [S7 AMLPro Risk](#s7) | 51.30% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 30.00% ▓▓▓░░░░░░░ | Building | 7 | 0 | 6 | 4 | 0 | 6 |
 | [S8 AMLPro Cases and workspace](#s8) | 59.50% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 46.00% ▓▓▓▓▓░░░░░ | Building | 5 | 0 | 10 | 3 | 0 | 2 |
 | [S9 AMLPro Assistant and LLM engine](#s9) | 67.14% ▓▓▓▓▓▓▓░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 54.00% ▓▓▓▓▓░░░░░ | Building | 4 | 0 | 9 | 0 | 0 | 1 |
 | [S10 OSINT engine](#s10) | 40.71% ▓▓▓▓░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 30.83% ▓▓▓░░░░░░░ | Building | 3 | 0 | 4 | 1 | 0 | 6 |
@@ -337,7 +337,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S6.19.04 | v2 | P0 | ↳ Opt-in monitoring after screening | **CODE COMPLETE** | 2026-12-18: every address screening result offers 'Monitor this wallet', which adds a normal watch (existing watchlist API, same validation and ownership) so new activity, risky counterparties and new sanctions designations raise alerts; nothing is watched by default; an existing watch shows 'Already monitored'. Tests: scripts/tests/test_screening_monitor_ui.cjs | Owner production check: screen an address and start monitoring it | — |
 
 <a id="s7"></a>
-## S7 AMLPro Risk: 50.00% · v1 100.00% · v2 28.12% (Started)
+## S7 AMLPro Risk: 51.30% · v1 100.00% · v2 30.00% (Building)
 
 | ID | Wave | Priority | Item | Status | Evidence | Next step | Expanded V2 acceptance / UI requirements |
 |---|---|---|---|---|---|---|---|
@@ -374,7 +374,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S7.16.04 | v2 | P1 | ↳ Custom risk-tier address lists | **NOT STARTED** | — | Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
 | S7.16.05 | v2 | P1 | ↳ Custom-list counterparty exposure alerts | **NOT STARTED** | — | Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
 | S7.16.06 | v2 | P1 | ↳ Incoming versus outgoing risk comparison | **NOT STARTED** | — | Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
-| S7.17 | v2 | P1 | Expanded crime typology tests | **NOT STARTED** | — | Scam, mule, poisoning, drainer, ransomware, mixer, CoinJoin, wash, rug-pull and stablecoin indicators; not proof of crime | — |
+| S7.17 | v2 | P1 | Expanded crime typology tests | **IN PROGRESS** | 2026-12-18: typology coverage register docs/TYPOLOGY_COVERAGE.md (mule, poisoning, drainer, scam/ransomware/darknet/hack, mixer, stablecoin freeze, sanctions: detector and tests for each; wash trading, rug pull and CoinJoin detection listed as not implemented and not claimed) and backend/tests/test_typology_matrix.py exercising mule (rapid movement, splitting, layering), address poisoning and sourced-label typologies on synthetic fixtures with stated limits | Detectors for wash trading, rug pull and CoinJoin shape need data AMLPro does not yet collect; S7.17.01 jurisdiction policy templates | — |
 | S7.17.01 | v2 | P1 | ↳ Configurable jurisdiction policy templates | **NOT STARTED** | — | Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection. | — |
 | S7.18 | v2 | P2 | Explainable anomaly models and calibration | **NOT STARTED** | — | Alternative models, negative evidence, held-out tests, drift and reviewed false-positive learning | — |
 | S7.18.01 | v2 | P2 | ↳ Concept drift monitoring | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |

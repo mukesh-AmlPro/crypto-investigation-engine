@@ -5892,10 +5892,10 @@
         {
           "id": "S7.17",
           "title": "Expanded crime typology tests",
-          "status": "NOT STARTED",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Scam, mule, poisoning, drainer, ransomware, mixer, CoinJoin, wash, rug-pull and stablecoin indicators; not proof of crime",
+          "next": "Detectors for wash trading, rug pull and CoinJoin shape need data AMLPro does not yet collect; S7.17.01 jurisdiction policy templates",
           "subtasks": [
             {
               "id": "S7.17.01",
@@ -5904,7 +5904,8 @@
               "evidence": "—",
               "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
             }
-          ]
+          ],
+          "evidence": "2026-12-18: typology coverage register docs/TYPOLOGY_COVERAGE.md (mule, poisoning, drainer, scam/ransomware/darknet/hack, mixer, stablecoin freeze, sanctions: detector and tests for each; wash trading, rug pull and CoinJoin detection listed as not implemented and not claimed) and backend/tests/test_typology_matrix.py exercising mule (rapid movement, splitting, layering), address poisoning and sourced-label typologies on synthetic fixtures with stated limits"
         },
         {
           "id": "S7.18",
@@ -10299,16 +10300,16 @@
     "updated": "2026-12-18",
     "total_entries": 540,
     "parent_tasks": 211,
-    "parent_weighted_completion_pct": 54.36,
+    "parent_weighted_completion_pct": 54.5,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 36.64,
+    "v2_parent_weighted_completion_pct": 36.84,
     "subtasks": 329,
     "subtask_weighted_completion_pct": 10.06,
     "parent_status_counts": {
       "ACCEPTED": 60,
       "CODE COMPLETE": 67,
-      "IN PROGRESS": 35,
-      "NOT STARTED": 44,
+      "IN PROGRESS": 36,
+      "NOT STARTED": 43,
       "TESTING": 5
     },
     "subtask_status_counts": {
