@@ -110,6 +110,24 @@
     el('osNote').textContent = r.note || '';
   }
 
+  // S10.8: a wallet address gets ThreatFox indicator matches (exact address only), shown as threat-intel evidence.
+  const isWallet = v => !v.includes('.') && !v.includes('/') && /^[A-Za-z0-9:]{20,130}$/.test(v);
+  function iocHtml(sec) {
+    if (!sec || sec.status !== 'ok') return '<p class="hint">' + e(sec && sec.status === 'not_configured' ? sec.hint : 'ThreatFox was unavailable.') + '</p>';
+    if (!(sec.data || []).length) return '<p class="hint">ThreatFox lists no indicator for this exact address. That does not mean it is safe.</p>';
+    return '<ul>' + sec.data.map(m => `<li>${e(m.malware || 'Unknown malware')} · ${e(m.threat_type)} · ${e(m.ioc_type)} · confidence ${e(m.confidence)} · first seen ${e(m.first_seen)}</li>`).join('') + '</ul>';
+  }
+  function renderIoc(r) {
+    el('osResult').classList.remove('hidden');
+    el('osTitle').textContent = r.address;
+    el('osWhen').textContent = 'Looked up ' + day(r.threatfox.retrieved_at);
+    el('osFlags').innerHTML = '';
+    el('osRdap').innerHTML = iocHtml(r.threatfox); badge('osRdapState', r.threatfox);
+    ['osDns', 'osCerts', 'osWb'].forEach(id => { el(id).innerHTML = '<p class="hint">Not applicable to a wallet address.</p>'; });
+    if (el('osThreat')) el('osThreat').innerHTML = '<p class="hint">See the indicator list above.</p>';
+    el('osNote').textContent = r.note || '';
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     if (!el('osForm')) return;
     el('osForm').addEventListener('submit', async ev => {
@@ -117,10 +135,14 @@
       const m = el('osMsg'), b = el('osGo');
       b.disabled = true; b.textContent = 'Looking up…'; m.className = 'message hidden';
       const q = el('osQuery').value.trim();
-      try { if (isIp(q)) renderIp(await api('/api/v1/osint/ip?q=' + encodeURIComponent(q))); else render(await api('/api/v1/osint/domain?q=' + encodeURIComponent(q))); }
+      try {
+        if (isIp(q)) renderIp(await api('/api/v1/osint/ip?q=' + encodeURIComponent(q)));
+        else if (isWallet(q)) renderIoc(await api('/api/v1/osint/wallet-ioc?address=' + encodeURIComponent(q)));
+        else render(await api('/api/v1/osint/domain?q=' + encodeURIComponent(q)));
+      }
       catch (err) { m.textContent = err.message; m.className = 'message error'; }
       finally { b.disabled = false; b.textContent = 'Look up'; }
     });
   });
-  globalThis.osintUx = {rdapHtml, dnsHtml, certHtml, wbHtml, flagsHtml, ipHtml, isIp};
+  globalThis.osintUx = {rdapHtml, dnsHtml, certHtml, wbHtml, flagsHtml, ipHtml, isIp, iocHtml, isWallet};
 }());
