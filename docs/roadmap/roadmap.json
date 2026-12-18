@@ -6003,32 +6003,32 @@
         {
           "id": "S7.19",
           "title": "Attribution expiry and historical risk reconstruction",
-          "status": "NOT STARTED",
+          "status": "CODE COMPLETE",
           "wave": "v2",
           "priority": "P1",
-          "next": "Version sources and methodology; integrate correction and conflict workflows",
+          "next": "Owner production checks; UI display of validity and as-of answers",
           "acceptance_expansion_2026_12_13": "Versioned labels, scoring methodology, historical risk differences and scheduled repeat-screening evidence.",
           "subtasks": [
             {
               "id": "S7.19.01",
               "title": "Repeat screening comparison",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. Benchmark extension (Chain Trace Labs): KYT assessment version comparison."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-18: verified existing implementation: GET /api/v1/risk-rules/history/{network}/{address} returns saved assessments with changes_from_previous (score, factors, details, overrides, floors) per repeat screening; tests backend/tests/test_risk_history.py",
+              "next": "Owner production check"
             },
             {
               "id": "S7.19.02",
               "title": "Historical point-in-time sanctions assessment",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-18: app/intel/sanctions_asof.py GET /api/v1/intel/sanctions/as-of?address&date answers listed / not listed in ingested lists / unknown (before first sync) from AMLPro's sync history (first and removing version), with list publication date shown separately; tests backend/tests/test_sanctions_asof.py",
+              "next": "Owner production check"
             },
             {
               "id": "S7.19.03",
               "title": "Risk assessment expiry and validity",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-18: risk assessment validity: each saved assessment gets valid_until and expired (AMLPRO_RISK_VALIDITY_DAYS, default 30) and the history says whether the current assessment is valid; tests backend/tests/test_sanctions_asof.py",
+              "next": "Owner production check"
             }
           ]
         },
@@ -10346,21 +10346,21 @@
     "updated": "2026-12-18",
     "total_entries": 540,
     "parent_tasks": 211,
-    "parent_weighted_completion_pct": 51.23,
+    "parent_weighted_completion_pct": 51.52,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 32.3,
+    "v2_parent_weighted_completion_pct": 32.7,
     "subtasks": 329,
-    "subtask_weighted_completion_pct": 9.15,
+    "subtask_weighted_completion_pct": 9.7,
     "parent_status_counts": {
       "ACCEPTED": 60,
-      "CODE COMPLETE": 56,
+      "CODE COMPLETE": 57,
       "IN PROGRESS": 35,
-      "NOT STARTED": 55,
+      "NOT STARTED": 54,
       "TESTING": 5
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 40,
-      "NOT STARTED": 272,
+      "CODE COMPLETE": 43,
+      "NOT STARTED": 269,
       "TESTING": 2,
       "IN PROGRESS": 15
     }

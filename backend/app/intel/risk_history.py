@@ -1,4 +1,6 @@
 """Tenant-scoped, append-only history of wallet and transaction risk assessments."""
+import os
+from datetime import datetime, timedelta, timezone
 import json
 import re
 import sqlite3
@@ -179,6 +181,14 @@ def _changes(previous: dict[str, Any] | None, current: dict[str, Any]) -> dict[s
             "floors_changed": previous.get("floors") != current.get("floors")}
 
 
+def validity_days() -> int:
+    """Days a saved risk assessment stays valid (AMLPRO_RISK_VALIDITY_DAYS, default 30, 1 to 3650)."""
+    try:
+        return max(1, min(3650, int(os.getenv("AMLPRO_RISK_VALIDITY_DAYS", "30"))))
+    except ValueError:
+        return 30
+
+
 @router.get("/{network}/{address}")
 def risk_assessment_history(network: str, address: str,
                             limit: int = Query(default=50, ge=1, le=100),
@@ -217,7 +227,18 @@ def risk_assessment_history(network: str, address: str,
         result.append(item)
         previous = item
     result.reverse()
-    return {"items": result, "has_more": has_more, "scope": scope,
+    # S7.19.03: an assessment is valid for a fixed period; older ones are kept as history but marked expired.
+    days = validity_days()
+    now_dt = datetime.now(timezone.utc)
+    for item in result:
+        try:
+            created = datetime.fromisoformat(str(item.get("created_at")).replace("Z", "+00:00"))
+            item["valid_until"] = (created + timedelta(days=days)).isoformat()
+            item["expired"] = now_dt > created + timedelta(days=days)
+        except ValueError:
+            item["valid_until"], item["expired"] = None, True
+    return {"items": result, "has_more": has_more, "scope": scope, "validity_days": days,
+            "current_assessment_valid": bool(result) and not result[0]["expired"],
             "note": f"History contains saved {scope} risk assessments for this tenant; it does not establish wrongdoing or prove data completeness."}
 
 
