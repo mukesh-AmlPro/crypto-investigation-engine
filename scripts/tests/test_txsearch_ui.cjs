@@ -15,3 +15,11 @@ test('results escape values and say what did not match', () => {
   assert.match(html, /<td>date<\/td>/);
   assert.match(ctx.txSearchUx.resultHtml({searched: 0, details_given: ['asset'], exact: 0, matches: []}), /No transfer/);
 });
+
+test('comparison marks differences and escapes', () => {
+  const html = ctx.txSearchUx.compareHtml({fields: [{field: 'from', a: '0x<a>', b: '0x<a>', same: true}, {field: 'hash', a: '1', b: '2', same: false}],
+    transfers_a: ['1 ETH'], transfers_b: [], shared_addresses: ['0xb'], seconds_apart: 300, note: 'n'});
+  assert.match(html, /0x&lt;a>/);
+  assert.match(html, /<b>differs<\/b>/);
+  assert.match(html, /300 s/);
+});

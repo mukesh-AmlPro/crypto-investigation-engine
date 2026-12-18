@@ -13,7 +13,22 @@
       `</tbody></table></div><p class="hint">${e(r.note)}</p>`;
   }
 
+  function compareHtml(c) {
+    const v = x => x === null || x === undefined ? '—' : e(typeof x === 'object' ? JSON.stringify(x) : x);
+    return '<div class="tablewrap"><table><thead><tr><th>Field</th><th>First</th><th>Second</th><th></th></tr></thead><tbody>' +
+      c.fields.map(f => `<tr><td>${e(f.field)}</td><td class="mono">${v(f.a)}</td><td class="mono">${v(f.b)}</td><td>${f.same ? 'same' : '<b>differs</b>'}</td></tr>`).join('') +
+      `<tr><td>transfers</td><td>${c.transfers_a.map(e).join('<br>') || '—'}</td><td>${c.transfers_b.map(e).join('<br>') || '—'}</td><td></td></tr></tbody></table></div>` +
+      `<p><b>Shared addresses:</b> ${c.shared_addresses.length ? c.shared_addresses.map(a => `<span class="mono">${e(a)}</span>`).join(', ') : 'none'}` +
+      (c.seconds_apart === null ? '' : ` · <b>Time apart:</b> ${e(c.seconds_apart)} s`) + `</p><p class="hint">${e(c.note)}</p>`;
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
+    if (el('tcForm')) el('tcForm').addEventListener('submit', async ev => {
+      ev.preventDefault();
+      el('tcOut').innerHTML = '<p class="hint">Comparing…</p>';
+      try { el('tcOut').innerHTML = compareHtml(await api(`/api/v1/intel/tx-compare/${encodeURIComponent(el('txNetwork').value)}/${encodeURIComponent(el('tcA').value.trim())}/${encodeURIComponent(el('tcB').value.trim())}`)); }
+      catch (err) { el('tcOut').innerHTML = `<div class="message error">${e(err.message)}</div>`; }
+    });
     if (!el('tsForm')) return;
     el('tsForm').addEventListener('submit', async ev => {
       ev.preventDefault();
@@ -30,5 +45,5 @@
       if (b && typeof investigateTx === 'function') investigateTx(el('txNetwork').value, b.dataset.tsOpen);
     });
   });
-  globalThis.txSearchUx = {resultHtml};
+  globalThis.txSearchUx = {resultHtml, compareHtml};
 })();

@@ -3548,7 +3548,7 @@
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Comparison screen; S4.10.01 replacement/cancellation history (needs mempool nonce data); S4.10.03 preview without screening",
+          "next": "S4.10.01 replacement/cancellation history (needs mempool nonce data); S4.10.03 preview without screening; owner production check",
           "subtasks": [
             {
               "id": "S4.10.01",
@@ -3560,9 +3560,9 @@
             {
               "id": "S4.10.02",
               "title": "Transaction evidence comparison report",
-              "status": "IN PROGRESS",
-              "evidence": "2026-12-18: tx_search.compare() + GET /api/v1/intel/tx-compare/{network}/{a}/{b} (two transaction searches): field-by-field table, shared addresses, transfers of each, seconds apart; states that shared addresses do not show a link. API only; screen next",
-              "next": "Comparison screen on the Transaction page"
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-18: tx_search.compare() + GET /api/v1/intel/tx-compare/{network}/{a}/{b} (two transaction searches): field-by-field table, shared addresses, transfers of each, seconds apart; states that shared addresses do not show a link. 'Compare two transactions' card on the Transaction page. Tests: scripts/tests/test_txsearch_ui.cjs",
+              "next": "Owner production check"
             },
             {
               "id": "S4.10.03",
@@ -10313,7 +10313,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 40.2,
     "subtasks": 329,
-    "subtask_weighted_completion_pct": 13.8,
+    "subtask_weighted_completion_pct": 13.89,
     "parent_status_counts": {
       "ACCEPTED": 60,
       "CODE COMPLETE": 73,
@@ -10322,10 +10322,10 @@
       "TESTING": 5
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 65,
+      "CODE COMPLETE": 66,
       "NOT STARTED": 246,
       "TESTING": 2,
-      "IN PROGRESS": 16
+      "IN PROGRESS": 15
     }
   }
 }
