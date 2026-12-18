@@ -31,7 +31,9 @@ def test_only_validated_addresses_next_to_wallet_wording_are_taken():
     got = {a["address"]: a for a in parsed["addresses"]}
     assert set(got) == {TRON, EVM}
     assert got[TRON]["entity_name"] == "TEST EXCHANGE LTD" and "tron" in got[TRON]["networks"]
-    assert "ethereum" in got[EVM]["networks"]
+    assert "ethereum" in got[EVM]["networks"] and "near" not in got[EVM]["networks"]
+    assert got[TRON]["networks"] == ["tron"]
+    assert [r["entity_uid"] for r in parsed["needs_review"]] == ["RUS3"]
 
 
 def test_ingest_screens_labels_and_removes_on_next_version():
