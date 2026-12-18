@@ -162,3 +162,10 @@ The [BitcoinHeist paper](https://ijcai.org/Proceedings/2020/0612.pdf) says its r
 ### GraphSense TagPacks (2026-12-18, owner approved)
 
 `graphsense/graphsense-tagpacks` at commit 85339326a1bae5aa2482125201d98d8bd859457c, MIT licence (Iknaio Cryptoasset Analytics GmbH). README requires attribution and a link to the original source: every imported label keeps the pack file, commit and the tag's own source URL. Imported by Super Admin `POST /api/v1/admin/datasets/graphsense/import` (staged with `max_tags`). GraphSense `sanction` tags are not treated as official sanctions. Labels are PUBLICLY REPORTED third-party attributions, investigative leads only.
+
+## MBAL — 10 million annotated crypto addresses (staging only, 2026-12-19)
+
+- Source: Kaggle dataset yidongchaintoolai/mbal-10m-crypto-address-label-dataset (article "MBAL: A Dataset of 10 Million Annotated Crypto Addresses with Categories and Entities on Leading Blockchain Networks").
+- Hosts: www.kaggle.com (API download with the owner's own free token from Railway variables) and storage.googleapis.com (Kaggle's file redirect; the token is not sent there).
+- Licence: not stated on the Kaggle page as read on 2026-12-19. The preview step shows any licence or readme inside the zip. Until a licence or the authors' permission is confirmed, treat it as permission-pending (non-commercial period, as with Padua/Princeton).
+- Status: staging and preview only; nothing is imported until the owner reviews the preview.

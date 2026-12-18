@@ -1,0 +1,192 @@
+"""MBAL dataset staging and preview (owner request 2026-12-19).
+
+MBAL ("A Dataset of 10 Million Annotated Crypto Addresses with Categories and Entities", Kaggle
+yidongchaintoolai/mbal-10m-crypto-address-label-dataset) is brought onto the server in one of two ways, both Super Admin
+only:
+- the owner uploads the zip from the AMLPro Control centre in chunks; or
+- the server downloads it with the owner's own free Kaggle API token, read from AMLPRO_KAGGLE_USERNAME and
+  AMLPRO_KAGGLE_KEY (never stored in the database or shown).
+The zip is kept in a staging folder on the volume. preview() reads it without importing anything: files in the zip,
+any licence or readme text, the address file's columns, the first rows, the row count and the most common networks
+and categories. Importing is a separate, later step after the owner has seen these numbers. The staged file can be
+deleted at any time.
+"""
+import csv
+import io
+import os
+import shutil
+import zipfile
+from collections import Counter
+
+import httpx
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
+
+from app import audit
+from app.auth import require_roles
+from app.chains.base import USER_AGENT
+from app.db import database_path
+from app.roles import SUPER_ADMIN
+
+router = APIRouter(prefix="/api/v1/admin/datasets/mbal", tags=["Address intelligence"])
+KAGGLE_URL = "https://www.kaggle.com/api/v1/datasets/download/yidongchaintoolai/mbal-10m-crypto-address-label-dataset"
+KAGGLE_FILE_HOST = "https://storage.googleapis.com"  # Kaggle answers with a redirect to its file store here
+MAX_STAGED = 3 * 1024 ** 3          # 3 GB
+MAX_CHUNK = 32 * 1024 * 1024
+KEEP_FREE = 800 * 1024 * 1024       # never fill the volume past this
+
+
+def staged_path():
+    d = database_path().parent / "staging"
+    d.mkdir(exist_ok=True)
+    return d / "mbal.zip"
+
+
+def _free() -> int:
+    return shutil.disk_usage(database_path().parent).free
+
+
+@router.post("/upload-chunk")
+async def upload_chunk(request: Request, index: int = Query(ge=0, le=500), total: int = Query(ge=1, le=500),
+                       user=Depends(require_roles(SUPER_ADMIN))):
+    body = await request.body()
+    if not body or len(body) > MAX_CHUNK:
+        raise HTTPException(status_code=413, detail=f"Each chunk must be 1 byte to {MAX_CHUNK // 1048576} MB")
+    p = staged_path()
+    if index == 0 and p.exists():
+        p.unlink()
+    size = p.stat().st_size if p.exists() else 0
+    if size + len(body) > MAX_STAGED or _free() - len(body) < KEEP_FREE:
+        raise HTTPException(status_code=507, detail="Not enough space on the volume for this file")
+    with open(p, "ab") as fh:
+        fh.write(body)
+    done = index + 1 == total
+    if done:
+        audit.record_standalone("dataset.mbal_uploaded", actor=user, target_type="dataset", target_id="mbal",
+                                details={"bytes": p.stat().st_size})
+    return {"received_chunk": index, "of": total, "staged_bytes": p.stat().st_size, "complete": done}
+
+
+@router.post("/fetch-kaggle")
+def fetch_kaggle(user=Depends(require_roles(SUPER_ADMIN))):
+    name, key = os.getenv("AMLPRO_KAGGLE_USERNAME", "").strip(), os.getenv("AMLPRO_KAGGLE_KEY", "").strip()
+    token = os.getenv("AMLPRO_KAGGLE_API_TOKEN", "").strip()
+    if not token and key.startswith("KGAT_"):
+        token = key
+    if not token and not (name and key):
+        raise HTTPException(status_code=409, detail="Kaggle is not configured: add AMLPRO_KAGGLE_API_TOKEN (new-style token) or "
+                                                    "AMLPRO_KAGGLE_USERNAME and AMLPRO_KAGGLE_KEY (kaggle.json) as Railway variables, then try again")
+    auth = None if token else (name, key)
+    headers = {"User-Agent": USER_AGENT} | ({"Authorization": f"Bearer {token}"} if token else {})
+    p = staged_path()
+    tmp = p.with_suffix(".part")
+    size = 0
+    try:
+        with httpx.Client(timeout=600, follow_redirects=False, auth=auth, headers=headers) as client:
+            first = client.get(KAGGLE_URL)  # Kaggle answers with a redirect to a signed file URL; do not send the token there
+            if first.status_code in (401, 403):
+                raise HTTPException(status_code=502, detail="Kaggle refused the token (check it, and accept the dataset's terms on "
+                                                            "kaggle.com if it asks)")
+            target = first.headers.get("location") if first.is_redirect else None
+            if first.is_redirect and not str(target or "").startswith(KAGGLE_FILE_HOST + "/"):
+                raise HTTPException(status_code=502, detail="Kaggle redirected to an unexpected host; nothing downloaded")
+        with httpx.Client(timeout=600, follow_redirects=False, headers={"User-Agent": USER_AGENT}) as fclient:
+            with (fclient.stream("GET", target) if target else _replay(first)) as resp:
+                if resp.status_code in (401, 403):
+                    raise HTTPException(status_code=502, detail="Kaggle refused the token (check the username and key, and accept "
+                                                                "the dataset's terms on kaggle.com if it asks)")
+                resp.raise_for_status()
+                with open(tmp, "wb") as fh:
+                    for chunk in resp.iter_bytes(1 << 20):
+                        size += len(chunk)
+                        if size > MAX_STAGED or _free() < KEEP_FREE:
+                            raise HTTPException(status_code=507, detail="The download is larger than the space allowed; stopped")
+                        fh.write(chunk)
+    except httpx.HTTPError as exc:
+        tmp.unlink(missing_ok=True)
+        raise HTTPException(status_code=502, detail=f"Kaggle download failed ({type(exc).__name__}); nothing staged")
+    except HTTPException:
+        tmp.unlink(missing_ok=True)
+        raise
+    tmp.replace(p)
+    audit.record_standalone("dataset.mbal_fetched", actor=user, target_type="dataset", target_id="mbal", details={"bytes": size})
+    return {"staged_bytes": size, "source": "Kaggle API"}
+
+
+def _address_member(zf: zipfile.ZipFile) -> str | None:
+    csvs = [i for i in zf.infolist() if i.filename.lower().endswith(".csv")]
+    named = [i for i in csvs if "10m" in i.filename.lower() or "ads" in i.filename.lower()]
+    pick = named or sorted(csvs, key=lambda i: -i.file_size)
+    return pick[0].filename if pick else None
+
+
+def preview(path, sample_rows: int = 5, count_limit: int = 20_000_000) -> dict:
+    with zipfile.ZipFile(path) as zf:
+        files = [{"name": i.filename, "bytes": i.file_size} for i in zf.infolist() if not i.is_dir()]
+        texts = {}
+        for i in zf.infolist():
+            low = i.filename.lower()
+            if any(k in low for k in ("licen", "readme", "copying", "terms")) and i.file_size < 2_000_000:
+                texts[i.filename] = zf.read(i).decode("utf-8", errors="replace")[:1500]
+        member = _address_member(zf)
+        out = {"files": files, "licence_or_readme": texts, "address_file": member}
+        if not member:
+            return out
+        with zf.open(member) as fh:
+            reader = csv.reader(io.TextIOWrapper(fh, encoding="utf-8", errors="replace", newline=""))
+            header = next(reader, [])
+            low = [h.strip().lower() for h in header]
+            chain_col = next((i for i, h in enumerate(low) if h in ("chain", "network", "blockchain", "chain_name")), None)
+            cat_col = next((i for i, h in enumerate(low) if "categor" in h), None)
+            ent_col = next((i for i, h in enumerate(low) if "entit" in h), None)
+            chains, cats, rows, sample, with_entity = Counter(), Counter(), 0, [], 0
+            for r in reader:
+                rows += 1
+                if len(sample) < sample_rows:
+                    sample.append(r)
+                if chain_col is not None and chain_col < len(r):
+                    chains[r[chain_col].strip()] += 1
+                if cat_col is not None and cat_col < len(r):
+                    for c in r[cat_col].replace(";", ",").replace("|", ",").strip("[]").split(","):
+                        c = c.strip().strip("'\"")
+                        if c:
+                            cats[c] += 1
+                if ent_col is not None and ent_col < len(r) and r[ent_col].strip():
+                    with_entity += 1
+                if rows >= count_limit:
+                    break
+        out.update({"columns": header, "sample_rows": sample, "rows": rows, "rows_with_entity": with_entity,
+                    "networks": chains.most_common(60), "categories": cats.most_common(80)})
+    return out
+
+
+@router.get("/preview")
+def preview_staged(user=Depends(require_roles(SUPER_ADMIN))):
+    p = staged_path()
+    if not p.exists():
+        raise HTTPException(status_code=404, detail="Nothing staged yet: upload the zip or fetch it from Kaggle first")
+    try:
+        result = preview(p)
+    except zipfile.BadZipFile:
+        raise HTTPException(status_code=422, detail="The staged file is not a complete zip (an upload may have been interrupted)")
+    return result | {"staged_bytes": p.stat().st_size, "free_bytes": _free(),
+                     "note": "Preview only: nothing has been imported. Labels would be research findings, leads not proof."}
+
+
+@router.delete("/staged")
+def delete_staged(user=Depends(require_roles(SUPER_ADMIN))):
+    p = staged_path()
+    existed = p.exists()
+    p.unlink(missing_ok=True)
+    return {"deleted": existed}
+
+
+class _replay:
+    """Context manager wrapping a response that already holds the file (no redirect)."""
+    def __init__(self, resp):
+        self.resp = resp
+
+    def __enter__(self):
+        return self.resp
+
+    def __exit__(self, *exc):
+        return False
