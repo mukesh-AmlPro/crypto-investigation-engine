@@ -34,6 +34,7 @@ arbiscan.io
 arbitrum-one-rpc.publicnode.com
 arbitrum.blockscout.com
 arbitrum.drpc.org
+archive.ics.uci.edu
 archive.org
 avalanche-c-chain-rpc.publicnode.com
 avalanche.drpc.org

@@ -8,11 +8,11 @@ Expanded V2 strategy and acceptance gates: [V2 mission](docs/roadmap/V2_MISSION.
 
 100 researched future-crypto-crime features mapped to existing granular tracker IDs: [feature coverage crosswalk](docs/roadmap/FUTURE_THREAT_FEATURE_COVERAGE.md).
 
-## Overall: 47.96% ▓▓▓▓▓░░░░░
+## Overall: 48.10% ▓▓▓▓▓░░░░░
 
 Monochrome progress bars and percentages; status labels indicate verification stage.
 
-ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 45 · IN PROGRESS: 34 · BLOCKED: 0 · NOT STARTED: 67 · total items: 211
+ACCEPTED: 60 · TESTING: 5 · CODE COMPLETE: 45 · IN PROGRESS: 35 · BLOCKED: 0 · NOT STARTED: 66 · total items: 211
 
 Percentages are calculated from status weights, not estimated: NOT STARTED = 0.00%, IN PROGRESS = 30.00%, BLOCKED = 0.00%, CODE COMPLETE = 60.00%, TESTING = 80.00%, ACCEPTED = 100.00%. Code being complete is not the same as being accepted: ACCEPTED needs CI tests plus a production check with real data.
 
@@ -21,7 +21,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | Wave | Meaning | Items | Progress | Stage |
 |---|---|---|---|---|
 | v1 | Original roadmap: built and accepted in production. | 59 | 100.00% ▓▓▓▓▓▓▓▓▓▓ | Done (accepted in production) |
-| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 152 | 27.76% ▓▓▓░░░░░░░ | Started |
+| v2 | Expanded V2: global crypto crime prevention, forensic investigation, premium accessible frontend and commercial readiness; eight existing tools and 13 sections, no standalone V3. Existing acceptance evidence retained. | 152 | 27.96% ▓▓▓░░░░░░░ | Started |
 
 ## Sections
 
@@ -39,7 +39,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | [S10 OSINT engine](#s10) | 21.43% ▓▓░░░░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 8.33% ▓░░░░░░░░░ | Started | 3 | 0 | 0 | 0 | 0 | 11 |
 | [S11 Admin control centre](#s11) | 57.78% ▓▓▓▓▓▓░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 24.00% ▓▓░░░░░░░░ | Started | 4 | 0 | 1 | 2 | 0 | 2 |
 | [S12 Website, design and legal](#s12) | 51.67% ▓▓▓▓▓░░░░░ | 100.00% ▓▓▓▓▓▓▓▓▓▓ | 37.86% ▓▓▓▓░░░░░░ | Building | 4 | 1 | 5 | 5 | 0 | 3 |
-| [S13 Knowledge and research programme](#s13) | 7.50% ▓░░░░░░░░░ | — | 7.50% ▓░░░░░░░░░ | Started | 0 | 0 | 0 | 3 | 0 | 9 |
+| [S13 Knowledge and research programme](#s13) | 10.00% ▓░░░░░░░░░ | — | 10.00% ▓░░░░░░░░░ | Started | 0 | 0 | 0 | 4 | 0 | 8 |
 
 ## Deferred by the owner (not counted in the percentages)
 
@@ -647,7 +647,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S12.20.07 | v2 | P0 | ↳ Eight-tool UI acceptance tests | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
 
 <a id="s13"></a>
-## S13 Knowledge and research programme: 7.50% · v1 0.00% · v2 7.50% (Started)
+## S13 Knowledge and research programme: 10.00% · v1 0.00% · v2 10.00% (Started)
 
 | ID | Wave | Priority | Item | Status | Evidence | Next step | Expanded V2 acceptance / UI requirements |
 |---|---|---|---|---|---|---|---|
@@ -677,7 +677,7 @@ Percentages are calculated from status weights, not estimated: NOT STARTED = 0.0
 | S13.10.03 | v2 | P1 | ↳ Competitor matrix | **NOT STARTED** | — | Verify existing code and linked requirements first; use permitted public data and bounded free compute; record positive, negative and incomplete-data tests plus review and production evidence. Research-only if feasibility or rights are unverified. | — |
 | S13.11 | v2 | P1 | Independent investigator usability and customer-validation studies | **NOT STARTED** | — | Consented investigative workflow trials, sample report accuracy, time-to-first finding, repeat use and willingness-to-pay; report sample sizes and measured results, not hypothetical uplift. | — |
 | S13.11.01 | v2 | P1 | ↳ Investigator productivity benchmark | **NOT STARTED** | — | Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints. | — |
-| S13.12 | v2 | P1 | Address intelligence database: 50 lakh (5 million) minimum, 1 crore (10 million) target unique identities | **NOT STARTED** | Owner instruction packages 'Database Integration', 'BitcoinHeist Integration' and 'Database Expansion'; plan in docs/roadmap/ENHANCEMENT_AND_10M_ADDRESS_TARGET.md; rights review in docs/DATA_SOURCES.md | Import only sources with verified rights (e.g. BitcoinHeist CC BY 4.0, rows are not unique addresses); deduplicate per network; count observed, attributed, sanctioned and unknown separately; milestones 1 lakh, 5 lakh, 10 lakh, 50 lakh, 1 crore; measure storage and query cost before each step; no paid services. | — |
+| S13.12 | v2 | P1 | Address intelligence database: 50 lakh (5 million) minimum, 1 crore (10 million) target unique identities | **IN PROGRESS** | Owner instruction packages 'Database Integration', 'BitcoinHeist Integration' and 'Database Expansion'; plan in docs/roadmap/ENHANCEMENT_AND_10M_ADDRESS_TARGET.md; rights review in docs/DATA_SOURCES.md; 2026-12-18: BitcoinHeist importer (app/intel/bitcoinheist.py): server downloads the UCI zip, keeps only ransomware-labelled rows, deduplicates per address, separates studies by label prefix (Montreal default; Padua and Princeton only by explicit owner choice, with licence status in each label), never stores 'white' rows; Super Admin import/status routes; tests backend/tests/test_bitcoinheist.py. Note: the 2.9M rows are mostly 'white' (unlabelled); only the ransomware-labelled subset becomes intelligence | Run the import in production and record exact counts; permission emails to Padua and Princeton authors (owner); next free sources for the address count | — |
 
 ## Individual feature tracker
 
