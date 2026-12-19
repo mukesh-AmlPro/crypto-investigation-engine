@@ -9944,215 +9944,89 @@
         },
         {
           "id": "S12.21",
-          "title": "AMLPro Enterprise UI/UX transformation (owner order 2026-12-19 11:18)",
-          "status": "NOT STARTED",
+          "title": "AMLPro Enterprise UI/UX transformation: feature-level visual transformation of all eight tools (owner orders 2026-12-19 11:18 and 12:07)",
+          "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
-          "next": "Design system tokens and shared components first, then page by page; a page counts as done only after functional tests and a Chrome visual review pass. No paid dependencies; existing libraries only; all figures from production APIs.",
-          "evidence": "Owner instruction 2026-12-19 11:18: redesign every page of the eight tools into a premium black, gold and charcoal enterprise interface with KPI cards, charts, network graphs, expandable navigation, professional tables, tool dashboards and a Super Admin command centre, preserving all backend behaviour, security and permissions.",
+          "next": "Mapping done (docs/roadmap/UI_FEATURE_MATRIX.md, 382 features). Execute sequentially: design system, then tool by tool; update docs/roadmap/ui_visual_progress.json with screenshot evidence per feature; the milestone completes only when every applicable row is 100%.",
+          "evidence": "Owner instruction 2026-12-19 11:18: redesign every page of the eight tools into a premium black, gold and charcoal enterprise interface with KPI cards, charts, network graphs, expandable navigation, professional tables, tool dashboards and a Super Admin command centre, preserving all backend behaviour, security and permissions. 2026-12-19 12:07: feature-level tracker generated from every S3-S10 item and subtask (existing and planned) by scripts/ui_feature_matrix.py into docs/roadmap/UI_FEATURE_MATRIX.md and ui_feature_matrix.json: tool, workspace sub-tab, feature, functional status, visualisation, interactive controls, backend data source, visual completion %, functional and visual acceptance; per-page subtasks replaced by tool-wise subtasks so nothing is tracked twice.",
           "subtasks": [
             {
               "id": "S12.21.00",
-              "title": "Design system: tokens, typography, cards, tables, tabs, charts, focus states",
+              "title": "Design system: black, gold and charcoal tokens, typography, cards, KPI tiles, tabs, advanced tables, chart palette, focus states",
               "status": "NOT STARTED",
               "evidence": "",
-              "next": "Acceptance: black/gold/charcoal design tokens only; KPI cards and charts fed by live API data (no placeholder numbers); keyboard focus visible, WCAG AA contrast, works at 360 px and 1440 px; no console errors; functionality regression-tested; screenshot reviewed in Chrome against the visual checklist"
+              "next": "Shared stylesheet and components used by every tool; reference images followed"
             },
             {
               "id": "S12.21.01",
-              "title": "Overview page redesign",
+              "title": "AMLPro Trace: feature-level visual transformation (all rows of this tool in the matrix)",
               "status": "NOT STARTED",
               "evidence": "",
-              "next": "Acceptance: black/gold/charcoal design tokens only; KPI cards and charts fed by live API data (no placeholder numbers); keyboard focus visible, WCAG AA contrast, works at 360 px and 1440 px; no console errors; functionality regression-tested; screenshot reviewed in Chrome against the visual checklist"
+              "next": "Done only when every applicable feature row for this scope in docs/roadmap/UI_FEATURE_MATRIX.md is at 100% visual completion (functional tests pass and a production Chrome screenshot is reviewed)"
             },
             {
               "id": "S12.21.02",
-              "title": "Fund flow canvas page redesign",
+              "title": "AMLPro Explorer: feature-level visual transformation (all rows of this tool in the matrix)",
               "status": "NOT STARTED",
               "evidence": "",
-              "next": "Acceptance: black/gold/charcoal design tokens only; KPI cards and charts fed by live API data (no placeholder numbers); keyboard focus visible, WCAG AA contrast, works at 360 px and 1440 px; no console errors; functionality regression-tested; screenshot reviewed in Chrome against the visual checklist"
+              "next": "Done only when every applicable feature row for this scope in docs/roadmap/UI_FEATURE_MATRIX.md is at 100% visual completion (functional tests pass and a production Chrome screenshot is reviewed)"
             },
             {
               "id": "S12.21.03",
-              "title": "Auto trace page redesign",
+              "title": "AMLPro DeFi: feature-level visual transformation (all rows of this tool in the matrix)",
               "status": "NOT STARTED",
               "evidence": "",
-              "next": "Acceptance: black/gold/charcoal design tokens only; KPI cards and charts fed by live API data (no placeholder numbers); keyboard focus visible, WCAG AA contrast, works at 360 px and 1440 px; no console errors; functionality regression-tested; screenshot reviewed in Chrome against the visual checklist"
+              "next": "Done only when every applicable feature row for this scope in docs/roadmap/UI_FEATURE_MATRIX.md is at 100% visual completion (functional tests pass and a production Chrome screenshot is reviewed)"
             },
             {
               "id": "S12.21.04",
-              "title": "Cross-chain page redesign",
+              "title": "AMLPro Monitor: feature-level visual transformation (all rows of this tool in the matrix)",
               "status": "NOT STARTED",
               "evidence": "",
-              "next": "Acceptance: black/gold/charcoal design tokens only; KPI cards and charts fed by live API data (no placeholder numbers); keyboard focus visible, WCAG AA contrast, works at 360 px and 1440 px; no console errors; functionality regression-tested; screenshot reviewed in Chrome against the visual checklist"
+              "next": "Done only when every applicable feature row for this scope in docs/roadmap/UI_FEATURE_MATRIX.md is at 100% visual completion (functional tests pass and a production Chrome screenshot is reviewed)"
             },
             {
               "id": "S12.21.05",
-              "title": "History download page redesign",
+              "title": "AMLPro Risk: feature-level visual transformation (all rows of this tool in the matrix)",
               "status": "NOT STARTED",
               "evidence": "",
-              "next": "Acceptance: black/gold/charcoal design tokens only; KPI cards and charts fed by live API data (no placeholder numbers); keyboard focus visible, WCAG AA contrast, works at 360 px and 1440 px; no console errors; functionality regression-tested; screenshot reviewed in Chrome against the visual checklist"
+              "next": "Done only when every applicable feature row for this scope in docs/roadmap/UI_FEATURE_MATRIX.md is at 100% visual completion (functional tests pass and a production Chrome screenshot is reviewed)"
             },
             {
               "id": "S12.21.06",
-              "title": "Wallet intelligence page redesign",
+              "title": "AMLPro Cases: feature-level visual transformation (all rows of this tool in the matrix)",
               "status": "NOT STARTED",
               "evidence": "",
-              "next": "Acceptance: black/gold/charcoal design tokens only; KPI cards and charts fed by live API data (no placeholder numbers); keyboard focus visible, WCAG AA contrast, works at 360 px and 1440 px; no console errors; functionality regression-tested; screenshot reviewed in Chrome against the visual checklist"
+              "next": "Done only when every applicable feature row for this scope in docs/roadmap/UI_FEATURE_MATRIX.md is at 100% visual completion (functional tests pass and a production Chrome screenshot is reviewed)"
             },
             {
               "id": "S12.21.07",
-              "title": "Transaction investigation page redesign",
+              "title": "AMLPro Assistant: feature-level visual transformation (all rows of this tool in the matrix)",
               "status": "NOT STARTED",
               "evidence": "",
-              "next": "Acceptance: black/gold/charcoal design tokens only; KPI cards and charts fed by live API data (no placeholder numbers); keyboard focus visible, WCAG AA contrast, works at 360 px and 1440 px; no console errors; functionality regression-tested; screenshot reviewed in Chrome against the visual checklist"
+              "next": "Done only when every applicable feature row for this scope in docs/roadmap/UI_FEATURE_MATRIX.md is at 100% visual completion (functional tests pass and a production Chrome screenshot is reviewed)"
             },
             {
               "id": "S12.21.08",
-              "title": "Safe multisig monitor page redesign",
+              "title": "AMLPro OSINT: feature-level visual transformation (all rows of this tool in the matrix)",
               "status": "NOT STARTED",
               "evidence": "",
-              "next": "Acceptance: black/gold/charcoal design tokens only; KPI cards and charts fed by live API data (no placeholder numbers); keyboard focus visible, WCAG AA contrast, works at 360 px and 1440 px; no console errors; functionality regression-tested; screenshot reviewed in Chrome against the visual checklist"
+              "next": "Done only when every applicable feature row for this scope in docs/roadmap/UI_FEATURE_MATRIX.md is at 100% visual completion (functional tests pass and a production Chrome screenshot is reviewed)"
             },
             {
               "id": "S12.21.09",
-              "title": "Watchlist and alerts page redesign",
+              "title": "Platform pages: Overview, Central intelligence, Control centre, Network centre, Data transparency, Account security, Audit trail, Users, Analytics, public website, login",
               "status": "NOT STARTED",
               "evidence": "",
-              "next": "Acceptance: black/gold/charcoal design tokens only; KPI cards and charts fed by live API data (no placeholder numbers); keyboard focus visible, WCAG AA contrast, works at 360 px and 1440 px; no console errors; functionality regression-tested; screenshot reviewed in Chrome against the visual checklist"
+              "next": "Same visual acceptance as the tool rows; screenshot evidence per page"
             },
             {
               "id": "S12.21.10",
-              "title": "Screening page redesign",
+              "title": "Unified Super Admin command centre (one entry point to central intelligence, users, plans, backups, datasets and platform health)",
               "status": "NOT STARTED",
               "evidence": "",
-              "next": "Acceptance: black/gold/charcoal design tokens only; KPI cards and charts fed by live API data (no placeholder numbers); keyboard focus visible, WCAG AA contrast, works at 360 px and 1440 px; no console errors; functionality regression-tested; screenshot reviewed in Chrome against the visual checklist"
-            },
-            {
-              "id": "S12.21.11",
-              "title": "Address labels page redesign",
-              "status": "NOT STARTED",
-              "evidence": "",
-              "next": "Acceptance: black/gold/charcoal design tokens only; KPI cards and charts fed by live API data (no placeholder numbers); keyboard focus visible, WCAG AA contrast, works at 360 px and 1440 px; no console errors; functionality regression-tested; screenshot reviewed in Chrome against the visual checklist"
-            },
-            {
-              "id": "S12.21.12",
-              "title": "Sanctions data page redesign",
-              "status": "NOT STARTED",
-              "evidence": "",
-              "next": "Acceptance: black/gold/charcoal design tokens only; KPI cards and charts fed by live API data (no placeholder numbers); keyboard focus visible, WCAG AA contrast, works at 360 px and 1440 px; no console errors; functionality regression-tested; screenshot reviewed in Chrome against the visual checklist"
-            },
-            {
-              "id": "S12.21.13",
-              "title": "Cases page redesign",
-              "status": "NOT STARTED",
-              "evidence": "",
-              "next": "Acceptance: black/gold/charcoal design tokens only; KPI cards and charts fed by live API data (no placeholder numbers); keyboard focus visible, WCAG AA contrast, works at 360 px and 1440 px; no console errors; functionality regression-tested; screenshot reviewed in Chrome against the visual checklist"
-            },
-            {
-              "id": "S12.21.14",
-              "title": "Saved investigations page redesign",
-              "status": "NOT STARTED",
-              "evidence": "",
-              "next": "Acceptance: black/gold/charcoal design tokens only; KPI cards and charts fed by live API data (no placeholder numbers); keyboard focus visible, WCAG AA contrast, works at 360 px and 1440 px; no console errors; functionality regression-tested; screenshot reviewed in Chrome against the visual checklist"
-            },
-            {
-              "id": "S12.21.15",
-              "title": "Customers page redesign",
-              "status": "NOT STARTED",
-              "evidence": "",
-              "next": "Acceptance: black/gold/charcoal design tokens only; KPI cards and charts fed by live API data (no placeholder numbers); keyboard focus visible, WCAG AA contrast, works at 360 px and 1440 px; no console errors; functionality regression-tested; screenshot reviewed in Chrome against the visual checklist"
-            },
-            {
-              "id": "S12.21.16",
-              "title": "Playbooks page redesign",
-              "status": "NOT STARTED",
-              "evidence": "",
-              "next": "Acceptance: black/gold/charcoal design tokens only; KPI cards and charts fed by live API data (no placeholder numbers); keyboard focus visible, WCAG AA contrast, works at 360 px and 1440 px; no console errors; functionality regression-tested; screenshot reviewed in Chrome against the visual checklist"
-            },
-            {
-              "id": "S12.21.17",
-              "title": "Analytics page redesign",
-              "status": "NOT STARTED",
-              "evidence": "",
-              "next": "Acceptance: black/gold/charcoal design tokens only; KPI cards and charts fed by live API data (no placeholder numbers); keyboard focus visible, WCAG AA contrast, works at 360 px and 1440 px; no console errors; functionality regression-tested; screenshot reviewed in Chrome against the visual checklist"
-            },
-            {
-              "id": "S12.21.18",
-              "title": "Scam network page redesign",
-              "status": "NOT STARTED",
-              "evidence": "",
-              "next": "Acceptance: black/gold/charcoal design tokens only; KPI cards and charts fed by live API data (no placeholder numbers); keyboard focus visible, WCAG AA contrast, works at 360 px and 1440 px; no console errors; functionality regression-tested; screenshot reviewed in Chrome against the visual checklist"
-            },
-            {
-              "id": "S12.21.19",
-              "title": "OSINT domains page redesign",
-              "status": "NOT STARTED",
-              "evidence": "",
-              "next": "Acceptance: black/gold/charcoal design tokens only; KPI cards and charts fed by live API data (no placeholder numbers); keyboard focus visible, WCAG AA contrast, works at 360 px and 1440 px; no console errors; functionality regression-tested; screenshot reviewed in Chrome against the visual checklist"
-            },
-            {
-              "id": "S12.21.20",
-              "title": "Control centre page redesign",
-              "status": "NOT STARTED",
-              "evidence": "",
-              "next": "Acceptance: black/gold/charcoal design tokens only; KPI cards and charts fed by live API data (no placeholder numbers); keyboard focus visible, WCAG AA contrast, works at 360 px and 1440 px; no console errors; functionality regression-tested; screenshot reviewed in Chrome against the visual checklist"
-            },
-            {
-              "id": "S12.21.21",
-              "title": "Central intelligence page redesign",
-              "status": "NOT STARTED",
-              "evidence": "",
-              "next": "Acceptance: black/gold/charcoal design tokens only; KPI cards and charts fed by live API data (no placeholder numbers); keyboard focus visible, WCAG AA contrast, works at 360 px and 1440 px; no console errors; functionality regression-tested; screenshot reviewed in Chrome against the visual checklist"
-            },
-            {
-              "id": "S12.21.22",
-              "title": "Network centre page redesign",
-              "status": "NOT STARTED",
-              "evidence": "",
-              "next": "Acceptance: black/gold/charcoal design tokens only; KPI cards and charts fed by live API data (no placeholder numbers); keyboard focus visible, WCAG AA contrast, works at 360 px and 1440 px; no console errors; functionality regression-tested; screenshot reviewed in Chrome against the visual checklist"
-            },
-            {
-              "id": "S12.21.23",
-              "title": "Data transparency page redesign",
-              "status": "NOT STARTED",
-              "evidence": "",
-              "next": "Acceptance: black/gold/charcoal design tokens only; KPI cards and charts fed by live API data (no placeholder numbers); keyboard focus visible, WCAG AA contrast, works at 360 px and 1440 px; no console errors; functionality regression-tested; screenshot reviewed in Chrome against the visual checklist"
-            },
-            {
-              "id": "S12.21.24",
-              "title": "Account security page redesign",
-              "status": "NOT STARTED",
-              "evidence": "",
-              "next": "Acceptance: black/gold/charcoal design tokens only; KPI cards and charts fed by live API data (no placeholder numbers); keyboard focus visible, WCAG AA contrast, works at 360 px and 1440 px; no console errors; functionality regression-tested; screenshot reviewed in Chrome against the visual checklist"
-            },
-            {
-              "id": "S12.21.25",
-              "title": "Audit trail page redesign",
-              "status": "NOT STARTED",
-              "evidence": "",
-              "next": "Acceptance: black/gold/charcoal design tokens only; KPI cards and charts fed by live API data (no placeholder numbers); keyboard focus visible, WCAG AA contrast, works at 360 px and 1440 px; no console errors; functionality regression-tested; screenshot reviewed in Chrome against the visual checklist"
-            },
-            {
-              "id": "S12.21.26",
-              "title": "Users page redesign",
-              "status": "NOT STARTED",
-              "evidence": "",
-              "next": "Acceptance: black/gold/charcoal design tokens only; KPI cards and charts fed by live API data (no placeholder numbers); keyboard focus visible, WCAG AA contrast, works at 360 px and 1440 px; no console errors; functionality regression-tested; screenshot reviewed in Chrome against the visual checklist"
-            },
-            {
-              "id": "S12.21.27",
-              "title": "Public website pages page redesign",
-              "status": "NOT STARTED",
-              "evidence": "",
-              "next": "Acceptance: black/gold/charcoal design tokens only; KPI cards and charts fed by live API data (no placeholder numbers); keyboard focus visible, WCAG AA contrast, works at 360 px and 1440 px; no console errors; functionality regression-tested; screenshot reviewed in Chrome against the visual checklist"
-            },
-            {
-              "id": "S12.21.28",
-              "title": "Login and sign-up page redesign",
-              "status": "NOT STARTED",
-              "evidence": "",
-              "next": "Acceptance: black/gold/charcoal design tokens only; KPI cards and charts fed by live API data (no placeholder numbers); keyboard focus visible, WCAG AA contrast, works at 360 px and 1440 px; no console errors; functionality regression-tested; screenshot reviewed in Chrome against the visual checklist"
+              "next": "Live production figures only; Super Admin role enforced on every panel"
             }
           ]
         }
@@ -10532,23 +10406,23 @@
   "subtask_policy": "Separate acceptance tracking; no double counting in parent weighted scores. NOT STARTED means granular verification not recorded, not proof of absent code. Preserve parent evidence and require applicable child acceptance before parent acceptance.",
   "progress_summary": {
     "updated": "2026-12-19",
-    "total_entries": 571,
+    "total_entries": 553,
     "parent_tasks": 213,
-    "parent_weighted_completion_pct": 57.65,
+    "parent_weighted_completion_pct": 57.79,
     "v1_parent_weighted_completion_pct": 100.0,
-    "v2_parent_weighted_completion_pct": 41.43,
-    "subtasks": 358,
-    "subtask_weighted_completion_pct": 15.45,
+    "v2_parent_weighted_completion_pct": 41.62,
+    "subtasks": 340,
+    "subtask_weighted_completion_pct": 16.26,
     "parent_status_counts": {
       "ACCEPTED": 60,
       "CODE COMPLETE": 76,
-      "IN PROGRESS": 44,
+      "IN PROGRESS": 45,
       "TESTING": 5,
-      "NOT STARTED": 28
+      "NOT STARTED": 27
     },
     "subtask_status_counts": {
       "CODE COMPLETE": 82,
-      "NOT STARTED": 259,
+      "NOT STARTED": 241,
       "TESTING": 2,
       "IN PROGRESS": 15
     }

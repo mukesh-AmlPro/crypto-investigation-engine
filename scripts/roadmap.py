@@ -423,6 +423,12 @@ def main(argv: list[str]) -> int:
     MASTER_TARGET.write_text(master, encoding="utf-8")
     print(f"ROADMAP.md written ({len(text)} bytes)")
     print("AMLPRO_MASTER_PROGRESS.md progress dashboard synchronized")
+    # S12.21: keep the feature-level visual tracker in step with every roadmap change.
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("ui_feature_matrix", Path(__file__).with_name("ui_feature_matrix.py"))
+    matrix = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(matrix)
+    matrix.main([])
     return 0
 
 
