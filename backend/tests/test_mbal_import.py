@@ -71,3 +71,22 @@ def test_import_endpoints_and_finalize_guard(client):
     st = client.get("/api/v1/admin/datasets/mbal/import-status").json()
     assert "status" in st and "free_bytes" in st
     assert client.post("/api/v1/admin/datasets/mbal/finalize").status_code == 409
+
+
+def test_finalize_reports_backup_failure_and_keeps_zip(client, tmp_path, monkeypatch):
+    from app import backup_ops
+    from app.intel import mbal
+    monkeypatch.setattr(mi, "CHECKPOINT", 5)
+    monkeypatch.setattr(mi, "EXPECTED_ROWS", 9)
+    z = _zip(tmp_path)
+    mi.run(z)
+    assert mi.verify()["passed"]
+    staged = mbal.staged_path()
+    staged.write_bytes(b"zip")
+
+    def boom():
+        raise RuntimeError("TEST FIXTURE backup failure")
+    monkeypatch.setattr(backup_ops, "backup_and_drill", boom)
+    r = client.post("/api/v1/admin/datasets/mbal/finalize")
+    assert r.status_code == 500 and "TEST FIXTURE backup failure" in r.json()["detail"] and staged.exists()
+    staged.unlink()
