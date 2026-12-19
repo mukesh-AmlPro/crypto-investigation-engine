@@ -18,8 +18,8 @@ function run(saved) {
   return cls.has('light');
 }
 
-test('light is the default and a saved choice wins', () => {
-  assert.equal(run(null), true);
+test('dark enterprise theme is the default and a saved choice wins', () => {
+  assert.equal(run(null), false);
   assert.equal(run('light'), true);
   assert.equal(run('dark'), false);
 });
@@ -36,4 +36,12 @@ test('public pages load the light website stylesheet after their own styles', ()
     const at = html.indexOf('site-light.css');
     assert.ok(at > html.lastIndexOf('</style>') && at < html.indexOf('</head>'), f);
   }
+});
+
+test('enterprise design system is linked before the light theme', () => {
+  const html = fs.readFileSync(path.join(__dirname, '../../frontend/index.html'), 'utf8');
+  const links = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map(m => m[1]);
+  assert.ok(links.indexOf('enterprise.css') > links.indexOf('workspace.css') && links.indexOf('enterprise.css') < links.indexOf('light.css'));
+  const css = fs.readFileSync(path.join(__dirname, '../../frontend/enterprise.css'), 'utf8');
+  assert.match(css, /body:not\(\.light\)\{/);
 });
