@@ -1,1 +1,26 @@
-{}
+{
+  "S3.2": {
+    "pct": 80,
+    "evidence": "2026-12-19 production screenshots (Binance 14 reserve wallet, Ethereum, 8 transfers) compared with 03-trace.jpg: summary strip, Graph/Sankey/Timeline/Counterparties/Evidence tabs, enterprise canvas palette (#637, #639, #640). Open: trace-parameters rail and node drawer restyle."
+  },
+  "S3.4": {
+    "pct": 50,
+    "evidence": "2026-12-19 production screenshots (Binance 14 reserve wallet, Ethereum, 8 transfers) compared with 03-trace.jpg: receivers side of the Sankey and counterparty table with sent amounts. Open: destination-specific visual in the case report."
+  },
+  "S3.11": {
+    "pct": 50,
+    "evidence": "2026-12-19 production screenshots (Binance 14 reserve wallet, Ethereum, 8 transfers) compared with 03-trace.jpg: Evidence tab lists data sources, retrieval window, digest and labelled addresses. Open: per-edge evidence drawer restyle."
+  },
+  "S3.12": {
+    "pct": 40,
+    "evidence": "2026-12-19 production screenshots (Binance 14 reserve wallet, Ethereum, 8 transfers) compared with 03-trace.jpg: evidence digest shown in the Evidence tab. Open: snapshot list styling."
+  },
+  "S3.22.02": {
+    "pct": 40,
+    "evidence": "2026-12-19 production screenshots (Binance 14 reserve wallet, Ethereum, 8 transfers) compared with 03-trace.jpg: senders side of the Sankey per asset. Open: dedicated source-of-funds panel styling."
+  },
+  "S3.22.03": {
+    "pct": 40,
+    "evidence": "2026-12-19 production screenshots (Binance 14 reserve wallet, Ethereum, 8 transfers) compared with 03-trace.jpg: receivers side of the Sankey per asset. Open: dedicated use-of-funds panel styling."
+  }
+}
