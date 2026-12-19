@@ -18,7 +18,7 @@ from app.chains.base import now_iso
 from app.chains.registry import ORDER
 from app.db import connect
 from app.intel.labels import norm
-from app.intel import customer_risk
+from app.intel import customer_policy, customer_risk
 from app.intel.screening import STATUSES, ScreenIn, screen
 from app.intel.screening_queue import PRIORITY
 from app.roles import SUPER_ADMIN
@@ -126,7 +126,40 @@ def customer_consolidated_risk(customer_id: str, user=Depends(get_current_user))
         row = _own(db, user, customer_id)
         addrs = db.execute("SELECT * FROM customer_addresses WHERE customer_id=? ORDER BY network, address",
                            (customer_id,)).fetchall()
-    return customer_risk.consolidated(dict(row), addrs, user)
+        policy = customer_policy.current(db, customer_id, row["tenant_id"])
+    return customer_risk.consolidated(dict(row), addrs, user, policy=policy)
+
+
+@router.get("/{customer_id}/policy")
+def get_customer_policy(customer_id: str, user=Depends(get_current_user)):
+    """This customer's risk policy, its version history and the allowed values (S7.21.10)."""
+    with connect() as db:
+        ensure_schema(db)
+        row = _own(db, user, customer_id)
+        return {"policy": customer_policy.current(db, customer_id, row["tenant_id"]),
+                "history": customer_policy.history(db, customer_id, row["tenant_id"]),
+                "can_edit": _can_edit(user, row), "options": {
+                    "rescreen_days": {"min": 1, "max": customer_policy.DEFAULT_RESCREEN_DAYS},
+                    "hold_from": list(customer_policy.FINDINGS), "insufficient_action": list(customer_policy.ACTIONS)},
+                "note": customer_policy.NOTE}
+
+
+@router.put("/{customer_id}/policy")
+def set_customer_policy(customer_id: str, payload: customer_policy.PolicyIn, user=Depends(get_current_user)):
+    """Save a new version of this customer's risk policy. Creator or Super Admin; a rationale is required."""
+    error = customer_policy.validate(payload)
+    if error:
+        raise HTTPException(status_code=422, detail=error)
+    with connect() as db:
+        ensure_schema(db)
+        row = _own(db, user, customer_id)
+        if not _can_edit(user, row):
+            raise HTTPException(status_code=403, detail="Only the creator or the Super Admin can change this customer's policy")
+        policy = customer_policy.save(db, customer_id, row["tenant_id"], payload, user)
+        audit.record(db, "customer.policy_updated", actor=user, target_type="customer", target_id=customer_id,
+                     details={"version": policy["version"], "rescreen_days": policy["rescreen_days"],
+                              "hold_from": policy["hold_from"], "insufficient_action": policy["insufficient_action"]})
+        return {"policy": policy, "history": customer_policy.history(db, customer_id, row["tenant_id"])}
 
 
 @router.patch("/{customer_id}")
@@ -150,6 +183,7 @@ def delete_customer(customer_id: str, user=Depends(get_current_user)):
         if not _can_edit(user, row):
             raise HTTPException(status_code=403, detail="Only the creator or the Super Admin can delete this customer")
         db.execute("DELETE FROM customer_addresses WHERE customer_id=?", (customer_id,))
+        customer_policy.delete_all(db, customer_id, row["tenant_id"])
         db.execute("DELETE FROM customers WHERE id=?", (customer_id,))
         audit.record(db, "customer.deleted", actor=user, target_type="customer", target_id=customer_id)
 

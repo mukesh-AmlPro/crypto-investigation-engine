@@ -6014,7 +6014,7 @@
           "wave": "v2",
           "priority": "P0",
           "next": "Wallet, transaction, deposit and withdrawal screening with explainable factors, source/use categories, screening history, unknown-vs-low, case evidence, disposition and API quotas.",
-          "evidence": "#406 f14fc627 covers the unknown-result presentation for wallet and transaction screening. Broader KYT integration remains open. 2026-12-16 current-head verification: PR #406 remains open/draft at `f14fc627012fc1b5e5cf0137eb37f750ef6c2fe1`; all six exact-head workflows pass (backend 49122659808, live 49122659784, frontend 49122659816, commercial 49122659773, security 49122659718, browser 49122659730). PR remains unmerged; broader KYT integration remains open. Status unchanged. 2026-12-18: S7.21.13 risk-ranked screening queue merged, with saved address screening history (see subtask); 2026-12-18: S7.21.12 bulk screening from CSV and documents merged (see subtask); 2026-12-18: S7.21.02 transaction screening history and transaction-level result merged (see subtask); 2026-12-18: S7.21.06 saved screenings added to cases as evidence (see subtask); 2026-12-18: S7.21.03 deposit screening and S7.21.04 withdrawal screening merged (see subtasks); 2026-12-19: S7.21.08 disposition and S7.21.09 four-eyes risk decision record merged (see subtasks); 2026-12-19: S7.21.11 customer-level consolidated risk merged (see subtask)",
+          "evidence": "#406 f14fc627 covers the unknown-result presentation for wallet and transaction screening. Broader KYT integration remains open. 2026-12-16 current-head verification: PR #406 remains open/draft at `f14fc627012fc1b5e5cf0137eb37f750ef6c2fe1`; all six exact-head workflows pass (backend 49122659808, live 49122659784, frontend 49122659816, commercial 49122659773, security 49122659718, browser 49122659730). PR remains unmerged; broader KYT integration remains open. Status unchanged. 2026-12-18: S7.21.13 risk-ranked screening queue merged, with saved address screening history (see subtask); 2026-12-18: S7.21.12 bulk screening from CSV and documents merged (see subtask); 2026-12-18: S7.21.02 transaction screening history and transaction-level result merged (see subtask); 2026-12-18: S7.21.06 saved screenings added to cases as evidence (see subtask); 2026-12-18: S7.21.03 deposit screening and S7.21.04 withdrawal screening merged (see subtasks); 2026-12-19: S7.21.08 disposition and S7.21.09 four-eyes risk decision record merged (see subtasks); 2026-12-19: S7.21.11 customer-level consolidated risk merged (see subtask); 2026-12-19: S7.21.10 customer-specific risk policies merged (see subtask)",
           "subtasks": [
             {
               "id": "S7.21.01",
@@ -6082,9 +6082,9 @@
             {
               "id": "S7.21.10",
               "title": "Customer-specific risk policies",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Merkle Science benchmark: verify overlap and implementation; test and review with permitted data, human oversight, hard quotas and zero additional spending. No payment processing or unauthorised collection."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-19: backend/app/intel/customer_policy.py with GET/PUT /api/v1/customers/{id}/policy. A customer policy sets the re-screening window (1-30 days, never longer than the default 30), the least serious result held instead of reviewed (any finding; an Official Sanctions Match is always held) and whether unfinished checks ask for a review or a hold. It can only add attention: every finding is always reviewed, an empty customer is never 'no action', and 'no action required' is labelled not clearance. Each change is a numbered version with a required rationale, kept in history and the audit trail (customer.policy_updated); creator or Super Admin edits, colleagues in the same organisation read, other organisations get 404; policies are removed with the customer. The consolidated risk view (S7.21.11) applies the policy window and adds a policy outcome (hold/review/none) with its reason and version; results are never changed. Policy panel with version history in the customer page (frontend/customers.js). Tests: backend/tests/test_customer_risk.py (+10), scripts/tests/test_customers_ui.cjs (+2). Synthetic fixtures only; production check pending.",
+              "next": "Owner production check: set a 7-day policy holding High-Risk Exposure on a test customer and confirm the outcome, window and version history."
             },
             {
               "id": "S7.21.11",
@@ -10315,7 +10315,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 41.78,
     "subtasks": 329,
-    "subtask_weighted_completion_pct": 16.63,
+    "subtask_weighted_completion_pct": 16.81,
     "parent_status_counts": {
       "ACCEPTED": 60,
       "CODE COMPLETE": 76,
@@ -10324,8 +10324,8 @@
       "NOT STARTED": 27
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 81,
-      "NOT STARTED": 231,
+      "CODE COMPLETE": 82,
+      "NOT STARTED": 230,
       "TESTING": 2,
       "IN PROGRESS": 15
     }

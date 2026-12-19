@@ -56,3 +56,32 @@ test('consolidated risk with no addresses never shows a clean result', () => {
   assert.match(html, /No addresses/);
   assert.doesNotMatch(html, /b-ok/);
 });
+
+test('consolidated risk shows the policy outcome and never calls no action clearance', () => {
+  const base = {consolidated_result: 'No Direct Match Found', rule: '', note: '', drivers: [], transfers: [], needs_attention: [], decisions: {},
+    coverage: {addresses: 1, screened: 1, not_screened: 0, transactions_not_read: 0, out_of_date: 0, stale_after_days: 7, complete: true}};
+  const html = ux.riskHtml({...base, policy: {version: 2, is_default: false}, policy_outcome: {action: 'none', why: '<ok>'}});
+  assert.match(html, /Policy v2/);
+  assert.match(html, /No action required \(not clearance\)/);
+  assert.match(html, /&lt;ok>/);
+  assert.match(ux.riskHtml({...base, policy: {is_default: true}, policy_outcome: {action: 'hold', why: ''}}), /Policy \(default\)[\s\S]*b-bad">Hold for review/);
+});
+
+test('policy panel: form only for editors, history and rationale escaped', () => {
+  const d = {policy: {version: 1, is_default: false, rescreen_days: 7, hold_from: 'High-Risk Exposure', insufficient_action: 'hold',
+    rationale: '<why>', updated_by: 'a@example.test', updated_at: '2026-12-19T10:00:00'},
+    history: [{version: 1, rescreen_days: 7, hold_from: 'High-Risk Exposure', insufficient_action: 'hold', rationale: '<why>', updated_by: 'a', updated_at: ''}],
+    options: {rescreen_days: {min: 1, max: 30}, hold_from: ['Official Sanctions Match', 'High-Risk Exposure'], insufficient_action: ['review', 'hold']},
+    can_edit: true, note: 'Only adds attention.'};
+  const html = ux.policyHtml(d);
+  assert.match(html, /Version 1/);
+  assert.match(html, /id="cuPolicyForm"/);
+  assert.match(html, /max="30"/);
+  assert.match(html, /value="High-Risk Exposure" selected/);
+  assert.doesNotMatch(html, /<why>/);
+  assert.match(html, /Version history/);
+  const ro = ux.policyHtml({...d, can_edit: false, history: [], policy: {...d.policy, is_default: true, version: 0}});
+  assert.doesNotMatch(ro, /cuPolicyForm/);
+  assert.match(ro, /Default/);
+  assert.equal(ux.policyHtml(null), '');
+});
