@@ -40,10 +40,10 @@ Progress is status-weighted from stable task IDs; it is not a product accuracy o
 
 | Register | Total | Weighted completion | Accepted | Testing | Code complete | In progress | Blocked | Not started |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Parent tasks | 211 | 58.06% | 60 | 5 | 76 | 43 | 0 | 27 |
+| Parent tasks | 213 | 57.65% | 60 | 5 | 76 | 44 | 0 | 28 |
 | V1 parents | 59 | 100.00% | 59 | 0 | 0 | 0 | 0 | 0 |
-| V2 parents | 152 | 41.78% | 1 | 5 | 76 | 43 | 0 | 27 |
-| Subtasks | 329 | 16.81% | 0 | 2 | 82 | 15 | 0 | 230 |
+| V2 parents | 154 | 41.43% | 1 | 5 | 76 | 44 | 0 | 28 |
+| Subtasks | 358 | 15.45% | 0 | 2 | 82 | 15 | 0 | 259 |
 
 | Section | Parent tasks | Parent weighted completion | Subtasks | Subtask weighted completion |
 |---|---:|---:|---:|---:|
@@ -58,8 +58,8 @@ Progress is status-weighted from stable task IDs; it is not a product accuracy o
 | S9 | 14 | 71.43% | 20 | 15.00% |
 | S10 | 14 | 55.71% | 23 | 13.04% |
 | S11 | 9 | 71.11% | 12 | 25.00% |
-| S12 | 18 | 55.00% | 31 | 12.58% |
-| S13 | 12 | 27.50% | 15 | 2.00% |
+| S12 | 19 | 52.11% | 60 | 6.50% |
+| S13 | 13 | 27.69% | 15 | 2.00% |
 
 | Recent verified checkpoint | Commit | Local checks | Hosted CI | Summary |
 |---|---|---:|---|---|
@@ -84,7 +84,7 @@ Progress is status-weighted from stable task IDs; it is not a product accuracy o
 | S7.14 - 2026-12-16T22:28:11+00:00 | `a8f9a9ce8336` | 3 | not_run: PR #481 targets feature branch feat/s7-14-source-category-divergence. No hosted workflows attach to exact head a8f9a9ce8336cb1ee9960198d7e09b6f255936fa. PR #480 dependency at exact head 402cb3be8037c7be2e49263499cc10f4fe2389d4 has six successful hosted workflows, recorded separately in task evidence. | Validated the S7.14 dependency stack. PR #481 UI head includes PR #480 backend exact head 402cb3be8037c7be2e49263499cc10f4fe2389d4 as an ancestor. Backend regressions passed 15/15 and UI tests passed 8/8; all six exact-head hosted workflows on backend PR #480 passed. PR #481 has no hosted workflows on its feature-base head. S7.14 remains IN PROGRESS pending main-targeted integrated checks, review and production verification. |
 | S7.13.01 - 2026-12-16T22:26:45+00:00 | `62dc45b7eb13` | 3 | not_run: PR #472 targets feature branch feature/s7-13-attribution-dispute-intake. No hosted workflows are attached to exact head 62dc45b7eb13ba793fa2025c363faea93227f375. | Verified dependent UI PR #472 against current backend base PR #464 at 8ec10b24b473856562b3e293084643e7bc8a66f6; the current backend base is an ancestor of the UI head. Dispute/label-usage backend regressions passed 13/13 and UI tests passed 12/12. PR #472 has no hosted workflow run on this feature-base head. Risk reevaluation, integration and production acceptance remain; subtask remains IN PROGRESS. |
 
-Tracked scope: 211 parents + 329 subtasks = 540 unique entries.
+Tracked scope: 213 parents + 358 subtasks = 571 unique entries.
 <!-- AUTO-GENERATED ROADMAP PROGRESS END -->
 
 ## Current Expanded V2 checkpoint · 2026-12-16 · PR #401

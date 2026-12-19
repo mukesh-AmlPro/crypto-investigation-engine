@@ -106,6 +106,7 @@ from app.intel.risk_models import router as risk_models_router
 from app.intel.entity_groups import router as entity_groups_router
 from app.intel.mbal import router as mbal_router
 from app.db_intelligence import router as db_intel_router
+from app.central_intel_routes import admin as central_admin_router, shared as central_shared_router
 from app.copilot_plan import router as copilot_router, compare_router as compare_wallets_router
 from app.report_signing import admin_router as report_signing_admin_router, public_router as report_signing_router
 from app.platform_settings import router as settings_router
@@ -308,6 +309,8 @@ app.include_router(risk_models_router)
 app.include_router(entity_groups_router)
 app.include_router(mbal_router)
 app.include_router(db_intel_router)
+app.include_router(central_admin_router)
+app.include_router(central_shared_router)
 app.include_router(copilot_router)
 app.include_router(compare_wallets_router)
 app.include_router(report_signing_router)

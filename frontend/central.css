@@ -1,0 +1,25 @@
+/* Central Intelligence Database (Super Admin). Black, charcoal and gold, matching the AMLPro workspace. */
+.ci{--ci-gold:#e8b75a;--ci-gold-2:#f5d08a;--ci-panel:#141110;--ci-panel-2:#1b1714;--ci-line:#3a2f22;--ci-mute:#a99d8a}
+.ci-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:14px}
+.ci-head h2{margin:0;font-size:22px;letter-spacing:.2px}
+.ci-search{display:flex;gap:8px;flex-wrap:wrap}.ci-search .address{min-width:320px}
+.ci-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:14px}
+.ci-kpi{background:linear-gradient(160deg,var(--ci-panel-2),var(--ci-panel));border:1px solid var(--ci-line);border-radius:14px;padding:14px 16px}
+.ci-kpi b{display:block;font-size:26px;color:var(--ci-gold-2);font-variant-numeric:tabular-nums;line-height:1.15}
+.ci-kpi span{font-size:12.5px;color:var(--ci-mute)}
+.ci-tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--ci-line);margin-bottom:14px}
+.ci-tabs button{background:none;border:0;border-bottom:2px solid transparent;color:var(--ci-mute);padding:9px 12px;font:inherit;font-size:13.5px;cursor:pointer}
+.ci-tabs button[aria-selected="true"]{color:var(--ci-gold-2);border-bottom-color:var(--ci-gold)}
+.ci-tabs button:focus-visible{outline:2px solid var(--ci-gold);outline-offset:2px}
+.ci-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px}
+.ci-card{background:var(--ci-panel);border:1px solid var(--ci-line);border-radius:14px;padding:14px 16px}
+.ci-card h3{margin:0 0 10px;font-size:14px;color:var(--ci-gold-2)}
+.ci-bar{display:grid;grid-template-columns:130px 1fr 92px;gap:10px;align-items:center;margin:7px 0;font-size:13px}
+.ci-bar i{display:block;height:10px;border-radius:6px;background:linear-gradient(90deg,#8a6420,var(--ci-gold));min-width:2px}
+.ci-bar em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+.ci-pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11.5px;border:1px solid var(--ci-line)}
+.ci-pill.ok{border-color:#3d6b3d;color:#9fd69f}.ci-pill.warn{border-color:#7a5a1c;color:var(--ci-gold-2)}.ci-pill.bad{border-color:#7a2b2b;color:#f1a1a1}
+.ci-layer{border-left:3px solid var(--ci-line);padding:6px 10px;margin:8px 0}
+.ci-layer.official{border-color:#c0392b}.ci-layer.attributed{border-color:var(--ci-gold)}.ci-layer.unverified{border-color:#8a7a5a}.ci-layer.research{border-color:#4a6b8a}
+.ci-meter{height:12px;border-radius:8px;background:#2a231b;overflow:hidden}.ci-meter i{display:block;height:100%;background:linear-gradient(90deg,#8a6420,var(--ci-gold))}
+@media (max-width:640px){.ci-bar{grid-template-columns:90px 1fr 70px}.ci-search .address{min-width:0;flex:1}}
