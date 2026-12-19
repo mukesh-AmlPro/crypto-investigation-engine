@@ -53,6 +53,25 @@
       catch (err) { show(err.message, 'error'); }
       finally { el('mbPreview').disabled = false; }
     });
+    const stateLine = st => `Import: ${st.status} · ${Number(st.rows_done || 0).toLocaleString('en-IN')} rows done` +
+      (st.error ? ' · error: ' + st.error : '') + (st.thread_running ? ' · running' : '');
+    const poll = async () => { try { const st = await api(`${B}/import-status`); el('mbState').textContent = stateLine(st);
+      if (st.thread_running) setTimeout(poll, 10000); } catch { /* shown on next action */ } };
+    el('mbImport').addEventListener('click', async () => {
+      try { const r = await api(`${B}/import`, {method: 'POST'}); show(r.started ? `Import running from row ${r.resume_from_row}.` : 'The import is already running or finished.', 'success'); poll(); }
+      catch (err) { show(err.message, 'error'); }
+    });
+    el('mbVerify').addEventListener('click', async () => {
+      try { const v = await api(`${B}/verify`, {method: 'POST'}); show(v.passed ? 'Verification passed.' : 'Verification failed: ' + Object.entries(v.checks).filter(([, ok]) => !ok).map(([k]) => k).join(', '), v.passed ? 'success' : 'error'); }
+      catch (err) { show(err.message, 'error'); }
+    });
+    el('mbFinalize').addEventListener('click', async () => {
+      el('mbFinalize').disabled = true; show('Writing a backup and testing that it restores…', 'info');
+      try { const f = await api(`${B}/finalize`, {method: 'POST'}); show(`Backup ${f.backup} restored cleanly; the zip was deleted.`, 'success'); }
+      catch (err) { show(err.message, 'error'); }
+      finally { el('mbFinalize').disabled = false; }
+    });
+    poll();
     el('mbDelete').addEventListener('click', async () => {
       try { const r = await api(`${B}/staged`, {method: 'DELETE'}); show(r.deleted ? 'Staged file deleted.' : 'Nothing was staged.', 'success'); el('mbOut').innerHTML = ''; }
       catch (err) { show(err.message, 'error'); }
