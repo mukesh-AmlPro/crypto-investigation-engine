@@ -254,6 +254,8 @@ def finalize_import(user=Depends(require_roles(SUPER_ADMIN))):
         result = backup_ops.backup_and_drill()
     except backup_ops.BackupSpaceLimit as exc:
         raise HTTPException(status_code=507, detail=f"No backup could be written, so the zip is kept: {exc}")
+    except Exception as exc:  # noqa: BLE001 - reported to the Super Admin; the zip is kept
+        raise HTTPException(status_code=500, detail=f"The backup failed ({type(exc).__name__}: {str(exc)[:200]}); the zip is kept")
     if not result["drill"].get("passed"):
         raise HTTPException(status_code=500, detail="The backup restore drill did not pass; the zip is kept")
     p = staged_path()

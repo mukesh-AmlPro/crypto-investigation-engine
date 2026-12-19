@@ -159,10 +159,39 @@ def backup_and_drill() -> dict:
     free = shutil.disk_usage(folder).free
     if free < need:
         raise BackupSpaceLimit(f"Only {free} bytes are free on the volume and a backup needs about {need}. No backup was written.")
-    target = create_backup(folder)
+    before = {p.name for p in folder.glob("amlpro-backup-*")}
+    try:
+        target = create_backup(folder)
+    except Exception as exc:
+        # Remove a half-written backup folder so it is never mistaken for a good one, and record why it failed.
+        for p in folder.glob("amlpro-backup-*"):
+            if p.name not in before and p.is_dir():
+                shutil.rmtree(p, ignore_errors=True)
+        record_error(exc)
+        raise
     drill = restore_drill(target)
     removed = prune(folder)
     return {"backup": target.name, "drill": drill, "pruned": removed}
+
+
+ERROR_FILE = "last-backup-error.json"
+
+
+def record_error(exc: BaseException) -> None:
+    try:
+        folder = backup_dir()
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / ERROR_FILE).write_text(json.dumps({"at": datetime.now(timezone.utc).isoformat(), "error": type(exc).__name__,
+                                                     "message": str(exc)[:300]}))
+    except OSError:
+        pass
+
+
+def last_error() -> dict | None:
+    try:
+        return json.loads((backup_dir() / ERROR_FILE).read_text())
+    except (OSError, ValueError):
+        return None
 
 
 def last_drill() -> dict | None:
@@ -188,6 +217,7 @@ async def background_loop(first_delay: float = 300):
                 log.info("backup created: %s drill passed: %s", result["backup"], result["drill"]["passed"])
         except Exception as exc:  # noqa: BLE001
             log.warning("automatic backup failed: %s", type(exc).__name__)
+            record_error(exc)
         await asyncio.sleep(1800)
 
 
@@ -204,7 +234,7 @@ def list_backups(user=admin):
             m = {}
         items.append({"name": b.name, "created_at": m.get("created_at"), "integrity": m.get("sqlite_integrity_check"),
                       "files": len(m.get("files", {}))})
-    return {"items": items, "last_drill": last_drill(), "interval_hours": interval_hours(), "keep": keep(),
+    return {"items": items, "last_drill": last_drill(), "last_error": last_error(), "interval_hours": interval_hours(), "keep": keep(),
             "space": {"used_bytes": sum(size_bytes(b) for b in backups()), "limit_bytes": max_total_bytes()},
             "note": "Backups live on the server volume. Download one regularly and keep it on an encrypted drive: "
                     "it contains account e-mails and password hashes. Encryption keys are never included."}
