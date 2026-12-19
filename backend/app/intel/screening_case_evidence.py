@@ -6,7 +6,8 @@ it was at screening time; nothing is screened again and no provider is called. T
 
 - the screening time as the capture time, the methodology version and the sanctions list snapshot as its source;
 - the result, its reasons and the data gaps exactly as saved;
-- the limits: a screening result is a lead, not proof, and an incomplete check is never presented as clean.
+- the limits: a screening result is a lead, not proof, and an incomplete check is never presented as clean; the first
+  limit states what the saved result covers (S7.21.05), so an unknown or unrecognised result never reads as low risk.
 
 A screening can be attached to a given case only once. Every attachment is a case event and an audit record.
 """
@@ -20,7 +21,7 @@ from pydantic import BaseModel, Field
 from app.auth import get_current_user
 from app.case_management import case_evidence_payload, ensure_case, insert_case_evidence, record_event, utc_now
 from app.db import connect
-from app.intel import screening_queue, transaction_screenings
+from app.intel import result_coverage, screening_queue, transaction_screenings
 
 router = APIRouter(tags=["Address screening"])
 
@@ -56,7 +57,8 @@ def evidence_fields(kind: str, row) -> dict:
     reasons = json.loads(row["reasons_json"])
     if kind == "address":
         gaps = json.loads(row["gaps_json"])
-        limits = [screening_queue.NOTE]
+        limits = [result_coverage.coverage(row["status"], transactions_read=bool(row["complete"]))["statement"],
+                  screening_queue.NOTE]
         if not row["complete"]:
             limits.append(INCOMPLETE)
         if gaps:
@@ -68,7 +70,8 @@ def evidence_fields(kind: str, row) -> dict:
     participants = json.loads(row["participants_json"])
     counts = json.loads(row["counts_json"])
     listed = "; ".join(f"{p['address']} ({p['status']})" for p in participants)
-    limits = [transaction_screenings.NOTE, transaction_screenings.SCOPE]
+    limits = [result_coverage.coverage(row["status"])["statement"], transaction_screenings.NOTE,
+              transaction_screenings.SCOPE]
     if row["participants_truncated"]:
         limits.append("The participant limit was reached, so some participants were not screened.")
     if row["invalid_count"]:

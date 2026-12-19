@@ -9,6 +9,8 @@ screened again and no provider is called. It holds:
 - the analyst reviews (dispositions) of the same address or transaction that the investigator may see, each marked as
   recorded before or after the screening;
 - the investigator's recorded decisions on this screening (S7.21.08/.09) with their four-eyes approval state;
+- what the saved result covers (S7.21.05): a finding, a complete no direct match, a partial check, an unfinished check
+  or an unrecognised value, stated first among the limits so that unknown never reads as low risk;
 - the scope and limits: a screening result is a lead to review, not proof; no direct match does not mean low risk; an
   incomplete check says what was not read.
 
@@ -29,11 +31,11 @@ from fastapi.responses import Response
 from app import audit
 from app.db import connect
 from app.entitlements import download_user
-from app.intel import screening_queue, transaction_screenings, transfer_screenings
+from app.intel import result_coverage, screening_queue, transaction_screenings, transfer_screenings
 
 router = APIRouter(tags=["Address screening"])
 
-REPORT_VERSION = "kyt-report-2"
+REPORT_VERSION = "kyt-report-3"
 TITLE = "AMLPro KYT screening report"
 GENERAL_LIMITS = [
     "A screening result is a lead to review, not proof. It does not establish ownership, control or intent.",
@@ -65,7 +67,9 @@ def screening_section(kind: str, row) -> tuple[dict, list[str], tuple[str, str]]
     limits = []
     if kind == "address":
         complete = bool(row["complete"])
-        base.update({"address": row["address"], "transactions_read": complete, "data_gaps": json.loads(row["gaps_json"])})
+        base.update({"address": row["address"], "transactions_read": complete, "data_gaps": json.loads(row["gaps_json"]),
+                     "coverage": result_coverage.coverage(row["status"], transactions_read=complete)})
+        limits.append(base["coverage"]["statement"])
         if not complete:
             limits.append(INCOMPLETE)
         if base["data_gaps"]:
@@ -75,7 +79,9 @@ def screening_section(kind: str, row) -> tuple[dict, list[str], tuple[str, str]]
         participants = json.loads(row["participants_json"])
         base.update({"tx_hash": row["tx_hash"], "participants": participants, "result_counts": json.loads(row["counts_json"]),
                      "participant_limit_reached": bool(row["participants_truncated"]),
-                     "invalid_participants": row["invalid_count"], "transaction_source": row["transaction_source"]})
+                     "invalid_participants": row["invalid_count"], "transaction_source": row["transaction_source"],
+                     "coverage": result_coverage.coverage(row["status"])})
+        limits.append(base["coverage"]["statement"])
         limits.append(transaction_screenings.SCOPE)
         if row["participants_truncated"]:
             limits.append("The participant limit was reached, so some participants were not screened.")
@@ -87,7 +93,8 @@ def screening_section(kind: str, row) -> tuple[dict, list[str], tuple[str, str]]
         return base, limits, ("transaction", row["tx_hash"])
     base.update({"address": row["address"], "tx_hash": row["tx_hash"], "review_required": bool(row["review_required"]),
                  "screened_addresses": json.loads(row["screened_json"]), "received": json.loads(row["received_json"]),
-                 "policy_version": row["policy_version"]})
+                 "policy_version": row["policy_version"], "coverage": result_coverage.coverage(row["status"])})
+    limits.append(base["coverage"]["statement"])
     limits.append(transfer_screenings.DEPOSIT_SCOPE if kind == "deposit" else transfer_screenings.WITHDRAWAL_SCOPE)
     limits.append(transfer_screenings.NOTE)
     if kind == "deposit" and row["truncated"]:
@@ -146,6 +153,9 @@ def to_csv(report: dict) -> str:
         if isinstance(value, list):
             for i, item in enumerate(value, 1):
                 w.writerow(["screening", f"{key}[{i}]", _cell(item)])
+        elif isinstance(value, dict):
+            for sub, item in value.items():
+                w.writerow(["screening", f"{key}.{sub}", _cell("" if item is None else item)])
         else:
             w.writerow(["screening", key, _cell("" if value is None else value)])
     for i, review in enumerate(report["analyst_reviews"], 1):

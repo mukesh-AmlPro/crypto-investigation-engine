@@ -155,7 +155,7 @@ def test_kyt_report_lists_decisions_with_their_approval_state():
     approve(d["id"])
     become("analyst-a")
     rep = report("address", rid).json()
-    assert rep["report_version"] == "kyt-report-2"
+    assert rep["report_version"] == "kyt-report-3"
     assert [(x["decision"], x["state"]) for x in rep["risk_decisions"]] == [("accept_risk", "approved"),
                                                                              ("hold", "recorded")]
     assert kyt_report.digest(rep) == rep["content_sha256"]
