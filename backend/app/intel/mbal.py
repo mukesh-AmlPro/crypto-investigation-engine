@@ -201,3 +201,152 @@ class _replay:
 
     def __exit__(self, *exc):
         return False
+
+
+# ---- Import (owner decision 2026-12-19 09:56: import all 10 million addresses) ----
+# Stored in a separate SQLite file next to the main database (mbal.sqlite3), so backups of the main database stay
+# small; the dataset can always be fetched again from Kaggle. Addresses are kept lowercased exactly as the dataset
+# ships them: MBAL lowercases legacy Bitcoin addresses, so every lookup also lowercases. A Base58 address's checksum
+# makes a collision between two real addresses that differ only in case practically impossible.
+# The dataset's "sanctioned" category is NOT a sanctions-list match (MBAL tags about 10.5 lakh addresses with it,
+# while official lists name a few hundred crypto addresses); it is shown as "linked to a sanctioned service
+# (unverified)". MBAL labels are research leads with no stated licence or per-row source: they are shown as
+# UNVERIFIED context and are not used in risk scores.
+import sqlite3
+import threading
+from datetime import datetime, timezone
+
+NETWORKS = {"ethereum_mainnet": "ethereum", "bitcoin_mainnet": "bitcoin", "bnb_chain_mainnet": "bnb-smart-chain",
+            "polygon_mainnet": "polygon", "avalanche_c_chain": "avalanche-c"}
+SOURCE = "MBAL (Kaggle yidongchaintoolai/mbal-10m-crypto-address-label-dataset)"
+SOURCE_URL = "https://www.kaggle.com/datasets/yidongchaintoolai/mbal-10m-crypto-address-label-dataset"
+CATEGORY_TEXT = {"sanctioned": "linked to a sanctioned service (unverified, not a sanctions-list match)"}
+STATUS: dict = {"state": "idle"}
+_LOCK = threading.Lock()
+
+
+def mbal_db_path():
+    return database_path().parent / "mbal.sqlite3"
+
+
+def _connect_mbal(readonly: bool = False):
+    p = mbal_db_path()
+    if readonly:
+        if not p.exists():
+            return None
+        db = sqlite3.connect(f"file:{p}?mode=ro", uri=True, timeout=5)
+    else:
+        db = sqlite3.connect(p, timeout=30)
+    db.row_factory = sqlite3.Row
+    return db
+
+
+def run_import(path, actor: dict) -> dict:
+    started = datetime.now(timezone.utc)
+    tmp = mbal_db_path().with_suffix(".building")
+    tmp.unlink(missing_ok=True)
+    db = sqlite3.connect(tmp)
+    db.execute("PRAGMA journal_mode=OFF")
+    db.execute("PRAGMA synchronous=OFF")
+    db.execute("""CREATE TABLE mbal (address TEXT NOT NULL, network TEXT NOT NULL, categories TEXT NOT NULL, entity TEXT NOT NULL,
+                  PRIMARY KEY (address, network)) WITHOUT ROWID""")
+    rows = skipped = 0
+    by_net: Counter = Counter()
+    batch = []
+    with zipfile.ZipFile(path) as zf:
+        member = _address_member(zf)
+        if not member:
+            raise ValueError("No address file in the zip")
+        with zf.open(member) as fh:
+            reader = csv.DictReader(io.TextIOWrapper(fh, encoding="utf-8", errors="replace", newline=""))
+            for r in reader:
+                rows += 1
+                net = NETWORKS.get((r.get("chain") or "").strip())
+                addr = (r.get("address") or "").strip().lower()
+                if not net or not addr or len(addr) > 100:
+                    skipped += 1
+                    continue
+                cats = ",".join(sorted({c.strip().strip("'\"") for c in (r.get("categories") or "").strip("[]").split(",") if c.strip()}))[:200]
+                batch.append((addr, net, cats, (r.get("entity") or "").strip()[:120]))
+                by_net[net] += 1
+                if len(batch) >= 100_000:
+                    db.executemany("INSERT OR REPLACE INTO mbal VALUES (?,?,?,?)", batch)
+                    db.commit()
+                    batch = []
+                    STATUS.update(rows_read=rows)
+                    if _free() < 400 * 1024 * 1024:
+                        db.close()
+                        tmp.unlink(missing_ok=True)
+                        raise OSError("The volume is nearly full; import stopped and the partial file removed")
+    if batch:
+        db.executemany("INSERT OR REPLACE INTO mbal VALUES (?,?,?,?)", batch)
+    db.execute("CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+    stored = db.execute("SELECT COUNT(*) FROM mbal").fetchone()[0]
+    db.executemany("INSERT INTO meta VALUES (?,?)", [("imported_at", started.isoformat()), ("rows_read", str(rows)),
+                                                     ("stored", str(stored)), ("source", SOURCE)])
+    db.commit()
+    db.close()
+    tmp.replace(mbal_db_path())
+    stats = {"rows_read": rows, "stored": stored, "skipped": skipped, "by_network": dict(by_net),
+             "bytes": mbal_db_path().stat().st_size, "seconds": int((datetime.now(timezone.utc) - started).total_seconds())}
+    audit.record_standalone("dataset.mbal_imported", actor=actor, target_type="dataset", target_id="mbal", details=stats)
+    return stats
+
+
+def _worker(path, actor):
+    try:
+        STATUS.update(state="done", **run_import(path, actor))
+    except Exception as exc:  # reported to the Super Admin through /import-status
+        STATUS.update(state="failed", error=f"{type(exc).__name__}: {str(exc)[:200]}")
+
+
+@router.post("/import", status_code=202)
+def start_import(user=Depends(require_roles(SUPER_ADMIN))):
+    p = staged_path()
+    if not p.exists():
+        raise HTTPException(status_code=404, detail="Nothing staged: fetch or upload the zip first")
+    if _free() < 1800 * 1024 * 1024:
+        raise HTTPException(status_code=507, detail="Less than 1.8 GB free on the volume; nothing imported")
+    with _LOCK:
+        if STATUS.get("state") == "running":
+            raise HTTPException(status_code=409, detail="An import is already running")
+        STATUS.clear()
+        STATUS.update(state="running", started_at=datetime.now(timezone.utc).isoformat(), rows_read=0)
+    threading.Thread(target=_worker, args=(p, {k: user.get(k) for k in ("id", "email", "role", "tenant_id")}), daemon=True).start()
+    return {"state": "running", "note": "Import runs on the server; check /import-status. The site keeps working meanwhile."}
+
+
+@router.get("/import-status")
+def import_status(user=Depends(require_roles(SUPER_ADMIN))):
+    out = dict(STATUS)
+    db = _connect_mbal(readonly=True)
+    if db is not None:
+        with db:
+            out["installed"] = {r["key"]: r["value"] for r in db.execute("SELECT key, value FROM meta")}
+        db.close()
+    return out
+
+
+def lookup(network: str, addresses: list[str]) -> dict[str, dict]:
+    """MBAL facts for addresses on one network, keyed by the address as given. Empty if MBAL is not installed."""
+    if not addresses:
+        return {}
+    db = _connect_mbal(readonly=True)
+    if db is None:
+        return {}
+    keys = {a.lower(): a for a in addresses if a}
+    out = {}
+    try:
+        keyl = list(keys)
+        for i in range(0, len(keyl), 500):
+            part = keyl[i:i + 500]
+            for r in db.execute(f"SELECT * FROM mbal WHERE network=? AND address IN ({','.join('?' * len(part))})", (network, *part)):
+                cats = [c for c in r["categories"].split(",") if c]
+                out[keys[r["address"]]] = {"categories": cats, "categories_text": [CATEGORY_TEXT.get(c, c.replace("_", " ")) for c in cats],
+                                           "entity": r["entity"] or None, "classification": "UNVERIFIED", "source": SOURCE,
+                                           "source_url": SOURCE_URL}
+    except sqlite3.Error:
+        return {}
+    finally:
+        db.close()
+    return out

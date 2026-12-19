@@ -232,6 +232,9 @@ function fundingHtml(p) {
   const f = p.first_funder, ex = p.exchange_endpoints || [], ro = p.research_observation;
   let h = '';
   if ((p.entity_groups || []).length) h += `<p><b>In your entity groups:</b> ${p.entity_groups.map(g => esc(g.name) + ' <span class="hint">(' + esc(g.basis) + ')</span>').join('; ')}</p>`;
+  const rl = (p.research_labels || {}).own;
+  if (rl) h += `<p><b>MBAL research label:</b> ${esc(rl.categories_text.join(', '))}${rl.entity ? ' · entity: ' + esc(rl.entity) : ''} ` +
+    `<span class="badge b-warn">unverified</span> <span class="hint">${esc(p.research_labels.note)} <a class="link" href="${esc(rl.source_url)}" target="_blank" rel="noopener">Source</a></span></p>`;
   if (ro) h += `<p class="hint"><b>Research dataset:</b> seen in <a class="link" href="${esc(ro.source_url)}" target="_blank" rel="noopener">${esc(ro.source)}</a> ` +
     `on ${esc(ro.days_seen)} day(s) between ${esc(ro.first_day)} and ${esc(ro.last_day)} (year-day), ${esc(ro.total_income_btc)} BTC received in total. ${esc(ro.note)}</p>`;
   if (f) h += `<p><b>${f.scope.startsWith('first') ? 'First funder' : 'Earliest funder in sample'}:</b> ${addrLink(p.network, f.address)} ` +
@@ -387,7 +390,8 @@ function renderWallet(p) {
   $('wCounterparties').innerHTML = table(['Counterparty', 'Interactions', 'In / Out', 'Assets', 'Sanctions', 'Labels', 'First / last', ''],
     p.counterparties.slice(0, 60).map(c => [addrLink(p.network, c.address), c.interactions, `${c.in_count} / ${c.out_count}`,
       esc(Object.entries(c.assets).map(([a, v]) => `${a}: +${v.in} / -${v.out}`).join('; ')),
-      `<span class="${sancClass(c.sanctions)}">${esc(c.sanctions || '—')}</span>`, esc((c.labels || []).map(l => l.label).join(', ') || '—'),
+      `<span class="${sancClass(c.sanctions)}">${esc(c.sanctions || '—')}</span>`, esc((c.labels || []).map(l => l.label).join(', ') || '—') +
+        (((p.research_labels || {}).counterparties || {})[c.address] ? ` <span class="hint" title="MBAL research label, unverified">MBAL: ${esc(p.research_labels.counterparties[c.address].categories_text.join(', '))}${p.research_labels.counterparties[c.address].entity ? ' (' + esc(p.research_labels.counterparties[c.address].entity) + ')' : ''}</span>` : ''),
       esc(fmtTime(c.first_seen)) + '<br>' + esc(fmtTime(c.last_seen)),
       `<button class="btn secondary sm" type="button" data-dossier="${esc(c.address)}">Dossier</button>`])) +
     '<div id="wDossier" class="mt" aria-live="polite"></div>';

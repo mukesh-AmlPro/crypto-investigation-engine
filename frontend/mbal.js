@@ -53,6 +53,20 @@
       catch (err) { show(err.message, 'error'); }
       finally { el('mbPreview').disabled = false; }
     });
+    el('mbImport').addEventListener('click', async () => {
+      el('mbImport').disabled = true;
+      try {
+        await api(`${B}/import`, {method: 'POST'});
+        const poll = async () => {
+          const st = await api(`${B}/import-status`);
+          if (st.state === 'running') { show(`Importing… ${Number(st.rows_read || 0).toLocaleString()} rows read`, 'info'); setTimeout(poll, 5000); return; }
+          el('mbImport').disabled = false;
+          if (st.state === 'done') show(`Imported ${Number(st.stored).toLocaleString()} addresses in ${st.seconds}s (${Math.round(st.bytes / 1048576)} MB). You can delete the staged zip now.`, 'success');
+          else show('Import failed: ' + (st.error || 'unknown error'), 'error');
+        };
+        poll();
+      } catch (err) { show(err.message, 'error'); el('mbImport').disabled = false; }
+    });
     el('mbDelete').addEventListener('click', async () => {
       try { const r = await api(`${B}/staged`, {method: 'DELETE'}); show(r.deleted ? 'Staged file deleted.' : 'Nothing was staged.', 'success'); el('mbOut').innerHTML = ''; }
       catch (err) { show(err.message, 'error'); }
