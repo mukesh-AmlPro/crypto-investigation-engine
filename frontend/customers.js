@@ -1,4 +1,5 @@
-// AMLPro: customer profiles (Workspace → Customers). Group addresses, screen them together, show the worst result.
+// AMLPro: customer profiles (Workspace → Customers). Group addresses, screen them together, show the worst result
+// and the consolidated risk across saved address, deposit and withdrawal screenings and decisions (S7.21.11).
 'use strict';
 (function () {
   const el = id => document.getElementById(id);
@@ -36,6 +37,37 @@
         (p.can_edit ? `<td><button class="btn secondary sm" type="button" data-cu-rm="${e(a.id)}">Remove</button></td>` : '') + '</tr>').join('') + '</tbody></table></div>';
   }
 
+  const GAP = {not_screened: 'not screened', transactions_not_read: 'transactions not read', out_of_date: 'out of date'};
+  const KIND = {address: 'Address', deposit: 'Deposit', withdrawal: 'Withdrawal'};
+
+  function riskHtml(r) {
+    if (!r || !r.coverage) return '';
+    const c = r.coverage, d = r.decisions || {};
+    const cov = `${Number(c.screened)} of ${Number(c.addresses)} screened` + (c.complete ? ' · complete' :
+      ` · ${Number(c.not_screened)} not screened, ${Number(c.transactions_not_read)} incomplete, ${Number(c.out_of_date)} older than ${Number(c.stale_after_days)} days`);
+    const drivers = (r.drivers || []).map(x => `<li>${e(KIND[x.kind] || x.kind)} <span class="mono">${e(x.network)}:${e(x.address)}</span> ` +
+      `${badge(x.status)}${(x.gaps || []).length ? ` <span class="hint">(${e(x.gaps.map(g => GAP[g] || g).join(', '))})</span>` : ''}` +
+      `${(x.reasons || []).length ? `<br><span class="hint">${e(x.reasons.join(' '))}</span>` : ''}</li>`).join('');
+    const transfers = (r.transfers || []).map(t => `<tr><td>${e(KIND[t.kind] || t.kind)}</td><td class="mono">${e(t.network)}:${e(t.address)}</td>` +
+      `<td>${badge(t.status)}</td><td>${t.review_required ? 'Review asked' : 'No review asked (not clearance)'}</td>` +
+      `<td>${t.decision ? e(t.decision.decision_label) + ` <span class="hint">(${e(String(t.decision.state).replace(/_/g, ' '))})</span>` : '<span class="hint">No decision</span>'}</td></tr>`).join('');
+    return `<h3>Consolidated risk</h3><div class="an-tiles">` +
+      `<div class="an-tile"><span>Consolidated result</span><b style="font-size:16px">${r.consolidated_result ? badge(r.consolidated_result) : '<span class="badge">No addresses</span>'}</b></div>` +
+      `<div class="an-tile"><span>Coverage</span><b style="font-size:14px">${e(cov)}</b></div>` +
+      `<div class="an-tile"><span>Decisions</span><b style="font-size:14px">${Number(d.total || 0)} recorded · ${Number(d.awaiting_approval || 0)} awaiting approval · ${Number(d.open || 0)} on hold or escalated</b></div></div>` +
+      ((r.needs_attention || []).length ? `<div class="message error">${r.needs_attention.map(e).join('<br>')}</div>` : '') +
+      (drivers ? `<p><b>Why:</b></p><ul>${drivers}</ul>` : '') +
+      (transfers ? '<div class="tablewrap"><table><thead><tr><th>Latest transfer screening</th><th>Address</th><th>Result</th><th>Review</th><th>Decision</th></tr></thead><tbody>' + transfers + '</tbody></table></div>' : '') +
+      `<p class="hint">${e(r.rule)} ${e(r.note)}</p>`;
+  }
+
+  async function loadRisk(id) {
+    const box = el('cuRisk'); if (!box) return;
+    box.innerHTML = '<p class="hint">Loading consolidated risk…</p>';
+    try { const r = await api(`/api/v1/customers/${encodeURIComponent(id)}/risk`); if (current && current.id === id) box.innerHTML = riskHtml(r); }
+    catch (err) { box.innerHTML = `<div class="message error">${e(err.message)}</div>`; }
+  }
+
   function show(text, kind) { const m = el('cuMsg'); m.textContent = text; m.className = 'message ' + (kind || ''); }
 
   function renderDetail(p) {
@@ -48,6 +80,7 @@
     el('cuAddrForm').classList.toggle('hidden', !p.can_edit);
     el('cuDelete').classList.toggle('hidden', !p.can_edit);
     el('cuDelete').textContent = 'Delete customer';
+    loadRisk(p.id);
   }
 
   async function loadList() {
@@ -108,5 +141,5 @@
     window.addEventListener('hashchange', onPage);
     const wait = setInterval(() => { if (typeof signedInUser !== 'undefined' && signedInUser) { clearInterval(wait); onPage(); } }, 500);
   });
-  globalThis.customersUx = {listHtml, addrsHtml, tilesHtml, badge};
+  globalThis.customersUx = {listHtml, addrsHtml, tilesHtml, badge, riskHtml};
 }());

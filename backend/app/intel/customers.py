@@ -18,7 +18,9 @@ from app.chains.base import now_iso
 from app.chains.registry import ORDER
 from app.db import connect
 from app.intel.labels import norm
+from app.intel import customer_risk
 from app.intel.screening import STATUSES, ScreenIn, screen
+from app.intel.screening_queue import PRIORITY
 from app.roles import SUPER_ADMIN
 
 router = APIRouter(prefix="/customers", tags=["Customers"])
@@ -36,8 +38,9 @@ def ensure_schema(db):
 
 
 def worst(statuses: list[str | None]) -> str | None:
-    ranked = [STATUSES.index(s) for s in statuses if s in STATUSES]
-    return STATUSES[min(ranked)] if ranked else None
+    """Most serious status, in the screening queue's order: Insufficient Data ranks above No Direct Match Found."""
+    known = [s for s in statuses if s in STATUSES]
+    return min(known, key=lambda s: PRIORITY[s]) if known else None
 
 
 def _own(db, user, customer_id: str):
@@ -113,6 +116,17 @@ def get_customer(customer_id: str, user=Depends(get_current_user)):
     with connect() as db:
         ensure_schema(db)
         return _profile(db, _own(db, user, customer_id)) | {"can_edit": _can_edit(user, _own(db, user, customer_id))}
+
+
+@router.get("/{customer_id}/risk")
+def customer_consolidated_risk(customer_id: str, user=Depends(get_current_user)):
+    """Consolidated risk of one customer from this investigator's saved screenings and decisions (S7.21.11)."""
+    with connect() as db:
+        ensure_schema(db)
+        row = _own(db, user, customer_id)
+        addrs = db.execute("SELECT * FROM customer_addresses WHERE customer_id=? ORDER BY network, address",
+                           (customer_id,)).fetchall()
+    return customer_risk.consolidated(dict(row), addrs, user)
 
 
 @router.patch("/{customer_id}")
