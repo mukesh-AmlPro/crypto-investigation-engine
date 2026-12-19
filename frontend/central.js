@@ -1,0 +1,139 @@
+// AMLPro Central Intelligence Database (Super Admin workspace). Every figure is read from the production database.
+'use strict';
+(function () {
+  const el = id => document.getElementById(id);
+  const e = s => (typeof escapeHtml === 'function' ? escapeHtml(String(s ?? '')) : String(s ?? ''));
+  const n = v => v === null || v === undefined ? '—' : Number(v).toLocaleString('en-IN');
+  const mb = v => v === null || v === undefined ? '—' : Math.round(v / 1048576).toLocaleString('en-IN') + ' MB';
+  const B = '/api/v1/admin/central-intel';
+  const tbl = (h, rows) => rows.length ? '<div class="tablewrap"><table><thead><tr>' + h.map(x => `<th>${e(x)}</th>`).join('') + '</tr></thead><tbody>' +
+    rows.map(r => '<tr>' + r.map(c => `<td>${c}</td>`).join('') + '</tr>').join('') + '</tbody></table></div>' : '<p class="hint">Nothing to show.</p>';
+  const bars = obj => { const ent = Object.entries(obj || {}).sort((a, b) => b[1] - a[1]); const max = Math.max(1, ...ent.map(x => x[1]));
+    return ent.map(([k, v]) => `<div class="ci-bar"><span>${e(k)}</span><i style="width:${Math.max(0.5, 100 * v / max)}%"></i><em>${n(v)}</em></div>`).join('') || '<p class="hint">No data yet.</p>'; };
+  const pill = s => `<span class="ci-pill ${s === 'ok' || s === true ? 'ok' : 'warn'}">${e(s === true ? 'yes' : s === false ? 'no' : s)}</span>`;
+  let current = 'overview';
+
+  function kpis(o) {
+    const s = o.snapshot || {}, l = o.live || {}, layer = s.unique_addresses_by_layer || {};
+    el('ciKpis').innerHTML = [
+      [s.consolidated_unique_addresses, 'Consolidated unique addresses'], [layer.labels, 'Attributed label addresses'],
+      [layer.unverified, 'Unverified (MBAL) addresses'], [layer.research, 'Research observations'],
+      [l.official_sanctions_addresses, 'Official sanctions addresses'], [l.quarantined, 'Quarantined records'],
+    ].map(([v, t]) => `<div class="ci-kpi"><b>${n(v)}</b><span>${e(t)}</span></div>`).join('');
+  }
+
+  const RENDER = {
+    async overview() {
+      const o = await api(`${B}/overview`); kpis(o);
+      const s = o.snapshot;
+      return `<p class="hint">${s ? `Consolidated counts from the recount at ${e(s.computed_at)} (${e(s.seconds)} s).` : 'First recount is running; figures appear when it finishes.'}` +
+        ` ${o.recount_running ? '<b>Recount running…</b>' : '<button class="btn secondary sm" type="button" data-ci-act="recount">Recount now</button>'}</p>` +
+        '<div class="ci-grid"><div class="ci-card"><h3>Unique addresses by network</h3>' + bars(s && s.by_network) + '</div>' +
+        '<div class="ci-card"><h3>Record counts (live)</h3>' + tbl(['Layer', 'Records'], [['Attributed labels', n(o.live.label_records)], ['MBAL (unverified)', n(o.live.mbal_records)],
+          ['Research observations', n(o.live.research_observations)], ['Official sanctions addresses', n(o.live.official_sanctions_addresses)], ['Quarantined', n(o.live.quarantined)]]) +
+        `<p class="hint">${e(s ? s.note : o.note)}</p></div></div>`;
+    },
+    async search(net, addr) {
+      if (!addr) return '<p class="hint">Enter one exact address above. Results keep official sanctions, attributed labels, unverified intelligence and research observations apart.</p>';
+      const r = await api(`${B}/search?network=${encodeURIComponent(net)}&address=${encodeURIComponent(addr)}`);
+      const layer = (cls, title, items, row) => `<div class="ci-layer ${cls}"><b>${e(title)}</b> (${items.length})${items.length ? '<ul>' + items.map(x => `<li>${row(x)}</li>`).join('') + '</ul>' : '<p class="hint">None.</p>'}</div>`;
+      return `<div class="ci-card"><h3><span class="mono">${e(r.address)}</span> · ${e(r.network)}</h3>` +
+        layer('official', 'Official sanctions matches', r.official_sanctions, x => `${e(x.classification)} · ${e(x.list)} · ${e(x.entity || '')}`) +
+        layer('attributed', 'Attributed labels', r.attributed_labels, x => `${e(x.label)} · ${e(x.category)} · ${e(x.classification)} · confidence ${pill(x.confidence)} · ${e(x.source)}${x.exportable ? '' : ' · <span class="ci-pill warn">not exportable</span>'}`) +
+        layer('unverified', 'Unverified intelligence', r.unverified_intelligence, x => `${e(x.categories.join(', '))}${x.entity ? ' · ' + e(x.entity) : ''} · ${e(x.dataset)}${x.sanctions_note ? ' · <span class="ci-pill warn">not an official sanctions match</span>' : ''}`) +
+        layer('research', 'Research observations', r.research_observations, x => `${e(x.dataset)} · seen ${e(x.days_seen)} day(s) ${e(x.first_day)}–${e(x.last_day)}`) +
+        (Object.keys(r.same_address_on_other_evm_networks || {}).length ? '<p><b>Same address on other EVM networks:</b> ' + Object.entries(r.same_address_on_other_evm_networks).map(([k, v]) =>
+          `${e(k)} (${n(v.attributed_labels)} labels, ${n(v.unverified_labels)} unverified${v.official_sanctions_match ? ', sanctions' : ''})`).join('; ') + '</p>' : '') +
+        `<p class="hint">${e(r.note)}</p></div>`;
+    },
+    async entities() {
+      return '<div class="formrow"><input class="field" id="ciEnt" placeholder="Entity or label name, e.g. Binance" maxlength="80" aria-label="Entity name"><button class="btn" type="button" data-ci-act="entities">Search entities</button></div><div id="ciEntOut" class="mt"></div>';
+    },
+    async categories() {
+      const d = await api(`${B}/categories`);
+      return tbl(['Category', 'Raises risk score', 'Attributed addresses', 'By classification', 'MBAL records (unverified)'], d.categories.map(c => [e(c.category),
+        c.risk_weight ? pill(`weight ${c.risk_weight}`) : (c.service ? '<span class="hint">service context</span>' : '—'), n(c.attributed_addresses),
+        Object.entries(c.attributed_by_classification).map(([k, v]) => `${e(k)} ${n(v)}`).join('<br>') || '—', n(c.unverified_mbal_records)])) + `<p class="hint">${e(d.note)}</p>`;
+    },
+    async sanctions() {
+      const d = await api(`${B}/sanctions`);
+      return '<div class="ci-grid"><div class="ci-card"><h3>Official lists</h3>' + tbl(['List', 'Unique addresses', 'Active rows', 'Entities', 'Historical', 'Licence'],
+        d.lists.map(x => [e(x.source), n(x.unique_addresses), n(x.active_rows), n(x.entities), n(x.historical_rows), e(x.licence)])) + '</div>' +
+        '<div class="ci-card"><h3>Recent updates</h3>' + tbl(['List', 'Retrieved', 'Status', 'Addresses', 'Added', 'Removed'], d.recent_updates.map(v => [e(v.source), e(v.retrieved_at), pill(v.status === 'success' ? 'ok' : v.status), n(v.address_count), n(v.added), n(v.removed)])) +
+        `</div></div><p class="hint">${e(d.note)}</p>`;
+    },
+    async coverage() {
+      const d = await api(`${B}/coverage`);
+      return `<p class="hint">From the recount at ${e(d.snapshot_at || '—')}. AMLPro supports ${n(d.supported_networks)} networks for live data; the datasets below cover these.</p>` +
+        tbl(['Network', 'Unique addresses', 'Attributed labels', 'Unverified (MBAL)', 'Research'], Object.entries(d.by_network).sort((a, b) => b[1] - a[1]).map(([k, v]) => {
+          const l = d.layers_by_network[k] || {}; return [e(k), n(v), n(l.labels), n(l.unverified), n(l.research)]; }));
+    },
+    async sources() {
+      const d = await api(`${B}/sources`);
+      return tbl(['Dataset', 'Layer', 'Records', 'Unique addresses', 'Investigator search', 'Export', 'Commercial use', 'Licence'], d.datasets.map(x => [e(x.dataset), e(x.layer.replace(/_/g, ' ')),
+        n(x.records), n(x.unique_addresses), e(x.investigator_search), pill(x.export), e(x.commercial_use), e(x.licence)])) + `<p class="hint">${e(d.note)}</p>`;
+    },
+    async imports() {
+      const d = await api(`${B}/imports`), m = d.mbal || {}, v = m.verification || {};
+      return '<div class="ci-grid"><div class="ci-card"><h3>MBAL import</h3>' + tbl(['Field', 'Value'], [['Status', pill(m.status)], ['Rows done', n(m.rows_done)], ['Started', e(m.started_at)], ['Finished', e(m.finished_at)],
+        ['Verification', v.passed ? pill('ok') : pill('not passed')], ['Zip removed after verified backup', pill(!!(m.finalized && m.finalized.zip_deleted))]]) + '</div>' +
+        '<div class="ci-card"><h3>Attribution pack versions</h3>' + tbl(['Source', 'Version', 'Rows', 'Added', 'Removed', 'Published'], d.attribution_pack_versions.map(p => [e(p.source), n(p.version), n(p.rows), n(p.added), n(p.removed), e(p.published_at)])) + '</div></div>' +
+        '<div class="ci-card mt"><h3>Dataset activity (audit log)</h3>' + tbl(['When', 'Action', 'By'], d.dataset_audit.map(a => [e(a.created_at), e(a.action), e(a.actor_email)])) + '</div>';
+    },
+    async quarantine() {
+      const d = await api(`${B}/quarantine?limit=50`);
+      return '<div class="ci-card"><h3>Reasons</h3>' + bars(d.reasons) + '</div><div class="ci-card mt"><h3>First rows</h3>' +
+        tbl(['Row', 'Chain', 'Address as published', 'Categories', 'Reason'], d.rows.map(r => [n(r.row_no), e(r.chain), `<span class="mono">${e(r.address)}</span>`, e(r.categories), e(r.reason)])) + `</div><p class="hint">${e(d.note)}</p>`;
+    },
+    async quality() {
+      const d = await api(`${B}/quality`);
+      return tbl(['Check', 'Result', 'Status', 'What it means'], d.checks.map(c => [e(c.check), e(c.value), pill(c.status), e(c.detail)])) + `<p class="hint">Computed ${e(d.computed_at)}.</p>`;
+    },
+    async backup() {
+      const d = await api(`${B}/backup`), err = d.last_error, dr = d.last_drill || {};
+      return '<div class="ci-grid"><div class="ci-card"><h3>Backups</h3>' + tbl(['Field', 'Value'], [['Latest backup', e(d.latest_backup || 'none')], ['Kept backups', n(d.backups)],
+        ['Space used', `${mb(d.backups_bytes)} of ${mb(d.limit_bytes)}`], ['Last restore drill', dr.passed ? pill('ok') + ' ' + e(dr.checked_at) : pill('not passed')]]) + '</div>' +
+        '<div class="ci-card"><h3>Last failure</h3>' + (err ? `<p><span class="ci-pill bad">${e(err.error)}</span> ${e(err.at)}</p><p>${e(err.message)}</p>` : '<p class="hint">No failure recorded.</p>') +
+        `<p class="hint">${e(d.note)}</p></div></div>`;
+    },
+  };
+
+  async function show(tab) {
+    current = tab;
+    el('ciTabs').querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.ci === tab)));
+    el('ciBody').innerHTML = '<p class="hint">Reading from the database…</p>';
+    try { el('ciBody').innerHTML = await RENDER[tab](el('ciNet').value, el('ciAddr').value.trim()); }
+    catch (err) { el('ciBody').innerHTML = `<div class="message error">${e(err.message)}</div>`; }
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    if (!el('ciTabs')) return;
+    el('ciTabs').addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('[data-ci]'); if (b) show(b.dataset.ci); });
+    el('ciGo').addEventListener('click', () => show('search'));
+    el('ciAddr').addEventListener('keydown', ev => { if (ev.key === 'Enter') show('search'); });
+    el('ciBody').addEventListener('click', async ev => {
+      const b = ev.target.closest && ev.target.closest('[data-ci-act]'); if (!b) return;
+      if (b.dataset.ciAct === 'recount') { await api(`${B}/recount`, {method: 'POST'}); show('overview'); }
+      if (b.dataset.ciAct === 'entities') {
+        const q = el('ciEnt').value.trim(); if (q.length < 2) return;
+        el('ciEntOut').innerHTML = '<p class="hint">Searching…</p>';
+        try { const d = await api(`${B}/entities?q=${encodeURIComponent(q)}`);
+          el('ciEntOut').innerHTML = '<h3 style="font-size:13px">Attributed sources</h3>' + tbl(['Entity', 'Source', 'Network', 'Category', 'Labels', 'Addresses'], d.attributed.map(x => [e(x.entity), e(x.source), e(x.network), e(x.category), n(x.labels), n(x.addresses)])) +
+            '<h3 style="font-size:13px">MBAL (unverified)</h3>' + tbl(['Entity', 'Addresses', 'By network'], d.unverified_mbal.map(x => [e(x.entity), n(x.addresses), Object.entries(x.by_network).map(([k, v]) => `${e(k)} ${n(v)}`).join(', ')])) +
+            `<p class="hint">${e(d.note)}</p>`; }
+        catch (err) { el('ciEntOut').innerHTML = `<div class="message error">${e(err.message)}</div>`; }
+      }
+    });
+    const onPage = () => {
+      if ((location.hash || '').slice(1) !== 'central' || typeof signedInUser === 'undefined' || !signedInUser || signedInUser.role !== 'super_admin') return;
+      if (!el('ciNet').options.length) {
+        const nets = (typeof NETS !== 'undefined' && NETS.length) ? NETS.map(x => x.id) : ['ethereum', 'bitcoin', 'bnb-smart-chain', 'polygon', 'avalanche-c'];
+        el('ciNet').innerHTML = nets.map(x => `<option value="${e(x)}">${e(x)}</option>`).join('');
+      }
+      show(current);
+    };
+    window.addEventListener('hashchange', onPage);
+    const wait = setInterval(() => { if (typeof signedInUser !== 'undefined' && signedInUser) { clearInterval(wait); onPage(); } }, 500);
+  });
+  globalThis.centralUx = {RENDER};
+})();

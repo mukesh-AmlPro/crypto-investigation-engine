@@ -7,7 +7,7 @@ let W = {profile: null, rows: [], page: 0, cursor: null};
 const PAGE_SIZE = 25;
 const PAGE_TITLES = {overview: 'Crypto Investigator', wallet: 'Wallet intelligence', transaction: 'Transaction investigation',
   graph: 'Auto trace', flow: 'Fund flow canvas', crosschain: 'Cross-chain correlation', history: 'Wallet history download', screen: 'Address screening', scam: 'Scam network analysis', playbooks: 'Investigation playbooks', analytics: 'Analytics', customers: 'Customers', osint: 'OSINT: domains', control: 'Control centre', watchlist: 'Watchlist', safe: 'Safe multisig monitor', investigations: 'Saved investigations',
-  cases: 'Cases', labels: 'Address labels', networks: 'Network centre', sanctions: 'Sanctions data', data: 'Data transparency',
+  cases: 'Cases', central: 'Central intelligence', labels: 'Address labels', networks: 'Network centre', sanctions: 'Sanctions data', data: 'Data transparency',
   accountSecurity: 'Account security', auditAdmin: 'Audit trail', userAdmin: 'Users'};
 
 function notify(text, type = '') {
@@ -629,7 +629,13 @@ $('wPdf').addEventListener('click', async () => {
   catch (e) { notify(e.message, 'error'); } finally { $('wPdf').disabled = false; $('wPdf').textContent = 'PDF report'; }
 });
 $('wCsv').addEventListener('click', () => downloadGet(`/api/v1/intel/wallet/${W.profile.network}/${encodeURIComponent(W.profile.address)}/transfers.csv?pages=${$('walletPages').value}`, 'amlpro-transfers.csv').catch(e => notify(e.message, 'error')));
-$('wJson').addEventListener('click', () => download(`amlpro-${W.profile.network}-${short(W.profile.address)}.json`, JSON.stringify(W.profile, null, 2), 'application/json', 'wallet_snapshot'));
+// Dataset policy (Central Intelligence): unverified MBAL labels and research observations never leave AMLPro in exports.
+function exportableProfile(p) {
+  const {mbal_labels, research_observation, ...rest} = p || {};
+  return {...rest, labels: (rest.labels || []).filter(l => !String(l.source || '').startsWith('BitcoinHeist')),
+    export_note: 'Datasets whose licence does not allow redistribution (MBAL, BitcoinHeist) are left out of this file.'};
+}
+$('wJson').addEventListener('click', () => download(`amlpro-${W.profile.network}-${short(W.profile.address)}.json`, JSON.stringify(exportableProfile(W.profile), null, 2), 'application/json', 'wallet_snapshot'));
 $('wLabelForm').addEventListener('submit', async e => {
   e.preventDefault();
   try { await api('/api/v1/labels', {method: 'POST', body: JSON.stringify({network: W.profile.network, address: W.profile.address, label: $('wLabelText').value})});
