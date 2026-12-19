@@ -100,6 +100,7 @@ def create_backup(output_dir: Path) -> Path:
         "sqlite_integrity_check": integrity,
         "audit_chain": audit_summary,
         "keys_included": False,
+        "encryption_key_fingerprint": __import__("app.backup_crypto", fromlist=["x"]).key_fingerprint(),
         "files": files,
     }
     (target / MANIFEST).write_text(json.dumps(manifest, indent=2, sort_keys=True))

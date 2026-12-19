@@ -35,6 +35,10 @@ def load_key() -> bytes:
     encoded = os.getenv(BACKUP_KEY_ENV, "")
     if not encoded:
         raise BackupEncryptionError(f"{BACKUP_KEY_ENV} must be configured before creating or restoring encrypted backups")
+    # Also accept exactly 64 hex characters (32 random bytes), the form a platform secret generator such as Railway's
+    # ${{secret(64, "abcdef0123456789")}} produces, so the key never has to pass through a person or a chat.
+    if len(encoded) == 64 and all(c in "0123456789abcdefABCDEF" for c in encoded):
+        return bytes.fromhex(encoded)
     try:
         key = base64.b64decode(encoded.encode("ascii"), altchars=b"-_", validate=True)
     except (UnicodeEncodeError, ValueError) as exc:
@@ -139,3 +143,12 @@ def decrypt_file(source: Path, destination: Path) -> Path:
                 pass
         raise
     return destination
+
+
+def key_fingerprint() -> str | None:
+    """First 12 hex characters of SHA-256 of the key: shows whether the key changed, never the key itself."""
+    import hashlib
+    try:
+        return hashlib.sha256(load_key()).hexdigest()[:12]
+    except BackupEncryptionError:
+        return None
