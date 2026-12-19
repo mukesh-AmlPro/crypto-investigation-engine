@@ -6014,7 +6014,7 @@
           "wave": "v2",
           "priority": "P0",
           "next": "Wallet, transaction, deposit and withdrawal screening with explainable factors, source/use categories, screening history, unknown-vs-low, case evidence, disposition and API quotas.",
-          "evidence": "#406 f14fc627 covers the unknown-result presentation for wallet and transaction screening. Broader KYT integration remains open. 2026-12-16 current-head verification: PR #406 remains open/draft at `f14fc627012fc1b5e5cf0137eb37f750ef6c2fe1`; all six exact-head workflows pass (backend 49122659808, live 49122659784, frontend 49122659816, commercial 49122659773, security 49122659718, browser 49122659730). PR remains unmerged; broader KYT integration remains open. Status unchanged. 2026-12-18: S7.21.13 risk-ranked screening queue merged, with saved address screening history (see subtask); 2026-12-18: S7.21.12 bulk screening from CSV and documents merged (see subtask); 2026-12-18: S7.21.02 transaction screening history and transaction-level result merged (see subtask); 2026-12-18: S7.21.06 saved screenings added to cases as evidence (see subtask); 2026-12-18: S7.21.03 deposit screening and S7.21.04 withdrawal screening merged (see subtasks); 2026-12-19: S7.21.08 disposition and S7.21.09 four-eyes risk decision record merged (see subtasks); 2026-12-19: S7.21.11 customer-level consolidated risk merged (see subtask); 2026-12-19: S7.21.10 customer-specific risk policies merged (see subtask)",
+          "evidence": "#406 f14fc627 covers the unknown-result presentation for wallet and transaction screening. Broader KYT integration remains open. 2026-12-16 current-head verification: PR #406 remains open/draft at `f14fc627012fc1b5e5cf0137eb37f750ef6c2fe1`; all six exact-head workflows pass (backend 49122659808, live 49122659784, frontend 49122659816, commercial 49122659773, security 49122659718, browser 49122659730). PR remains unmerged; broader KYT integration remains open. Status unchanged. 2026-12-18: S7.21.13 risk-ranked screening queue merged, with saved address screening history (see subtask); 2026-12-18: S7.21.12 bulk screening from CSV and documents merged (see subtask); 2026-12-18: S7.21.02 transaction screening history and transaction-level result merged (see subtask); 2026-12-18: S7.21.06 saved screenings added to cases as evidence (see subtask); 2026-12-18: S7.21.03 deposit screening and S7.21.04 withdrawal screening merged (see subtasks); 2026-12-19: S7.21.08 disposition and S7.21.09 four-eyes risk decision record merged (see subtasks); 2026-12-19: S7.21.11 customer-level consolidated risk merged (see subtask); 2026-12-19: S7.21.10 customer-specific risk policies merged (see subtask); 2026-12-19: S7.21.05 unknown versus low risk on case evidence and KYT report exports merged (see subtask)",
           "subtasks": [
             {
               "id": "S7.21.01",
@@ -6047,9 +6047,9 @@
             {
               "id": "S7.21.05",
               "title": "Unknown versus low risk",
-              "status": "IN PROGRESS",
-              "evidence": "#406 f14fc627 renders unrecognized, absent and insufficient statuses as warnings in both views. Six local tests passed. 2026-12-16 current-head verification: PR #406 exact head `f14fc627012fc1b5e5cf0137eb37f750ef6c2fe1` remains open/draft and all six exact-head hosted workflows pass (49122659808, 49122659784, 49122659816, 49122659773, 49122659718, 49122659730). The feature is not merged or production-accepted; status remains IN PROGRESS.",
-              "next": "Check unknown and insufficient coverage in case and export surfaces."
+              "status": "CODE COMPLETE",
+              "evidence": "2026-12-19: backend/app/intel/result_coverage.py gives every saved screening result one coverage state (finding, no direct match, partial no direct match when the address's transactions were not read, insufficient, or unrecognised for an empty, legacy or changed value) with a statement; no new score. The KYT report (kyt-report-3, JSON and CSV) carries screening.coverage and states it first among the screening's limits, and the case evidence entry for address and transaction screenings puts the same statement first in its limitations, so Insufficient Data, a partial check or an unrecognised result is never read as low risk or clean outside the screening page. Tests: backend/tests/test_result_coverage.py (plus test_kyt_report, test_screening_case_evidence, test_kyt_decisions). Earlier: #406 f14fc627 renders unrecognised, absent and insufficient statuses as warnings in the screening views (merged 2026-12-17).",
+              "next": "Owner production check: export a report and attach an incomplete screening to a case on a real address."
             },
             {
               "id": "S7.21.06",
@@ -10412,7 +10412,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 41.62,
     "subtasks": 340,
-    "subtask_weighted_completion_pct": 16.26,
+    "subtask_weighted_completion_pct": 16.35,
     "parent_status_counts": {
       "ACCEPTED": 60,
       "CODE COMPLETE": 76,
@@ -10421,10 +10421,10 @@
       "NOT STARTED": 27
     },
     "subtask_status_counts": {
-      "CODE COMPLETE": 82,
+      "CODE COMPLETE": 83,
       "NOT STARTED": 241,
       "TESTING": 2,
-      "IN PROGRESS": 15
+      "IN PROGRESS": 14
     }
   }
 }
