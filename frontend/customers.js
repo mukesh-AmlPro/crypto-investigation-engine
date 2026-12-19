@@ -1,5 +1,6 @@
 // AMLPro: customer profiles (Workspace → Customers). Group addresses, screen them together, show the worst result
-// and the consolidated risk across saved address, deposit and withdrawal screenings and decisions (S7.21.11).
+// and the consolidated risk across saved address, deposit and withdrawal screenings and decisions (S7.21.11), with a
+// customer-specific risk policy that can only add attention (S7.21.10).
 'use strict';
 (function () {
   const el = id => document.getElementById(id);
@@ -54,11 +55,41 @@
     return `<h3>Consolidated risk</h3><div class="an-tiles">` +
       `<div class="an-tile"><span>Consolidated result</span><b style="font-size:16px">${r.consolidated_result ? badge(r.consolidated_result) : '<span class="badge">No addresses</span>'}</b></div>` +
       `<div class="an-tile"><span>Coverage</span><b style="font-size:14px">${e(cov)}</b></div>` +
+      (r.policy_outcome ? `<div class="an-tile"><span>Policy${r.policy && !r.policy.is_default ? ` v${Number(r.policy.version)}` : ' (default)'}</span>` +
+        `<b style="font-size:14px">${badgeAction(r.policy_outcome.action)}</b><span class="hint">${e(r.policy_outcome.why)}</span></div>` : '') +
       `<div class="an-tile"><span>Decisions</span><b style="font-size:14px">${Number(d.total || 0)} recorded · ${Number(d.awaiting_approval || 0)} awaiting approval · ${Number(d.open || 0)} on hold or escalated</b></div></div>` +
       ((r.needs_attention || []).length ? `<div class="message error">${r.needs_attention.map(e).join('<br>')}</div>` : '') +
       (drivers ? `<p><b>Why:</b></p><ul>${drivers}</ul>` : '') +
       (transfers ? '<div class="tablewrap"><table><thead><tr><th>Latest transfer screening</th><th>Address</th><th>Result</th><th>Review</th><th>Decision</th></tr></thead><tbody>' + transfers + '</tbody></table></div>' : '') +
       `<p class="hint">${e(r.rule)} ${e(r.note)}</p>`;
+  }
+
+  const ACTION = {hold: ['b-bad', 'Hold for review'], review: ['b-warn', 'Review'], none: ['', 'No action required (not clearance)']};
+  function badgeAction(a) { const [cls, text] = ACTION[a] || ['', String(a || '')]; return `<span class="badge ${cls}">${e(text)}</span>`; }
+
+  function policyHtml(d) {
+    if (!d || !d.policy) return '';
+    const p = d.policy, o = d.options || {};
+    const summary = `Re-screen every ${Number(p.rescreen_days)} day(s) · hold from <b>${e(p.hold_from)}</b> · unfinished checks: ${e(p.insufficient_action)}`;
+    const head = `<h3>Customer risk policy</h3><p>${p.is_default ? '<span class="badge">Default</span> ' : `<span class="badge">Version ${Number(p.version)}</span> `}${summary}` +
+      (p.is_default ? '' : `<br><span class="hint">${e(p.rationale)} — ${e(p.updated_by)}, ${e(String(p.updated_at || '').slice(0, 16).replace('T', ' '))}</span>`) + '</p>';
+    const opt = (list, cur) => (list || []).map(v => `<option value="${e(v)}"${v === cur ? ' selected' : ''}>${e(v)}</option>`).join('');
+    const days = o.rescreen_days || {min: 1, max: 30};
+    const form = d.can_edit ? `<form id="cuPolicyForm" class="formrow" autocomplete="off">` +
+      `<label class="hint">Re-screen within (days) <input class="field" id="cuPolDays" type="number" min="${Number(days.min)}" max="${Number(days.max)}" value="${Number(p.rescreen_days)}" required style="width:90px"></label>` +
+      `<label class="hint">Hold from <select class="field" id="cuPolHold">${opt(o.hold_from, p.hold_from)}</select></label>` +
+      `<label class="hint">Unfinished checks <select class="field" id="cuPolInsuff">${opt(o.insufficient_action, p.insufficient_action)}</select></label>` +
+      `<input class="field" id="cuPolWhy" minlength="5" maxlength="500" placeholder="Reason for this change (required)" aria-label="Reason for the policy change" required style="flex:1;min-width:220px">` +
+      `<button class="btn secondary" type="submit">Save policy version</button></form>` : '<p class="hint">Only the customer\'s creator or the Super Admin can change this policy.</p>';
+    const hist = (d.history || []).length ? '<details><summary class="hint">Version history</summary><ul>' + d.history.map(h =>
+      `<li>v${Number(h.version)}: ${Number(h.rescreen_days)} day(s), hold from ${e(h.hold_from)}, unfinished: ${e(h.insufficient_action)} — ${e(h.rationale)} <span class="hint">(${e(h.updated_by)}, ${e(String(h.updated_at || '').slice(0, 16).replace('T', ' '))})</span></li>`).join('') + '</ul></details>' : '';
+    return head + form + hist + `<p class="hint">${e(d.note)}</p>`;
+  }
+
+  async function loadPolicy(id) {
+    const box = el('cuPolicy'); if (!box) return;
+    try { const d = await api(`/api/v1/customers/${encodeURIComponent(id)}/policy`); if (current && current.id === id) box.innerHTML = policyHtml(d); }
+    catch (err) { box.innerHTML = `<div class="message error">${e(err.message)}</div>`; }
   }
 
   async function loadRisk(id) {
@@ -81,6 +112,7 @@
     el('cuDelete').classList.toggle('hidden', !p.can_edit);
     el('cuDelete').textContent = 'Delete customer';
     loadRisk(p.id);
+    loadPolicy(p.id);
   }
 
   async function loadList() {
@@ -123,6 +155,13 @@
       const p = await api(`/api/v1/customers/${encodeURIComponent(current.id)}/addresses/${encodeURIComponent(b.dataset.cuRm)}`, {method: 'DELETE'});
       renderDetail({...p, can_edit: current.can_edit}); loadList();
     }); });
+    const pol = el('cuPolicy');
+    if (pol) pol.addEventListener('submit', ev => { if (ev.target.id !== 'cuPolicyForm') return; ev.preventDefault(); act(async () => {
+      await api(`/api/v1/customers/${encodeURIComponent(current.id)}/policy`, {method: 'PUT', body: JSON.stringify({
+        rescreen_days: Number(el('cuPolDays').value), hold_from: el('cuPolHold').value,
+        insufficient_action: el('cuPolInsuff').value, rationale: el('cuPolWhy').value.trim()})});
+      show('Customer policy saved as a new version.', 'success'); loadPolicy(current.id); loadRisk(current.id);
+    }); });
     el('cuScreen').addEventListener('click', () => act(async () => {
       const b = el('cuScreen'); b.disabled = true; b.textContent = 'Screening…';
       try {
@@ -141,5 +180,5 @@
     window.addEventListener('hashchange', onPage);
     const wait = setInterval(() => { if (typeof signedInUser !== 'undefined' && signedInUser) { clearInterval(wait); onPage(); } }, 500);
   });
-  globalThis.customersUx = {listHtml, addrsHtml, tilesHtml, badge, riskHtml};
+  globalThis.customersUx = {listHtml, addrsHtml, tilesHtml, badge, riskHtml, policyHtml, badgeAction};
 }());

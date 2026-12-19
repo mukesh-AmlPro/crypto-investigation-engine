@@ -16,7 +16,7 @@ import json
 from datetime import datetime, timedelta, timezone
 
 from app.db import connect
-from app.intel import kyt_decisions, screening_queue, transfer_screenings
+from app.intel import customer_policy, kyt_decisions, screening_queue, transfer_screenings
 from app.intel.screening_queue import NO_FINDING, PRIORITY
 
 STALE_DAYS = 30
@@ -25,8 +25,14 @@ CLEAN = "No Direct Match Found"
 NOTE = ("The consolidated result is the most serious saved result across this customer's addresses and transfers. It is "
         "a lead to review, not proof and not a score, and no direct match does not mean low risk. Only your own saved "
         "screenings and decisions are included.")
-RULE = (f"Most serious result first, in the screening queue's order. It reads '{CLEAN}' only when every address has a "
-        f"complete screening from the last {STALE_DAYS} days; otherwise it reads '{INSUFFICIENT}'.")
+
+
+def rule(days: int = STALE_DAYS) -> str:
+    return (f"Most serious result first, in the screening queue's order. It reads '{CLEAN}' only when every address has "
+            f"a complete screening from the last {days} days; otherwise it reads '{INSUFFICIENT}'.")
+
+
+RULE = rule()
 OPEN_DECISIONS = ("hold", "escalate")
 
 
@@ -73,10 +79,16 @@ def _transfer_entry(row) -> dict:
             "reasons": json.loads(row["reasons_json"]), "screened_at": row["created_at"]}
 
 
-def consolidated(customer: dict, addresses: list, user: dict, now: datetime | None = None) -> dict:
-    """Consolidated risk view of one customer for ``user``. Reads saved records only."""
+def consolidated(customer: dict, addresses: list, user: dict, now: datetime | None = None,
+                 policy: dict | None = None) -> dict:
+    """Consolidated risk view of one customer for ``user``. Reads saved records only.
+
+    ``policy`` is the customer's risk policy (S7.21.10); without one the default applies. It can only shorten the
+    re-screening window and add a hold or review recommendation; it never changes a result."""
     now = now or datetime.now(timezone.utc)
-    cutoff = now - timedelta(days=STALE_DAYS)
+    policy = policy or dict(customer_policy.DEFAULT)
+    stale_days = min(int(policy["rescreen_days"]), STALE_DAYS)
+    cutoff = now - timedelta(days=stale_days)
     tenant_id, user_id = str(user.get("tenant_id") or "default"), str(user["id"])
     keys = {(a["network"], a["address_key"]) for a in addresses}
     saved: dict = {}
@@ -110,7 +122,7 @@ def consolidated(customer: dict, addresses: list, user: dict, now: datetime | No
     coverage = {"addresses": len(entries), "screened": sum(e["status"] is not None for e in entries),
                 "not_screened": sum("not_screened" in e["gaps"] for e in entries),
                 "transactions_not_read": sum("transactions_not_read" in e["gaps"] for e in entries),
-                "out_of_date": sum("out_of_date" in e["gaps"] for e in entries), "stale_after_days": STALE_DAYS}
+                "out_of_date": sum("out_of_date" in e["gaps"] for e in entries), "stale_after_days": stale_days}
     coverage["complete"] = bool(entries) and not any(e["gaps"] for e in entries)
 
     results = [(e["status"], "address", e) for e in entries if e["status"]]
@@ -142,7 +154,7 @@ def consolidated(customer: dict, addresses: list, user: dict, now: datetime | No
     if coverage["transactions_not_read"]:
         attention.append(f"{coverage['transactions_not_read']} address(es) last screened without reading transactions.")
     if coverage["out_of_date"]:
-        attention.append(f"{coverage['out_of_date']} address(es) not screened in the last {STALE_DAYS} days.")
+        attention.append(f"{coverage['out_of_date']} address(es) not screened in the last {stale_days} days.")
     undecided = [t for t in latest_transfers if t["review_required"] and t["decision"] is None]
     if undecided:
         attention.append(f"{len(undecided)} deposit or withdrawal screening(s) asked for a review and have no decision.")
@@ -165,7 +177,9 @@ def consolidated(customer: dict, addresses: list, user: dict, now: datetime | No
                           "rejected": sum(d["decision"] == "reject" for d in every),
                           "accepted": sum(d["decision"] == "accept_risk" and d["state"] in ("approved", "recorded")
                                           for d in every)},
-            "needs_attention": attention, "rule": RULE, "note": NOTE, "computed_at": now.isoformat()}
+            "needs_attention": attention, "rule": rule(stale_days), "note": NOTE,
+            "policy": policy, "policy_outcome": customer_policy.outcome(policy, status, bool(entries)),
+            "policy_note": customer_policy.NOTE, "computed_at": now.isoformat()}
 
 
 def _decisions(db, tenant_id: str, user_id: str, refs: list) -> dict:

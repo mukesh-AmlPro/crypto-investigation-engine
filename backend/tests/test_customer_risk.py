@@ -177,3 +177,89 @@ def test_profile_overall_ranks_insufficient_above_no_match():
     assert customers.worst(["No Direct Match Found", "Insufficient Data"]) == "Insufficient Data"
     assert customers.worst(["Insufficient Data", "High-Risk Exposure"]) == "High-Risk Exposure"
     assert customers.worst([None, "bogus"]) is None
+
+
+# --- Customer-specific risk policies (S7.21.10) ---------------------------------------------------------------------
+
+def put_policy(cid, status=200, **overrides):
+    body = {"rescreen_days": 7, "hold_from": "High-Risk Exposure", "insufficient_action": "hold",
+            "rationale": "TEST FIXTURE stricter policy for this customer"} | overrides
+    r = client.put(f"/api/v1/customers/{cid}/policy", json=body)
+    assert r.status_code == status, r.text
+    return r.json()
+
+
+def test_default_policy_reviews_findings_holds_only_sanctions_and_never_clears():
+    cid = customer(("ethereum", ETH))
+    p = client.get(f"/api/v1/customers/{cid}/policy").json()
+    assert p["policy"]["is_default"] is True and p["policy"]["version"] == 0 and p["history"] == []
+    assert p["options"]["rescreen_days"] == {"min": 1, "max": 30} and p["can_edit"] is True
+    d = risk(cid)
+    assert d["policy"]["is_default"] and d["policy_outcome"]["action"] == "review"  # not screened yet
+    saved("ethereum", ETH, "High-Risk Exposure")
+    assert risk(cid)["policy_outcome"]["action"] == "review"
+    saved("ethereum", ETH, "Official Sanctions Match")
+    assert risk(cid)["policy_outcome"]["action"] == "hold"
+    clean = customer(("bitcoin", BTC))
+    saved("bitcoin", BTC, "No Direct Match Found")
+    out = risk(clean)["policy_outcome"]
+    assert out["action"] == "none" and "not clearance" in out["label"]
+    assert risk(customer())["policy_outcome"]["action"] == "review"  # no addresses is never "no action"
+
+
+def test_stricter_policy_shortens_window_and_adds_holds_with_versions_and_audit():
+    cid = customer(("bitcoin", BTC), ("ethereum", ETH))
+    saved("bitcoin", BTC, "No Direct Match Found", days=10)
+    saved("ethereum", ETH, "No Direct Match Found")
+    assert risk(cid)["policy_outcome"]["action"] == "none"
+    p = put_policy(cid)
+    assert p["policy"]["version"] == 1 and p["policy"]["updated_by"] == "analyst-a@example.test"
+    d = risk(cid)
+    assert d["consolidated_result"] == "Insufficient Data"  # 10-day-old screening is out of a 7-day window
+    assert d["coverage"]["stale_after_days"] == 7 and d["coverage"]["out_of_date"] == 1
+    assert "1 address(es) not screened in the last 7 days." in d["needs_attention"]
+    assert "last 7 days" in d["rule"]
+    assert d["policy_outcome"]["action"] == "hold"  # the policy holds an unfinished check
+    assert d["policy_outcome"]["policy_version"] == 1
+    saved("bitcoin", BTC, "High-Risk Exposure")
+    out = risk(cid)["policy_outcome"]
+    assert out["action"] == "hold" and "High-Risk Exposure" in out["why"]
+    p = put_policy(cid, rescreen_days=30, hold_from="Official Sanctions Match", insufficient_action="review",
+                   rationale="TEST FIXTURE back to the default thresholds")
+    assert [h["version"] for h in p["history"]] == [2, 1]
+    assert risk(cid)["policy_outcome"]["action"] == "review"
+    with connect() as db:
+        events = db.execute("SELECT COUNT(*) FROM audit_log WHERE action='customer.policy_updated' AND target_id=?",
+                            (cid,)).fetchone()[0]
+    assert events == 2
+
+
+@pytest.mark.parametrize("bad", [
+    {"rescreen_days": 31},  # can never be looser than the default window
+    {"rescreen_days": 0},
+    {"hold_from": "No Direct Match Found"},
+    {"hold_from": "Insufficient Data"},
+    {"insufficient_action": "none"},  # an unfinished check always asks for at least a review
+    {"rationale": "x"},
+    {"extra": True},
+])
+def test_policy_cannot_relax_the_defaults(bad):
+    cid = customer(("ethereum", ETH))
+    put_policy(cid, status=422, **bad)
+    assert client.get(f"/api/v1/customers/{cid}/policy").json()["history"] == []
+
+
+def test_policy_edit_rights_tenant_isolation_and_delete():
+    cid = customer(("ethereum", ETH))
+    put_policy(cid)
+    become("colleague-c")  # same organisation, not the creator: may read, not change
+    p = client.get(f"/api/v1/customers/{cid}/policy").json()
+    assert p["can_edit"] is False and p["policy"]["version"] == 1
+    put_policy(cid, status=403)
+    become("other-tenant", tenant_id="tenant-2")
+    assert client.get(f"/api/v1/customers/{cid}/policy").status_code == 404
+    put_policy(cid, status=404)
+    become("analyst-a")
+    assert client.delete(f"/api/v1/customers/{cid}").status_code == 204
+    with connect() as db:
+        assert db.execute("SELECT COUNT(*) FROM customer_risk_policies WHERE customer_id=?", (cid,)).fetchone()[0] == 0
