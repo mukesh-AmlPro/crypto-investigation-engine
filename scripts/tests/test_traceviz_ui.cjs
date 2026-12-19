@@ -29,7 +29,7 @@ test('sankey uses one asset at a time and links to graph nodes', () => {
   const tv = load(txs, nodes, 'eth|S');
   tv.TV.asset = 'ETH';
   const html = tv.views.sankey(txs);
-  assert.match(html, /In: 5 ETH/); assert.match(html, /Out: 3 ETH/);
+  assert.match(html, /In: 5 ETH from 1 sender/); assert.match(html, /Out: 3 ETH to 1 receiver/);
   assert.doesNotMatch(html, /903/);
   assert.match(html, /data-tvfocus="eth\|A"/);
   assert.doesNotMatch(html, /<img/);

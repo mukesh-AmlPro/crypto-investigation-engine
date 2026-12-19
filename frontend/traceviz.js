@@ -96,25 +96,25 @@
     };
     const ins = group(t => tTo(t) === focus, tFrom), outs = group(t => tFrom(t) === focus, tTo);
     if (!ins.length && !outs.length) return head + `<div class="ds-empty">No ${e(TV.asset)} transfers into or out of this address on the canvas.</div>`;
-    const W = 980, H = Math.max(260, Math.max(ins.length, outs.length) * 52 + 40), gap = 10, colW = 14;
+    const W = 980, SLOT = 38, TOP = 44, gap = 10, colW = 14, H = Math.max(280, Math.max(ins.length, outs.length) * (SLOT + gap) + TOP + 30);
     const sumIn = ins.reduce((s, x) => s + x[1], 0), sumOut = outs.reduce((s, x) => s + x[1], 0), max = Math.max(sumIn, sumOut) || 1;
     const lbl = k => k.startsWith('__other') ? `${k.slice(7)} other addresses` : titleOf(k);
-    const sc = (H - 40 - gap * Math.max(ins.length, outs.length, 1)) / max;
-    const ch = Math.max(4, max * sc), cx = W / 2 - colW / 2, cy = (H - ch) / 2;
-    let svg = '', yL = 20, yR = 20, cInY = cy, cOutY = cy;
+    const sc = (H - TOP - 30 - gap * Math.max(ins.length, outs.length, 1)) / max;
+    const ch = Math.max(4, max * sc), cx = W / 2 - colW / 2, cy = TOP + (H - TOP - 30 - ch) / 2;
+    let svg = '', yL = TOP, yR = TOP, cInY = cy, cOutY = cy;
     const band = (x1, y1, x2, y2, h, cls) => `<path class="tv-band ${cls}" d="M${x1},${y1} C${(x1 + x2) / 2},${y1} ${(x1 + x2) / 2},${y2} ${x2},${y2} L${x2},${y2 + h} C${(x1 + x2) / 2},${y2 + h} ${(x1 + x2) / 2},${y1 + h} ${x1},${y1 + h} Z"></path>`;
     for (const [k, v] of ins) { const h = Math.max(2, v * sc);
       svg += band(220, yL, cx, cInY, h, 'in') + `<rect class="tv-node" x="206" y="${yL}" width="${colW}" height="${h}" rx="2"></rect>` +
         `<g ${k.startsWith('__') ? '' : `data-tvfocus="${e(k)}" class="tv-link" tabindex="0" role="button"`}><text x="198" y="${yL + h / 2 - 2}" text-anchor="end" class="tv-t1">${e(lbl(k))}</text>` +
-        `<text x="198" y="${yL + h / 2 + 12}" text-anchor="end" class="tv-t2">${e(fmt(v) + ' ' + TV.asset)}</text></g>`; yL += h + gap; cInY += h; }
+        `<text x="198" y="${yL + h / 2 + 12}" text-anchor="end" class="tv-t2">${e(fmt(v) + ' ' + TV.asset)}</text></g>`; yL += Math.max(h, SLOT) + gap; cInY += h; }
     for (const [k, v] of outs) { const h = Math.max(2, v * sc);
       svg += band(cx + colW, cOutY, W - 220, yR, h, 'out') + `<rect class="tv-node" x="${W - 220}" y="${yR}" width="${colW}" height="${h}" rx="2"></rect>` +
         `<g ${k.startsWith('__') ? '' : `data-tvfocus="${e(k)}" class="tv-link" tabindex="0" role="button"`}><text x="${W - 198}" y="${yR + h / 2 - 2}" class="tv-t1">${e(lbl(k))}</text>` +
-        `<text x="${W - 198}" y="${yR + h / 2 + 12}" class="tv-t2">${e(fmt(v) + ' ' + TV.asset)}</text></g>`; yR += h + gap; cOutY += h; }
+        `<text x="${W - 198}" y="${yR + h / 2 + 12}" class="tv-t2">${e(fmt(v) + ' ' + TV.asset)}</text></g>`; yR += Math.max(h, SLOT) + gap; cOutY += h; }
     svg += `<rect class="tv-centre" x="${cx}" y="${cy}" width="${colW}" height="${ch}" rx="3"></rect>` +
-      `<text x="${W / 2}" y="${cy - 6}" text-anchor="middle" class="tv-t1">${e(titleOf(focus))}</text>`;
+      `<text x="${W / 2}" y="22" text-anchor="middle" class="tv-t1">${e(titleOf(focus))}</text>`;
     return head + `<div class="tv-sankey"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Value flow for ${e(TV.asset)}: ${fmt(sumIn)} in from ${ins.length} senders, ${fmt(sumOut)} out to ${outs.length} receivers">${svg}</svg></div>
-      <div class="ds-legend mt"><span><i style="background:var(--green)"></i>In: ${e(fmt(sumIn) + ' ' + TV.asset)}</span><span><i style="background:var(--gold)"></i>Out: ${e(fmt(sumOut) + ' ' + TV.asset)}</span></div>`;
+      <div class="ds-legend mt"><span><i style="background:var(--green)"></i>In: ${e(fmt(sumIn) + ' ' + TV.asset)} from ${ins.length} sender(s)</span><span><i style="background:var(--gold)"></i>Out: ${e(fmt(sumOut) + ' ' + TV.asset)} to ${outs.length} receiver(s)</span>${!outs.length ? `<span>No outgoing ${e(TV.asset)} on the canvas yet: use Expand out on the graph.</span>` : !ins.length ? `<span>No incoming ${e(TV.asset)} on the canvas yet: use Expand in on the graph.</span>` : ''}</div>`;
   }
 
   function timeline(list) {
@@ -152,14 +152,14 @@
     const src = new Map(); for (const t of list) { const s = t.source || 'source not recorded'; src.set(s, (src.get(s) || 0) + 1); }
     const ret = list.map(t => t.retrieved_at).filter(Boolean).sort();
     const flagged = [...FC.nodes.values()].filter(n => (n.labels || []).length || /Confirmed|Potential/.test(n.sanctions || ''));
-    const digest = ($('fcDigest') && $('fcDigest').textContent) || '';
+    const digest = (($('fcDigest') && $('fcDigest').textContent) || '').replace(/^Evidence digest\s*/i, '');
     return `<div class="ds-panel-head"><div><h3>Evidence</h3><small class="hint">What the canvas rests on. Labels and risk are investigative leads, not proof.</small></div></div>
       <div class="two"><div class="card"><h4 class="tv-h4">Data sources</h4>${src.size ? `<div class="ds-bars">${[...src.entries()].sort((a, b) => b[1] - a[1]).map(([s, n]) =>
         `<div class="ds-bar"><span>${e(s)}</span><div class="ds-bar-track"><div class="ds-bar-fill" style="width:${n / list.length * 100}%"></div></div><span class="ds-bar-value">${n.toLocaleString()}</span></div>`).join('')}</div>` : '<div class="ds-empty">No transfers on the canvas.</div>'}
         <p class="hint">Retrieved ${ret.length ? `${e(when(ret[0]))} – ${e(when(ret.at(-1)))}` : 'time not recorded'}.</p>
         ${digest ? `<p class="hint">Evidence digest: <span class="mono">${e(digest)}</span></p>` : ''}</div>
       <div class="card"><h4 class="tv-h4">Labelled and sanctioned addresses (${flagged.length})</h4>${flagged.length ? `<div class="ds-timeline">${flagged.slice(0, 60).map(n =>
-        `<div><button type="button" class="tv-ev" data-tvfocus="${e(n.id)}"><b>${e(fcTitle(n))}</b> ${riskOf(n.id)}<span class="hint">${e((n.labels || []).map(l => [l.category, l.source].filter(Boolean).join(' · ')).join('; ') || n.sanctions || '')}</span></button></div>`).join('')}</div>`
+        `<div><button type="button" class="tv-ev" data-tvfocus="${e(n.id)}"><b>${e(fcTitle(n))}</b> ${riskOf(n.id)}<span class="hint">${e([...new Set((n.labels || []).map(l => [l.category, l.source].filter(Boolean).join(' · ')))].join('; ') || n.sanctions || '')}</span></button></div>`).join('')}</div>`
         : '<div class="ds-empty">No labelled or sanctioned address on the canvas.</div>'}</div></div>`;
   }
 
