@@ -24,14 +24,23 @@
 
   const RENDER = {
     async overview() {
-      const o = await api(`${B}/overview`); kpis(o);
-      const s = o.snapshot;
+      const [o, src, dbi] = await Promise.all([api(`${B}/overview`), api(`${B}/sources`).catch(() => null), api('/api/v1/admin/database-intelligence').catch(() => null)]); kpis(o);
+      const s = o.snapshot, st = (dbi && dbi.storage) || null, mb = v => v == null ? '—' : n(Math.round(v / 1048576)) + ' MB';
+      const ring = pct => { const C = 2 * Math.PI * 46, l = Math.max(0, Math.min(100, pct)) / 100 * C;
+        return `<svg width="120" height="120" role="img" aria-label="Volume ${pct}% used"><circle r="46" cx="60" cy="60" fill="none" stroke="#2a2d33" stroke-width="14"></circle>` +
+          `<circle r="46" cx="60" cy="60" fill="none" stroke="#e3b25b" stroke-width="14" stroke-dasharray="${l} ${C - l}" transform="rotate(-90 60 60)"></circle>` +
+          `<text x="60" y="58" text-anchor="middle" class="xv-big">${e(pct)}%</text><text x="60" y="76" text-anchor="middle" class="xv-ax">volume used</text></svg>`; };
+      const extra = '<div class="ci-grid mt">' +
+        (src ? '<div class="ci-card"><h3>Dataset inventory</h3>' + tbl(['Dataset', 'Layer', 'Records', 'Unique addresses', 'Commercial use'], src.datasets.map(x =>
+          [e(x.dataset), e(x.layer.replace(/_/g, ' ')), n(x.records), n(x.unique_addresses), e(x.commercial_use)])) + '<p class="hint">Rights and export rules per dataset are on the Data sources tab.</p></div>' : '') +
+        (st ? `<div class="ci-card"><h3>Storage</h3><div class="ds-donut">${ring(st.volume_used_pct)}` + tbl(['', ''], [['Database', mb(st.database_bytes)], ['Free volume', mb(st.volume_free_bytes)],
+          ['Total volume', mb(st.volume_total_bytes)], ['Backups', mb(st.backups_bytes)]]) + '</div><p class="hint">Backup status and restore drills are on the Backup and recovery tab.</p></div>' : '') + '</div>';
       return `<p class="hint">${s ? `Consolidated counts from the recount at ${e(s.computed_at)} (${e(s.seconds)} s).` : 'First recount is running; figures appear when it finishes.'}` +
         ` ${o.recount_running ? '<b>Recount running…</b>' : '<button class="btn secondary sm" type="button" data-ci-act="recount">Recount now</button>'}</p>` +
         '<div class="ci-grid"><div class="ci-card"><h3>Unique addresses by network</h3>' + bars(s && s.by_network) + '</div>' +
         '<div class="ci-card"><h3>Record counts (live)</h3>' + tbl(['Layer', 'Records'], [['Attributed labels', n(o.live.label_records)], ['MBAL (unverified)', n(o.live.mbal_records)],
           ['Research observations', n(o.live.research_observations)], ['Official sanctions addresses', n(o.live.official_sanctions_addresses)], ['Quarantined', n(o.live.quarantined)]]) +
-        `<p class="hint">${e(s ? s.note : o.note)}</p></div></div>`;
+        `<p class="hint">${e(s ? s.note : o.note)}</p></div></div>` + extra;
     },
     async search(net, addr) {
       if (!addr) return '<p class="hint">Enter one exact address above. Results keep official sanctions, attributed labels, unverified intelligence and research observations apart.</p>';
