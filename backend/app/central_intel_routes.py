@@ -282,4 +282,5 @@ def backup_status(user=SA):
     return {"latest_backup": items[0].name if items else None, "backups": len(items),
             "backups_bytes": sum(backup_ops.size_bytes(p) for p in items), "limit_bytes": backup_ops.max_total_bytes(),
             "last_drill": backup_ops.last_drill(), "last_error": backup_ops.last_error(),
+            "encryption_key_fingerprint": __import__("app.backup_crypto", fromlist=["x"]).key_fingerprint(),
             "note": "Backups are encrypted with AMLPRO_BACKUP_ENCRYPTION_KEY; a missing key stops every backup."}
