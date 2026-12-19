@@ -1,0 +1,60 @@
+'use strict';
+// S12.21 primary dashboards: every figure comes from an API response, every link opens a real page, text is escaped.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const test = require('node:test');
+const vm = require('node:vm');
+const root = path.join(__dirname, '../../frontend');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+function load(responses, admin = false) {
+  const calls = [];
+  const ctx = {window: {}, location: {hash: ''}, document: {addEventListener() {}, querySelector: () => null, querySelectorAll: () => []}, escapeHtml: esc,
+    fmtTime: v => v || '—', badgeClass: b => 'badge b-' + b, short: s => String(s).slice(0, 8), netName: n => n, setTimeout, Date,
+    signedInUser: admin ? {role: 'super_admin'} : {role: 'investigator'},
+    api: async u => { calls.push(u); const k = Object.keys(responses).find(p => u.startsWith(p)); if (!k) throw new Error('no ' + u); return responses[k]; }};
+  vm.runInNewContext(fs.readFileSync(path.join(root, 'dashboards.js'), 'utf8'), ctx);
+  return {D: ctx.window.__dashboards.D, calls};
+}
+const now = new Date().toISOString();
+test('command centre: investigator sees own counts, never dataset figures', async () => {
+  const {D, calls} = load({'/api/v1/home': {open_alerts_by_severity: {high: 2, low: 1}, cases_by_status: {open: 3, closed: 1}, recent_cases: [{id: 'c1', title: '<b>x</b>', status: 'open', priority: 'high', updated_at: now}], my_open_tasks: 4},
+    '/api/v1/chains': {count: 37, networks: [{name: 'Bitcoin', runtime_status: 'LIVE'}, {name: 'Ethereum', runtime_status: 'LIVE'}]}});
+  const h = await D.overview();
+  assert.match(h, /Open alerts.*?>3</s); assert.match(h, /Open cases.*?>3</s); assert.match(h, /Live networks.*?>2</s);
+  assert.doesNotMatch(h, /MBAL/); assert.ok(!calls.some(c => c.includes('central-intel')));
+  assert.doesNotMatch(h, /<b>x<\/b>/); assert.match(h, /data-dash-case="c1"/);
+});
+test('command centre: Super Admin sees consolidated dataset tiles', async () => {
+  const {D} = load({'/api/v1/home': {}, '/api/v1/chains': {count: 1, networks: []},
+    '/api/v1/admin/central-intel/overview': {snapshot: {consolidated_unique_addresses: 11351825, computed_at: now, unique_addresses_by_layer: {unverified: 8239773, research: 2631094, labels: 515127}}}}, true);
+  const h = await D.overview();
+  assert.match(h, /11,351,825|1,13,51,825/); assert.match(h, /Central intelligence/);
+});
+test('monitor: severity mix, urgent queue and freshness from alerts and status', async () => {
+  const {D} = load({'/api/v1/monitoring/alerts': {items: [{severity: 'critical', status: 'open', title: 'Mixer', network: 'ethereum', address: '0xabc', created_at: now},
+    {severity: 'low', status: 'resolved', created_at: now}], counts: {open: 1, resolved: 1}}, '/api/v1/monitoring/status': {last_run_at: now, background_job: true, interval_minutes: 5},
+    '/api/v1/workspace/watchlist': {items: [{}, {}]}});
+  const h = await D.watchlist();
+  assert.match(h, /Monitored wallets.*?>2</s); assert.match(h, /Mixer/); assert.match(h, /every 5 min/); assert.match(h, /1 open \+ in review|open \+ in review/);
+  assert.doesNotMatch(h, /href="#alertsCard"/);
+});
+test('cases board groups by status and opens real cases', async () => {
+  const {D} = load({'/api/v1/cases': {items: [{id: 'a1', title: 'T', status: 'open', priority: 'medium', updated_at: now}, {id: 'b2', title: 'U', status: 'closed', priority: 'low', updated_at: now}]}});
+  const h = await D.cases();
+  assert.match(h, /data-dash-case="a1"/); assert.match(h, /Pending review/);
+});
+test('risk, defi, osint and assistant render from their APIs with empty states', async () => {
+  const {D} = load({'/api/v1/intel/screen/queue': {counts: {needs_review: 2, escalated: 1, reviewed: 3, no_finding: 0}}, '/api/v1/intel/sanctions/status': {last_successful_update: now, active_addresses: 1068},
+    '/api/v1/intel/safe/watches': {items: []}, '/api/v1/osint/domain-watches': {items: [], check_hours: 24}, '/api/v1/home': {recent_cases: []}, '/api/v1/case-ai/status': {enabled: false}});
+  assert.match(await D.screen(), /Need review.*?>2</s);
+  assert.match(await D.safe(), /Monitored Safes.*?>0</s);
+  assert.match(await D.osint(), /No watched domains yet/);
+  const a = await D.assistant(); assert.match(a, /href="#wallet"/); assert.match(a, /AI case summaries are off/); assert.match(a, /Human approval/);
+});
+test('assistant page, nav link and scripts are wired', () => {
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  assert.match(html, /<section class="page" data-page="assistant">/); assert.match(html, /href="#assistant"/);
+  assert.ok(html.indexOf('src="dashboards.js"') > html.indexOf('src="intel.js"'));
+  assert.ok(html.indexOf('AMLPRO ASSISTANT') > html.indexOf('AMLPRO CASES') && html.indexOf('AMLPRO ASSISTANT') < html.indexOf('AMLPRO INTELLIGENCE'));
+});
