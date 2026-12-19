@@ -87,6 +87,43 @@ def test_finalize_reports_backup_failure_and_keeps_zip(client, tmp_path, monkeyp
     def boom():
         raise RuntimeError("TEST FIXTURE backup failure")
     monkeypatch.setattr(backup_ops, "backup_and_drill", boom)
+    monkeypatch.setattr(backup_ops, "drill_latest_since", lambda *a: None)
     r = client.post("/api/v1/admin/datasets/mbal/finalize")
     assert r.status_code == 500 and "TEST FIXTURE backup failure" in r.json()["detail"] and staged.exists()
     staged.unlink()
+
+
+def test_finalize_reuses_fresh_drilled_backup_without_writing_another(client, tmp_path, monkeypatch):
+    from app import backup_ops
+    from app.intel import mbal
+    monkeypatch.setattr(mi, "CHECKPOINT", 5)
+    monkeypatch.setattr(mi, "EXPECTED_ROWS", 9)
+    mi.run(_zip(tmp_path))
+    v = mi.verify()
+    assert v["passed"]
+    staged = mbal.staged_path()
+    staged.write_bytes(b"zip")
+    calls = []
+    monkeypatch.setattr(backup_ops, "backup_and_drill", lambda: calls.append(1))
+    # Wrong row count in the reused backup: not accepted, falls back to a new backup (which here fails), zip kept.
+    monkeypatch.setattr(backup_ops, "drill_latest_since", lambda since, table, n: None)
+    r = client.post("/api/v1/admin/datasets/mbal/finalize")
+    assert r.status_code == 500 and staged.exists() and calls
+    monkeypatch.setattr(backup_ops, "drill_latest_since", lambda since, table, n: {
+        "backup": "amlpro-backup-x", "reused": True, "drill": {"passed": True, "rows": {"users": 1, table: n}}})
+    calls.clear()
+    r = client.post("/api/v1/admin/datasets/mbal/finalize")
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["backup_reused"] is True and body["zip_deleted"] is True and not staged.exists() and not calls
+
+
+def test_drill_latest_since_ignores_backups_older_than_verification(tmp_path, monkeypatch):
+    from datetime import datetime, timezone
+    from app import backup_ops
+    old = tmp_path / "amlpro-backup-20261201T000000000000Z"
+    old.mkdir()
+    monkeypatch.setattr(backup_ops, "backups", lambda folder=None: [old])
+    monkeypatch.setattr(backup_ops, "restore_drill", lambda t: (_ for _ in ()).throw(AssertionError("must not drill")))
+    assert backup_ops.drill_latest_since(datetime(2026, 12, 19, tzinfo=timezone.utc), "mbal_labels", 1) is None
+    assert backup_ops.backup_time(old) == datetime(2026, 12, 1, tzinfo=timezone.utc)
