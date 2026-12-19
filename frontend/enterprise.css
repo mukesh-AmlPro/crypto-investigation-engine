@@ -98,3 +98,39 @@ body.light .ds-bar-track{background:#eef0f3}
 .ds-empty{padding:26px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:var(--r-md,12px)}
 @media(max-width:560px){.ds-kpi-value{font-size:22px}.ds-strip>div{flex-basis:50%;border-right:0;border-bottom:1px solid var(--line-soft,var(--line))}.ds-bar{grid-template-columns:80px 1fr auto}}
 @media(prefers-reduced-motion:reduce){.ds-bar-fill{transition:none}}
+
+/* AMLPro Trace workspace (S12.21.01, reference 03-trace.jpg) */
+.tv-head .ds-strip{margin:4px 0 12px}
+.tv-head .ds-tabs{margin-bottom:12px}
+.tv-alt>:not(#fcForm):not(.tv-head):not(.tv-panel){display:none!important}
+.tv-panel{min-height:420px}
+.tv-sankey{overflow:auto;border:1px solid var(--line);border-radius:var(--r-md,12px);background:#0e0f11;padding:10px}
+body.light .tv-sankey{background:#fafbfc}
+.tv-sankey svg{width:100%;min-width:760px;height:auto;display:block}
+.tv-band{opacity:.38}.tv-band.in{fill:var(--green)}.tv-band.out{fill:var(--gold,var(--accent))}
+.tv-band:hover{opacity:.62}
+.tv-node{fill:#6b6f78}.tv-centre{fill:var(--gold,var(--accent))}
+.tv-t1{fill:var(--text);font:600 12.5px Inter,system-ui,sans-serif}.tv-t2{fill:var(--muted);font:11.5px Inter,system-ui,sans-serif}
+.tv-link{cursor:pointer}.tv-link:hover .tv-t1,.tv-link:focus .tv-t1{fill:var(--gold-strong,var(--accent));text-decoration:underline}
+.tv-days{display:flex;align-items:flex-end;gap:4px;height:120px;padding:8px 0 22px;overflow-x:auto;border-bottom:1px solid var(--line);margin-bottom:14px}
+.tv-days>div{flex:0 0 26px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative}
+.tv-days span{display:block;width:16px;background:var(--gold,var(--accent));border-radius:3px 3px 0 0;opacity:.85}
+.tv-days small{position:absolute;bottom:-18px;font-size:10px;color:var(--muted);white-space:nowrap}
+.tv-events{list-style:none;margin:0;padding:6px 0 14px;display:flex;gap:0;overflow-x:auto;position:relative}
+.tv-events:before{content:"";position:absolute;left:0;right:0;top:16px;height:2px;background:var(--gold-line,var(--line))}
+.tv-events li{flex:0 0 170px;position:relative;padding-top:28px}
+.tv-events li:before{content:"";position:absolute;left:12px;top:10px;width:12px;height:12px;border-radius:50%;background:var(--panel);border:2px solid var(--gold,var(--accent))}
+.tv-ev{all:unset;display:grid;gap:2px;cursor:pointer;padding:4px 8px;border-radius:8px;font-size:12px;box-sizing:border-box;max-width:100%}
+.tv-ev:hover,.tv-ev:focus-visible{background:var(--gold-soft,#fff4ec);outline:1px solid var(--gold-line,var(--accent))}
+.tv-ev time{color:var(--muted);font-size:11px}.tv-ev .mono{font-size:11px;color:var(--muted)}
+.tv-h4{margin:0 0 12px;font-size:14px}
+/* Canvas surfaces in the enterprise palette (flow.js injects its own brown defaults) */
+body:not(.light) #fcWrap{background:radial-gradient(circle at 50% 40%,rgba(227,178,91,.06),transparent 60%),#0e0f11}
+body:not(.light) #fcPanel{background:var(--panel);border-color:var(--line)}
+body:not(.light) .fcn rect.card{fill:#1b1e22;stroke:#8a6a37}
+body:not(.light) .fcn.risk rect.card{fill:#2a2018}body:not(.light) .fcn.bad rect.card{fill:#3a1a20}
+body:not(.light) .fce rect.lb{fill:#16181b;stroke:#33363d}
+body:not(.light) .fce path.ln{stroke:#b58d4c}
+body:not(.light) #fcLegend,body:not(.light) #fcStatus{background:rgba(14,15,17,.88);color:#c9cbd0}
+body:not(.light) .fc-item{border-bottom-color:var(--line-soft)}
+body:not(.light) .fc-tabs button{background:#1b1e22;border-color:#33363d;color:#c9cbd0}body:not(.light) .fc-tabs button.on{background:var(--gold-soft);color:var(--gold-strong);border-color:var(--gold-line)}
