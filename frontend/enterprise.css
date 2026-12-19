@@ -139,3 +139,57 @@ body:not(.light) #fc3d{background:radial-gradient(circle at 50% 40%,rgba(227,178
 #fcForm.fc-toolbar{background:var(--panel2,#fafbfc);border:1px solid var(--line);border-radius:var(--r-md,12px);padding:10px 12px}
 #fcForm .fc-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;width:100%}
 #fcForm .fc-filters{padding-top:8px;border-top:1px solid var(--line-soft,var(--line))}
+||||||| parent of 7ae68b8a (feat(explorer): wallet dashboard with profile strip, activity, assets, funding, counterparty map and heatmap (S12.21.02))
+
+/* AMLPro Explorer wallet dashboard (S12.21.02, reference 04-explorer.jpg) */
+.xv-dash .ds-strip b{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.xv-score{font-size:22px;font-weight:780;color:var(--gold-strong,var(--accent))}
+.xv-grid{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:16px;margin-bottom:16px}
+.xv-grid.two-col{grid-template-columns:1fr 1.15fr}
+.xv-chart{width:100%;height:auto;display:block}
+.xv-base{stroke:var(--line)}.xv-ax{fill:var(--muted);font:10.5px Inter,system-ui,sans-serif}
+.xv-big{fill:var(--text);font:760 20px Inter,system-ui,sans-serif}
+.xv-mini{font-size:12.5px}.xv-mini td{padding:5px 8px;border-bottom:1px solid var(--line-soft,var(--line))}
+.xv-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px}
+.xv-fund{display:grid;grid-template-columns:1fr 1fr;gap:12px}.xv-fund small{display:block}
+.xv-edge{stroke:var(--gold-line,#c9a15a);opacity:.7}
+.xv-cp circle{fill:#2a2d33;stroke:#6b6f78;stroke-width:2}.xv-cp.lab circle{fill:rgba(227,178,91,.18);stroke:#e3b25b}.xv-cp.bad circle{fill:rgba(240,106,106,.2);stroke:#f06a6a}
+.xv-centre{fill:var(--gold,#e3b25b)}.xv-lbl{fill:var(--text);font:600 11px Inter,system-ui,sans-serif}.xv-n{fill:var(--text);font:700 10.5px Inter,system-ui,sans-serif}.xv-n.dark{fill:#17120a}
+.xv-heat{border-collapse:separate;border-spacing:2px;width:100%;table-layout:fixed}
+.xv-heat th{font-size:10px;color:var(--muted);font-weight:500;padding:0;background:none;border:0;text-align:center}
+.xv-heat tbody th{text-align:left;width:34px}
+.xv-heat td{height:15px;padding:0;border:0;border-radius:2px;background:rgba(227,178,91,var(--v));box-shadow:inset 0 0 0 1px rgba(255,255,255,.04)}
+body.light .xv-heat td{background:rgba(232,89,12,var(--v))}
+.xv-heat tr:hover td{background:rgba(227,178,91,var(--v))}
+@media(max-width:1100px){.xv-grid,.xv-grid.two-col{grid-template-columns:1fr}}
+
+/* Primary tool dashboards (dashboards.js): Command Centre, Monitor, Risk, Cases, DeFi, OSINT, Assistant */
+.dash{margin-bottom:18px}
+.dash-title h2{margin:0 0 4px;font-size:22px;letter-spacing:-.3px}.dash-title{margin-bottom:12px}
+.dash-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:16px}
+.dash-action{display:flex;align-items:center;gap:12px;padding:12px 16px;border:1px solid var(--gold-line,var(--accent));border-radius:var(--r-md,12px);color:var(--text);text-decoration:none;font-weight:650;background:var(--panel)}
+.dash-action svg{width:20px;height:20px;color:var(--gold,var(--accent))}.dash-action span:nth-child(2){flex:1}
+.dash-action:hover{background:var(--gold-soft,#fff4ec)}
+a.ds-kpi{color:inherit;text-decoration:none}a.ds-kpi:hover{border-color:var(--gold-line,var(--accent))}
+.ds-kpi-value{display:block}.ds-kpi-label,.ds-kpi-note{display:block}
+.dash-grid3{display:grid;grid-template-columns:1.4fr 1fr 1.1fr;gap:16px}
+.dash-grid3.assistant{grid-template-columns:1fr 1.3fr 1fr}
+.dash-nets{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.dash-net{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 12px;border:1px solid var(--line);border-radius:var(--r-sm,8px);background:var(--panel2)}
+.dash-queue{display:grid;gap:8px}
+.dash-q{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:9px 10px;border:1px solid var(--line);border-radius:var(--r-sm,8px);background:var(--panel2)}
+.dash-kanban{display:grid;grid-template-columns:repeat(4,minmax(220px,1fr));gap:12px;overflow-x:auto}
+.dash-col{background:var(--panel2);border:1px solid var(--line);border-radius:var(--r-md,12px);padding:10px;display:grid;gap:8px;align-content:start;min-height:160px}
+.dash-col-head{display:flex;justify-content:space-between;align-items:center;padding:2px 4px 6px}
+.dash-card{all:unset;box-sizing:border-box;display:grid;gap:5px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-sm,8px);background:var(--panel);cursor:pointer;font-size:12.5px;width:100%}
+.dash-card:hover,.dash-card:focus-visible{border-color:var(--gold-line,var(--accent));outline:none;box-shadow:0 0 0 2px var(--gold-soft,#fff4ec)}
+.dash-card-top{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.dash-tasks{display:grid;gap:8px}
+.dash-task{display:grid;grid-template-columns:22px 1fr auto;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-sm,8px);color:var(--text);text-decoration:none}
+.dash-task svg{width:18px;height:18px;color:var(--gold,var(--accent))}.dash-task .hint{display:block}
+.dash-task:hover{border-color:var(--gold-line,var(--accent));background:var(--gold-soft,#fff4ec)}
+button.link{background:none;border:0;padding:0;font:inherit;cursor:pointer}
+@media(max-width:1100px){.dash-grid3,.dash-grid3.assistant{grid-template-columns:1fr}.dash-kanban{grid-template-columns:repeat(4,minmax(240px,1fr))}}
+/* Central intelligence in the enterprise palette */
+body:not(.light) .ci{--ci-gold:#e3b25b;--ci-gold-2:#f0c46e;--ci-panel:#15171a;--ci-panel-2:#1b1e22;--ci-line:#2b2e34;--ci-mute:#a3a6ad}
+.ci-kpi:first-child{border-color:var(--ci-gold)}

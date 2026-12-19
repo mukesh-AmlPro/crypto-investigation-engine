@@ -1,0 +1,192 @@
+// AMLPro primary dashboards (S12.21, design references docs/design/references 02, 05-10).
+// One dashboard band at the top of each tool page, built only from existing APIs the page already uses:
+//   Command Centre (#overview)  GET /api/v1/home, /api/v1/chains, /api/v1/admin/central-intel/overview (Super Admin only)
+//   Monitor (#watchlist)        GET /api/v1/monitoring/alerts, /api/v1/monitoring/status, /api/v1/workspace/watchlist
+//   Risk (#screen)              GET /api/v1/intel/screen/queue, /api/v1/intel/sanctions/status
+//   Cases (#cases)              GET /api/v1/cases (kanban by status; a card opens the existing case view)
+//   DeFi (#safe)                GET /api/v1/intel/safe/watches
+//   OSINT (#osint)              GET /api/v1/osint/domain-watches
+//   Assistant (#assistant)      GET /api/v1/home, /api/v1/case-ai/status; every task opens the real tool
+// Nothing is estimated; empty data shows guidance. Existing panels below each band are unchanged.
+'use strict';
+(function () {
+  const e = s => escapeHtml(s);
+  const num = v => (v === null || v === undefined || v === '') ? '—' : Number(v).toLocaleString('en-IN');
+  const SEV = [['critical', 'Critical', '#f06a6a'], ['high', 'High', '#f6a36a'], ['medium', 'Medium', '#e3b25b'], ['low', 'Low', '#4cc38a']];
+  const ICON = {
+    shield: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>',
+    flow: '<circle cx="6" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M6 9v3a6 6 0 0 0 6 6h3"/>',
+    folder: '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
+    db: '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/>',
+    bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+    eye: '<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
+    clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+    tag: '<path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z"/><circle cx="7.5" cy="7.5" r=".5"/>',
+    alert: '<path d="m21.7 18-8-14a2 2 0 0 0-3.5 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+    globe: '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>',
+    layers: '<path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>',
+    check: '<path d="M20 6 9 17l-5-5"/>',
+    spark: '<path d="M9.94 15.5A2 2 0 0 0 8.5 14.06l-6.14-1.58a.5.5 0 0 1 0-.96L8.5 9.94A2 2 0 0 0 9.94 8.5l1.58-6.14a.5.5 0 0 1 .96 0L14.06 8.5A2 2 0 0 0 15.5 9.94l6.14 1.58a.5.5 0 0 1 0 .96L15.5 14.06a2 2 0 0 0-1.44 1.44l-1.58 6.14a.5.5 0 0 1-.96 0z"/>',
+  };
+  const icon = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICON[k] || ''}</svg>`;
+  const kpi = (ic, label, value, note = '', opts = {}) => `<${opts.href ? `a href="${e(opts.href)}"` : 'div'} class="ds-kpi${opts.primary ? ' is-primary' : ''}">` +
+    `<span class="ds-kpi-icon">${icon(ic)}</span><span><span class="ds-kpi-label">${e(label)}</span><span class="ds-kpi-value">${e(value)}</span>` +
+    `${note ? `<span class="ds-kpi-note">${note}</span>` : ''}</span></${opts.href ? 'a' : 'div'}>`;
+  function donut(segs, centre, sub) {
+    const tot = segs.reduce((s, x) => s + x.v, 0);
+    if (!tot) return '<div class="ds-empty">Nothing to chart yet.</div>';
+    const R = 52, C = 2 * Math.PI * R; let acc = 0;
+    const arcs = segs.filter(x => x.v).map(x => { const l = x.v / tot * C; const s = `<circle r="${R}" cx="70" cy="70" fill="none" stroke="${x.c}" stroke-width="18" stroke-dasharray="${l} ${C - l}" stroke-dashoffset="${-acc}" transform="rotate(-90 70 70)"><title>${e(x.l)}: ${x.v}</title></circle>`; acc += l; return s; }).join('');
+    return `<div class="ds-donut"><svg width="140" height="140" role="img" aria-label="${e(sub)}: ${segs.map(x => `${x.l} ${x.v}`).join(', ')}">${arcs}<text x="70" y="70" text-anchor="middle" class="xv-big">${e(centre)}</text><text x="70" y="88" text-anchor="middle" class="xv-ax">${e(sub)}</text></svg>` +
+      `<table class="xv-mini"><tbody>${segs.map(x => `<tr><td><i class="xv-dot" style="background:${x.c}"></i>${e(x.l)}</td><td>${num(x.v)}</td><td>${tot ? (x.v / tot * 100).toFixed(0) + '%' : ''}</td></tr>`).join('')}</tbody></table></div>`;
+  }
+  const bars = rows => rows.length ? `<div class="ds-bars">${rows.map(([l, v, max, c]) => `<div class="ds-bar"><span>${e(l)}</span><div class="ds-bar-track"><div class="ds-bar-fill" style="width:${max ? v / max * 100 : 0}%${c ? ';background:' + c : ''}"></div></div><span class="ds-bar-value">${num(v)}</span></div>`).join('')}</div>` : '<div class="ds-empty">Nothing to chart yet.</div>';
+  const panel = (title, body, cls = '', head = '') => `<div class="card ${cls}"><div class="ds-panel-head"><h3>${title}</h3>${head}</div>${body}</div>`;
+  const ago = iso => { if (!iso) return 'never'; const m = Math.round((Date.now() - Date.parse(iso)) / 60000); return isNaN(m) ? '—' : m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
+  const isAdmin = () => typeof signedInUser !== 'undefined' && signedInUser && signedInUser.role === 'super_admin';
+  const settle = p => p.then(v => v, () => null);
+
+  function stackedDays(items, days) {
+    const today = new Date(); const keys = [];
+    for (let i = days - 1; i >= 0; i--) { const d = new Date(today); d.setUTCDate(d.getUTCDate() - i); keys.push(d.toISOString().slice(0, 10)); }
+    const m = Object.fromEntries(keys.map(k => [k, {critical: 0, high: 0, medium: 0, low: 0}]));
+    for (const a of items) { const k = (a.created_at || '').slice(0, 10); if (m[k] && m[k][a.severity] !== undefined) m[k][a.severity]++; }
+    const mx = Math.max(1, ...keys.map(k => Object.values(m[k]).reduce((s, v) => s + v, 0)));
+    const W = 560, H = 180, step = (W - 40) / keys.length, bw = Math.min(26, step - 6);
+    const g = keys.map((k, i) => { let y = H - 24; return SEV.slice().reverse().map(([s, l, c]) => { const h = m[k][s] / mx * (H - 44); y -= h; return h ? `<rect x="${32 + i * step}" y="${y}" width="${bw}" height="${h}" fill="${c}"><title>${k} ${l}: ${m[k][s]}</title></rect>` : ''; }).join(''); }).join('');
+    const ticks = keys.map((k, i) => i % Math.ceil(keys.length / 7) ? '' : `<text x="${32 + i * step}" y="${H - 6}" class="xv-ax">${e(k.slice(5))}</text>`).join('');
+    return `<svg viewBox="0 0 ${W} ${H}" class="xv-chart" role="img" aria-label="Alerts created per day by severity, last ${days} days"><line x1="28" x2="${W}" y1="${H - 24}" y2="${H - 24}" class="xv-base"></line>${g}${ticks}<text x="0" y="14" class="xv-ax">${mx} max</text></svg>` +
+      `<div class="ds-legend">${SEV.map(([, l, c]) => `<span><i style="background:${c}"></i>${l}</span>`).join('')}<span>UTC days</span></div>`;
+  }
+
+  const D = {};
+  D.overview = async () => {
+    const [home, chains, ci] = await Promise.all([settle(api('/api/v1/home')), settle(api('/api/v1/chains')), isAdmin() ? settle(api('/api/v1/admin/central-intel/overview')) : null]);
+    const actions = [['shield', 'Screen wallet', '#screen'], ['flow', 'Start trace', '#flow'], ['folder', 'Open case', '#cases']].concat(isAdmin() ? [['db', 'Central intelligence', '#central']] : []);
+    const qa = `<div class="dash-actions" role="group" aria-label="Quick actions">${actions.map(([i, l, h]) => `<a class="dash-action" href="${h}">${icon(i)}<span>${e(l)}</span><span aria-hidden="true">→</span></a>`).join('')}</div>`;
+    let tiles;
+    if (ci && ci.snapshot) {
+      const s = ci.snapshot, L = s.unique_addresses_by_layer || {};
+      tiles = kpi('db', 'Consolidated unique addresses', num(s.consolidated_unique_addresses), `Recount ${e(ago(s.computed_at))}`, {primary: true, href: '#central'}) +
+        kpi('layers', 'MBAL valid addresses', num(L.unverified), 'Unverified intelligence') + kpi('db', 'BitcoinHeist observations', num(L.research), 'Research only') +
+        kpi('tag', 'Attributed label addresses', num(L.labels), 'Source counts may overlap');
+    } else {
+      const sev = (home && home.open_alerts_by_severity) || {}, cs = (home && home.cases_by_status) || {};
+      const live = chains ? chains.networks.filter(n => n.runtime_status === 'LIVE').length : null;
+      tiles = kpi('bell', 'Open alerts', num(Object.values(sev).reduce((a, b) => a + b, 0)), '', {primary: true, href: '#watchlist'}) +
+        kpi('folder', 'Open cases', num(Object.entries(cs).filter(([k]) => k !== 'closed').reduce((a, [, v]) => a + v, 0)), '', {href: '#cases'}) +
+        kpi('check', 'Your open tasks', num(home && home.my_open_tasks), home && home.my_overdue_tasks ? `${num(home.my_overdue_tasks)} overdue` : '') +
+        kpi('globe', 'Live networks', live === null ? '—' : num(live), chains ? `of ${num(chains.count)} supported` : '', {href: '#networks'});
+    }
+    const sev = (home && home.open_alerts_by_severity) || {};
+    const risk = donut(SEV.map(([k, l, c]) => ({l, v: sev[k] || 0, c})), num(Object.values(sev).reduce((a, b) => a + b, 0)), 'open alerts');
+    const rc = (home && home.recent_cases) || [];
+    const recent = rc.length ? `<div class="tablewrap"><table><thead><tr><th>Case</th><th>Title</th><th>Priority</th><th>Status</th><th>Updated</th></tr></thead><tbody>${rc.map(c =>
+      `<tr><td><button type="button" class="link dash-case" data-dash-case="${e(c.id)}">${e(String(c.id).slice(0, 8))}</button></td><td>${e(c.title)}</td><td><span class="${badgeClass(cap(c.priority))}">${e(cap(c.priority))}</span></td><td>${e(String(c.status).replace(/_/g, ' '))}</td><td>${e(fmtTime(c.updated_at))}</td></tr>`).join('')}</tbody></table></div>`
+      : '<div class="ds-empty">No cases yet. <a class="link" href="#cases">Open a case</a>.</div>';
+    const nets = chains ? chains.networks.slice().sort((a, b) => (b.runtime_status === 'LIVE') - (a.runtime_status === 'LIVE')).slice(0, 12) : [];
+    const cov = nets.length ? `<div class="dash-nets">${nets.map(n => `<div class="dash-net"><span>${e(n.name)}${n.symbol ? ` <small class="hint">${e(n.symbol)}</small>` : ''}</span>${n.runtime_status === 'LIVE' ? '<span class="badge b-ok">Live</span>' : `<span class="badge">${e(String(n.runtime_status || 'Not verified').toLowerCase().replace(/_/g, ' '))}</span>`}</div>`).join('')}</div><p class="hint"><a class="link" href="#networks">All ${num(chains.count)} networks</a> · Live = verified against the public source.</p>` : '<div class="ds-empty">Network list unavailable.</div>';
+    return `<div class="dash-title"><h2>Investigation Command Centre</h2></div>${qa}<div class="ds-kpis">${tiles}</div>` +
+      `<div class="xv-grid two-col">${panel('Recent investigations', recent, '', '<a class="link" href="#cases">View all</a>')}${panel('Open alerts by severity', risk)}</div>` +
+      `<div class="mt">${panel('Supported network coverage', cov)}</div>`;
+  };
+  const cap = s => String(s || '').replace(/^./, c => c.toUpperCase());
+
+  D.watchlist = async () => {
+    const [al, st, wl] = await Promise.all([settle(api('/api/v1/monitoring/alerts?limit=500')), settle(api('/api/v1/monitoring/status')), settle(api('/api/v1/workspace/watchlist'))]);
+    const items = (al && al.items) || [], counts = (al && al.counts) || {};
+    const live = items.filter(a => a.status !== 'resolved');
+    const tiles = kpi('eye', 'Monitored wallets', num(wl ? (wl.items || []).length : null), '', {primary: true}) +
+      kpi('bell', 'Open alerts', num(counts.open || 0)) + kpi('check', 'Acknowledged (in review)', num(counts.acknowledged || 0)) +
+      kpi('clock', 'Last monitoring run', st ? ago(st.last_run_at) : '—', st ? `${st.background_job ? `every ${num(st.interval_minutes)} min` : 'background job off'} · ${e(st.real_time ? 'real time' : 'polling')}` : '');
+    const urgent = live.filter(a => a.severity === 'critical' || a.severity === 'high').slice(0, 5);
+    const queue = urgent.length ? `<div class="dash-queue">${urgent.map(a => `<div class="dash-q"><span class="${badgeClass(cap(a.severity))}">${e(cap(a.severity))}</span><span><b>${e(a.title || 'Alert')}</b><br><span class="hint mono">${e(a.network)} · ${e(short(a.address))}</span></span><span class="hint">${e(ago(a.created_at))}</span></div>`).join('')}</div>`
+      : '<div class="ds-empty">No open critical or high alerts.</div>';
+    return `<div class="ds-kpis">${tiles}</div><div class="dash-grid3">${panel('Alert activity (last 14 days)', stackedDays(items, 14))}` +
+      panel('Open alert severity', donut(SEV.map(([k, l, c]) => ({l, v: live.filter(a => a.severity === k).length, c})), num(live.length), 'open + in review')) +
+      panel('Urgent review queue', queue, '', '<button type="button" class="link" data-dash-scroll="monStatus">All alerts</button>') + '</div>' +
+      (al && al.has_more ? '<p class="hint">Charts use the latest 500 alerts.</p>' : '');
+  };
+
+  D.screen = async () => {
+    const [q, s] = await Promise.all([settle(api('/api/v1/intel/screen/queue?state=needs_review&limit=1&offset=0')), settle(api('/api/v1/intel/sanctions/status'))]);
+    const c = (q && q.counts) || {};
+    const segs = [{l: 'Need review', v: +c.needs_review || 0, c: '#f6a36a'}, {l: 'Escalated', v: +c.escalated || 0, c: '#f06a6a'}, {l: 'Reviewed', v: +c.reviewed || 0, c: '#4cc38a'}, {l: 'No finding', v: +c.no_finding || 0, c: '#6b6f78'}];
+    const tiles = kpi('alert', 'Need review', num(c.needs_review), '<button type="button" class="link" data-dash-scroll="sqCard">Open the queue</button>', {primary: true}) + kpi('shield', 'Escalated', num(c.escalated)) +
+      kpi('check', 'Reviewed', num(c.reviewed)) + kpi('db', 'Sanctioned addresses screened against', s && s.last_successful_update ? num(s.active_addresses) : 'Not loaded', s && s.last_successful_update ? `List synced ${e(ago(s.last_successful_update))}` : '');
+    return `<div class="ds-kpis">${tiles}</div><div class="xv-grid two-col">${panel('Screening outcomes', donut(segs, num(segs.reduce((a, x) => a + x.v, 0)), 'screened'))}` +
+      panel('How risk is decided', '<div class="ds-timeline"><div><b>Exact match</b><br><span class="hint">Address checked against the official sanctions lists and your watchlists.</span></div><div><b>Exposure</b><br><span class="hint">Direct and indirect counterparties with sanctioned or high-risk labels.</span></div><div><b>Model factors</b><br><span class="hint">Behaviour, attribution and data coverage, each shown with its weight on the wallet page.</span></div><div class="pending"><b>Analyst decision</b><br><span class="hint">A person reviews every finding; scores are leads, never proof.</span></div></div>') + '</div>';
+  };
+
+  const CASE_COLS = [['open', 'Open'], ['in_progress', 'In progress'], ['pending_review', 'Pending review'], ['closed', 'Closed']];
+  D.cases = async () => {
+    const d = await settle(api('/api/v1/cases?limit=100')); const rows = (d && d.items) || [];
+    const by = k => rows.filter(r => r.status === k);
+    const tiles = CASE_COLS.map(([k, l], i) => kpi(['folder', 'flow', 'eye', 'check'][i], l, num(by(k).length), '', {primary: i === 0})).join('');
+    const board = rows.length ? `<div class="dash-kanban">${CASE_COLS.map(([k, l]) => `<div class="dash-col"><div class="dash-col-head"><b>${e(l)}</b><span class="badge">${by(k).length}</span></div>${by(k).slice(0, 12).map(r =>
+      `<button type="button" class="dash-card" data-dash-case="${e(r.id)}"><span class="dash-card-top"><b class="mono">${e(String(r.id).slice(0, 8))}</b><span class="${badgeClass(cap(r.priority))}">${e(cap(r.priority))}</span></span><span>${e(r.title)}</span>` +
+      `<span class="hint">${r.assigned_to ? e(r.assigned_to) + ' · ' : ''}updated ${e(ago(r.updated_at))}</span>${r.subject_address ? `<span class="hint mono">${e(r.network)} · ${e(short(r.subject_address))}</span>` : ''}</button>`).join('') || '<p class="hint">None</p>'}${by(k).length > 12 ? `<p class="hint">+${by(k).length - 12} more in the table below</p>` : ''}</div>`).join('')}</div>`
+      : '<div class="ds-empty">No cases yet. Create one with the form below.</div>';
+    return `<div class="ds-kpis">${tiles}</div>${panel('Case board', board, '', '<span class="hint">Select a case to open it</span>')}`;
+  };
+
+  D.safe = async () => {
+    const d = await settle(api('/api/v1/intel/safe/watches')); const w = (d && d.items) || [];
+    const nets = {}; for (const x of w) nets[x.network] = (nets[x.network] || 0) + 1;
+    const recent = w.filter(x => x.last_checked_at && Date.now() - Date.parse(x.last_checked_at) < 864e5).length;
+    const tiles = kpi('shield', 'Monitored Safes', num(w.length), '', {primary: true}) + kpi('globe', 'Networks', num(Object.keys(nets).length)) +
+      kpi('clock', 'Checked in the last 24 h', num(recent)) + kpi('alert', 'Last check failed', num(w.filter(x => x.last_error).length));
+    const mx = Math.max(0, ...Object.values(nets));
+    return `<div class="ds-kpis">${tiles}</div><div class="xv-grid two-col">${panel('Safes by network', bars(Object.entries(nets).sort((a, b) => b[1] - a[1]).map(([k, v]) => [netName(k), v, mx])))}` +
+      panel('DeFi review workflow', '<div class="ds-timeline"><div><b>Monitor</b><br><span class="hint">Add a Safe below; new proposals, signatures and executions raise alerts.</span></div><div><b>Decode before signing</b><br><span class="hint">Paste a proposal into "Review a proposal before signing" to see what it would do.</span></div><div><b>Decode a transaction</b><br><span class="hint">Swaps, pools and mixers are decoded on each transaction (Explorer → Transaction).</span></div></div>') + '</div>';
+  };
+
+  D.osint = async () => {
+    const d = await settle(api('/api/v1/osint/domain-watches')); const w = (d && d.items) || [];
+    const hrs = (d && d.check_hours) || 24;
+    const fresh = w.filter(x => x.last_checked_at && Date.now() - Date.parse(x.last_checked_at) < hrs * 36e5 * 1.5).length;
+    const tiles = kpi('globe', 'Watched domains', num(w.length), '', {primary: true}) + kpi('clock', `Checked within ${hrs} h`, num(fresh)) +
+      kpi('eye', 'Not checked yet', num(w.filter(x => !x.last_checked_at).length)) + kpi('flow', 'Scam network analysis', 'Open', 'Victim wallets to shared counterparties', {href: '#scam'});
+    const tl = w.length ? `<div class="ds-timeline">${w.slice().sort((a, b) => String(b.last_checked_at || b.created_at).localeCompare(String(a.last_checked_at || a.created_at))).slice(0, 8).map(x =>
+      `<div class="${x.last_checked_at ? '' : 'pending'}"><time>${e(fmtTime(x.last_checked_at || x.created_at))}</time><br><b>${e(x.domain)}</b> <span class="hint">${x.last_checked_at ? 'checked' : 'added, first check pending'}${x.note ? ' · ' + e(x.note) : ''}</span></div>`).join('')}</div>`
+      : '<div class="ds-empty">No watched domains yet. Look up a domain below and choose Watch.</div>';
+    return `<div class="ds-kpis">${tiles}</div>${panel('Domain watch activity', tl)}`;
+  };
+
+  D.assistant = async () => {
+    const [home, st] = await Promise.all([settle(api('/api/v1/home')), settle(api('/api/v1/case-ai/status'))]);
+    const tasks = [['shield', 'Summarise a wallet\'s risk', 'Wallet intelligence shows the risk factors, sanctions, exposure and the assistant\'s evidence-based summary.', '#wallet'],
+      ['flow', 'Trace fund flow and key hops', 'Fund flow canvas with Sankey, timeline and evidence views.', '#flow'],
+      ['layers', 'Find related addresses', 'Auto trace and clustering for the wallet you are investigating.', '#graph'],
+      ['alert', 'Assess exposure to high-risk services', 'Screening with direct and indirect exposure.', '#screen'],
+      ['folder', 'Draft a case summary or report', 'Open a case and use Assistant review; a person approves before anything is final.', '#cases']];
+    const rc = (home && home.recent_cases) || [];
+    const ai = st ? (st.enabled ? 'AI case summaries are on: each case can draft a summary from its evidence, with citations.' : 'AI case summaries are off; the assistant gives rule-based, evidence-cited summaries on wallet and case pages.') : 'Assistant status unavailable.';
+    return `<div class="dash-title"><h2>Investigation Assistant</h2><p class="hint">Evidence-grounded help that cites what it used. Every suggestion is a lead for an analyst, not a conclusion.</p></div>
+      <div class="dash-grid3 assistant">${panel('Recent investigations', rc.length ? `<div class="dash-queue">${rc.map(c => `<button type="button" class="dash-card" data-dash-case="${e(c.id)}"><b>${e(c.title)}</b><span class="hint">${e(String(c.status).replace(/_/g, ' '))} · updated ${e(ago(c.updated_at))}</span></button>`).join('')}</div>` : '<div class="ds-empty">No cases yet.</div>', '', '<a class="link" href="#cases">View all</a>')}
+      ${panel('Common tasks', `<div class="dash-tasks">${tasks.map(([i, l, d, h]) => `<a class="dash-task" href="${h}">${icon(i)}<span><b>${e(l)}</b><span class="hint">${e(d)}</span></span><span aria-hidden="true">›</span></a>`).join('')}</div>`)}
+      ${panel('Coverage and caveats', `<p>${e(ai)}</p><ul class="hint"><li>Answers rest on retrieved on-chain records and the labels shown with their source and confidence.</li><li>Labels are third-party or research data and can be wrong; ownership and intent are never confirmed by the assistant.</li><li>Human approval is required before a report is finalised or shared.</li></ul>`)}</div>`;
+  };
+
+  const last = {};
+  async function render(page) {
+    if (!D[page] || !document.querySelector(`.page[data-page="${page}"].active`)) return;
+    if (last[page] && Date.now() - last[page] < 30000) return; last[page] = Date.now();
+    const sec = document.querySelector(`.page[data-page="${page}"]`);
+    let box = sec.querySelector(':scope > .dash');
+    if (!box) { sec.insertAdjacentHTML('afterbegin', `<div class="dash" id="dash-${page}" aria-live="polite"><div class="ds-empty">Loading dashboard…</div></div>`); box = sec.querySelector(':scope > .dash'); }
+    try { box.innerHTML = await D[page](); } catch (err) { box.innerHTML = `<div class="ds-empty">Dashboard unavailable: ${e(err.message)}</div>`; }
+  }
+  function current() { const p = (location.hash || '#overview').slice(1); return D[p] ? p : null; }
+  document.addEventListener('click', ev => {
+    const sc = ev.target.closest('[data-dash-scroll]');
+    if (sc) { const t = document.getElementById(sc.dataset.dashScroll); if (t) t.closest('.card, section').scrollIntoView({behavior: 'smooth', block: 'start'}); return; }
+    const c = ev.target.closest('[data-dash-case]');
+    if (c && typeof openCase === 'function') { ev.preventDefault(); location.hash = '#cases'; setTimeout(() => openCase(c.dataset.dashCase), 50); }
+  });
+  document.addEventListener('DOMContentLoaded', () => {
+    for (const s of document.querySelectorAll('.page')) new MutationObserver(() => { if (s.classList.contains('active')) render(s.dataset.page); }).observe(s, {attributes: true, attributeFilter: ['class']});
+    const p = current(); if (p) setTimeout(() => render(p), 800);
+  });
+  if (typeof window !== 'undefined') window.__dashboards = {D, render, kpi, donut, bars, stackedDays};
+})();
