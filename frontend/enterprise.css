@@ -139,3 +139,26 @@ body:not(.light) #fc3d{background:radial-gradient(circle at 50% 40%,rgba(227,178
 #fcForm.fc-toolbar{background:var(--panel2,#fafbfc);border:1px solid var(--line);border-radius:var(--r-md,12px);padding:10px 12px}
 #fcForm .fc-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;width:100%}
 #fcForm .fc-filters{padding-top:8px;border-top:1px solid var(--line-soft,var(--line))}
+||||||| parent of 7ae68b8a (feat(explorer): wallet dashboard with profile strip, activity, assets, funding, counterparty map and heatmap (S12.21.02))
+
+/* AMLPro Explorer wallet dashboard (S12.21.02, reference 04-explorer.jpg) */
+.xv-dash .ds-strip b{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.xv-score{font-size:22px;font-weight:780;color:var(--gold-strong,var(--accent))}
+.xv-grid{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:16px;margin-bottom:16px}
+.xv-grid.two-col{grid-template-columns:1fr 1.15fr}
+.xv-chart{width:100%;height:auto;display:block}
+.xv-base{stroke:var(--line)}.xv-ax{fill:var(--muted);font:10.5px Inter,system-ui,sans-serif}
+.xv-big{fill:var(--text);font:760 20px Inter,system-ui,sans-serif}
+.xv-mini{font-size:12.5px}.xv-mini td{padding:5px 8px;border-bottom:1px solid var(--line-soft,var(--line))}
+.xv-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px}
+.xv-fund{display:grid;grid-template-columns:1fr 1fr;gap:12px}.xv-fund small{display:block}
+.xv-edge{stroke:var(--gold-line,#c9a15a);opacity:.7}
+.xv-cp circle{fill:#2a2d33;stroke:#6b6f78;stroke-width:2}.xv-cp.lab circle{fill:rgba(227,178,91,.18);stroke:#e3b25b}.xv-cp.bad circle{fill:rgba(240,106,106,.2);stroke:#f06a6a}
+.xv-centre{fill:var(--gold,#e3b25b)}.xv-lbl{fill:var(--text);font:600 11px Inter,system-ui,sans-serif}.xv-n{fill:var(--text);font:700 10.5px Inter,system-ui,sans-serif}.xv-n.dark{fill:#17120a}
+.xv-heat{border-collapse:separate;border-spacing:2px;width:100%;table-layout:fixed}
+.xv-heat th{font-size:10px;color:var(--muted);font-weight:500;padding:0;background:none;border:0;text-align:center}
+.xv-heat tbody th{text-align:left;width:34px}
+.xv-heat td{height:15px;padding:0;border:0;border-radius:2px;background:rgba(227,178,91,var(--v));box-shadow:inset 0 0 0 1px rgba(255,255,255,.04)}
+body.light .xv-heat td{background:rgba(232,89,12,var(--v))}
+.xv-heat tr:hover td{background:rgba(227,178,91,var(--v))}
+@media(max-width:1100px){.xv-grid,.xv-grid.two-col{grid-template-columns:1fr}}
