@@ -9961,8 +9961,8 @@
             {
               "id": "S12.21.01",
               "title": "AMLPro Trace: feature-level visual transformation (all rows of this tool in the matrix)",
-              "status": "NOT STARTED",
-              "evidence": "",
+              "status": "IN PROGRESS",
+              "evidence": "2026-12-19: frontend/traceviz.js on the fund flow canvas, following 03-trace.jpg: summary strip (network, root, addresses, transfers, value moved per asset, period, flagged), Graph / Sankey / Timeline / Counterparties / Evidence tabs (keyboard arrows), seed- or selection-centred Sankey per asset (assets never summed), per-day volume bars and horizontal event timeline, counterparty table with risk badges and first/last seen, evidence tab with data sources, retrieval window, digest and labelled/sanctioned addresses; every row links back to the graph. Canvas surfaces recoloured to the enterprise palette. Tests: scripts/tests/test_traceviz_ui.cjs",
               "next": "Done only when every applicable feature row for this scope in docs/roadmap/UI_FEATURE_MATRIX.md is at 100% visual completion (functional tests pass and a production Chrome screenshot is reviewed). Design reference: docs/design/references/03-trace.jpg; verify the production screenshot against it before marking complete."
             },
             {
@@ -10412,7 +10412,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 41.62,
     "subtasks": 340,
-    "subtask_weighted_completion_pct": 16.44,
+    "subtask_weighted_completion_pct": 16.53,
     "parent_status_counts": {
       "ACCEPTED": 60,
       "CODE COMPLETE": 76,
@@ -10422,9 +10422,9 @@
     },
     "subtask_status_counts": {
       "CODE COMPLETE": 83,
-      "NOT STARTED": 240,
+      "NOT STARTED": 239,
       "TESTING": 2,
-      "IN PROGRESS": 15
+      "IN PROGRESS": 16
     }
   }
 }
