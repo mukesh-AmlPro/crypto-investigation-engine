@@ -39,7 +39,7 @@ log = logging.getLogger("amlpro.backup")
 router = APIRouter(prefix="/api/v1/admin/backups", tags=["Backups (Super Admin)"])
 NAME_RE = re.compile(r"^amlpro-backup-\d{8}T\d{6,12}Z$")
 DRILL_FILE = "last_restore_drill.json"
-KEY_TABLES = ("users", "cases", "audit_log", "investigations", "monitor_alerts")
+KEY_TABLES = ("users", "cases", "audit_log", "investigations", "monitor_alerts", "mbal_labels")
 
 
 def backup_dir() -> Path:
@@ -172,6 +172,27 @@ def backup_and_drill() -> dict:
     drill = restore_drill(target)
     removed = prune(folder)
     return {"backup": target.name, "drill": drill, "pruned": removed}
+
+
+def backup_time(path: Path) -> datetime | None:
+    m = re.match(r"amlpro-backup-(\d{8}T\d{6})\d*Z$", path.name)
+    return datetime.strptime(m.group(1), "%Y%m%dT%H%M%S").replace(tzinfo=timezone.utc) if m else None
+
+
+def drill_latest_since(since: datetime, table: str, expected_rows: int) -> dict | None:
+    """Re-drill the newest backup if it was written after `since`; return the drill only when it passed and the
+    restored copy holds exactly `expected_rows` rows of `table`. Lets a caller rely on an existing fresh backup
+    instead of writing a second full copy when the volume has no room for one."""
+    existing = backups()
+    if not existing:
+        return None
+    t = backup_time(existing[0])
+    if t is None or t < since:
+        return None
+    drill = restore_drill(existing[0])
+    if drill.get("passed") and drill.get("rows", {}).get(table) == expected_rows:
+        return {"backup": existing[0].name, "drill": drill, "pruned": [], "reused": True}
+    return None
 
 
 ERROR_FILE = "last-backup-error.json"
