@@ -9944,89 +9944,89 @@
         },
         {
           "id": "S12.21",
-          "title": "AMLPro Enterprise UI/UX transformation: feature-level visual transformation of all eight tools (owner orders 2026-12-19 11:18 and 12:07)",
+          "title": "AMLPro Enterprise UI/UX transformation: feature-level visual transformation of all eight tools (owner orders 2026-12-19 11:18, 12:07 and 12:58)",
           "status": "IN PROGRESS",
           "wave": "v2",
           "priority": "P1",
           "next": "Mapping done (docs/roadmap/UI_FEATURE_MATRIX.md, 382 features). Execute sequentially: design system, then tool by tool; update docs/roadmap/ui_visual_progress.json with screenshot evidence per feature; the milestone completes only when every applicable row is 100%.",
-          "evidence": "Owner instruction 2026-12-19 11:18: redesign every page of the eight tools into a premium black, gold and charcoal enterprise interface with KPI cards, charts, network graphs, expandable navigation, professional tables, tool dashboards and a Super Admin command centre, preserving all backend behaviour, security and permissions. 2026-12-19 12:07: feature-level tracker generated from every S3-S10 item and subtask (existing and planned) by scripts/ui_feature_matrix.py into docs/roadmap/UI_FEATURE_MATRIX.md and ui_feature_matrix.json: tool, workspace sub-tab, feature, functional status, visualisation, interactive controls, backend data source, visual completion %, functional and visual acceptance; per-page subtasks replaced by tool-wise subtasks so nothing is tracked twice.",
+          "evidence": "Owner instruction 2026-12-19 11:18: redesign every page of the eight tools into a premium black, gold and charcoal enterprise interface with KPI cards, charts, network graphs, expandable navigation, professional tables, tool dashboards and a Super Admin command centre, preserving all backend behaviour, security and permissions. 2026-12-19 12:07: feature-level tracker generated from every S3-S10 item and subtask (existing and planned) by scripts/ui_feature_matrix.py into docs/roadmap/UI_FEATURE_MATRIX.md and ui_feature_matrix.json: tool, workspace sub-tab, feature, functional status, visualisation, interactive controls, backend data source, visual completion %, functional and visual acceptance; per-page subtasks replaced by tool-wise subtasks so nothing is tracked twice. 2026-12-19 12:58: owner supplied 'AMLPro Complete Visual Design References' (11 pages) as the primary design inspiration; stored as docs/design/references/*.jpg with per-page component lists in docs/design/README.md; every matrix row now names its reference page and visual acceptance requires a production screenshot compared with it (same or better quality, live data only, no example values or rights badges copied).",
           "subtasks": [
             {
               "id": "S12.21.00",
               "title": "Design system: black, gold and charcoal tokens, typography, cards, KPI tiles, tabs, advanced tables, chart palette, focus states",
               "status": "NOT STARTED",
               "evidence": "",
-              "next": "Shared stylesheet and components used by every tool; reference images followed"
+              "next": "Shared stylesheet and components used by every tool; reference images followed. Design reference: docs/design/references/all pages (shared tokens, sidebar, top search, tabs, KPI tiles, badges, tables); verify the production screenshot against it before marking complete."
             },
             {
               "id": "S12.21.01",
               "title": "AMLPro Trace: feature-level visual transformation (all rows of this tool in the matrix)",
               "status": "NOT STARTED",
               "evidence": "",
-              "next": "Done only when every applicable feature row for this scope in docs/roadmap/UI_FEATURE_MATRIX.md is at 100% visual completion (functional tests pass and a production Chrome screenshot is reviewed)"
+              "next": "Done only when every applicable feature row for this scope in docs/roadmap/UI_FEATURE_MATRIX.md is at 100% visual completion (functional tests pass and a production Chrome screenshot is reviewed). Design reference: docs/design/references/03-trace.jpg; verify the production screenshot against it before marking complete."
             },
             {
               "id": "S12.21.02",
               "title": "AMLPro Explorer: feature-level visual transformation (all rows of this tool in the matrix)",
               "status": "NOT STARTED",
               "evidence": "",
-              "next": "Done only when every applicable feature row for this scope in docs/roadmap/UI_FEATURE_MATRIX.md is at 100% visual completion (functional tests pass and a production Chrome screenshot is reviewed)"
+              "next": "Done only when every applicable feature row for this scope in docs/roadmap/UI_FEATURE_MATRIX.md is at 100% visual completion (functional tests pass and a production Chrome screenshot is reviewed). Design reference: docs/design/references/04-explorer.jpg; verify the production screenshot against it before marking complete."
             },
             {
               "id": "S12.21.03",
               "title": "AMLPro DeFi: feature-level visual transformation (all rows of this tool in the matrix)",
               "status": "NOT STARTED",
               "evidence": "",
-              "next": "Done only when every applicable feature row for this scope in docs/roadmap/UI_FEATURE_MATRIX.md is at 100% visual completion (functional tests pass and a production Chrome screenshot is reviewed)"
+              "next": "Done only when every applicable feature row for this scope in docs/roadmap/UI_FEATURE_MATRIX.md is at 100% visual completion (functional tests pass and a production Chrome screenshot is reviewed). Design reference: docs/design/references/05-defi.jpg; verify the production screenshot against it before marking complete."
             },
             {
               "id": "S12.21.04",
               "title": "AMLPro Monitor: feature-level visual transformation (all rows of this tool in the matrix)",
               "status": "NOT STARTED",
               "evidence": "",
-              "next": "Done only when every applicable feature row for this scope in docs/roadmap/UI_FEATURE_MATRIX.md is at 100% visual completion (functional tests pass and a production Chrome screenshot is reviewed)"
+              "next": "Done only when every applicable feature row for this scope in docs/roadmap/UI_FEATURE_MATRIX.md is at 100% visual completion (functional tests pass and a production Chrome screenshot is reviewed). Design reference: docs/design/references/06-monitor.jpg; verify the production screenshot against it before marking complete."
             },
             {
               "id": "S12.21.05",
               "title": "AMLPro Risk: feature-level visual transformation (all rows of this tool in the matrix)",
               "status": "NOT STARTED",
               "evidence": "",
-              "next": "Done only when every applicable feature row for this scope in docs/roadmap/UI_FEATURE_MATRIX.md is at 100% visual completion (functional tests pass and a production Chrome screenshot is reviewed)"
+              "next": "Done only when every applicable feature row for this scope in docs/roadmap/UI_FEATURE_MATRIX.md is at 100% visual completion (functional tests pass and a production Chrome screenshot is reviewed). Design reference: docs/design/references/07-risk.jpg; verify the production screenshot against it before marking complete."
             },
             {
               "id": "S12.21.06",
               "title": "AMLPro Cases: feature-level visual transformation (all rows of this tool in the matrix)",
               "status": "NOT STARTED",
               "evidence": "",
-              "next": "Done only when every applicable feature row for this scope in docs/roadmap/UI_FEATURE_MATRIX.md is at 100% visual completion (functional tests pass and a production Chrome screenshot is reviewed)"
+              "next": "Done only when every applicable feature row for this scope in docs/roadmap/UI_FEATURE_MATRIX.md is at 100% visual completion (functional tests pass and a production Chrome screenshot is reviewed). Design reference: docs/design/references/08-cases.jpg; verify the production screenshot against it before marking complete."
             },
             {
               "id": "S12.21.07",
               "title": "AMLPro Assistant: feature-level visual transformation (all rows of this tool in the matrix)",
               "status": "NOT STARTED",
               "evidence": "",
-              "next": "Done only when every applicable feature row for this scope in docs/roadmap/UI_FEATURE_MATRIX.md is at 100% visual completion (functional tests pass and a production Chrome screenshot is reviewed)"
+              "next": "Done only when every applicable feature row for this scope in docs/roadmap/UI_FEATURE_MATRIX.md is at 100% visual completion (functional tests pass and a production Chrome screenshot is reviewed). Design reference: docs/design/references/09-assistant.jpg; verify the production screenshot against it before marking complete."
             },
             {
               "id": "S12.21.08",
               "title": "AMLPro OSINT: feature-level visual transformation (all rows of this tool in the matrix)",
               "status": "NOT STARTED",
               "evidence": "",
-              "next": "Done only when every applicable feature row for this scope in docs/roadmap/UI_FEATURE_MATRIX.md is at 100% visual completion (functional tests pass and a production Chrome screenshot is reviewed)"
+              "next": "Done only when every applicable feature row for this scope in docs/roadmap/UI_FEATURE_MATRIX.md is at 100% visual completion (functional tests pass and a production Chrome screenshot is reviewed). Design reference: docs/design/references/10-osint.jpg; verify the production screenshot against it before marking complete."
             },
             {
               "id": "S12.21.09",
               "title": "Platform pages: Overview, Central intelligence, Control centre, Network centre, Data transparency, Account security, Audit trail, Users, Analytics, public website, login",
               "status": "NOT STARTED",
               "evidence": "",
-              "next": "Same visual acceptance as the tool rows; screenshot evidence per page"
+              "next": "Same visual acceptance as the tool rows; screenshot evidence per page. Design reference: docs/design/references/02-command-centre.jpg and 11-central-intelligence.jpg; verify the production screenshot against it before marking complete."
             },
             {
               "id": "S12.21.10",
               "title": "Unified Super Admin command centre (one entry point to central intelligence, users, plans, backups, datasets and platform health)",
               "status": "NOT STARTED",
               "evidence": "",
-              "next": "Live production figures only; Super Admin role enforced on every panel"
+              "next": "Live production figures only; Super Admin role enforced on every panel. Design reference: docs/design/references/02-command-centre.jpg and 11-central-intelligence.jpg; verify the production screenshot against it before marking complete."
             }
           ]
         }
