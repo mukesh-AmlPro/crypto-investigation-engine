@@ -201,3 +201,78 @@ class _replay:
 
     def __exit__(self, *exc):
         return False
+
+
+# ---- Full import (owner order 2026-12-19 10:01) ----------------------------------------------------------------------
+@router.post("/import")
+def start_import(user=Depends(require_roles(SUPER_ADMIN))):
+    """Start, or resume from the last checkpoint, the full MBAL import in the background."""
+    from app.intel import mbal_import as mi
+    p = staged_path()
+    st = mi.state()
+    if st["status"] in ("verified", "finalized"):
+        return {"started": False, "state": st}
+    if not p.exists():
+        raise HTTPException(status_code=404, detail="Nothing staged: fetch from Kaggle or upload the zip first")
+    started = mi.start_background(p)
+    audit.record_standalone("dataset.mbal_import_started", actor=user, target_type="dataset", target_id="mbal",
+                            details={"resume_from_row": st.get("rows_done", 0), "started": started})
+    return {"started": started, "already_running": not started, "resume_from_row": st.get("rows_done", 0)}
+
+
+@router.get("/import-status")
+def import_status(user=Depends(require_roles(SUPER_ADMIN))):
+    from app.intel import mbal_import as mi
+    st = mi.state()
+    st["thread_running"] = mi.running()
+    st["staged_zip_present"] = staged_path().exists()
+    st["free_bytes"] = _free()
+    st["database_bytes"] = database_path().stat().st_size if database_path().exists() else None
+    return st
+
+
+@router.post("/verify")
+def verify_import(user=Depends(require_roles(SUPER_ADMIN))):
+    from app.intel import mbal_import as mi
+    st = mi.state()
+    if st["status"] not in ("imported", "verified"):
+        raise HTTPException(status_code=409, detail=f"Import is '{st['status']}'; verify runs after the import finishes")
+    return mi.verify()
+
+
+@router.post("/finalize")
+def finalize_import(user=Depends(require_roles(SUPER_ADMIN))):
+    """Owner instruction 9: delete the zip only after verification passed and a backup restore drill passed."""
+    import json as _json
+    from app import backup_ops
+    from app.db import connect
+    from app.intel import mbal_import as mi
+    st = mi.state()
+    if st["status"] != "verified" or not (st.get("verification") or {}).get("passed"):
+        raise HTTPException(status_code=409, detail="Verification has not passed; the zip is kept")
+    try:
+        result = backup_ops.backup_and_drill()
+    except backup_ops.BackupSpaceLimit as exc:
+        raise HTTPException(status_code=507, detail=f"No backup could be written, so the zip is kept: {exc}")
+    if not result["drill"].get("passed"):
+        raise HTTPException(status_code=500, detail="The backup restore drill did not pass; the zip is kept")
+    p = staged_path()
+    p.unlink(missing_ok=True)
+    fin = {"finalized_at": mi.now(), "backup": result["backup"], "drill_passed": True, "drill_rows": result["drill"].get("rows"),
+           "zip_deleted": True}
+    with connect() as db:
+        db.execute("UPDATE mbal_import_state SET status='finalized', finalized_json=?, updated_at=? WHERE id=1",
+                   (_json.dumps(fin), mi.now()))
+    audit.record_standalone("dataset.mbal_finalized", actor=user, target_type="dataset", target_id="mbal", details=fin)
+    return fin
+
+
+def resume_on_startup():
+    """Continue an interrupted import after a restart or redeploy."""
+    from app.intel import mbal_import as mi
+    try:
+        st = mi.state()
+        if st["status"] in ("running", "paused") and staged_path().exists():
+            mi.start_background(staged_path())
+    except Exception:
+        pass

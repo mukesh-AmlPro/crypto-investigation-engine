@@ -170,6 +170,8 @@ async def build_profile(network: str, address: str, pages: int = 2, tenant_id: s
         workspace_policy = current_policy(db, tenant_id)
         from app.intel.entity_groups import groups_for
         entity_groups = groups_for(db, tenant_id, network, a)
+        from app.intel.mbal_import import lookup as mbal_lookup
+        mbal_labels = mbal_lookup(db, network, a)
         incident_matches = incidents.accepted_for_address(db, network, a) + incidents.accepted_for_addresses(db, network, cp_addrs, limit=50)
         incident_matches = list({m["id"]: m for m in incident_matches}.values())
     direct = [{"address": cp, "classification": s["classification"], "entities": [m["entity_name"] for m in s["confirmed"] + s["potential"]]}
@@ -206,6 +208,7 @@ async def build_profile(network: str, address: str, pages: int = 2, tenant_id: s
         "workspace_risk_tier": tier_map.get(a),
         "research_observation": research_obs,
         "entity_groups": entity_groups,
+        "mbal_labels": mbal_labels,
         "first_funder": funding.first_funder(items, a, bool(coverage.get("complete_history")), cp_labels, cp_screens),
         "exchange_endpoints": funding.exchange_endpoints(items, a, cp_labels),
         "destination_priority": funding.destination_priority(items, a, cp_labels, cp_screens),

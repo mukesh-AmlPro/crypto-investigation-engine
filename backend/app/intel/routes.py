@@ -627,7 +627,27 @@ def data_sources(user=Depends(get_current_user)):
                   "url": "", "terms": "Each label stores its own source URL and evidence", "network": "all",
                   "coverage": "Only labels added or imported with provenance", "update_frequency": "manual",
                   "status": "INTERNAL", "notes": "Classifications: " + ", ".join(__import__('app.intel.labels', fromlist=['x']).CLASSIFICATIONS)})
-    return {"items": items, "methodology": {"risk": risk.METHODOLOGY_VERSION, "behaviour": "behaviour-0.1", "assistant": "assistant-0.1",
+    from app.intel import mbal_import
+    from app.db import database_path
+    mb = mbal_import.state()
+    mc, mv = mb.get("counters") or {}, mb.get("verification") or {}
+    items.append({"name": mbal_import.SOURCE_INFO["name"], "category": "address intelligence (research dataset)",
+                  "url": mbal_import.SOURCE_INFO["url"], "type": "third-party research dataset",
+                  "terms": mbal_import.SOURCE_INFO["licence"], "network": "ethereum, bitcoin, bnb-smart-chain, polygon, avalanche-c",
+                  "coverage": "Shown only for an exact address looked up; never browsable or downloadable",
+                  "update_frequency": "one-time import", "last_update": mb.get("finished_at"),
+                  "status": {"finalized": "IMPORTED AND VERIFIED", "verified": "IMPORTED AND VERIFIED"}.get(mb["status"], mb["status"].upper()),
+                  "notes": "The dataset's 'sanctioned' category is unverified intelligence, never an official sanctions match."})
+    dataset_stats = {"mbal": {"status": mb["status"], "total_imported_records": mc.get("rows_read"),
+                              "stored_records": mv.get("stored_records", mc.get("inserted")),
+                              "unique_valid_addresses": mv.get("unique_valid_addresses"), "duplicate_records": mc.get("duplicates"),
+                              "quarantined_addresses": mc.get("quarantined"), "quarantine_reasons": mc.get("quarantine_reasons"),
+                              "overlap_with_existing_labels": mv.get("overlap_with_existing_labels"),
+                              "by_network": mc.get("by_network"), "per_network_verified": mv.get("per_network"),
+                              "by_category": dict(sorted((mc.get("by_category") or {}).items(), key=lambda kv: -kv[1])),
+                              "verified": mv.get("passed"), "verified_at": mv.get("checked_at"), "licence": mbal_import.SOURCE_INFO["licence"]},
+                     "database_bytes": database_path().stat().st_size if database_path().exists() else None}
+    return {"items": items, "datasets": dataset_stats, "methodology": {"risk": risk.METHODOLOGY_VERSION, "behaviour": "behaviour-0.1", "assistant": "assistant-0.1",
                                             "documents": ["docs/RISK_METHODOLOGY.md", "docs/DATA_SOURCES.md", "docs/NETWORK_COVERAGE.md"]},
             "statement": "AMLPro shows no user counts, uptime or usage statistics. All results come from the sources listed here."}
 
