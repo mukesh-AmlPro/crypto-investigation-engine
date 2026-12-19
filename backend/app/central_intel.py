@@ -159,6 +159,8 @@ def _union_sql(tables: set) -> str:
 def compute() -> dict:
     t0 = time.time()
     with connect() as db:
+        ensure_schema(db)
+    with connect() as db:
         db.execute("PRAGMA temp_store=FILE")
         tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
         union = _union_sql(tables)
@@ -190,7 +192,8 @@ def compute() -> dict:
 
 
 def latest(db) -> dict | None:
-    ensure_schema(db)
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='central_intel_snapshots'").fetchone():
+        return None
     r = db.execute("SELECT * FROM central_intel_snapshots ORDER BY id DESC LIMIT 1").fetchone()
     return {"computed_at": r["computed_at"], "seconds": r["seconds"], **json.loads(r["data_json"])} if r else None
 
