@@ -27,5 +27,23 @@ def connect() -> sqlite3.Connection:
     connection.row_factory = sqlite3.Row
     connection.execute("PRAGMA foreign_keys = ON")
     connection.execute("PRAGMA busy_timeout = 15000")
+    _ensure_wal(connection, path)
     return connection
+
+
+_WAL_DONE: set = set()
+
+
+def _ensure_wal(connection, path) -> None:
+    """Write-ahead logging, once per database file: long read-only work (dataset recounts, verification, backups) no longer
+    blocks sign-ins, audit records and other writes, which waited behind it in the default rollback-journal mode."""
+    key = str(path)
+    if key in _WAL_DONE or os.getenv("AMLPRO_SQLITE_JOURNAL", "wal").lower() != "wal":
+        return
+    try:
+        mode = connection.execute("PRAGMA journal_mode=WAL").fetchone()[0]
+        if str(mode).lower() == "wal":
+            _WAL_DONE.add(key)
+    except sqlite3.OperationalError:
+        pass  # another connection holds a lock; try again on the next connection
 

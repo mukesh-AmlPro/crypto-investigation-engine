@@ -58,8 +58,17 @@ def central_summaries(addresses: list[str], network: str = Path(..., max_length=
 def overview(user=SA):
     with connect() as db:
         snap = ci.latest(db)
+    quick = _cached("live", 120, _live_counts)
+    if snap is None and not ci.recount_running():
+        ci.recount_background()
+    return {"snapshot": snap, "recount_running": ci.recount_running(), "live": quick,
+            "note": "Consolidated counts come from the latest recount (time shown); record counts are live (refreshed every 2 minutes)."}
+
+
+def _live_counts():
+    with connect() as db:
         t = _tables(db)
-        quick = {
+        return {
             "label_records": db.execute("SELECT COUNT(*) FROM address_labels WHERE active=1").fetchone()[0] if "address_labels" in t else 0,
             "mbal_records": db.execute("SELECT COUNT(*) FROM mbal_labels").fetchone()[0] if "mbal_labels" in t else 0,
             "research_observations": db.execute("SELECT COUNT(*) FROM bitcoinheist_observed").fetchone()[0] if "bitcoinheist_observed" in t else 0,
@@ -67,10 +76,6 @@ def overview(user=SA):
             "official_sanctions_addresses": db.execute("SELECT COUNT(DISTINCT address_key) FROM sanctions_addresses WHERE active=1").fetchone()[0]
             if "sanctions_addresses" in t else 0,
         }
-    if snap is None and not ci.recount_running():
-        ci.recount_background()
-    return {"snapshot": snap, "recount_running": ci.recount_running(), "live": quick,
-            "note": "Consolidated counts come from the latest recount (time shown); record counts are live."}
 
 
 @admin.post("/recount")
