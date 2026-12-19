@@ -61,3 +61,24 @@ def test_kaggle_redirects_token_only_to_kaggle(client, monkeypatch, tmp_path):
     assert seen[0] == ("www.kaggle.com", "Bearer KGAT_test") and seen[1][1] == "Bearer KGAT_test"
     assert seen[2] == ("kaggle-data-sets.storage.googleapis.com", None)
     client.delete("/api/v1/admin/datasets/mbal/staged")
+
+
+def test_import_lookup_lowercase_bitcoin_and_sanctioned_text(client, tmp_path):
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as zf:
+        zf.writestr("dataset_10m_ads.csv", "chain,address,categories,entity,source\n"
+                    "bitcoin_mainnet,1boatslrhtknngkdxeeobr76b53letpyt,cex,TEST FIXTURE Ex,external\n"
+                    "ethereum_mainnet,0xABCDEF0000000000000000000000000000000001,\"sanctioned,mixer\",,external\n"
+                    "solana_mainnet,abc,scam,,external\n")
+    p = tmp_path / "m.zip"
+    p.write_bytes(buf.getvalue())
+    stats = mbal.run_import(p, {"id": "t", "email": "t", "role": "super_admin"})
+    assert stats["stored"] == 2 and stats["skipped"] == 1 and stats["by_network"] == {"bitcoin": 1, "ethereum": 1}
+    r = mbal.lookup("bitcoin", ["1BoatSLRHtKNngkdXEeobR76b53LETpyT"])
+    assert r["1BoatSLRHtKNngkdXEeobR76b53LETpyT"]["entity"] == "TEST FIXTURE Ex"
+    e = mbal.lookup("ethereum", ["0xabcdef0000000000000000000000000000000001"])["0xabcdef0000000000000000000000000000000001"]
+    assert e["categories"] == ["mixer", "sanctioned"] and "not a sanctions-list match" in e["categories_text"][1]
+    assert e["classification"] == "UNVERIFIED" and mbal.lookup("polygon", ["0xabc"]) == {}
+    st = client.get("/api/v1/admin/datasets/mbal/import-status").json()
+    assert st["installed"]["stored"] == "2"
+    mbal.mbal_db_path().unlink()
