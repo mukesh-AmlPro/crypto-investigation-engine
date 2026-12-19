@@ -169,3 +169,4 @@ The [BitcoinHeist paper](https://ijcai.org/Proceedings/2020/0612.pdf) says its r
 - Hosts: www.kaggle.com (API download with the owner's own free token from Railway variables) and storage.googleapis.com (Kaggle's file redirect; the token is not sent there).
 - Licence: not stated on the Kaggle page as read on 2026-12-19. The preview step shows any licence or readme inside the zip. Until a licence or the authors' permission is confirmed, treat it as permission-pending (non-commercial period, as with Padua/Princeton).
 - Status: staging and preview only; nothing is imported until the owner reviews the preview.
+- 2026-12-19 update: owner ordered the complete import. Rows that fail address validation are kept in `mbal_quarantine` with the reason; the dataset's `sanctioned` category is unverified intelligence and never feeds sanctions screening or risk scores; with `AMLPRO_COMMERCIAL_USE=1` MBAL results are withheld unless `AMLPRO_MBAL_RIGHTS_VERIFIED=1`.

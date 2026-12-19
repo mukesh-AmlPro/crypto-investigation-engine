@@ -152,6 +152,13 @@ def backup_and_drill() -> dict:
         raise BackupSpaceLimit(f"The last backup is {size_bytes(existing[0])} bytes, above the backup space limit of "
                                f"{max_total_bytes()} bytes (AMLPRO_BACKUP_MAX_TOTAL_BYTES). No new backup was written; "
                                "download the latest backup and raise the limit only within the free volume size.")
+    # Never fill the volume: a backup needs about the database's size in free space, plus a margin.
+    import shutil
+    from app.db import database_path
+    need = (database_path().stat().st_size if database_path().exists() else 0) + 300 * 1024 * 1024
+    free = shutil.disk_usage(folder).free
+    if free < need:
+        raise BackupSpaceLimit(f"Only {free} bytes are free on the volume and a backup needs about {need}. No backup was written.")
     target = create_backup(folder)
     drill = restore_drill(target)
     removed = prune(folder)

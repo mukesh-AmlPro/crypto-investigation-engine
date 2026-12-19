@@ -231,6 +231,9 @@ function pathEvidenceHtml(x) {
 function fundingHtml(p) {
   const f = p.first_funder, ex = p.exchange_endpoints || [], ro = p.research_observation;
   let h = '';
+  if ((p.mbal_labels || []).length) h += '<p><b>MBAL research dataset:</b> ' + p.mbal_labels.map(x => esc(x.categories.join(', ')) + (x.entity ? ' · ' + esc(x.entity) : '') +
+    (x.sanctions_note ? ` <span class="badge b-warn" title="${esc(x.sanctions_note)}">unverified, not an official sanctions match</span>` : '')).join('; ') +
+    ' <span class="hint">(lead, not proof; licence unverified)</span></p>';
   if ((p.entity_groups || []).length) h += `<p><b>In your entity groups:</b> ${p.entity_groups.map(g => esc(g.name) + ' <span class="hint">(' + esc(g.basis) + ')</span>').join('; ')}</p>`;
   if (ro) h += `<p class="hint"><b>Research dataset:</b> seen in <a class="link" href="${esc(ro.source_url)}" target="_blank" rel="noopener">${esc(ro.source)}</a> ` +
     `on ${esc(ro.days_seen)} day(s) between ${esc(ro.first_day)} and ${esc(ro.last_day)} (year-day), ${esc(ro.total_income_btc)} BTC received in total. ${esc(ro.note)}</p>`;
@@ -1518,9 +1521,26 @@ async function loadDataSources() {
   const d = await api('/api/v1/intel/data-sources');
   $('dsTable').innerHTML = table(['Source', 'Category', 'Network', 'Type', 'Terms / licence', 'Coverage', 'Update frequency', 'Last update', 'Status'], d.items.map(s => [s.url ? `<a class="link" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a>` : esc(s.name), esc(s.category), esc(s.network), esc(s.type),
     s.terms && /^https?:/.test(s.terms) ? `<a class="link" href="${esc(s.terms)}" target="_blank" rel="noopener">terms</a>` : esc(s.terms || '—'), esc(s.coverage || s.notes || '—'), esc(s.update_frequency), esc(fmtTime(s.last_update)), esc(s.status)]));
+  if ($('dsDatasets') && d.datasets) $('dsDatasets').innerHTML = datasetStatsHtml(d.datasets);
   $('dsMethod').textContent = `${d.statement} Methodology: risk ${d.methodology.risk}, behaviour ${d.methodology.behaviour}. Documents: ${d.methodology.documents.join(', ')}.`;
 }
 
+
+// Owner order 2026-12-19: MBAL import figures on the Data transparency page.
+function datasetStatsHtml(ds) {
+  const m = ds.mbal || {}, n = v => v === null || v === undefined ? '—' : Number(v).toLocaleString('en-IN');
+  const net = Object.entries(m.per_network_verified || {}).map(([k, v]) => [esc(k), n((m.by_network || {})[k]), n(v.records), n(v.unique_addresses), n(v.already_labelled_elsewhere)]);
+  const cats = Object.entries(m.by_category || {}).map(([k, v]) => [esc(k), n(v)]);
+  return `<p><b>MBAL (10 million labelled addresses)</b> · status: ${esc(m.status || 'not started')}${m.verified ? ' · verified ' + esc(fmtTime(m.verified_at)) : ''}</p>` +
+    table(['Figure', 'Count'], [['Total imported records (rows read)', n(m.total_imported_records)], ['Stored label records', n(m.stored_records)],
+      ['Unique valid crypto addresses', n(m.unique_valid_addresses)], ['Duplicate records (stored once)', n(m.duplicate_records)],
+      ['Quarantined addresses (invalid or damaged)', n(m.quarantined_addresses)], ['Addresses also labelled by another source', n(m.overlap_with_existing_labels)],
+      ['Total production database size', ds.database_bytes ? (ds.database_bytes / 1048576).toFixed(0) + ' MB' : '—']]) +
+    (m.quarantine_reasons && Object.keys(m.quarantine_reasons).length ? '<p class="hint">Quarantine reasons: ' + Object.entries(m.quarantine_reasons).map(([k, v]) => `${esc(k)} (${n(v)})`).join('; ') + '</p>' : '') +
+    (net.length ? '<h3 style="font-size:13px">By network</h3>' + table(['Network', 'Valid rows', 'Stored records', 'Unique addresses', 'Also labelled elsewhere'], net) : '') +
+    (cats.length ? '<details><summary>By category (' + cats.length + ')</summary>' + table(['Category', 'Rows'], cats) + '</details>' : '') +
+    `<p class="hint">${esc(m.licence || '')} The dataset's "sanctioned" category is unverified intelligence, never an official sanctions match.</p>`;
+}
 
 function contractInspectionText(data, proxy) {
   if (!data || typeof data !== 'object') return 'Contract metadata is unavailable.';
