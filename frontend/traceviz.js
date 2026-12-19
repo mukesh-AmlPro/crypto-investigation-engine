@@ -36,6 +36,7 @@
 
   function mount() {
     if ($('tvHead')) return;
+    $('fcForm').setAttribute('aria-label', 'Trace parameters');
     $('fcForm').insertAdjacentHTML('afterend', `<div class="tv-head" id="tvHead"><div class="ds-strip" id="tvStrip"></div>
       <div class="ds-tabs" role="tablist" aria-label="Trace views">${TABS.map(([k, l]) =>
         `<button type="button" role="tab" id="tvTab-${k}" data-tv="${k}" aria-selected="${k === TV.tab}" aria-controls="tvPanel">${l}</button>`).join('')}</div></div>
@@ -95,7 +96,7 @@
       return top.filter(x => x[1] > 0);
     };
     const ins = group(t => tTo(t) === focus, tFrom), outs = group(t => tFrom(t) === focus, tTo);
-    if (!ins.length && !outs.length) return head + `<div class="ds-empty">No ${e(TV.asset)} transfers into or out of this address on the canvas.</div>`;
+    if (!ins.length && !outs.length) return head + `<div class="ds-empty">No ${TV.asset ? e(TV.asset) + ' ' : ''}transfers into or out of this address on the canvas yet.</div>`;
     const W = 980, SLOT = 38, TOP = 44, gap = 10, colW = 14, H = Math.max(280, Math.max(ins.length, outs.length) * (SLOT + gap) + TOP + 30);
     const sumIn = ins.reduce((s, x) => s + x[1], 0), sumOut = outs.reduce((s, x) => s + x[1], 0), max = Math.max(sumIn, sumOut) || 1;
     const lbl = k => k.startsWith('__other') ? `${k.slice(7)} other addresses` : titleOf(k);
