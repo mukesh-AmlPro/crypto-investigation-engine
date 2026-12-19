@@ -250,18 +250,28 @@ def finalize_import(user=Depends(require_roles(SUPER_ADMIN))):
     st = mi.state()
     if st["status"] != "verified" or not (st.get("verification") or {}).get("passed"):
         raise HTTPException(status_code=409, detail="Verification has not passed; the zip is kept")
+    from datetime import datetime as _dt
+    ver = st.get("verification") or {}
+    result = None
     try:
-        result = backup_ops.backup_and_drill()
+        since = _dt.fromisoformat(ver["checked_at"])
+        result = backup_ops.drill_latest_since(since, "mbal_labels", int(ver["stored_records"]))
+    except (KeyError, TypeError, ValueError):
+        result = None
+    try:
+        if result is None:
+            result = backup_ops.backup_and_drill()
     except backup_ops.BackupSpaceLimit as exc:
         raise HTTPException(status_code=507, detail=f"No backup could be written, so the zip is kept: {exc}")
     except Exception as exc:  # noqa: BLE001 - reported to the Super Admin; the zip is kept
         raise HTTPException(status_code=500, detail=f"The backup failed ({type(exc).__name__}: {str(exc)[:200]}); the zip is kept")
-    if not result["drill"].get("passed"):
-        raise HTTPException(status_code=500, detail="The backup restore drill did not pass; the zip is kept")
+    stored = (st.get("verification") or {}).get("stored_records")
+    if not result["drill"].get("passed") or (stored is not None and result["drill"].get("rows", {}).get("mbal_labels") != stored):
+        raise HTTPException(status_code=500, detail="The backup restore drill did not pass or did not hold every verified MBAL record; the zip is kept")
     p = staged_path()
     p.unlink(missing_ok=True)
     fin = {"finalized_at": mi.now(), "backup": result["backup"], "drill_passed": True, "drill_rows": result["drill"].get("rows"),
-           "zip_deleted": True}
+           "zip_deleted": True, "backup_reused": bool(result.get("reused"))}
     with connect() as db:
         db.execute("UPDATE mbal_import_state SET status='finalized', finalized_json=?, updated_at=? WHERE id=1",
                    (_json.dumps(fin), mi.now()))
