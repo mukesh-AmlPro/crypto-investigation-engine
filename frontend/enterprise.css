@@ -134,3 +134,8 @@ body:not(.light) .fce path.ln{stroke:#b58d4c}
 body:not(.light) #fcLegend,body:not(.light) #fcStatus{background:rgba(14,15,17,.88);color:#c9cbd0}
 body:not(.light) .fc-item{border-bottom-color:var(--line-soft)}
 body:not(.light) .fc-tabs button{background:#1b1e22;border-color:#33363d;color:#c9cbd0}body:not(.light) .fc-tabs button.on{background:var(--gold-soft);color:var(--gold-strong);border-color:var(--gold-line)}
+body:not(.light) #fc3d{background:radial-gradient(circle at 50% 40%,rgba(227,178,91,.06),transparent 60%),#0e0f11!important}
+/* Trace parameters: the canvas toolbar framed as one panel, as in the reference */
+#fcForm.fc-toolbar{background:var(--panel2,#fafbfc);border:1px solid var(--line);border-radius:var(--r-md,12px);padding:10px 12px}
+#fcForm .fc-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;width:100%}
+#fcForm .fc-filters{padding-top:8px;border-top:1px solid var(--line-soft,var(--line))}
