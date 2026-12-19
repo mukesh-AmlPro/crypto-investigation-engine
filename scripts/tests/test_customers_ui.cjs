@@ -28,3 +28,31 @@ test('remove buttons only for editors', () => {
   assert.doesNotMatch(ux.addrsHtml(p), /data-cu-rm/);
   assert.match(ux.addrsHtml({...p, can_edit: true}), /data-cu-rm="a1"/);
 });
+
+test('consolidated risk shows result, coverage gaps, drivers, transfers and escapes text', () => {
+  const html = ux.riskHtml({
+    consolidated_result: 'Insufficient Data', rule: 'Most serious first.', note: 'Not proof, not a score.',
+    coverage: {addresses: 2, screened: 1, not_screened: 1, transactions_not_read: 0, out_of_date: 0, stale_after_days: 30, complete: false},
+    decisions: {total: 1, awaiting_approval: 1, open: 0},
+    drivers: [{kind: 'address', network: 'bitcoin', address: '<bc1>', status: null, gaps: ['not_screened'], reasons: []}],
+    transfers: [{kind: 'deposit', network: 'ethereum', address: '0xab', status: 'No Direct Match Found', review_required: false,
+      decision: {decision_label: 'Hold for more information', state: 'awaiting_approval'}}],
+    needs_attention: ['1 address(es) not screened.']});
+  assert.match(html, /Consolidated result/);
+  assert.match(html, /1 of 2 screened · 1 not screened/);
+  assert.match(html, /&lt;bc1>/);
+  assert.doesNotMatch(html, /<bc1>/);
+  assert.match(html, /not screened\)/);
+  assert.match(html, /No review asked \(not clearance\)/);
+  assert.match(html, /Hold for more information <span class="hint">\(awaiting approval\)/);
+  assert.match(html, /1 address\(es\) not screened\./);
+  assert.match(html, /Not proof, not a score\./);
+  assert.equal(ux.riskHtml(null), '');
+});
+
+test('consolidated risk with no addresses never shows a clean result', () => {
+  const html = ux.riskHtml({consolidated_result: null, rule: '', note: '', drivers: [], transfers: [], needs_attention: [],
+    coverage: {addresses: 0, screened: 0, not_screened: 0, transactions_not_read: 0, out_of_date: 0, stale_after_days: 30, complete: false}, decisions: {}});
+  assert.match(html, /No addresses/);
+  assert.doesNotMatch(html, /b-ok/);
+});
