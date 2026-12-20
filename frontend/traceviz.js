@@ -36,7 +36,18 @@
 
   function mount() {
     if ($('tvHead')) return;
-    $('fcForm').setAttribute('aria-label', 'Trace parameters');
+    const form = $('fcForm');
+    form.setAttribute('aria-label', 'Trace parameters');
+    form.insertAdjacentHTML('afterbegin', '<h3 class="tv-parameters">Trace parameters</h3>');
+    for (const [id, title] of [['fcNet', 'Network'], ['fcAddr', 'Wallet address or transaction hash'], ['fcFind', 'Find on canvas']]) {
+      const field = $(id);
+      if (!field || field.labels?.length) continue;
+      const label = document.createElement('label');
+      label.htmlFor = id;
+      label.className = 'tv-field-label';
+      label.textContent = title;
+      field.before(label);
+    }
     $('fcForm').insertAdjacentHTML('afterend', `<div class="tv-head" id="tvHead"><div class="ds-strip" id="tvStrip"></div>
       <div class="ds-tabs" role="tablist" aria-label="Trace views">${TABS.map(([k, l]) =>
         `<button type="button" role="tab" id="tvTab-${k}" data-tv="${k}" aria-selected="${k === TV.tab}" aria-controls="tvPanel">${l}</button>`).join('')}</div></div>
