@@ -58,3 +58,30 @@ test('trace views are loaded after the canvas scripts', () => {
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   assert.ok(html.indexOf('src="traceviz.js"') > html.indexOf('src="flowpro.js"'));
 });
+
+test('Trace mounts labels once without replacing fields or existing labels', () => {
+  let ready, poll;
+  const labels = [];
+  const fields = {};
+  const stub = {addEventListener() {}};
+  fields.fcForm = {setAttribute() {}, insertAdjacentHTML(position) {
+    if (position === 'afterend') fields.tvHead = fields.tvPanel = fields.tvStrip = stub;
+  }};
+  for (const id of ['fcNet', 'fcAddr', 'fcFind']) {
+    fields[id] = {value: id, labels: [], before(label) { labels.push(label); }};
+  }
+  fields.fcFind.labels.push({});
+  const ctx = {window: {}, document: {
+    addEventListener(event, handler) { if (event === 'DOMContentLoaded') ready = handler; },
+    querySelector: () => ({}), createElement: () => ({})
+  }, escapeHtml: String, FC: {nodes: new Map()}, fcVisibleTx: () => [], $: id => fields[id],
+  setInterval(fn) { poll = fn; return 1; }, clearInterval() {}, setTimeout() {},
+  MutationObserver: class { observe() {} }};
+  vm.runInNewContext(fs.readFileSync(path.join(root, 'traceviz.js'), 'utf8'), ctx);
+  ready();
+  poll();
+  poll();
+  assert.ok(labels.length === 2);
+  assert.ok(labels[0].htmlFor === 'fcNet' && labels[0].textContent === 'Network');
+  assert.ok(labels[1].htmlFor === 'fcAddr' && fields.fcAddr.value === 'fcAddr');
+});
