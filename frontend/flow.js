@@ -527,7 +527,7 @@ function fcSelectEdge(key) {
   }
   const e = fcEdges().find(x => x.key === key); if (!e) return fcCloseEvidence();
   const fn = FC.nodes.get(e.from), tn = FC.nodes.get(e.to);
-  p.innerHTML = `<div class="sectionhead"><div><h2 style="font-size:15px">${escapeHtml(fcTitle(fn))} → ${escapeHtml(fcTitle(tn))}</h2><small>${e.txs.length} visible transfer(s) · ${escapeHtml(netName(fn.net))}</small></div><button class="btn secondary" aria-label="Close evidence" data-fc="close">✕</button></div>` +
+  p.innerHTML = `<div class="sectionhead"><div><h2 style="font-size:15px">${escapeHtml(fcTitle(fn))} → ${escapeHtml(fcTitle(tn))}</h2><small>${e.txs.length} transfer(s) on canvas · ${escapeHtml(netName(fn.net))}</small></div><button class="btn secondary" aria-label="Close evidence" data-fc="close">✕</button></div>` +
     table(['Asset', 'Total', 'Count'], Object.entries(e.assets).map(([s, v]) => [escapeHtml(s), escapeHtml(fcAmt(v.sum)), v.count])) +
     '<h3>Source evidence</h3>' + e.txs.map(fcEvidenceCard).join('') +
     '<p class="hint">A transfer does not establish ownership or control.</p>' +
