@@ -68,6 +68,28 @@ async function checkTraceReport() {
     for (const evidence of ['E1', 'ab'.repeat(32), 'Browser fixture node', 'partial or unverified history', 'Next page unavailable']) {
       assert.ok(body.includes(evidence), 'Export lost an expected evidence field');
     }
+
+    // Exercise the real canvas without submitting a wallet to a provider.
+    await page.goto(base + '/dashboard/#flow');
+    const address = page.locator('#fcAddr');
+    await page.locator('#tvTab-graph').waitFor({timeout: 10000});
+    await address.fill('unsent browser fixture');
+    for (const width of [1440, 360]) {
+      await page.setViewportSize({width, height: 900});
+      const form = await page.locator('#fcForm').boundingBox();
+      const graph = await page.locator('#fcWrap').boundingBox();
+      assert.ok(form && graph, 'Trace parameters and graph should be visible');
+      if (width === 1440) assert.ok(form.x + form.width <= graph.x + 1, 'Expected left rail');
+      else assert.ok(form.y + form.height <= graph.y + 1, 'Expected stacked controls');
+      assert.ok(await address.evaluate(input => input.labels.length > 0));
+      await page.locator('#tvTab-graph').focus();
+      await page.keyboard.press('ArrowRight');
+      await page.locator('#tvPanel').waitFor({timeout: 5000});
+      await page.keyboard.press('ArrowLeft');
+      await page.locator('#fcWrap').waitFor({timeout: 5000});
+      assert.equal(await address.inputValue(), 'unsent browser fixture');
+      console.log('Trace layout and keyboard navigation passed at ' + width + 'px');
+    }
   } finally {
     await browser.close();
   }
