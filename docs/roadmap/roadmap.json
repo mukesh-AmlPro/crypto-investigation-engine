@@ -2299,7 +2299,7 @@
               "id": "S3.11.01",
               "title": "Observed inferred unverified edge evidence",
               "status": "IN PROGRESS",
-              "evidence": "2026-12-20: Reproduced loss of block when transferring Trace results to the canvas and missing source/time in path search on 6b7997de. Follow-up a0a2907d (feat/trace-evidence-review, #144) preserves provenance, labels observed, inferred and unverified records, marks imports and evidence gaps, and keeps drawer selection consistent with filters. Local node --test scripts/tests/*.cjs passed 470 tests. Chromium browser_trace_case_check.cjs passed populated desktop/mobile drawer, keyboard, both themes and filtered removal against an ephemeral database. A local check of 4608c66e at 14:21 UTC with Blockstream Esplora (22 Bitcoin rows, partial history, 12 visible) showed source, block and retrieval time on a selected transfer at 360 px.",
+              "evidence": "2026-12-20: Reproduced loss of block when transferring Trace results to the canvas and missing source/time in path search on 6b7997de. Follow-up a0a2907d (feat/trace-evidence-review, #144) preserves provenance, labels observed, inferred and unverified records, marks imports and evidence gaps, and keeps drawer selection consistent with filters. Local node --test scripts/tests/*.cjs passed 470 tests. Chromium browser_trace_case_check.cjs passed populated desktop/mobile drawer, keyboard, both themes and filtered removal against an ephemeral database. A local check of 4608c66e at 14:21 UTC with Blockstream Esplora (22 Bitcoin rows, partial history, 12 visible) showed source, block and retrieval time on a selected transfer at 360 px. [PR #646](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/646) at 57ae752a retained the transfer count and passed the hosted browser security job. Full local backend suite after adding per-page provenance passed 1,944 tests with four warnings.",
               "next": "Review CI and merge with owner approval, then verify real transfers, bridge correlation, incomplete data and the drawer against 03-trace.jpg on production."
             },
             {
@@ -9895,14 +9895,14 @@
               "id": "S12.20.01",
               "title": "Mobile",
               "status": "IN PROGRESS",
-              "evidence": "#411 2795590f local Chrome verified all eight tour tabs, focus and panel visibility at 360 px. 2026-12-16 current-head reconciliation: PR #411 exact head `9b8d49ada3fc73b7f8f06e00463b55cec6b97f42` remains open/unmerged; six hosted workflows pass (backend 49685045094, frontend 49685044746, security 49685044852, browser 49685044571, commercial 49685044821, live 49685045162). The 13-test tour suite is green; full authenticated workflow coverage and production acceptance remain. Live PR reconciliation 2026-12-17: PR #411 remains open/unmerged at exact head a67da93ae23377a793374998b1268f4e8c201fd0; all six hosted workflows passed on this head. Full authenticated mobile workflow coverage and production acceptance remain outstanding.",
+              "evidence": "#411 2795590f local Chrome verified all eight tour tabs, focus and panel visibility at 360 px. 2026-12-16 current-head reconciliation: PR #411 exact head `9b8d49ada3fc73b7f8f06e00463b55cec6b97f42` remains open/unmerged; six hosted workflows pass (backend 49685045094, frontend 49685044746, security 49685044852, browser 49685044571, commercial 49685044821, live 49685045162). The 13-test tour suite is green; full authenticated workflow coverage and production acceptance remain. Live PR reconciliation 2026-12-17: PR #411 remains open/unmerged at exact head a67da93ae23377a793374998b1268f4e8c201fd0; all six hosted workflows passed on this head. Full authenticated mobile workflow coverage and production acceptance remain outstanding. 2026-12-20: Chromium at 360 px on 14631bf8 passed the signed-in investigator workspace sweep with the disposable browser fixtures (S12.20.07).",
               "next": "Extend browser coverage to authenticated investigation and case workflows."
             },
             {
               "id": "S12.20.02",
               "title": "Tablet",
               "status": "IN PROGRESS",
-              "evidence": "#411 2795590f local Chrome verified all eight tour tabs, focus and panel visibility at 768 px. 2026-12-16 current-head reconciliation: PR #411 exact head `9b8d49ada3fc73b7f8f06e00463b55cec6b97f42` remains open/unmerged; six hosted workflows pass (backend 49685045094, frontend 49685044746, security 49685044852, browser 49685044571, commercial 49685044821, live 49685045162). The 13-test tour suite is green; full authenticated workflow coverage and production acceptance remain. Live PR reconciliation 2026-12-17: PR #411 remains open/unmerged at exact head a67da93ae23377a793374998b1268f4e8c201fd0; all six hosted workflows passed on this head. Full authenticated tablet workflow coverage and production acceptance remain outstanding.",
+              "evidence": "#411 2795590f local Chrome verified all eight tour tabs, focus and panel visibility at 768 px. 2026-12-16 current-head reconciliation: PR #411 exact head `9b8d49ada3fc73b7f8f06e00463b55cec6b97f42` remains open/unmerged; six hosted workflows pass (backend 49685045094, frontend 49685044746, security 49685044852, browser 49685044571, commercial 49685044821, live 49685045162). The 13-test tour suite is green; full authenticated workflow coverage and production acceptance remain. Live PR reconciliation 2026-12-17: PR #411 remains open/unmerged at exact head a67da93ae23377a793374998b1268f4e8c201fd0; all six hosted workflows passed on this head. Full authenticated tablet workflow coverage and production acceptance remain outstanding. 2026-12-20: Chromium at 768 px on 14631bf8 passed the signed-in investigator workspace sweep with the disposable browser fixtures (S12.20.07).",
               "next": "Extend browser coverage to authenticated investigation and case workflows."
             },
             {
@@ -9936,9 +9936,9 @@
             {
               "id": "S12.20.07",
               "title": "Eight-tool UI acceptance tests",
-              "status": "NOT STARTED",
-              "evidence": "—",
-              "next": "Verify existing implementation; record feature-specific tests, review and production evidence. Inherit parent scope and zero-spend constraints."
+              "status": "IN PROGRESS",
+              "evidence": "2026-12-20: Reproduced horizontal overflow on 6b7997de with wallet balances, the reporting authority field and alert charts. On test/eight-tool-acceptance at 14631bf8, backend/scripts/browser_workspaces.cjs passed locally in Chromium on the ephemeral CI database (test port 8768). All eight tools and the investigator command centre mounted at 360, 768 and 1440 px without page overflow. Checks include the investigator role, wallet sample, trace tabs, assistant task links and uncaught browser errors. Optional screenshots are local QA artifacts. Refs #144. [PR #647](https://github.com/mukesh-AmlPro/crypto-investigation-engine/pull/647) is under separate review.",
+              "next": "Review hosted browser CI, then run signed-in production workflow and reference comparisons after an approved release. These checks cover dashboard entry and layout only."
             }
           ]
         },
@@ -10412,7 +10412,7 @@
     "v1_parent_weighted_completion_pct": 100.0,
     "v2_parent_weighted_completion_pct": 41.75,
     "subtasks": 340,
-    "subtask_weighted_completion_pct": 17.32,
+    "subtask_weighted_completion_pct": 17.41,
     "parent_status_counts": {
       "ACCEPTED": 61,
       "CODE COMPLETE": 76,
@@ -10422,9 +10422,9 @@
     },
     "subtask_status_counts": {
       "CODE COMPLETE": 83,
-      "NOT STARTED": 230,
+      "NOT STARTED": 229,
       "TESTING": 2,
-      "IN PROGRESS": 25
+      "IN PROGRESS": 26
     }
   }
 }
