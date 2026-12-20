@@ -34,22 +34,22 @@
 # AMLPro — master progress (persistent, resumable)
 
 <!-- AUTO-GENERATED ROADMAP PROGRESS START -->
-### Canonical task progress · updated 2026-12-19
+### Canonical task progress · updated 2026-12-20
 
 Progress is status-weighted from stable task IDs; it is not a product accuracy or coverage claim.
 
 | Register | Total | Weighted completion | Accepted | Testing | Code complete | In progress | Blocked | Not started |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Parent tasks | 213 | 57.79% | 60 | 5 | 76 | 45 | 0 | 27 |
+| Parent tasks | 213 | 57.89% | 61 | 4 | 76 | 45 | 0 | 27 |
 | V1 parents | 59 | 100.00% | 59 | 0 | 0 | 0 | 0 | 0 |
-| V2 parents | 154 | 41.62% | 1 | 5 | 76 | 45 | 0 | 27 |
-| Subtasks | 340 | 17.24% | 0 | 2 | 83 | 24 | 0 | 231 |
+| V2 parents | 154 | 41.75% | 2 | 4 | 76 | 45 | 0 | 27 |
+| Subtasks | 340 | 17.32% | 0 | 2 | 83 | 25 | 0 | 230 |
 
 | Section | Parent tasks | Parent weighted completion | Subtasks | Subtask weighted completion |
 |---|---:|---:|---:|---:|
 | S1 | 17 | 70.00% | 15 | 20.00% |
 | S2 | 16 | 62.50% | 13 | 38.46% |
-| S3 | 22 | 53.64% | 25 | 32.00% |
+| S3 | 22 | 53.64% | 25 | 33.20% |
 | S4 | 15 | 45.33% | 26 | 3.46% |
 | S5 | 12 | 42.50% | 23 | 0.00% |
 | S6 | 19 | 72.11% | 36 | 9.17% |
@@ -58,7 +58,7 @@ Progress is status-weighted from stable task IDs; it is not a product accuracy o
 | S9 | 14 | 71.43% | 20 | 15.00% |
 | S10 | 14 | 55.71% | 23 | 13.04% |
 | S11 | 9 | 71.11% | 12 | 25.00% |
-| S12 | 19 | 53.68% | 42 | 16.43% |
+| S12 | 19 | 54.74% | 42 | 16.43% |
 | S13 | 13 | 27.69% | 15 | 2.00% |
 
 | Recent verified checkpoint | Commit | Local checks | Hosted CI | Summary |
