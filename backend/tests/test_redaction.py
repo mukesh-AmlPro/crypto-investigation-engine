@@ -1,5 +1,5 @@
 """S8.17.05 evidence redaction preview (synthetic TEST FIXTURE text)."""
-from app.redaction import redact
+from app.redaction import PREVIEW_BYTES, redact
 from test_case_management import client  # noqa: F401  (fixture)
 
 TEXT = ("Victim email victim@example.test phone 9876543210 card 4111 1111 1111 1111 "
@@ -23,3 +23,16 @@ def test_preview_route_leaves_original_unchanged(client):
     img = client.post(f"/api/v1/cases/{cid}/evidence/files", files={"file": ("x.bin", b"\x00\x01binary", "application/octet-stream")})
     if img.status_code == 201:
         assert client.get(f"/api/v1/cases/{cid}/evidence/files/{img.json()['id']}/redaction-preview").status_code == 415
+
+
+def test_large_preview_is_explicitly_partial_and_never_shareable(client):
+    cid = client.post("/api/v1/cases", json={"title": "Large redaction case"}).json()["id"]
+    body = b"safe prefix " + b"x" * PREVIEW_BYTES + b" victim@example.test"
+    uploaded = client.post(f"/api/v1/cases/{cid}/evidence/files",
+                           files={"file": ("large.txt", body, "text/plain")})
+    assert uploaded.status_code == 201
+    file_id = uploaded.json()["id"]
+    response = client.get(f"/api/v1/cases/{cid}/evidence/files/{file_id}/redaction-preview")
+    assert response.status_code == 200
+    assert response.json()["truncated"] is True
+    assert response.json()["shareable"] is False
