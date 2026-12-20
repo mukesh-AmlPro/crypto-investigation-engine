@@ -447,6 +447,35 @@ def test_flow_node_api_screens_counterparties(fake_chain, monkeypatch):
     assert d["node_info"][BAD]["sanctions"] == "Confirmed sanctions address match"
 
 
+def test_flow_keeps_each_pages_provenance_without_stamping_unknown_times(fake_chain, monkeypatch):
+    from app.intel import routes as intel_routes
+
+    class PagedBTC(FakeBTC):
+        async def history(self, address, limit=50, cursor=None):
+            page = await super().history(address, limit, cursor)
+            page["source"] = "Page provider"
+            page["retrieved_at"] = {"next": "2026-12-20T11:00:00Z", None: "2026-12-20T10:00:00Z"}.get(cursor)
+            record = page["items"][0]
+            page["items"] = [
+                {**record, "source": None, "retrieved_at": None},
+                {**record, "source": "Row provider", "retrieved_at": "2026-12-19T18:00:00Z"},
+                {**record, "flags": ["spam"]},
+            ]
+            return page
+
+    monkeypatch.setattr(intel_routes, "get_adapter", lambda n: PagedBTC())
+    client = TestClient(app)
+    for cursor, expected in [("", "2026-12-20T10:00:00Z"), ("?cursor=next", "2026-12-20T11:00:00Z"),
+                             ("?cursor=unknown", None)]:
+        response = client.get(f"/api/v1/intel/flow/bitcoin/{HOP1}{cursor}")
+        assert response.status_code == 200
+        data = response.json()
+        assert data["spam_hidden"] == 1
+        first, second = data["transfers"]
+        assert (first["source"], first["retrieved_at"]) == ("Page provider", expected)
+        assert (second["source"], second["retrieved_at"]) == ("Row provider", "2026-12-19T18:00:00Z")
+
+
 def test_official_bridge_pack_loads_idempotently_with_sources():
     from app.db import connect
     from app.intel.labels import labels_for, load_official_packs
