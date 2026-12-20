@@ -240,6 +240,13 @@ class EVMChain(ChainAdapter):
                 continue
             if data.get("error"):
                 error = data["error"]
+                if not isinstance(error, dict):
+                    last_exc = SourceUnavailable(f"{ep['name']} returned a malformed JSON-RPC error")
+                    if not final:
+                        self.rpc_fallbacks.append({"from": ep["name"], "method": method,
+                                                   "reason": "Malformed JSON-RPC error object",
+                                                   "error": "MalformedResponse"})
+                    continue
                 code = error.get("code") if isinstance(error, dict) else None
                 message = chaingate.redact(str(error.get("message", "unknown") if isinstance(error, dict) else error))
                 restricted_logs = (
