@@ -43,5 +43,54 @@ test('trace edges are keyboard activatable and edge evidence includes block and 
   assert.match(intel, /data-gap="\$\{esc\(gap\.address\)\}"/);
   assert.match(intel, /stroke-dasharray="5 4"/);
   assert.match(intel, /no destination address, transaction hash, or fund movement is asserted/);
-  assert.match(flow, /\['Time', 'Block', 'Amount', 'Transaction', 'Source', 'Retrieved', ''\]/);
+  assert.match(flow, /e\.txs\.map\(fcEvidenceCard\)/);
+});
+
+const ctx = {
+  fcAddr: a => a.toLowerCase(), fcKey: t => t.tx_hash, tNet: t => t.net, short: v => v,
+  fmtTime: t => t, escapeHtml: s => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;')
+};
+for (const name of ['fcTransfer', 'fcEvidenceGaps', 'fcBridgeState', 'fcEvidenceTx', 'fcEvidenceCard']) {
+  const start = flow.indexOf('function ' + name + '(');
+  assert.ok(start >= 0);
+  runInNewContext(flow.slice(start, flow.indexOf('\n}', start) + 2), ctx);
+}
+const row = {from: 'A', to: 'B', tx_hash: 'abc', asset: 'ETH', amount: '1',
+  timestamp: '2026-12-19T00:00:00Z', block: 0, source: 'Fixture node', retrieved_at: '2026-12-20T00:00:00Z'};
+
+test('trace and transaction rows retain provenance, including block zero', () => {
+  const tx = ctx.fcTransfer('ethereum', row, {block: 10});
+  assert.equal(tx.from_address, 'a');
+  assert.equal(tx.to_address, 'b');
+  assert.equal(tx.block, 0);
+  const html = ctx.fcEvidenceCard(tx, 0);
+  for (const field of ['Observed', 'data-tx="abc"', 'Fixture node', row.timestamp, row.retrieved_at, '<dt>Block</dt><dd>0</dd>']) {
+    assert.ok(html.includes(field), field);
+  }
+  const child = ctx.fcTransfer('ethereum', {from_address:'A', to_address:'B', block_number: 23}, row);
+  assert.equal(child.block, 23);
+  assert.equal(child.tx_hash, row.tx_hash);
+  assert.equal(child.source, row.source);
+  assert.equal(child.retrieved_at, row.retrieved_at);
+});
+
+test('imported, failed or incomplete rows cannot be labelled observed', () => {
+  for (const patch of [{imported:true}, {source:'Unknown'}, {source:42}, {tx_hash:''}, {status:'reverted'},
+    {retrieved_at:null}, {timestamp:'invalid'}, {asset:''}, {amount:null}]) {
+    const html = ctx.fcEvidenceCard({...row, ...patch}, 1);
+    assert.match(html, /Unverified/);
+    assert.match(html, /Evidence gaps/);
+    assert.doesNotMatch(html, />Observed</);
+  }
+  const html = ctx.fcEvidenceCard({...row, source:'<img>', tx_hash:'" onfocus="oops'}, 0);
+  assert.doesNotMatch(html, /<img>|" onfocus="/);
+  assert.match(html, /&lt;img/);
+});
+
+test('a checked bridge is inferred, missing evidence or an import stays unverified', () => {
+  const bridge = {source_tx:'A', dest_tx:'B', confidence:'Possible', checked_at:row.timestamp, checks:[{result:'match'}]};
+  assert.equal(ctx.fcBridgeState(bridge), 'Inferred');
+  for (const patch of [{checks:[]}, {imported:true}, {dest_tx:null}, {confidence:'Insufficient evidence'}]) {
+    assert.equal(ctx.fcBridgeState({...bridge, ...patch}), 'Unverified');
+  }
 });
