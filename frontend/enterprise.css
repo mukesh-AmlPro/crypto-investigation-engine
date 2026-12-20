@@ -193,3 +193,34 @@ button.link{background:none;border:0;padding:0;font:inherit;cursor:pointer}
 /* Central intelligence in the enterprise palette */
 body:not(.light) .ci{--ci-gold:#e3b25b;--ci-gold-2:#f0c46e;--ci-panel:#15171a;--ci-panel-2:#1b1e22;--ci-line:#2b2e34;--ci-mute:#a3a6ad}
 .ci-kpi:first-child{border-color:var(--ci-gold)}
+
+/* S12.21.01 / S3.2 — Trace parameters and selection drawer (03-trace.jpg). */
+#fcForm .tv-parameters{margin:0;width:100%;font-size:14px;border-inline-start:3px solid var(--gold,#e3b25b);padding-inline-start:9px}
+#fcForm .tv-field-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#fcForm :is(.fc-row,.fc-group,.fc-opts,.field),#fcPanel{min-width:0;max-width:100%;box-sizing:border-box}
+#fcForm .fc-group,#fcPanel :is(.sectionhead,.fc-tabs){display:flex;flex-wrap:wrap;gap:6px}
+#fcPanel{overflow-wrap:anywhere;border-radius:10px;font-variant-numeric:tabular-nums}
+#fcPanel .sectionhead{padding-block:8px;border-bottom:1px solid var(--line)}
+#fcPanel .fc-tabs button{min-height:32px;padding-inline:9px}
+#fcPanel .fc-item{padding-block:9px}
+#fcPanel .fc-item:focus-within{box-shadow:inset 3px 0 var(--gold,#e3b25b)}
+body:not(.light) #fcPanel .fc-item:hover{background:var(--panel2)}
+body:not(.light) :is(#fcPanel,#fcForm) :focus-visible{outline:2px solid #f0c46e;outline-offset:2px}
+@media(min-width:1280px){
+  section[data-page="flow"]>.card:has(>#tvHead):not(.tv-alt){
+    display:grid;grid-template-columns:232px minmax(0,1fr);gap:12px;align-items:start
+  }
+  section[data-page="flow"]>.card>:not(#fcForm,.fc-body){grid-column:1/-1}
+  section[data-page="flow"]>.card:not(.tv-alt)>#tvHead{grid-row:1}
+  section[data-page="flow"]>.card:not(.tv-alt)>#fcForm{grid-area:2/1;align-content:start;margin:0}
+  section[data-page="flow"]>.card:not(.tv-alt)>.fc-body{grid-area:2/2;min-width:0}
+  .card:not(.tv-alt) #fcForm .tv-field-label{position:static;clip-path:none;width:100%;height:auto;font-size:12px;font-weight:600;margin-top:5px}
+  .card:not(.tv-alt) #fcForm :is(.field,.fc-row>button,.fc-opts label){width:100%!important;flex:0 0 100%;box-sizing:border-box}
+  .card:not(.tv-alt) #fcForm :is(.fc-sep,.fc-grow){display:none}
+  .card:not(.tv-alt) #fcForm .fc-menu-list{left:0;right:auto}
+  .fc-body #fcPanel{width:clamp(300px,23vw,400px)}
+}
+@media(max-width:1100px){
+  section[data-page="flow"] .fc-body{grid-template-columns:minmax(0,1fr)}
+  .fc-body #fcPanel{width:100%;max-height:none;min-height:0}
+}
